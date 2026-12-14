@@ -1499,7 +1499,23 @@ fn new_marker_reference() {
         const REFERENCE_VTABLE: u32 = 0x0102_f55c;
         const CHECK: u32 = 0xfc;
         const FALSE: u32 = 0x00ff_abf4;
-        e.map(REFERENCE_VTABLE, CHECK + 4);
+        const NO_TIMER: u32 = 0x0101_2054;
+        e.map(NO_TIMER, 4);
+        e.mem.set_f32(NO_TIMER, -1.0);
+        const VTABLE_SIZE: u32 = 0x400;
+        e.map(REFERENCE_VTABLE, VTABLE_SIZE);
+        for slot in (0..VTABLE_SIZE).step_by(4) {
+            e.mem.set_u32(REFERENCE_VTABLE + slot, VT_FN + slot);
+        }
+        for slot in [0xc8, 0x228, 0x1d0, 0x1c4, 0x1cc, 0x240, 0x24c] {
+            e.register(VT_FN + slot, super::nothing);
+        }
+        for cell in [w.cell, w.other] {
+            let vt = ref_vtable(e);
+            let loaded = e.mem.alloc(CELL_SIZE);
+            e.mem.set_u32(cell, vt);
+            e.mem.set_u32(cell + 0xc4, loaded);
+        }
         const MARK_CHANGED: u32 = 0x48;
         e.mem.set_u32(REFERENCE_VTABLE + CHECK, FALSE);
         e.mem

@@ -1960,7 +1960,7 @@ fn plain_instance(e: &mut Engine) -> u32 {
     instance
 }
 
-fn zone_map(e: &mut Engine) -> Rc<RefCell<Vec<(u32, u32)>>> {
+pub(super) fn zone_map(e: &mut Engine) -> Rc<RefCell<Vec<(u32, u32)>>> {
     let entries: Rc<RefCell<Vec<(u32, u32)>>> = Rc::default();
     e.map(0x0101_5000, 0x1000);
     e.set_global(LOWEST_FLOAT, 0xff7f_ffffu32);
@@ -1972,17 +1972,20 @@ fn zone_map(e: &mut Engine) -> Rc<RefCell<Vec<(u32, u32)>>> {
         Ret::default()
     });
     let map = entries.clone();
-    e.register_double(ZONE_MAP_SET_AT, move |_, a| {
+    e.register_double(ZONE_MAP_SET_AT, move |e, a| {
         let mut map = map.borrow_mut();
         match map.iter_mut().find(|(key, _)| *key == a[1]) {
             Some(entry) => entry.1 = a[2],
             None => map.push((a[1], a[2])),
         }
+        e.mem.set_u32(a[0] + 0xc, map.len() as u32);
         Ret::default()
     });
     let map = entries.clone();
-    e.register_double(QUEUED_ATTACH_MAP_REMOVE_AT, move |_, a| {
-        map.borrow_mut().retain(|(key, _)| *key != a[1]);
+    e.register_double(QUEUED_ATTACH_MAP_REMOVE_AT, move |e, a| {
+        let mut map = map.borrow_mut();
+        map.retain(|(key, _)| *key != a[1]);
+        e.mem.set_u32(a[0] + 0xc, map.len() as u32);
         Ret::default()
     });
     let map = entries.clone();
@@ -2709,7 +2712,7 @@ fn calls_to(log: &Log, addr: u32) -> Vec<Vec<u32>> {
         .collect()
 }
 
-fn zone_with_height(e: &mut Engine, height: f32) -> u32 {
+pub(super) fn zone_with_height(e: &mut Engine, height: f32) -> u32 {
     let zone = e.mem.alloc(0x20);
     e.mem.set_u32(zone + 0x18, height.to_bits());
     zone
@@ -7792,7 +7795,6 @@ fn scene_extra_friend_hits_remove_old_hits() {
         scene_effects::extra_friend_hits_remove_old_hits(Ptr<ExtraFriendHits>)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0043_5e00])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8850,7 +8852,6 @@ fn scene_clamped_reference_count() {
 fn scene_copy_talking_object() {
     Diff::new(entry!(0x0043_6780, scene_effects::copy_talking_object(Ptr, Ptr, Ptr) -> Ptr))
         .goes_by_address(SCENE_CALLS)
-        .translation_calls_plainly(&[0x0043_6aa0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {

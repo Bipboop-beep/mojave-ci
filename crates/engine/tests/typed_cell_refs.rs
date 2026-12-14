@@ -304,10 +304,30 @@ fn queue_reference(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    crate::locks::install(e);
     e.map(CONTROL, 0x1000);
     for page in [0x011c_3000, 0x011c_a000, 0x011d_d000, 0x011d_e000] {
         e.map(page, 0x1000);
     }
+    e.register(0x0056_99b0, |e, a| {
+        let room = e.mem.alloc(0xec);
+        let vt = vtable(e, false);
+        let bound = e.mem.alloc(0x10);
+        let shape = e.mem.alloc(0xc0);
+        e.mem.set_u32(shape, vt);
+        e.mem.set_u32(bound + 0xc, shape);
+        e.mem.set_u32(room + 0xac, bound);
+        e.mem.set_u32(room, vt);
+        const EXTRA_LIST: u32 = 0x44;
+        const ROOM_ANSWER: u32 = 0x1c;
+        e.mem.set_u32(a[0] + EXTRA_LIST + ROOM_ANSWER, room);
+        ret(room)
+    });
+    e.register(0x0042_0ed0, answer_of::<0x1c>);
+    e.register(0x0042_0f00, |e, a| {
+        e.mem.set_u32(a[0] + 0x1c, a[1]);
+        Ret::default()
+    });
     for addr in DOUBLES {
         e.register(addr, nothing);
     }
@@ -359,6 +379,9 @@ fn stand_ins(e: &mut Engine) {
     e.register(VT_FN + 0x1d0, answer_of::<ANSWER_3D>);
     e.register(VT_FN + 0x240, counted::<ACTOR_STEPS>);
     e.register(VT_FN + 0x260, counted::<KIND_STEPS>);
+    for slot in [0xc, 0x10, 0xb8, 0x154] {
+        e.register(VT_FN + slot, nothing);
+    }
 }
 
 /// A small fixed sequence from the seed (a linear congruential generator).
@@ -374,7 +397,9 @@ impl Draw {
 /// A vtable: `TESObjectREFR`'s slots as the exe holds them, or every slot a stand-in.
 fn vtable(e: &mut Engine, own: bool) -> u32 {
     let vt = e.mem.alloc(0x310);
-    for slot in [0x100, 0x224, 0x1d0, 0x240, 0x260, 0x308] {
+    for slot in [
+        0xc, 0x10, 0xb8, 0x100, 0x154, 0x224, 0x1d0, 0x240, 0x260, 0x308,
+    ] {
         e.mem.set_u32(vt + slot, VT_FN + slot);
     }
     if own {
@@ -387,6 +412,8 @@ fn vtable(e: &mut Engine, own: bool) -> u32 {
 
 fn base_form(e: &mut Engine, kind: u8, flags: u32) -> u32 {
     let form = e.mem.alloc(0x50);
+    let table = vtable(e, false);
+    e.mem.set_u32(form, table);
     e.mem.set_u8(form + 4, kind);
     e.mem.set_u32(form + 0x48, flags);
     form
@@ -428,7 +455,13 @@ fn reference(e: &mut Engine, d: &mut Draw, vtables: [u32; 2], markers: [u32; 2])
         }
     };
     e.mem.set_u32(r + 0x48, locals);
-    let node = if has_3d { e.mem.alloc(0x10) } else { 0 };
+    let node = if has_3d {
+        let node = e.mem.alloc(0xc0);
+        e.mem.set_u32(node, vtables[0]);
+        node
+    } else {
+        0
+    };
     if own && node != 0 {
         let data = e.mem.alloc(0x20);
         e.mem.set_u32(data + 0x14, node);
@@ -1933,7 +1966,7 @@ fn scene_stand_ins(e: &mut Engine) {
 fn scene_vtable(e: &mut Engine, class: u32) -> u32 {
     let vt = e.mem.alloc(0x310);
     for slot in [
-        0x100, 0x1a4, 0x1c8, 0x1d0, 0x1f4, 0x220, 0x224, 0x260, 0x304, 0x308,
+        0xc, 0x10, 0x100, 0x154, 0x1a4, 0x1c8, 0x1d0, 0x1f4, 0x220, 0x224, 0x260, 0x304, 0x308,
     ] {
         e.mem.set_u32(vt + slot, VT_FN + slot);
     }
@@ -12416,6 +12449,7 @@ fn xq_has_follower() {
 fn xq_add_friend_hit() {
     Diff::new(entry!(0x0042_2590, extra_data::followers::add_friend_hit(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
+        .goes_by_address(&[0x006a_7ad0, 0x0040_3e20, 0x009a_4320])
         .xd_getter(0x45)
         .run()
         .assert_same();
@@ -12425,6 +12459,7 @@ fn xq_add_friend_hit() {
 fn xq_friend_hit_count() {
     Diff::new(entry!(0x0042_2640, extra_data::followers::friend_hit_count(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
+        .goes_by_address(&[0x006a_7ad0, 0x0040_3e20, 0x009a_4320])
         .xd_getter(0x45)
         .run()
         .assert_same();
@@ -13711,9 +13746,9 @@ fn xs_stand_ins(e: &mut Engine) {
     }
     with!(xs_hit:
         0x0043_a8f0, 0x0083_f280, 0x0083_f3e0, 0x0083_f680, 0x0042_5ff0,
-        0x0054_ca90, 0x0054_8230, 0x005f_36f0, 0x0056_7490, 0x0086_5e70,
+        0x005f_36f0, 0x0056_7490, 0x0086_5e70,
         0x0086_5f20, 0x0086_5ff0, 0x0086_5f60, 0x0086_5db0, 0x0086_5df0, 0x0086_cf00, 0x0084_5cc0,
-        0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x0043_5e40, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
+        0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
         0x005a_8bc0, 0x005a_bf60, 0x005a_a090, 0x0047_5920, 0x0047_59a0, 0x0040_a1e0, 0x0082_54c0,
         0x0040_a250, 0x0082_5550, 0x0080_6a10, 0x0080_6a90, 0x0080_6b00, 0x0080_6b50, 0x0083_fb10,
         0x0040_3970, 0x0083_fbe0, 0x0083_5fe0, 0x0040_37d0, 0x0040_37f0,
@@ -13730,8 +13765,6 @@ fn xs_stand_ins(e: &mut Engine) {
     }
     extras! {
         0x0082_5a10 => 0x32, 0x0082_5ea0 => 0x33,
-        0x0043_6cb0 => 0x5e,
-        0x0043_7440 => 0x73,
     }
     // A package's procedure type: none or all ones (the same address as the topic's check).
     e.register(0x0096_11e0, xs_none_or_all::<0x0096_11e0>);
@@ -13746,6 +13779,9 @@ fn xs_stand_ins(e: &mut Engine) {
 fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     let (w, pool) = xf_world(e, seed);
     let mut d = Draw(seed.wrapping_mul(0x5851_f42d) ^ 0x0042_8150);
+    const CLOCK: u32 = 0x011f_1bf0;
+    e.map(CLOCK, 4);
+    e.mem.set_f32(CLOCK, 37.25);
     e.mem.set_u32(XS_FORMAT, u32::from(buffered));
     let kinds = if buffered {
         XS_BUFFER_KINDS
@@ -14032,6 +14068,12 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
         x = e.mem.u32(x + 8);
     }
     let first = e.mem.u32(buffer + 0x44);
+    const CHILD_CELL: u32 = 0x18;
+    const GET_NO_CELL: u32 = 0x00ff_abf0;
+    let child_vtable = e.mem.alloc(4);
+    e.mem.set_u32(child_vtable, GET_NO_CELL);
+    e.register(GET_NO_CELL, nothing);
+    e.mem.set_u32(first + CHILD_CELL, child_vtable);
     [w.list, first, buffer]
 }
 
@@ -14707,12 +14749,6 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     for &addr in XT_NOTED {
         e.register(addr, noted);
     }
-    macro_rules! constructors {
-        ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
-    }
-    constructors! {
-        0x0043_6cb0 => 0x5e,
-    }
     e.register(0x005a_e380, |e, a| ret(e.mem.u32(a[0]) & 1));
     e.register(0x004b_9ba0, |e, a| ret(e.mem.u32(a[0])));
     if map_step {
@@ -15119,7 +15155,19 @@ impl XtShapes for Diff {
 
     /// (list, zone, flag) with the water zone map placed or not.
     fn xt_water_update(self) -> Diff {
-        self.extra_data_case()
+        self.family(&CELL_REFS)
+            .family(&EXTRA_DATA)
+            .family(&leaf::LEAVES)
+            .family(&engine_typed::crt::CRT)
+            .ignore_calls(XD_IN_PLACE)
+            .goes_by_address(XT_BY_ADDRESS)
+            .goes_by_address(&[
+                0x0085_3130,
+                0x0084_4700,
+                0x0040_5430,
+                0x004b_9ba0,
+                0x006b_7f20,
+            ])
             .max_cases(EXTRA_SEEDS.len() * 8)
             .inputs(&[
                 Input::Of(EXTRA_SEEDS),
@@ -15128,8 +15176,18 @@ impl XtShapes for Diff {
             ])
             .setup(|e, case| {
                 let w = xd_world(e, case.word(0));
-                place_kind(e, &w, case.word(0), 0x7e);
-                vec![w.list, case.word(1), case.word(2)]
+                let placed = place_kind(e, &w, case.word(0), 0x7e);
+                let entries = scene_effects::zone_map(e);
+                let zones = [-3.0, 2.0, 7.0, f32::NAN]
+                    .map(|height| scene_effects::zone_with_height(e, height));
+                entries.borrow_mut().extend([(zones[0], 1), (zones[1], 2)]);
+                for extra in [placed, xe_cached(e, 0x7e)] {
+                    if extra != 0 {
+                        e.mem.set_u32(extra + 0x18, 2);
+                        e.mem.set_u32(extra + 0x1c, zones[1]);
+                    }
+                }
+                vec![w.list, zones[case.word(1) as usize], case.word(2)]
             })
     }
 
@@ -15603,6 +15661,7 @@ fn xt_set_talking_actor() {
     .goes_by_address(BATCH_NATIVES)
     .xt_left_out_pair(0x55)
     .goes_by_address(&[0x0047_1c20, 0x0047_53d0, 0x0048_3370, 0x0048_46a0])
+    .goes_by_address(&[0x004f_bf00, 0x0089_8280, 0x0093_5ae0, 0x008d_6f30])
     .run()
     .assert_same();
 }

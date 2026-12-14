@@ -125,8 +125,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_c850, Bits),
     (0x0042_26e0, Bits),
     (0x0047_1c20, Bits),
-    (0x0054_8230, Fixed(NONE)),
-    (0x0054_ca90, Fixed(NONE)),
     (0x0040_5430, Bits),
     (0x00ec_43fb, Fixed(MAYBE_OBJECT)),
     (0x004b_f220, Fixed(&[Word(0), Object, Object, Object])),
@@ -267,6 +265,7 @@ fn write_buffer(e: &mut Engine, a: &[u32]) -> Ret {
 fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     e.register(0x00a5_b690, |_, a| ret(a[0]));
+    e.register(0x0042_1c30, super::nothing);
     e.map(0x0109_b220, 4);
     for (i, &(addr, kind)) in (0u32..).zip(CALLEES) {
         let at = answer_at(addr);

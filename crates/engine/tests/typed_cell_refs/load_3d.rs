@@ -244,8 +244,9 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0048_3710, false, NONE),
     (0x0042_0810, false, SELDOM), // the room's master
     (0x0042_08b0, false, MAYBE_OBJECT),
-    (0x0056_9920, false, AN_OBJECT), // the multibound
-    (0x0056_99b0, false, AN_OBJECT), // the room
+    (0x0056_9920, false, AN_OBJECT),    // the multibound
+    (0x0056_99b0, false, AN_OBJECT),    // the room
+    (0x00a5_9d30, false, MAYBE_OBJECT), // the node's shader property
     (0x0055_9a70, false, NONE),
     (0x0045_2440, false, SELDOM),
     (0x005b_5e40, false, NONE),
@@ -662,6 +663,9 @@ fn reference_list(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
 fn load_world(e: &mut Engine, seed: u32) -> u32 {
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x3d1a);
     e.map(ANSWERS, 0x1000);
+    const HAVOK_SCALE: u32 = 0x011c_582c;
+    e.map(HAVOK_SCALE, 4);
+    e.mem.set_f32(HAVOK_SCALE, 1.0 / 7.0);
     for page in [
         0x011c_a000,
         0x011d_d000,
@@ -699,6 +703,11 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
             let cell = if d.next(2) == 0 { 0 } else { object(e, vt) };
             e.mem.set_u32(door + CELL, cell);
             e.mem.set_u32(value, door);
+        }
+        const GET_ROOM: u32 = 0x0056_99b0;
+        const BOUND_LIST: u32 = 0xd0;
+        if addr == GET_ROOM {
+            e.mem.set_u32(value + BOUND_LIST, 0);
         }
     }
     e.set_global(HEALTH_LEFT_ALONE, 0.0f64);
