@@ -90,7 +90,7 @@ fn x87_round32(value: f64) -> f64 {
 
 /// One lane of an SSE arithmetic instruction: a NaN in the destination operand wins
 /// (quieted), then a NaN in the source operand, otherwise `op`.
-fn sse(dest: u32, source: u32, op: impl Fn(f32, f32) -> f32) -> u32 {
+pub(super) fn sse(dest: u32, source: u32, op: impl Fn(f32, f32) -> f32) -> u32 {
     let quiet = 0x0040_0000;
     if f32::from_bits(dest).is_nan() {
         dest | quiet

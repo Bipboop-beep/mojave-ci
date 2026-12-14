@@ -20,7 +20,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// map, `(key, out)` with the found value stored at `out`; answers whether it was found).
 const MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `bhkWorld::Add_ov3` (Xbox PDB, `00c6b3c0`, `ECX` = the world, one word).
-const WORLD_ADD: u32 = 0x00c6_b3c0;
 const ERROR_HANDLER: u32 = 0x0126_8360;
 /// The message text, the source file name and the error id of the warning `ProcessEntity` logs
 /// (the line is 200).
@@ -257,7 +256,15 @@ pub fn add(e: &mut Engine, this: Ptr, world: Ptr) -> bool {
                     0x00c8_6940,
                     process_entity(e, this, world.addr())
                 );
-                e.call(WORLD_ADD, &args![world, action]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_b3c0,
+                    crate::havok::world_queries::bhk_world_add_ov3(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(action)
+                    )
+                );
                 added = true;
             }
         }

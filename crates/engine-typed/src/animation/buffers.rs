@@ -40,10 +40,6 @@ const SLOT_PROCESS_HELD_OBJECT: u32 = 0x3e8;
 const SLOT_SAVE_BUFFER_OWNER: u32 = 0x8;
 const SLOT_LOAD_BUFFER_OWNER: u32 = 0xc;
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
-/// The scene's next collision object (`00c802d0`), its flagged byte (`0047b470`) and the
-/// collision object's use-velocity set (`00c80330`).
-const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
-const SET_CO_USE_VEL: u32 = 0x00c8_0330;
 
 // Typed from 0049ab40
 /// Writes the animation into a `BGSSaveGameBuffer` (the map has no name for it), `thiscall
@@ -481,7 +477,15 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
     let time = e.get(this, Animation::time);
     bip_update_all_but_bip(e, root, time);
     let root = pointer_get(e, a + Animation::pAnimRoot.off);
-    let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![root]).u32();
+    let collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_02d0,
+        crate::havok::world_queries::bhk_util_functions_find_next_collision_object(
+            e,
+            crate::word_as(root)
+        )
+    ))
+    .u32();
     let flagged = if collision != 0 {
         typed_call!(crate::forms::FAMILY, 0x0047_b470, crate::forms::operations::test_step(e, crate::word_as(collision)); registers collision).u8()
     } else {
@@ -489,12 +493,28 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
     };
     if flagged != 0 {
         let root = pointer_get(e, a + Animation::pAnimRoot.off);
-        e.call(SET_CO_USE_VEL, &args![0u32, root]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_0330,
+            crate::havok::world_queries::bhk_util_functions_set_c_o_use_vel(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(root)
+            )
+        );
     }
     update_scene_graph_no_controller(e, this.addr());
     if flagged != 0 {
         let root = pointer_get(e, a + Animation::pAnimRoot.off);
-        e.call(SET_CO_USE_VEL, &args![flagged as u32, root]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_0330,
+            crate::havok::world_queries::bhk_util_functions_set_c_o_use_vel(
+                e,
+                crate::word_as(flagged as u32),
+                crate::word_as(root)
+            )
+        );
     }
     typed_call!(
         crate::animation::FAMILY,

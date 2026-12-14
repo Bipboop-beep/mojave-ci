@@ -245,7 +245,7 @@ fn component_append_hit(e: &mut Engine, hits: Ptr) -> u32 {
     slot
 }
 
-fn component_memory_router(e: &mut Engine) -> u32 {
+pub(super) fn component_memory_router(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,

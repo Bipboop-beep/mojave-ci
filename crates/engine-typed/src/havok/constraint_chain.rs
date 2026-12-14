@@ -31,8 +31,6 @@ const INSTANCE_ADD_ENTITY: u32 = 0x00dd_04d0;
 /// (`00c908c0`, a family member).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `Remove_ov3` (`00c68d50`).
-const WORLD_ADD: u32 = 0x00c6_b320;
-const WORLD_REMOVE: u32 = 0x00c6_8d50;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The text (`010c5e30`) and the file name (`010d0c28`) of the report, its id and its line.
 const REPORT_TEXT: u32 = 0x010c_5e30;
@@ -297,7 +295,15 @@ pub fn bhk_constraint_chain_add(e: &mut Engine, this: Ptr, world: Ptr) -> bool {
             if mine != theirs {
                 e.vcall(this.addr(), 0xa0, &args![]);
                 e.vcall(this.addr(), 0xd8, &args![world, 1u32]);
-                e.call(WORLD_ADD, &args![world, object]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_b320,
+                    crate::havok::world_queries::bhk_world_add_ov2(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(object)
+                    )
+                );
                 added = true;
             }
         }
@@ -322,7 +328,16 @@ pub fn bhk_constraint_chain_remove(e: &mut Engine, this: Ptr) -> u8 {
     let mut removed = 0;
     if world != 0 {
         let object = e.mem.u32(this.addr() + 8);
-        removed = e.call(WORLD_REMOVE, &args![world, object]).u8();
+        removed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8d50,
+            crate::havok::world_queries::bhk_world_remove_ov3(
+                e,
+                crate::word_as(world),
+                crate::word_as(object)
+            )
+        ))
+        .u8();
         e.vcall(this.addr(), 0xd8, &args![world, 0u32]);
     }
     leave_scope(e, scope);

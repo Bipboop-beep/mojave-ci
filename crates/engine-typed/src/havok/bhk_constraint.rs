@@ -35,8 +35,6 @@ const MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `hkpConstraintInstance` constructor (`00cf3ea0`, four stack words).
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `bhkWorld::Remove_ov3` (`00c68d50`), one stack word.
-const WORLD_ADD: u32 = 0x00c6_b320;
-const WORLD_REMOVE: u32 = 0x00c6_8d50;
 /// The global with the report sink whose slot `0xC` takes `(1, 0x234f24fc, text, file, line)`.
 const REPORT_SINK: u32 = 0x0126_8360;
 /// Motor classes read and written by the Cinfo: constructors, loaders and savers by motor type
@@ -462,7 +460,11 @@ pub fn bhk_constraint_add(e: &mut Engine, this: Ptr, world: Ptr) -> bool {
     }
     e.vcall(this.addr(), 0xa0, &args![]);
     e.vcall(this.addr(), 0xd4, &args![world, 1u32]);
-    e.call(WORLD_ADD, &args![world, instance]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c6_b320,
+        super::world_queries::bhk_world_add_ov2(e, world.cast(), crate::word_as(instance))
+    );
     true
 }
 
@@ -658,7 +660,15 @@ pub fn bhk_constraint_remove(e: &mut Engine, this: Ptr) -> u8 {
     };
     let removed = if hk_world != 0 {
         let instance = e.mem.u32(this.addr() + 8);
-        let removed = e.call(WORLD_REMOVE, &args![hk_world, instance]).u8();
+        let removed = u8::from(engine_core::typed_call!(
+            super::FAMILY,
+            0x00c6_8d50,
+            super::world_queries::bhk_world_remove_ov3(
+                e,
+                crate::word_as(hk_world),
+                crate::word_as(instance)
+            )
+        ));
         e.vcall(this.addr(), 0xd4, &args![hk_world, 0u32]);
         removed
     } else {

@@ -202,6 +202,7 @@ pub mod world;
 pub mod world_m;
 pub mod world_object;
 pub mod world_simulation;
+pub mod world_queries;
 pub mod zone_target;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -1608,5 +1609,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());
     all.extend(world_simulation::funcs());
+    all.extend(world_queries::funcs());
     all
 }

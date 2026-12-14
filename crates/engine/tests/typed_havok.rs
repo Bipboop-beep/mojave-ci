@@ -17148,15 +17148,7 @@ fn havok_water_phantom_cast_ray_with_collector() {
 
 // ---- bhkWorldM ----
 
-const WORLD_M_CONSTRUCT: u32 = 0x00c6_9010;
-
-const WORLD_M_DESTRUCT: u32 = 0x00c6_aca0;
-
-const WORLD_M_GET_VIEWER_STRINGS: u32 = 0x00c6_9240;
-
 const WORLD_M_MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-
-const WORLD_M_APPLY_POSITION: u32 = 0x00c6_6c00;
 
 const WORLD_M_ABSOLUTE_MASK: u32 = 0x0101_7d10;
 
@@ -17187,10 +17179,13 @@ fn havok_world_m_construct() {
         world_m::construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00c8_7c30, 0x00c8_5750, 0x00ec_61c0, 0x00c9_05b0])
+    .translation_calls_plainly(&[0x00c6_6c90])
     .setup(|e, _| {
-        e.register(WORLD_M_CONSTRUCT, |_, _| Ret::default());
-        let this = block(e, 0x100, &[0x5555_5555; 0x40]);
-        let info = block(e, 0x60, &[0x1111_1111; 0x18]);
+        let prepared = world_queries::prepare_world_constructor_initialises_fields_and_arrays(e);
+        let this = prepared[0];
+        let info = prepared[1];
+        e.map(info, 0x100);
         let first = block(e, 0x10, &[0x100, 0x101, 0x102, 0x103]);
         let second = block(e, 0x10, &[0x200, 0x201, 0x202, 0x203]);
         vec![this, info, first, second]
@@ -17206,12 +17201,12 @@ fn havok_world_m_scalar_deleting_destructor() {
         world_m::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00c8_5750, 0x00c8_76a0, 0x00c8_77b0, 0x00c9_05b0])
     .inputs(&[Input::Of(&[0, 1, 0xfe])])
     .setup(|e, c| {
-        e.register(WORLD_M_DESTRUCT, |_, _| Ret::default());
+        let prepared = world_queries::prepare_destructor_body_does_not_free_borrowed_buffers(e);
         e.register(WORLD_M_MEMORY_DEALLOCATE, |_, _| Ret::default());
-        let block = e.mem.alloc(0x100);
-        let this = block + 5;
+        let this = prepared[0];
         e.mem.set_u8(this - 1, 5);
         vec![this, c.word(0)]
     })
@@ -17254,8 +17249,13 @@ fn havok_world_m_bounds() {
             }
             e.map(WORLD_M_POSITION_TOLERANCE, 4);
             e.mem.set_f32(WORLD_M_POSITION_TOLERANCE, 0.5);
-            e.register(WORLD_M_APPLY_POSITION, |_, _| Ret::default());
-            let this = block(e, 0x100, &[0; 0x40]);
+            e.register(0x00c9_6a20, |e, a| {
+                let shifted = e.mem.bytes(a[1], 16);
+                e.mem.write(a[2], &shifted);
+                Ret::default()
+            });
+            let this = object(e, 0x100, &[(0x94, 0x0e03_0094)], &[0; 0x3f]);
+            e.register(0x0e03_0094, |_, _| ret(1));
             let (centre, span) = match c.word(0) {
                 0 => (1.0f32, 10.0f32),
                 1 => (1.0, 10.0),
@@ -17294,7 +17294,10 @@ fn havok_world_m_get_viewer_strings() {
         .inputs(&[Input::Of(&[0, 1, 4, 6])])
         .setup(|e, c| {
             world(e);
-            e.register(WORLD_M_GET_VIEWER_STRINGS, |_, _| Ret::default());
+            e.map(0x0126_7000, 0x2000);
+            e.register(0x00c8_78c0, |_, _| Ret::default());
+            e.register(0x00a7_d370, |_, _| ret(0x7004));
+            e.register(0x00a7_d510, |_, _| ret(0x7008));
             e.register(WORLD_M_VECTOR_TO_POINT, |_, _| Ret::default());
             e.register(WORLD_M_NI_GET, |_, _| ret(0x7000));
             e.register(WORLD_M_NI_POINT3_GET, |_, a| ret(0x8000 + a[1]));
@@ -17634,8 +17637,6 @@ const UA_MAP_LOOKUP: u32 = 0x00a5_3c30;
 
 const UA_BASE_EQUAL: u32 = 0x00ba_87d0;
 
-const UA_WORLD_ADD: u32 = 0x00c6_b3c0;
-
 const UA_ERROR_HANDLER: u32 = 0x0126_8360;
 
 const UA_VIEWER_TEXT: u32 = 0x00a7_d5e0;
@@ -17869,8 +17870,8 @@ fn havok_unary_action_add() {
             e.mem.set_u32(this + 8, havok);
             e.register_double(0x0e04_0500, move |_, _| ret(if mode == 1 { 5 } else { 6 }));
             e.register_double(0x0e04_0504, |_, _| Ret::default());
-            e.register_double(UA_WORLD_ADD, |_, _| Ret::default());
-            let world_block = block(e, 0x40, &[0; 0x10]);
+            let world_block = block(e, 0xa0, &[0; 0x28]);
+            debug_world::batch_queries(e, world_block);
             e.mem.set_u32(world_block + 8, 5);
             let world = if mode == 0 { 0 } else { world_block };
             let this = if mode == 3 { 0 } else { this };
@@ -21186,8 +21187,6 @@ const WO_NI_IS_EQUAL: u32 = 0x00ba_87d0;
 
 const WO_NI_REGISTER: u32 = 0x00a8_1fe0;
 
-const WO_WORLD_ADD: u32 = 0x00c6_b0a0;
-
 const WO_REF_LINK: u32 = 0x00c8_7c90;
 
 const WO_STREAM_LINKED: u32 = 0x00a6_3430;
@@ -21303,12 +21302,12 @@ fn havok_world_object_add() {
             );
             e.register_double(0x0e07_0094, |_, _| ret(0x4444));
             e.register_double(0x0e07_00a0, |_, _| Ret::default());
-            e.register_double(WO_WORLD_ADD, |_, _| Ret::default());
             if mode != 0 {
-                let havok = e.mem.alloc(0x20);
+                let havok = e.mem.alloc(0x40);
                 e.mem.set_u32(this + 8, havok);
             }
-            let world = e.mem.alloc(0x20);
+            let world = e.mem.alloc(0xa0);
+            debug_world::batch_queries(e, world);
             e.mem
                 .set_u32(world + 8, if mode == 2 { 0x4444 } else { 0x5555 });
             let world = if mode == 1 { 0 } else { world };
@@ -28120,3 +28119,5 @@ mod simulation_operations;
 mod vehicle_meshes;
 #[path = "typed_havok/world_simulation.rs"]
 mod world_simulation;
+#[path = "typed_havok/world_queries.rs"]
+mod world_queries;

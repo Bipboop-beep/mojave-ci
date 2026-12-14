@@ -92,7 +92,6 @@ const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MULTIPLY_BY_RACE: u32 = 0x0056_fac0;
 const CELL_UPDATE_REFERENCE: u32 = 0x0054_a070;
-const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
 
 /// The actor's destructor (slot 0x10 with 1), after the exe's test of the pointer.
 fn destroy(e: &mut Engine, actor: u32) {
@@ -704,7 +703,15 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
         || e.vcall(actor, SLOT_FLAG_2E8, &[]).bool()
     {
         let object = e.vcall(actor, SLOT_GET_3D, &[]).u32();
-        let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![object]).u32();
+        let collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_02d0,
+            crate::havok::world_queries::bhk_util_functions_find_next_collision_object(
+                e,
+                crate::word_as(object)
+            )
+        ))
+        .u32();
         let rigid_body = if collision != 0 {
             typed_call!(
                 distant_terrain::FAMILY,

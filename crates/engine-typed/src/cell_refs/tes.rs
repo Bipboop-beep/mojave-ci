@@ -148,7 +148,6 @@ const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
 const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 
-const HAVOK_WORLD_SET_VISUAL_DEBUGGER: u32 = 0x00c6_a640;
 const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
 const PLAYER_SLOT_FADE_OBJECT: u32 = 0x1d0;
@@ -1518,7 +1517,15 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         crate::game_update::tes_helpers::set_world_toggle(e, world, 0)
     );
     let world = havok_world(e);
-    e.call(HAVOK_WORLD_SET_VISUAL_DEBUGGER, &args![world, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a640,
+        crate::havok::world_queries::bhk_world_set_visual_debugger(
+            e,
+            crate::word_as(world),
+            crate::word_as(0u32)
+        )
+    );
     let mut current = typed_call!(
         crate::ai::FAMILY,
         0x005f_36f0,
@@ -2351,9 +2358,14 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     havok_world(e);
     let debugger = typed_call!(FAMILY, 0x0045_4ae0, fn_00454ae0(e));
     let world = havok_world(e);
-    e.call(
-        HAVOK_WORLD_SET_VISUAL_DEBUGGER,
-        &args![world, debugger as u32],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a640,
+        crate::havok::world_queries::bhk_world_set_visual_debugger(
+            e,
+            crate::word_as(world),
+            crate::word_as(debugger as u32)
+        )
     );
     let script_running = typed_call!(
         crate::extra_data::FAMILY,

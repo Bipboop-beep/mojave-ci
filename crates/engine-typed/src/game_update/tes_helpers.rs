@@ -58,7 +58,6 @@ const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
 /// `.hkx` suffix and the world's save (`thiscall(world, path)`).
 const PATH_SIZE: u32 = 0x104;
 const HKX_SUFFIX: u32 = 0x0101_7cec;
-const WORLD_SAVE: u32 = 0x00c6_7430;
 /// The flag byte `00456c80` stores.
 const WORLD_FLAG: u32 = 0x011c_3c0d;
 /// `TES`'s byte at +0x60 and the grid's member `00456cb0` hands it to.
@@ -334,7 +333,11 @@ pub fn save_world(e: &mut Engine, _this: Ptr, name: u32) {
             0x0040_6d50,
             crate::crt::game_wrappers::strcat_s(e, path, PATH_SIZE, Ptr::new(HKX_SUFFIX))
         );
-        e.call(WORLD_SAVE, &args![world, path]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_7430,
+            crate::havok::world_queries::save_snapshot(e, crate::word_as(world), path.addr())
+        );
     });
 }
 

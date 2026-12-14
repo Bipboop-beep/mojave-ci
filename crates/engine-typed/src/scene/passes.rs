@@ -36,7 +36,6 @@ const FADE_TIME: u32 = 0xc0;
 const FADE_ENABLED: u32 = 0x011a_d7b4;
 /// What the fade node asks before it touches its first child's controller (`00c80090`), and the
 /// class that controller is cast to (`00653290` with `011f36ac`).
-const FADE_CHECK: u32 = 0x00c8_0090;
 const FADE_CONTROLLER_RTTI: u32 = 0x011f_36ac;
 /// Vtable slots: a controller's `IsTransformController` (+0x9c), `Update` (+0x94) and `GetRTTI`
 /// (+8); an object's `UpdateControllers` (+0x8c), `UpdateWorldBound` (+0xbc) and a node's
@@ -341,7 +340,13 @@ pub fn fade_update_selected(e: &mut Engine, this: Ptr<NiNode>, data: Ptr, update
         e.mem.set_u32(t + FADE_TIME, x87_quiet_bits(time));
         // The exe's `FLDZ; FCOMP [time]`: only when 0.0 < the time (a NaN is not).
         if 0.0 < f32::from_bits(time)
-            && e.call(FADE_CHECK, &args![t]).u8() == 0
+            && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_0090,
+                crate::havok::world_queries::object_is_active(e, crate::word_as(t))
+            ))
+            .u8()
+                == 0
             && e.mem.u16(t + CHILDREN_SIZE) != 0
         {
             let child = e.mem.u32(e.mem.u32(t + CHILDREN_BASE));

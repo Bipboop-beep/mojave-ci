@@ -293,7 +293,6 @@ mod controller_area {
     }
 
     const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
-    const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
     const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
     const GET_STATE: u32 = 0x00ca_9600;
     const ALLOC_SLOT: u32 = 0x7000_0004;
@@ -394,7 +393,6 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x10]), Input::Of(&[0x20])])
         .setup(|e, c| {
-            e.register(HKP_CHECK_SUPPORT, nothing);
             if c.word(0) == 0 {
                 return vec![0, c.word(1), c.word(2)];
             }
@@ -2168,7 +2166,6 @@ mod controller_area {
         .assert_same();
     }
 
-    const BODY_MATERIAL_SOURCE: u32 = 0x00c7_ffd0;
     const MATERIAL_SLOT: u32 = 0x7000_00e0;
 
     #[test]
@@ -2234,12 +2231,11 @@ mod controller_area {
                 );
                 if case == 3 {
                     let source = e.mem.alloc(0x20);
-                    e.register_double(BODY_MATERIAL_SOURCE, move |_, _| answer(source));
+                    e.mem.set_u32(shape + 0xc, 9);
+                    e.mem.set_u32(shape + 8, source);
                     put_vtable_at(e, 0x7000_6000, &[(0xe0, MATERIAL_SLOT)]);
                     e.mem.set_u32(source, 0x7000_6000);
                     e.register(MATERIAL_SLOT, |_, _| answer(2));
-                } else {
-                    e.register(BODY_MATERIAL_SOURCE, nothing);
                 }
                 vec![this, info]
             })
@@ -2676,7 +2672,6 @@ mod controller_area {
     }
 
     const VTABLE_CONTROLLER: u32 = 0x010c_49c4;
-    const PROXY_LISTENER_REMOVE: u32 = 0x00ca_d6f0;
     const EH_VECTOR_DESTRUCTOR: u32 = 0x00ec_5fce;
     const CONTEXT_DESTRUCT: u32 = 0x00ca_95e0;
     const FREE_SLOT_16: u32 = 0x7000_0010;
@@ -2707,15 +2702,18 @@ mod controller_area {
                 // The vtables the destructor writes and then calls through.
                 put_vtable_at(e, VTABLE_CONTROLLER, &[(0x98, UN_MARK_SLOT)]);
                 e.register(UN_MARK_SLOT, nothing);
-                let proxy = e.mem.alloc(0x40);
+                let proxy = e.mem.alloc(0xd0);
                 e.mem.set_u32(this + 8, proxy);
+                let listeners = e.mem.alloc(4);
+                e.mem.set_u32(listeners, this + 0x410);
+                e.mem.set_u32(proxy + 0x80, listeners);
+                e.mem.set_u32(proxy + 0x84, 1);
                 let phantom = e.mem.alloc(0x40);
                 e.mem.set_u32(proxy + 0x30, phantom);
                 let world = e.mem.alloc(0x400);
                 e.mem
                     .set_u32(phantom + 8, if case == 1 { world } else { 0 });
                 e.mem.set_u32(world + 0x350, 0x9000);
-                e.register(PROXY_LISTENER_REMOVE, nothing);
                 e.register(LIST_DESTRUCT, nothing);
                 put_vtable_at(e, 0x7005_0000, &[(0x10, FREE_SLOT_16)]);
                 let allocator = e.mem.alloc(0x40);

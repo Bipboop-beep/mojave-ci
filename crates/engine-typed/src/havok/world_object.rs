@@ -31,7 +31,6 @@ const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
-const WORLD_ADD: u32 = 0x00c6_b0a0;
 /// `bhkRefObject::Link` (`00c87c90`, `(this, flag word)`).
 const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream, no further argument) as
@@ -166,7 +165,11 @@ pub fn add(e: &mut Engine, this: Ptr, world: u32) -> bool {
         return false;
     }
     e.vcall(this.addr(), 0xa0, &args![]);
-    e.call(WORLD_ADD, &args![world, havok]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b0a0,
+        crate::havok::world_queries::bhk_world_add(e, crate::word_as(world), crate::word_as(havok))
+    );
     true
 }
 

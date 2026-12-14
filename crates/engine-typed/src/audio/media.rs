@@ -533,7 +533,11 @@ pub fn fam_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr() + 0x3c, state | 2);
     while e.mem.u32(this.addr() + 0x3c) & 1 != 0 {
         typed_call!(FAMILY, 0x0082_f790, fam_thread_wait(e, this));
-        e.call(0x00c8_0130, &args![this.addr() + 0x40]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_0130,
+            crate::havok::world_queries::do_thread_setup(e, crate::word_as(this.addr() + 0x40))
+        );
         if e.mem.u32(this.addr() + 0x3c) & 1 != 0 {
             typed_call!(
                 crate::audio::FAMILY,

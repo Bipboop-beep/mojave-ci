@@ -13,14 +13,10 @@ use engine_core::{args, Engine};
 const WORLD_M_VTABLE: u32 = 0x010c_69f4;
 /// `bhkWorld` constructor (`00c69010`, `(this, info)`), destructor body (`00c6aca0`) and
 /// `GetViewerStrings` (`00c69240`, `(this, strings)`).
-const WORLD_CONSTRUCT: u32 = 0x00c6_9010;
-const WORLD_DESTRUCT: u32 = 0x00c6_aca0;
-const WORLD_GET_VIEWER_STRINGS: u32 = 0x00c6_9240;
 /// `MemoryManager::Deallocate` (`00aa4060`, `this` = the manager, `(pointer)`).
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// Handles the position that the position check has wrapped (`00c66c00`, `(this, position)`).
-const WORLD_APPLY_POSITION: u32 = 0x00c6_6c00;
 /// The 16-byte mask `ANDPS` clears the sign bits with and the float the lanes are compared with.
 const ABSOLUTE_MASK: u32 = 0x0101_7d10;
 const POSITION_TOLERANCE: u32 = 0x0101_6248;
@@ -41,7 +37,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 
 // Typed from 00c99ff0
 pub fn construct(e: &mut Engine, this: Ptr, info: u32, first: u32, second: u32) -> Ptr {
-    e.call(WORLD_CONSTRUCT, &args![this, info]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_9010,
+        crate::havok::world_queries::create_world(e, crate::word_as(this), crate::word_as(info))
+    );
     e.mem.set_u32(this.addr(), WORLD_M_VTABLE);
     copy_vector(e, first, this.addr() + 0xa0);
     copy_vector(e, second, this.addr() + 0xb0);
@@ -52,7 +52,11 @@ pub fn construct(e: &mut Engine, this: Ptr, info: u32, first: u32, second: u32) 
 // Typed from 00c9a040
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), WORLD_M_VTABLE);
-    e.call(WORLD_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_aca0,
+        crate::havok::world_queries::destroy_world(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         let distance = u32::from(e.mem.u8(this.addr().wrapping_sub(1)));
         let block = this.addr().wrapping_sub(distance);
@@ -123,7 +127,15 @@ pub fn bounds(e: &mut Engine, this: Ptr, position: u32) -> bool {
             magnitude > tolerance || magnitude.is_nan()
         });
         if farther {
-            e.call(WORLD_APPLY_POSITION, &args![this, local]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6c00,
+                crate::havok::world_queries::bhk_world_shift_broad_phase(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(local)
+                )
+            );
         }
         farther
     })
@@ -132,7 +144,15 @@ pub fn bounds(e: &mut Engine, this: Ptr, position: u32) -> bool {
 // Typed from 00c9a2c0
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let saved = enter_scope(e);
-    e.call(WORLD_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_9240,
+        crate::havok::world_queries::bhk_world_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     add_viewer_string(e, strings, text);

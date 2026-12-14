@@ -10,13 +10,36 @@ pub fn bhk_on_startup_callback_operator(e: &mut Engine) {
 
 // Typed from 00c68a00
 pub fn bhkworld_invoke_in_order(e: &mut Engine, this: Ptr, partial: u8) {
-    e.call(0x00c6_7df0, &args![this]);
-    e.call(0x00c6_7cd0, &args![this]);
-    e.call(0x00c6_7bc0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_7df0,
+        crate::havok::world_queries::flush_constraint_removals(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_7cd0,
+        crate::havok::world_queries::flush_action_removals(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_7bc0,
+        crate::havok::world_queries::flush_phantom_removals(e, crate::word_as(this))
+    );
     if partial != 0 {
-        e.call(0x00c6_7aa0, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_7aa0,
+            crate::havok::world_queries::bhk_world_remove_batched_entities_partial(
+                e,
+                crate::word_as(this)
+            )
+        );
     } else {
-        e.call(0x00c6_79a0, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_79a0,
+            crate::havok::world_queries::flush_entity_removals(e, crate::word_as(this))
+        );
     }
 }
 
@@ -24,7 +47,11 @@ pub fn bhkworld_invoke_in_order(e: &mut Engine, this: Ptr, partial: u8) {
 pub fn bhkworld_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 4;
-    e.call(0x00c6_7f20, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_7f20,
+        crate::havok::world_queries::clear_world_list(e, crate::word_as(this))
+    );
     let head = e.mem.u32(this.addr());
     if head != 0 {
         let count = e.call(0x00fd_f1c4, &args![head + FIELD_4]).i32();
@@ -58,7 +85,11 @@ pub fn bhk_world_update_debugger(e: &mut Engine, this: Ptr) {
             e.vcall(monitor, SLOT_2, &args![]);
         }
     }
-    e.call(0x00c6_88b0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_88b0,
+        crate::havok::world_queries::bhk_world_update_debug_color(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c68ec0
@@ -221,7 +252,12 @@ pub fn bhkutilfunctions_query(e: &mut Engine, object: Ptr) -> u32 {
     const VALUE: u32 = 0x24;
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 0xe0;
-    let owner = e.call(0x00c7_ffd0, &args![object]).u32();
+    let owner = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_ffd0,
+        crate::havok::world_queries::kind_payload(e, crate::word_as(object))
+    ))
+    .u32();
     if owner == 0 {
         return VALUE;
     }
@@ -482,7 +518,15 @@ pub fn hkpcharacterproxy_construct(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr
     e.mem.set_u32(me + FIELD_A0, NO_STORAGE);
     e.mem.set_u32(me + FIELD_98, 0);
     e.mem.set_u32(me + FIELD_9C, 0);
-    e.call(0x00ca_d500, &args![this, cinfo]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_d500,
+        crate::havok::world_queries::initialize_proxy(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     this
 }
 

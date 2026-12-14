@@ -13327,10 +13327,8 @@ const PRINT_ERROR_LINE: u32 = 0x005b_5e40;
 const CRITICAL_STAGE_NOT_DEAD_FORMAT: u32 = 0x0108_4d30;
 /// `bhkUtilFunctions::ReplaceConstraints` (Xbox PDB), cdecl: the body and a
 /// constraint kind.
-const BHK_REPLACE_CONSTRAINTS: u32 = 0x00c8_0ce0;
 /// `bhkUtilFunctions::DampBodiesVelocity` (Xbox PDB), cdecl: the body and a
 /// `float` damping.
-const BHK_DAMP_BODIES_VELOCITY: u32 = 0x00c8_03a0;
 /// `TESObjectREFR::RemoveFromAllWater` (Xbox PDB): takes a flag.
 const REFR_REMOVE_FROM_ALL_WATER: u32 = 0x0057_b520;
 /// Actor slot `0x1c0`.
@@ -13598,8 +13596,24 @@ pub fn actor_apply_critical_stage(e: &mut Engine, this: Ptr<Actor>) {
     }
     match e.get(this, Actor::eCriticalStage) {
         1 => {
-            e.call(BHK_REPLACE_CONSTRAINTS, &args![body, 8u32]);
-            e.call(BHK_DAMP_BODIES_VELOCITY, &args![body, 0.0f32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_0ce0,
+                crate::havok::world_queries::bhk_util_functions_replace_constraints(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(8u32)
+                )
+            );
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_03a0,
+                crate::havok::world_queries::bhk_util_functions_damp_bodies_velocity(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(0.0f32)
+                )
+            );
         }
         2 | 4 => {
             e.call(REFR_REMOVE_FROM_ALL_WATER, &args![this, 0u32]);
@@ -16853,7 +16867,6 @@ const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 /// Slot `0xc8` of the ragdoll controller's pick object.
 const PICK_SLOT_C8: u32 = 0xc8;
 /// `bhkPickData::GethkRigidBody` (Xbox PDB).
-const PICK_DATA_GET_RIGID_BODY: u32 = 0x00c6_6fd0;
 /// `0062aea0`: thiscall, constructs a structure.
 const OBJECT_CONSTRUCT_62AEA0: u32 = 0x0062_aea0;
 /// `GetTickCount` (the import slot).
@@ -19025,7 +19038,15 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
             )
         );
         if pick != 0 && e.vcall(pick, PICK_SLOT_C8, &args![transform]).bool() {
-            body = e.call(PICK_DATA_GET_RIGID_BODY, &args![transform]).u32();
+            body = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6fd0,
+                crate::havok::world_queries::bhk_pick_data_get_hk_rigid_body(
+                    e,
+                    crate::word_as(transform)
+                )
+            )
+            .addr();
         }
     }
     if body == 0 {

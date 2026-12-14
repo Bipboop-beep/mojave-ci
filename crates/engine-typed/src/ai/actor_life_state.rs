@@ -494,12 +494,20 @@ pub fn refresh_after_life_state(e: &mut Engine, this: Ptr) {
     match e.mem.u32(actor.wrapping_add(CRITICAL_STAGE)) {
         1 => {
             let node = e.vcall(actor, 0x1d0, &args![]).u32();
-            e.call(0x00c8_0700, &args![node]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_0700,
+                crate::havok::world_queries::enable_constraint(e, crate::word_as(node))
+            );
         }
         2 => {
             e.vcall(actor, 0x1c4, &args![]);
             let node = e.vcall(actor, 0x1d0, &args![]).u32();
-            e.call(0x00c8_0700, &args![node]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_0700,
+                crate::havok::world_queries::enable_constraint(e, crate::word_as(node))
+            );
             typed_call!(
                 scene::FAMILY,
                 0x0045_0f90,

@@ -32,7 +32,6 @@ mod character_proxy {
 
     const SCOPE_WORD: u32 = 0x2b4;
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
-    const HKP_CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_db00;
     const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
     const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -53,7 +52,6 @@ mod character_proxy {
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-    const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
     const PROXY_RTTI: u32 = 0x0126_8344;
     const DEFAULT_VECTOR: u32 = 0x0126_7e30;
     const HAVOK_ERROR_OBJECT: u32 = 0x0126_8360;
@@ -136,7 +134,7 @@ mod character_proxy {
             ) -> Ptr<cp::AhkpCharacterProxy>
         ))
         .family(&engine_typed::havok::HAVOK)
-        .goes_by_address(&[0x00ed_2808])
+        .goes_by_address(&[0x00ed_2808, 0x00ec_9f70])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             crate::trig_fixture::install_trig(e);
@@ -283,9 +281,12 @@ mod character_proxy {
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             install_heap(e);
-            e.register(HKP_CHARACTER_PROXY_DESTRUCT, nothing);
             let this = e.mem.alloc(0xd0);
             e.mem.set_u16(this + 4, 0xd0);
+            let phantom = e.mem.alloc(0x100);
+            e.mem.set_u16(phantom + 6, 2);
+            e.mem.set_u32(this + 0x30, phantom);
+            e.register(0x00cd_2a50, nothing);
             vec![this, c.word(0)]
         })
         .run()
@@ -446,6 +447,7 @@ mod character_proxy {
                 0x0101_7b78,
                 0x0104_da48,
                 0x0101_ff38,
+                0x0102_b3c8,
             ] {
                 e.map(address, 4);
                 e.mem.set_u32(address, 0);
@@ -456,7 +458,10 @@ mod character_proxy {
             }
             let hk = e.mem.alloc(0xd0);
             e.mem.set_u32(this + 8, hk);
-            e.register(COPY_INFO_TO_PROXY, nothing);
+            let phantom = e.mem.alloc(0x80);
+            let motion = e.mem.alloc(0x80);
+            e.mem.set_u32(hk + 0x30, phantom);
+            e.mem.set_u32(phantom + 0x18, motion);
             let created = e.mem.alloc(4);
             e.mem.set_u32(created, 0xffff_ffff);
             vec![this, created]

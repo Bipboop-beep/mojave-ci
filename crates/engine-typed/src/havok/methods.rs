@@ -1318,7 +1318,11 @@ pub fn bhk_entity_remove(e: &mut Engine, this: Ptr) -> u8 {
     };
     if world != 0 {
         let entity = Ptr::<()>::new(e.mem.u32(this.byte_add(PHK_OBJECT).addr()));
-        e.call(0x00c6_8bf0, &args![world, entity]).u8()
+        u8::from(engine_core::typed_call!(
+            super::FAMILY,
+            0x00c6_8bf0,
+            super::world_queries::bhk_world_remove(e, crate::word_as(world), entity)
+        ))
     } else {
         0
     }
@@ -1510,7 +1514,11 @@ pub fn bhk_phantom_remove(e: &mut Engine, this: Ptr) -> u8 {
     };
     if world != 0 {
         let phantom = Ptr::<()>::new(e.mem.u32(this.byte_add(PHK_OBJECT).addr()));
-        e.call(0x00c6_8cb0, &args![world, phantom]).u8()
+        u8::from(engine_core::typed_call!(
+            super::FAMILY,
+            0x00c6_8cb0,
+            super::world_queries::bhk_world_remove_ov2(e, crate::word_as(world), phantom)
+        ))
     } else {
         0
     }

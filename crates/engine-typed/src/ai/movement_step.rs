@@ -696,7 +696,15 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
         e.call(0x0043_b4d0, &args![slot]).u32()
     });
     if kind == 0x1d {
-        e.call(0x00c8_04d0, &args![skeleton, 8u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_04d0,
+            crate::havok::world_queries::set_filter_layer(
+                e,
+                crate::word_as(skeleton),
+                crate::word_as(8u32)
+            )
+        );
     }
     typed_call!(crate::cell_refs::FAMILY, 0x0056_1580, crate::cell_refs::methods::tesobjectrefr_invoke_body_entity(e, crate::word_as(body), 1u8); words body, 1u32);
     // `006815c0` and `00559450` (the list's node, its word at 0) and `00726070` (the next, +4) in

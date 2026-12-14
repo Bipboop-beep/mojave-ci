@@ -321,8 +321,6 @@ pub fn bhk_character_proxy_q_cinfo_size(_e: &mut Engine, _this: Ptr) -> u32 {
     0x80
 }
 
-const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
-
 // Typed from 00c6cef0
 pub fn bhk_character_proxy_check_support(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     if this.addr() == 0 {
@@ -337,7 +335,16 @@ pub fn bhk_character_proxy_check_support(e: &mut Engine, this: Ptr, first: u32, 
         0x00ca_c110,
         crate::havok::bodies::un_mark_write(e, crate::word_as(this))
     );
-    e.call(HKP_CHECK_SUPPORT, &args![proxy, first, second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_fd00,
+        crate::havok::world_queries::hkp_character_proxy_check_support(
+            e,
+            crate::word_as(proxy),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00ca_c110,
@@ -1207,10 +1214,6 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
     });
 }
 
-/// `bhkutilfunctions` function `00c7ffd0` (cdecl, the body): an object whose slot 0xE0
-/// gives the material for a key.
-const BODY_MATERIAL_SOURCE: u32 = 0x00c7_ffd0;
-
 /// The last object of the `+0xC` parent chain starting at `object`.
 fn root_of(e: &Engine, object: u32) -> u32 {
     let mut root = object;
@@ -1944,7 +1947,6 @@ const VTABLE_CONTROLLER: u32 = 0x010c_49c4;
 const VTABLE_CONTROLLER_CONTEXT: u32 = 0x010c_49b4;
 const VTABLE_CONTROLLER_LISTENER: u32 = 0x010c_4998;
 const VTABLE_PROXY_LISTENER: u32 = 0x010c_446c;
-const PROXY_LISTENER_REMOVE: u32 = 0x00ca_d6f0;
 const NI_POINTER_DESTRUCT: u32 = 0x00b6_6f20;
 
 /// Releases an `hkRefPtr` member at `slot` and clears it (`00c6cca0`'s body).
@@ -1972,7 +1974,15 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
                 0x00ca_c110,
                 crate::havok::bodies::un_mark_write(e, crate::word_as(this))
             );
-            e.call(PROXY_LISTENER_REMOVE, &args![proxy, me + 0x410]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_d6f0,
+                crate::havok::world_queries::remove_proxy_listener(
+                    e,
+                    crate::word_as(proxy),
+                    crate::word_as(me + 0x410)
+                )
+            );
             typed_call!(
                 crate::havok::FAMILY,
                 0x00ca_c110,
@@ -2087,7 +2097,12 @@ pub fn fn_00c6e980(e: &mut Engine, this: Ptr<Ctl>, info: u32) {
             }
         }
     } else if layer != 0x11 {
-        let source = e.call(BODY_MATERIAL_SOURCE, &args![body]).u32();
+        let source = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_ffd0,
+            crate::havok::world_queries::kind_payload(e, crate::word_as(body))
+        ))
+        .u32();
         if source != 0 {
             material = e.vcall(source, 0xe0, &args![key as u32]).u32();
         }
