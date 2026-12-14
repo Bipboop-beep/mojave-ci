@@ -1,6 +1,6 @@
 //! Script commands for inventory, scene inspection, actor state and numeric queries.
 use super::commands::{
-    ScriptArgs, cast_to_actor, console_print, echo_enabled, on_off, parse, player,
+    cast_to_actor, console_print, echo_enabled, on_off, parse, player, ScriptArgs,
 };
 use super::run::{list_is_empty, list_item as node_item};
 use crate::native::to_float;
@@ -4000,9 +4000,7 @@ pub fn script_set_global_radial_blur(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         e.call(
             RADIAL_BLUR_TRIGGER,
-            &args![
-                strength, ramp_up, start, ramp_down, down_start, point, 0.0f32
-            ],
+            &args![strength, ramp_up, start, ramp_down, down_start, point, 0.0f32],
         )
         .u32()
     });
