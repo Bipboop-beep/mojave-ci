@@ -1737,7 +1737,7 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
         e.mem.set_u32(array, array + 0x10);
         e.mem.set_u32(array + 8, 0x8000_0002);
         let slot = push_element(e, array);
-        {let parameters=args![Ptr::<()>::new(slot), Ptr::<()>::new(out)]; e.inline_helper().call(0x00cf_0820,&parameters);};
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0820, crate::havok::inertia_vectors::hkpinertiatensorcomputer_initialize_volume(e, Ptr::new(slot), Ptr::new(out)); inline);
         for row in 0..3 {
             store4(
                 e,
@@ -1747,7 +1747,7 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
         }
         store4(e, slot + 0x80, INERTIA_IDENTITY_TRANSFORM.1);
         let slot = push_element(e, array);
-        {let parameters=args![Ptr::<()>::new(slot), Ptr::<()>::new(leaf)]; e.inline_helper().call(0x00cf_0820,&parameters);};
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0820, crate::havok::inertia_vectors::hkpinertiatensorcomputer_initialize_volume(e, Ptr::new(slot), Ptr::new(leaf)); inline);
         for row in 0..4 {
             inertia_copy_vec(e, transform + 0x10 * row, slot + 0x50 + 0x10 * row);
         }
@@ -4246,7 +4246,7 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
         }
         let scale = to_float(f64::from(mass) / f64::from(e.mem.f32(record + VOLUME)));
         {let parameters=args![Ptr::<()>::new(record), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
-        {let parameters=args![Ptr::<()>::new(out), Ptr::<()>::new(record)]; e.inline_helper().call(0x00cf_0820,&parameters);};
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0820, crate::havok::inertia_vectors::hkpinertiatensorcomputer_initialize_volume(e, Ptr::new(out), Ptr::new(record)); inline);
     });
 }
 
@@ -4908,7 +4908,7 @@ pub fn hk_geometry_utility_create_convex_geometry_ov2(
                         crate::word_as(value),
                         crate::word_as(0u32)
                     )
-                );
+                ; words hull, value, 0u32);
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
                     CONVEX_HULL_FETCH_PLANES,
