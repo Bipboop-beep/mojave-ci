@@ -5503,6 +5503,22 @@ fn prepare_load_fix_trims_the_extra_lists_to_the_number_in_the_container(
     args![this].to_vec()
 }
 
+fn prepare_load_fix_reconciles_worn_leveled_ammunition(e: &mut Engine, number: i32) -> Vec<u32> {
+    tx6(e);
+    let owner = object(e);
+    let this = inventory(e, &[], owner);
+    let ammunition = big_form(e, 0x29, 0);
+    give_container(e, owner, &[(1, ammunition)]);
+    let list = extra(e);
+    set(e, list, X_COUNT, 3);
+    set(e, list, X_ITEMS_IN_LIST, 1);
+    set(e, list, X_WORN, 1);
+    set(e, list, X_HAS_LEVELED, 1);
+    let change = entry(e, ammunition, &[list], number);
+    put_entry(e, this, change);
+    args![this].to_vec()
+}
+
 fn prepare_load_fix_drops_the_health_extra_that_equals_the_base_health(e: &mut Engine) -> Vec<u32> {
     tx6(e);
     e.register_double(RT_DYNAMIC_CAST, |e, a| {
@@ -6901,12 +6917,14 @@ fn inventory_trim_loaded_stacks() {
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_ca80, 0x004b_e3d0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_load_fix_trims_the_extra_lists_to_the_number_in_the_container(e),
         1 => prepare_load_fix_drops_the_health_extra_that_equals_the_base_health(e),
         2 => prepare_a_default_health_list_is_unlinked_from_its_own_node(e),
+        3 => prepare_load_fix_reconciles_worn_leveled_ammunition(e, 1),
+        4 => prepare_load_fix_reconciles_worn_leveled_ammunition(e, 5),
         _ => unreachable!(),
     })
     .run()
