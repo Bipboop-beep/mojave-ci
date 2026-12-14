@@ -818,7 +818,7 @@ fn component_array_push_4(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
 }
 
-fn component_empty_array_2(e: &mut Engine, array: u32, element_size: u32) {
+pub(super) fn component_empty_array_2(e: &mut Engine, array: u32, element_size: u32) {
     const FIELD_8: u32 = 8;
     const FIELD_4: u32 = 4;
     const NOT_OWNED: u32 = 0x8000_0000;
@@ -1037,7 +1037,7 @@ fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
     e.mem.set_u32(array + FIELD_8, EMPTY_CAPACITY);
 }
 
-fn component_child(e: &mut Engine, this: Ptr, index: u32) -> u32 {
+pub(super) fn component_child(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const CHILDREN: u32 = 0x44;
     const STRIDE: u32 = 4;
     let list = e.mem.u32(this.byte_add(CHILDREN).addr());
@@ -1439,7 +1439,7 @@ fn component_set_reference(e: &mut Engine, this: Ptr, offset: u32, value: Ptr) {
     e.mem.set_u32(this.addr() + offset, value.addr());
 }
 
-fn component_swap_bytes(e: &mut Engine, base: u32, first: i32, second: i32) {
+pub(super) fn component_swap_bytes(e: &mut Engine, base: u32, first: i32, second: i32) {
     let first = u32::from_ne_bytes(first.to_ne_bytes());
     let second = u32::from_ne_bytes(second.to_ne_bytes());
     let held = e.mem.u8(base.wrapping_add(first));
@@ -7638,7 +7638,11 @@ pub fn hkgp_mesh_destructor(e: &mut Engine, this: Ptr) {
     const RECORD_4: u32 = 0x0102_e388;
     let t = this.addr();
     e.mem.set_u32(t, RECORD);
-    e.call(0x00e1_57f0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e1_57f0,
+        crate::havok::geometry_vectors::mesh_reset(e, crate::word_as(this))
+    );
     component_array_clear_and_deallocate(e, t + FIELD_D8, ARGUMENT);
     component_array_clear_and_deallocate(e, t + FIELD_CC, ARGUMENT_2);
     component_array_clear_and_deallocate(e, t + FIELD_C0, ARGUMENT_2);

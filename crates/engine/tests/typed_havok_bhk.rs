@@ -537,7 +537,10 @@ mod actions_area {
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const SIZED_DELETE: u32 = 0x00aa_1460;
-    const HKP_ANGULAR_DASHPOT_CONSTRUCT: u32 = 0x00d4_dbe0;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
+    const EMPTY_STRING_WORD: u32 = 0x0126_8358;
+    const DEFAULT_ROTATION: u32 = 0x010c_71b0;
+    const VECTOR_BYTES: u32 = 0x10;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const DASHPOT_CLASS_NAME_POINTER: u32 = 0x0126_85d4;
     const COUNT_DASHPOT_CLASS: u32 = 0x0126_85d0;
@@ -1392,7 +1395,11 @@ mod actions_area {
             e.register_double(0x0900_0014, move |_, _| answer(buffer));
             let action = e.mem.alloc(0x40);
             e.register_double(0x0900_0004, move |_, _| answer(action));
-            e.register(HKP_ANGULAR_DASHPOT_CONSTRUCT, |_, a| answer(a[0]));
+            e.register(ADD_REFERENCE, nothing);
+            e.map(EMPTY_STRING_WORD, 4);
+            e.map(DEFAULT_STRENGTH, 4);
+            e.map(DEFAULT_DAMPING, 4);
+            e.map(DEFAULT_ROTATION, VECTOR_BYTES);
             e.register(0x0900_008c, nothing);
             e.register(0x0900_00bc, nothing);
             e.register(REMOVE_REFERENCE, nothing);

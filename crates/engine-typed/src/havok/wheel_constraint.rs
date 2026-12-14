@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 const WHEEL_VTABLE: u32 = 0x010c_9a14;
 const WHEEL_COUNT: u32 = 0x0126_85e8;
 const WHEEL_CINFO_BLOCK_VTABLE: u32 = 0x010c_9af0;
-const WHEEL_DATA_CONSTRUCT: u32 = 0x00d4_edc0;
 /// Size of the data block.
 const DATA_SIZE: u32 = 0x160;
 /// The data fields the cinfo reads and writes, as `(offset, size)` in stream order.
@@ -160,7 +159,15 @@ pub fn cinfo_clone_data(e: &mut Engine, this: Ptr, data: u32, context: u32) -> u
     let source = e.mem.u32(this.addr() + 4);
     let data = if data == 0 {
         let block = havok_allocate(e, DATA_SIZE);
-        e.call(WHEEL_DATA_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_edc0,
+            crate::havok::geometry_vectors::hkp_wheel_constraint_data_constructor(
+                e,
+                crate::word_as(block)
+            )
+        )
+        .addr()
     } else {
         data
     };
@@ -201,7 +208,15 @@ pub fn cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 {
     let saved = enter_scope(e);
     if e.mem.u32(this.addr() + 4) == 0 {
         let block = havok_allocate(e, DATA_SIZE);
-        let data = e.call(WHEEL_DATA_CONSTRUCT, &args![block]).u32();
+        let data = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_edc0,
+            crate::havok::geometry_vectors::hkp_wheel_constraint_data_constructor(
+                e,
+                crate::word_as(block)
+            )
+        )
+        .addr();
         e.mem.set_u32(this.addr() + 4, data);
     }
     leave_scope(e, saved);

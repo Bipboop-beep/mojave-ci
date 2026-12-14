@@ -498,14 +498,17 @@ pub fn fn_00dd8310(e: &mut Engine, node: Ptr, largest: u32) -> u32 {
 pub fn fn_00dd8350(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
     let top = word(e, base + 0x14);
-    let first = hk_large_block_allocator_compute_tree_index(e, top);
+    let first = e.inline_helper().call(0x00dd_7e00, &args![top]).i32();
     let mut bin = 0x1fi32;
     if first <= 0x1f {
         let mut slot = base + 0x94;
         loop {
             let root = word(e, slot);
             if root != 0 {
-                return fn_00dd8310(e, Ptr::new(root), top);
+                return e
+                    .inline_helper()
+                    .call(0x00dd_8310, &args![Ptr::<()>::new(root), top])
+                    .u32();
             }
             bin -= 1;
             slot = slot.wrapping_sub(4);

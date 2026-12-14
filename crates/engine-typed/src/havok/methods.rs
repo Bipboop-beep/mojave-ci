@@ -14967,7 +14967,17 @@ pub fn update_step_4(e: &mut Engine, flags: u8, extra: u32, cursor: Ptr) {
         0x00e3_1570,
         crate::havok::allocator_tables::update_mask(e, flags, cursor)
     );
-    e.call(0x00e3_1010, &args![flags, length, extra, cursor]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1010,
+        crate::havok::geometry_vectors::update_alignment_table(
+            e,
+            crate::word_as(flags),
+            crate::word_as(length),
+            crate::word_as(extra),
+            crate::word_as(cursor)
+        )
+    );
     let at = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), at.wrapping_add(STEP) & MASK);
 }
@@ -15670,7 +15680,15 @@ pub fn hkp_mounted_ball_gun_hkp_mounted_ball_gun(
     const MUZZLE_VECTOR: u32 = 0x60;
     const FIELD_4: u32 = 4;
     let gun = this.addr();
-    e.call(0x00e4_6f90, &args![this, max_bullets]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e4_6f90,
+        crate::havok::geometry_vectors::hkp_ball_gun_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(max_bullets)
+        )
+    );
     e.mem.set_u32(gun, MOUNTED_BALL_GUN_VTABLE);
     e.mem.set_u8(gun + FIELD_8, VALUE);
     engine_core::typed_call!(

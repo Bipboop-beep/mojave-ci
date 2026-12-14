@@ -7448,10 +7448,10 @@ pub fn forward_to_member_13(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00dfdd50
 pub fn hkx_attribute_group_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
-    const HKX_ATTRIBUTE_GROUP_CLEANUP_LOADED_OBJECT_TARGET: u32 = 0x00df_d840;
-    e.call(
-        HKX_ATTRIBUTE_GROUP_CLEANUP_LOADED_OBJECT_TARGET,
-        &args![object],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00df_d840,
+        crate::havok::geometry_vectors::hkx_attribute_group_destructor(e, crate::word_as(object))
     );
 }
 
@@ -7582,10 +7582,16 @@ pub fn wheel_collide_callback(
     wheel_word: u32,
     point: Ptr,
 ) {
-    const WHEEL_COLLIDE_CALLBACK_TARGET: u32 = 0x00e3_6900;
-    e.call(
-        WHEEL_COLLIDE_CALLBACK_TARGET,
-        &args![this, instance, wheel_word, point],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_6900,
+        crate::havok::geometry_vectors::center_wheel_contact_point(
+            e,
+            crate::word_as(this),
+            crate::word_as(instance),
+            crate::word_as(wheel_word),
+            crate::word_as(point)
+        )
     );
 }
 

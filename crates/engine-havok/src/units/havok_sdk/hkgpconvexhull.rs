@@ -988,8 +988,14 @@ pub fn fn_00d769c0(e: &mut Engine, this: Ptr<HkgpConvexHull>, direction: Ptr) ->
     let plane = [x, y, z, e.mem.f32(ZERO_F32)];
     e.with_stack(0x10, |e, local| {
         store_vec(e, local.addr(), plane);
-        let positive = fn_00d768b0(e, this, local);
-        let negative = fn_00d76840(e, this, local);
+        let positive = e
+            .inline_helper()
+            .call(0x00d7_68b0, &args![this, local])
+            .f32();
+        let negative = e
+            .inline_helper()
+            .call(0x00d7_6840, &args![this, local])
+            .f32();
         x87_quiet((fld(positive) - fld(negative)) as f32)
     })
 }
@@ -1275,8 +1281,11 @@ pub fn fn_00d76a20(e: &mut Engine, this: Ptr<HkgpConvexHull>, out: Ptr) {
             let mut order = [0usize, 1, 2];
             let mut extents = [0f32; 3];
             for (row, extent) in extents.iter_mut().enumerate() {
-                let direction = Ptr::new(matrix.addr() + 0x10 * row as u32);
-                *extent = fn_00d769c0(e, this, direction);
+                let direction = Ptr::<()>::new(matrix.addr() + 0x10 * row as u32);
+                *extent = e
+                    .inline_helper()
+                    .call(0x00d7_69c0, &args![this, direction])
+                    .f32();
             }
             let mut index = 0;
             while index < 2 {
@@ -1694,7 +1703,12 @@ pub fn fn_00d77320(
     let implementation = e.get(this, HkgpConvexHull::implementation);
     copy_vec(e, second.addr(), implementation.addr() + 0xe0);
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_build(e, implementation, points, count, 1, 0)
+    e.inline_helper()
+        .call(
+            0x00d8_1510,
+            &args![implementation, points, count, 1u32, 0u32],
+        )
+        .i32()
 }
 
 // Translated from 00d77380 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1710,10 +1724,21 @@ pub fn fn_00d77380(
     if e.mem.u32(source.addr() + 8) == 0x10 {
         let data = e.mem.u32(source.addr());
         let count = e.mem.i32(source.addr() + 4);
-        return fn_00d77320(e, this, Ptr::new(data), count, second, first);
+        return e
+            .inline_helper()
+            .call(
+                0x00d7_7320,
+                &args![this, Ptr::<()>::new(data), count, second, first],
+            )
+            .i32();
     }
     with_padded_points(e, source.addr(), |e, points, count| {
-        fn_00d77320(e, this, Ptr::new(points), count, second, first)
+        e.inline_helper()
+            .call(
+                0x00d7_7320,
+                &args![this, Ptr::<()>::new(points), count, second, first],
+            )
+            .i32()
     })
 }
 

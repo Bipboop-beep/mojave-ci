@@ -1526,7 +1526,7 @@ pub fn fn_00e0f710(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     e.mem.set_u32(array + 0x18, a);
     e.mem.set_u32(array + 4, wanted);
     e.mem.set_u32(array + 0x1c, b);
-    fn_00e0ccf0(e, this);
+    e.inline_helper().call(0x00e0_ccf0, &args![this]);
 }
 
 // Translated from 00e10630 (decompiled, FalloutNV.exe 1.4.0.525)

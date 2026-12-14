@@ -445,9 +445,19 @@ pub fn hatch_scheme(e: &mut Engine, _this: Ptr, schema: Ptr, info: Ptr, extra: u
 fn scheme_step(code: u32) -> Option<SchemeStep> {
     let step: SchemeStep = match code {
         6 => fn_00d50d00,
-        7 => fn_00d503c0,
+        7 => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_03c0,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
         0xc => fn_00d50d60,
-        0xd => fn_00d50e10,
+        0xd => |e, cursor, floats, schema, data, info, extra| {
+            e.inline_helper().call(
+                0x00d5_0e10,
+                &args![cursor, floats, schema, data, info, extra],
+            );
+        },
         0xe => set_angular_motor_w,
         0xf => set_linear_motor_w,
         0x10 => set_linear_limit_w,

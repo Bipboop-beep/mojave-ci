@@ -5174,8 +5174,9 @@ fn havok_apply_hard_keyframe_edges() {
 const SOLVER_CHAINS: [u32; 3] = [0x00d8_93a0, 0x00d8_9690, 0x00d8_a3a0];
 
 /// The exe's vector callees the typed solver does in place: `00c6ccc0`, `00c6cce0`, `00891060`
-/// (with its word reads `006815c0` and its store `004a3c90`), `005dbf20` and `hkVector4::setMul3`.
-const SOLVER_IN_PLACE: [u32; 7] = [
+/// (with its word reads `006815c0` and its store `004a3c90`), `005dbf20`, `hkVector4::setMul3`
+/// and the accumulator table byte `00d921d0`.
+const SOLVER_IN_PLACE: [u32; 8] = [
     0x00c6_ccc0,
     0x00c6_cce0,
     0x0089_1060,
@@ -5183,6 +5184,7 @@ const SOLVER_IN_PLACE: [u32; 7] = [
     0x004a_3c90,
     0x005d_bf20,
     0x00c7_f750,
+    0x00d9_21d0,
 ];
 
 /// The C runtime's root and the typed calls it makes on the way (the exponent test, the
@@ -17359,7 +17361,9 @@ fn havok_world_m_get_viewer_strings() {
 
 const WHEEL_COUNT: u32 = 0x0126_85e8;
 
-const WHEEL_DATA_CONSTRUCT: u32 = 0x00d4_edc0;
+const WHEEL_NEGATIVE_HALF: u32 = 0x0102_295c;
+
+const WHEEL_HALF: u32 = 0x0101_6248;
 
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
@@ -17507,7 +17511,8 @@ fn havok_wheel_constraint_cinfo_clone_data() {
     .setup(|e, c| {
         lower_calls(e, &[BV_ADD_REFERENCE, BV_REMOVE_REFERENCE]);
         havok_allocator(e);
-        e.register_double(WHEEL_DATA_CONSTRUCT, |_, a| ret(a[0]));
+        e.map(WHEEL_NEGATIVE_HALF, 4);
+        e.map(WHEEL_HALF, 4);
         let holder = block(e, 0x20, &[0; 8]);
         let source = block(e, 0x160, &[0x1111_1111; 0x58]);
         e.mem.set_u32(holder + 4, source);
@@ -17531,7 +17536,8 @@ fn havok_wheel_constraint_cinfo_create_data() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             havok_allocator(e);
-            e.register_double(WHEEL_DATA_CONSTRUCT, |_, a| ret(a[0] + 0x10));
+            e.map(WHEEL_NEGATIVE_HALF, 4);
+            e.map(WHEEL_HALF, 4);
             let holder = block(e, 0x20, &[0; 8]);
             if c.word(0) != 0 {
                 e.mem.set_u32(holder + 4, 0x1234);
@@ -28131,6 +28137,8 @@ fn havok_rigid_body_set_shape() {
 mod entity_simulation;
 #[path = "typed_havok/collision_agents.rs"]
 mod collision_agents;
+#[path = "typed_havok/geometry_vectors.rs"]
+mod geometry_vectors;
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
 #[path = "typed_havok/simulation_operations.rs"]

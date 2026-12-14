@@ -137,6 +137,7 @@ pub mod entity_simulation;
 pub mod fields;
 pub mod filter;
 pub mod finish;
+pub mod geometry_vectors;
 pub mod gsk;
 pub mod height_field;
 pub mod height_field_bv_tree;
@@ -1600,6 +1601,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(inertia_vectors::funcs());
+    all.extend(geometry_vectors::funcs());
     all.extend(destroy::funcs());
     all.extend(entity_simulation::funcs());
     all.extend(fields::funcs());

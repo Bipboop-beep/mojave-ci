@@ -1785,7 +1785,7 @@ mod convex_transform_shape {
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
     const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
     const COPY_POINT: u32 = 0x0045_8620;
-    const HK_TRANSFORM_CONSTRUCT: u32 = 0x00d5_d7a0;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
     const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
@@ -2192,13 +2192,16 @@ mod convex_transform_shape {
             e.mem.set_u32(router + 0x10, allocator);
             route_memory(e, router);
             e.register(0x0900_0200, |e, a| answer(e.mem.alloc(a[1])));
-            e.register(HK_TRANSFORM_CONSTRUCT, |_, a| answer(a[0]));
+            e.register(ADD_REFERENCE, nothing);
             e.register(REMOVE_REFERENCE, nothing);
             let child = e.mem.alloc(0x40);
             e.mem.set_u32(child + 0x10, 0x23);
             let (this, _, _) = transform_shape(e, child);
             let cinfo = e.mem.alloc(0x60);
-            e.mem.set_u32(cinfo + 8, 0xc41d);
+            const CHILD_RADIUS: u32 = 0x10;
+            let hk_child = e.mem.alloc(0x20);
+            e.mem.set_f32(hk_child + CHILD_RADIUS, 0.05);
+            e.mem.set_u32(cinfo + 8, hk_child);
             vec![this, cinfo]
         })
         .run()

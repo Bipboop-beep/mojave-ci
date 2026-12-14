@@ -1161,7 +1161,12 @@ impl<'a> SolverMachine<'a> {
     /// sign-extended byte at `source` in `ECX`.
     fn call_table_byte(&mut self) {
         let source = self.e.mem.u32(self.esp);
-        self.eax = u32::from(fn_00d921d0(self.e, source));
+        self.eax = u32::from(
+            self.e
+                .inline_helper()
+                .call(0x00d9_21d0, &args![source])
+                .u8(),
+        );
         self.ecx = i32::from(self.e.mem.i8(source)) as u32;
     }
 
