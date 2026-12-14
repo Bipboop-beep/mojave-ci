@@ -24,8 +24,6 @@ const ACTOR_LIST: u32 = 0x7200_0000;
 const ACTOR_LOCATION: u32 = 0x60;
 const ACTOR_PROCESS_ME: u32 = 0xbc;
 const TEST_ACTOR_BASE: u32 = 0x0043_7bd0;
-// 0087f990 reads this byte (+6) of the base form's (004181e0) component at +0x90 (dis 0087f99a, 0087f9a6).
-const ACTOR_VALUE: u32 = 0x005b_b4d0;
 const ACTOR_VTABLE: u32 = 0x7100_0000;
 const ALARM_ACTOR_TYPE: u32 = 0x0118_46d4;
 const ALARM_FORM_ID: u32 = 0x0084_e3a0;
@@ -57,6 +55,9 @@ const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const ARRAY_SORT: u32 = 0x0072_9970;
 const AVOID_LIST: u32 = 0x98;
+// 0087f990 reads byte +6 of the base form's (004181e0) component at +0x90 through this (dis
+// 0087f99a, 0087f9a6).
+const BASE_COMPONENT_BYTE_6: u32 = 0x005b_b4d0;
 const BED: u32 = 0x37;
 const BLOCK_TAG: u32 = 0x424c_4f4b;
 const BOOL_SETTING_VALUE: u32 = 0x0040_8d60;
@@ -2101,7 +2102,7 @@ fn move_to_location_doubles(e: &mut Engine) {
     e.register_double(FORM_TYPE, |e, a| u32::from(e.mem.u8(a[0] + 4)).into_ret());
     answer_float(e, REFERENCE_GET_MODEL_BOUND_SIZE, 30.0);
     answer(e, EXTRA_DATA_LIST, 0);
-    answer(e, ACTOR_VALUE, 1);
+    answer(e, BASE_COMPONENT_BYTE_6, 1);
 }
 
 fn n023_calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
@@ -2454,7 +2455,7 @@ fn pick_doubles(e: &mut Engine) -> (u32, u32) {
     });
     answer(e, REFERENCE_HAS_FREE_MARKER, 1);
     answer(e, REFERENCE_GET_FIRST_FREE_MARKER_INDEX, 2);
-    answer(e, ACTOR_VALUE, 1);
+    answer(e, BASE_COMPONENT_BYTE_6, 1);
     answer_float(e, GET_PROCEDURE_DURATION, 4.0);
     answer(e, RAND, 7);
     answer(e, MOBILE_OBJECT_GET_CURRENT_PACKAGE, 0);
@@ -3222,7 +3223,7 @@ fn prepare_the_known_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
 
     e.call(0x009e_ba00, &args![this, 0x6600u32]);
 
-    let _ = alarm_calls(&e, LIST_REMOVE);
+    let _ = alarm_calls(e, LIST_REMOVE);
 
     let other = crime(e);
     e.call(0x009e_bab0, &args![other]);
@@ -3330,7 +3331,7 @@ fn prepare_set_location_target_ref_and_world_location(e: &mut Engine) -> Vec<u32
 fn prepare_forward_distance_and_attacker_query(e: &mut Engine, stage: u32) -> Vec<u32> {
     engine(e);
     let this = controller(e);
-    let _ = attacker(&e, this);
+    let _ = attacker(e, this);
     power_attack_doubles(e);
     if stage == 0 {
         return args![this, 0x5cu32].to_vec();
@@ -3438,7 +3439,7 @@ fn prepare_the_alarm_package_save_size_and_save(e: &mut Engine, stage: u32) -> V
     }
 
     e.call(0x009e_c990, &args![this]);
-    let _sizes: Vec<u32> = alarm_calls(&e, WRITE).iter().map(|w| w[2]).collect();
+    let _sizes: Vec<u32> = alarm_calls(e, WRITE).iter().map(|w| w[2]).collect();
 
     e.register_double(WRITE_POSITION, |e, a| {
         let position = e.mem.u32(a[0] + 0x14);
@@ -3484,7 +3485,7 @@ fn prepare_search_center_from_locations(e: &mut Engine) -> Vec<u32> {
     e.call(0x0098_b100, &args![group]);
 
     let factor = 1.0f32 / 60.0;
-    let _ = point_at(&e, group.addr() + 0xf0);
+    let _ = point_at(e, group.addr() + 0xf0);
 
     let _ = e.get(group, CombatGroup::fSearchRadius);
     let _ = (10.0f32 - 200.0 * factor).powi(2);
@@ -4020,7 +4021,7 @@ fn prepare_scan_world_enumerates_and_adds_food_and_wander(e: &mut Engine, stage:
     log_calls(e);
     e.call(0x009f_54d0, &args![this, actor]);
 
-    let enumerate = calls_to(&e, ENUM_REFERENCES_CLOSE_TO_POINT);
+    let enumerate = calls_to(e, ENUM_REFERENCES_CLOSE_TO_POINT);
 
     let _ = &enumerate[0];
 
@@ -4121,12 +4122,12 @@ fn prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e: &mut En
     let group = group_with(e, &[stale, fresh], &[speaker]);
 
     e.set(
-        target_entry(&e, group, 0),
+        target_entry(e, group, 0),
         CombatTarget::fLastNoticedTimeStamp,
         0.0f32,
     );
     e.set(
-        target_entry(&e, group, 1),
+        target_entry(e, group, 1),
         CombatTarget::fLastNoticedTimeStamp,
         NOW,
     );
@@ -4134,12 +4135,12 @@ fn prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e: &mut En
 
     let lone = group_with(e, &[stale], &[speaker]);
     e.set(
-        target_entry(&e, lone, 0),
+        target_entry(e, lone, 0),
         CombatTarget::fLastNoticedTimeStamp,
         0.0f32,
     );
     e.set(
-        target_entry(&e, lone, 0),
+        target_entry(e, lone, 0),
         CombatTarget::fLastDetectedTimeStamp,
         -f32::MAX,
     );
@@ -4365,12 +4366,12 @@ fn prepare_crime_save_and_load_game(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x009e_bfe0, &args![this, 0x9000u32]);
-    let _fields: Vec<(u32, u32)> = alarm_calls(&e, BUFFER_WRITE)
+    let _fields: Vec<(u32, u32)> = alarm_calls(e, BUFFER_WRITE)
         .iter()
         .map(|w| (w[1] - this.addr(), w[2]))
         .collect();
 
-    let _forms: Vec<u32> = alarm_calls(&e, BUFFER_SAVE_FORM)
+    let _forms: Vec<u32> = alarm_calls(e, BUFFER_SAVE_FORM)
         .iter()
         .map(|w| w[1])
         .collect();
@@ -4565,7 +4566,7 @@ fn prepare_strategy_is_chosen_and_run(e: &mut Engine) -> Vec<u32> {
 
     e.call(0x0098_d1a0, &args![group]);
 
-    let _ = group_calls(&e, TIMER_START);
+    let _ = group_calls(e, TIMER_START);
 
     e.mem.set_u8(strategy + 8, 0);
     e.mem.set_u8(group.addr() + 0x30, 0);
@@ -4587,7 +4588,7 @@ fn prepare_centres_of_clusters_are_recomputed_from_their_members(e: &mut Engine)
     e.mem.set_u32(e.mem.u32(group.addr() + 0x13c) + 4, two);
     for (i, cluster) in [(0u32, one), (1, one), (2, two)] {
         e.set(
-            member_entry(&e, group, i),
+            member_entry(e, group, i),
             CombatMember::pCluster,
             Ptr::new(cluster),
         );
@@ -4863,7 +4864,7 @@ fn prepare_the_destructor_cleans_up_only_with_its_owner(e: &mut Engine, stage: u
 
     e.call(0x009e_b660, &args![this]);
 
-    let _removed: Vec<u32> = alarm_calls(&e, LIST_REMOVE).iter().map(|w| w[0]).collect();
+    let _removed: Vec<u32> = alarm_calls(e, LIST_REMOVE).iter().map(|w| w[0]).collect();
 
     e.register_double(CLEANUP_TEST, |_, _| true.into_ret());
     args![this].to_vec()
@@ -5118,17 +5119,17 @@ fn prepare_starting_a_search_sets_up_the_state(e: &mut Engine) -> Vec<u32> {
     e.call(0x0098_add0, &args![group]);
 
     for i in 0..2 {
-        let _ = target_entry(&e, group, i);
+        let _ = target_entry(e, group, i);
     }
 
-    let _ = point_at(&e, group.addr() + 0xf0);
+    let _ = point_at(e, group.addr() + 0xf0);
 
-    let _starts: Vec<(u32, f32)> = group_calls(&e, TIMER_START)
+    let _starts: Vec<(u32, f32)> = group_calls(e, TIMER_START)
         .iter()
         .map(|c| (c[0] - group.addr(), f32::from_bits(c[1])))
         .collect();
 
-    let _ = group_calls(&e, RANDOM_FLOAT);
+    let _ = group_calls(e, RANDOM_FLOAT);
 
     args![group].to_vec()
 }
@@ -6030,12 +6031,12 @@ fn prepare_search_update_resets_or_starts_the_search(e: &mut Engine) -> Vec<u32>
     e.set(group, CombatGroup::iInitializedMemberCount, 2);
     e.set(group, CombatGroup::iSearchCount, 2);
     e.set(
-        target_entry(&e, group, 0),
+        target_entry(e, group, 0),
         CombatTarget::fLastDetectedTimeStamp,
         50.0f32,
     );
     e.set(
-        target_entry(&e, group, 1),
+        target_entry(e, group, 1),
         CombatTarget::fLastDetectedTimeStamp,
         95.0f32,
     );
@@ -6053,14 +6054,14 @@ fn prepare_search_update_starts_a_search_when_every_target_is_old_enough(
 
     e.call(0x0098_a580, &args![group]);
 
-    e.set(target_entry(&e, group, 1), CombatTarget::sAttackerCount, 1);
+    e.set(target_entry(e, group, 1), CombatTarget::sAttackerCount, 1);
     e.call(0x0098_a580, &args![group]);
 
     let group = search_start_group(e);
     e.set(group, CombatGroup::iInitializedMemberCount, 2);
-    e.set(target_entry(&e, group, 1), CombatTarget::sAttackerCount, 1);
+    e.set(target_entry(e, group, 1), CombatTarget::sAttackerCount, 1);
     e.set(
-        target_entry(&e, group, 0),
+        target_entry(e, group, 0),
         CombatTarget::fLastDetectedTimeStamp,
         98.0f32,
     );
@@ -6182,7 +6183,7 @@ fn prepare_save_game_writes_the_group_in_order(e: &mut Engine) -> Vec<u32> {
         .map(|(_, b)| b.clone())
         .collect();
 
-    let _written: Vec<u32> = group_calls(&e, SAVE_FORM_ID).iter().map(|c| c[1]).collect();
+    let _written: Vec<u32> = group_calls(e, SAVE_FORM_ID).iter().map(|c| c[1]).collect();
 
     saved.borrow_mut().clear();
     let quiet = group_with(e, &[], &[]);
@@ -6264,7 +6265,7 @@ fn prepare_a_step_that_applies_connects_through_a_new_entry(
 
     e.call(0x0099_50c0, &args![c.planner, c.node, c.out]);
 
-    let _ = n023_calls(&e, 0x006b_8fe0);
+    let _ = n023_calls(e, 0x006b_8fe0);
 
     let _ = e.mem.u32(entry + 8);
 
@@ -6614,14 +6615,14 @@ fn prepare_nearby_members_form_a_cluster(e: &mut Engine) -> Vec<u32> {
     let group = cluster_group(e, &[0.0, 1.0, 100.0], space);
     e.call(0x0098_d2c0, &args![group]);
 
-    let cluster = cluster_at(&e, group, 0);
+    let cluster = cluster_at(e, group, 0);
     let (_m0, _m1, _m2) = (
-        member_entry(&e, group, 0),
-        member_entry(&e, group, 1),
-        member_entry(&e, group, 2),
+        member_entry(e, group, 0),
+        member_entry(e, group, 1),
+        member_entry(e, group, 2),
     );
 
-    let _ = group_calls(&e, TIMER_START);
+    let _ = group_calls(e, TIMER_START);
 
     e.mem.set_u8(group.addr() + 0xb0, 0);
     e.mem.set_f32(cluster, 99.0);
