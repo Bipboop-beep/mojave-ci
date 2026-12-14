@@ -147,10 +147,6 @@ const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const SWAP_WORD: u32 = 0x0050_3210;
-const LAND_SET_VERTEX_OPACITY: u32 = 0x0053_a8a0;
-const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
-const LAND_QUADRANT_EXTENTS: u32 = 0x0053_f390;
-const LAND_BUILD_FOLLOW_UPS: [u32; 3] = [0x0053_bc10, 0x0053_aeb0, 0x0053_9960];
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
@@ -205,10 +201,7 @@ const CELL_SLOT_SAVE_CHECK: u32 = 0x110;
 const CHILD_CELL_PARENT_SLOT: u32 = 0;
 const CELL_SLOT_MARK: u32 = 0xc8;
 
-const LAND_LOAD_FOR_SAVE: u32 = 0x0053_db20;
 const LAND_LAYER_OPACITY: u32 = 0x0053_a830;
-
-const LOADED_LAND_DATA_CONSTRUCT: u32 = 0x0054_05a0;
 
 // ---- Layout constants ------------------------------------------------------
 
@@ -258,7 +251,7 @@ fn element(e: &Engine, array: u32, index: u32) -> u32 {
 }
 
 /// Reads `count` words at `at`.
-fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
+pub(super) fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
     (0..count)
         .map(|i| e.mem.u32(at.wrapping_add(4 * i)))
         .collect()
@@ -266,21 +259,26 @@ fn read_words(e: &Engine, at: u32, count: u32) -> Vec<u32> {
 
 /// Writes `words` at `at`.
 #[allow(clippy::cast_possible_truncation)] // a small index or quadrant, cut on purpose
-fn write_words(e: &mut Engine, at: u32, words: &[u32]) {
+pub(super) fn write_words(e: &mut Engine, at: u32, words: &[u32]) {
     for (i, word) in words.iter().enumerate() {
         e.mem.set_u32(at.wrapping_add(4 * i as u32), *word);
     }
 }
 
 /// Copies `count` words from `from` to `to`.
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
+pub(super) fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     let words = read_words(e, from, count);
     write_words(e, to, &words);
 }
 
 /// Runs a constructor of a vector type on a temporary of `size` bytes and returns the words of the
 /// value it returns a pointer to.
-fn construct_words(e: &mut Engine, construct: u32, size: u32, arguments: &[u32]) -> Vec<u32> {
+pub(super) fn construct_words(
+    e: &mut Engine,
+    construct: u32,
+    size: u32,
+    arguments: &[u32],
+) -> Vec<u32> {
     e.with_stack(size, |e, temporary| {
         let mut words = vec![temporary.addr()];
         words.extend_from_slice(arguments);
@@ -289,7 +287,7 @@ fn construct_words(e: &mut Engine, construct: u32, size: u32, arguments: &[u32])
     })
 }
 
-fn ni_point3(e: &mut Engine, x: f32, y: f32, z: f32) -> Vec<u32> {
+pub(super) fn ni_point3(e: &mut Engine, x: f32, y: f32, z: f32) -> Vec<u32> {
     construct_words(e, NI_POINT3_CONSTRUCT, 12, &args![x, y, z])
 }
 
@@ -297,7 +295,7 @@ fn ni_point2(e: &mut Engine, x: f32, y: f32) -> Vec<u32> {
     construct_words(e, NI_POINT2_CONSTRUCT, 8, &args![x, y])
 }
 
-fn ni_color(e: &mut Engine, r: f32, g: f32, b: f32, a: f32) -> Vec<u32> {
+pub(super) fn ni_color(e: &mut Engine, r: f32, g: f32, b: f32, a: f32) -> Vec<u32> {
     construct_words(e, NI_COLOR_CONSTRUCT, 16, &args![r, g, b, a])
 }
 
@@ -1817,16 +1815,18 @@ fn read_vertex_texture_chunk(
                 }
                 let position = u32::from(e.mem.u16(entry));
                 let opacity = e.mem.f32(entry.wrapping_add(4));
-                e.call(
-                    LAND_SET_VERTEX_OPACITY,
-                    &args![
-                        this,
-                        state.quadrant as u32 & 0xff,
-                        position,
-                        state.layer as u32 & 0xffff,
-                        opacity
-                    ],
-                );
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0053_a8a0,
+                    crate::cell_refs::world_terrain::set_layer_opacity(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(state.quadrant as u32 & 0xff),
+                        crate::word_as(position),
+                        crate::word_as(state.layer as u32 & 0xffff),
+                        crate::word_as(opacity)
+                    )
+                ));
             }
             typed_call!(
                 crate::draw_f::FAMILY,
@@ -2021,7 +2021,11 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
         }
         if state.warned {
-            e.call(LAND_FLUSH_WARNINGS, &args![this]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_a940,
+                crate::cell_refs::world_terrain::discard_weak_layers(e, crate::word_as(this))
+            ));
         }
         typed_call!(FAMILY, 0x0053_94c0, fn_005394c0(e, this, load_geometry));
         true
@@ -2368,7 +2372,11 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         }
     }
     if state.warned {
-        e.call(LAND_FLUSH_WARNINGS, &args![this]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_a940,
+            crate::cell_refs::world_terrain::discard_weak_layers(e, crate::word_as(this))
+        ));
     }
     if got_heights && !got_normals {
         let name = typed_call!(
@@ -2845,7 +2853,16 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                 )
                 .addr();
                 let (low, high) = e.with_stack(8, |e, extents| {
-                    e.call(LAND_QUADRANT_EXTENTS, &args![this, extents, quadrant]);
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0053_f390,
+                        crate::cell_refs::world_terrain::quadrant_extents(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(extents),
+                            crate::word_as(quadrant)
+                        )
+                    ));
                     (
                         e.mem.f32(extents.addr()),
                         e.mem.f32(extents.addr().wrapping_add(4)),
@@ -2916,9 +2933,21 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                     crate::word_as(base_height)
                 )
             );
-            for follow_up in LAND_BUILD_FOLLOW_UPS {
-                e.call(follow_up, &args![this]);
-            }
+            typed_call!(
+                FAMILY,
+                0x0053_bc10,
+                super::world_terrain::build_grass_records(e, crate::word_as(this))
+            );
+            typed_call!(
+                FAMILY,
+                0x0053_aeb0,
+                super::world_terrain::merge_texture_layers(e, crate::word_as(this))
+            );
+            typed_call!(
+                FAMILY,
+                0x0053_9960,
+                super::world_terrain::build_quadrant_materials(e, crate::word_as(this))
+            );
             for quadrant in 0..QUADRANTS {
                 let tri_strips = e.mem.u32(strips.wrapping_add(4 * quadrant));
                 if tri_strips != 0 {
@@ -3338,7 +3367,11 @@ pub fn tes_object_land_save(e: &mut Engine, this: u32) {
         return;
     }
     if !typed_call!(FAMILY, 0x0053_41e0, fn_005341e0(e, this)) {
-        e.call(LAND_LOAD_FOR_SAVE, &args![this]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_db20,
+            crate::cell_refs::world_terrain::update_neighbour_normals(e, crate::word_as(this))
+        ));
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -3582,7 +3615,11 @@ fn data_slot(e: &mut Engine, this: u32, field: u32, index: u32) -> u32 {
 /// The `BTXT`, `ATXT` and `VTXT` chunks of `Save`.
 #[allow(clippy::cast_possible_truncation)] // the exe stores these as 16-bit words on purpose
 fn save_textures(e: &mut Engine, this: u32) {
-    e.call(LAND_FLUSH_WARNINGS, &args![this]);
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_a940,
+        crate::cell_refs::world_terrain::discard_weak_layers(e, crate::word_as(this))
+    ));
     for quadrant in 0..QUADRANTS {
         let texture = data_slot(e, this, LoadedLandData::pDefQuadTexture.off, quadrant);
         if texture != 0 {
@@ -4079,7 +4116,12 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
     let data = if memory == 0 {
         0
     } else {
-        e.call(LOADED_LAND_DATA_CONSTRUCT, &args![memory]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_05a0,
+            crate::cell_refs::world_terrain::initialize_land_data(e, crate::word_as(memory))
+        ))
+        .u32()
     };
     e.mem
         .set_u32(this.wrapping_add(TESObjectLAND::pLoadedData.off), data);

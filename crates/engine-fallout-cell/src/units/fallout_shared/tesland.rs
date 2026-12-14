@@ -4550,7 +4550,7 @@ pub fn fn_0053a5e0(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
         {
             let quadrant = e.mem.u8(info.addr() + CoordData::Quadrant.off);
             let vertex = e.mem.u16(info.addr() + CoordData::NearestVertex.off);
-            fn_0053a630(e, this, quadrant, vertex)
+            e.call(0x0053_a630, &args![this, quadrant, vertex]).u32()
         } else {
             0
         }
@@ -4570,7 +4570,9 @@ pub fn fn_0053a630(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, verte
     let mut highest = e.global::<f32>(LOWEST_F32);
     let mut best = 0u16;
     for layer in 0..6u16 {
-        let opacity = fn_0053a830(e, this, quadrant, vertex, layer);
+        let opacity = e
+            .call(0x0053_a830, &args![this, quadrant, vertex, layer])
+            .f32();
         if highest < opacity {
             best = layer;
             highest = opacity;
@@ -4701,7 +4703,9 @@ pub fn fn_0053a940(e: &mut Engine, this: Ptr<TESObjectLAND>) {
             if e.mem.u32(layers + 4 * layer) == 0 {
                 continue;
             }
-            let total = fn_0053ae30(e, this, quadrant as u8, layer as u16);
+            let total = e
+                .call(0x0053_ae30, &args![this, quadrant as u8, layer as u16])
+                .f32();
             let share = (total as f64 / e.global::<f64>(F64_289)) as f32;
             if (share as f64) < e.global::<f64>(F64_THOUSANDTH) {
                 e.mem.set_u32(layers + 4 * layer, 0);
@@ -4711,7 +4715,7 @@ pub fn fn_0053a940(e: &mut Engine, this: Ptr<TESObjectLAND>) {
         let mut index = 0u32;
         while index < count {
             while e.mem.u32(layers + 4 * index) == 0 && index < count {
-                fn_0053abb0(e, this, quadrant as u8, index as u16);
+                e.call(0x0053_abb0, &args![this, quadrant as u8, index as u16]);
                 count -= 1;
             }
             index += 1;
@@ -4722,7 +4726,12 @@ pub fn fn_0053a940(e: &mut Engine, this: Ptr<TESObjectLAND>) {
         for vertex in 0..QUADRANT_VERTICES {
             let mut row_sum = 0.0f32;
             for layer in 0..count {
-                let opacity = fn_0053a830(e, this, quadrant as u8, vertex as u16, layer as u16);
+                let opacity = e
+                    .call(
+                        0x0053_a830,
+                        &args![this, quadrant as u8, vertex as u16, layer as u16],
+                    )
+                    .f32();
                 let total = sum_f32(e.mem.f32(sums + 4 * layer), opacity);
                 e.mem.set_f32(sums + 4 * layer, total);
                 row_sum = sum_f32(row_sum, opacity);
@@ -4746,7 +4755,7 @@ pub fn fn_0053a940(e: &mut Engine, this: Ptr<TESObjectLAND>) {
             }
         }
         if let Some(layer) = best {
-            fn_0053ace0(e, this, quadrant as u8, layer as u16);
+            e.call(0x0053_ace0, &args![this, quadrant as u8, layer as u16]);
         }
         e.call(DEALLOCATE, &args![sums]);
     }
@@ -4807,7 +4816,9 @@ pub fn fn_0053ace0(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer
     for vertex in 0..QUADRANT_VERTICES {
         let mut sum = 0.0f32;
         for index in 0..6u16 {
-            let opacity = fn_0053a830(e, this, quadrant, vertex as u16, index);
+            let opacity = e
+                .call(0x0053_a830, &args![this, quadrant, vertex as u16, index])
+                .f32();
             sum = sum_f32(opacity, sum);
         }
         let mut rest = (1.0 - sum as f64) as f32;
@@ -4827,7 +4838,9 @@ pub fn fn_0053ae30(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer
     let mut total = 0.0f32;
     if quadrant < 4 && layer < 6 && fn_0053a700(e, this, quadrant, layer) != 0 {
         for vertex in 0..QUADRANT_VERTICES {
-            let opacity = fn_0053a830(e, this, quadrant, vertex as u16, layer);
+            let opacity = e
+                .call(0x0053_a830, &args![this, quadrant, vertex as u16, layer])
+                .f32();
             total = sum_f32(opacity, total);
         }
     }
@@ -4909,7 +4922,7 @@ pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
             let mut index = 0u32;
             while index < count {
                 while e.mem.u32(layers + 4 * index) == 0 && index < count {
-                    fn_0053abb0(e, this, quadrant as u8, index as u16);
+                    e.call(0x0053_abb0, &args![this, quadrant as u8, index as u16]);
                     count -= 1;
                 }
                 index += 1;
@@ -5324,7 +5337,12 @@ fn grass_vertex(
                 e.mem.set_u32(table + 4 * count, record);
                 let fraction = fill_grass_record(e, record, form);
                 for (sample, offset) in GRASS_SAMPLE_OFFSETS.iter().enumerate() {
-                    let free = fn_0053a7a0(e, this, quadrant as u8, (key + offset) as u16);
+                    let free = e
+                        .call(
+                            0x0053_a7a0,
+                            &args![this, quadrant as u8, (key + offset) as u16],
+                        )
+                        .f32();
                     let value = if (threshold as f64) < free as f64 {
                         fraction
                     } else {
@@ -5474,15 +5492,18 @@ pub fn fn_0053caf0(
     e.with_stack(12, |e, vertex| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vertex));
         e.with_stack(12, |e, grid| {
-            fn_0053b450(
-                e,
-                this,
-                grid,
-                quadrant as u8,
-                nearest as u16,
-                Ptr::NULL,
-                Ptr::NULL,
-            );
+            e.call(
+                0x0053_b450,
+                &args![
+                    this,
+                    grid,
+                    quadrant as u8,
+                    nearest as u16,
+                    Ptr::<()>::NULL,
+                    Ptr::<()>::NULL
+                ],
+            )
+            .ptr::<()>();
             e.call(0x00534240, &args![this, quadrant as u32, nearest, vertex]);
             e.with_stack(12, |e, centre| {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, centre));
@@ -5611,11 +5632,19 @@ fn triangle_normal(
             &args![this, quadrant as u32, indices[2], other_b],
         );
         e.call(NI_POINT3_SUBTRACT_IN_PLACE, &args![edge_b, other_b]);
-        let target = Ptr::new(slot(13));
+        let target = Ptr::<()>::new(slot(13));
         let cross = if odd != second {
-            ni_point3_unit_cross(e, Ptr::new(edge_a), target, Ptr::new(edge_b))
+            e.call(
+                0x0053_d1a0,
+                &args![Ptr::<()>::new(edge_a), target, Ptr::<()>::new(edge_b)],
+            )
+            .ptr::<()>()
         } else {
-            ni_point3_unit_cross(e, Ptr::new(edge_b), target, Ptr::new(edge_a))
+            e.call(
+                0x0053_d1a0,
+                &args![Ptr::<()>::new(edge_b), target, Ptr::<()>::new(edge_a)],
+            )
+            .ptr::<()>()
         };
         copy_words(e, cross.addr(), out_normal.addr(), 3);
     });
@@ -5703,7 +5732,11 @@ pub fn fn_0053d2e0(
         {
             return false;
         }
-        fn_0053caf0(e, this, info.cast(), out_position, out_normal)
+        e.call(
+            0x0053_caf0,
+            &args![this, info.cast::<()>(), out_position, out_normal],
+        )
+        .bool()
     })
 }
 
@@ -5774,7 +5807,7 @@ pub fn fn_0053d8f0(e: &mut Engine, this: Ptr<TESObjectLAND>, lands: Ptr, bounds:
     }
     e.with_stack(0x20, |e, local| {
         let lands = if lands.is_null() {
-            fn_0053d330(e, this, local, false, Ptr::NULL);
+            e.call(0x0053_d330, &args![this, local, false, Ptr::<()>::NULL]);
             local
         } else {
             lands
@@ -5793,7 +5826,10 @@ pub fn fn_0053d8f0(e: &mut Engine, this: Ptr<TESObjectLAND>, lands: Ptr, bounds:
                     if !bounds.is_null() {
                         let vertices = e.get(data, LoadedLandData::ppVertices);
                         let at = element(e, vertices, quadrant) + vertex * 12;
-                        if !fn_0053da60(e, this, bounds, Ptr::new(at)) {
+                        if !e
+                            .call(0x0053_da60, &args![this, bounds, Ptr::<()>::new(at)])
+                            .bool()
+                        {
                             continue;
                         }
                     }
@@ -5854,7 +5890,7 @@ pub fn fn_0053db20(e: &mut Engine, this: Ptr<TESObjectLAND>) -> bool {
     e.with_stack(8, |e, loaded| {
         e.call(MEMORY_SET, &args![loaded, 0u32, 8u32]);
         e.with_stack(0x20, |e, lands| {
-            fn_0053d330(e, this, lands, true, loaded);
+            e.call(0x0053_d330, &args![this, lands, true, loaded]);
             e.with_stack(0x1b180, |e, saved| {
                 e.call(
                     VECTOR_CONSTRUCT,
@@ -5873,10 +5909,10 @@ pub fn fn_0053db20(e: &mut Engine, this: Ptr<TESObjectLAND>) -> bool {
                         let target = saved.addr() + neighbour * 0x3630 + quadrant * 0xd8c;
                         e.call(MEMORY_COPY, &args![target, source, 0xd8cu32]);
                     }
-                    fn_0053df30(e, Ptr::new(land), Ptr::NULL);
+                    e.call(0x0053_df30, &args![Ptr::<()>::new(land), Ptr::<()>::NULL]);
                 }
-                fn_0053df30(e, this, Ptr::NULL);
-                fn_0053d8f0(e, this, lands, Ptr::NULL);
+                e.call(0x0053_df30, &args![this, Ptr::<()>::NULL]);
+                e.call(0x0053_d8f0, &args![this, lands, Ptr::<()>::NULL]);
                 let data = loaded_data(e, this);
                 let scale = e.global::<f64>(F64_127);
                 for quadrant in 0..QUADRANTS {
@@ -5950,7 +5986,8 @@ pub fn fn_0053df30(e: &mut Engine, this: Ptr<TESObjectLAND>, bounds: Ptr) {
             let in_range = bounds.is_null() || {
                 let vertices = e.get(data, LoadedLandData::ppVertices);
                 let at = element(e, vertices, quadrant) + vertex * 12;
-                fn_0053da60(e, this, bounds, Ptr::new(at))
+                e.call(0x0053_da60, &args![this, bounds, Ptr::<()>::new(at)])
+                    .bool()
             };
             if in_range {
                 let normals = e.get(data, LoadedLandData::ppNormals);
@@ -5984,7 +6021,11 @@ pub fn fn_0053df30(e: &mut Engine, this: Ptr<TESObjectLAND>, bounds: Ptr) {
                 e.call(NI_POINT3_UNIT_VECTOR, &args![cross]);
                 for corner in [a, b, c] {
                     let in_range = bounds.is_null()
-                        || fn_0053da60(e, this, bounds, Ptr::new(base + corner * 12));
+                        || e.call(
+                            0x0053_da60,
+                            &args![this, bounds, Ptr::<()>::new(base + corner * 12)],
+                        )
+                        .bool();
                     if in_range {
                         let normals = e.get(data, LoadedLandData::ppNormals);
                         let normal = element(e, normals, quadrant) + corner * 12;
@@ -6336,7 +6377,8 @@ pub fn fn_0053f0e0(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> P
         {
             return Ptr::NULL;
         }
-        e.call(0x0053_f120, &engine_core::args![this, info]).ptr()
+        e.call(0x0053_f120, &engine_core::args![this, info])
+            .ptr::<()>()
     })
 }
 
@@ -6521,7 +6563,8 @@ pub fn tes_object_land_get_min_max_land_height(
         if e.get(this, TESObjectLAND::Data) & FLAG_HEIGHTS != 0 {
             e.with_stack(8, |e, extents| {
                 for quadrant in 0..QUADRANTS as i32 {
-                    fn_0053f390(e, this, extents, quadrant);
+                    e.call(0x0053_f390, &args![this, extents, quadrant])
+                        .ptr::<()>();
                     let data = loaded_data(e, this);
                     let new_low = e.mem.f32(extents.addr());
                     if new_low < e.get(data, LoadedLandData::HeightExtentsMin) {
@@ -6745,7 +6788,7 @@ pub fn fn_0053fa40(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
                     leaf::point3_new(e, step, step_x, step_y, 0.0f32)
                 );
                 e.call(NI_POINT3_ADD, &args![origin, sum, offset]);
-                tes_object_land_get_land_height(e, this, sum, height);
+                e.call(0x0053_f180, &args![this, sum, height]).bool();
                 let lifted = (e.mem.f32(height.addr()) as f64 + height_offset) as f32;
                 e.mem.set_f32(sum.addr() + 8, lifted);
                 let point = e

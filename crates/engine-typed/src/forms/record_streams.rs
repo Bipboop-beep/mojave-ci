@@ -324,7 +324,12 @@ pub fn tes_data_handler_new_cell(
             crate::word_as(y)
         )
     );
-    let added = e.call(0x0058_7670, &args![world, cell]).bool();
+    let added = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_7670,
+        crate::cell_refs::world_terrain::add_cell(e, crate::word_as(world), crate::word_as(cell))
+    ))
+    .bool();
     let result = if added {
         e.vcall(cell, SLOT_3, &args![]);
         Ptr::<()>::new(cell)

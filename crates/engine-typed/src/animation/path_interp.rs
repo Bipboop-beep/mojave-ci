@@ -75,7 +75,6 @@ const POS_KEY_CURVATURES: u32 = 0x011f_3d38;
 /// product (`004b3800`), the rotation about an axis (`004168a0`), `NiMatrix3::operator*`
 /// (`0043f8d0`) and `_CIatan` (`00ec9050`).
 const POS_KEY_FRAME: u32 = 0x00a2_77c0;
-const POINT_UNIT_CROSS: u32 = 0x0053_d1a0;
 const POINT_SCALE: u32 = 0x004a_3760;
 const POINT_ADD: u32 = 0x0043_9e90;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
@@ -661,7 +660,16 @@ fn build_frame<R: Real>(
         for (to, from) in COLUMN_0.into_iter().zip([0x70u32, 0x74, 0x78]) {
             copy(e, to, from);
         }
-        e.call(POINT_UNIT_CROSS, &args![REF_FRAME_UP, l(0x34), l(0x70)]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_d1a0,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(REF_FRAME_UP),
+                crate::word_as(l(0x34)),
+                crate::word_as(l(0x70))
+            )
+        ));
         for (to, from) in COLUMN_1.into_iter().zip([0x34u32, 0x38, 0x3c]) {
             copy(e, to, from);
         }

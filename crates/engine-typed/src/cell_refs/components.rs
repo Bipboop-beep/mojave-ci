@@ -659,7 +659,7 @@ fn component_free_if_flagged(e: &mut Engine, object: Ptr, flags: u32) {
     }
 }
 
-fn component_swap_dword(e: &mut Engine, at: u32) {
+pub(super) fn component_swap_dword(e: &mut Engine, at: u32) {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1080,
@@ -676,7 +676,16 @@ fn component_swap_word(e: &mut Engine, at: u32) {
 }
 
 fn component_offset_data_of_file(e: &mut Engine, this: Ptr, file: Ptr) -> Ptr {
-    e.call(0x0058_8a90, &args![this, file]).ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_8a90,
+        crate::cell_refs::world_terrain::find_file_offsets(
+            e,
+            crate::word_as(this),
+            crate::word_as(file)
+        )
+    ))
+    .ptr::<()>()
 }
 
 fn component_form_get_file(e: &mut Engine, form: u32, index: u32) -> Ptr {
@@ -3201,7 +3210,12 @@ pub fn tesobjectcell_query_cell_flag_80(e: &mut Engine, this: Ptr) -> u32 {
         )
     } else {
         let world = component_world_space(e, this);
-        e.call(0x0058_5fe0, &args![world]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_5fe0,
+            crate::cell_refs::world_terrain::inherited_climate(e, crate::word_as(world))
+        ))
+        .u32()
     }
 }
 
@@ -3252,7 +3266,12 @@ pub fn tesobjectcell_query_world_space_get_cell_form(e: &mut Engine, this: Ptr) 
         && (!component_world_space(e, this).is_null())
     {
         let world = component_world_space(e, this);
-        found = e.call(0x0058_6020, &args![world]).ptr::<()>();
+        found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6020,
+            crate::cell_refs::world_terrain::inherited_image_space(e, crate::word_as(world))
+        ))
+        .ptr::<()>();
     }
     if (found.is_null() && component_is_interior(e, this))
         && (!engine_core::typed_call!(
@@ -3308,7 +3327,12 @@ pub fn tes_object_cell_get_water_type(e: &mut Engine, this: Ptr) -> Ptr {
     if water.is_null() {
         let world = component_world_space(e, this);
         if !world.is_null() {
-            water = e.call(0x0058_6070, &args![world]).ptr::<()>();
+            water = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_6070,
+                crate::cell_refs::world_terrain::inherited_water(e, crate::word_as(world))
+            ))
+            .ptr::<()>();
         }
     }
     if water.is_null() {
@@ -4831,7 +4855,15 @@ pub fn tes_world_space_un_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
             let loader = e.mem.u32(GAME_LOADER);
             engine_core::typed_call!(crate::save::FAMILY, 0x0084_9730, crate::save::game::bgssaveloadgame_unload_form(e, crate::word_as(loader), crate::word_as(cell), false); words loader, cell, 0u32);
         }
-        e.call(0x0058_7760, &args![this, cell]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7760,
+            crate::cell_refs::world_terrain::release_cell(
+                e,
+                crate::word_as(this),
+                crate::word_as(cell)
+            )
+        ));
         e.vcall(cell.addr(), SLOT, &args![1u32]);
     } else {
         engine_core::typed_call!(
@@ -4849,8 +4881,17 @@ pub fn tes_world_space_get_cell_from_world_coord(e: &mut Engine, this: Ptr, coor
     let cell_x = component_cell_coordinate(e, x);
     let y = e.mem.f32(coords.addr() + FIELD_4);
     let cell_y = component_cell_coordinate(e, y);
-    e.call(0x0058_75a0, &args![this, cell_x, cell_y])
-        .ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_75a0,
+        crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+            e,
+            crate::word_as(this),
+            crate::word_as(cell_x),
+            crate::word_as(cell_y)
+        )
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 00589030

@@ -3170,7 +3170,6 @@ pub fn fn_0045b050(e: &mut Engine) {
 const FRUSTUM_PLANE_CONSTRUCT: u32 = 0x00a6_9940;
 const RANGED_NODE_SHOWN: u32 = 0x0057_8060;
 const RANGED_NODE_HIDDEN: u32 = 0x0057_8170;
-const SCENE_OBJECT_REFRESH: u32 = 0x0054_00e0;
 
 // Typed from 0045bc40
 /// `NiPointer` assignment to the cell at `this + 0x2C`.
@@ -3399,7 +3398,14 @@ pub fn tes_init_distant_texture_blending(e: &mut Engine, this: Ptr<TES>) {
                     )
                 )
                 .addr();
-                e.call(SCENE_OBJECT_REFRESH, &args![object]);
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_00e0,
+                    crate::cell_refs::world_terrain::init_distant_texture_blending(
+                        e,
+                        crate::word_as(object)
+                    )
+                ));
             }
             y += 1;
         }

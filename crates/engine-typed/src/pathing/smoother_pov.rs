@@ -428,7 +428,6 @@ const POINT_SUB: u32 = 0x0043_9ef0;
 const POINT_SCALE: u32 = 0x0045_bb20;
 const POINT_LENGTH: u32 = 0x0045_7990;
 const POINT_CROSS: u32 = 0x004b_3800;
-const POINT_UNIT_CROSS: u32 = 0x0053_d1a0;
 const POINT_NORMALIZE: u32 = 0x004a_0c10;
 const POINT_ADD_ASSIGN: u32 = 0x0063_c8a0;
 const POINT_SCALE_ASSIGN: u32 = 0x0043_9180;
@@ -1054,7 +1053,16 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
             .bool()
         {
             e.call(POINT_SUB, &args![s + START, l.at(0x98), l.at(0x30)]);
-            e.call(POINT_UNIT_CROSS, &args![UP_AXIS, l.at(0xa4), l.at(0x98)]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_d1a0,
+                crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                    e,
+                    crate::word_as(UP_AXIS),
+                    crate::word_as(l.at(0xa4)),
+                    crate::word_as(l.at(0x98))
+                )
+            ));
             side_pov(
                 e,
                 s,
@@ -1093,7 +1101,16 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
             .bool()
         {
             e.call(POINT_SUB, &args![s + GOAL, l.at(0xb8), l.at(0x18)]);
-            e.call(POINT_UNIT_CROSS, &args![UP_AXIS, l.at(0xc4), l.at(0xb8)]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_d1a0,
+                crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                    e,
+                    crate::word_as(UP_AXIS),
+                    crate::word_as(l.at(0xc4)),
+                    crate::word_as(l.at(0xb8))
+                )
+            ));
             side_pov(
                 e,
                 s,

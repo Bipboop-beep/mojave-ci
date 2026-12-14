@@ -3045,7 +3045,17 @@ pub fn tes_object_cell_get_land_height(e: &mut Engine, this: Ptr, position: Ptr,
         e.mem.set_f32(out.addr(), 0.0);
         0
     } else {
-        e.call(0x0053_f180, &args![land, position, out]).u8()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f180,
+            crate::cell_refs::world_terrain::get_land_height(
+                e,
+                crate::word_as(land),
+                crate::word_as(position),
+                crate::word_as(out)
+            )
+        ))
+        .u8()
     }
 }
 

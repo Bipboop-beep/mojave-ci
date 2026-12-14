@@ -2150,7 +2150,17 @@ pub fn exterior_cell_loader_queue_cell_load(
     if worldspace == 0 {
         return;
     }
-    let cell = e.call(0x0058_75a0, &args![worldspace, x, y]).u32();
+    let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_75a0,
+        crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+            e,
+            crate::word_as(worldspace),
+            crate::word_as(x),
+            crate::word_as(y)
+        )
+    ))
+    .u32();
     let tes = e.mem.u32(TES_SINGLETON_GLOBAL);
     if (cell != 0)
         && (engine_core::typed_call!(

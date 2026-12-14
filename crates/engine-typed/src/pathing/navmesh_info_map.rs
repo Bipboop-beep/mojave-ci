@@ -87,11 +87,9 @@ const INFO_HAS_NAV_MESH: u32 = 0x0069_dfb0;
 /// `00690800` (`navmesh`; `ECX` only): the info's parent cast to `TESWorldSpace`.
 const INFO_WORLD_SPACE: u32 = 0x0069_0800;
 /// `TESWorldSpace::GetCellFromKey` (`00587630`; `thiscall`, `RET 4`).
-const WORLD_SPACE_GET_CELL_FROM_KEY: u32 = 0x0058_7630;
 /// `00587410` (cdecl, x and y): the cell key.
 const CELL_KEY: u32 = 0x0058_7410;
 /// `00587520` (cdecl: a cell key, the addresses of two halfwords): splits the key.
-const SPLIT_CELL_KEY: u32 = 0x0058_7520;
 /// `006986d0` (`navmesh_util`; `ECX` only): the step `006b6580` runs on each navmesh.
 const NAV_MESH_STEP: u32 = 0x0069_86d0;
 /// The global holding the object whose list `006b6580` counts form type 0x43 in.
@@ -749,8 +747,16 @@ pub fn cell_of(e: &mut Engine, info: Ptr) -> u32 {
     if world != 0 {
         // NavMeshInfo::iCellKey (Xbox PDB) +0xC.
         let cell_key = e.mem.u32(info.addr().wrapping_add(0xc));
-        e.call(WORLD_SPACE_GET_CELL_FROM_KEY, &args![world, cell_key])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7630,
+            crate::cell_refs::world_terrain::get_cell_from_key(
+                e,
+                crate::word_as(world),
+                crate::word_as(cell_key)
+            )
+        ))
+        .u32()
     } else {
         typed_call!(FAMILY, 0x006b_77b0, cast_cell(e, info))
     }
@@ -1209,7 +1215,16 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
             if e.call(INFO_WORLD_SPACE, &args![info]).u32() != 0 {
                 // NavMeshInfo::iCellKey (Xbox PDB) +0xC.
                 let cell_key = e.mem.u32(info.wrapping_add(0xc));
-                e.call(SPLIT_CELL_KEY, &args![cell_key, cell_x, cell_y]);
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_7520,
+                    crate::cell_refs::world_terrain::split_cell_key(
+                        e,
+                        crate::word_as(cell_key),
+                        crate::word_as(cell_x),
+                        crate::word_as(cell_y)
+                    )
+                ));
                 let own_x = |e: &Engine| i32::from(e.mem.u16(cell_x) as i16);
                 let own_y = |e: &Engine| i32::from(e.mem.u16(cell_y) as i16);
                 let mut x = own_x(e).wrapping_sub(1);

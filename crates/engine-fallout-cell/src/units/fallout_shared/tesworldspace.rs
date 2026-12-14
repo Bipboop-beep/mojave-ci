@@ -1832,7 +1832,7 @@ pub fn tes_world_space_find_cell_in_file(
     if !file.is_null() && e.call(FILE_IS_MASTER, &args![file]).bool() {
         let data = offset_data_of_file(e, this, file);
         if !data.is_null() && !e.get(data, OffsetData::pCellFileOffsets).is_null() {
-            let index = fn_00584530(e, this, file, x, y);
+            let index = e.call(0x0058_4530, &args![this, file, x, y]).i32();
             if index == -1 {
                 return false;
             }
@@ -1952,7 +1952,7 @@ pub fn fn_005857b0(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, delta: u
     let (min_x, min_y, max_x, max_y) = offset_data_bounds(e, data);
     for x in min_x..=max_x {
         for y in min_y..=max_y {
-            let index = fn_00584530(e, this, file, x, y);
+            let index = e.call(0x0058_4530, &args![this, file, x, y]).i32();
             if index >= 0 {
                 let table = e.get(data, OffsetData::pCellFileOffsets).addr();
                 let at = table.wrapping_add((index as u32).wrapping_mul(4));
@@ -2008,7 +2008,7 @@ pub fn tes_world_space_get_ext_cell_data_from_file_by_editor_id(
         let (min_x, min_y, max_x, max_y) = offset_data_bounds(e, data);
         for x in min_x..=max_x {
             for y in min_y..=max_y {
-                let cell_index = fn_00584530(e, this, file, x, y);
+                let cell_index = e.call(0x0058_4530, &args![this, file, x, y]).i32();
                 if cell_index == -1 {
                     continue;
                 }
@@ -3261,7 +3261,7 @@ pub fn tes_world_space_add_to_persistent_ref_data(
         return;
     }
     e.call(LOCK_ENTER, &args![PERSISTENT_REF_LOCK, 0u32]);
-    if !tes_world_space_is_fixed_ref(e, reference) {
+    if !e.call(0x0058_7c80, &args![reference]).bool() {
         let list = this.at(TESWorldSpace::MobilePersistentRefList).addr();
         list_add(e, list, reference.addr());
     } else {
@@ -3291,7 +3291,7 @@ pub fn tes_world_space_remove_from_persistent_ref_data(
         return;
     }
     e.call(LOCK_ENTER, &args![PERSISTENT_REF_LOCK, 0u32]);
-    if !tes_world_space_is_fixed_ref(e, reference) {
+    if !e.call(0x0058_7c80, &args![reference]).bool() {
         let list = this.at(TESWorldSpace::MobilePersistentRefList).addr();
         list_remove(e, list, reference.addr());
     } else {
@@ -3576,7 +3576,7 @@ pub fn fn_005885f0(
     let mut cell_x = float_to_int(e, x) >> 12;
     let y = e.mem.f32(centre.addr() + 4);
     let mut cell_y = float_to_int(e, y) >> 12;
-    let cell = tes_world_space_get_cell_from_cell_coord(e, this, cell_x, cell_y);
+    let cell = e.call(0x0058_75a0, &args![this, cell_x, cell_y]).ptr();
     let visit = |e: &mut Engine, cell: Ptr| -> bool {
         e.call(
             CELL_FOR_REFERENCES_IN_RANGE,
@@ -3606,7 +3606,7 @@ pub fn fn_005885f0(
                      count: &mut i32|
      -> bool {
         for _ in 0..side {
-            let cell = tes_world_space_get_cell_from_cell_coord(e, this, *cell_x, *cell_y);
+            let cell = e.call(0x0058_75a0, &args![this, *cell_x, *cell_y]).ptr();
             if !cell.is_null()
                 && within_limit(e, cell, centre, radius, second_centre, second_radius)
             {
