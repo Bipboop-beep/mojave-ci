@@ -1,4 +1,8 @@
 //! Skeleton pose operations, compressed animation samples and spline tracks.
+// The executable narrows registers to byte/word lanes and x87 values at float stores.
+// Entry arguments retain the executable's ABI.
+#![allow(clippy::cast_possible_truncation, clippy::too_many_arguments)]
+
 use super::agents::{profile_record, time_stamp_low};
 use super::bv_tree_agent3::zip_with;
 use super::capsule_triangle_agent::copy_vec;
@@ -3134,8 +3138,7 @@ pub fn retrieve_from_cache(
         }
         let cached = e.vcall(cache, 0xc, &args![key, bytes]).u32();
         let cache = e.mem.u32(holder);
-        let result;
-        if cached == 0 {
+        let result = if cached == 0 {
             let fresh = e.vcall(cache, 0x10, &args![key, bytes]).u32();
             let cache = e.mem.u32(holder);
             if fresh == 0 {
@@ -3157,13 +3160,13 @@ pub fn retrieve_from_cache(
             e.vcall(cache, 0x24, &args![slot_c, key, bytes]);
             let cache = e.mem.u32(holder);
             e.vcall(cache, 0x30, &args![]);
-            result = fresh;
+            fresh
         } else {
             e.vcall(cache, 0x18, &args![slot_c, key, bytes]);
             let cache = e.mem.u32(holder);
             e.vcall(cache, 0x30, &args![]);
-            result = cached;
-        }
+            cached
+        };
         profile_record(e, WAVELET_PROFILE_END);
         result
     })
@@ -3416,6 +3419,8 @@ pub fn copy_float_track(
 }
 
 // Typed from 00e311f0
+// The x87 status-word branches also flag unordered comparisons.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn find_outlying_lanes(
     e: &mut Engine,
     value: u32,
