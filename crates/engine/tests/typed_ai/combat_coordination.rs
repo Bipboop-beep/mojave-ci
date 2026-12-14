@@ -26,7 +26,8 @@ const ACTOR_LOCATION: u32 = 0x60;
 const ACTOR_PROCESS_ME: u32 = 0xbc;
 const TEST_ACTOR_BASE: u32 = 0x0043_7bd0;
 const TEST_ACTOR_STATE: u32 = 0x0088_59e0;
-const ACTOR_VALUE: u32 = 0x0087_f990;
+// 0087f990 reads this byte (+6) of the base form's (004181e0) component at +0x90 (dis 0087f99a, 0087f9a6).
+const ACTOR_VALUE: u32 = 0x005b_b4d0;
 const ACTOR_VTABLE: u32 = 0x7100_0000;
 const ALARM_ACTOR_TYPE: u32 = 0x0118_46d4;
 const ALARM_FORM_ID: u32 = 0x0084_e3a0;
@@ -613,7 +614,6 @@ const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_RECORD: u32 = 0x004f_d3e0;
 const SAVE_SIZED_VALUE: u32 = 0x0086_5f60;
 const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f60;
-const SCAN_DELAY: u32 = 0x0094_4460;
 const SCORE: u32 = 0x0064_7b70;
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
@@ -736,7 +736,10 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const COORDINATION_CALLS: &[u32] = &[
     CHOICE_ARRAY_DESTROY_ITEMS,
     CHOICE_ARRAY_MOVE_ITEMS,
+    0x0040_1460,
     0x0042_e800,
+    0x0042_fc00,
+    0x005b_b4d0,
     0x005f_2370,
     0x0049_5740,
     0x005f_65d0,
@@ -1604,40 +1607,35 @@ fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connect
     e.map(COST_LIMIT & !0xfff, 0x1000);
     e.mem.set_f32(COST_LIMIT, 100.0);
     e.register_double(NODE_PARENT, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
-    e.register_double(0x0099_4250, |e, a| {
-        assert_eq!(a[1], 1);
-        e.mem.u32(a[0] + 4).into_ret()
-    });
     e.register_double(0x009a_a3b0, |e, a| e.mem.u32(a[0]).into_ret());
     e.register_double(0x0099_4830, |_, _| Ret::default());
     e.register_double(0x005e_3fc0, |_, a| (a[0] + 1).into_ret());
-    e.register_double(0x006e_cd40, |e, a| {
-        e.mem.set_u32(a[1], 0x4444);
-        Ret::default()
-    });
     e.register_double(planner_address(0), |e, a| e.mem.u32(a[0] + 8).into_ret());
     e.register_double(planner_address(0xc), |e, a| Ret {
         st0: f64::from(e.mem.f32(a[0] + 0xc)),
         ..Ret::default()
     });
-    e.register_double(0x0099_4e60, |_, a| a[0].into_ret());
     for list_of in [0x007d_6bb0u32, 0x0040_9140, 0x0048_d150] {
         e.register_double(list_of, |e, _| {
             let empty = e.mem.alloc(8);
             empty.into_ret()
         });
     }
-    e.register_double(0x0099_50a0, |_, _| 0x5eedu32.into_ret());
-    noop(e, &[0x0084_b5c0, 0x009a_ae10, 0x0099_4ea0]);
-    e.register_double(0x0099_47f0, |_, a| a[1].into_ret());
+    // 009950a0 passes the new state's word 0 to 00994a90 (dis 009950a7..009950ac), and the
+    // root's 0084b5c0 reallocates the out array with 0042fc00 (dis 0084b615).
+    e.register_double(0x0099_4a90, |_, _| 0x5eedu32.into_ret());
+    noop(e, &[0x009a_ae10, 0x0042_fc00]);
     e.register_double(WORLD_STATE_IS_TRUE, |_, _| 1u32.into_ret());
     e.register_double(0x004b_0680, |_, a| a[0].into_ret());
     let planner = e.mem.alloc(0x20c0);
-    e.mem.set_u32(planner + 0x2058, 0x6600);
+    // 006ecd40 stores the frame at +4 of the object 005e3fc0 makes from this holder.
+    let holder = e.mem.alloc(0x10);
+    e.mem.set_u32(planner + 0x2058, holder);
     let state = e.mem.alloc(0xe0);
     e.mem.set_u32(state + 0xdc, goals.len() as u32);
     e.map(STEP_LISTS, 0x100);
-    let step = n023_object(e, &[0, 1, 0, 0, 1]);
+    // 00994250 tests the flag word +0x28, the tenth word.
+    let step = n023_object(e, &[0, 1, 0, 0, 1, 0, 0, 0, 0, 0]);
     e.mem.set_f32(step + 0xc, 3.0);
     let steps = list(e, &[step]);
     for (i, (kind, value, extra)) in goals.iter().enumerate() {
@@ -2412,7 +2410,9 @@ fn pick_doubles(e: &mut Engine) -> (u32, u32) {
         e.map(setting, 8);
         e.mem.set_u32(setting + 4, 2);
     }
-    answer(e, SCAN_DELAY, 3000);
+    // The scan delay is drawn between the two settings' seconds by 00944460 (00aa5230).
+    e.mem.set_u32(SETTING_SCAN_DELAY_A + 4, 3);
+    e.register_double(RANDOM_DRAW, |_, a| a[1].saturating_sub(1).into_ret());
     word_of(e, REFERENCE_CELL, 0x40);
     answer(e, CELL_GET_WORLD_SPACE, 0x30);
     answer(e, REFERENCE_GET_WORLD_SPACE, 0x30);
@@ -6308,8 +6308,7 @@ fn prepare_the_new_state_takes_effects_and_unmet_goals(e: &mut Engine) -> Vec<u3
     let need = pair(e, 8, 0x80);
     let needs = list(e, &[need]);
     e.register_double(0x0048_d150, move |_, _| needs.into_ret());
-    e.register_double(0x0099_47f0, |_, a| (a[1] + a[2]).into_ret());
-    noop(e, &[0x009a_ae10, 0x0099_4ea0]);
+    noop(e, &[0x009a_ae10]);
 
     e.register_double(WORLD_STATE_IS_TRUE, |_, a| u32::from(a[1] == 4).into_ret());
     e.register_double(0x004b_0680, |_, a| (a[1] << 16 | a[2]).into_ret());
