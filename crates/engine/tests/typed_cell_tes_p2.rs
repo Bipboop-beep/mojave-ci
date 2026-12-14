@@ -2732,6 +2732,7 @@ fn tes_setup_temporary_particle_cache_fills_once() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0044_ddc0])
+    .goes_by_address(&[0x0040_b460, 0x0043_b230, 0x0055_9450])
     .goes_by_address(&[
         0x0040_1000,
         0x0040_3df0,
@@ -2751,6 +2752,11 @@ fn tes_setup_temporary_particle_cache_fills_once() {
         e.mem.set_u8(CONTROL + 0x100, 1);
         e.register(0x0040_3df0, |_, _| ret(CONTROL + 0x100));
         model_loader_with_loaded_object(e, 0x9000);
+        e.register(engine_core::sync_direct::INTERLOCKED_INCREMENT, |e, a| {
+            let count = e.mem.u32(a[0]).wrapping_add(1);
+            e.mem.set_u32(a[0], count);
+            ret(count)
+        });
         vec![this]
     })
     .run()
