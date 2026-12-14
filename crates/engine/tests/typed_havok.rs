@@ -28072,9 +28072,9 @@ fn havok_rigid_body_set_shape() {
 mod entity_simulation;
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
+#[path = "typed_havok/mesh_geometry.rs"]
+mod mesh_geometry;
 #[path = "typed_havok/simulation_operations.rs"]
 mod simulation_operations;
 #[path = "typed_havok/vehicle_meshes.rs"]
 mod vehicle_meshes;
-#[path = "typed_havok/mesh_geometry.rs"]
-mod mesh_geometry;

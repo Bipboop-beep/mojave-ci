@@ -1,4 +1,9 @@
 //! Geometry construction, mesh queries and mass properties.
+use super::bv_tree_agent3::{zip_with, zip_with as extended_zip_with};
+use super::capsule_triangle_agent::copy_vec as inertia_copy_vec;
+use super::contacts::shufps;
+use super::height_field_bv_tree::{allocator as memory_allocator, allocator as router_allocator};
+use super::ragdoll::inverse_length;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
@@ -1093,10 +1098,6 @@ fn extended_shape_of(container: Ptr) -> Ptr<HkpExtendedMeshShape> {
     Ptr::new(container.addr().wrapping_sub(0x10))
 }
 
-fn extended_zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn fcom_ah(st0: f64, st1: f64) -> u8 {
     if st0.is_nan() || st1.is_nan() {
         0x45
@@ -1845,13 +1846,6 @@ fn hk_map_next_slot(e: &Engine, map: u32, start: i32) -> i32 {
     index
 }
 
-fn inertia_copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 fn init_extended_mesh_shape(e: &mut Engine, me: u32) {
     e.mem.set_u32(me, EXTENDED_MESH_SHAPE_VTABLE);
     e.mem.set_u32(me + 0x10, EXTENDED_MESH_CONTAINER_VTABLE);
@@ -1903,20 +1897,6 @@ fn init_triangles_subpart(e: &mut Engine, at: u32) {
         e.mem.set_u32(at + 0x30 + 4 * lane, 0);
     }
     e.mem.set_u32(at + 0x50, 0);
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
 }
 
 fn is_degenerate(e: &mut Engine, triangle: u32, result: u32) -> bool {
@@ -2049,15 +2029,6 @@ fn maxps(dst: f32, src: f32) -> f32 {
     } else {
         src
     }
-}
-
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
@@ -2711,15 +2682,6 @@ fn rounded(value: f64) -> f64 {
     f64::from(value as f32)
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
-}
-
 fn scale_rows(e: &mut Engine, matrix: u32, factor: f32) {
     e.with_stack(0x10, |e, vector| {
         store4(e, vector.addr(), [factor, 0.0, 0.0, 0.0]);
@@ -2817,11 +2779,6 @@ fn shuffle_c9(v: Vec4) -> Vec4 {
 
 fn shuffle_d2(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn split_key(bits: u32, key: u32) -> (u32, u32) {
@@ -3071,10 +3028,6 @@ fn x87_to_float(value: f64) -> f32 {
 
 fn zero_vector(e: &mut Engine, addr: u32) {
     store4(e, addr, [0.0; 4]);
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 // Typed from 00cebaf0
@@ -3646,7 +3599,9 @@ pub fn hkp_inertia_tensor_computer_combine_mass_properties(
             for row in 0..3 {
                 inertia_copy_vec(e, item + INERTIA + 0x10 * row, rows + 0x10 * row);
             }
-            e.call(CHANGE_BASIS, &args![rows, item + 0x50]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5880,
+                crate::havok::entity_simulation::hk_matrix3_change_basis(
+                    e, Ptr::new(rows), Ptr::new(item + 0x50)));
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f640, crate::havok::maths::set_transformed_pos(e, crate::word_as(position), crate::word_as(item + 0x50), crate::word_as(item + 0x10)));
             let moved = load4(e, position);
             store4(

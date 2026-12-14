@@ -717,7 +717,9 @@ pub fn bhk_shape_calc_mass(e: &mut Engine, this: Ptr, properties: Ptr) -> bool {
         return true;
     }
     let volume = engine_core::x87::x87_quiet(e.mem.f32(properties.addr() + FIELD_4));
-    e.call(0x00cf_0690, &args![object, volume.to_bits(), properties]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0690,
+        crate::havok::mesh_geometry::hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
+            e, Ptr::new(object), volume, properties));
     false
 }
 
@@ -2729,7 +2731,11 @@ pub fn bhk_extended_mesh_shape_q_sub_material(e: &mut Engine, this: Ptr, index: 
     if index == u32::MAX {
         return VALUE;
     }
-    let record = e.call(0x00d5_5530, &args![shape, index]).u32();
+    let record = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_5530,
+        crate::havok::mesh_geometry::get_mesh_material(e, Ptr::new(shape), index)
+    );
     e.mem.u32(record + FIELD_4)
 }
 

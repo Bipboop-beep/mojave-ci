@@ -1326,9 +1326,16 @@ pub fn mesh_append_from_convex_hull(e: &mut Engine, this: Ptr, hull: Ptr) {
         e.mem.set_u32(g + FIELD_C, 0);
         e.mem.set_u32(g + FIELD_10, 0);
         e.call(0x00d7_6410, &args![hull, 0u32, geometry]);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00e1_ce10,
-            &args![this, geometry, IDENTITY_TRANSFORM, u32::MAX],
+            crate::havok::mesh_geometry::mesh_append_from_geometry(
+                e,
+                this,
+                geometry,
+                Ptr::new(IDENTITY_TRANSFORM),
+                u32::MAX
+            )
         );
         engine_core::typed_call!(
             crate::havok::FAMILY,
