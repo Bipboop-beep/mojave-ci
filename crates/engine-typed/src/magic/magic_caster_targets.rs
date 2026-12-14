@@ -1025,25 +1025,26 @@ fn area_effect_shader(
         let dy = e.mem.u32(direction.addr() + 4);
         let dz = e.mem.u32(direction.addr() + 8);
         let one = 1.0f32.to_bits();
-        let shader = e
-            .call(
-                START_EFFECT_SHADER,
-                &args![
-                    location,
-                    one,
-                    model,
-                    dx,
-                    dy,
-                    dz,
-                    position[0],
-                    position[1],
-                    position[2],
-                    one,
-                    7u32,
-                    0u32
-                ],
+        let shader = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            START_EFFECT_SHADER,
+            crate::magic::effect_updates::create_particle(
+                e,
+                crate::word_as(location),
+                crate::word_as(one),
+                crate::word_as(model),
+                crate::word_as(dx),
+                crate::word_as(dy),
+                crate::word_as(dz),
+                crate::word_as(position[0]),
+                crate::word_as(position[1]),
+                crate::word_as(position[2]),
+                crate::word_as(one),
+                crate::word_as(7u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         e.call(SET_IDLE, &args![shader, TEXT_SPECIAL_IDLE_AREA_EFFECT]);
         if typed_call!(
             crate::animation::FAMILY,

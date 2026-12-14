@@ -1310,19 +1310,37 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
 pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let loader: u32 = e.global(MODEL_LOADER);
-    let lock = e
-        .call(
-            LOAD_FILE,
-            &args![loader, LOCK_MODEL_FILE, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let lock = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(LOCK_MODEL_FILE),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     let loader: u32 = e.global(MODEL_LOADER);
-    let pick = e
-        .call(
-            LOAD_FILE,
-            &args![loader, PICK_MODEL_FILE, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let pick = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(PICK_MODEL_FILE),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     for word in 0..9 {
         let value: u32 = e.global(IDENTITY_MATRIX + 4 * word);
         e.mem.set_u32(base + PICK_ROTATE + 4 * word, value);

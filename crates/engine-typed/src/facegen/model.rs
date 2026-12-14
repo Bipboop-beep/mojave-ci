@@ -584,12 +584,21 @@ fn load_model_mesh_timed(
     );
     if model != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
-        let root = e
-            .call(
-                MODEL_LOADER_LOAD_FILE,
-                &args![loader, model.wrapping_add(7), 0u32, 1u32, 0u32, 1u32, 1u32],
+        let root = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_LOADER_LOAD_FILE,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(model.wrapping_add(7)),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
             )
-            .u32();
+        ))
+        .u32();
         if root == 0 {
             e.call(PRINT_MESSAGE, &args![LOAD_FAILED_MESSAGE, model]);
             return false;

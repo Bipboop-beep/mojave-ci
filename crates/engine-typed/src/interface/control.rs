@@ -192,9 +192,7 @@ pub(super) fn component_hide_unchosen(e: &mut Engine, button: u32, index: i32) {
 fn component_set_pressed_option_value(e: &mut Engine, base: u32, value: i32) -> bool {
     const FIELD_C4: u32 = 0xc4;
     let option = e.mem.u32(base + FIELD_C4);
-    e.inline_helper()
-        .call(0x007b_3760, &args![Ptr::<()>::new(option), value])
-        .bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007b_3760, crate::interface::character_menus::menu_option_set_value(e, crate::word_as(Ptr::<()>::new(option)), crate::word_as(value)); inline)).bool()
 }
 
 pub(super) fn component_set_hidden(e: &mut Engine, node: u32, hidden: u32) {
@@ -2563,7 +2561,7 @@ pub fn menu_option_list_add_slider_option(
             crate::word_as(max)
         )
     );
-    e.inline_helper().call(0x007b_3760, &args![option, value]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007b_3760, crate::interface::character_menus::menu_option_set_value(e, crate::word_as(option), crate::word_as(value)); inline);
     let count = max.wrapping_sub(min).wrapping_add(1);
     let scaled = crate::native::to_float(f64::from(count) * f64::from(fraction));
     let rounded = engine_core::typed_call!(
@@ -2716,10 +2714,7 @@ pub fn racesexmenu_update_get_float_trait_2(e: &mut Engine, this: Ptr) {
                         crate::word_as(Ptr::<()>::new(option))
                     ); inline);
                 let option = e.mem.u32(base + FIELD_C4);
-                let step = e
-                    .inline_helper()
-                    .call(0x007b_3900, &args![Ptr::<()>::new(option)])
-                    .i32();
+                let step = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007b_3900, crate::interface::character_menus::option_step_count(e, crate::word_as(Ptr::<()>::new(option))); inline)).i32();
                 let value = if button == LIMIT_2 {
                     value.wrapping_sub(step)
                 } else {

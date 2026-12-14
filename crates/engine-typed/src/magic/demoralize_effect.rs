@@ -114,9 +114,16 @@ pub fn demoralize_effect_check_target(e: &mut Engine, this: Ptr, target: u32) ->
         ))
         .u16(),
     );
-    if !e
-        .call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
-        .bool()
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        CHECK_TARGET_LEVEL_MAGNITUDE,
+        crate::magic::effect_updates::magic_formulas_check_target_level_magnitude(
+            e,
+            crate::word_as(level),
+            crate::word_as(magnitude)
+        )
+    ))
+    .bool()
     {
         return false;
     }

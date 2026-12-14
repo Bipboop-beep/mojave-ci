@@ -1361,11 +1361,17 @@ pub fn collect_navmeshes(
                                 0x0054_ddd0,
                                 crate::cell_refs::cell_members::world_space(e, cell)
                             );
-                            let neighbour = e
-                                .call(
+                            let neighbour =
+                                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                                    crate::cell_refs::FAMILY,
                                     WORLDSPACE_GET_CELL_FROM_COORD,
-                                    &args![worldspace, cell_x as u32, cell_y as u32],
-                                )
+                                    crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                                        e,
+                                        crate::word_as(worldspace),
+                                        crate::word_as(cell_x as u32),
+                                        crate::word_as(cell_y as u32)
+                                    )
+                                ))
                                 .u32();
                             e.mem.set_u32(f.wrapping_sub(0x68), neighbour);
                             typed_call!(
@@ -2393,12 +2399,17 @@ pub fn build_first_tangent(
             super::point::subtract(e, p(end).cast(), p(ahead).cast(), p(start).cast())
         )
         .addr();
-        let cross = e
-            .call(
-                POINT3_UNIT_CROSS,
-                &args![ahead, f.wrapping_sub(0x2a8), TANGENT_CROSS_AXIS],
+        let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            POINT3_UNIT_CROSS,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(ahead),
+                crate::word_as(f.wrapping_sub(0x2a8)),
+                crate::word_as(TANGENT_CROSS_AXIS)
             )
-            .u32();
+        ))
+        .u32();
         let side = f.wrapping_sub(0x10c);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -2577,12 +2588,17 @@ pub fn build_first_tangent(
             super::point::subtract(e, p(end).cast(), p(across).cast(), p(target).cast())
         )
         .addr();
-        let cross = e
-            .call(
-                POINT3_UNIT_CROSS,
-                &args![across, f.wrapping_sub(0x35c), TANGENT_CROSS_AXIS],
+        let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            POINT3_UNIT_CROSS,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(across),
+                crate::word_as(f.wrapping_sub(0x35c)),
+                crate::word_as(TANGENT_CROSS_AXIS)
             )
-            .u32();
+        ))
+        .u32();
         // (the game computes this second sideways vector and never uses it)
         typed_call!(
             crate::dispatch::FAMILY,
@@ -2804,12 +2820,17 @@ pub fn first_tangent_back(
             super::point::subtract(e, p(end).cast(), p(ahead).cast(), p(start).cast())
         )
         .addr();
-        let cross = e
-            .call(
-                POINT3_UNIT_CROSS,
-                &args![ahead, f.wrapping_sub(0x180), TANGENT_CROSS_AXIS],
+        let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            POINT3_UNIT_CROSS,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(ahead),
+                crate::word_as(f.wrapping_sub(0x180)),
+                crate::word_as(TANGENT_CROSS_AXIS)
             )
-            .u32();
+        ))
+        .u32();
         let side = f.wrapping_sub(0x4c);
         typed_call!(
             crate::dispatch::FAMILY,

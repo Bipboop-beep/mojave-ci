@@ -1278,9 +1278,19 @@ fn yellow(e: &mut Engine, colour: u32) {
 /// The debug line from `from` to `to` in `colour` (`004b3890`) added to `TES` for the seconds at
 /// `01017b78`.
 fn debug_line(e: &mut Engine, colour: u32, from: u32, to: u32) {
-    let line = e
-        .call(0x004b_3890, &args![from, colour, to, colour, 1u32])
-        .u32();
+    let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_3890,
+        crate::forms::impact_records::build_segment(
+            e,
+            crate::word_as(from),
+            crate::word_as(colour),
+            crate::word_as(to),
+            crate::word_as(colour),
+            crate::word_as(1u32)
+        )
+    ))
+    .u32();
     let seconds = e.mem.f32(0x0101_7b78);
     let tes = e.mem.u32(0x011d_ea10);
     typed_call!(

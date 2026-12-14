@@ -310,7 +310,16 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
         }
     }
     if attach {
-        e.call(CELL_ATTACH_REFERENCE_3D, &args![cell, reference, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            CELL_ATTACH_REFERENCE_3D,
+            crate::cell_refs::scene_effects::tes_object_cell_attach_reference_3d(
+                e,
+                crate::word_as(cell),
+                crate::word_as(reference),
+                crate::word_as(0u32)
+            )
+        );
         typed_call!(
             crate::refr_3d::FAMILY,
             0x0056_f700,

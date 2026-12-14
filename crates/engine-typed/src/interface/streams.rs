@@ -551,7 +551,7 @@ pub fn surgery_menu_show_limb_condition(e: &mut Engine, this: Ptr) -> i32 {
     const FIELD_4C: u32 = 0x4c;
     const ARGUMENT: u32 = 0xfc4;
     let base = this.addr();
-    let percent = f64::from(e.inline_helper().call(0x007e_58e0, &args![this]).f32());
+    let percent = f64::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007e_58e0, crate::interface::character_menus::surgery_menu_get_limb_percent_from_sequences(e, crate::word_as(this)); inline)).f32());
     let healed = crate::native::to_float(
         (crate::native::Main24::narrow(1.0f64) - crate::native::Main24::narrow(percent)).wide(),
     )

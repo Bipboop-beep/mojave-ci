@@ -3889,12 +3889,20 @@ pub fn fn_004571c0(
             0x005f_36f0,
             crate::ai::movement::word_at_34(e, crate::word_as(tes))
         );
-        return e
-            .call(
-                0x0055_3d00,
-                &args![interior, target, second, third, fourth, flag],
+        return engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3d00,
+            crate::cell_refs::cell_state::ray_test_children(
+                e,
+                crate::word_as(interior),
+                crate::word_as(target),
+                crate::word_as(second),
+                crate::word_as(third),
+                crate::word_as(fourth),
+                crate::word_as(flag)
             )
-            .bool();
+        ))
+        .bool();
     }
     let mut x = 0u32;
     while x < setting_uint(e, SETTING_GRIDS_TO_LOAD) {

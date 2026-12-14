@@ -11513,9 +11513,17 @@ pub fn tesnpc_build_default_model_list(
                 )
             );
             for slot in 0..0x14i32 {
-                let item = e
-                    .call(0x0048_29c0, &args![base + COMPONENT_CONTAINER, this, slot])
-                    .u32();
+                let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_29c0,
+                    crate::forms::actor_inventory::best_container_armor(
+                        e,
+                        crate::word_as(base + COMPONENT_CONTAINER),
+                        crate::word_as(this),
+                        crate::word_as(slot)
+                    )
+                ))
+                .u32();
                 if item == 0 {
                     continue;
                 }
@@ -11546,9 +11554,16 @@ pub fn tesnpc_build_default_model_list(
         });
     }
     if extra_model != 0 {
-        let source = e
-            .call(0x0048_2910, &args![base + COMPONENT_CONTAINER, this])
-            .u32();
+        let source = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_2910,
+            crate::forms::actor_inventory::best_container_weapon(
+                e,
+                crate::word_as(base + COMPONENT_CONTAINER),
+                crate::word_as(this)
+            )
+        ))
+        .u32();
         if source != 0 {
             let object = if source != 0 { source + 0x3c } else { 0 };
             if object != 0 {

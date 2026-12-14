@@ -1352,12 +1352,19 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                     crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
                 );
                 let loader = e.global::<u32>(MODEL_LOADER);
-                list = e
-                    .call(
-                        BUILD_KF_FILE_LIST,
-                        &args![loader, model, 1u32, 1u32, selector],
+                list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    BUILD_KF_FILE_LIST,
+                    crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(model),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(selector)
                     )
-                    .u32();
+                ))
+                .u32();
             } else {
                 e.with_stack(PATH_SIZE, |e, path| {
                     let path = path.addr();
@@ -1454,12 +1461,19 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                 let model_holder = base.wrapping_add(BASE_MODEL);
                 let model = e.vcall(model_holder, SLOT_MODEL_PATH, &args![]).u32();
                 let loader = e.global::<u32>(MODEL_LOADER);
-                list = e
-                    .call(
-                        BUILD_KF_FILE_LIST,
-                        &args![loader, model, 1u32, 1u32, selector],
+                list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    BUILD_KF_FILE_LIST,
+                    crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(model),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(selector)
                     )
-                    .u32();
+                ))
+                .u32();
                 let model = e.vcall(model_holder, SLOT_MODEL_PATH, &args![]).u32();
                 e.with_stack(PATH_SIZE, |e, path| {
                     let path = path.addr();

@@ -822,12 +822,21 @@ pub fn create_ragdoll_instance(
         crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(form))
     );
     let loader = e.mem.u32(MODEL_LOADER);
-    let loaded = e
-        .call(
-            0x0044_7080,
-            &args![loader, model_file, lod, 1u32, 0u32, 0u32, 1u32],
+    let loaded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_7080,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(model_file),
+            crate::word_as(lod),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
         )
-        .u32();
+    ))
+    .u32();
     let frame = e.mem.alloc(FRAME_SIZE);
     let name = frame.wrapping_add(NAME_BUFFER);
     let form = form_at_20(e, actor);

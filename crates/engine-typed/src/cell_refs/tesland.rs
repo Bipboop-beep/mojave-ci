@@ -2226,18 +2226,19 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         let found = e.with_stack(8, |e, found_at| {
             let y = typed_call!(FAMILY, 0x0053_4010, fn_00534010(e, this));
             let x = typed_call!(FAMILY, 0x0053_3fd0, fn_00533fd0(e, this));
-            let found = e
-                .call(
-                    WORLD_SPACE_FIND_LAND_DATA,
-                    &args![
-                        world_space,
-                        x as u32,
-                        y as u32,
-                        found_at,
-                        found_at.addr().wrapping_add(4)
-                    ],
+            let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                WORLD_SPACE_FIND_LAND_DATA,
+                crate::cell_refs::world_terrain::find_land_data_in_file(
+                    e,
+                    crate::word_as(world_space),
+                    crate::word_as(x as u32),
+                    crate::word_as(y as u32),
+                    crate::word_as(found_at),
+                    crate::word_as(found_at.addr().wrapping_add(4))
                 )
-                .bool();
+            ))
+            .bool();
             (
                 found,
                 e.mem.u32(found_at.addr()),
@@ -3641,9 +3642,18 @@ fn save_textures(e: &mut Engine, this: u32) {
             let mut entries: Vec<(u16, f32)> = Vec::new();
             for vertex in 0..QUADRANT_VERTICES {
                 if data_slot(e, this, LoadedLandData::ppPercentArrays.off, quadrant) != 0 {
-                    let opacity = e
-                        .call(LAND_LAYER_OPACITY, &args![this, quadrant, vertex, layer])
-                        .f32();
+                    let opacity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        LAND_LAYER_OPACITY,
+                        crate::cell_refs::world_terrain::layer_opacity(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(quadrant),
+                            crate::word_as(vertex),
+                            crate::word_as(layer)
+                        )
+                    ))
+                    .f32();
                     if opacity > 0.0 {
                         entries.push((vertex as u16, opacity));
                     }

@@ -1146,9 +1146,7 @@ pub fn hk_data_world_native_wrap_object(e: &mut Engine, this: Ptr, object: u32, 
     e.with_stack(FRAME_BYTES, |e, pair| {
         e.mem.set_u32(pair.addr(), object);
         e.mem.set_u32(pair.addr() + FIELD_4, class);
-        e.inline_helper()
-            .call(0x00db_b260, &args![this, pair.addr()])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00db_b260, crate::havok::object_patches::hk_native_data_object_impl_create(e, crate::word_as(this), crate::word_as(pair.addr())); inline)).u32()
     })
 }
 
@@ -1429,10 +1427,7 @@ pub fn hk_data_object_util_to_object_with_registry(
                 1u32
             )
         );
-        let result = e
-            .inline_helper()
-            .call(0x00dc_4710, &args![copier, object, registry_argument])
-            .u32();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_4710, crate::havok::object_patches::copier_to_object(e, crate::word_as(copier), crate::word_as(object), crate::word_as(registry_argument)); inline)).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00dc_43a0,
@@ -1570,8 +1565,7 @@ pub fn hkdataobjectutil_invoke(e: &mut Engine, this: Ptr, allocator: Ptr, count:
             }
         }
     }
-    e.inline_helper()
-        .call(0x00dc_39b0, &args![this, allocator, slots]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_39b0, crate::havok::object_patches::resize_large_map(e, crate::word_as(this), crate::word_as(allocator), crate::word_as(slots)); inline);
 }
 
 // Typed from 00dc3cc0
@@ -1587,8 +1581,7 @@ pub fn hkdataobjectutil_invoke_2(e: &mut Engine, this: Ptr, allocator: Ptr, coun
             }
         }
     }
-    e.inline_helper()
-        .call(0x00dc_3bf0, &args![this, allocator, slots]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_3bf0, crate::havok::object_patches::resize_small_map(e, crate::word_as(this), crate::word_as(allocator), crate::word_as(slots)); inline);
 }
 
 // Typed from 00dc5bb0
@@ -1638,8 +1631,7 @@ pub fn hk_data_world_dict_remove_class(e: &mut Engine, this: Ptr, class_handle: 
         );
     });
     let tracker_address = (Ptr::<()>::new(e.mem.u32(this.byte_add(TRACKER).addr()))).addr();
-    e.inline_helper()
-        .call(0x00dc_bdd0, &args![tracker_address, class]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_bdd0, crate::havok::data_objects::object_tracker_untrack_class(e, crate::word_as(tracker_address), crate::word_as(class)); inline);
     component_release_object(e, class);
 }
 
@@ -1668,8 +1660,7 @@ pub fn hk_data_class_dict_construct(
     e.mem.set_u32(this, RECORD);
     e.mem.set_u32(this + FIELD_C, world);
     let tracker_address = e.mem.u32(world + FIELD_8);
-    e.inline_helper()
-        .call(0x00dc_8d70, &args![tracker_address, this + FIELD_10, name]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_8d70, crate::havok::data_objects::object_tracker_intern_class_name_handle(e, crate::word_as(tracker_address), crate::word_as(this + FIELD_10), crate::word_as(name)); inline);
     e.mem.set_u32(this + FIELD_14, version);
     e.mem.set_u32(this + FIELD_18, 0);
     for array in [FIELD_1C, FIELD_28, FIELD_34] {

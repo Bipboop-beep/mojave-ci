@@ -297,9 +297,7 @@ pub fn bgs_destructible_object_form_get_model_swap_index(
 ) -> u32 {
     const C_NUM_STAGES: u32 = 4;
     const P_REPLACEMENT_MODEL: u32 = 0x14;
-    let component = e
-        .inline_helper()
-        .call(0x0047_5400, &args![form])
+    let component = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(form)); inline))
         .ptr::<()>();
     if component.is_null() {
         return u32::MAX;
@@ -405,8 +403,7 @@ pub fn bgs_destructible_object_form_update_current_damage_stage(
         return false;
     }
     let node = e.vcall(reference.addr(), SLOT, &args![]).ptr::<()>();
-    e.inline_helper()
-        .call(0x0047_6ec0, &args![node, damage_stage.to_le_bytes()[0]]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6ec0, crate::forms::impact_records::bgs_destructible_object_form_update_damage_stage_nodes(e, crate::word_as(node), crate::word_as(damage_stage.to_le_bytes()[0])); inline);
     true
 }
 
@@ -1198,12 +1195,7 @@ pub fn globalfunc_test_pick_set_root(
         );
         e.call(0x00e9_8e20, &args![object, PICK_STATE, PICK_STATE, 0u32]);
     }
-    e.inline_helper()
-        .call(
-            0x004b_2800,
-            &args![object, origin, direction, distance, node],
-        )
-        .bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_2800, crate::forms::impact_records::pick_children(e, crate::word_as(object), crate::word_as(origin), crate::word_as(direction), crate::word_as(distance), crate::word_as(node)); inline)).bool()
 }
 
 // Typed from 004b2960
@@ -2719,10 +2711,18 @@ pub fn tes_object_cont_can_activate(
         return true;
     }
     if (actor != e.mem.u32(PLAYER))
-        && ((e
-            .call(0x0057_85e0, &args![reference, actor, 1u32])
-            .u32()
-            .to_le_bytes()[0])
+        && ((engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(reference),
+                crate::word_as(actor),
+                crate::word_as(1u32)
+            )
+        ))
+        .u32()
+        .to_le_bytes()[0])
             != 0)
     {
         return true;

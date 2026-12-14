@@ -2937,7 +2937,12 @@ pub fn combat_controller_update_package_data(
                         crate::forms::package_target::targ_reference(e, crate::word_as(data))
                     );
                     let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-                    radius = e.call(WORD_AT_8_GETTER, &args![data]).i32() as f32;
+                    radius = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        engine_core::typed::leaf::FAMILY,
+                        WORD_AT_8_GETTER,
+                        engine_core::typed::leaf::word_at_8(e, data)
+                    ))
+                    .i32() as f32;
                 }
             }
         }
@@ -2978,7 +2983,12 @@ pub fn combat_controller_update_package_data(
                 let minimum = setting_float(e, if force { 0x011c_e6a8 } else { 0x011c_efcc });
                 let offset = setting_float(e, if force { 0x011c_e588 } else { 0x011c_e218 });
                 let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-                let count = e.call(WORD_AT_8_GETTER, &args![data]).i32() as f32;
+                let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    engine_core::typed::leaf::FAMILY,
+                    WORD_AT_8_GETTER,
+                    engine_core::typed::leaf::word_at_8(e, data)
+                ))
+                .i32() as f32;
                 let distance =
                     f32::from_bits(x87_store32(count as f64 * scale as f64 + offset as f64));
                 let distance = f32::from_bits(x87_store32(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(distance)), crate::word_as(x87_quiet(minimum))); registers x87_quiet(distance), x87_quiet(minimum))
@@ -3020,7 +3030,12 @@ pub fn combat_controller_update_package_data(
                     ))
                     .u32() as f32
                 } else if data != 0 {
-                    e.call(WORD_AT_8_GETTER, &args![data]).i32() as f32
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        engine_core::typed::leaf::FAMILY,
+                        WORD_AT_8_GETTER,
+                        engine_core::typed::leaf::word_at_8(e, data)
+                    ))
+                    .i32() as f32
                 } else {
                     x87_quiet(e.global(DEFAULT_PACKAGE_DISTANCE))
                 };

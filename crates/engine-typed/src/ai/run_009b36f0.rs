@@ -513,9 +513,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                 let words = e.mem.bytes(color, 0x10);
                 let kept = at(0x530);
                 e.mem.write(kept, &words);
-                let line = e
-                    .call(DEBUG_LINE, &args![position, kept, ray_end, kept, 1u32])
-                    .u32();
+                let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, DEBUG_LINE, crate::forms::impact_records::build_segment(e, crate::word_as(position), crate::word_as(kept), crate::word_as(ray_end), crate::word_as(kept), crate::word_as(1u32)))).u32();
                 let time = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3e20,

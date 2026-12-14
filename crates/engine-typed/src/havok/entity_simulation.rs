@@ -149,7 +149,7 @@ pub fn bhkworld_update_i_batch_remove(e: &mut Engine, this: Ptr, partial: u8) {
         }
     } else {
         if (e.mem.u32(this.byte_add(I_ENTITY_REMOVE_BATCH_COUNT).addr()) != 0) && (partial == 0) {
-            e.inline_helper().call(0x00c6_79a0, &args![this]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_79a0, crate::havok::world_queries::flush_entity_removals(e, crate::word_as(this)); inline);
         }
     }
 }
@@ -467,8 +467,7 @@ pub fn bhkragdollcontroller_update_offset(e: &mut Engine, this: Ptr, count: u32,
         } else {
             let block = e.vcall(array, SLOT, &args![count]).u32();
             let old = e.mem.u32(array + FIELD_4);
-            e.inline_helper()
-                .call(0x00c7_49f0, &args![block, old, used]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_49f0, crate::havok::ragdoll_motion::move_elements(e, crate::word_as(block), crate::word_as(old), crate::word_as(used)); inline);
             let old = e.mem.u32(array + FIELD_4);
             e.vcall(array, SLOT_3, &args![old]);
             e.mem.set_u32(array + FIELD_4, block);
@@ -712,15 +711,12 @@ pub fn bhk_ragdoll_controller_sync_ragdoll_to_3d(e: &mut Engine, this: Ptr) {
             }
         });
         e.mem.set_f32(record + FIELD_30, 1.0f32);
-        e.inline_helper().call(
-            0x00c7_4dd0,
-            &args![Ptr::<()>::new(base + FIELD_10), Ptr::<()>::new(record)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_4dd0, crate::havok::ragdoll_motion::ni2hk_ov2(e, crate::word_as(Ptr::<()>::new(base + FIELD_10)), crate::word_as(Ptr::<()>::new(record))); inline);
     });
-    e.inline_helper().call(0x00c7_9680, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_9680, crate::havok::ragdoll_motion::get_sg_pose_local_space(e, crate::word_as(this)); inline);
     let saved = e.mem.u32(base + FIELD_C);
     e.mem.set_u32(base + FIELD_C, 1);
-    e.inline_helper().call(0x00c7_d030, &args![this, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_d030, crate::havok::ragdoll_motion::update_ragdoll_rigid_bodies(e, crate::word_as(this), crate::word_as(0u32)); inline);
     e.mem.set_u32(base + FIELD_C, saved);
     let controller = e.mem.u32(base + FIELD_4C);
     if controller != 0 {
@@ -825,8 +821,7 @@ pub fn bhkutilfunctions_update_frame_bytes(e: &mut Engine, node: Ptr, ray: u32, 
     const FRAME_BYTES: u32 = 0x3c;
     e.with_stack(FRAME_BYTES, |e, best| {
         e.mem.set_u32(best.addr(), 0);
-        e.inline_helper()
-            .call(0x00c7_fcc0, &args![node, ray, best, flag]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_fcc0, crate::havok::world_queries::nearest_ray_hit(e, crate::word_as(node), crate::word_as(ray), crate::word_as(best), crate::word_as(flag)); inline);
         e.mem.u32(best.addr())
     })
 }
@@ -974,7 +969,7 @@ pub fn bhk_rigid_body_link_object(e: &mut Engine, this: Ptr, stream: u32) {
         loop {
             let linked = e.call(0x00a6_3430, &args![stream]).u32();
             if linked != 0 {
-                e.inline_helper().call(0x00c8_ef80, &args![this, linked]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_ef80, crate::havok::ragdoll_motion::add_act_con(e, crate::word_as(this), crate::word_as(linked)); inline);
             }
             remaining -= 1;
             if remaining == 0 {

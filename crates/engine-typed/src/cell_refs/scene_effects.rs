@@ -6798,12 +6798,17 @@ pub fn tes_object_cell_assign_persistent_refs_to_cells_in_world(
             ))
             .u32() as i32)
                 >> 12;
-            let cell = e
-                .call(
-                    WORLD_SPACE_GET_CELL_FROM_COORD,
-                    &args![cell_world, cell_x, cell_y],
+            let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                WORLD_SPACE_GET_CELL_FROM_COORD,
+                crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                    e,
+                    crate::word_as(cell_world),
+                    crate::word_as(cell_x),
+                    crate::word_as(cell_y)
                 )
-                .ptr::<TESObjectCELL>();
+            ))
+            .ptr::<TESObjectCELL>();
             if cell.is_null() {
                 let (item_name, item_id) = name_and_id(e, item);
                 let cell_id = form_id(e, this.addr());

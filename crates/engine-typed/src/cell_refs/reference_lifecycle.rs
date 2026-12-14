@@ -2268,8 +2268,7 @@ pub fn tesland_update_hk_array_allocator(e: &mut Engine, this: Ptr, new_size: i3
             )
         )
     });
-    e.inline_helper()
-        .call(0x0054_0860, &args![this, allocator, new_size]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_0860, crate::cell_refs::world_terrain::resize_byte_array(e, crate::word_as(this), crate::word_as(allocator), crate::word_as(new_size)); inline);
 }
 
 // Typed from 00540ad0
@@ -2348,7 +2347,7 @@ pub fn tesobjectcell_update_extra_list_get_type_1(e: &mut Engine, this: Ptr) {
         e.call(0x0062_42f0, &args![object, value]);
     }
     e.call(0x0045_12a0, &args![this, 1u32]);
-    e.inline_helper().call(0x0054_5030, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_5030, crate::cell_refs::cell_state::clear_loaded_data(e, crate::word_as(this)); inline);
     engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0041_b8d0,
@@ -2698,8 +2697,7 @@ pub fn tesobjectcell_invoke_scene_cell_count(e: &mut Engine, _this: Ptr) {
             crate::cell_refs::tes_p2::fn_00459470(e, crate::word_as(scene), crate::word_as(index))
         );
         if cell != 0 {
-            e.inline_helper()
-                .call(0x0055_7ae0, &args![Ptr::<()>::new(cell)]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_7ae0, crate::cell_refs::cell_state::finish_detail_fade(e, crate::word_as(Ptr::<()>::new(cell))); inline);
         }
         index += FIELD_1;
     }
@@ -3585,10 +3583,7 @@ pub fn tesobjectrefr_update_frame_bytes_2(
 ) -> u32 {
     const FRAME_BYTES: u32 = 0xc;
     const FIELD_4: u32 = 4;
-    let found = e
-        .inline_helper()
-        .call(0x0057_c6a0, &args![this, source, 0u32])
-        .u32();
+    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_c6a0, crate::cell_refs::scene_effects::next_matching_word(e, crate::word_as(this), crate::word_as(source), crate::word_as(0u32)); inline)).u32();
     e.with_stack(FRAME_BYTES, |e, slots| {
         let entry_at = slots.addr();
         let temporary = entry_at + FIELD_4;

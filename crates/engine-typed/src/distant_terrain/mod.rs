@@ -132,11 +132,23 @@ fn stream_object(e: &mut Engine, stream: Ptr, index: u32) -> u32 {
 }
 
 fn queue_texture(e: &mut Engine, task: Ptr, buffer: Ptr) {
-    let priority = e.call(TASK_PRIORITY, &args![task]).u32();
+    let priority = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        TASK_PRIORITY,
+        crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(task))
+    ))
+    .u32();
     let loader: u32 = e.global(MODEL_LOADER);
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         MODEL_LOADER_QUEUE_TEXTURE,
-        &args![loader, buffer, priority, task],
+        crate::cell_refs::model_requests::model_loader_queue_texture(
+            e,
+            crate::word_as(loader),
+            crate::word_as(buffer),
+            crate::word_as(priority),
+            crate::word_as(task)
+        )
     );
 }
 

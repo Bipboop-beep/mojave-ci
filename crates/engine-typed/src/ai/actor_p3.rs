@@ -2107,14 +2107,26 @@ pub fn actor_queue_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             .vcall(process.addr(), PROCESS_SLOT_368, &args![this])
             .u32();
         if package_allows && !e.vcall(process.addr(), PROCESS_SLOT_6DC, &args![]).bool() {
-            let jam_multiplier = e
-                .call(GET_WEAPON_CONDITION_JAM_MULT, &args![condition])
-                .f32() as f64;
+            let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                GET_WEAPON_CONDITION_JAM_MULT,
+                crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(
+                    e,
+                    crate::word_as(condition)
+                )
+            ))
+            .f32() as f64;
             let zero: f64 = e.global(ZERO_DOUBLE);
             if jam_multiplier > zero {
-                let jam_multiplier = e
-                    .call(GET_WEAPON_CONDITION_JAM_MULT, &args![condition])
-                    .f32();
+                let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    GET_WEAPON_CONDITION_JAM_MULT,
+                    crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(
+                        e,
+                        crate::word_as(condition)
+                    )
+                ))
+                .f32();
                 if e.call(CHANCE_ROLL, &args![jam_multiplier]).bool() {
                     let jam_group = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
@@ -4118,14 +4130,18 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
         if !is_power_group {
             let process = e.get(this, Actor::pCurrentProcess);
             if !e.vcall(process.addr(), PROCESS_SLOT_6DC, &args![]).bool() {
-                let jam_multiplier = e
-                    .call(GET_WEAPON_CONDITION_JAM_MULT, &args![condition])
-                    .f32() as f64;
+                let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    GET_WEAPON_CONDITION_JAM_MULT,
+                    crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(
+                        e,
+                        crate::word_as(condition)
+                    )
+                ))
+                .f32() as f64;
                 let zero: f64 = e.global(ZERO_DOUBLE);
                 if jam_multiplier > zero {
-                    let jam_multiplier = e
-                        .call(GET_WEAPON_CONDITION_JAM_MULT, &args![condition])
-                        .f32();
+                    let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, GET_WEAPON_CONDITION_JAM_MULT, crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(e, crate::word_as(condition)))).f32();
                     if e.call(CHANCE_ROLL, &args![jam_multiplier]).bool() {
                         take_special_group = true;
                     }
@@ -8372,26 +8388,43 @@ pub fn fn_0089fcf0(
         }
         let mut controller = 0;
         if group != 0 {
-            controller = e
-                .call(
-                    COMBAT_MANAGER_ADD_GROUP_MEMBER,
-                    &args![manager, this, group],
+            controller = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                COMBAT_MANAGER_ADD_GROUP_MEMBER,
+                crate::ai::combat_decisions::combat_manager_add_group_member(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(this),
+                    crate::word_as(group)
                 )
-                .u32();
+            ))
+            .u32();
         } else if !target.is_null() {
-            controller = e
-                .call(
-                    COMBAT_MANAGER_ADD_COMBATANT,
-                    &args![manager, this, target, combat_value, u32::from(ranked)],
+            controller = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                COMBAT_MANAGER_ADD_COMBATANT,
+                crate::ai::combat_decisions::combat_manager_add_combatant(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(this),
+                    crate::word_as(target),
+                    crate::word_as(combat_value),
+                    crate::word_as(u32::from(ranked))
                 )
-                .u32();
+            ))
+            .u32();
         } else if pretend != 0 {
-            controller = e
-                .call(
-                    COMBAT_MANAGER_ADD_PRETEND_COMBATANT,
-                    &args![manager, this, pretend],
+            controller = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                COMBAT_MANAGER_ADD_PRETEND_COMBATANT,
+                crate::ai::combat_decisions::combat_manager_add_pretend_combatant(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(this),
+                    crate::word_as(pretend)
                 )
-                .u32();
+            ))
+            .u32();
         }
         if flag_b != 0 && controller != 0 {
             engine_core::typed_call!(
@@ -11173,12 +11206,17 @@ fn update_kill_counts(
             .bool())
     {
         let manager = e.global::<u32>(COMBAT_MANAGER);
-        let count = e
-            .call(
-                COMBAT_MANAGER_GET_COMBATANT_COUNT,
-                &args![manager, player, counter],
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            COMBAT_MANAGER_GET_COMBATANT_COUNT,
+            crate::ai::combat_decisions::combat_manager_get_combatant_count(
+                e,
+                crate::word_as(manager),
+                crate::word_as(player),
+                crate::word_as(counter)
             )
-            .u32();
+        ))
+        .u32();
         if count > 0
             && engine_core::typed_call!(
                 FAMILY,
@@ -11595,12 +11633,17 @@ fn finish_dying(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Actor>
             apply_knocked_impulse(e, ebp, this, node);
         }
         let manager = e.global::<u32>(COMBAT_MANAGER);
-        let count = e
-            .call(
-                COMBAT_MANAGER_GET_COMBATANT_COUNT,
-                &args![manager, 0u32, 0u32],
+        let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            COMBAT_MANAGER_GET_COMBATANT_COUNT,
+            crate::ai::combat_decisions::combat_manager_get_combatant_count(
+                e,
+                crate::word_as(manager),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         let too_many = count > int_setting(e, COMBATANT_COUNT_SETTING);
         let skip = too_many && e.vcall(this.addr(), ACTOR_SLOT_38C, &args![]).bool();
         if !skip && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this)) != 0 {
@@ -12456,9 +12499,16 @@ pub fn actor_stop_combat(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) {
         let controller = typed_call!(FAMILY, 0x008a_0330, fn_008a0330(e, this))
             .into_ret()
             .u32();
-        let stopped = e
-            .call(COMBAT_CONTROLLER_STOP_COMBAT, &args![controller, other])
-            .u8();
+        let stopped = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            COMBAT_CONTROLLER_STOP_COMBAT,
+            crate::ai::combat_decisions::combat_controller_stop_combat(
+                e,
+                crate::word_as(controller),
+                crate::word_as(other)
+            )
+        ))
+        .u8();
         let fleeing = e.vcall(this.addr(), ACTOR_SLOT_22C, &args![0u32]).bool();
         if !fleeing && stopped != 0 {
             typed_call!(

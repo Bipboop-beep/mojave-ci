@@ -350,12 +350,15 @@ pub fn save_size_old(e: &mut Engine, this: Ptr, flags: u32) -> u16 {
         size = size.wrapping_add(4);
     }
     if current_version(e) >= 0x44 && flags & SAVES_MODIFIERS != 0 {
-        let modifiers = e
-            .call(
-                MODIFIER_SAVE_SIZE,
-                &args![this.addr().wrapping_add(MODIFIERS)],
+        let modifiers = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            MODIFIER_SAVE_SIZE,
+            crate::ai::combat_decisions::modifier_list_get_save_size(
+                e,
+                crate::word_as(this.addr().wrapping_add(MODIFIERS))
             )
-            .u16();
+        ))
+        .u16();
         size = size.wrapping_add(modifiers);
     }
     for (version, bytes) in [

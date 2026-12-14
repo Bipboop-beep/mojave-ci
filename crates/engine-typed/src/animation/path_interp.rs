@@ -443,16 +443,17 @@ fn blend_finish<R: Real>(e: &mut Engine, b: u32, sum: u32) {
     let other = load::<R>(e, b.wrapping_add(0x28)) * load::<R>(e, b.wrapping_add(0x30));
     let own = load::<R>(e, b.wrapping_add(0x1c)) * load::<R>(e, b.wrapping_add(0x24));
     e.mem.set_u32(b.wrapping_add(0x24), (other + own).store());
-    let cross = e
-        .call(
-            POINT_CROSS,
-            &args![
-                b.wrapping_add(0x70),
-                b.wrapping_add(0x8c),
-                b.wrapping_add(0x40)
-            ],
+    let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        POINT_CROSS,
+        crate::forms::impact_records::compute_cross_product(
+            e,
+            crate::word_as(b.wrapping_add(0x70)),
+            crate::word_as(b.wrapping_add(0x8c)),
+            crate::word_as(b.wrapping_add(0x40))
         )
-        .u32();
+    ))
+    .u32();
     for word in 0..3u32 {
         let value = e.mem.u32(cross.wrapping_add(4 * word));
         e.mem

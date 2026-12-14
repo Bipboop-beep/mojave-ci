@@ -149,12 +149,19 @@ pub fn anim_idle_constructor(
         let loader = e.global::<u32>(0x011c_3b3c);
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path.addr()));
         if load_kf == 0 {
-            let kf = e
-                .call(
-                    MODEL_LOADER_LOAD_IDLE_KF,
-                    &args![loader, text, a, 0u32, actor],
+            let kf = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                MODEL_LOADER_LOAD_IDLE_KF,
+                crate::cell_refs::model_requests::queue_idle_animation(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(text),
+                    crate::word_as(a),
+                    crate::word_as(0u32),
+                    crate::word_as(actor)
                 )
-                .u32();
+            ))
+            .u32();
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_b070,

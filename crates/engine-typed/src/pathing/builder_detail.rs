@@ -218,9 +218,17 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
             0x0069_ef80,
             super::search::request_radius(e, Ptr::new(req))
         ) as f32;
-        let cross = e
-            .call(POINT3_UNIT_CROSS, &[f.at(-0x7c), f.at(-0x120), AXIS])
-            .u32();
+        let cross = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            POINT3_UNIT_CROSS,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(f.at(-0x7c)),
+                crate::word_as(f.at(-0x120)),
+                crate::word_as(AXIS)
+            )
+        )
+        .addr();
         e.call(POINT3_TIMES_SCALAR, &[cross, f.at(-0x48), radius.to_bits()]);
         let side = f.at(-0x48);
         let sides = [

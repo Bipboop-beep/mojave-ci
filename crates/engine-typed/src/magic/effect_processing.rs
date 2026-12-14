@@ -1285,12 +1285,21 @@ pub fn magic_projectile_clone3_d_ov2(e: &mut Engine, path: u32) -> u32 {
     let mut model = 0u32;
     if (path != 0) && (e.mem.i8(path) != 0) {
         let loader = e.mem.u32(MODEL_LOADER);
-        model = e
-            .call(
-                0x0044_7080,
-                &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+        model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7080,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
     }
     if model == 0 {
         return 0;

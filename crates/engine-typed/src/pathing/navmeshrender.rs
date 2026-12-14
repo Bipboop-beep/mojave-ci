@@ -514,12 +514,7 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
             set_up_material(e, triangle_slot, triangle_alpha);
 
             let point_size = e.global::<f32>(POINT_SHAPE_SIZE);
-            let shape = e
-                .call(
-                    MAKE_TRI_POINT,
-                    &args![point_size, style_colour(this, index), 1u32],
-                )
-                .u32();
+            let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, MAKE_TRI_POINT, crate::forms::impact_records::make_tri_point(e, crate::word_as(point_size), crate::word_as(style_colour(this, index)), crate::word_as(1u32)))).u32();
             let shape_slot = this + VERT_POINTS + 4 * index;
             pointer_assign(e, shape_slot, shape);
             let material = deref(e, edge_slot);
@@ -871,9 +866,17 @@ pub fn redraw(e: &mut Engine, this: Ptr<NavMeshRender>) {
                         0x0054_ddd0,
                         crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
                     );
-                    let grid_cell = e
-                        .call(WORLD_SPACE_CELL_BY_GRID, &args![world_space, x, y])
-                        .u32();
+                    let grid_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        WORLD_SPACE_CELL_BY_GRID,
+                        crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                            e,
+                            crate::word_as(world_space),
+                            crate::word_as(x),
+                            crate::word_as(y)
+                        )
+                    ))
+                    .u32();
                     typed_call!(
                         FAMILY,
                         0x006a_37a0,

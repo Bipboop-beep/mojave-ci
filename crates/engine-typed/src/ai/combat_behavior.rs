@@ -4104,8 +4104,8 @@ pub fn combat_state_destruct(e: &mut Engine, this: Ptr) {
         e.inline_helper()
             .call(0x0098_0110, &args![this, Ptr::<()>::NULL]);
     }
-    e.inline_helper().call(0x0098_0360, &args![this]);
-    e.inline_helper().call(0x0098_0550, &args![this]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0098_0360, crate::ai::combat_decisions::replace_background_procedures(e, crate::word_as(this)); inline);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0098_0550, crate::ai::combat_decisions::release_combat_plan(e, crate::word_as(this)); inline);
     if !((Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()))).is_null()) {
         let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
         let attacker = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ATTACKER).addr()));
@@ -4226,10 +4226,7 @@ pub fn combat_controller_determine_power_attack_deltas(e: &mut Engine, this: Ptr
         .set_u8(this.byte_add(B_HAS_FORWARD_ATTACKS).addr(), u8::from(false));
     for index in 0..COUNT {
         let action = index + FIELD_5C;
-        let distance = e
-            .inline_helper()
-            .call(0x0098_0090, &args![this, action])
-            .f32();
+        let distance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0098_0090, crate::ai::combat_coordination::forward_attack_distance(e, crate::word_as(this), crate::word_as(action)); inline)).f32();
         let range_slot = (this.addr() + FIELD_FC) + VALUE * index;
         if forward_allowed && (f64::from(distance) > zero) {
             let attacker = super::components::component_attacker_of(e, this);
@@ -4244,10 +4241,7 @@ pub fn combat_controller_determine_power_attack_deltas(e: &mut Engine, this: Ptr
             e.mem.set_f32(range_slot, 0.0f32);
         }
         let attacker = super::components::component_attacker_of(e, this);
-        let hit_time = e
-            .inline_helper()
-            .call(0x0097_feb0, &args![Ptr::<()>::new(attacker), action])
-            .f32();
+        let hit_time = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0097_feb0, crate::ai::combat_coordination::attack_hit_time(e, crate::word_as(Ptr::<()>::new(attacker)), crate::word_as(action)); inline)).f32();
         e.mem
             .set_f32((this.addr() + FIELD_110) + VALUE * index, hit_time);
     }
@@ -4278,9 +4272,15 @@ pub fn query_double_1_5(e: &mut Engine, this: Ptr, value: f32) -> u8 {
         .wide(),
     )
     .to_bits();
-    let result = e
-        .call(0x0047_6b20, &args![engine_core::x87::x87_quiet_bits(ratio)])
-        .f64();
+    let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b20,
+        crate::forms::impact_records::round_health_up(
+            e,
+            crate::word_as(engine_core::x87::x87_quiet_bits(ratio))
+        )
+    ))
+    .f64();
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -5559,10 +5559,7 @@ pub fn combatplanner_test_step(
         return true;
     }
     let entry_key = e.mem.u32(current.wrapping_add(STEP));
-    let bucket = e
-        .inline_helper()
-        .call(0x0099_6840, &args![this, entry_key])
-        .u32();
+    let bucket = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0099_6840, crate::ai::combat_coordination::clear_plan_hash(e, crate::word_as(this), crate::word_as(entry_key)); inline)).u32();
     let mut i = bucket.wrapping_add(1);
     while i < LIMIT {
         let head = e.mem.u32(this.addr().wrapping_add(i.wrapping_mul(STRIDE)));
@@ -5831,16 +5828,7 @@ pub fn combatstate_invoke_get_world_location(e: &mut Engine, this: Ptr, replace:
             )
         )
         .addr();
-        e.inline_helper().call(
-            0x009a_0910,
-            &args![
-                this,
-                location,
-                ARGUMENT_3,
-                f32::from_bits(engine_core::x87::x87_quiet_bits(minimum)),
-                f32::from_bits(engine_core::x87::x87_quiet_bits(range))
-            ],
-        );
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009a_0910, crate::ai::combat_coordination::set_location_target(e, crate::word_as(this), crate::word_as(location), crate::word_as(ARGUMENT_3), crate::word_as(f32::from_bits(engine_core::x87::x87_quiet_bits(minimum))), crate::word_as(f32::from_bits(engine_core::x87::x87_quiet_bits(range)))); inline);
     });
 }
 
@@ -6068,10 +6056,7 @@ pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
     e.mem.set_u32(this.byte_add(P_LAST_TARGET).addr(), resolved);
     let queued = e.mem.i32(this.byte_add(I_QUEUED_PATH_CHECK).addr());
     if queued != (-1) {
-        e.inline_helper().call(
-            0x009a_1400,
-            &args![this, u32::from_ne_bytes(queued.to_ne_bytes())],
-        );
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009a_1400, crate::ai::combat_coordination::queue_path_checks(e, crate::word_as(this), crate::word_as(u32::from_ne_bytes(queued.to_ne_bytes()))); inline);
     }
     for index in 0..COUNT_2 {
         let dps = engine_core::x87::x87_quiet_bits(e.mem.u32({

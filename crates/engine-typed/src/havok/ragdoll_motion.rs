@@ -1302,9 +1302,17 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
     }
     let pose = e.mem.u32(block);
     let bone = i32::from(e.mem.u16(entry + 0xf4) as i16) as u32;
-    let bone_info = e
-        .call(LOOK_AT_ACCESS_MODEL_SPACE, &args![pose, bone, 1u32])
-        .u32();
+    let bone_info = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        LOOK_AT_ACCESS_MODEL_SPACE,
+        crate::havok::animation_tracks::synchronize_local_pose(
+            e,
+            crate::word_as(pose),
+            crate::word_as(bone),
+            crate::word_as(1u32)
+        )
+    ))
+    .u32();
     let answer = e
         .call(
             LOOK_AT_SOLVE,

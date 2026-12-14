@@ -466,12 +466,16 @@ pub fn absorb_effect_finish(e: &mut Engine, this: Ptr) {
             0x0049_5460,
             crate::animation::transform::scale_of(e, crate::word_as(this))
         ));
-        let adjusted = e
-            .call(
-                CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE,
-                &args![this, x87_store32(magnitude)],
+        let adjusted = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE,
+            crate::magic::effect_updates::value_modifier_effect_check_adjust_no_negative_magnitude(
+                e,
+                crate::word_as(this),
+                crate::word_as(x87_store32(magnitude))
             )
-            .f64();
+        ))
+        .f64();
         let adjusted = x87_quiet_bits(x87_store32(adjusted));
         e.vcall(this.addr(), 0x64, &args![caster, adjusted, 0xffff_ffffu32]);
     }

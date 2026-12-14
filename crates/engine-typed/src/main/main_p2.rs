@@ -2374,9 +2374,7 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
                 let text = pooled_text(e, 0x011d_ed5c);
                 let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
                 let handler = data_handler(e);
-                let space = e
-                    .call(0x0046_1cf0, &args![handler, parsed, out_x, out_y])
-                    .u32();
+                let space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_1cf0, crate::forms::plugin_loading::get_ext_cell_data_from_file_by_editor_id(e, crate::word_as(handler), crate::word_as(parsed), crate::word_as(out_x), crate::word_as(out_y)))).u32();
                 if space != 0 {
                     let world = e.mem.u32(WORLD_OBJECT);
                     typed_call!(

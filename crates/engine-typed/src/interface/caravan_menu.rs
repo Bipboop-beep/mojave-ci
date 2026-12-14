@@ -4734,12 +4734,21 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
 pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<CaravanMenu>) {
     let menu = this.addr();
     let loader = e.global::<u32>(MODEL_LOADER);
-    let table = e
-        .call(
-            MODEL_LOAD_FILE,
-            &args![loader, TABLE_MODEL_PATH, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        MODEL_LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(TABLE_MODEL_PATH),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     e.mem.set_u32(menu + TABLE_GEOMETRY, table);
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -5068,12 +5077,21 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         (INACTIVE_DECK_MODEL, INACTIVE_DECK_GEOMETRY),
     ] {
         let loader = e.global::<u32>(MODEL_LOADER);
-        let model = e
-            .call(
-                MODEL_LOAD_FILE,
-                &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_LOAD_FILE,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         e.mem.set_u32(menu + target, model);
     }
     for model in [INACTIVE_DECK_GEOMETRY, ACTIVE_DECK_GEOMETRY] {
@@ -5381,12 +5399,21 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         call.extend_from_slice(words);
         e.call(PRINT_BOUNDED, &call);
         let loader = e.global::<u32>(MODEL_LOADER);
-        let model = e
-            .call(
-                MODEL_LOAD_FILE,
-                &args![loader, buffer, 0u32, 1u32, 0u32, 0u32, 0u32],
+        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_LOAD_FILE,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(buffer),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         e.mem.set_u32(target, model);
     };
     e.with_stack(0x104, |e, buffer| {

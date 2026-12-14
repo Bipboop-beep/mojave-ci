@@ -1152,17 +1152,35 @@ fn prepare_regular_geometry(e: &mut Engine, block: Ptr<BGSDistantObjectBlock>, m
         0x00a5_9d30,
         cell_refs::scenegraph::get_property(e, target, kind)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
-        &args![shader_property, SHADER_FLAG_22, 1u32],
+        crate::cell_refs::model_requests::bs_shader_property_set_flag(
+            e,
+            crate::word_as(shader_property),
+            crate::word_as(SHADER_FLAG_22),
+            crate::word_as(1u32)
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
-        &args![shader_property, SHADER_FLAG_21, 0u32],
+        crate::cell_refs::model_requests::bs_shader_property_set_flag(
+            e,
+            crate::word_as(shader_property),
+            crate::word_as(SHADER_FLAG_21),
+            crate::word_as(0u32)
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
-        &args![shader_property, 0u32, 0u32],
+        crate::cell_refs::model_requests::bs_shader_property_set_flag(
+            e,
+            crate::word_as(shader_property),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     let target = |e: &mut Engine| held(e, Ptr::new(mesh));
     let shader_property = clone_shader_property(e, &target, shader_property);
@@ -1211,13 +1229,25 @@ pub fn prepare_stinger_subtree(e: &mut Engine, this: Ptr<BGSDistantObjectBlock>,
     e.call(NI_AV_OBJECT_REMOVE_PROPERTY, &args![geometry, kind]);
     let property = create_lod_property(e);
     e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![geometry, property]);
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
-        &args![shader_property, SHADER_FLAG_22, 1u32],
+        crate::cell_refs::model_requests::bs_shader_property_set_flag(
+            e,
+            crate::word_as(shader_property),
+            crate::word_as(SHADER_FLAG_22),
+            crate::word_as(1u32)
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
-        &args![shader_property, SHADER_FLAG_37, 1u32],
+        crate::cell_refs::model_requests::bs_shader_property_set_flag(
+            e,
+            crate::word_as(shader_property),
+            crate::word_as(SHADER_FLAG_37),
+            crate::word_as(1u32)
+        )
     );
     let target = |_: &mut Engine| geometry;
     let shader_property = clone_shader_property(e, &target, shader_property);

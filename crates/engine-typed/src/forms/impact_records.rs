@@ -3116,18 +3116,19 @@ pub fn apply_stage_damage(
     if remaining_rate != 0 {
         let setting_a = setting_float(e, 0x011c_e720);
         let setting_b = setting_float(e, 0x011c_f1b0);
-        result = e
-            .call(
-                0x0047_7a50,
-                &args![
-                    this,
-                    u32::from(new_percentage),
-                    setting_b,
-                    setting_a,
-                    threat_key
-                ],
+        result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7a50,
+            crate::forms::impact_records::time_to_matching_stage(
+                e,
+                crate::word_as(this),
+                crate::word_as(u32::from(new_percentage)),
+                crate::word_as(setting_b),
+                crate::word_as(setting_a),
+                crate::word_as(threat_key)
             )
-            .f32();
+        ))
+        .f32();
         let limit = setting_float(e, 0x011c_eabc);
         if (limit as f64) < result as f64 {
             result = minus_one;

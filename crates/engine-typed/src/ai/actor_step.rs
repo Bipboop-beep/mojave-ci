@@ -1718,9 +1718,19 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
                         0x0057_15d0,
                         crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(actor))
                     );
-                    let list = e
-                        .call(KF_FILE_LIST, &args![loader, model, 1u32, 0u32, kind])
-                        .u32();
+                    let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        KF_FILE_LIST,
+                        crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(model),
+                            crate::word_as(1u32),
+                            crate::word_as(0u32),
+                            crate::word_as(kind)
+                        )
+                    ))
+                    .u32();
                     let animation = e.mem.u32(process.wrapping_add(0x1c0));
                     typed_call!(
                         crate::animation::FAMILY,

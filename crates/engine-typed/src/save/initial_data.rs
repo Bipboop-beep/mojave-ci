@@ -275,9 +275,17 @@ pub fn reference_initial_data_get_location_cell_and_world(
         let x = cell_coordinate(e, this.addr() + REFERENCE_DATA_LOCATION);
         let y = cell_coordinate(e, this.addr() + REFERENCE_DATA_LOCATION + 4);
         let world_space = e.mem.u32(world.addr());
-        let grid_cell = e
-            .call(WORLD_GET_CELL_FROM_CELL_COORD, &args![world_space, x, y])
-            .u32();
+        let grid_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            WORLD_GET_CELL_FROM_CELL_COORD,
+            crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                e,
+                crate::word_as(world_space),
+                crate::word_as(x),
+                crate::word_as(y)
+            )
+        ))
+        .u32();
         e.mem.set_u32(cell.addr(), grid_cell);
     }
     found
@@ -305,9 +313,17 @@ pub fn reference_initial_data_get_original_location_cell_and_world(
         let y = e.get(this, ReferenceInitialData::iOriginalCellY);
         let x = e.get(this, ReferenceInitialData::iOriginalCellX);
         let world_space = e.mem.u32(world.addr());
-        let grid_cell = e
-            .call(WORLD_GET_CELL_FROM_CELL_COORD, &args![world_space, x, y])
-            .u32();
+        let grid_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            WORLD_GET_CELL_FROM_CELL_COORD,
+            crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                e,
+                crate::word_as(world_space),
+                crate::word_as(x),
+                crate::word_as(y)
+            )
+        ))
+        .u32();
         e.mem.set_u32(cell.addr(), grid_cell);
     }
     found

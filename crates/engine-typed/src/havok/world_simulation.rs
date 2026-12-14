@@ -1280,9 +1280,18 @@ pub fn add_entity_si(e: &mut Engine, world: Ptr, entity: Ptr, mode: u32) {
         let list;
         if sparse {
             list = world_addr + WORLD_ACTIVE_ISLANDS;
-            let found = e
-                .call(0x00cb_3d10, &args![world_addr, list, 4u32, 0u32])
-                .u32();
+            let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_3d10,
+                crate::havok::world_simulation::find_small_sparse_active_island(
+                    e,
+                    crate::word_as(world_addr),
+                    crate::word_as(list),
+                    crate::word_as(4u32),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
             if found != 0 {
                 e.call(ISLAND_ADD_ENTITY, &args![found, entity_addr]);
                 return;

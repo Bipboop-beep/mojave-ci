@@ -455,12 +455,21 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
         return;
     }
     let loader = e.global::<u32>(MODEL_LOADER);
-    let model = e
-        .call(
-            MODEL_LOADER_LOAD_FILE,
-            &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        MODEL_LOADER_LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(path),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     if model == 0 {
         return;
     }

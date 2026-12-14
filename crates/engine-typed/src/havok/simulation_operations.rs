@@ -514,10 +514,7 @@ pub fn hkp_continuous_simulation_advance_time_internal(e: &mut Engine, this: Ptr
     let target = engine_core::x87::x87_quiet(e.call(0x00cf_89c0, &args![this]).f32());
     if e.mem.i32(this.byte_add(EVENT_COUNT).addr()) != 0 {
         super::sdk::monitor_record(e, PROFILE_TT_TOIS);
-        let result = e
-            .inline_helper()
-            .call(0x00d0_e9c0, &args![this, target])
-            .u32();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_e9c0, crate::havok::world_simulation::handle_all_tois_till(e, crate::word_as(this), crate::word_as(target)); inline)).u32();
         if result != 0 {
             e.mem.set_u32(this.byte_add(WORD_28).addr(), result);
             super::sdk::monitor_record(e, PROFILE_END);

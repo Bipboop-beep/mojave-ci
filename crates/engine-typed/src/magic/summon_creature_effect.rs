@@ -1040,22 +1040,23 @@ pub fn summon_do_summon(e: &mut Engine, this: Ptr, _unused: u32) {
         crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
     );
     let handler: u32 = e.global(DATA_HANDLER);
-    let reference = e
-        .call(
-            CREATE_REFERENCE,
-            &args![
-                handler,
-                form,
-                base + APPEAR_LOCATION,
-                base + APPEAR_ROTATION,
-                cell,
-                world_space,
-                0u32,
-                0u32,
-                0u32
-            ],
+    let reference = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        CREATE_REFERENCE,
+        crate::forms::plugin_loading::place_reference_in_world(
+            e,
+            crate::word_as(handler),
+            crate::word_as(form),
+            crate::word_as(base + APPEAR_LOCATION),
+            crate::word_as(base + APPEAR_ROTATION),
+            crate::word_as(cell),
+            crate::word_as(world_space),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     if reference != 0 {
         if e.vcall(reference, SLOT_IS_ACTOR, &args![]).bool() {
             e.mem.set_u32(base + SUMMONED_CREATURE, reference);

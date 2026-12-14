@@ -377,14 +377,14 @@ pub fn bhkworld_update_global(e: &mut Engine, this: Ptr, input: Ptr) {
         e.mem.set_f32(vector.addr() + FIELD_4, y);
         e.mem.set_f32(vector.addr() + FIELD_8, z);
         e.mem.set_f32(vector.addr() + FIELD_C, 0.0f32);
-        e.inline_helper().call(0x00c6_6c00, &args![this, vector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_6c00, crate::havok::world_queries::bhk_world_shift_broad_phase(e, crate::word_as(this), crate::word_as(vector)); inline);
     });
 }
 
 // Typed from 00c6b070
 pub fn bhk_world_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const HEAP_SINGLETON: u32 = 0x011f_6238;
-    e.inline_helper().call(0x00c6_aca0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_aca0, crate::havok::world_queries::destroy_world(e, crate::word_as(this)); inline);
     if ((flags & 1) != 0) && (!this.is_null()) {
         let padding = u32::from(e.mem.u8(this.addr() - 1));
         e.call(
@@ -401,7 +401,7 @@ pub fn bhk_ni_collision_object_synchronize(e: &mut Engine, node: Ptr, argument: 
     let word = e.tls() + THREAD_SYNCHRONIZE_ARGUMENT;
     let previous = e.mem.u32(word);
     e.mem.set_u32(word, argument);
-    e.inline_helper().call(0x00c6_c110, &args![node, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_c110, crate::havok::shape_resources::bhk_ni_collision_object_synchronize_rec(e, crate::word_as(node), crate::word_as(0u32)); inline);
     e.mem.set_u32(word, previous);
 }
 
@@ -562,7 +562,7 @@ pub fn bhk_ragdoll_controller_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
-    e.inline_helper().call(0x00c7_d900, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_d900, crate::havok::ragdoll_motion::destroy_controller_members(e, crate::word_as(this)); inline);
     if ((flags & 1) != 0) && (this.addr() != 0) {
         let pad = u32::from(e.mem.u8(this.addr().wrapping_sub(1)));
         e.call(
@@ -599,7 +599,7 @@ pub fn bs_simple_array_av_level_reallocate(
 
 // Typed from 00c809e0
 pub fn bhkutilfunctions_update_in_order(e: &mut Engine, node: Ptr, array: Ptr) {
-    let found = e.inline_helper().call(0x00c7_fb50, &args![node]).u32();
+    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_fb50, crate::havok::world_queries::visit_filter_chain(e, crate::word_as(node)); inline)).u32();
     component_push_word(e, array.addr(), found);
 }
 
@@ -1931,8 +1931,7 @@ pub fn bhkpackednitristripsshape_update_memory_manager_free(
     if (destroy.to_le_bytes()[0]) != 0 {
         let cinfo = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_INFO).addr()))).addr();
         if cinfo != 0 {
-            e.inline_helper()
-                .call(0x00ca_5620, &args![Ptr::<()>::new(cinfo)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_5620, crate::havok::shape_resources::destroy_mesh_info(e, crate::word_as(Ptr::<()>::new(cinfo))); inline);
             let shift = u32::from(e.mem.u8(cinfo - 1));
             e.call(0x00aa_4060, &args![MEMORY_MANAGER, cinfo - shift]);
         }
@@ -2971,7 +2970,7 @@ pub fn bhk_liquid_action_init(e: &mut Engine, this: Ptr, info: u32) {
             if node != 0 {
                 let target = e.mem.u32(node + FIELD_18);
                 if target != 0 {
-                    e.inline_helper().call(0x00cb_cbd0, &args![this, target]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_cbd0, crate::havok::shape_resources::bhk_liquid_action_set_target_object(e, crate::word_as(this), crate::word_as(target)); inline);
                 }
             }
         }

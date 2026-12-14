@@ -1034,12 +1034,21 @@ pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
     let shared = e.global::<u32>(SHARED_MODEL_FORM);
     let path = e.vcall(shared + MODEL, MODEL_GET_PATH_SLOT, &args![]).u32();
     let loader = e.global::<u32>(MODEL_LOADER);
-    let model = e
-        .call(
-            MODEL_LOADER_LOAD_FILE,
-            &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        MODEL_LOADER_LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(path),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     e.with_stack(CLONING_PROCESS_SIZE, |e, process| {
         typed_call!(
             crate::cell_refs::FAMILY,

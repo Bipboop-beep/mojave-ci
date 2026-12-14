@@ -876,43 +876,15 @@ pub fn hkpmoppdefaultassembler_invoke_offset(
     const STEP_3: u32 = 0x64;
     let generator = Ptr::<()>::new(e.mem.u32(this.addr() + FIELD_10));
     if value < 0 {
-        e.inline_helper().call(
-            0x00e0_69a0,
-            &args![
-                generator,
-                command_base.wrapping_add(STEP).to_le_bytes()[0],
-                u32::from_ne_bytes(value.to_ne_bytes())
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_69a0, crate::havok::data_objects::emit_command(e, crate::word_as(generator), crate::word_as(command_base.wrapping_add(STEP).to_le_bytes()[0]), crate::word_as(u32::from_ne_bytes(value.to_ne_bytes()))); inline);
     } else {
         if value < LIMIT {
-            e.inline_helper().call(
-                0x00e0_67b0,
-                &args![
-                    generator,
-                    command_base.wrapping_add(STEP_2).to_le_bytes()[0],
-                    value.to_le_bytes()[0]
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_67b0, crate::havok::data_objects::hkp_mopp_code_generator_add_command8(e, crate::word_as(generator), crate::word_as(command_base.wrapping_add(STEP_2).to_le_bytes()[0]), crate::word_as(value.to_le_bytes()[0])); inline);
         } else {
             if value < LIMIT_2 {
-                e.inline_helper().call(
-                    0x00e0_6800,
-                    &args![
-                        generator,
-                        command_base.wrapping_add(STEP_3).to_le_bytes()[0],
-                        value
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_6800, crate::havok::data_objects::hkp_mopp_code_generator_add_command16(e, crate::word_as(generator), crate::word_as(command_base.wrapping_add(STEP_3).to_le_bytes()[0]), crate::word_as(value)); inline);
             } else {
-                e.inline_helper().call(
-                    0x00e0_69a0,
-                    &args![
-                        generator,
-                        command_base.wrapping_add(STEP).to_le_bytes()[0],
-                        u32::from_ne_bytes(value.to_ne_bytes())
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_69a0, crate::havok::data_objects::emit_command(e, crate::word_as(generator), crate::word_as(command_base.wrapping_add(STEP).to_le_bytes()[0]), crate::word_as(u32::from_ne_bytes(value.to_ne_bytes()))); inline);
             }
         }
     }
@@ -928,23 +900,12 @@ pub fn hkp_mopp_default_assembler_check_and_add_properties(e: &mut Engine, this:
     const ARGUMENT_2_3: u8 = 0xb;
     let generator = Ptr::<()>::new(e.mem.u32(this.addr() + FIELD_10));
     if value < LIMIT {
-        e.inline_helper().call(
-            0x00e0_67b0,
-            &args![generator, ARGUMENT_2, value.to_le_bytes()[0]],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_67b0, crate::havok::data_objects::hkp_mopp_code_generator_add_command8(e, crate::word_as(generator), crate::word_as(ARGUMENT_2), crate::word_as(value.to_le_bytes()[0])); inline);
     } else {
         if value < LIMIT_2 {
-            e.inline_helper().call(
-                0x00e0_6800,
-                &args![
-                    generator,
-                    ARGUMENT_2_2,
-                    i32::from_ne_bytes(value.to_ne_bytes())
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_6800, crate::havok::data_objects::hkp_mopp_code_generator_add_command16(e, crate::word_as(generator), crate::word_as(ARGUMENT_2_2), crate::word_as(i32::from_ne_bytes(value.to_ne_bytes()))); inline);
         } else {
-            e.inline_helper()
-                .call(0x00e0_69a0, &args![generator, ARGUMENT_2_3, value]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_69a0, crate::havok::data_objects::emit_command(e, crate::word_as(generator), crate::word_as(ARGUMENT_2_3), crate::word_as(value)); inline);
         }
     }
 }
@@ -966,27 +927,15 @@ pub fn hkp_mopp_default_assembler_add_jump(e: &mut Engine, this: Ptr, target: i3
         return;
     }
     if offset < LIMIT {
-        e.inline_helper().call(
-            0x00e0_67b0,
-            &args![generator, ARGUMENT_2, offset.to_le_bytes()[0]],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_67b0, crate::havok::data_objects::hkp_mopp_code_generator_add_command8(e, crate::word_as(generator), crate::word_as(ARGUMENT_2), crate::word_as(offset.to_le_bytes()[0])); inline);
     } else {
         if offset < LIMIT_2 {
-            e.inline_helper()
-                .call(0x00e0_6800, &args![generator, ARGUMENT_2_2, offset]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_6800, crate::havok::data_objects::hkp_mopp_code_generator_add_command16(e, crate::word_as(generator), crate::word_as(ARGUMENT_2_2), crate::word_as(offset)); inline);
         } else {
             if offset < LIMIT_3 {
-                e.inline_helper()
-                    .call(0x00e0_6880, &args![generator, ARGUMENT_2_3, offset]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_6880, crate::havok::data_objects::hkp_mopp_code_generator_add_command24(e, crate::word_as(generator), crate::word_as(ARGUMENT_2_3), crate::word_as(offset)); inline);
             } else {
-                e.inline_helper().call(
-                    0x00e0_69a0,
-                    &args![
-                        generator,
-                        ARGUMENT_2_4,
-                        u32::from_ne_bytes(offset.to_ne_bytes())
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_69a0, crate::havok::data_objects::emit_command(e, crate::word_as(generator), crate::word_as(ARGUMENT_2_4), crate::word_as(u32::from_ne_bytes(offset.to_ne_bytes()))); inline);
             }
         }
     }

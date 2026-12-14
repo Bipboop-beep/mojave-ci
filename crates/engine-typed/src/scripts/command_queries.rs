@@ -595,12 +595,17 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         store_point_words(e, origin, &start);
         let mut cell = 0;
         if world != 0 {
-            cell = e
-                .call(
-                    WORLD_SPACE_GET_CELL_FROM_CELL_COORD,
-                    &args![world, cell_x, cell_y],
+            cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                WORLD_SPACE_GET_CELL_FROM_CELL_COORD,
+                crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(cell_x),
+                    crate::word_as(cell_y)
                 )
-                .u32();
+            ))
+            .u32();
         }
         if cell != 0 {
             engine_core::typed_call!(
@@ -2944,15 +2949,25 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             &args![colour_block, 1.0f32, 0.0f32, 0.0f32, 0.0f32],
         )
         .u32();
-    let triangle = e
-        .call(
-            MAKE_TRIANGLE,
-            &args![
-                top[0], top[1], top[2], right[0], right[1], right[2], left[0], left[1], left[2],
-                red, 1u32
-            ],
+    let triangle = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        MAKE_TRIANGLE,
+        crate::forms::impact_records::make_triangle(
+            e,
+            crate::word_as(top[0]),
+            crate::word_as(top[1]),
+            crate::word_as(top[2]),
+            crate::word_as(right[0]),
+            crate::word_as(right[1]),
+            crate::word_as(right[2]),
+            crate::word_as(left[0]),
+            crate::word_as(left[1]),
+            crate::word_as(left[2]),
+            crate::word_as(red),
+            crate::word_as(1u32)
         )
-        .u32();
+    ))
+    .u32();
     engine_core::typed_call!(
         crate::animation::FAMILY,
         0x0044_0460,

@@ -714,9 +714,16 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
                         super::navmesh::vertex_point(e, Ptr::<NavMesh>::new(navmesh), corner)
                     )
                     .addr();
-                    let position = e
-                        .call(LOCATION_COPY_POSITION, &args![location, at(-0xa4)])
-                        .u32();
+                    let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        LOCATION_COPY_POSITION,
+                        crate::scripts::quest_commands::copy_position_words(
+                            e,
+                            crate::word_as(location),
+                            crate::word_as(at(-0xa4))
+                        )
+                    ))
+                    .u32();
                     let closest = at(-0x5c);
                     typed_call!(
                         FAMILY,
@@ -729,9 +736,16 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
                             Ptr::<NiPoint3>::new(end)
                         )
                     );
-                    let position = e
-                        .call(LOCATION_COPY_POSITION, &args![location, at(-0xb0)])
-                        .u32();
+                    let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        LOCATION_COPY_POSITION,
+                        crate::scripts::quest_commands::copy_position_words(
+                            e,
+                            crate::word_as(location),
+                            crate::word_as(at(-0xb0))
+                        )
+                    ))
+                    .u32();
                     let difference = at(-0x74);
                     typed_call!(
                         FAMILY,
@@ -1174,9 +1188,16 @@ pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool
                 )
             );
             let closest = at(-0x110);
-            let position = e
-                .call(LOCATION_COPY_POSITION, &args![location, at(-0x14c)])
-                .u32();
+            let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                LOCATION_COPY_POSITION,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(at(-0x14c))
+                )
+            ))
+            .u32();
             typed_call!(
                 FAMILY,
                 0x006b_9c20,
@@ -1188,9 +1209,16 @@ pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool
                     Ptr::<NiPoint3>::new(end_b)
                 )
             );
-            let position = e
-                .call(LOCATION_COPY_POSITION, &args![location, at(-0x158)])
-                .u32();
+            let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                LOCATION_COPY_POSITION,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(at(-0x158))
+                )
+            ))
+            .u32();
             let difference = typed_call!(
                 FAMILY,
                 0x0043_9ef0,
@@ -1299,12 +1327,16 @@ fn mark_near_edges(
                 Ptr::<NiPoint3>::new(end_b)
             )
         );
-        let position = e
-            .call(
-                LOCATION_COPY_POSITION,
-                &args![marks.location, at(marks.position_scratch)],
+        let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            LOCATION_COPY_POSITION,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(marks.location),
+                crate::word_as(at(marks.position_scratch))
             )
-            .u32();
+        ))
+        .u32();
         let distance = typed_call!(
             FAMILY,
             0x006b_9b10,

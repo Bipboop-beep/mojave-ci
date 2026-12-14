@@ -2240,10 +2240,7 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr) -> f32 {
             0x004a_c110,
             crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(this))
         );
-        return e
-            .inline_helper()
-            .call(0x0060_42d0, &args![Ptr::<()>::new(race), sex])
-            .f32();
+        return engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0060_42d0, crate::forms::actor_inventory::race_weight(e, crate::word_as(Ptr::<()>::new(race)), crate::word_as(sex)); inline)).f32();
     }
     weight
 }
@@ -2824,41 +2821,12 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
         ) {
         engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5320, crate::forms::methods::combatformulas_clear_weapon_flags(e, crate::word_as(weapon), false); words weapon, false);
         let holder = component_actor_value_owner(Ptr::<()>::new(e.mem.u32(PLAYER_REFERENCE)));
-        let damage = e
-            .inline_helper()
-            .call(
-                0x0064_4ce0,
-                &args![
-                    holder,
-                    weapon,
-                    condition_copy,
-                    1.0f32,
-                    ammo_word,
-                    false,
-                    item_change,
-                    !ammo.is_null()
-                ],
-            )
-            .f32();
+        let damage = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_4ce0, crate::forms::impact_records::combat_formulas_calc_weapon_damage(e, crate::word_as(holder), crate::word_as(weapon), crate::word_as(condition_copy), crate::word_as(1.0f32), crate::word_as(ammo_word), crate::word_as(false), crate::word_as(item_change), crate::word_as(!ammo.is_null())); inline)).f32();
         engine_core::typed_call!(crate::forms::FAMILY, 0x0064_5320, crate::forms::methods::combatformulas_clear_weapon_flags(e, crate::word_as(weapon), true); words weapon, true);
         damage
     } else {
         let holder = component_actor_value_owner(Ptr::<()>::new(e.mem.u32(PLAYER_REFERENCE)));
-        e.inline_helper()
-            .call(
-                0x0064_4ce0,
-                &args![
-                    holder,
-                    weapon,
-                    condition_copy,
-                    1.0f32,
-                    ammo_word,
-                    false,
-                    item_change,
-                    !ammo.is_null()
-                ],
-            )
-            .f32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_4ce0, crate::forms::impact_records::combat_formulas_calc_weapon_damage(e, crate::word_as(holder), crate::word_as(weapon), crate::word_as(condition_copy), crate::word_as(1.0f32), crate::word_as(ammo_word), crate::word_as(false), crate::word_as(item_change), crate::word_as(!ammo.is_null())); inline)).f32()
     };
     let mut ammo_form = Ptr::<()>::NULL;
     if !weapon.is_null() {
@@ -2942,22 +2910,7 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
     second_damage: Ptr,
 ) {
     const HALF_DOUBLE: u32 = 0x0101_1588;
-    let value = e
-        .inline_helper()
-        .call(
-            0x0064_4ce0,
-            &args![
-                owner,
-                Ptr::<()>::NULL,
-                1.0f32,
-                1.0f32,
-                0u32,
-                false,
-                Ptr::<()>::NULL,
-                false
-            ],
-        )
-        .f32();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_4ce0, crate::forms::impact_records::combat_formulas_calc_weapon_damage(e, crate::word_as(owner), crate::word_as(Ptr::<()>::NULL), crate::word_as(1.0f32), crate::word_as(1.0f32), crate::word_as(0u32), crate::word_as(false), crate::word_as(Ptr::<()>::NULL), crate::word_as(false)); inline)).f32();
     e.mem.set_f32(damage.addr(), value);
     if !skip_second {
         let half = e.mem.f64(HALF_DOUBLE);

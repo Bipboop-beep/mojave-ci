@@ -2367,9 +2367,16 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
     let tile = map_tile(e, at, 4);
     if e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x1au32]).u32() == 0 {
         let root = field(e, at, ROOT_SPACE);
-        let list = e
-            .call(WORLD_BUILD_MAP_MARKER_LIST, &args![root, 0u32])
-            .u32();
+        let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            WORLD_BUILD_MAP_MARKER_LIST,
+            crate::cell_refs::world_terrain::build_map_marker_list(
+                e,
+                crate::word_as(root),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32();
         e.mem.set_u32(MARKER_INDEX, 0);
         let mut node = list;
         while node != 0 && item(e, node) != 0 {

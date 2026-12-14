@@ -247,14 +247,8 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr) {
         }
     }
     if property != 0 {
-        e.inline_helper().call(
-            0x0044_1130,
-            &args![Ptr::<()>::new(property), ARGUMENT_2_2, 1u8],
-        );
-        e.inline_helper().call(
-            0x0044_1130,
-            &args![Ptr::<()>::new(property), ARGUMENT_2_3, 1u8],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, crate::word_as(Ptr::<()>::new(property)), crate::word_as(ARGUMENT_2_2), crate::word_as(1u8)); inline);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, crate::word_as(Ptr::<()>::new(property)), crate::word_as(ARGUMENT_2_3), crate::word_as(1u8)); inline);
     }
     e.vcall(this.addr(), SLOT, &args![node]);
 }

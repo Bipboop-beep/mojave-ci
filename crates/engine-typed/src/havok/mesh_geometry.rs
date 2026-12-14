@@ -4548,7 +4548,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
                     for row in 0..4 {
                         inertia_copy_vec(e, transform + 0x10 * row, copy + 0x10 * row);
                     }
-                    e.call(INERTIA_SET_TRANSFORMED_POS, &args![copy + 0x30, copy, entry]);
+                    engine_core::typed_call!(crate::havok::FAMILY, INERTIA_SET_TRANSFORMED_POS, crate::havok::maths::set_transformed_pos(e, crate::word_as(copy + 0x30), crate::word_as(copy), crate::word_as(entry)));
                     let radius = e.mem.f32(entry + 0xc);
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_8160, crate::havok::methods::hkp_sphere_shape_construct(e, crate::word_as(sphere), crate::word_as(radius)));
                     typed_call!(crate::havok::FAMILY, 0x00ce_ff00, crate::havok::mesh_geometry::compute_recursive_shape_volume_mass_properties(e,

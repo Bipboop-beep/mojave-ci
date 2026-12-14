@@ -1760,12 +1760,18 @@ pub fn hk_data_world_dict_wrap_class(
                     0x00d8_6920,
                     crate::havok::fields::hk_class_member_get_class(e, crate::word_as(member))
                 );
-                member_type = e
-                    .call(
-                        TYPE_FROM_MEMBER_TYPE,
-                        &args![raw_type, raw_subtype, member_class, array_size],
+                member_type = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    TYPE_FROM_MEMBER_TYPE,
+                    crate::havok::object_patches::hk_data_object_util_get_type_from_member_type(
+                        e,
+                        crate::word_as(raw_type),
+                        crate::word_as(raw_subtype),
+                        crate::word_as(member_class),
+                        crate::word_as(array_size)
                     )
-                    .u32();
+                ))
+                .u32();
                 let member_class = engine_core::typed_call!(
                     crate::havok::FAMILY,
                     0x00d8_6920,

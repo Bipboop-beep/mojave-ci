@@ -1717,7 +1717,15 @@ pub(super) fn add_item_of(
             0x0072_42c0,
             menu_manager_p2::fn_007242c0(e, this, 0)
         ) {
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                INIT_TILE_POSITION,
+                crate::interface::menu_selection::list_box_init_tile_position(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(tile)
+                )
+            );
             menu_manager_p2::set_total_list_height_of(e, of, this);
         }
         let index = e

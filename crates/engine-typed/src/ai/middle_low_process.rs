@@ -553,9 +553,15 @@ pub fn get_save_size(e: &mut Engine, this: Ptr, flags: u32, form: u32) -> u16 {
     }
     size = size.wrapping_add(4);
     if flags & MODIFIERS_CHANGED != 0 {
-        let modifiers = e
-            .call(MODIFIER_GET_SAVE_SIZE, &args![temporary_modifiers(this)])
-            .u16();
+        let modifiers = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            MODIFIER_GET_SAVE_SIZE,
+            crate::ai::combat_decisions::modifier_list_get_save_size(
+                e,
+                crate::word_as(temporary_modifiers(this))
+            )
+        ))
+        .u16();
         size = size.wrapping_add(modifiers);
     }
     if save_log_enabled(e) {

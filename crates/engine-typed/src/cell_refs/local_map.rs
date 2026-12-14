@@ -855,9 +855,7 @@ pub fn take_exterior_local_map_picture(e: &mut Engine, this: u32, out: u32) {
             )
         )
         .addr();
-        let answer = e
-            .call(LAND_MIN_MAX_HEIGHT, &args![land, at(EXTERIOR_LAND_HEIGHTS)])
-            .u32();
+        let answer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, LAND_MIN_MAX_HEIGHT, crate::cell_refs::world_terrain::get_min_max_land_height(e, crate::word_as(land), crate::word_as(at(EXTERIOR_LAND_HEIGHTS))))).u32();
         let lowest = e.mem.u32(answer);
         let highest = e.mem.u32(answer + 4);
         e.mem.set_u32(heights, lowest);

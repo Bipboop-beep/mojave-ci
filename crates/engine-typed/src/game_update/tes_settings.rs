@@ -132,9 +132,17 @@ pub fn water_height(e: &mut Engine, this: Ptr, position: Ptr, cell: Ptr) -> f32 
             let mut y = centre_y.wrapping_sub(1);
             while y < centre_y.wrapping_add(2) {
                 let space = world_space(e);
-                let neighbour = e
-                    .call(WORLD_SPACE_CELL_AT_COORDINATES, &args![space, x, y])
-                    .u32();
+                let neighbour = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    WORLD_SPACE_CELL_AT_COORDINATES,
+                    crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                        e,
+                        crate::word_as(space),
+                        crate::word_as(x),
+                        crate::word_as(y)
+                    )
+                ))
+                .u32();
                 if neighbour != 0
                     && neighbour != cell
                     && water_height_at(e, neighbour, position, neighbour_height)

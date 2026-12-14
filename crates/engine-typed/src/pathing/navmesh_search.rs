@@ -607,9 +607,16 @@ pub fn get_or_create_node(
     cost: f32,
     out: Ptr,
 ) -> u32 {
-    let bucket_index = e
-        .call(NODE_MAP_BUCKET, &args![this.addr().wrapping_add(0x14), key])
-        .u32();
+    let bucket_index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        NODE_MAP_BUCKET,
+        crate::ai::combat_coordination::clear_plan_hash(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x14)),
+            crate::word_as(key)
+        )
+    ))
+    .u32();
     let bucket = this
         .addr()
         .wrapping_add(bucket_index.wrapping_mul(4))

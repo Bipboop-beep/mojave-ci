@@ -204,9 +204,16 @@ pub fn queue_insert(e: &mut Engine, this: Ptr, node: Ptr) {
 /// node (`006b9420`) takes the key and cost, goes first in the bucket, and 0 is answered.
 pub fn node_for_key(e: &mut Engine, this: Ptr, key: u32, cost: f32, out: Ptr) -> u32 {
     let base = this.addr();
-    let index = e
-        .call(MAP_BUCKET_INDEX, &args![base.wrapping_add(NODE_MAP), key])
-        .u32();
+    let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        MAP_BUCKET_INDEX,
+        crate::ai::combat_coordination::clear_plan_hash(
+            e,
+            crate::word_as(base.wrapping_add(NODE_MAP)),
+            crate::word_as(key)
+        )
+    ))
+    .u32();
     let bucket = base
         .wrapping_add(index.wrapping_mul(4))
         .wrapping_add(NODE_MAP);

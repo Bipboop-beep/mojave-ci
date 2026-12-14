@@ -1359,9 +1359,17 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
         crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(room))
     )
     .addr();
-    let missing = e
-        .call(ROOM_HAS_MULTIBOUND, &args![room, pointer, 0u32])
-        .u32()
+    let missing = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        ROOM_HAS_MULTIBOUND,
+        crate::cell_refs::scene_effects::next_matching_word(
+            e,
+            crate::word_as(room),
+            crate::word_as(pointer),
+            crate::word_as(0u32)
+        )
+    ))
+    .u32()
         == 0;
     typed_call!(
         dispatch::FAMILY,

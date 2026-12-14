@@ -1700,9 +1700,17 @@ pub fn bgs_save_load_global_data_load_effects(e: &mut Engine, buffer: u32) {
                 .u32();
             if modifier != 0 {
                 let first = x87_quiet_bits(e.mem.u32(first_at));
-                let instance = e
-                    .call(IMAGE_SPACE_TRIGGER, &args![modifier, first, 0u32])
-                    .u32();
+                let instance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    IMAGE_SPACE_TRIGGER,
+                    crate::cell_refs::scene_effects::form_trigger(
+                        e,
+                        crate::word_as(modifier),
+                        crate::word_as(first),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u32();
                 if instance != 0 {
                     let now = x87_load32(e.global::<u32>(EFFECT_TIME));
                     let age = x87_store32(x87_sub(now, x87_m32(e.mem.u32(second_at))));

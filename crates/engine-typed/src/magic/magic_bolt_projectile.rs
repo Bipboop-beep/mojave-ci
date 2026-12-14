@@ -2089,14 +2089,26 @@ pub fn fn_008133f0(
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
         );
-        let effect = e
-            .call(
-                MAKE_TEMP_EFFECT,
-                &args![
-                    cell, five, path, offset[0], offset[1], offset[2], x, y, z, 1.0f32, 7u32, 0u32
-                ],
+        let effect = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            MAKE_TEMP_EFFECT,
+            crate::magic::effect_updates::create_particle(
+                e,
+                crate::word_as(cell),
+                crate::word_as(five),
+                crate::word_as(path),
+                crate::word_as(offset[0]),
+                crate::word_as(offset[1]),
+                crate::word_as(offset[2]),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(1.0f32),
+                crate::word_as(7u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         e.call(
             TEMP_EFFECT_SET_IDLE,
             &args![effect, TEXT_SPECIAL_IDLE_AREA_EFFECT],

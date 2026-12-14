@@ -1340,9 +1340,17 @@ pub fn extra_talking_actor_extra_talking_actor(
     const P_TALK_OBJECT: u32 = 0xc;
     const SLOT: u32 = 0x1f4;
     component_construct_base(e, this, TYPE_TALKING_ACTOR, EXTRA_TALKING_ACTOR_VTABLE);
-    let object = e
-        .call(0x0043_6780, &args![this, base_object, source])
-        .ptr::<()>();
+    let object = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_6780,
+        crate::cell_refs::scene_effects::copy_talking_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(base_object),
+            crate::word_as(source)
+        )
+    ))
+    .ptr::<()>();
     e.mem
         .set_u32(this.byte_add(P_TALK_OBJECT).addr(), object.addr());
     let location = e.vcall(source.addr(), SLOT, &args![]).u32();

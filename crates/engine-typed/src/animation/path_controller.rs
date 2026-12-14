@@ -1386,9 +1386,17 @@ fn blend_finish(e: &mut Engine, b: u32, sum: u32) {
         x87_m32(e.mem.u32(b + 0x24)),
     );
     e.mem.set_u32(b + 0x24, x87_store32(x87_add(other, own)));
-    let cross = e
-        .call(POINT_CROSS, &args![b + 0x70, b + 0x8c, b + 0x40])
-        .u32();
+    let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        POINT_CROSS,
+        crate::forms::impact_records::compute_cross_product(
+            e,
+            crate::word_as(b + 0x70),
+            crate::word_as(b + 0x8c),
+            crate::word_as(b + 0x40)
+        )
+    ))
+    .u32();
     for word in 0..3 {
         let value = e.mem.u32(cross + 4 * word);
         e.mem.set_u32(b + 0x7c + 4 * word, value);

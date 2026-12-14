@@ -2248,7 +2248,7 @@ pub fn pathing_cover_location_test_operator_new(
     const FIELD_14: u32 = 0x14;
     const FIELD_68: u32 = 0x68;
     const FIELD_6C: u32 = 0x6c;
-    e.inline_helper().call(0x009a_0470, &args![this, 0u8]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x009a_0470, crate::ai::combat_decisions::combat_state_clear_secondary_cover_location(e, crate::word_as(this), crate::word_as(0u8)); inline);
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -2274,24 +2274,9 @@ pub fn pathing_cover_location_test_operator_new(
             super::methods::bgs_world_location_initialize(e, crate::word_as(location))
         );
         let cover = e.mem.u32(this.byte_add(P_SECONDARY_COVER_LOCATION).addr());
-        let found = e
-            .inline_helper()
-            .call(
-                0x0099_d030,
-                &args![
-                    this,
-                    this.addr().wrapping_add(ARGUMENT_2),
-                    cover,
-                    location.addr(),
-                    kind,
-                    point,
-                    engine_core::x87::x87_quiet(radius),
-                    flags
-                ],
-            )
-            .bool();
+        let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0099_d030, crate::ai::combat_decisions::find_available_cover(e, crate::word_as(this), crate::word_as(this.addr().wrapping_add(ARGUMENT_2)), crate::word_as(cover), crate::word_as(location.addr()), crate::word_as(kind), crate::word_as(point), crate::word_as(engine_core::x87::x87_quiet(radius)), crate::word_as(flags)); inline)).bool();
         if !found {
-            e.inline_helper().call(0x009a_0470, &args![this, 0u8]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009a_0470, crate::ai::combat_decisions::combat_state_clear_secondary_cover_location(e, crate::word_as(this), crate::word_as(0u8)); inline);
             return false;
         }
         let cover = e.mem.u32(this.byte_add(P_SECONDARY_COVER_LOCATION).addr());
@@ -2801,10 +2786,17 @@ pub fn virtual_actor_path_handler_get_node_location(
             crate::pathing::search::solution_node(e, crate::word_as(path), crate::word_as(index))
         );
         let part = e.call(0x0071_7e50, &args![node]).u32();
-        let point = e
-            .call(0x005c_3420, &engine_core::args![part, local])
-            .ptr::<()>()
-            .addr();
+        let point = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(part),
+                crate::word_as(local)
+            )
+        ))
+        .ptr::<()>()
+        .addr();
         crate::dispatch::copy_words(e, point, out, WORD_COUNT);
     });
     true

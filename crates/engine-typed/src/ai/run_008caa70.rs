@@ -1486,9 +1486,7 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                     )
                 );
                 let fifty = x87_quiet_bits(e.mem.u32(FLOAT_FIFTY));
-                let blended = e
-                    .call(BLEND, &args![x87_quiet(value), f32::from_bits(fifty)])
-                    .f64();
+                let blended = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, BLEND, crate::forms::impact_records::blend_gravity(e, crate::word_as(x87_quiet(value)), crate::word_as(f32::from_bits(fifty))))).f64();
                 typed_call!(
                     crate::magic::FAMILY,
                     0x0040_7860,

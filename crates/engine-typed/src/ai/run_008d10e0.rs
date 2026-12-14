@@ -109,9 +109,19 @@ fn reset_contact(e: &mut Engine, this: Ptr, entry: u32, vector: u32) {
         )
     );
     e.call(VECTOR_COPY, &args![entry + 0x10, velocity]);
-    let set = e
-        .call(VECTOR_SET, &args![vector, 0.0f32, 0.0f32, 0.0f32, 1.0f32])
-        .u32();
+    let set = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        VECTOR_SET,
+        crate::cell_refs::cell_state::create_vector(
+            e,
+            crate::word_as(vector),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(1.0f32)
+        )
+    ))
+    .u32();
     e.call(VECTOR_COPY, &args![entry, set]);
 }
 

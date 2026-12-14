@@ -175,12 +175,17 @@ pub fn get_cell_list_for_obstacle(e: &mut Engine, obstacle: u32, cells: u32) -> 
                 0x0054_ddd0,
                 crate::cell_refs::cell_members::world_space(e, current)
             );
-            let cell = e
-                .call(
-                    WORLD_SPACE_GET_CELL_FROM_CELL_COORD,
-                    &args![world_space, cell_x, cell_y],
+            let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                WORLD_SPACE_GET_CELL_FROM_CELL_COORD,
+                crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                    e,
+                    crate::word_as(world_space),
+                    crate::word_as(cell_x),
+                    crate::word_as(cell_y)
                 )
-                .u32();
+            ))
+            .u32();
             if cell != 0 && e.call(CELL_IS_IN_STATE_SIX, &args![cell]).bool() {
                 e.with_stack(0x18, |e, frame| {
                     let low = frame.addr();

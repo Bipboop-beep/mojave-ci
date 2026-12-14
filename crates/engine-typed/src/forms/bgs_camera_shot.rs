@@ -779,12 +779,21 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
     {
         let name = e.vcall(base + MODEL, 0x14, &args![]).u32();
         let loader = e.global::<u32>(MODEL_LOADER);
-        let node = e
-            .call(
-                MODEL_LOADER_LOAD_FILE,
-                &args![loader, name, 0u32, 1u32, 1u32, 0u32, 0u32],
+        let node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_LOADER_LOAD_FILE,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(name),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

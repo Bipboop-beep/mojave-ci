@@ -755,7 +755,7 @@ pub fn tes_container_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
     if source == 0 {
         return;
     }
-    e.inline_helper().call(0x0048_1700, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1700, crate::forms::actor_inventory::tes_container_free_object_list(e, crate::word_as(this)); inline);
     let mut node = component_list_head(e, source);
     while (node != 0) && (!component_node_is_empty(e, node)) {
         let item = component_list_item(e, node);
@@ -911,8 +911,7 @@ pub fn tescontainer_invoke_offset(e: &mut Engine, this: Ptr, other: Ptr) {
             let extra = e.mem.u32(item + FIELD_8);
             let count = e.mem.i32(item);
             let object = e.mem.u32(item + FIELD_4);
-            e.inline_helper()
-                .call(0x0048_18e0, &args![this, object, count, extra]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(this), crate::word_as(object), crate::word_as(count), crate::word_as(extra)); inline);
         }
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

@@ -1003,9 +1003,19 @@ pub fn check_arc_against_navmesh2(
 /// the smart pointer at `011d6ddc` (vtable slot +0xDC with the line and 1) and releases the
 /// pointer (`0045cec0`).
 pub fn draw_line(e: &mut Engine, from: Ptr, to: Ptr, colour: u32) {
-    let line = e
-        .call(MAKE_LINE, &args![from, colour, to, colour, 1u32])
-        .u32();
+    let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        MAKE_LINE,
+        crate::forms::impact_records::build_segment(
+            e,
+            crate::word_as(from),
+            crate::word_as(colour),
+            crate::word_as(to),
+            crate::word_as(colour),
+            crate::word_as(1u32)
+        )
+    ))
+    .u32();
     with_frame(e, 0x20, &[from.addr(), to.addr(), colour], |e, ebp| {
         let pointer = ebp - 0x10;
         let zero = ebp - 0x1c;
@@ -2250,13 +2260,29 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
         e.mem.set_u32(ebp - 0x15c, 0.0f32.to_bits());
         copy_words(e, ebp - 0x158, other + 0x20, 3);
         e.mem.set_u32(ebp - 0x150, 0.0f32.to_bits());
-        let cross = e
-            .call(CROSS, &args![ebp - 0x164, ebp - 0x1bc, tangent])
-            .u32();
+        let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            CROSS,
+            crate::forms::impact_records::compute_cross_product(
+                e,
+                crate::word_as(ebp - 0x164),
+                crate::word_as(ebp - 0x1bc),
+                crate::word_as(tangent)
+            )
+        ))
+        .u32();
         copy_words(e, ebp - 0xec, cross, 3);
-        let cross = e
-            .call(CROSS, &args![ebp - 0x158, ebp - 0x1c8, tangent])
-            .u32();
+        let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            CROSS,
+            crate::forms::impact_records::compute_cross_product(
+                e,
+                crate::word_as(ebp - 0x158),
+                crate::word_as(ebp - 0x1c8),
+                crate::word_as(tangent)
+            )
+        ))
+        .u32();
         copy_words(e, ebp - 0xa0, cross, 3);
         let one = f64::from(f32::from_bits(e.mem.u32(ebp - 0x168)));
         if one < f64::from(f32::from_bits(e.mem.u32(ebp - 0xe4)))

@@ -540,12 +540,21 @@ pub fn init_camera_shake(e: &mut Engine) {
             .u32();
         if exists != 0 {
             let loader = e.mem.u32(MODEL_LOADER);
-            let model = e
-                .call(
-                    0x0044_7080,
-                    &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+            let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_7080,
+                crate::cell_refs::model_requests::model_loader_load_file(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(path),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
                 )
-                .u32();
+            ))
+            .u32();
             e.mem.set_u32(SHAKE_MODEL, model);
             let made = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -2957,8 +2966,7 @@ pub fn modifierlist_update_actor_value_info(e: &mut Engine, this: Ptr, modifier:
         )
     );
     if (info != 0) && ((e.mem.u32(info + FIELD_44) & 1) != 0) {
-        e.inline_helper()
-            .call(0x0093_7280, &args![this, kind, modifier]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7280, crate::ai::combat_decisions::store_modifier_slot(e, crate::word_as(this), crate::word_as(kind), crate::word_as(modifier)); inline);
     } else {
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), modifier);

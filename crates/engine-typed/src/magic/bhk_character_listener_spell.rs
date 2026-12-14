@@ -73,9 +73,19 @@ fn store_velocity_and_unit_w(e: &mut Engine, this: Ptr, entry: u32, block: u32) 
         bhk_character_proxy_get_hk_linear_velocity(e, this)
     );
     e.call(SET_VALUE, &args![entry.wrapping_add(0x10), velocity]);
-    let vector = e
-        .call(VECTOR, &args![block, 0.0f32, 0.0f32, 0.0f32, 1.0f32])
-        .u32();
+    let vector = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        VECTOR,
+        crate::cell_refs::cell_state::create_vector(
+            e,
+            crate::word_as(block),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(0.0f32),
+            crate::word_as(1.0f32)
+        )
+    ))
+    .u32();
     e.call(SET_VALUE, &args![entry, vector]);
 }
 

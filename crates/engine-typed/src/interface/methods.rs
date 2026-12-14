@@ -1913,9 +1913,17 @@ pub fn startmenu_query_file_entry_list_get_at(
     flag: u8,
 ) -> u32 {
     const LIST_ITEM_DATA: u32 = 4;
-    let item = e
-        .call(0x007a_6fa0, &args![this, index, u32::from(flag)])
-        .u32();
+    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_6fa0,
+        crate::interface::menu_selection::list_box_get_at(
+            e,
+            crate::word_as(this),
+            crate::word_as(index),
+            crate::word_as(u32::from(flag))
+        )
+    ))
+    .u32();
     if item == 0 {
         0
     } else {

@@ -6668,12 +6668,21 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
 pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let loader: u32 = e.global(MODEL_LOADER);
-    let model = e
-        .call(
-            BOOK_MODEL_LOADER_LOAD_FILE,
-            &args![loader, BOOK_MODEL_PATH, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        BOOK_MODEL_LOADER_LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(BOOK_MODEL_PATH),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     e.mem.set_u32(book(e) + BOOK_GEOMETRY, model);
     let geometry = e.mem.u32(book(e) + BOOK_GEOMETRY);
     engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7660, crate::forms::impact_records::swap_platform_language_textures(e, crate::word_as(geometry)); registers geometry);

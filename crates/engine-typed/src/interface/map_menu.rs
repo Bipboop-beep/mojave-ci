@@ -159,7 +159,15 @@ fn filter(
                 .set_u16(at.wrapping_add(NEXT_INDEX), index.wrapping_add(1));
             tile_set_int(e, tile, TRAIT_INDEX, i32::from(index));
             let tile = e.mem.u32(e.mem.u32(node));
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                INIT_TILE_POSITION,
+                crate::interface::menu_selection::list_box_init_tile_position(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(tile)
+                )
+            );
         }
         node = e.mem.u32(node.wrapping_add(4));
     }

@@ -3108,16 +3108,7 @@ pub fn hkgpmesh_update_frame_bytes_2(
                 crate::word_as(s + FIELD_60)
             )
         );
-        e.inline_helper().call(
-            0x00e2_7850,
-            &args![
-                this,
-                points,
-                Ptr::<()>::new(s + FIELD_A0),
-                flag.to_le_bytes()[0],
-                square.to_le_bytes()[0]
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_7850, crate::havok::mesh_geometry::fit_grid(e, crate::word_as(this), crate::word_as(points), crate::word_as(Ptr::<()>::new(s + FIELD_A0)), crate::word_as(flag.to_le_bytes()[0]), crate::word_as(square.to_le_bytes()[0])); inline);
     });
 }
 

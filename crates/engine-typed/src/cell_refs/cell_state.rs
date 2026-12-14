@@ -3190,9 +3190,16 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
 
         let world = world_space(e, this.cast());
         if !world.is_null() {
-            let mut node = e
-                .call(WORLD_SPACE_CELL_REFERENCES, &args![world, this])
-                .ptr();
+            let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                WORLD_SPACE_CELL_REFERENCES,
+                crate::cell_refs::world_terrain::overlapping_multibounds(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(this)
+                )
+            ))
+            .ptr();
             while !list_is_end(e, node) {
                 let reference = list_item(e, node);
                 typed_call!(

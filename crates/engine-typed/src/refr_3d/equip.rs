@@ -114,9 +114,19 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
                     let entry = animation_type_entry(e, item);
                     let path = typed_call!(FAMILY, 0x0057_15d0, tes_object_refr_get_model(e, this));
                     let loader = model_loader(e);
-                    let list = e
-                        .call(0x0044_7330, &args![loader, path, 1u32, 0u32, entry])
-                        .u32();
+                    let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_7330,
+                        crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(path),
+                            crate::word_as(1u32),
+                            crate::word_as(0u32),
+                            crate::word_as(entry)
+                        )
+                    ))
+                    .u32();
                     let animation = e.vcall(me, 0x1e4, &args![]).u32();
                     typed_call!(
                         crate::animation::FAMILY,

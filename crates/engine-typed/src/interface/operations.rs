@@ -2167,9 +2167,17 @@ pub fn love_tester_menu_previous_page(e: &mut Engine, _unused_0: u32) {
 
 // Typed from 007a30a0
 pub fn list_box_get_tile_at(e: &mut Engine, this: Ptr, index: u32, by_position: u8) -> Ptr {
-    let item = e
-        .call(0x007a_6fa0, &args![this, index, by_position])
-        .ptr::<()>();
+    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_6fa0,
+        crate::interface::menu_selection::list_box_get_at(
+            e,
+            crate::word_as(this),
+            crate::word_as(index),
+            crate::word_as(by_position)
+        )
+    ))
+    .ptr::<()>();
     if item.is_null() {
         Ptr::<()>::NULL
     } else {

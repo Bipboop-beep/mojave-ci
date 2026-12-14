@@ -418,9 +418,19 @@ fn locomotion_lists(
     );
     let options = list_options(e, actor);
     let loader = e.mem.u32(MODEL_LOADER);
-    let list = e
-        .call(0x0044_7330, &args![loader, buffer, 0u32, 1u32, options])
-        .u32();
+    let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_7330,
+        crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+            e,
+            crate::word_as(loader),
+            crate::word_as(buffer),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(options)
+        )
+    ))
+    .u32();
     if list == 0 {
         return;
     }
@@ -462,9 +472,19 @@ fn locomotion_lists(
         )
     );
     let loader = e.mem.u32(MODEL_LOADER);
-    let list = e
-        .call(0x0044_7330, &args![loader, buffer, 0u32, 0u32, 0u32])
-        .u32();
+    let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_7330,
+        crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+            e,
+            crate::word_as(loader),
+            crate::word_as(buffer),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    ))
+    .u32();
     if list != 0 {
         install_list(e, list, animation, replacement, false);
     }

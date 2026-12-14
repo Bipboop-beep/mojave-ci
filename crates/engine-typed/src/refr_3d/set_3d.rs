@@ -1026,12 +1026,21 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                 )
             );
             let loader = model_loader(e);
-            let model = e
-                .call(
-                    0x0044_7080,
-                    &args![loader, buffer, 3u32, 1u32, 0u32, 0u32, 0u32],
+            let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_7080,
+                crate::cell_refs::model_requests::model_loader_load_file(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(buffer),
+                    crate::word_as(3u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
                 )
-                .u32();
+            ))
+            .u32();
             if model != 0 {
                 let cloning = f.at(-0x180);
                 let scale = e.call(GET_SCALE, &args![me]).f32();
@@ -1255,9 +1264,17 @@ pub fn tes_object_refr_get_tes_model(e: &mut Engine, this: Ptr) -> u32 {
                     0x0042_e560,
                     crate::extra_data::more_setters::weapon_mod_flags(e, crate::word_as(extra))
                 );
-                model = e
-                    .call(0x0052_2df0, &args![weapon, u32::from(flags), 0u32])
-                    .u32();
+                model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_2df0,
+                    crate::forms::impact_records::select_model_for_mods(
+                        e,
+                        crate::word_as(weapon),
+                        crate::word_as(u32::from(flags)),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u32();
             } else {
                 model = { let arg0 = weapon; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2d80, crate::forms::impact_records::world_model_path(e, crate::word_as(arg0)); registers arg0) }.u32();
             }

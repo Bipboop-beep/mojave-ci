@@ -885,16 +885,34 @@ pub fn combat_utilities_add_los_debug_geomtry(
         let end = local(0x1c);
         copy_point(e, end_src, end);
 
-        let line = e
-            .call(MAKE_LINE, &args![from, color_buf, end, color_buf, 1u32])
-            .u32();
+        let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            MAKE_LINE,
+            crate::forms::impact_records::build_segment(
+                e,
+                crate::word_as(from),
+                crate::word_as(color_buf),
+                crate::word_as(end),
+                crate::word_as(color_buf),
+                crate::word_as(1u32)
+            )
+        ))
+        .u32();
         add_temp_debug_object(e, line);
 
         if hit != 0 {
             let size = f32::from_bits(x87_quiet_bits(e.mem.u32(FLOAT_5)));
-            let marker = e
-                .call(MAKE_TRI_POINT, &args![size, hit_color_buf, 1u32])
-                .u32();
+            let marker = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                MAKE_TRI_POINT,
+                crate::forms::impact_records::make_tri_point(
+                    e,
+                    crate::word_as(size),
+                    crate::word_as(hit_color_buf),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32();
             typed_call!(
                 scene::FAMILY,
                 0x00a5_a040,
@@ -907,12 +925,19 @@ pub fn combat_utilities_add_los_debug_geomtry(
             );
             add_temp_debug_object(e, marker);
 
-            let line2 = e
-                .call(
-                    MAKE_LINE,
-                    &args![end, hit_color_buf, to, hit_color_buf, 1u32],
+            let line2 = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                MAKE_LINE,
+                crate::forms::impact_records::build_segment(
+                    e,
+                    crate::word_as(end),
+                    crate::word_as(hit_color_buf),
+                    crate::word_as(to),
+                    crate::word_as(hit_color_buf),
+                    crate::word_as(1u32)
                 )
-                .u32();
+            ))
+            .u32();
             add_temp_debug_object(e, line2);
         }
     });

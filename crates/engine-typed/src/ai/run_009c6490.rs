@@ -298,9 +298,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                 } else {
                     0
                 };
-                let collision = e
-                    .call(FIND_FIRST_COLLISION_OBJECT, &args![target_node])
-                    .u32();
+                let collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, FIND_FIRST_COLLISION_OBJECT, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(target_node)))).u32();
                 let rigid = if collision != 0 {
                     typed_call!(
                         crate::distant_terrain::FAMILY,

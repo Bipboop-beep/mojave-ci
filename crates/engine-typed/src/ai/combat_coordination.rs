@@ -1502,9 +1502,7 @@ fn consider_pickup(
                 }
             }
             if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7790, crate::cell_refs::refr_ownership::owner(e, crate::word_as(reference))) != 0
-                && !e
-                    .call(0x0057_85e0, &args![reference, search.state_attacker, 1u32])
-                    .bool()
+                && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(search.state_attacker), crate::word_as(1u32)))).bool()
             {
                 return;
             }
@@ -6346,8 +6344,8 @@ pub fn record_better_equipment(e: &mut Engine, this: Ptr<CombatState>) -> bool {
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(PICKUP_SEARCH_OBJECT)));
         let found = search.best != 0;
         if found {
-            {let parameters=args![this, 3, search.container, search.container_ammo]; e.inline_helper().call(0x009a_06c0,&parameters);};
-            {let parameters=args![this, 4, search.best, search.best_form]; e.inline_helper().call(0x009a_06c0,&parameters);};
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009a_06c0, crate::ai::combat_decisions::combat_state_set_combat_item(e, crate::word_as(this), crate::word_as(3), crate::word_as(search.container), crate::word_as(search.container_ammo)); inline);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009a_06c0, crate::ai::combat_decisions::combat_state_set_combat_item(e, crate::word_as(this), crate::word_as(4), crate::word_as(search.best), crate::word_as(search.best_form)); inline);
         }
         engine_core::typed_call!(super::FAMILY, 0x0093_e510, super::lifecycle::playercharacter_invoke_field_1c(e, crate::word_as(iterator)));
         found

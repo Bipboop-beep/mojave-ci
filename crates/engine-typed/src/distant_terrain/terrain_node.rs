@@ -1338,7 +1338,17 @@ fn update_segments(
             if index < segments {
                 let x = (e.get(this, BGSTerrainNode::base_x) as i32).wrapping_add(row as i32);
                 let y = (e.get(this, BGSTerrainNode::base_y) as i32).wrapping_add(column as i32);
-                let cell = e.call(WORLD_GET_CELL, &args![world, x, y]).u32();
+                let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    WORLD_GET_CELL,
+                    crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(x),
+                        crate::word_as(y)
+                    )
+                ))
+                .u32();
                 let disable = if !typed_call!(
                     FAMILY,
                     0x006f_f0a0,

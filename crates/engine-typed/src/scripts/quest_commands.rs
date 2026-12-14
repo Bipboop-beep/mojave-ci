@@ -1880,22 +1880,7 @@ pub fn place_at_reference(
                         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(this_addr)));
                         let item_form = e.mem.u32(entry + 4);
                         let data_handler = e.global::<u32>(DATA_HANDLER);
-                        placed = e
-                            .call(
-                                N045_PLACE_REFERENCE,
-                                &args![
-                                    data_handler,
-                                    item_form,
-                                    position,
-                                    rotation,
-                                    cell,
-                                    world_space,
-                                    0u32,
-                                    0u32,
-                                    0u32
-                                ],
-                            )
-                            .u32();
+                        placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(item_form), crate::word_as(position), crate::word_as(rotation), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
                         if placed != 0 && e.vcall(placed, 0x100, &args![]).bool() {
                             e.vcall(placed, 0x41c, &args![0f32]);
                             engine_core::typed_call!(crate::ai::FAMILY, 0x008b_cd20, crate::ai::actor_p6b::fade_in(e, crate::word_as(placed)));
@@ -1977,22 +1962,7 @@ pub fn place_at_reference(
             let world_space = e.call(N045_WORLD_SPACE, &args![this_addr]).u32();
             let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(this_addr)));
             let data_handler = e.global::<u32>(DATA_HANDLER);
-            placed = e
-                .call(
-                    N045_PLACE_REFERENCE,
-                    &args![
-                        data_handler,
-                        form_addr,
-                        position,
-                        rotation,
-                        cell,
-                        world_space,
-                        0u32,
-                        0u32,
-                        0u32
-                    ],
-                )
-                .u32();
+            placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(form_addr), crate::word_as(position), crate::word_as(rotation), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
             if placed == 0 {
                 return 0;
             }
@@ -4216,25 +4186,26 @@ pub fn script_play_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
         );
-        let effect = e
-            .call(
-                CREATE_PARTICLE_EFFECT,
-                &args![
-                    cell,
-                    1.0f32,
-                    model,
-                    direction_words[0],
-                    direction_words[1],
-                    direction_words[2],
-                    position_words[0],
-                    position_words[1],
-                    position_words[2],
-                    1.0f32,
-                    PARTICLE_EFFECT_FLAGS,
-                    0u32
-                ],
+        let effect = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            CREATE_PARTICLE_EFFECT,
+            crate::magic::effect_updates::create_particle(
+                e,
+                crate::word_as(cell),
+                crate::word_as(1.0f32),
+                crate::word_as(model),
+                crate::word_as(direction_words[0]),
+                crate::word_as(direction_words[1]),
+                crate::word_as(direction_words[2]),
+                crate::word_as(position_words[0]),
+                crate::word_as(position_words[1]),
+                crate::word_as(position_words[2]),
+                crate::word_as(1.0f32),
+                crate::word_as(PARTICLE_EFFECT_FLAGS),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         e.call(
             PARTICLE_EFFECT_SET_NAME,
             &args![effect, SPECIAL_IDLE_HIT_EFFECT_NAME],
@@ -5410,22 +5381,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(this)));
         let handler = e.global::<u32>(N045_DATA_HANDLER);
         let form = e.mem.u32(at(0x198));
-        let placed = e
-            .call(
-                N045_PLACE_REFERENCE,
-                &args![
-                    handler,
-                    form,
-                    at(0x28),
-                    at(0x34),
-                    cell,
-                    world_space,
-                    0u32,
-                    0u32,
-                    0u32
-                ],
-            )
-            .u32();
+        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(handler), crate::word_as(form), crate::word_as(at(0x28)), crate::word_as(at(0x34)), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
         e.mem.set_u32(at(0x19c), placed);
         let unrotated = u32::from(e.mem.u8(at(0x35)) == 0);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4c60, crate::cell_refs::refr_lifecycle::set_form_flag_100(e, crate::word_as(placed), crate::word_as(unrotated)); words placed, unrotated);
@@ -5496,22 +5452,7 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
         );
         let handler = e.global::<u32>(N045_DATA_HANDLER);
         let form = e.mem.u32(at(0x184));
-        let placed = e
-            .call(
-                N045_PLACE_REFERENCE,
-                &args![
-                    handler,
-                    form,
-                    at(0x180),
-                    point,
-                    cell,
-                    world_space,
-                    0u32,
-                    0u32,
-                    0u32
-                ],
-            )
-            .u32();
+        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(handler), crate::word_as(form), crate::word_as(at(0x180)), crate::word_as(point), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
         e.mem.set_u32(at(0x18c), placed);
         if placed == 0 {
             return false;

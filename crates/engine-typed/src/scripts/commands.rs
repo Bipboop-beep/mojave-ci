@@ -414,9 +414,17 @@ pub fn script_preload_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         let loader = e.global::<u32>(MODEL_LOADER);
         let path = e.vcall(model, MODEL_PATH_SLOT, &args![]).u32();
-        if !e
-            .call(MODEL_LOADER_FIND_MODEL, &args![loader, path, key])
-            .bool()
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_LOADER_FIND_MODEL,
+            crate::cell_refs::model_requests::model_loader_find_model(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(key)
+            )
+        ))
+        .bool()
         {
             let path = e.vcall(model, MODEL_PATH_SLOT, &args![]).u32();
             typed_call!(

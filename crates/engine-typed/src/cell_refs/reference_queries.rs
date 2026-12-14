@@ -638,7 +638,7 @@ pub fn extra_multi_bound_ref_compare(e: &mut Engine, this: Ptr, other: Ptr) -> b
 pub fn extra_friend_hits_add_hit(e: &mut Engine, this: Ptr) {
     const HITS: u32 = 0xc;
     const HIT_SETTING_ADD: u32 = 0x011c_d78c;
-    e.inline_helper().call(0x0043_5e40, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5e40, crate::cell_refs::scene_effects::extra_friend_hits_remove_old_hits(e, crate::word_as(this)); inline);
     let hits = this.byte_add(HITS);
     let count = i32::from_ne_bytes(component_array_size(e, hits).to_ne_bytes());
     if count > 0 {
@@ -739,7 +739,7 @@ pub fn queued_actor_queue_models(e: &mut Engine, this: Ptr) {
             crate::extra_data::more_setters::dismemberment(e, crate::word_as(extra))
         );
         if dismember != 0 {
-            let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+            let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
             let mut index = 0u32;
             while index
                 < (engine_core::typed_call!(
@@ -794,7 +794,7 @@ pub fn queued_actor_queue_models(e: &mut Engine, this: Ptr) {
                 index += FIELD_1;
             }
         }
-        e.inline_helper().call(0x0044_0050, &args![this]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_0050, crate::cell_refs::model_requests::queued_reference_queue_models(e, crate::word_as(this)); inline);
     });
 }
 
@@ -833,10 +833,10 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
         if biped != 0 {
             let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
             e.call(0x0060_6540, &args![base_form, reference, biped, 0u32]);
-            let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+            let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
             let helmet_slot = this.byte_add(SP_QUEUED_HELMET);
             e.call(0x004a_bd30, &args![biped, priority, helmet_slot, this]);
-            let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+            let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
             let head_slot = this.byte_add(SP_QUEUED_HEAD);
             let loader = e.mem.u32(MODEL_LOADER);
             e.call(
@@ -850,7 +850,7 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
             0u32
         };
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(
             0x0044_5a10,
@@ -875,7 +875,7 @@ pub fn queued_character_background_clone(e: &mut Engine, this: Ptr) -> bool {
     const P_REF: u32 = 0x28;
     let context = e.mem.u32(this.byte_add(E_CONTEXT).addr());
     super::queue::in_context(e, context, CHARACTER_BACKGROUND_CLONE_SOURCE_LINE, |e| {
-        let cloned = e.inline_helper().call(0x0044_0a90, &args![this]).bool();
+        let cloned = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_0a90, crate::cell_refs::model_requests::queued_reference_background_clone(e, crate::word_as(this)); inline)).bool();
         if cloned
             && (engine_core::typed_call!(
                 crate::scripts::FAMILY,
@@ -997,7 +997,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
             0u32
         };
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(
             0x0044_5a10,
@@ -1012,7 +1012,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
             ],
         );
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let loader = e.mem.u32(MODEL_LOADER);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -1037,7 +1037,7 @@ pub fn queued_player_queue_models(e: &mut Engine, this: Ptr) {
     const SPECIAL_REFERENCE: u32 = 0x011d_ea3c;
     let context = e.mem.u32(this.byte_add(E_CONTEXT).addr());
     super::queue::in_context(e, context, PLAYER_QUEUE_MODELS_SOURCE_LINE, |e| {
-        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let player = e.mem.u32(SPECIAL_REFERENCE);
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -1067,21 +1067,7 @@ pub fn model_loader_queue_model(
     flag_third: u8,
 ) {
     super::queue::with_task_pointer(e, 0u32, |e, holder| {
-        e.inline_helper().call(
-            0x0044_3dc0,
-            &args![
-                this,
-                tes_model,
-                holder,
-                priority,
-                parent,
-                lod_fade_mult,
-                flag_first,
-                flag_second,
-                flag_third,
-                0.0f32
-            ],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_3dc0, crate::cell_refs::model_requests::queue_form_model(e, crate::word_as(this), crate::word_as(tes_model), crate::word_as(holder), crate::word_as(priority), crate::word_as(parent), crate::word_as(lod_fade_mult), crate::word_as(flag_first), crate::word_as(flag_second), crate::word_as(flag_third), crate::word_as(0.0f32)); inline);
     });
 }
 
@@ -1099,20 +1085,7 @@ pub fn model_loader_queue_model_by_name(
     flag_third: u8,
 ) {
     super::queue::with_task_pointer(e, 0u32, |e, holder| {
-        e.inline_helper().call(
-            0x0044_40d0,
-            &args![
-                this,
-                name,
-                holder,
-                priority,
-                parent,
-                lod_fade_mult,
-                flag_first,
-                flag_second,
-                flag_third
-            ],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_40d0, crate::cell_refs::model_requests::queue_named_model(e, crate::word_as(this), crate::word_as(name), crate::word_as(holder), crate::word_as(priority), crate::word_as(parent), crate::word_as(lod_fade_mult), crate::word_as(flag_first), crate::word_as(flag_second), crate::word_as(flag_third)); inline);
     });
 }
 
@@ -1131,21 +1104,7 @@ pub fn modelloader_invoke_frame_bytes(
     flag_third: u8,
 ) {
     super::queue::with_task_pointer(e, 0u32, |e, holder| {
-        e.inline_helper().call(
-            0x0044_4350,
-            &args![
-                this,
-                name,
-                extra,
-                holder,
-                priority,
-                parent,
-                lod_fade_mult,
-                flag_first,
-                flag_second,
-                flag_third
-            ],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_4350, crate::cell_refs::model_requests::queue_model_with_context(e, crate::word_as(this), crate::word_as(name), crate::word_as(extra), crate::word_as(holder), crate::word_as(priority), crate::word_as(parent), crate::word_as(lod_fade_mult), crate::word_as(flag_first), crate::word_as(flag_second), crate::word_as(flag_third)); inline);
     });
 }
 
@@ -1160,10 +1119,7 @@ pub fn modelloader_invoke_frame_bytes_2(
     lod_mult: u32,
 ) {
     super::queue::with_task_pointer(e, 0u32, |e, holder| {
-        e.inline_helper().call(
-            0x0044_45c0,
-            &args![this, reference, form, holder, priority, parent, lod_mult],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_45c0, crate::cell_refs::model_requests::queue_tree_model(e, crate::word_as(this), crate::word_as(reference), crate::word_as(form), crate::word_as(holder), crate::word_as(priority), crate::word_as(parent), crate::word_as(lod_mult)); inline);
     });
 }
 
@@ -1238,21 +1194,7 @@ pub fn ni_pointer_invoke_loader_get_tes_model(
             distance = e.mem.f32(VISUAL_DISTANCE_LIMIT);
         }
         let loader = Ptr::<()>::new(e.mem.u32(MODEL_LOADER));
-        e.inline_helper().call(
-            0x0044_3dc0,
-            &args![
-                loader,
-                Ptr::<()>::new(model),
-                holder,
-                priority,
-                parent,
-                lod_mult,
-                1u8,
-                0u8,
-                0u8,
-                distance
-            ],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_3dc0, crate::cell_refs::model_requests::queue_form_model(e, crate::word_as(loader), crate::word_as(Ptr::<()>::new(model)), crate::word_as(holder), crate::word_as(priority), crate::word_as(parent), crate::word_as(lod_mult), crate::word_as(1u8), crate::word_as(0u8), crate::word_as(0u8), crate::word_as(distance)); inline);
         engine_core::typed_call!(
             crate::lockfree::FAMILY,
             0x0092_c820,
@@ -2207,21 +2149,7 @@ pub fn dof_trigger(
     );
     let instance = if memory != 0 {
         let not_started = component_quiet(e.mem.f32(NOT_STARTED));
-        e.inline_helper()
-            .call(
-                0x0052_9fb0,
-                &args![
-                    Ptr::<()>::new(memory),
-                    strength,
-                    not_started,
-                    mode,
-                    distance,
-                    range,
-                    mask_constant,
-                    Ptr::<()>::NULL,
-                    duration
-                ],
-            )
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_9fb0, crate::cell_refs::scene_effects::construct_depth_of_field(e, crate::word_as(Ptr::<()>::new(memory)), crate::word_as(strength), crate::word_as(not_started), crate::word_as(mode), crate::word_as(distance), crate::word_as(range), crate::word_as(mask_constant), crate::word_as(Ptr::<()>::NULL), crate::word_as(duration)); inline))
             .ptr::<()>()
     } else {
         Ptr::<()>::NULL
@@ -2251,22 +2179,7 @@ pub fn rb_trigger(
     );
     let instance = if memory != 0 {
         let not_started = component_quiet(e.mem.f32(NOT_STARTED));
-        e.inline_helper()
-            .call(
-                0x0052_a290,
-                &args![
-                    Ptr::<()>::new(memory),
-                    strength,
-                    not_started,
-                    Ptr::<()>::NULL,
-                    duration,
-                    rampup,
-                    start,
-                    rampdown,
-                    down_start,
-                    center
-                ],
-            )
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_a290, crate::cell_refs::scene_effects::construct_radial_blur(e, crate::word_as(Ptr::<()>::new(memory)), crate::word_as(strength), crate::word_as(not_started), crate::word_as(Ptr::<()>::NULL), crate::word_as(duration), crate::word_as(rampup), crate::word_as(start), crate::word_as(rampdown), crate::word_as(down_start), crate::word_as(center)); inline))
             .ptr::<()>()
     } else {
         Ptr::<()>::NULL
@@ -2299,25 +2212,7 @@ pub fn drb_trigger(
     );
     let instance = if memory != 0 {
         let not_started = component_quiet(e.mem.f32(NOT_STARTED));
-        e.inline_helper()
-            .call(
-                0x0052_a590,
-                &args![
-                    Ptr::<()>::new(memory),
-                    strength,
-                    not_started,
-                    Ptr::<()>::NULL,
-                    duration,
-                    mode,
-                    distance,
-                    range,
-                    rampup,
-                    start,
-                    rampdown,
-                    down_start,
-                    center
-                ],
-            )
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_a590, crate::cell_refs::scene_effects::construct_depth_radial_blur(e, crate::word_as(Ptr::<()>::new(memory)), crate::word_as(strength), crate::word_as(not_started), crate::word_as(Ptr::<()>::NULL), crate::word_as(duration), crate::word_as(mode), crate::word_as(distance), crate::word_as(range), crate::word_as(rampup), crate::word_as(start), crate::word_as(rampdown), crate::word_as(down_start), crate::word_as(center)); inline))
             .ptr::<()>()
     } else {
         Ptr::<()>::NULL
@@ -2390,7 +2285,7 @@ pub fn tes_object_cell_save_edit(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         )
     );
     component_start_cell_group(e, this, file);
-    e.inline_helper().call(0x0054_2040, &args![this, file]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_2040, crate::cell_refs::cell_state::tes_object_cell_save_references(e, crate::word_as(this), crate::word_as(file)); inline);
     true
 }
 

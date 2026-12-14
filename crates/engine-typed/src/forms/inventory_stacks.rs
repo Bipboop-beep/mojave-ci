@@ -1986,8 +1986,7 @@ pub fn remove_form_type(
             }
             e.mem.set_u32(slot.addr() + 4, taken as u32);
             {
-                let parameters = args![this, 0, form, owner_flag, taken, 0, 0, 0, 0, 0, 1, 0, 0];
-                e.inline_helper().call(0x004c_37d0, &parameters).u32()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004c_37d0, crate::forms::actor_inventory::remove_items(e, crate::word_as(this), crate::word_as(0), crate::word_as(form), crate::word_as(owner_flag), crate::word_as(taken), crate::word_as(0), crate::word_as(0), crate::word_as(0), crate::word_as(0), crate::word_as(0), crate::word_as(1), crate::word_as(0), crate::word_as(0)); inline)
             };
             count -= taken;
         }
@@ -2066,22 +2065,7 @@ pub fn inventory_changes_drop_item_into_world(
         let placed_in = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)));
         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
         let manager = e.global::<u32>(GAME_DATA_MANAGER_GLOBAL);
-        let placed = e
-            .call(
-                PLACE_OBJECT,
-                &args![
-                    manager,
-                    form,
-                    pos,
-                    rotation_copy,
-                    cell,
-                    placed_in,
-                    reference,
-                    0u32,
-                    0u32
-                ],
-            )
-            .u32();
+        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, PLACE_OBJECT, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(manager), crate::word_as(form), crate::word_as(pos), crate::word_as(rotation_copy), crate::word_as(cell), crate::word_as(placed_in), crate::word_as(reference), crate::word_as(0u32), crate::word_as(0u32)))).u32();
         if count > 1 {
             let list = reference_extra_list(e, placed);
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(u32::from(low_half(word_of(count))))); words list, u32::from(low_half(word_of(count))));
@@ -2496,10 +2480,7 @@ pub fn inventory_changes_remove_stolen_items(
                         crate::extra_data::access::count(e, crate::word_as(extra))
                     ) as i16 as i32;
                     {
-                        let parameters = args![
-                            this, actor, taken_form, 0, held, extra, 0, target, 0, 0, 1, 0, 0
-                        ];
-                        e.inline_helper().call(0x004c_37d0, &parameters).u32()
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x004c_37d0, crate::forms::actor_inventory::remove_items(e, crate::word_as(this), crate::word_as(actor), crate::word_as(taken_form), crate::word_as(0), crate::word_as(held), crate::word_as(extra), crate::word_as(0), crate::word_as(target), crate::word_as(0), crate::word_as(0), crate::word_as(1), crate::word_as(0), crate::word_as(0)); inline)
                     };
                     node = e.get(this, InventoryChanges::changes).addr();
                 }
@@ -2658,8 +2639,7 @@ pub fn inventory_changes_duplicate_all_items(
                     copy_lists_for_duplicate(e, entry, new_item, true);
                 }
                 {
-                    let parameters = args![Ptr::<()>::new(destination), new_item, 1];
-                    e.inline_helper().call(0x004c_3380, &parameters);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(Ptr::<()>::new(destination)), crate::word_as(new_item), crate::word_as(1)); inline);
                 };
             }
         }
@@ -2695,8 +2675,7 @@ pub fn inventory_changes_duplicate_all_items(
                 copy_lists_for_duplicate(e, entry, new_item, true);
             }
             {
-                let parameters = args![Ptr::<()>::new(destination), new_item, 1];
-                e.inline_helper().call(0x004c_3380, &parameters);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(Ptr::<()>::new(destination)), crate::word_as(new_item), crate::word_as(1)); inline);
             };
         }
         node = node_next(e, node);
@@ -3139,8 +3118,7 @@ pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
             let list = e.mem.u32(item);
             list_call_with_item(e, LIST_ADD, list, extra);
             {
-                let parameters = args![this, item, 1];
-                e.inline_helper().call(0x004c_3380, &parameters);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(this), crate::word_as(item), crate::word_as(1)); inline);
             };
         }
     }
@@ -3248,8 +3226,7 @@ pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 }
                 if created {
                     {
-                        let parameters = args![this, entry, 1];
-                        e.inline_helper().call(0x004c_3380, &parameters);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(this), crate::word_as(entry), crate::word_as(1)); inline);
                     };
                 }
             } else if entry != 0 {

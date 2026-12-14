@@ -2702,14 +2702,7 @@ pub fn hkp_inertia_tensor_computer_set_shape_volume_mass_properties(
     let cinfo = cinfo.addr();
     e.with_stack(FRAME_BYTES, |e, frame| {
         let record = frame.addr();
-        e.inline_helper().call(
-            0x00cf_0690,
-            &args![
-                shape,
-                engine_core::x87::x87_quiet(mass),
-                Ptr::<()>::new(record)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0690, crate::havok::mesh_geometry::hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(e, crate::word_as(shape), crate::word_as(engine_core::x87::x87_quiet(mass)), crate::word_as(Ptr::<()>::new(record))); inline);
         e.mem.set_f32(
             cinfo + FIELD_90,
             engine_core::x87::x87_quiet(e.mem.f32(record + MASS)),

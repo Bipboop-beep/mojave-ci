@@ -1509,15 +1509,7 @@ pub fn cloner_copy_value(e: &mut Engine, this: Ptr, destination: Ptr, source: Pt
                         crate::word_as(tuple_size)
                     )
                 );
-                e.inline_helper().call(
-                    0x00dc_3d40,
-                    &args![
-                        this,
-                        Ptr::<()>::new(f + ARRAY_D),
-                        Ptr::<()>::new(f + ARRAY_T),
-                        i32::from_ne_bytes(tuple_size.to_ne_bytes())
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_3d40, crate::havok::object_patches::cloner_copy_array(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(f + ARRAY_D)), crate::word_as(Ptr::<()>::new(f + ARRAY_T)), crate::word_as(i32::from_ne_bytes(tuple_size.to_ne_bytes()))); inline);
             } else {
                 let size = engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -1544,15 +1536,7 @@ pub fn cloner_copy_value(e: &mut Engine, this: Ptr, destination: Ptr, source: Pt
                         crate::word_as(f + ARRAY_T)
                     )
                 );
-                e.inline_helper().call(
-                    0x00dc_3d40,
-                    &args![
-                        this,
-                        Ptr::<()>::new(f + ARRAY_D),
-                        Ptr::<()>::new(f + ARRAY_T),
-                        size
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_3d40, crate::havok::object_patches::cloner_copy_array(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(f + ARRAY_D)), crate::word_as(Ptr::<()>::new(f + ARRAY_T)), crate::word_as(size)); inline);
             }
             engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -1665,10 +1649,7 @@ pub fn cloner_copy_object(e: &mut Engine, this: Ptr, out: Ptr, source: Ptr) -> P
             0x00db_a680,
             crate::havok::hkdataobject_a::hk_data_class_get_name(e, crate::word_as(class_ret))
         );
-        let destination_class = e
-            .inline_helper()
-            .call(0x00dc_5440, &args![this, class_name])
-            .u32();
+        let destination_class = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_5440, crate::havok::object_patches::cloner_find_dest_class(e, crate::word_as(this), crate::word_as(class_name)); inline)).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00db_a650,
@@ -1727,10 +1708,7 @@ pub fn cloner_copy_object(e: &mut Engine, this: Ptr, out: Ptr, source: Ptr) -> P
                 new_high
             ],
         );
-        e.inline_helper().call(
-            0x00dc_58a0,
-            &args![this, Ptr::<()>::new(f + NEW_OBJECT), source],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_58a0, crate::havok::object_patches::cloner_copy_object_members(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(f + NEW_OBJECT)), crate::word_as(source)); inline);
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00db_a780,
@@ -3347,13 +3325,7 @@ pub fn copy_code_and_embed_terminals(
         let data = e.mem.u32(terminals);
         let object = e.mem.u32(assembler + FIELD_1C);
         let size = e.vcall(object, SLOT, &args![data, count]).u32();
-        e.inline_helper().call(
-            0x00e0_6a60,
-            &args![
-                Ptr::<()>::new(generator),
-                i32::from_ne_bytes(size.to_ne_bytes())
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_6a60, crate::havok::data_objects::hkp_mopp_code_generator_pad(e, crate::word_as(Ptr::<()>::new(generator)), crate::word_as(i32::from_ne_bytes(size.to_ne_bytes()))); inline);
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c8_5750,
@@ -3390,13 +3362,7 @@ pub fn copy_code_and_embed_terminals(
     }
     let start = e.mem.u32(generator + FIELD_C);
     let length = e.mem.u32(source + FIELD_C);
-    e.inline_helper().call(
-        0x00e0_6a60,
-        &args![
-            Ptr::<()>::new(generator),
-            i32::from_ne_bytes(length.wrapping_add(padding).to_ne_bytes())
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_6a60, crate::havok::data_objects::hkp_mopp_code_generator_pad(e, crate::word_as(Ptr::<()>::new(generator)), crate::word_as(i32::from_ne_bytes(length.wrapping_add(padding).to_ne_bytes()))); inline);
     let from = e
         .mem
         .u32(source + FIELD_10)
@@ -3431,14 +3397,7 @@ pub fn copy_code_and_embed_terminals(
             .wrapping_sub(e.mem.u32(source + FIELD_C))
             .to_ne_bytes(),
     );
-    e.inline_helper().call(
-        0x00e0_8320,
-        &args![
-            Ptr::<()>::new(generator + FIELD_14),
-            Ptr::<()>::new(source + FIELD_14),
-            offset
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_8320, crate::havok::data_objects::copy_jump_command_info(e, crate::word_as(Ptr::<()>::new(generator + FIELD_14)), crate::word_as(Ptr::<()>::new(source + FIELD_14)), crate::word_as(offset)); inline);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00e0_6480,

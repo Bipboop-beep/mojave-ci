@@ -541,8 +541,7 @@ pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr) -> Ptr {
         0x0040_fc90,
         crate::dispatch::refs::current_thread(e)
     );
-    e.inline_helper()
-        .call(0x0047_3ae0, &args![root, thread])
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3ae0, crate::forms::plugin_loading::get_thread_safe_file_for_thread(e, crate::word_as(root), crate::word_as(thread)); inline))
         .ptr::<()>()
 }
 

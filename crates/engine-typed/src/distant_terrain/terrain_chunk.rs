@@ -688,9 +688,15 @@ pub fn prepare(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
         return;
     }
     let property = lighting_property(e, mesh_slot);
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
-        &args![property, SHADER_FLAG_21, 1u32],
+        crate::cell_refs::model_requests::bs_shader_property_set_flag(
+            e,
+            crate::word_as(property),
+            crate::word_as(SHADER_FLAG_21),
+            crate::word_as(1u32)
+        )
     );
     typed_call!(
         FAMILY,

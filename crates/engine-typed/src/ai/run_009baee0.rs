@@ -76,12 +76,21 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
     {
         let name = e.vcall(entry, 0x14, &args![]).u32();
         let loader = e.mem.u32(MODEL_LOADER);
-        let model = e
-            .call(
-                LOAD_FILE,
-                &args![loader, name, 0u32, 1u32, 0u32, 0u32, 0u32],
+        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            LOAD_FILE,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(name),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         if model != 0 {
             let clone = e.call(CLONE, &args![model]).u32();
             typed_call!(

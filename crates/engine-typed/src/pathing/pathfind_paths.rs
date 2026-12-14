@@ -1923,9 +1923,17 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                     )
                     .addr();
                     copy_words(e, at(-0xe4), midpoint, 3);
-                    let crossed = e
-                        .call(POINT3_CROSS, &args![at(-0x3c), at(-0x208), at(-0x114)])
-                        .u32();
+                    let crossed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        POINT3_CROSS,
+                        crate::forms::impact_records::compute_cross_product(
+                            e,
+                            crate::word_as(at(-0x3c)),
+                            crate::word_as(at(-0x208)),
+                            crate::word_as(at(-0x114))
+                        )
+                    ))
+                    .u32();
                     copy_words(e, at(-0x64), crossed, 3);
                     e.mem.set_f32(at(-0x5c), 0.0);
                     e.call(POINT3_NORMALIZE, &args![at(-0x64)]);

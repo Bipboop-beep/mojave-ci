@@ -1652,12 +1652,16 @@ pub fn add_compile_index(e: &mut Engine, id: u32, file: u32) {
     if typed_call!(FAMILY, 0x0048_4b40, id_in_low_range(e, old)) || file == 0 {
         return;
     }
-    let indexed = e
-        .call(
-            FILE_GET_INDEX_FILE,
-            &args![file, (old >> 24).wrapping_add(1)],
+    let indexed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        FILE_GET_INDEX_FILE,
+        crate::forms::plugin_loading::get_index_file(
+            e,
+            crate::word_as(file),
+            crate::word_as((old >> 24).wrapping_add(1))
         )
-        .u32();
+    ))
+    .u32();
     let source = if indexed != 0 { indexed } else { file };
     let index = u32::from(e.mem.u8(source.wrapping_add(FILE_COMPILE_INDEX_AT)));
     let current = e.mem.u32(id);

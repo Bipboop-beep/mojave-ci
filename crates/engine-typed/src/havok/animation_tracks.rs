@@ -378,18 +378,19 @@ fn compress_lane(
         [one_word, one_word, one_word, zero_word],
     );
     let tolerance = tolerances[lane as usize];
-    let mut descriptor = e
-        .call(
-            CLASSIFY,
-            &args![
-                frame + AVERAGE_SLOT,
-                frame + LOWEST_SLOT,
-                frame + HIGHEST_SLOT,
-                tolerance,
-                references + 16 * lane
-            ],
+    let mut descriptor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        CLASSIFY,
+        crate::havok::animation_tracks::find_outlying_lanes(
+            e,
+            crate::word_as(frame + AVERAGE_SLOT),
+            crate::word_as(frame + LOWEST_SLOT),
+            crate::word_as(frame + HIGHEST_SLOT),
+            crate::word_as(tolerance),
+            crate::word_as(references + 16 * lane)
         )
-        .u32() as u8;
+    ))
+    .u32() as u8;
 
     if ctx.kind == 1 && descriptor == 0 {
         descriptor = 1;

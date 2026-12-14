@@ -602,12 +602,22 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
                     at(this, OWNER_TO_BASE)
                 };
                 let one = 1.0f32.to_bits();
-                let damage = e
-                    .call(
-                        CALC_WEAPON_DAMAGE,
-                        &args![owner, weapon, one, one, 0u32, 0u32, 0u32, 0u32],
+                let damage = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    CALC_WEAPON_DAMAGE,
+                    crate::forms::impact_records::combat_formulas_calc_weapon_damage(
+                        e,
+                        crate::word_as(owner),
+                        crate::word_as(weapon),
+                        crate::word_as(one),
+                        crate::word_as(one),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
                     )
-                    .f64();
+                ))
+                .f64();
                 return stored(damage);
             }
         }

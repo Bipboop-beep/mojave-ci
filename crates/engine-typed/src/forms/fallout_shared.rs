@@ -3966,9 +3966,18 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             );
             e.mem.set_f32(position + 4, py);
             e.mem.set_f32(position + 8, 0.0);
-            let on_land = e
-                .call(0x0053_b550, &args![land, land_data, position, 0u32])
-                .bool();
+            let on_land = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_b550,
+                crate::cell_refs::world_terrain::get_coord_data(
+                    e,
+                    crate::word_as(land),
+                    crate::word_as(land_data),
+                    crate::word_as(position),
+                    crate::word_as(0u32)
+                )
+            ))
+            .bool();
             let tes = e.global::<u32>(TES_POINTER);
             typed_call!(
                 crate::cell_refs::FAMILY,

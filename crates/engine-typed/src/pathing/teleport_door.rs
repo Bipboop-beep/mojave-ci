@@ -407,12 +407,16 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
 /// from the pool gets the key and cost, goes to the front of the chain, and 0 is answered. The
 /// node goes to `*node` in cases 0 and 1.
 pub fn find_or_make_node(e: &mut Engine, this: Ptr, key: u32, cost: f32, out: Ptr) -> u32 {
-    let index = e
-        .call(
-            HASH_SLOT,
-            &args![this.addr() + TeleportDoorSearch::hash.off, key],
+    let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        HASH_SLOT,
+        crate::ai::combat_coordination::clear_plan_hash(
+            e,
+            crate::word_as(this.addr() + TeleportDoorSearch::hash.off),
+            crate::word_as(key)
         )
-        .u32();
+    ))
+    .u32();
     let slot = this
         .addr()
         .wrapping_add(index.wrapping_mul(4))

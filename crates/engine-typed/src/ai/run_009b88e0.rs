@@ -1328,9 +1328,12 @@ fn hinge_and_test(
     } else {
         0
     };
-    let hit_collision = e
-        .call(FIND_FIRST_COLLISION_OBJECT, &args![hit_object])
-        .u32();
+    let hit_collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        FIND_FIRST_COLLISION_OBJECT,
+        crate::forms::impact_records::find_first_collision_object(e, crate::word_as(hit_object))
+    ))
+    .u32();
     let hit_body = if hit_collision != 0 {
         typed_call!(
             crate::distant_terrain::FAMILY,
@@ -1628,9 +1631,19 @@ fn hinge_and_test(
             )
         )
         .addr();
-        let line = e
-            .call(DEBUG_LINE, &args![position, color, sum, color, 1u32])
-            .u32();
+        let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            DEBUG_LINE,
+            crate::forms::impact_records::build_segment(
+                e,
+                crate::word_as(position),
+                crate::word_as(color),
+                crate::word_as(sum),
+                crate::word_as(color),
+                crate::word_as(1u32)
+            )
+        ))
+        .u32();
         let time = typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,

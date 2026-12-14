@@ -556,18 +556,32 @@ fn process_entry(e: &mut Engine, base: u32, entry: u32, ctx: u32, output: u32) {
             }
             10 | 12 | 14 => {
                 let changed = base.wrapping_sub(9);
-                first = e
-                    .call(
-                        PROCESS_TRANSFORMED_SHAPES,
-                        &args![first, base + 0x180, base + 0x200, 4u32, changed],
+                first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    PROCESS_TRANSFORMED_SHAPES,
+                    crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(
+                        e,
+                        crate::word_as(first),
+                        crate::word_as(base + 0x180),
+                        crate::word_as(base + 0x200),
+                        crate::word_as(4u32),
+                        crate::word_as(changed)
                     )
-                    .u32();
-                second = e
-                    .call(
-                        PROCESS_TRANSFORMED_SHAPES,
-                        &args![second, base + 0x1c0, base + 0x4c0, 4u32, changed],
+                ))
+                .u32();
+                second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    PROCESS_TRANSFORMED_SHAPES,
+                    crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(
+                        e,
+                        crate::word_as(second),
+                        crate::word_as(base + 0x1c0),
+                        crate::word_as(base + 0x4c0),
+                        crate::word_as(4u32),
+                        crate::word_as(changed)
                     )
-                    .u32();
+                ))
+                .u32();
                 kind &= 0xf7;
             }
             _ => return,

@@ -2866,9 +2866,7 @@ fn ambush_find_cover(
                         let world = engine_core::typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(cover)));
                         let cell = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_d4f0, crate::pathing::location::cell(e, crate::word_as(cover)));
                         e.with_stack(12, |e, out| {
-                            let coordinates = e
-                                .call(PATHING_LOCATION_COORDINATES, &args![cover, out])
-                                .u32();
+                            let coordinates = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::scripts::FAMILY, PATHING_LOCATION_COORDINATES, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(cover), crate::word_as(out)))).u32();
                             engine_core::typed_call!(super::FAMILY, 0x008b_3690, super::actor_pathing::set_pathfinding_goal_ov2(e, crate::word_as(actor), crate::word_as(coordinates), crate::word_as(cell), crate::word_as(world), crate::word_as(limit), 0u32));
                         });
                         e.set(this, HighProcess::bHiding, 1);
@@ -3012,9 +3010,17 @@ fn attack_with_weapon(e: &mut Engine, this: Ptr, actor: u32, aim_target: u32) ->
         e.with_stack(0x374, |e, frame| {
             let pointer = frame.addr() + 0x68;
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pointer));
-            let accepted = e
-                .call(0x0097_fd80, &args![actor, chosen as u32, pointer])
-                .bool();
+            let accepted = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_fd80,
+                crate::ai::combat_coordination::scale_attack_movement(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(chosen as u32),
+                    crate::word_as(pointer)
+                )
+            ))
+            .bool();
             if accepted {
                 let second = e.mem.f32(pointer + 4);
                 if second != 0.0 {
@@ -6856,9 +6862,16 @@ fn flee_stages(
         0x006c_a4e0,
         crate::pathing::builder_accessors::initial_heading(e, crate::word_as(flee))
     );
-    let mut avoided = e
-        .call(FLEE_PACKAGE_CLOSEST_AVOIDED, &args![flee, actor])
-        .u32();
+    let mut avoided = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        FLEE_PACKAGE_CLOSEST_AVOIDED,
+        crate::ai::combat_coordination::flee_package_get_closest_avoided_ref(
+            e,
+            crate::word_as(flee),
+            crate::word_as(actor)
+        )
+    ))
+    .u32();
     let target = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_3fc0,
@@ -7620,19 +7633,7 @@ fn follow_breadcrumbs(e: &mut Engine, f: &Follow) -> bool {
                     e.mem.u32(coordinates.addr() + 8),
                 ]
             });
-            let added = e
-                .call(
-                    BREADCRUMB_ADD,
-                    &args![
-                        crumbs,
-                        mode,
-                        coordinates[0],
-                        coordinates[1],
-                        coordinates[2],
-                        nav_mesh
-                    ],
-                )
-                .bool();
+            let added = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, BREADCRUMB_ADD, crate::cell_refs::scene_effects::append_swim_breadcrumb(e, crate::word_as(crumbs), crate::word_as(mode), crate::word_as(coordinates[0]), crate::word_as(coordinates[1]), crate::word_as(coordinates[2]), crate::word_as(nav_mesh)))).bool();
             if added {
                 e.vcall(process, SLOT_END_MOVE_MESSAGE, &args![actor]);
             }
@@ -11170,12 +11171,19 @@ fn update_case_target_package_walk(
                         crate::word_as(world)
                     )
                 );
-                let waits = e
-                    .call(
-                        PROCESS_SHOULD_WAIT_FOR_ESCORT_TARGET,
-                        &args![this, mobile, other, location, 0u32],
+                let waits = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    PROCESS_SHOULD_WAIT_FOR_ESCORT_TARGET,
+                    crate::ai::active_process::should_wait_for_escort_target(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(mobile),
+                        crate::word_as(other),
+                        crate::word_as(location),
+                        crate::word_as(0u32)
                     )
-                    .bool();
+                ))
+                .bool();
                 if !waits {
                     engine_core::typed_call!(
                         super::FAMILY,
@@ -21041,9 +21049,18 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                     }
                     6 => {
                         get_up_if_needed(e, base, actor_local);
-                        keep_going = e
-                            .call(0x008f_31d0, &args![this, actor_local, delta, 1u32])
-                            .bool();
+                        keep_going = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x008f_31d0,
+                            crate::ai::active_process::follow_one_hour(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(actor_local),
+                                crate::word_as(delta),
+                                crate::word_as(1u32)
+                            )
+                        ))
+                        .bool();
                     }
                     7 => {
                         get_up_if_needed(e, base, actor_local);

@@ -1332,9 +1332,17 @@ pub fn player_character_position_player_exterior(
             0x0040_6d90,
             crate::crt::game_wrappers::round_to_int(e, crate::word_as(position_y))
         ) >> SHIFT;
-        cell = e
-            .call(0x0058_75a0, &args![world_space, cell_x, cell_y])
-            .u32();
+        cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_75a0,
+            crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                e,
+                crate::word_as(world_space),
+                crate::word_as(cell_x),
+                crate::word_as(cell_y)
+            )
+        ))
+        .u32();
         e.call(0x0093_d500, &args![this, Ptr::<()>::new(cell), world_space]);
         if cell == 0 {
             cell = e

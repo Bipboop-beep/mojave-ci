@@ -1768,12 +1768,21 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
     let loader = e.mem.u32(MODEL_LOADER);
     if loader != 0 && e.mem.u8(LOADER_DISABLED) == 0 {
         e.mem.set_u8(loaded_by_loader, 1);
-        return e
-            .call(
-                0x0044_7080,
-                &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+        return engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7080,
+            crate::cell_refs::model_requests::model_loader_load_file(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
     }
     if typed_call!(
         game_update::FAMILY,

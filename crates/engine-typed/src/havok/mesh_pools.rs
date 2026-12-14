@@ -3031,7 +3031,7 @@ pub fn cut_and_cap_parts(
     e.with_stack(0x20, |e, frame| {
         let code_slot = frame.addr();
         let list = frame.addr() + 0x10;
-        let code = {let parameters=args![clone, Ptr::<()>::new(code_slot), plane]; e.inline_helper().call(0x00e1_de00,&parameters).ptr::<()>()};
+        let code = engine_core::typed_call!(crate::havok::FAMILY, 0x00e1_de00, crate::havok::mesh_geometry::mesh_cut_and_cap(e, crate::word_as(clone), crate::word_as(Ptr::<()>::new(code_slot)), crate::word_as(plane)); inline);
         let code = e.mem.u32(code.addr());
         e.mem.set_u32(o, code);
         if code == 0 {
@@ -3039,7 +3039,7 @@ pub fn cut_and_cap_parts(
             e.mem.set_u32(list + 4, 0);
             e.mem.set_u32(list + 8, 0x8000_0000);
             typed_call!(crate::havok::FAMILY, 0x00e1_2960, crate::havok::mesh_pools::mesh_flood_fill_detached_parts(e, clone); inline);
-            {let parameters=args![clone, Ptr::<()>::new(list), 1, 1]; e.inline_helper().call(0x00e1_b820,&parameters).i32()};
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e1_b820, crate::havok::mesh_geometry::mesh_explode_parts(e, crate::word_as(clone), crate::word_as(Ptr::<()>::new(list)), crate::word_as(1u8), crate::word_as(1u8)); inline);
             let mut index = 0i32;
             while index < e.mem.i32(list + 4) {
                 let part = e

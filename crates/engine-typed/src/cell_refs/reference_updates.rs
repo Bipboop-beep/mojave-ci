@@ -15,7 +15,7 @@ fn component_compare_exchange(e: &mut Engine, target: Ptr, old: i32, new: i32) -
 
 fn component_queue_model(e: &mut Engine, model: u32, parent: Ptr, lod_mult: u32) {
     const FILE_MAP_OWNER: u32 = 0x011c_3b3c;
-    let key = u32::from(e.inline_helper().call(0x0043_cc60, &args![parent]).u8());
+    let key = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(parent)); inline)).u8());
     let owner = e.mem.u32(FILE_MAP_OWNER);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_3d30, crate::cell_refs::reference_queries::model_loader_queue_model(e, crate::word_as(owner), crate::word_as(model), crate::word_as(key), crate::word_as(parent), crate::word_as(lod_mult), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32)); words owner, model, key, parent, lod_mult, 1u32, 0u32, 0u32);
 }
@@ -259,7 +259,7 @@ pub fn queued_tree_model_queue_me(e: &mut Engine, this: Ptr) {
                         crate::word_as(PATH_BUFFER_SIZE)
                     )
                 );
-                let key = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
+                let key = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
                 let owner = e.mem.u32(FILE_MAP_OWNER);
                 e.call(0x0044_36c0, &args![owner, normalized, key, this]);
             });
@@ -458,17 +458,7 @@ pub fn model_loader_queue_creature_parts(
             crate::animation::transform::rotate_of(e, crate::word_as(part))
         )
         .addr();
-        e.inline_helper().call(
-            0x0044_63b0,
-            &args![
-                this,
-                Ptr::<()>::new(list),
-                Ptr::<()>::new(entries),
-                key,
-                parent,
-                directory.addr()
-            ],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_63b0, crate::cell_refs::model_requests::queue_models(e, crate::word_as(this), crate::word_as(Ptr::<()>::new(list)), crate::word_as(Ptr::<()>::new(entries)), crate::word_as(key), crate::word_as(parent), crate::word_as(directory.addr())); inline);
         if actor.is_null() {
             return;
         }
@@ -1218,16 +1208,11 @@ pub fn tesland_test_coord_data_size(
         e.inline_helper()
             .call(0x0053_a510, &engine_core::args![info])
             .ptr::<()>();
-        if !e
-            .inline_helper()
-            .call(0x0053_b550, &args![this, info, position, false])
-            .bool()
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_b550, crate::cell_refs::world_terrain::get_coord_data(e, crate::word_as(this), crate::word_as(info), crate::word_as(position), crate::word_as(false)); inline)).bool()
         {
             return false;
         }
-        e.inline_helper()
-            .call(0x0053_caf0, &args![this, info, out_position, out_normal])
-            .bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_caf0, crate::cell_refs::world_terrain::vertex_position_and_normal(e, crate::word_as(this), crate::word_as(info), crate::word_as(out_position), crate::word_as(out_normal)); inline)).bool()
     })
 }
 
@@ -1240,10 +1225,7 @@ pub fn tesland_query_coord_data_size(e: &mut Engine, this: Ptr, position: Ptr) -
         e.inline_helper()
             .call(0x0053_a510, &engine_core::args![info])
             .ptr::<()>();
-        if !e
-            .inline_helper()
-            .call(0x0053_b550, &args![this, info, position, false])
-            .bool()
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_b550, crate::cell_refs::world_terrain::get_coord_data(e, crate::word_as(this), crate::word_as(info), crate::word_as(position), crate::word_as(false)); inline)).bool()
         {
             return 0;
         }
@@ -1467,11 +1449,11 @@ pub fn tesobjectcell_test_form_belongs_in_group_interior(
         CASE | CASE_2 => {
             ((!super::reference_lifecycle::component_persistent_flag(e, cell))
                 && (with_children != 0))
-                && (label == e.inline_helper().call(0x0054_41b0, &args![this]).u32())
+                && (label == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, crate::word_as(this)); inline)).u32())
         }
         CASE_3 | CASE_4 => {
             (!super::reference_lifecycle::component_persistent_flag(e, cell))
-                && (label == e.inline_helper().call(0x0054_4210, &args![this]).u32())
+                && (label == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, crate::word_as(this)); inline)).u32())
         }
         _ => false,
     }

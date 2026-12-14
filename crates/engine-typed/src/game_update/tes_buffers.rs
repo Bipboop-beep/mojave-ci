@@ -7,7 +7,7 @@ use super::tes_helpers::{
 use super::{cell_frame, cells, frame, tes_cells, tes_settings, FAMILY, GRIDS_TO_LOAD};
 use crate::{cell_refs, crt, distant_terrain, multibound};
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 const GRID_X: u32 = 0x24;
 const GRID_Y: u32 = 0x28;
@@ -69,7 +69,11 @@ impl Buffer {
 
 fn unload(e: &mut Engine, cell: u32) {
     let handler = e.global::<u32>(DATA_HANDLER);
-    e.call(UNLOAD_CELL, &args![handler, cell]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        UNLOAD_CELL,
+        crate::forms::plugin_loading::unload_cell(e, crate::word_as(handler), crate::word_as(cell))
+    );
 }
 
 fn grid_area(e: &mut Engine) -> u32 {
@@ -102,12 +106,17 @@ pub fn all_cells_in_grid_loaded(e: &mut Engine, tes: u32) -> bool {
                     let world = tes_settings::world_space(e);
                     let gx = left.wrapping_add(x as i32);
                     let gy = bottom.wrapping_add(y as i32);
-                    cell = e
-                        .call(
-                            tes_settings::WORLD_SPACE_CELL_AT_COORDINATES,
-                            &args![world, gx, gy],
+                    cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        tes_settings::WORLD_SPACE_CELL_AT_COORDINATES,
+                        crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                            e,
+                            crate::word_as(world),
+                            crate::word_as(gx),
+                            crate::word_as(gy)
                         )
-                        .u32();
+                    ))
+                    .u32();
                 }
                 if cell == 0 || !typed_call!(FAMILY, 0x0045_4e20, contains_exterior(e, tes, cell)) {
                     return false;

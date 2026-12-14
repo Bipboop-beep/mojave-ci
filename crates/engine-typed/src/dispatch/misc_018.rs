@@ -256,9 +256,17 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
                 crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
             );
             e.with_stack(size, |e, buffer| {
-                let read = e
-                    .call(FILE_GET_CHUNK_DATA_OV3, &args![file, buffer, 0u32])
-                    .u8();
+                let read = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    FILE_GET_CHUNK_DATA_OV3,
+                    crate::forms::plugin_loading::read_sized_chunk(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(buffer),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u8();
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x00c3_3170,

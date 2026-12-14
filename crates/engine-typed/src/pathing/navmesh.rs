@@ -2248,9 +2248,17 @@ pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
             0x0054_ddd0,
             crate::cell_refs::cell_members::world_space(e, own_cell)
         );
-        let neighbour_cell = e
-            .call(WORLD_SPACE_GET_CELL, &args![world_space, x + dx, y + dy])
-            .u32();
+        let neighbour_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            WORLD_SPACE_GET_CELL,
+            crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                e,
+                crate::word_as(world_space),
+                crate::word_as(x + dx),
+                crate::word_as(y + dy)
+            )
+        ))
+        .u32();
         if neighbour_cell == 0 {
             continue;
         }

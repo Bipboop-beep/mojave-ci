@@ -790,9 +790,17 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
     {
         let form = cast_object(e, associated, RTTI_CAST_FOR_40000_FIRST);
         if form != 0 {
-            let list = e
-                .call(BUILD_DEFAULT_MODEL_LIST, &args![form, 1u32, 1u32])
-                .u32();
+            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BUILD_DEFAULT_MODEL_LIST,
+                crate::forms::actor_inventory::tesnpc_build_default_model_list(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32();
             let mut node = list;
             while node != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
@@ -923,12 +931,19 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                         == 0
                 {
                     let loader = e.global::<u32>(MODEL_LOADER);
-                    let files = e
-                        .call(
-                            MODEL_LOADER_BUILD_KF_LIST,
-                            &args![loader, model_path, 0u32, 0u32, 0u32],
+                    let files = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        MODEL_LOADER_BUILD_KF_LIST,
+                        crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(model_path),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
                         )
-                        .u32();
+                    ))
+                    .u32();
                     let mut node = files;
                     while node != 0 {
                         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1199,9 +1214,17 @@ fn preload_associated_form(e: &mut Engine, setting: u32, associated: u32) {
     {
         let form = cast_object(e, associated, RTTI_CAST_FOR_40000_FIRST);
         if form != 0 {
-            let list = e
-                .call(BUILD_DEFAULT_MODEL_LIST, &args![form, 1u32, 1u32])
-                .u32();
+            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BUILD_DEFAULT_MODEL_LIST,
+                crate::forms::actor_inventory::tesnpc_build_default_model_list(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32();
             let mut node = list;
             while node != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
@@ -1292,12 +1315,19 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
             == 0
     {
         let loader = e.global::<u32>(MODEL_LOADER);
-        let files = e
-            .call(
-                MODEL_LOADER_BUILD_KF_LIST,
-                &args![loader, model_path, 0u32, 0u32, 0u32],
+        let files = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_LOADER_BUILD_KF_LIST,
+            crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                e,
+                crate::word_as(loader),
+                crate::word_as(model_path),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
             )
-            .u32();
+        ))
+        .u32();
         let mut node = files;
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1580,9 +1610,17 @@ fn unload_associated_form(e: &mut Engine, setting: u32, associated: u32, unload:
     {
         let form = cast_object(e, associated, RTTI_CAST_FOR_40000_FIRST);
         if form != 0 {
-            let list = e
-                .call(BUILD_DEFAULT_MODEL_LIST, &args![form, 1u32, 1u32])
-                .u32();
+            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BUILD_DEFAULT_MODEL_LIST,
+                crate::forms::actor_inventory::tesnpc_build_default_model_list(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32();
             let mut node = list;
             while node != 0
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
@@ -1671,12 +1709,19 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
                 == 0
         {
             let loader = e.global::<u32>(MODEL_LOADER);
-            let files = e
-                .call(
-                    MODEL_LOADER_BUILD_KF_LIST,
-                    &args![loader, model_path, 0u32, 0u32, 0u32],
+            let files = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                MODEL_LOADER_BUILD_KF_LIST,
+                crate::cell_refs::model_requests::model_loader_build_kf_file_list(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(model_path),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
                 )
-                .u32();
+            ))
+            .u32();
             let mut node = files;
             while node != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -2479,12 +2524,21 @@ pub fn place_debris_node(
     engine_core::typed_call!(crate::interface::FAMILY, 0x007e_6580, crate::interface::fields::write_u8_at_22(e, crate::word_as(base), 0u8); words base, 0u32);
     let loader = e.global::<u32>(DEBRIS_MODEL_LOADER);
     let path = e.mem.u32(base + 0x1c);
-    let model = e
-        .call(
-            0x0044_7080,
-            &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_7080,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(path),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     if crate::crt::low_byte(from_cache) != 0 {
         let cache = e.global::<u32>(0x011d_ea10);
         if cache != 0 {
@@ -2862,12 +2916,7 @@ pub fn bs_temp_effect_particle_init(
         let position = argument(0x30);
         let filename = e.mem.u32(base + 0x1c);
         let loader = e.global::<u32>(PARTICLE_MODEL_LOADER);
-        let model = e
-            .call(
-                PARTICLE_MODEL_LOADER_LOAD_FILE,
-                &args![loader, filename, 0u32, 1u32, 0u32, 0u32, 1u32],
-            )
-            .u32();
+        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, PARTICLE_MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(filename), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)))).u32();
         let loaded = local(0x10);
         engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(loaded), crate::word_as(model)));
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, loaded)) == 0 {
@@ -5088,12 +5137,21 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
         return false;
     }
     let loader = e.mem.u32(MODEL_MODEL_LOADER);
-    let model = e
-        .call(
-            LOAD_FILE,
-            &args![loader, name, 0u32, 1u32, 0u32, 0u32, 0u32],
+    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        LOAD_FILE,
+        crate::cell_refs::model_requests::model_loader_load_file(
+            e,
+            crate::word_as(loader),
+            crate::word_as(name),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
         )
-        .u32();
+    ))
+    .u32();
     if model != 0 {
         let root = engine_core::typed_call!(
             crate::dispatch::FAMILY,

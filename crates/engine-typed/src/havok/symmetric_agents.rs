@@ -917,8 +917,7 @@ pub fn multi_sphere_static_penetrations(
     collector: u32,
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
-        e.inline_helper()
-            .call(0x00d4_49f0, &args![body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_49f0, crate::havok::collision_manifolds::sphere_penetrations(e, crate::word_as(body_b), crate::word_as(body_a), crate::word_as(input), crate::word_as(record)); inline);
     });
 }
 
@@ -931,8 +930,7 @@ pub fn multi_sphere_static_closest_points(
     output: u32,
 ) {
     with_flipped_record(e, POINT_TABLE, true, output, |e, record| {
-        e.inline_helper()
-            .call(0x00d4_45e0, &args![body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_45e0, crate::havok::collision_manifolds::sphere_closest_points(e, crate::word_as(body_b), crate::word_as(body_a), crate::word_as(input), crate::word_as(record)); inline);
     });
 }
 
@@ -946,8 +944,7 @@ pub fn multi_sphere_penetrations(
     collector: u32,
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
-        e.inline_helper()
-            .call(0x00d4_4900, &args![this, body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_4900, crate::havok::collision_manifolds::hkp_multi_sphere_agent_get_penetrations(e, crate::word_as(this), crate::word_as(body_b), crate::word_as(body_a), crate::word_as(input), crate::word_as(record)); inline);
     });
 }
 
@@ -961,8 +958,7 @@ pub fn multi_sphere_closest_points(
     output: u32,
 ) {
     with_flipped_record(e, POINT_TABLE, true, output, |e, record| {
-        e.inline_helper()
-            .call(0x00d4_44f0, &args![this, body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_44f0, crate::havok::collision_manifolds::hkp_multi_sphere_agent_get_closest_points(e, crate::word_as(this), crate::word_as(body_b), crate::word_as(body_a), crate::word_as(input), crate::word_as(record)); inline);
     });
 }
 

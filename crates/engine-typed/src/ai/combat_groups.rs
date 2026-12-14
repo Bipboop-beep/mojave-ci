@@ -1300,10 +1300,17 @@ pub fn combatstate_invoke_p_cover_location(e: &mut Engine, this: Ptr) {
     if (e.mem.u32(this.byte_add(P_COVER_LOCATION).addr()) != 0) && (target != 0) {
         let safe = e.with_stack(FRAME_BYTES, |e, scratch| {
             let cover = e.mem.u32(this.byte_add(P_COVER_LOCATION).addr());
-            let point = e
-                .call(0x005c_3420, &engine_core::args![cover + FIELD_14, scratch])
-                .ptr::<()>()
-                .addr();
+            let point = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(cover + FIELD_14),
+                    crate::word_as(scratch)
+                )
+            ))
+            .ptr::<()>()
+            .addr();
             let cover = e.mem.u32(this.byte_add(P_COVER_LOCATION).addr());
             e.call(
                 0x0099_ccd0,
@@ -4663,8 +4670,7 @@ pub fn sand_box_actor_package_data_forget_target_and_pick_procedure(
             index = index.wrapping_add(1);
         }
     }
-    e.inline_helper()
-        .call(0x009f_4700, &args![this, actor, package]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x009f_4700, crate::ai::combat_coordination::choose_scored_procedure(e, crate::word_as(this), crate::word_as(actor), crate::word_as(package)); inline);
 }
 
 // Typed from 009f6460
