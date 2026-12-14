@@ -1920,10 +1920,7 @@ fn pose_controller(e: &mut Engine, pose: u32, bodies: &[u32], world_scale: f32) 
     this
 }
 
-fn pose_matching_setup(
-    e: &mut Engine,
-    log: &CallLog,
-) -> (u32, u32, u32, Rc<RefCell<Vec<Vec<u32>>>>) {
+fn pose_matching_setup(e: &mut Engine, log: &CallLog) -> (u32, u32, u32, Words) {
     let this = e.mem.alloc(0x300);
     e.mem.set_u8(this + 0x42, 1);
     let skeleton = e.mem.alloc(0x40);
@@ -3488,7 +3485,7 @@ fn prepare_collect_cast_nodes_collects_the_node_found_through_the_casts_and_recu
     for (index, leaf) in leaves.iter().enumerate() {
         e.mem.set_u32(children + 4 * index as u32, *leaf);
     }
-    let casts = vec![
+    let casts = [
         ((holder, 0x0126_7e64), outer),
         ((outer, 0x0126_817c), 0),
         ((inner, 0x0126_81c0), target),
@@ -5363,7 +5360,7 @@ fn prepare_do_foot_ik_limits_and_blends_the_foot_rotation(e: &mut Engine, stage:
     let _ = calls_to(&log, SET_AXIS_ANGLE);
 
     let root = 0.5f32.sqrt();
-    let rotation = floats(&e, output + 0x30 + 0x10, 4);
+    let rotation = floats(e, output + 0x30 + 0x10, 4);
     for (_got, _want) in rotation.iter().zip([0.0, 0.0, root, root]) {}
 
     put_floats(e, stored + 0x10, &[0.0, 0.0, 0.0, -1.0]);
