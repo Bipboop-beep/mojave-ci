@@ -28133,6 +28133,8 @@ mod listeners;
 mod ragdoll_motion;
 #[path = "typed_havok/object_patches.rs"]
 mod object_patches;
+#[path = "typed_havok/mesh_geometry.rs"]
+mod mesh_geometry;
 #[path = "typed_havok/simulation_operations.rs"]
 mod simulation_operations;
 #[path = "typed_havok/vehicle_meshes.rs"]

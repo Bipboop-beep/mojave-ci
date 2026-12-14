@@ -624,15 +624,19 @@ pub fn fn_00e11910(e: &mut Engine, this: Ptr, triangle: Ptr) -> bool {
     let v1 = e.mem.u32(t + TRIANGLE_VERTEX_1);
     let v2 = e.mem.u32(t + TRIANGLE_VERTEX_2);
     e.with_stack(0x20, |e, plane| {
-        let ok = mesh_set_plane(
-            e,
-            this,
-            Ptr::new(v0 + VERTEX_POSITION),
-            Ptr::new(v1 + VERTEX_POSITION),
-            Ptr::new(v2 + VERTEX_POSITION),
-            plane,
-            1,
-        );
+        let ok = e
+            .call(
+                0x00e1_1710,
+                &args![
+                    this,
+                    v0 + VERTEX_POSITION,
+                    v1 + VERTEX_POSITION,
+                    v2 + VERTEX_POSITION,
+                    plane,
+                    1u8
+                ],
+            )
+            .u8();
         if ok == 0 {
             return false;
         }
@@ -7705,7 +7709,19 @@ pub fn mesh_fix_t_junctions(e: &mut Engine, this: Ptr, tolerance: f32, report: u
                                     if fcom_ah(tol2, x87_load32(distance_bits)) & 0x01 != 0 {
                                         continue;
                                     }
-                                    mesh_split_edge(e, this, Ptr::new(out), triangle, k, vertex, 0);
+                                    {
+                                        e.call(
+                                            0x00e1_8ed0,
+                                            &args![
+                                                this,
+                                                Ptr::<()>::new(out),
+                                                triangle,
+                                                k,
+                                                vertex,
+                                                0
+                                            ],
+                                        );
+                                    };
                                     mesh_rebuild_triangles_tree(e, this);
                                     fixes = fixes.wrapping_add(1);
                                     changed = true;
@@ -7738,7 +7754,9 @@ pub fn mesh_fix_t_junctions(e: &mut Engine, this: Ptr, tolerance: f32, report: u
             &[ReportPiece::Text(0x010e_b06c), ReportPiece::Int(fixes)],
             0xca0,
         );
-        mesh_fix_bindings(e, this);
+        {
+            e.call(0x00e1_4d10, &args![this]);
+        };
         e.mem.set_u8(t + MESH_DIRTY_FLAG, 0);
     }
 }
@@ -8593,14 +8611,18 @@ pub fn fn_00e27c90(e: &mut Engine, this: Ptr, points: Ptr, direction: u32, flag:
         copy_vec(e, s + 0x90, s + 0x10);
         e.call(0x00cb_2d90, &args![s + 0x60, s + 0x50]);
         e.call(0x00de_90f0, &args![s + 0xa0, s + 0x60]);
-        fn_00e27850(
-            e,
-            this,
-            points,
-            Ptr::new(s + 0xa0),
-            flag as u8,
-            square as u8,
-        );
+        {
+            e.call(
+                0x00e2_7850,
+                &args![
+                    this,
+                    points,
+                    Ptr::<()>::new(s + 0xa0),
+                    flag as u8,
+                    square as u8
+                ],
+            );
+        };
     });
 }
 
@@ -8777,7 +8799,12 @@ pub fn mesh_explode_parts(
                 let second = e.mem.u32(0x0101_41cc);
                 e.mem.set_u32(limits + 4, x87_store32(x87_load32(second)));
                 let mesh = e.mem.u32(slots + 4 * index);
-                fn_00e17f40(e, Ptr::new(mesh), Ptr::new(limits));
+                {
+                    e.call(
+                        0x00e1_7f40,
+                        &args![Ptr::<()>::new(mesh), Ptr::<()>::new(limits)],
+                    );
+                };
             }
             if rebuild_hull != 0 {
                 let mesh = e.mem.u32(slots + 4 * index);
@@ -10408,7 +10435,7 @@ pub fn mesh_cut(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr, segregate: u8) 
                 }
                 triangle = e.mem.u32(triangle + ELEMENT_NEXT);
             }
-            mesh_segregate_vertices_based_on_part_id(e, this);
+            e.call(0x00e1_8b70, &args![this]).u32();
         }
         e.mem.set_u32(out.addr(), 0);
         let allocator = memory_allocator(e);
@@ -10629,14 +10656,16 @@ pub fn mesh_append_from_geometry(
             e.mem.set_u32(triangle + TRIANGLE_VERTEX_0, first);
             e.mem.set_u32(triangle + TRIANGLE_VERTEX_1, second);
             e.mem.set_u32(triangle + TRIANGLE_VERTEX_2, third);
-            mesh_set_plane(
-                e,
-                this,
-                Ptr::new(positions),
-                Ptr::new(positions + 0x10),
-                Ptr::new(positions + 0x20),
-                Ptr::new(triangle + TRIANGLE_PLANE),
-                1,
+            e.call(
+                0x00e1_1710,
+                &args![
+                    this,
+                    positions,
+                    positions + 0x10,
+                    positions + 0x20,
+                    triangle + TRIANGLE_PLANE,
+                    1u8
+                ],
             );
             let mut previous = 2u32;
             for corner in 0..3u32 {
@@ -11975,16 +12004,19 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
                         let low = e.mem.i32(t + 0x65c);
                         let (x, y) = grid_position(e, t + 0x6a0, point, low);
                         fn_00e24200(e, Ptr::new(t), Ptr::new(located), x, y);
-                        triangulator_insert_point(
-                            e,
-                            Ptr::new(t),
-                            Ptr::new(result),
-                            x as u32,
-                            y as u32,
-                            1,
-                            Ptr::new(located),
-                            0,
-                        );
+                        e.call(
+                            0x00e2_7ea0,
+                            &args![
+                                Ptr::<()>::new(t),
+                                Ptr::<()>::new(result),
+                                x as u32,
+                                y as u32,
+                                1,
+                                Ptr::<()>::new(located),
+                                0
+                            ],
+                        )
+                        .ptr::<()>();
                         if e.mem.u32(result) == 0 {
                             let inserted = e.mem.u32(result + 4);
                             let corner = e.mem.u32(result + 8);
@@ -12035,17 +12067,20 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
                         e.mem.set_u32(list + 4, 0);
                         e.mem.set_u32(list + 8, 0x8000_0004);
                         array_push_word(e, list, pair);
-                        triangulator_insert_edge(
-                            e,
-                            Ptr::new(t),
-                            Ptr::new(edge_out),
-                            x1,
-                            y1,
-                            x2,
-                            y2,
-                            1,
-                            list,
-                        );
+                        e.call(
+                            0x00e2_6010,
+                            &args![
+                                Ptr::<()>::new(t),
+                                Ptr::<()>::new(edge_out),
+                                x1,
+                                y1,
+                                x2,
+                                y2,
+                                1,
+                                list
+                            ],
+                        )
+                        .ptr::<()>();
                         let allocator = memory_allocator(e);
                         e.mem.set_u32(list + 4, 0);
                         array_free_storage(e, allocator, list, 4);
@@ -12277,7 +12312,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
         e.mem.set_u32(rings + 4, 0);
         e.mem.set_u32(rings + 8, 0x8000_0000);
         let closed = mesh_is_closed_manifold(e, this);
-        mesh_cut(e, this, out, plane, 1);
+        e.call(0x00e1_bd30, &args![this, out, plane, 1]).ptr::<()>();
         'cleanup: {
             if e.mem.u32(o) != 0 {
                 break 'cleanup;
@@ -12620,16 +12655,19 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                     let x = e.mem.i32(entry + 0x28);
                                     let y = e.mem.i32(entry + 0x2c);
                                     fn_00e24200(e, Ptr::new(t), Ptr::new(located), x, y);
-                                    triangulator_insert_point(
-                                        e,
-                                        Ptr::new(t),
-                                        Ptr::new(result),
-                                        x as u32,
-                                        y as u32,
-                                        1,
-                                        Ptr::new(located),
-                                        0,
-                                    );
+                                    e.call(
+                                        0x00e2_7ea0,
+                                        &args![
+                                            Ptr::<()>::new(t),
+                                            Ptr::<()>::new(result),
+                                            x as u32,
+                                            y as u32,
+                                            1,
+                                            Ptr::<()>::new(located),
+                                            0
+                                        ],
+                                    )
+                                    .ptr::<()>();
                                     let status = e.mem.i32(result);
                                     if !(0..=1).contains(&status) {
                                         e.mem.set_u32(o, 5);
@@ -12676,17 +12714,20 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                 let y1 = e.mem.i32(entry + 0x2c);
                                 let x2 = e.mem.i32(next + 0x28);
                                 let y2 = e.mem.i32(next + 0x2c);
-                                triangulator_insert_edge(
-                                    e,
-                                    Ptr::new(t),
-                                    Ptr::new(edge_out),
-                                    x1,
-                                    y1,
-                                    x2,
-                                    y2,
-                                    1,
-                                    0,
-                                );
+                                e.call(
+                                    0x00e2_6010,
+                                    &args![
+                                        Ptr::<()>::new(t),
+                                        Ptr::<()>::new(edge_out),
+                                        x1,
+                                        y1,
+                                        x2,
+                                        y2,
+                                        1,
+                                        0
+                                    ],
+                                )
+                                .ptr::<()>();
                                 if e.mem.u32(edge_out) != 0 {
                                     e.mem.set_u32(o, 6);
                                     finish_local_hk_map(e, map_vertices);
@@ -12901,7 +12942,9 @@ pub fn mesh_cut_and_cap_ov2(
     e.with_stack(0x20, |e, frame| {
         let code_slot = frame.addr();
         let list = frame.addr() + 0x10;
-        let code = mesh_cut_and_cap(e, clone, Ptr::new(code_slot), plane);
+        let code = e
+            .call(0x00e1_de00, &args![clone, Ptr::<()>::new(code_slot), plane])
+            .ptr::<()>();
         let code = e.mem.u32(code.addr());
         e.mem.set_u32(o, code);
         if code == 0 {
@@ -12909,7 +12952,8 @@ pub fn mesh_cut_and_cap_ov2(
             e.mem.set_u32(list + 4, 0);
             e.mem.set_u32(list + 8, 0x8000_0000);
             mesh_flood_fill_detached_parts(e, clone);
-            mesh_explode_parts(e, clone, Ptr::new(list), 1, 1);
+            e.call(0x00e1_b820, &args![clone, Ptr::<()>::new(list), 1, 1])
+                .i32();
             let mut index = 0i32;
             while index < e.mem.i32(list + 4) {
                 let part = e
@@ -13054,16 +13098,19 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
             let position = load_vec(e, vertex + VERTEX_POSITION);
             let (x, y) = grid_position(e, t + 0x6a0, position, low);
             fn_00e24200(e, Ptr::new(t), Ptr::new(located), x, y);
-            triangulator_insert_point(
-                e,
-                Ptr::new(t),
-                Ptr::new(result),
-                x as u32,
-                y as u32,
-                1,
-                Ptr::new(located),
-                0,
-            );
+            e.call(
+                0x00e2_7ea0,
+                &args![
+                    Ptr::<()>::new(t),
+                    Ptr::<()>::new(result),
+                    x as u32,
+                    y as u32,
+                    1,
+                    Ptr::<()>::new(located),
+                    0
+                ],
+            )
+            .ptr::<()>();
             if e.mem.u32(result) == 0 {
                 let inserted = e.mem.u32(result + 4);
                 let corner = e.mem.u32(result + 8);
@@ -13119,7 +13166,20 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
             );
             let start_position = load_vec(e, start_vertex + VERTEX_POSITION);
             let (x1, y1) = grid_position(e, t + 0x6a0, start_position, low);
-            triangulator_insert_edge(e, Ptr::new(t), Ptr::new(edge_out), x1, y1, x2, y2, 1, list);
+            e.call(
+                0x00e2_6010,
+                &args![
+                    Ptr::<()>::new(t),
+                    Ptr::<()>::new(edge_out),
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    1,
+                    list
+                ],
+            )
+            .ptr::<()>();
             if e.mem.u32(edge_out) != 0 {
                 ok = false;
             }
@@ -13218,14 +13278,16 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
                 e.mem.set_u32(element + TRIANGLE_VERTEX_1, corners[1]);
                 e.mem.set_u32(element + TRIANGLE_VERTEX_2, corners[2]);
                 e.mem.set_u32(element + TRIANGLE_VERTEX_0, corners[0]);
-                mesh_set_plane(
-                    e,
-                    this,
-                    Ptr::new(corners[0] + VERTEX_POSITION),
-                    Ptr::new(corners[1] + VERTEX_POSITION),
-                    Ptr::new(corners[2] + VERTEX_POSITION),
-                    Ptr::new(element + TRIANGLE_PLANE),
-                    1,
+                e.call(
+                    0x00e1_1710,
+                    &args![
+                        this,
+                        corners[0] + VERTEX_POSITION,
+                        corners[1] + VERTEX_POSITION,
+                        corners[2] + VERTEX_POSITION,
+                        element + TRIANGLE_PLANE,
+                        1u8
+                    ],
                 );
                 let delta = local.wrapping_sub(element);
                 for corner in 0..3u32 {
@@ -13625,14 +13687,16 @@ pub fn mesh_fill_holes(e: &mut Engine, this: Ptr, config: Ptr) {
                 e.mem.set_u32(element + TRIANGLE_VERTEX_0, first_end);
                 e.mem.set_u32(element + TRIANGLE_VERTEX_1, first_start);
                 e.mem.set_u32(element + TRIANGLE_VERTEX_2, second_far);
-                mesh_set_plane(
-                    e,
-                    this,
-                    Ptr::new(first_end + VERTEX_POSITION),
-                    Ptr::new(first_start + VERTEX_POSITION),
-                    Ptr::new(second_far + VERTEX_POSITION),
-                    Ptr::new(element + TRIANGLE_PLANE),
-                    1,
+                e.call(
+                    0x00e1_1710,
+                    &args![
+                        this,
+                        first_end + VERTEX_POSITION,
+                        first_start + VERTEX_POSITION,
+                        second_far + VERTEX_POSITION,
+                        element + TRIANGLE_PLANE,
+                        1u8
+                    ],
                 );
                 e.mem
                     .set_u32(first + TRIANGLE_LINK_0 + 4 * first_edge, element);
