@@ -17340,7 +17340,7 @@ fn xo_limbs_dismember() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0410)
-    .goes_by_address(&[0x007c_b2e0])
+    .goes_by_address(&[0x007c_b2e0, 0x0060_5fc0])
     .max_cases(4 * 4 * 3 * 2 * 2)
     .inputs(&[
         Input::Of(&EXTRA_SEEDS[..4]),

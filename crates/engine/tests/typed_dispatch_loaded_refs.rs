@@ -75,6 +75,7 @@ const BY_ADDRESS: &[u32] = &[
     0x007a_f430, // leaf: the base form
     0x0044_0da0, // leaf: the form's flag
     0x0044_0d80, // leaf: another flag
+    0x0048_1f30,
 ];
 fn ret(eax: u32) -> Ret {
     Ret {
