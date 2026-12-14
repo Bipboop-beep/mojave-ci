@@ -60,7 +60,7 @@ const TASKS_SECOND_FLAG: u32 = 0x011d_fa18;
 /// The C runtime's `__sse2_available` (`_ftol2`'s SSE2 path).
 const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
 
-const PAGES: [u32; 17] = [
+const PAGES: [u32; 18] = [
     0x0101_1000,
     0x0101_2000,
     0x0101_6000,
@@ -69,6 +69,7 @@ const PAGES: [u32; 17] = [
     0x0102_9000,
     0x0103_2000,
     0x0109_2000,
+    0x011a_3000,
     0x011a_5000,
     0x011a_9000,
     0x011d_d000,
@@ -524,9 +525,13 @@ fn world(e: &mut Engine, seed: u32, full: bool) -> World {
 fn constants(e: &mut Engine, b: &mut Builder) {
     const START_DELTA: u32 = 0x011a_9478;
     const AVOID_FACTOR_WALK: u32 = 0x011a_5cf4;
+    const ACQUIRE_TABLE: u32 = 0x011a_3ff0;
+    const ACQUIRE_ROW_ZERO: u32 = 0x011a_3d9c;
     set_xyz(e, START_DELTA, [0.0, 1.0, 0.0]);
     e.mem
         .set_f32(AVOID_FACTOR_WALK, std::f32::consts::FRAC_1_SQRT_2);
+    e.mem.set_u32(ACQUIRE_TABLE, ACQUIRE_ROW_ZERO);
+    e.mem.set_u32(ACQUIRE_ROW_ZERO, 0);
     e.mem.set_u64(0x0101_e2c0, 50.0f64.to_bits());
     e.mem.set_u64(0x0101_2060, 0);
     e.mem.set_u64(0x0101_1588, 0.5f64.to_bits());

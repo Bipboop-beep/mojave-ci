@@ -185,7 +185,6 @@ const NO_POINT: u32 = 0x011f_426c;
 const NO_WATER_HEIGHT: u32 = 0x0102_41b0;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const ONE_TENTH_FLOAT: u32 = 0x0101_e2bc;
-const PATH_PARAMETER_AT: u32 = 0x006e_8680;
 const PI_FLOAT: u32 = 0x0102_b3c8;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLUS_2C: u32 = 0x005d_8a70;
@@ -4805,12 +4804,16 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
     let length = fld(e, this.addr() + H::fPathLength.off);
     let path = path_of(e, this);
     let index = this.addr() + H::iCurrentNodeIndex.off;
-    let spline = crate::native::to_float(
-        e.call(
-            PATH_PARAMETER_AT,
-            &args![path, x87_quiet(start_distance), length, index],
+    let spline = typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_8680,
+        crate::pathing::solution::segment_at_fraction(
+            e,
+            Ptr::new(path),
+            x87_quiet(start_distance),
+            length,
+            Ptr::new(index)
         )
-        .f64(),
     );
     e.set(this, H::fCurrentSplineT, spline);
     let tether = this.addr() + H::TetherTargetPoint.off;
@@ -4903,12 +4906,17 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
                 crate::native::to_float((start_distance as f64 + step as f64) + k as f64 * spacing as f64);
             let length = fld(e, this.addr() + H::fPathLength.off);
             let path = path_of(e, this);
-            let parameter = crate::native::to_float(e
-                .call(
-                    PATH_PARAMETER_AT,
-                    &args![path, x87_quiet(distance), length, node],
+            let parameter = typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_8680,
+                crate::pathing::solution::segment_at_fraction(
+                    e,
+                    Ptr::new(path),
+                    x87_quiet(distance),
+                    length,
+                    node
                 )
-                .f64());
+            );
             let path = path_of(e, this);
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_7a10, crate::pathing::solution::point_at(e, crate::word_as(path), crate::word_as(x87_quiet(parameter)), crate::word_as(point)));
             let result = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(point), crate::word_as(difference), crate::word_as(here))).addr();
