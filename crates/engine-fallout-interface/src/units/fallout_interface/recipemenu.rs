@@ -192,8 +192,8 @@ type ListBoxMethod = fn(&mut Engine, Ptr<ListBox>);
 type ListBoxTest = fn(&mut Engine, Ptr<ListBox>) -> bool;
 type ListBoxCount = fn(&mut Engine, Ptr<ListBox>) -> i32;
 
-/// One of this unit's list box instances: its vtable, its own methods (direct calls in
-/// this file) and the function-local statics they keep trait ids in.
+/// One of this unit's list box instances: its vtable, its own methods (direct calls by
+/// address) and the function-local statics they keep trait ids in.
 #[derive(Clone, Copy)]
 struct RecipeListBox {
     vtable: u32,
@@ -252,12 +252,20 @@ const CONDITION_STATICS: [StaticTrait; 4] = statics([0x011d_8f80, 0x011d_8f8c, 0
 /// `ListBox<TESRecipe *>` (vtable `010705d4`).
 const RECIPE_LIST_BOX: RecipeListBox = RecipeListBox {
     vtable: 0x0107_05d4,
-    remove_all: list_box_tes_recipe_remove_all,
-    synchronize: list_box_tes_recipe_synchronize,
-    is_enabled: list_box_tes_recipe_is_enabled,
-    update_highlight_box_pos: list_box_tes_recipe_update_highlight_box_pos,
-    set_total_list_height: list_box_tes_recipe_set_total_list_height,
-    num_unfiltered: fn_0072bab0,
+    remove_all: |e, this| {
+        e.call(0x0072_9d80, &args![this]);
+    },
+    synchronize: |e, this| {
+        e.call(0x0072_bb60, &args![this]);
+    },
+    is_enabled: |e, this| e.call(0x0072_bc30, &args![this]).bool(),
+    update_highlight_box_pos: |e, this| {
+        e.call(0x0072_bce0, &args![this]);
+    },
+    set_total_list_height: |e, this| {
+        e.call(0x0072_c000, &args![this]);
+    },
+    num_unfiltered: |e, this| e.call(0x0072_bab0, &args![this]).i32(),
     enabled_trait: RECIPE_STATICS[0],
     highlight_y_trait: RECIPE_STATICS[1],
     selected_height_trait: RECIPE_STATICS[2],
@@ -266,12 +274,20 @@ const RECIPE_LIST_BOX: RecipeListBox = RecipeListBox {
 /// `ListBox<TESRecipeComponent *>` (vtable `01070610`).
 const COMPONENT_LIST_BOX: RecipeListBox = RecipeListBox {
     vtable: 0x0107_0610,
-    remove_all: list_box_tes_recipe_component_remove_all,
-    synchronize: list_box_tes_recipe_component_synchronize,
-    is_enabled: list_box_tes_recipe_component_is_enabled,
-    update_highlight_box_pos: list_box_tes_recipe_component_update_highlight_box_pos,
-    set_total_list_height: list_box_tes_recipe_component_set_total_list_height,
-    num_unfiltered: list_box_tes_recipe_component_num_unfiltered,
+    remove_all: |e, this| {
+        e.call(0x0072_aba0, &args![this]);
+    },
+    synchronize: |e, this| {
+        e.call(0x0072_c130, &args![this]);
+    },
+    is_enabled: |e, this| e.call(0x0072_c200, &args![this]).bool(),
+    update_highlight_box_pos: |e, this| {
+        e.call(0x0072_c2b0, &args![this]);
+    },
+    set_total_list_height: |e, this| {
+        e.call(0x0072_c5d0, &args![this]);
+    },
+    num_unfiltered: |e, this| e.call(0x0072_ccd0, &args![this]).i32(),
     enabled_trait: COMPONENT_STATICS[0],
     highlight_y_trait: COMPONENT_STATICS[1],
     selected_height_trait: COMPONENT_STATICS[2],
@@ -280,12 +296,20 @@ const COMPONENT_LIST_BOX: RecipeListBox = RecipeListBox {
 /// `ListBox<TESConditionItem *>` (vtable `01070638`).
 const CONDITION_LIST_BOX: RecipeListBox = RecipeListBox {
     vtable: 0x0107_0638,
-    remove_all: list_box_tes_condition_item_remove_all,
-    synchronize: list_box_tes_condition_item_synchronize,
-    is_enabled: list_box_tes_condition_item_is_enabled,
-    update_highlight_box_pos: list_box_tes_condition_item_update_highlight_box_pos,
-    set_total_list_height: list_box_tes_condition_item_set_total_list_height,
-    num_unfiltered: list_box_tes_condition_item_num_unfiltered,
+    remove_all: |e, this| {
+        e.call(0x0072_b350, &args![this]);
+    },
+    synchronize: |e, this| {
+        e.call(0x0072_c700, &args![this]);
+    },
+    is_enabled: |e, this| e.call(0x0072_c7d0, &args![this]).bool(),
+    update_highlight_box_pos: |e, this| {
+        e.call(0x0072_c880, &args![this]);
+    },
+    set_total_list_height: |e, this| {
+        e.call(0x0072_cba0, &args![this]);
+    },
+    num_unfiltered: |e, this| e.call(0x0072_cd80, &args![this]).i32(),
     enabled_trait: CONDITION_STATICS[0],
     highlight_y_trait: CONDITION_STATICS[1],
     selected_height_trait: CONDITION_STATICS[2],
@@ -992,7 +1016,7 @@ pub fn list_box_tes_recipe_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u3
         TILE_SET_INTEGER_VALUE,
         &args![container, num_filtered, filtered_count],
     );
-    list_box_tes_recipe_set_total_list_height(e, this);
+    e.call(0x0072_c000, &args![this]);
     if e.get(this, ListBox::pHighlightedItem).is_null() && remembered >= 0 {
         let tile = e.vcall(this.addr(), 0x14, &args![remembered, 0u32]).u32();
         e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
@@ -1001,7 +1025,7 @@ pub fn list_box_tes_recipe_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u3
         let tile = e.call(0x0072_ba50, &engine_core::args![this]).u32();
         e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
     }
-    list_box_tes_recipe_update_highlight_box_pos(e, this);
+    e.call(0x0072_bce0, &args![this]);
 }
 
 // Translated from 0072a250 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1045,7 +1069,7 @@ pub fn list_box_tes_recipe_restore_list_state(e: &mut Engine, this: Ptr<ListBox>
     let set_in_code = e.call(TEXT_TO_TRAIT, &args![SET_IN_CODE_TEXT]).u32();
     let scroll_bar = e.get(this, ListBox::pScrollBar);
     e.call(TILE_POKE, &args![scroll_bar, set_in_code, 1.0f32.to_bits()]);
-    let count = fn_0072bab0(e, this) as u32;
+    let count = e.call(0x0072_bab0, &args![this]).u32();
     let one: f64 = e.global(ONE_DOUBLE);
     let last = x87_store32(x87_sub(f64::from(count), one));
     let saved_index = e.mem.u32(this.addr() + 0x24);
@@ -1191,35 +1215,41 @@ pub fn list_box_tes_condition_item_get_highlight_target(
 
 // Translated from 0072b9c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `ListBox<TESRecipe_P>::_scalar_deleting_destructor_` (engine map; `RET 4`):
-/// `list_box_deleting_destructor` with `fn_00729a70`. Returns `this`.
+/// `list_box_deleting_destructor` with `00729a70`. Returns `this`.
 pub fn list_box_tes_recipe_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<ListBox>,
     flags: u32,
 ) -> Ptr<ListBox> {
-    list_box_deleting_destructor(e, this, flags, fn_00729a70)
+    list_box_deleting_destructor(e, this, flags, |e, this| {
+        e.call(0x0072_9a70, &args![this]);
+    })
 }
 
 // Translated from 0072b9f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `ListBox<TESRecipeComponent_P>::_scalar_deleting_destructor_` (engine map; `RET 4`):
-/// `list_box_deleting_destructor` with `fn_0072a890`. Returns `this`.
+/// `list_box_deleting_destructor` with `0072a890`. Returns `this`.
 pub fn list_box_tes_recipe_component_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<ListBox>,
     flags: u32,
 ) -> Ptr<ListBox> {
-    list_box_deleting_destructor(e, this, flags, fn_0072a890)
+    list_box_deleting_destructor(e, this, flags, |e, this| {
+        e.call(0x0072_a890, &args![this]);
+    })
 }
 
 // Translated from 0072ba20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `ListBox<TESConditionItem_P>::_scalar_deleting_destructor_` (engine map; `RET 4`):
-/// `list_box_deleting_destructor` with `fn_0072b2e0`. Returns `this`.
+/// `list_box_deleting_destructor` with `0072b2e0`. Returns `this`.
 pub fn list_box_tes_condition_item_scalar_deleting_destructor(
     e: &mut Engine,
     this: Ptr<ListBox>,
     flags: u32,
 ) -> Ptr<ListBox> {
-    list_box_deleting_destructor(e, this, flags, fn_0072b2e0)
+    list_box_deleting_destructor(e, this, flags, |e, this| {
+        e.call(0x0072_b2e0, &args![this]);
+    })
 }
 
 // Translated from 0072ba50 (decompiled, FalloutNV.exe 1.4.0.525)

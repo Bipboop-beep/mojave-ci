@@ -352,7 +352,7 @@ fn component_setting_range_slider(
     }
 }
 
-fn component_tile_value(e: &mut Engine, tile: Ptr, trait_id: u32) -> f64 {
+pub(super) fn component_tile_value(e: &mut Engine, tile: Ptr, trait_id: u32) -> f64 {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id)); registers tile, trait_id).f64()
 }
 
@@ -3161,7 +3161,11 @@ pub fn start_menu_do_enter(e: &mut Engine, this: Ptr, _unused_1: u32, tile: Ptr)
             e.call(0x007d_4df0, &args![this]);
         }
     }
-    if e.call(0x007d_7580, &args![options]).bool() {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7580,
+        crate::interface::menu_lists::option_is_enabled(e, options)
+    ) {
         let highlighted = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007a_1910,
@@ -3409,7 +3413,7 @@ pub fn startmenu_invoke_save_load_list_set_enabled(e: &mut Engine, this: Ptr) {
     const TRAIT_1004: u32 = 0x1004;
     const FLAG_SAVELOAD_BACKOUT: u32 = 0x0004_0000;
     let list = this.byte_add(LIST_SAVE_LOAD);
-    e.call(0x007d_8810, &args![list, true]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_8810, crate::interface::menu_lists::file_entry_set_enabled(e, list, 1u8); words list, true);
     let highlighted = component_list_highlighted(e, list);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -3450,7 +3454,11 @@ pub fn startmenu_invoke_list_container_valid(e: &mut Engine, this: Ptr) {
     if component_get_flag(e, this, FLAG_DONT_FORCE_BACK) {
         return;
     }
-    while !e.call(0x007d_7580, &args![main_list]).bool() {
+    while !engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7580,
+        crate::interface::menu_lists::option_is_enabled(e, main_list)
+    ) {
         e.call(0x007d_0e40, &args![]);
         if component_get_flag(e, this, FLAG_SAVELOAD_BACKOUT) {
             engine_core::typed_call!(

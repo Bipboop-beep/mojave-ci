@@ -2749,7 +2749,7 @@ pub fn startmenu_invoke_list_count(e: &mut Engine, this: Ptr) {
         let text = component_setting_string(e, SETTING);
         e.call(0x0076_4430, &args![downloads, -1, text, 0u32, 0u32]);
     }
-    e.call(0x007d_7bd0, &args![downloads, true]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_7bd0, crate::interface::menu_lists::int_set_enabled(e, downloads, 1u8); words downloads, true);
     let fade_value = e.mem.f32(FADE_TARGET_VALUE);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_DLC_CONTAINER), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_DLC_CONTAINER, true, TRAIT_DEFAULT, fade_value);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_BACK_BUTTON), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value);
@@ -2974,7 +2974,11 @@ pub fn list_box_file_entry_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 007d8ee0
 pub fn startmenu_query(e: &mut Engine, this: Ptr) -> u32 {
-    let count = e.call(0x007d_8700, &args![this]).i32();
+    let count = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_8700,
+        crate::interface::menu_lists::file_entry_count_unfiltered(e, this)
+    );
     component_list_tile_at(e, this, count.wrapping_sub(1))
 }
 

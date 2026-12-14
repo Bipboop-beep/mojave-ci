@@ -2780,7 +2780,7 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
         component_set_string(e, item, TRAIT_0FC4, text, true);
         let enabled_trait = e.mem.u32(this.byte_add(ENABLED_TRAIT).addr());
         component_set_int_2(e, item, enabled_trait, 0);
-        e.call(0x007d_8810, &args![list, true]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007d_8810, crate::interface::menu_lists::file_entry_set_enabled(e, list, 1u8); words list, true);
         let fade_value = e.mem.f32(FADE_TARGET_VALUE);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_SAVE_LOAD_CONTAINER), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); inline);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_BACK_BUTTON), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); inline);
@@ -2928,7 +2928,8 @@ pub fn start_menu_hide_options_container(e: &mut Engine, this: Ptr) {
     const TILE_CONTROLS_HEADER: u32 = 0x10;
     let version = Ptr::<()>::new(e.mem.u32((this.addr() + TILES) + VALUE * TILE_VERSION_TEXT));
     component_set_int_2(e, version, TRAIT_0FA3, 0);
-    e.call(0x007d_74f0, &args![this.byte_add(LIST_OPTIONS), false]);
+    let options = this.byte_add(LIST_OPTIONS);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_74f0, crate::interface::menu_lists::option_set_enabled(e, options, 0u8); words options, false);
     let fade_value = e.mem.f32(FADE_TARGET_VALUE);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_OPTIONS_CONTAINER), false, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); inline);
     if component_get_flag(e, this, FLAG_ACTION_MAPPING) {
