@@ -6,6 +6,8 @@
 //! objects it follows are allocated with their fields written, and every callee it hands work to
 //! is either a stand-in registered in the setup or a translation that runs as itself.
 
+#[path = "typed_cell_refs/loaded_scene.rs"]
+mod loaded_scene;
 #[path = "typed_ai/locks.rs"]
 mod locks;
 #[allow(dead_code)]
@@ -1033,6 +1035,7 @@ fn grid_world(e: &mut Engine) -> u32 {
     e.register(0x00ff_4200, |_, _| ret(0x7300_0000));
     e.set_global(0x011f_11a0, 0x7600_0000);
     e.map(0x7500_0000, 0x1000);
+    loaded_scene::install(e, 0x7500_0000);
     e.map(0x7700_0000, 0x1000);
     e.mem.set_u32(0x011c_a0d8, 0x7700_0000);
     e.mem.set_u32(0x7700_0000, 0x7800_0000);
@@ -1082,7 +1085,6 @@ const GRID_DOUBLES: &[u32] = &[
     0x0097_2d30,
     0x0097_2bb0,
     0x0046_0360,
-    0x0054_5cf0,
     0x00a5_a040,
     0x00a5_9c60,
     0x0054_ba80,
@@ -1135,6 +1137,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
         tes::tes_update_current_grid_cell(Ptr<tes::TES>, Ptr, u8) -> bool
     ))
     .family(&CELL_REFS)
+    .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0])
     .goes_by_address(&[0x008d_8520])
@@ -1221,6 +1224,7 @@ fn fn_00452ed0_tests_all_cells_loaded() {
 fn fn_00452ff0_loads_the_grid_array() {
     Diff::new(entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)))
         .family(&CELL_REFS)
+        .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x0045_1570, 0x0055_9450])
         .translation_calls_plainly(&[0x0045_34f0, 0x0045_1a50])
         .goes_by_address(&[
@@ -1260,6 +1264,7 @@ fn fn_00452ff0_loads_the_grid_array() {
 fn fn_00453550_updates_the_world() {
     Diff::new(entry!(0x0045_3550, tes::fn_00453550(Ptr<tes::TES>, f32)))
         .family(&CELL_REFS)
+        .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[
             0x0040_3e20,
             0x0043_d410,
@@ -1432,7 +1437,7 @@ fn fn_004571c0_picks_and_asks_the_loaded_cells() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490, 0x005f_36f0])
-    .goes_by_address(&[0x0070_5fc0])
+    .goes_by_address(&[0x0070_5fc0, 0x0045_6fc0])
     .inputs(&[Input::Of(&[0, CONTROL]), Input::Flag])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1442,7 +1447,8 @@ fn fn_004571c0_picks_and_asks_the_loaded_cells() {
         e.register(0x004b_a490, answer_slot);
         let cell = e.mem.alloc(0x40);
         e.mem.set_u32(SLOT, cell);
-        e.register(0x0055_3d00, answer_control);
+        e.register(0x0045_6fc0, |_, a| ret(a[1] + 1));
+        e.register(0x004b_2780, answer_control);
         silence(e, &[0x0070_5fc0, 0x00e9_8e20]);
         vec![this, case.word(0), 1, 2, 0.5f32.to_bits(), case.word(1)]
     })
@@ -1849,6 +1855,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         tes::fn_00453dc0(Ptr<tes::TES>, Ptr, Ptr)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
     .goes_by_address(&[0x008d_8520])
@@ -1895,6 +1902,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         e.register(0x0045_1530, |_, _| ret(0));
         e.register(0x005f_36f0, answer_answers);
         let cell = e.mem.alloc(0x100);
+        loaded_scene::install(e, cell);
         e.mem.set_u8(cell + 0x24, 1);
         e.mem
             .set_u32(CONTROL + 0x100, if case.word(0) == 0 { cell } else { 0 });
@@ -1910,6 +1918,7 @@ fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0085_3130])
+        .goes_by_address(loaded_scene::CALLS)
         .translation_calls_plainly(&[0x0045_1cf0])
         .goes_by_address(&[
             0x008d_8520,

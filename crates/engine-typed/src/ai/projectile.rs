@@ -6083,10 +6083,7 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
             crate::magic::magic_ball_projectile::fn_008105e0(e, crate::word_as(controller), 1u8)
         );
         let extent = -float_global(e, 0x0109_0050);
-        e.call(
-            0x0055_32a0,
-            &args![box_local, extent, 0.0f32, 0.0f32, 0.0f32],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(box_local), crate::word_as(extent), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(0.0f32)); registers box_local, extent, 0.0f32, 0.0f32, 0.0f32);
         typed_call!(
             crate::magic::FAMILY,
             0x0080_fb00,
@@ -6425,7 +6422,7 @@ fn apply_update_force(e: &mut Engine, this: Ptr<Projectile>, time: f32) {
     e.with_stack(0x20, |e, locals| {
         let force = locals.addr();
         let factor = force + 0x10;
-        e.call(0x0055_32a0, &args![force, 0.0f32, 0.0f32, strength, 0.0f32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(force), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(strength), crate::word_as(0.0f32)); registers force, 0.0f32, 0.0f32, strength, 0.0f32);
         let gravity = typed_call!(
             super::FAMILY,
             0x009a_6080,

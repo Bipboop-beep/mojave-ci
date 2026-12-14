@@ -1471,8 +1471,6 @@ const SETTING_INTERIOR_CELL_BUFFER: u32 = 0x011c_3e38;
 const SETTING_EXTERIOR_CELL_BUFFER: u32 = 0x011c_3c90;
 const CELL_FINISH: u32 = 0x0054_ba00;
 const CELL_ADD_FURNITURE_TO_LIST: u32 = 0x0054_ca00;
-const CELL_QUEUE_REFERENCES: u32 = 0x0055_71a0;
-const CELL_QUEUE_B: u32 = 0x0055_73e0;
 const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
 const DATA_HANDLER_INTERIOR_AT: u32 = 0x0046_1980;
@@ -2074,7 +2072,7 @@ pub fn tes_create_furniture_list(e: &mut Engine, this: Ptr<TES>) {
 // Typed from 00459920
 pub fn fn_00459920(e: &mut Engine, this: Ptr<TES>) {
     for_each_ready_cell(e, this, |e, cell| {
-        e.call(CELL_QUEUE_REFERENCES, &args![cell, 0u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005571a0, crate::cell_refs::cell_state::tes_object_cell_queue_references(e, crate::word_as(cell), crate::word_as(0u32)); registers cell, 0u32);
     });
 }
 
@@ -2082,7 +2080,7 @@ pub fn fn_00459920(e: &mut Engine, this: Ptr<TES>) {
 /// Same walk as [`fn_00459920`], calling `005573e0` on each cell.
 pub fn fn_00459a00(e: &mut Engine, this: Ptr<TES>) {
     for_each_ready_cell(e, this, |e, cell| {
-        e.call(CELL_QUEUE_B, &args![cell]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005573e0, crate::cell_refs::cell_state::prepare_reference_models(e, crate::word_as(cell)); registers cell);
     });
 }
 

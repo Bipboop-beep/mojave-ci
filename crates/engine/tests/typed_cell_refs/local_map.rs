@@ -158,7 +158,6 @@ const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
 const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
-const CELL_TREE_WALK: u32 = 0x0055_70d0;
 const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
 /// The other families' functions where the pictures run: `NiCamera`'s constructor (the culling
 /// family's) stands in, since it gives the camera the exe's vtable in `.rdata` and its world data;
@@ -468,6 +467,7 @@ fn matrix(e: &mut Engine, at: u32, words: [u32; 9]) {
 /// The stand-ins of every picture test; with `parents`, those of the scene and culling families'
 /// functions that only the pictures' callers reach.
 fn stand_ins(e: &mut Engine, parents: bool) {
+    crate::locks::install(e);
     e.map(MAP, 0x1000);
     for page in PAGES {
         e.map(page, 0x1000);
@@ -572,7 +572,10 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         count::<ADJUSTED>(e, a)
     });
     e.register(FIRST_REFERENCE_OF, answer::<NORTH_ANSWER>);
-    e.register(CELL_TREE_WALK, count::<TREE_WALK>);
+    e.register(VT_FN + 0x1d0, |e, a| {
+        count::<TREE_WALK>(e, a);
+        ret(0)
+    });
     e.register(TREES_RESTORE_CAMERA, answer::<RESTORE_ANSWER>);
     if parents {
         e.register(CULLING_BASE_NEW, |e, a| {
@@ -765,6 +768,19 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
 
     let cell = junk(e, 0xe0);
     e.mem.set_u8(cell + 0x24, 0x6a | u8::from(p.interior));
+    const REFERENCE_LIST: u32 = 0xac;
+    const REFERENCE_LOCK: u32 = 0x80;
+    e.mem.set_u32(cell + REFERENCE_LOCK, 0);
+    e.mem.set_u32(cell + REFERENCE_LOCK + 4, 0);
+    let reference = e.mem.alloc(0x30);
+    let base = e.mem.alloc(8);
+    let reference_vtable = e.mem.alloc(0x1d4);
+    e.mem.set_u32(reference_vtable + 0x1d0, VT_FN + 0x1d0);
+    e.mem.set_u32(reference, reference_vtable);
+    e.mem.set_u32(reference + 0x20, base);
+    e.mem.set_u8(base + 4, 0x25);
+    e.mem.set_u32(cell + REFERENCE_LIST, reference);
+    e.mem.set_u32(cell + REFERENCE_LIST + 4, 0);
     // An exterior cell's land, which `00546fb0` reads at +0x4c; without one the cell is persistent
     // (form flag 0x400), so `00546fb0` answers none instead of building a land.
     if !p.interior {
@@ -828,6 +844,7 @@ impl PictureCase for Diff {
     fn picture_families(self) -> Diff {
         self.family(&CELL_REFS)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0056_51e0])
             // The game update family's cell grid reads the cell's exterior data in place where its
             // translation asks `005445d0`.
             .ignore_calls(&[0x0054_45d0])

@@ -1950,15 +1950,25 @@ fn fn_00539360_fills_a_save_reference_record() {
     Diff::new(entry!(0x0053_9360, tesland::fn_00539360(u32, u32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0042_5fd0,
+            0x0054_4210,
+            0x0054_42c0,
+            0x0054_4c30,
+            0x0054_4c60,
+            0x0058_7410,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             map_unit(e);
             e.set_global(0x0118_7020, 0xabcd_ef01u32);
-            e.register(0x0054_4210, first_word);
+            e.register(0x0054_4c30, first_word);
+            e.register(0x0054_4c60, |e, a| ret(e.mem.u32(a[0] + 0xc)));
             let this = land(e);
             let parent = e.mem.alloc(0x40);
             e.mem.set_u32(parent, 0x9000);
             e.mem.set_u32(parent + 0xc, 0x0012_3457);
+            e.mem.set_u8(parent + 0x24, (case.word(0) & 1) as u8);
             let other = e.mem.alloc(4);
             e.mem.set_u32(other, 0x0012_3457);
             e.mem.set_u32(parent + 0x20, other);

@@ -796,7 +796,7 @@ pub fn ni_t_map_base_grass_scalar_deleting_destructor(
 
 // Typed from 005417e0
 pub fn tesobjectcell_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0054_1810, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00541810, crate::cell_refs::cell_state::destroy_exterior_cell(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -812,7 +812,7 @@ pub fn tesobjectcell_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, fla
 
 // Typed from 005451d0
 pub fn tesobjectcell_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0054_5200, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00545200, crate::cell_refs::cell_state::destroy_loaded_members(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

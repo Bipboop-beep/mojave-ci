@@ -2370,11 +2370,73 @@ fn tes_create_furniture_list_fills_the_list() {
     .assert_same();
 }
 
+const CELL_PREPARATION_CALLS: &[u32] = &[
+    0x0044_0d80,
+    0x0044_0da0,
+    0x0044_4850,
+    0x0044_ddc0,
+    0x0045_8be0,
+    0x0047_6ab0,
+    0x0043_fcd0,
+    0x0054_1ac0,
+    0x0054_1ae0,
+    0x0055_71a0,
+    0x0055_73e0,
+    0x0056_51e0,
+    0x0056_b250,
+    0x0068_15c0,
+    0x0072_6070,
+    0x007a_f430,
+    0x0096_04f0,
+];
+
+fn ready_cell(e: &mut Engine) -> u32 {
+    const REFERENCE_LIST: u32 = 0xac;
+    const MODEL: u32 = 0x30;
+    const GET_MODEL: u32 = 0x00ff_f100;
+    const TEST_MODEL: u32 = 0x00ff_f104;
+    let cell = e.mem.alloc(0xe0);
+    let vtable = e.mem.alloc(0x1d4);
+    e.mem.set_u32(vtable + 0x1d0, GET_MODEL);
+    e.mem.set_u32(vtable + 0x10, TEST_MODEL);
+    e.register(GET_MODEL, |e, a| ret(e.mem.u32(a[0] + MODEL)));
+    e.register(TEST_MODEL, |_, _| ret(1));
+    let model = e.mem.alloc(0x20);
+    e.mem.set_u32(model, vtable);
+    let mut node = cell + REFERENCE_LIST;
+    for loaded in [false, true] {
+        let reference = e.mem.alloc(0x40);
+        let base = e.mem.alloc(0x30);
+        e.mem.set_u32(reference, vtable);
+        e.mem.set_u32(reference + 0x20, base);
+        e.mem
+            .set_u32(reference + MODEL, if loaded { model } else { 0 });
+        e.mem.set_u32(node, reference);
+        if !loaded {
+            let next = e.mem.alloc(8);
+            e.mem.set_u32(node + 4, next);
+            node = next;
+        }
+    }
+    for address in [
+        0x0054_1ac0,
+        0x0054_1ae0,
+        0x0044_4850,
+        0x0047_6ab0,
+        0x00b6_bb30,
+    ] {
+        e.register(address, zero);
+    }
+    e.register(0x0045_8be0, zero);
+    e.register(0x0043_fcd0, |e, a| ret(e.mem.u32(a[0] + MODEL)));
+    cell
+}
+
 #[test]
 fn fn_00459920_queues_the_ready_cells() {
     Diff::new(entry!(0x0045_9920, tes_p2::fn_00459920(Ptr<TES>)))
-        .family(&CELL_REFS)
         .goes_by_address(&[0x0043_d4d0, 0x0045_0ff0, 0x004b_a490, 0x005f_36f0])
+        .goes_by_address(CELL_PREPARATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             batch_pages(e);
@@ -2383,12 +2445,12 @@ fn fn_00459920_queues_the_ready_cells() {
             e.mem.set_u32(this + 0x08, grid);
             e.mem.set_u32(CONTROL + 0x100, 1);
             e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
-            let cell = e.mem.alloc(0x10);
+            let cell = ready_cell(e);
             let slot = e.mem.alloc(0x10);
             e.mem.set_u32(slot, cell);
             e.mem.set_u32(CONTROL + 8, slot);
             e.register(0x004b_a490, answer_control_8);
-            let interior = e.mem.alloc(0x10);
+            let interior = ready_cell(e);
             if case.word(0) == 0 {
                 e.set_global(0x011c_3f2c, 0u32);
             } else {
@@ -2400,7 +2462,6 @@ fn fn_00459920_queues_the_ready_cells() {
                 e.register(0x005f_36f0, answer_control);
                 e.register(0x0045_0ff0, answer_control_4);
             }
-            e.register(0x0055_71a0, zero);
             vec![this]
         })
         .run()
@@ -2410,8 +2471,8 @@ fn fn_00459920_queues_the_ready_cells() {
 #[test]
 fn fn_00459a00_walks_the_ready_cells() {
     Diff::new(entry!(0x0045_9a00, tes_p2::fn_00459a00(Ptr<TES>)))
-        .family(&CELL_REFS)
         .goes_by_address(&[0x0043_d4d0, 0x0045_0ff0, 0x004b_a490, 0x005f_36f0])
+        .goes_by_address(CELL_PREPARATION_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             batch_pages(e);
@@ -2420,12 +2481,12 @@ fn fn_00459a00_walks_the_ready_cells() {
             e.mem.set_u32(this + 0x08, grid);
             e.mem.set_u32(CONTROL + 0x100, 1);
             e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
-            let cell = e.mem.alloc(0x10);
+            let cell = ready_cell(e);
             let slot = e.mem.alloc(0x10);
             e.mem.set_u32(slot, cell);
             e.mem.set_u32(CONTROL + 8, slot);
             e.register(0x004b_a490, answer_control_8);
-            let interior = e.mem.alloc(0x10);
+            let interior = ready_cell(e);
             if case.word(0) == 0 {
                 e.set_global(0x011c_3f2c, 0u32);
             } else {
@@ -2437,7 +2498,6 @@ fn fn_00459a00_walks_the_ready_cells() {
                 e.register(0x005f_36f0, answer_control);
                 e.register(0x0045_0ff0, answer_control_4);
             }
-            e.register(0x0055_73e0, zero);
             vec![this]
         })
         .run()

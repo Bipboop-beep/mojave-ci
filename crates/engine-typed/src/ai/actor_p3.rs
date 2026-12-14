@@ -10558,8 +10558,6 @@ const VATS_WORKER_9CA1F0: u32 = 0x009c_a1f0;
 /// `0080ced0`: cdecl, the actor and a number; returns a byte.
 const ACTOR_GETTER_80CED0: u32 = 0x0080_ced0;
 const TIME_STAMP_OBJECT: u32 = 0x011d_e7b8;
-/// Four-`float` constructor (`005532a0`).
-const VECTOR4_CONSTRUCT: u32 = 0x0055_32a0;
 /// The `float` setting passed to process slot `0x4b4`.
 const GREETING_TIMER_SETTING: u32 = 0x011c_cf7c;
 /// The three `float`s at `0x11f426c`: the default impulse direction.
@@ -11377,7 +11375,7 @@ fn finish_dying(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Actor>
     .u32();
     let velocity = ebp - 0x250;
     let zero = 0.0f32;
-    e.call(VECTOR4_CONSTRUCT, &args![velocity, zero, zero, zero, zero]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(velocity), crate::word_as(zero), crate::word_as(zero), crate::word_as(zero), crate::word_as(zero)); registers velocity, zero, zero, zero, zero);
     if typed_call!(
         FAMILY,
         0x0093_06d0,

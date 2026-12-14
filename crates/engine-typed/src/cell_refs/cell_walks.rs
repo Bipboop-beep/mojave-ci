@@ -151,7 +151,6 @@ const TAKE_ITEM: u32 = 0x0057_4b30;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).
 const ACTOR_PART: u32 = 0xac;
-const NODE_FLAG_100000: u32 = 0x0055_2470;
 const SYNCHRONIZE: u32 = 0x00c6_c3d0;
 const SYNCHRONIZE_MODE: u32 = 2;
 
@@ -1449,7 +1448,7 @@ fn sync_child(e: &mut Engine, child: u32) {
         0x0055_24b0,
         crate::cell_refs::fields::tesobjectcell_read_u8_at_8c(e, crate::word_as(part))
     ) != 0)
-        || e.call(NODE_FLAG_100000, &args![child]).bool()
+        || engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00552470, crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(child)); registers child).bool()
         || typed_call!(
             ai::FAMILY,
             0x0093_3840,

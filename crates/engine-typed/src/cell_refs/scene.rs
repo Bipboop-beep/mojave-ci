@@ -41,7 +41,7 @@
 use super::FAMILY;
 use super::{answers_true, base_form, init_action_list, is_actor, kind_test, script};
 use super::{
-    CELL_ATTACH_REFERENCE_3D, CELL_LOAD_3D, FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER,
+    CELL_ATTACH_REFERENCE_3D, FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER,
     REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST, SCRIPT_SET_ACTION_FLAG,
 };
 use crate::{dispatch, draw, game_update, slot_target};
@@ -282,7 +282,7 @@ pub fn loaded_reference_underwater(e: &mut Engine, reference: Ptr) -> bool {
 /// added (loaded data flag 2 in a cell of state 6 or 5). Last the lighting is updated, but for type
 /// 0x1e (whose step is the empty body `004534f0`).
 fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
-    e.call(CELL_LOAD_3D, &args![cell]);
+    typed_call!(FAMILY, 0x0054_5cf0, super::cell_state::tes_object_cell_load_3d(e, crate::word_as(cell)); registers cell);
     let shadow = shadow_scene_node(e);
     typed_call!(
         FAMILY,

@@ -64,6 +64,7 @@
 pub mod attach;
 pub mod cell_file;
 pub mod cell_members;
+pub mod cell_state;
 pub mod cell_walks;
 pub mod components;
 pub mod destroy;
@@ -452,6 +453,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(local_map::funcs());
     all.extend(cell_file::funcs());
     all.extend(cell_members::funcs());
+    all.extend(cell_state::funcs());
     all.extend(refr_lifecycle::funcs());
     all.extend(refr_animation::funcs());
     all.extend(refr_ownership::funcs());
@@ -467,8 +469,6 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all
 }
 
-/// `TESObjectCELL::Load3D` (Xbox PDB).
-const CELL_LOAD_3D: u32 = 0x0054_5cf0;
 /// The cell's scripts' run (`(cell, 0, 0)`).
 const CELL_RUN_SCRIPTS: u32 = 0x0054_c740;
 /// The global `TES` pointer.
@@ -611,7 +611,7 @@ fn slot_3d(e: &mut Engine, reference: u32) -> u32 {
 /// walk, so when it is a marker it comes up once, at the end of the second walk, and when it is not
 /// it comes up in both walks. Kept as the exe does it.
 pub fn references_after_load(e: &mut Engine, this: u32, flag: u8) {
-    let node_3d = e.call(CELL_LOAD_3D, &args![this]).u32();
+    let node_3d = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00545cf0, crate::cell_refs::cell_state::tes_object_cell_load_3d(e, crate::word_as(this)); registers this).u32();
     e.call(CELL_RUN_SCRIPTS, &args![this, 0u32, 0u32]);
     let scripts = typed_call!(
         FAMILY,

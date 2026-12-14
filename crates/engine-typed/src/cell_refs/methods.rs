@@ -3788,7 +3788,7 @@ pub fn tes_world_space_create_persistent_cell(e: &mut Engine, this: Ptr) -> Ptr 
         let cell = if block == 0 {
             0u32
         } else {
-            e.call(0x0054_15b0, &args![block]).u32()
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005415b0, crate::cell_refs::cell_state::tes_object_cell_tes_object_cell(e, crate::word_as(block)); registers block).u32()
         };
         e.mem.set_u32(
             this.byte_add(P_PERSISTENT_CELL).addr(),
@@ -3797,7 +3797,7 @@ pub fn tes_world_space_create_persistent_cell(e: &mut Engine, this: Ptr) -> Ptr 
         let cell = Ptr::<()>::new(e.mem.u32(this.byte_add(P_PERSISTENT_CELL).addr()));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_16f0, crate::cell_refs::cell_members::set_persistent_cell(e, crate::word_as(cell), 1u8); words cell, 1u32);
         let cell = Ptr::<()>::new(e.mem.u32(this.byte_add(P_PERSISTENT_CELL).addr()));
-        e.call(0x0054_4630, &args![cell]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00544630, crate::cell_refs::cell_state::tes_object_cell_create_cell_data(e, crate::word_as(cell)); registers cell);
     }
     Ptr::<()>::new(e.mem.u32(this.byte_add(P_PERSISTENT_CELL).addr()))
 }

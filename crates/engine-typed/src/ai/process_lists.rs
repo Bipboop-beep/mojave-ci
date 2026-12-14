@@ -95,7 +95,6 @@ const SLOT_350_TASK: u32 = 0x0096_cf60;
 /// (`00552470`), the dialogue with the player (`00933840`); the fade-in skip
 /// (`HighProcess::SkipFadeIn`, `008ff030`).
 const RAGDOLL_CONTROLLER: u32 = 0xac;
-const NODE_TEST: u32 = 0x0055_2470;
 /// The player's followers: the float the kept ones get (`01084838`).
 const FOLLOWER_DELAY: u32 = 0x0108_4838;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
@@ -553,15 +552,17 @@ pub fn ragdoll_pass(e: &mut Engine, this: Ptr) {
                     )
                 ) != 0);
             let node = e.vcall(actor, SLOT_GET_NODE, &[]).u32();
-            let handled = node != 0 && ragdoll_ok && {
-                let node = e.vcall(actor, SLOT_GET_NODE, &[]).u32();
-                !e.call(NODE_TEST, &args![node]).bool()
+            let handled = node != 0
+                && ragdoll_ok
+                && {
+                    let node = e.vcall(actor, SLOT_GET_NODE, &[]).u32();
+                    !engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00552470, crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(node)); registers node).bool()
                     && !typed_call!(
                         FAMILY,
                         0x0093_3840,
                         mobile_object::in_dialogue_with_player(e, Ptr::new(actor))
                     )
-            };
+                };
             if handled {
                 typed_call!(
                     FAMILY,

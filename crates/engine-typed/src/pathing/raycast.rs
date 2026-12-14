@@ -116,7 +116,6 @@ const FIRST_EDGE: u32 = 0x006c_edf0;
 const EDGE_AT: u32 = 0x006c_ee10;
 const EDGE_COPY: u32 = 0x006c_b900;
 const RAY_CAST_STEP: u32 = 0x006e_6f90;
-const ALIGNED_ALLOCATE: u32 = 0x0055_3320;
 const ALIGNED_FREE: u32 = 0x0055_3380;
 const PLACEMENT: u32 = 0x006e_6da0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
@@ -811,7 +810,7 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
         );
         typed_call!(FAMILY, 0x006e_6ae0, build_cache(e, this));
 
-        let block = e.call(ALIGNED_ALLOCATE, &args![0x10u32, 0xb0u32]).u32();
+        let block = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00553320, crate::cell_refs::cell_state::allocate_aligned(e, crate::word_as(0x10u32), crate::word_as(0xb0u32)); registers 0x10u32, 0xb0u32).u32();
         let place = e.call(PLACEMENT, &args![0xb0u32, block]).u32();
         let pick = if place != 0 {
             e.call(PICK_DATA_CONSTRUCT, &args![place]).u32()
@@ -842,7 +841,7 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
             )
         );
 
-        let block = e.call(ALIGNED_ALLOCATE, &args![0x10u32, 0x70u32]).u32();
+        let block = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00553320, crate::cell_refs::cell_state::allocate_aligned(e, crate::word_as(0x10u32), crate::word_as(0x70u32)); registers 0x10u32, 0x70u32).u32();
         let place = e.call(PLACEMENT, &args![0x70u32, block]).u32();
         let collector = if place != 0 {
             e.call(COLLECTOR_CONSTRUCT, &args![place]).u32()

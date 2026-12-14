@@ -53,7 +53,6 @@ const C_SLOT_88: u32 = 5;
 const C_SAVE_FLAG: u32 = 6;
 const C_LOCK: u32 = 7;
 const C_UNLOCK: u32 = 8;
-const C_BEFORE_UNLOAD: u32 = 9;
 const C_LOADED_REMOVE: u32 = 10;
 const C_LEAVE_PROCESS: u32 = 11;
 const C_SAVE_DROP: u32 = 12;
@@ -210,6 +209,12 @@ const BY_ADDRESS: &[u32] = &[
     0x0040_4eb0,
     0x0040_4ee0,
     0x0069_bc50,
+    0x006c_0720,
+    0x006c_0c80,
+    0x006c_1060,
+    0x007a_f430,
+    0x0068_15c0,
+    0x0072_6070,
 ];
 
 /// Read in place: the file's record, its form id and master list, the cell's list, a reference's
@@ -399,8 +404,10 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0047_c850, |e, a| ret(e.mem.u32(a[0] + SAVE_FLAG) & 1));
     e.register(0x0045_34f0, counted::<C_SAVE_FLAG>);
     e.register(F_VT_FN + 0x88, counted::<C_SLOT_88>);
-    // The unload.
-    e.register(0x0055_76c0, counted::<C_BEFORE_UNLOAD>);
+    e.register(F_VT_FN + 0x15c, answer_of::<R_IS_ACTOR>);
+    for address in [0x006c_0720, 0x006c_0c80, 0x006c_1060] {
+        e.register(address, super::nothing);
+    }
     // The data handler's test `GetRefPersists` asks first.
     e.register(0x0090_5330, remove_item);
     e.register(0x0063_f7b0, pop_front);
@@ -1062,6 +1069,7 @@ fn unload_temp_data() {
         .goes_by_address(&[0x0084_9730, 0x0084_a700])
         .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
         .goes_by_address(&[0x0046_4f60, 0x0047_1c20])
+        .goes_by_address(&[0x0096_04f0, 0x0040_1170])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
         .run()

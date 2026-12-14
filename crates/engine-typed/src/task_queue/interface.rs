@@ -866,7 +866,7 @@ pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, ind
     {
         return;
     }
-    if e.call(0x0055_2470, &args![e.mem.u32(entry + 4)]).u8() != 0 {
+    if { let parameters = engine_core::args![e.mem.u32(entry + 4)]; engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00552470, crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(parameters[0])); registers parameters[0]) }.u8() != 0 {
         return;
     }
     if u8::from(typed_call!(
