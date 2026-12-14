@@ -2133,7 +2133,11 @@ pub fn tes_object_cell_save(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr)
     .ptr::<()>()
         == file
     {
-        typed_call!(crate::cell_refs::FAMILY, 0x0054_2040, crate::cell_refs::cell_state::tes_object_cell_save_references(e, this, file); inline);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_2040,
+            crate::cell_refs::cell_state::tes_object_cell_save_references(e, this, file)
+        );
     }
     true
 }
@@ -2549,16 +2553,32 @@ pub fn compare_cell_order(e: &mut Engine, this: Ptr<TESObjectCELL>, other: Ptr) 
             }
             if compare_keys {
                 let (a, b) = (
-                    typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline),
-                    typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, other_cell.cast()); inline),
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_41b0,
+                        crate::cell_refs::cell_state::cell_block_key(e, this)
+                    ),
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_41b0,
+                        crate::cell_refs::cell_state::cell_block_key(e, other_cell.cast())
+                    ),
                 );
                 if a < b {
                     return true;
                 }
                 if a == b {
                     let (c, d) = (
-                        typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, this); inline),
-                        typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, other_cell.cast()); inline),
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0054_4210,
+                            crate::cell_refs::cell_state::cell_sub_block_key(e, this)
+                        ),
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0054_4210,
+                            crate::cell_refs::cell_state::cell_sub_block_key(e, other_cell.cast())
+                        ),
                     );
                     if c < d {
                         return true;
@@ -2627,28 +2647,40 @@ pub fn compare_group_order(e: &mut Engine, this: Ptr<TESObjectCELL>, header: Ptr
         }
         2 => {
             is_interior(e, cell)
-                && typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline)
-                    < label
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_41b0,
+                    crate::cell_refs::cell_state::cell_block_key(e, this)
+                ) < label
         }
         3 => {
             is_interior(e, cell)
-                && typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, this); inline)
-                    < label
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_4210,
+                    crate::cell_refs::cell_state::cell_sub_block_key(e, this)
+                ) < label
         }
         4 => {
             if is_interior(e, cell) || persistent_flag(e, cell) {
                 true
             } else {
-                typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline)
-                    < label
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_41b0,
+                    crate::cell_refs::cell_state::cell_block_key(e, this)
+                ) < label
             }
         }
         5 => {
             if is_interior(e, cell) || persistent_flag(e, cell) {
                 true
             } else {
-                typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, this); inline)
-                    < label
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_4210,
+                    crate::cell_refs::cell_state::cell_sub_block_key(e, this)
+                ) < label
             }
         }
         6 | 8 | 9 => {
@@ -2897,15 +2929,27 @@ pub fn build_group_header(e: &mut Engine, this: Ptr<TESObjectCELL>, out: Ptr, pa
             1 => {
                 let world = world_space(e, cell);
                 if label == form_id(e, world) && !persistent_flag(e, cell) {
-                    let key = typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline);
+                    let key = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_41b0,
+                        crate::cell_refs::cell_state::cell_block_key(e, this)
+                    );
                     write_group_header(e, out, 4, key);
                 }
             }
             4 if label
-                == typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline)
+                == typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_41b0,
+                    crate::cell_refs::cell_state::cell_block_key(e, this)
+                )
                 && !persistent_flag(e, cell) =>
             {
-                let key = typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, this); inline);
+                let key = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_4210,
+                    crate::cell_refs::cell_state::cell_sub_block_key(e, this)
+                );
                 write_group_header(e, out, 5, key);
             }
             _ => {}
@@ -2917,13 +2961,25 @@ pub fn build_group_header(e: &mut Engine, this: Ptr<TESObjectCELL>, out: Ptr, pa
         let label = e.mem.u32(parent.addr() + 8);
         match e.mem.u32(parent.addr() + 0xc) {
             0 if label == e.global::<u32>(INTERIOR_PARENT_LABEL) => {
-                let key = typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline);
+                let key = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_41b0,
+                    crate::cell_refs::cell_state::cell_block_key(e, this)
+                );
                 write_group_header(e, out, 2, key);
             }
             2 if label
-                == typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, this); inline) =>
+                == typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_41b0,
+                    crate::cell_refs::cell_state::cell_block_key(e, this)
+                ) =>
             {
-                let key = typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, this); inline);
+                let key = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_4210,
+                    crate::cell_refs::cell_state::cell_sub_block_key(e, this)
+                );
                 write_group_header(e, out, 3, key);
             }
             _ => {}
@@ -2945,7 +3001,11 @@ pub fn cell_block_key(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
             0x0054_4c30,
             crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
         );
-        typed_call!(crate::cell_refs::FAMILY, 0x0054_4280, crate::cell_refs::cell_state::tes_object_cell_calc_ext_group_block_key(e, x, y); inline)
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_4280,
+            crate::cell_refs::cell_state::tes_object_cell_calc_ext_group_block_key(e, x, y)
+        )
     } else {
         (form_id(e, cell) & 0x00ff_ffff) % 10
     }
@@ -2965,7 +3025,11 @@ pub fn cell_sub_block_key(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
             0x0054_4c30,
             crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
         );
-        typed_call!(crate::cell_refs::FAMILY, 0x0054_42c0, crate::cell_refs::cell_state::tes_object_cell_calc_ext_group_sub_block_key(e, x, y); inline)
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_42c0,
+            crate::cell_refs::cell_state::tes_object_cell_calc_ext_group_sub_block_key(e, x, y)
+        )
     } else {
         ((form_id(e, cell) & 0x00ff_ffff) % 100) / 10
     }
@@ -3026,7 +3090,12 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         let created = if block.is_null() {
             Ptr::NULL
         } else {
-            typed_call!(crate::cell_refs::FAMILY, 0x0054_4f60, crate::cell_refs::cell_state::construct_loaded_data(e, block.cast()); inline).cast()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_4f60,
+                crate::cell_refs::cell_state::construct_loaded_data(e, block.cast())
+            )
+            .cast()
         };
         e.set(this, TESObjectCELL::pLoadedData, created);
     }
@@ -3039,7 +3108,11 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     e.with_stack(0xc, |e, frame| {
         let queue = frame;
         let held = frame.byte_add(8);
-        engine_core::typed_call!(crate::ai::FAMILY, 0x0096_a2d0, crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(queue)));
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a2d0,
+            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(queue))
+        );
 
         let mut node = reference_list(e, this.cast());
         while !list_is_end(e, node) {
@@ -3047,19 +3120,44 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             e.mem.set_u32(held.addr(), reference.addr());
             node = list_next(e, node);
             if flag_20(e, reference)
-                && !engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_ce10, crate::extra_data::classes::flag_2_of_244(e, crate::word_as(e.global::<u32>(GAME_LOADER_POINTER))))
+                && !engine_core::typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_ce10,
+                    crate::extra_data::classes::flag_2_of_244(
+                        e,
+                        crate::word_as(e.global::<u32>(GAME_LOADER_POINTER))
+                    )
+                )
             {
                 continue;
             }
-            if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9f90, crate::cell_refs::methods::multi_bound_marker_data_is_marker_form(e, crate::word_as(reference))) {
-                typed_call!(crate::cell_refs::FAMILY, 0x0054_5740, crate::cell_refs::cell_state::register_marker_room(e, this, reference.cast()); inline);
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9f90,
+                crate::cell_refs::methods::multi_bound_marker_data_is_marker_form(
+                    e,
+                    crate::word_as(reference)
+                )
+            ) {
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_5740,
+                    crate::cell_refs::cell_state::register_marker_room(e, this, reference.cast())
+                );
                 if e.call(REFERENCE_LINKED_NODE_OWNER, &args![reference]).u32() != 0 {
                     e.call(LIST_PUSH_FRONT, &args![queue, held]);
                 }
             } else {
                 let loaded = loaded_data(e, this);
                 if !e.vcall(reference.addr(), 0x100, &[]).bool()
-                    && (engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_56d0, crate::cell_refs::refr_animation::has_script_or_inventory(e, crate::word_as(reference))) != 0)
+                    && (engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_56d0,
+                        crate::cell_refs::refr_animation::has_script_or_inventory(
+                            e,
+                            crate::word_as(reference)
+                        )
+                    ) != 0)
                 {
                     let scripted = loaded_part(loaded, LoadedCellData::ScriptedRefs);
                     e.call(LIST_PUSH_FRONT, &args![scripted, held]);
@@ -3072,15 +3170,31 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 }
             }
         }
-        engine_core::typed_call!(crate::game_update::FAMILY, 0x0054_1ae0, crate::game_update::cells::cell_lock_leave(e, crate::word_as(this)));
+        engine_core::typed_call!(
+            crate::game_update::FAMILY,
+            0x0054_1ae0,
+            crate::game_update::cells::cell_lock_leave(e, crate::word_as(this))
+        );
 
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, queue)) {
             let address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, queue));
             let reference = Ptr::<()>::new(e.mem.u32(address));
-            engine_core::typed_call!(crate::sky::FAMILY, 0x0063_f7b0, crate::sky::runs::pop_first_node(e, crate::word_as(queue)));
+            engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_f7b0,
+                crate::sky::runs::pop_first_node(e, crate::word_as(queue))
+            );
             let owner = e.call(REFERENCE_LINKED_NODE_OWNER, &args![reference]).ptr();
-            let reference_node = typed_call!(crate::cell_refs::FAMILY, 0x0054_5960, crate::cell_refs::cell_state::register_loaded_marker(e, this, reference.cast()); inline);
-            let owner_node = typed_call!(crate::cell_refs::FAMILY, 0x0054_5960, crate::cell_refs::cell_state::register_loaded_marker(e, this, owner); inline);
+            let reference_node = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_5960,
+                crate::cell_refs::cell_state::register_loaded_marker(e, this, reference.cast())
+            );
+            let owner_node = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_5960,
+                crate::cell_refs::cell_state::register_loaded_marker(e, this, owner)
+            );
             if reference_node != owner_node {
                 e.vcall(owner_node.addr(), 0xdc, &args![reference_node, 1u32]);
             }
@@ -3093,11 +3207,19 @@ pub fn sort_loaded_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 .ptr();
             while !list_is_end(e, node) {
                 let reference = list_item(e, node);
-                typed_call!(crate::cell_refs::FAMILY, 0x0054_5740, crate::cell_refs::cell_state::register_marker_room(e, this, reference.cast()); inline);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_5740,
+                    crate::cell_refs::cell_state::register_marker_room(e, this, reference.cast())
+                );
                 node = list_next(e, node);
             }
         }
-        engine_core::typed_call!(crate::scene::FAMILY, 0x0046_ffb0, crate::scene::containers::list_destruct(e, crate::word_as(queue)));
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0046_ffb0,
+            crate::scene::containers::list_destruct(e, crate::word_as(queue))
+        );
     });
 }
 
@@ -3628,15 +3750,40 @@ pub fn register_loaded_marker(e: &mut Engine, this: Ptr<TESObjectCELL>, referenc
         return Ptr::NULL;
     }
     e.with_stack(4, |e, slot| {
-        engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(slot), engine_core::Ptr::new(0)));
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(
+                e,
+                crate::word_as(slot),
+                engine_core::Ptr::new(0)
+            )
+        );
         let map = loaded_part(loaded, LoadedCellData::MultiboundRefMap);
-        let found = engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_62d0, crate::pathing::ni_pointer_map::map_get(e, crate::word_as(map), crate::word_as(reference), crate::word_as(slot)));
+        let found = engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_62d0,
+            crate::pathing::ni_pointer_map::map_get(
+                e,
+                crate::word_as(map),
+                crate::word_as(reference),
+                crate::word_as(slot)
+            )
+        );
         if !found || slot_get(e, slot).is_null() {
-            let built = typed_call!(crate::cell_refs::FAMILY, 0x0054_5740, crate::cell_refs::cell_state::register_marker_room(e, this, reference); inline);
+            let built = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_5740,
+                crate::cell_refs::cell_state::register_marker_room(e, this, reference)
+            );
             slot_assign(e, slot, built);
         }
         let result = slot_get(e, slot);
-        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(slot)));
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, crate::word_as(slot))
+        );
         result
     })
 }
@@ -3739,14 +3886,22 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
 
         let node = new_ni_node(e);
         prepare_node(e, node);
-        let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, 0); inline);
+        let flag = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_68f0,
+            crate::cell_refs::cell_state::cell_static_flag(e, 0)
+        );
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(flag)); words node, flag);
         attach_child(e, root, node);
 
         let parent = new_ni_node(e);
         prepare_node(e, parent);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0054_68b0, crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits_2(e, crate::word_as(parent), true); words parent, true);
-        let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, 1); inline);
+        let flag = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_68f0,
+            crate::cell_refs::cell_state::cell_static_flag(e, 1)
+        );
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(parent), crate::word_as(flag)); words parent, flag);
         attach_child(e, root, parent);
 
@@ -3756,7 +3911,11 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         ] {
             let node = new_ni_node(e);
             prepare_node(e, node);
-            let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, index); inline);
+            let flag = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_68f0,
+                crate::cell_refs::cell_state::cell_static_flag(e, index)
+            );
             engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(flag)); words node, flag);
             attach_child(e, parent, node);
             slot_assign(e, this.byte_add(slot.off), node);
@@ -3764,7 +3923,11 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
 
         let multi_bound_parent = new_ni_node(e);
         prepare_node(e, multi_bound_parent);
-        let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, 2); inline);
+        let flag = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_68f0,
+            crate::cell_refs::cell_state::cell_static_flag(e, 2)
+        );
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(multi_bound_parent), crate::word_as(flag)); words multi_bound_parent, flag);
         attach_child(e, root, multi_bound_parent);
         for _ in 0..4 {
@@ -3839,7 +4002,11 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
 
         let node = new_ni_node(e);
         prepare_node(e, node);
-        let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, 3); inline);
+        let flag = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_68f0,
+            crate::cell_refs::cell_state::cell_static_flag(e, 3)
+        );
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(flag)); words node, flag);
         attach_child(e, root, node);
         let node = new_ni_node(e);
@@ -3849,7 +4016,11 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         for (index, times) in [(5u8, 1), (6, 1), (7, 2), (8, 2)] {
             let node = new_ni_node(e);
             prepare_node(e, node);
-            let flag = typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, index); inline);
+            let flag = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_68f0,
+                crate::cell_refs::cell_state::cell_static_flag(e, index)
+            );
             engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(flag)); words node, flag);
             for _ in 0..times {
                 attach_child(e, root, node);
@@ -3860,10 +4031,18 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(update), 0.0f32, 0u8, 0u8); words update, 0.0f32, 0u32, 0u32);
             engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(root), crate::word_as(update)));
         });
-        typed_call!(crate::cell_refs::FAMILY, 0x0054_4ce0, crate::cell_refs::cell_state::sort_loaded_references(e, this); inline);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_4ce0,
+            crate::cell_refs::cell_state::sort_loaded_references(e, this)
+        );
         let loaded = loaded_data(e, this);
         slot_assign(e, loaded.cast(), root);
-        typed_call!(crate::cell_refs::FAMILY, 0x0054_5a30, crate::cell_refs::cell_state::tes_object_cell_attach_multi_bound_nodes(e, this); inline);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_5a30,
+            crate::cell_refs::cell_state::tes_object_cell_attach_multi_bound_nodes(e, this)
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2dc0,
@@ -4462,7 +4641,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 e.call(CINFO_CONSTRUCT, &args![cinfo]);
                 let gravity: f32 = e.global(GRAVITY_Z);
                 e.with_stack(16, |e, vector| {
-                    let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0); inline);
+                    let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0));
                     e.call(CINFO_SET_GRAVITY, &args![cinfo.byte_add(0x10), vector]);
                 });
                 let size: f32 = e.global(BROAD_PHASE_SIZE);
@@ -4664,7 +4843,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             e.call(CINFO_CONSTRUCT, &args![cinfo]);
             let gravity: f32 = e.global(GRAVITY_Z);
             e.with_stack(16, |e, vector| {
-                let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0); inline);
+                let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0));
                 e.call(CINFO_SET_GRAVITY, &args![cinfo.byte_add(0x10), vector]);
             });
             let size: f32 = e.global(EXTERIOR_BROAD_PHASE_SIZE);
@@ -6029,7 +6208,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
             let player: u32 = e.global(PLAYER_OBJECT);
             let player_node = e.vcall(player, REFERENCE_NODE_SLOT, &[]).u32();
             let place = engine_core::typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(player_node)));
-            if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, Ptr::new(place), config); inline) {
+            if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, Ptr::new(place), config)) {
                 passed = false;
             }
         } else {
@@ -6063,7 +6242,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                             let lift: f64 = e.global(TRIANGLE_LIFT);
                             let height = (f64::from(e.mem.f32(centre.addr() + 8)) + lift) as f32;
                             e.mem.set_f32(centre.addr() + 8, height);
-                            if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, centre.cast(), config); inline) {
+                            if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, centre.cast(), config)) {
                                 passed = false;
                             }
                             triangle += 1;
@@ -6092,7 +6271,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
                         crate::dispatch::copy_words(e,centre_of_bound,position.addr(),3);
                     }
-                    if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, position.cast(), config); inline) {
+                    if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, position.cast(), config)) {
                         passed = false;
                     }
                 }
@@ -6133,8 +6312,23 @@ pub fn render_test_views(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) 
                 let angle = (f64::from(z_degrees) * factor) as f32;
                 e.call(ROTATION_MATRIX_BUILD, &args![z_rotation, angle]);
                 z_degrees += 0x2d;
-                engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(z_rotation), crate::word_as(product), crate::word_as(x_rotation)));
-                if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8430, crate::cell_refs::cell_state::check_test_frame(e, cell, position, product, config); inline) {
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_f8d0,
+                    crate::dispatch::math::multiply(
+                        e,
+                        crate::word_as(z_rotation),
+                        crate::word_as(product),
+                        crate::word_as(x_rotation)
+                    )
+                );
+                if !typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_8430,
+                    crate::cell_refs::cell_state::check_test_frame(
+                        e, cell, position, product, config
+                    )
+                ) {
                     passed = false;
                 }
             }
@@ -6205,7 +6399,7 @@ pub fn check_test_frame(
             shared_word.addr(),
             shared_word.addr(),
         ];
-        typed_call!(crate::cell_refs::FAMILY, 0x0055_8600, crate::cell_refs::cell_state::store_render_statistics(e, Ptr::new(source), StatisticOutputs(targets.map(Ptr::new))); inline);
+        typed_call!(crate::cell_refs::FAMILY, 0x0055_8600, crate::cell_refs::cell_state::store_render_statistics(e, Ptr::new(source), StatisticOutputs(targets.map(Ptr::new))));
         let table = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
         let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::scene_node::FAMILY, 0x00b5_ac60, crate::scene_node::lists::count_frustum_lights(e, crate::word_as(table)))).u16();
         e.mem.set_u32(record.addr() + 0x0c, u32::from(value));

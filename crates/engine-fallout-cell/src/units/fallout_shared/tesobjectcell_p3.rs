@@ -3766,7 +3766,9 @@ pub fn fn_00558430(e: &mut Engine, cell: Ptr, position: Ptr, rotation: Ptr, conf
             shared_word.addr(),
             shared_word.addr(),
         ];
-        fn_00558600(e, Ptr::new(source), targets.map(Ptr::new));
+        let mut parameters = vec![source];
+        parameters.extend(targets);
+        e.call(0x0055_8600, &parameters);
         let table = e.call(TABLE_ENTRY, &args![0u32]).u32();
         let value = e.call(SHADOW_SCENE_VALUE, &args![table]).u16();
         e.mem.set_u32(record.addr() + 0x0c, u32::from(value));
