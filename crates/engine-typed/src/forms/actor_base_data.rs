@@ -57,7 +57,6 @@ const LIST_APPEND: u32 = 0x0090_5820;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const TEXT_LOAD_HEADER_PLAIN: u32 = 0x0101_56a8;
 const TEXT_LOAD_HEADER_FORM: u32 = 0x0101_5718;
 const TEXT_LOAD_OVERRUN_PLAIN: u32 = 0x0101_54a0;
@@ -1726,7 +1725,16 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
     for _ in 0..count {
         let (id, rank) = e.with_stack(8, |e, slot| {
             let slot = slot.addr();
-            e.call(LOAD_NUMERIC_ID, &args![save_load, slot, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(slot),
+                    crate::word_as(4u32)
+                )
+            );
             typed_call!(
                 crate::forms::FAMILY,
                 0x0085_79e0,

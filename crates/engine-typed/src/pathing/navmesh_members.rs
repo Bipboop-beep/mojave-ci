@@ -26,7 +26,6 @@ const DOOR_INIT: u32 = 0x0069_2520;
 const OBSTACLES_INIT: u32 = 0x0082_2860;
 const VERTEX_CONSTRUCT: u32 = 0x0069_b9d0;
 const TRIANGLE_GROW: u32 = 0x006f_31f0;
-const TRIANGLE_CONSTRUCT: u32 = 0x0064_4490;
 const EDGE_INFO_CONSTRUCT: u32 = 0x0069_2320;
 const EDGE_INFO_COPY_CONSTRUCT: u32 = 0x0069_1c60;
 const AVOID_NODE_GROW: u32 = 0x0069_25b0;
@@ -215,7 +214,16 @@ pub fn triangle_array_add(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) ->
     let index = e.call(TRIANGLE_GROW, &args![this]).u32();
     let buffer = e.get(this, SimpleArray::data);
     let element = index.wrapping_shl(4).wrapping_add(buffer);
-    e.call(TRIANGLE_CONSTRUCT, &args![this, element, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_4490,
+        crate::forms::actor_forms::construct_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(element),
+            crate::word_as(1u32)
+        )
+    );
     let buffer = e.get(this, SimpleArray::data);
     let element = index.wrapping_shl(4).wrapping_add(buffer);
     for word in 0..4 {

@@ -752,7 +752,15 @@ pub fn clear(e: &mut Engine, this: u32) {
     const OFFSET_4: u32 = 4;
     const OFFSET_8: u32 = 8;
     e.mem.set_u8(this, 0);
-    let required = e.call(0x0064_8b50, &args![ARGUMENT_1]).u32();
+    let required = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8b50,
+        crate::forms::actor_forms::game_play_formulas_get_required_experience_points(
+            e,
+            crate::word_as(ARGUMENT_1)
+        )
+    ))
+    .u32();
     e.mem.set_u32(this + OFFSET_4, required);
     e.mem.set_u8(this + OFFSET_8, 0);
 }
@@ -816,7 +824,15 @@ pub fn clear_2(e: &mut Engine, this: u32, _unused_1: u32) {
     const ARGUMENT_1: u32 = 2;
     const OFFSET_4: u32 = 4;
     e.mem.set_u8(this, 0);
-    let required = e.call(0x0064_8b50, &args![ARGUMENT_1]).u32();
+    let required = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8b50,
+        crate::forms::actor_forms::game_play_formulas_get_required_experience_points(
+            e,
+            crate::word_as(ARGUMENT_1)
+        )
+    ))
+    .u32();
     e.mem.set_u32(this + OFFSET_4, required);
 }
 
@@ -3748,7 +3764,11 @@ pub fn combatgroup_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 0098dc00
 pub fn combatgroup_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_10: u32 = 0x10;
-    e.call(0x0097_ede0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + OFFSET_10, 0);
     this
 }
@@ -3756,7 +3776,14 @@ pub fn combatgroup_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0098dc20
 pub fn combatgroup_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_4: u32 = 4;
-    e.call(0x0097_ede0, &args![this.byte_add(OFFSET_4)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(
+            e,
+            crate::word_as(this.byte_add(OFFSET_4))
+        )
+    );
     this
 }
 
@@ -3829,7 +3856,11 @@ pub fn combatgroup_destruct_7(e: &mut Engine, this: Ptr) {
 // Typed from 0098fda0
 pub fn construct_5(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_10: u32 = 0x10;
-    e.call(0x0097_ede0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0043_00a0,
@@ -4103,7 +4134,14 @@ pub fn combat_location_target_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(this.addr(), 0);
     e.mem.set_u8(this.addr() + B_NEAR_TARGET, 0);
     e.mem.set_u32(this.addr() + P_REF, 0);
-    e.call(0x0097_ede0, &args![this.addr() + OFFSET_8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(
+            e,
+            crate::word_as(this.addr() + OFFSET_8)
+        )
+    );
     e.mem.set_f32(this.addr() + F_MIN_DISTANCE, 0.0);
     e.mem.set_f32(this.addr() + F_MAX_DISTANCE, 0.0);
     this
@@ -5176,7 +5214,14 @@ pub fn combat_procedure_search_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0090_6f60,
         construct_2(e, crate::word_as(me + SEARCH_CHECK_DOOR_TIMER))
     );
-    e.call(0x0097_ede0, &args![me + SEARCH_INVESTIGATE_LOCATION]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(
+            e,
+            crate::word_as(me + SEARCH_INVESTIGATE_LOCATION)
+        )
+    );
     e.mem.set_u32(me + SEARCH_DOOR, 0);
     this
 }

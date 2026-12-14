@@ -91,7 +91,6 @@ const WORD_SWAP: u32 = 0x0050_3210;
 /// (chunk).
 const LOCATION_SIZE: u32 = 0xc;
 const LOCATION_FROM_DATA: u32 = 0x0067_f060;
-const LOCATION_SAVE: u32 = 0x0067_f6c0;
 /// `PackageTarget`: its size and deleting destructor (flags).
 const TARGET_SIZE: u32 = 0x10;
 /// The schedule's chunk size.
@@ -155,11 +154,27 @@ pub fn save(e: &mut Engine, this: u32) {
     swap_pack_data(e, this);
     let location = e.mem.u32(at(this, LOCATION));
     if location != 0 {
-        e.call(LOCATION_SAVE, &args![location, CHUNK_PLDT]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f6c0,
+            crate::forms::actor_forms::package_location_save(
+                e,
+                crate::word_as(location),
+                crate::word_as(CHUNK_PLDT)
+            )
+        );
     }
     if typed_call!(FAMILY, 0x0067_2dd0, package::second_location(e, this)) != 0 {
         let second = typed_call!(FAMILY, 0x0067_2dd0, package::second_location(e, this));
-        e.call(LOCATION_SAVE, &args![second, CHUNK_PLD2]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f6c0,
+            crate::forms::actor_forms::package_location_save(
+                e,
+                crate::word_as(second),
+                crate::word_as(CHUNK_PLD2)
+            )
+        );
     }
     let held = at(this, SCHEDULE);
     if held != 0 {

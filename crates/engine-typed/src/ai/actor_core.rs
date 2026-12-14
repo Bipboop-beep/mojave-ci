@@ -1004,7 +1004,16 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let factor = f64::from_bits(e.mem.u64(DEGREES_TO_RADIANS));
             let radians = x87_store32(x87_mul(degrees, factor));
             let controller = ragdoll(e, actor);
-            e.call(0x0060_7810, &args![controller, 1u32, radians]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_7810,
+                crate::forms::actor_forms::tesnpc_set_stride(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(1u32),
+                    crate::word_as(radians)
+                )
+            );
             let controller = ragdoll(e, actor);
             typed_call!(crate::scripts::FAMILY, 0x005b_a4f0, crate::scripts::methods::tesscriptfunctions_set_offset_4(e, crate::word_as(controller), 1u8); words controller, 1u32);
             let controller = ragdoll(e, actor);

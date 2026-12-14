@@ -1357,7 +1357,6 @@ const POINTER_DESTRUCT: u32 = 0x0042_fa40;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const FINITE: u32 = 0x00ec_7595;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
-const CLAMP_INT: u32 = 0x0064_7ba0;
 const UNSIGNED_MIN: u32 = 0x0042_f5a0;
 const FLIP_TRIANGLE: u32 = 0x0069_5660;
 const GRID_CELL_CONTAINS: u32 = 0x0069_da10;
@@ -2465,7 +2464,16 @@ fn grid_coordinate(e: &mut Engine, position: f32, size: u32) -> u32 {
     let cell = e.call(FLOAT_TO_INT, &args![rounded]).i32();
     e.with_stack(4, |e, slot| {
         e.mem.set_i32(slot.addr(), cell);
-        e.call(CLAMP_INT, &args![slot, 0i32, size.wrapping_sub(1)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ba0,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(slot),
+                crate::word_as(0i32),
+                crate::word_as(size.wrapping_sub(1))
+            )
+        );
         e.mem.u32(slot.addr())
     })
 }

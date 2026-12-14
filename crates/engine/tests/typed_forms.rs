@@ -236,7 +236,7 @@ const ANSWERED: [u32; 74] = [
     COMPONENTS_COMPARE, // what the fill's component answers to `CompareComponent`
     0x0040_37f0,        // type 0x39's clear's text setter
     0x005b_5e40,        // the log
-    0x0085_7aa0,        // LoadNumericID
+    0x0057_4900,        // whether LoadNumericID resolves the ids it reads
     0x0086_5e50,        // the save buffer's write
     STRING_COMPARE,
     FILE_GET_INDEX_FILE,
@@ -466,7 +466,7 @@ fn world(e: &mut Engine) {
         0x0047_36c0,
         0x0040_37f0,
         0x005b_5e40,
-        0x0085_7aa0,
+        0x0057_4900,
         0x0086_5e50,
         0x0040_4dc0,
         0x0047_1a10,
@@ -1612,9 +1612,23 @@ fn save_numeric_id() {
 
 #[test]
 fn load_numeric_id() {
+    // The reader copies from the save buffer into the destination: give it real ones.
     Diff::new(entry!(0x0048_4d40, tesform::load_numeric_id(u32, u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
-        .forwarder()
+        .forms()
+        .inputs(&[Input::Of(&[0, 4, 8])])
+        .setup(|e, case| {
+            world(e);
+            let f = form(e, 0x20, 0, 0x14);
+            registries(e, false, 0, false, true, f);
+            let save = e.mem.u32(SAVE_LOAD_GAME);
+            const BUFFER: u32 = 0x14;
+            let bytes = e.mem.u32(save + BUFFER);
+            e.mem.set_u32(bytes, 0x1357_9bdf);
+            e.mem.set_u32(bytes + 4, 0x2468_ace0);
+            let destination = e.mem.alloc(8);
+            vec![f, destination, case.word(0)]
+        })
         .run()
         .assert_same();
 }
@@ -2881,13 +2895,6 @@ fn actor_world(e: &mut Engine) {
             node = e.mem.u32(node + 4);
         }
         ret(count)
-    });
-    e.register(0x0085_7aa0, |e, a| {
-        let save = e.mem.u32(SAVE_LOAD_GAME);
-        let at = e.mem.u32(save + SL_POSITION);
-        copy_bytes(e, a[1], at, a[2]);
-        e.mem.set_u32(save + SL_POSITION, at + a[2]);
-        ret(1)
     });
 }
 
@@ -13728,6 +13735,10 @@ fn ps_world(e: &mut Engine, seed: u32) {
     // The stream position is the address the next bytes go to (the block length is patched there).
     let stream = e.mem.alloc(0x400);
     e.mem.set_u32(PS_SAVE + 0x14, stream);
+    // The numeric id reader loads what the stream holds: each word a hash of its own address.
+    for at in (stream..stream + 0x400).step_by(4) {
+        e.mem.set_u32(at, at.wrapping_mul(0x9e37_79b9) >> 4);
+    }
     e.mem.set_u8(0x011d_e4e8 + 4, pick(seed, 2, &[0u8, 1]));
     // The records of the forms being loaded and saved (the form id, flags at +5, version at +9).
     for (at, k) in [(0x84u32, 3u32), (0x88, 4)] {
@@ -13775,12 +13786,6 @@ fn ps_world(e: &mut Engine, seed: u32) {
     e.register(0x0067_fb60, ps_part::<3>);
     e.register(0x0067_fbe0, ps_part::<4>);
     e.register(0x0067_fc50, ps_part::<5>);
-    e.register(0x0085_7aa0, |e, a| {
-        let p = e.mem.u32(a[0] + 0x14);
-        e.mem.set_u32(a[1], p.wrapping_mul(0x9e37_79b9) >> 4);
-        e.mem.set_u32(a[0] + 0x14, p.wrapping_add(a[2]));
-        ret(1)
-    });
     e.register(0x0086_5df0, |e, a| {
         e.mem.set_u32(a[0] + 4, e.mem.u32(a[0] + 4).wrapping_add(4));
         e.mem.set_u32(a[0] + 0xc, e.mem.u32(a[0] + 0xc) ^ a[1]);
@@ -14598,6 +14603,24 @@ fn pr_data_locations(e: &mut Engine, p: u32, flip: bool) {
     }
 }
 
+/// Every location of `p`, its own and its data object's, that holds a word at +8: given a form with
+/// that word as its id there, the id the location save (`0067f6c0`) reads at the form's +0xc.
+fn pr_held_forms(e: &mut Engine, p: u32) {
+    const LOCATION_HELD: u32 = 8;
+    let data = e.mem.u32(p + PR_DATA_AT);
+    let mut locations = vec![e.mem.u32(p + 0x2c)];
+    if data != 0 {
+        locations.extend([4, 8, 0xc].map(|at| e.mem.u32(data + at)));
+    }
+    for location in locations.into_iter().filter(|&l| l != 0) {
+        let held = e.mem.u32(location + LOCATION_HELD);
+        if held != 0 {
+            let f = form(e, 0x20, 0, held);
+            e.mem.set_u32(location + LOCATION_HELD, f);
+        }
+    }
+}
+
 /// The package tests' cases: the package functions' and the bodies these do in place.
 trait PrCases {
     fn pr(self) -> Diff;
@@ -14889,10 +14912,9 @@ fn pr_save() {
             pr_world(e);
             record_buffer(e);
             e.mem.set_u8(BIG_ENDIAN, case.word(2) as u8);
-            for callee in [0x0067_f6c0, 0x0068_0910] {
-                e.register(callee, |_, _| ret(0));
-            }
+            e.register(0x0068_0910, |_, _| ret(0));
             let p = pr_package(e, case.word(0), case.word(1));
+            pr_held_forms(e, p);
             const EVENT_ACTIONS: [u32; 3] = [0x4c, 0x5c, 0x6c];
             const IDLE: u32 = 0;
             const SCRIPT: u32 = 4;
@@ -16242,16 +16264,9 @@ const CNTO: u32 = 0x4f54_4e43;
 const TYPE_TES_GLOBAL: u32 = 0x0118_3ad4;
 
 /// The world of the container extra: the unit's world, a file whose current chunk is the word at
-/// +0 and whose byte order is at +0x299, the two record swaps and the extra's default test.
+/// +0 and whose byte order is at +0x299, and the extra's default test.
 fn cie_world(e: &mut Engine) {
     world(e);
-    e.register(0x005a_6b10, |e, a| {
-        for k in 0..3 {
-            let w = e.mem.u32(a[0] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w.swap_bytes());
-        }
-        Ret::default()
-    });
     e.register(0x0040_e9c0, |e, a| {
         let t = a[0];
         ret(u32::from(
@@ -18930,3 +18945,5 @@ mod file_records;
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
+#[path = "typed_forms/actor_forms.rs"]
+mod actor_forms;

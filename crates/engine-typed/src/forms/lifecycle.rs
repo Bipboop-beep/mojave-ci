@@ -5260,7 +5260,11 @@ pub fn create_form_of_type_construct_25(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, VTABLE);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x0058_9980, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_9980,
+        crate::forms::actor_forms::initialize_offset_2(e, crate::word_as(this))
+    );
     this
 }
 
@@ -6818,7 +6822,11 @@ pub fn create_form_of_type_construct_31(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + FIELD_2C, VTABLE_4);
     e.mem.set_u32(base + OFFSET_38, VTABLE_5);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x005f_67c0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_67c0,
+        crate::forms::actor_forms::invoke_memset(e, crate::word_as(this))
+    );
     this
 }
 

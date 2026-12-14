@@ -29,10 +29,6 @@ const EDGE_PORTAL_LOAD: u32 = 0x0069_dfd0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `operator new(size)` (`00401000`, cdecl).
 const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `00647ba0(&value, minimum, maximum)` (cdecl): clamps an `int` in place.
-const CLAMP_INT: u32 = 0x0064_7ba0;
-/// `00647bd0(&value, minimum, maximum)` (cdecl): clamps an unsigned word in place.
-const CLAMP_UINT: u32 = 0x0064_7bd0;
 /// `0076b610(array)`: whether the array's count at `+8` is 0.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// The compare function the sort (`0069aeb0`) takes.
@@ -244,16 +240,52 @@ pub fn grid_collect_triangles(
         e.mem.set_u32(low_column, column as u32);
         let row = floor_to_int(e, row_offset);
         e.mem.set_u32(low_row, row as u32);
-        e.call(CLAMP_INT, &args![low_row, 0u32, last]);
-        e.call(CLAMP_INT, &args![low_column, 0u32, last]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ba0,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(low_row),
+                crate::word_as(0u32),
+                crate::word_as(last)
+            )
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ba0,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(low_column),
+                crate::word_as(0u32),
+                crate::word_as(last)
+            )
+        );
 
         let (column_offset, row_offset) = cell_offsets(e, this, point.addr());
         let column = floor_to_int(e, column_offset);
         e.mem.set_u32(high_column, column as u32);
         let row = floor_to_int(e, row_offset);
         e.mem.set_u32(high_row, row as u32);
-        e.call(CLAMP_INT, &args![high_row, 0u32, last]);
-        e.call(CLAMP_INT, &args![high_column, 0u32, last]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ba0,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(high_row),
+                crate::word_as(0u32),
+                crate::word_as(last)
+            )
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ba0,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(high_column),
+                crate::word_as(0u32),
+                crate::word_as(last)
+            )
+        );
 
         let mut row = e.mem.u32(low_row) as i32;
         while row <= e.mem.u32(high_row) as i32 {
@@ -448,7 +480,16 @@ pub fn grid_setup(e: &mut Engine, this: Ptr<NavMeshGrid>, min: Ptr, max: Ptr, tr
             e.set(this, NavMeshGrid::side, 1);
         } else {
             e.set(this, NavMeshGrid::side, triangle_count / 0x32 + 2);
-            e.call(CLAMP_UINT, &args![t, 2u32, 0xcu32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_7bd0,
+                crate::forms::actor_forms::initialize_4(
+                    e,
+                    crate::word_as(t),
+                    crate::word_as(2u32),
+                    crate::word_as(0xcu32)
+                )
+            );
         }
         let size = e.get(this, NavMeshGrid::side);
         typed_call!(

@@ -1628,7 +1628,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             crate::word_as(cell)
         )
     );
-    e.call(0x0058_eeb0, &args![value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_eeb0,
+        crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(value))
+    );
     let shadow_scene_node = typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,
@@ -2182,7 +2186,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             0x0067_33e0,
             crate::multibound::getters::word_at_48(e, crate::word_as(world_space))
         );
-        e.call(0x0058_eeb0, &args![value]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_eeb0,
+            crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(value))
+        );
     }
     e.call(0x00b5_8070, &args![0u32]);
     let world = havok_world(e);

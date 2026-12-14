@@ -666,7 +666,11 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
         0x0067_33e0,
         crate::multibound::getters::word_at_48(e, crate::word_as(world_space))
     );
-    e.call(0x0058_eeb0, &args![unknown]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_eeb0,
+        crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(unknown))
+    );
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_3940,

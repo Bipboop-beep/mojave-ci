@@ -483,7 +483,8 @@ pub fn tes_response_get_audio_full_path(
             e.call(STRING_DESTRUCT, &args![full]);
             value
         };
-        tes_response_get_audio_filename(e, this, quest, topic, info, Ptr::new(filename));
+        e.inline_helper()
+            .call(0x0061_7400, &args![this, quest, topic, info, filename]);
         let mut voice = 0u32;
         let file = e.call(GET_FILE, &args![info, 0u32]).u32();
         if file == 0 {
@@ -607,7 +608,8 @@ pub fn tes_response_get_audio_filename(
         return;
     }
     e.with_stack(0x10c, |e, buffer| {
-        fn_006172c0(e, quest, topic, buffer, PATH_SIZE);
+        e.inline_helper()
+            .call(0x0061_72c0, &args![quest, topic, buffer, PATH_SIZE]);
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, info)) & 0x00ff_ffff;
         e.call(
             STRING_FORMAT,

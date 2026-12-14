@@ -2036,7 +2036,14 @@ pub fn ammo_effect_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     tesform::load_data(e, base, file.addr(), base + 0x24, 0xc)
                 );
                 if e.mem.u8(file.addr() + FILE_SWAPPED) != 0 {
-                    e.call(0x005a_6b10, &args![base + 0x24]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005a_6b10,
+                        crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            crate::word_as(base + 0x24)
+                        )
+                    );
                 }
             }
             // EDID
@@ -2086,7 +2093,14 @@ pub fn ammo_effect_save(e: &mut Engine, this: Ptr) {
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x18))
     );
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(0x005a_6b10, &args![base + 0x24]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6b10,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(base + 0x24)
+            )
+        );
     }
     typed_call!(
         FAMILY,
@@ -2094,7 +2108,14 @@ pub fn ammo_effect_save(e: &mut Engine, this: Ptr) {
         tesform::save_data_chunk(e, base, base + 0x24, 0xcu32)
     );
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(0x005a_6b10, &args![base + 0x24]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6b10,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(base + 0x24)
+            )
+        );
     }
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, base));
 }

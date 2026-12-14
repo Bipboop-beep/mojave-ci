@@ -33,7 +33,6 @@ const MISSING_GLOBAL_MESSAGE: u32 = 0x0101_4100;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 const READ_BYTES: u32 = 0x0047_2890;
 const FILE_BIG_ENDIAN: u32 = 0x299;
-const SWAP_COED: u32 = 0x005a_6b10;
 const IS_DEFAULT: u32 = 0x0040_e9c0;
 /// The extra's fields and size, the form type's byte and the global type.
 const OWNER: u32 = 0;
@@ -99,7 +98,14 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         let copy = copy.addr();
         e.call(READ_BYTES, &args![file, copy, SIZE]);
         if e.mem.u8(file.wrapping_add(FILE_BIG_ENDIAN)) != 0 {
-            e.call(SWAP_COED, &args![copy]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(copy)
+                )
+            );
         }
         for field in [OWNER, UNION] {
             let value = e.mem.u32(copy.wrapping_add(field));
@@ -193,7 +199,14 @@ pub fn save(e: &mut Engine, this: u32) {
         let health = x87_quiet_bits(e.mem.u32(this.wrapping_add(HEALTH)));
         e.mem.set_u32(record.wrapping_add(8), health);
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_COED, &args![record]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(record)
+                )
+            );
         }
         typed_call!(
             FAMILY,
@@ -201,7 +214,14 @@ pub fn save(e: &mut Engine, this: u32) {
             tesform::add_chunk_data(e, SIG_COED, record, SIZE)
         );
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_COED, &args![record]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(record)
+                )
+            );
         }
     });
 }

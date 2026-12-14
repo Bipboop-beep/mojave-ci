@@ -744,13 +744,23 @@ pub fn loading_menu_get_player_level_progress(e: &mut Engine) -> f32 {
         0x0087_f9f0,
         crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(owner))
     ) & MASK;
-    let low =
-        engine_core::abi::RetVal::into_ret(e.call(0x0064_8b50, &engine_core::args![level]).i32())
-            .u32();
-    let high = engine_core::abi::RetVal::into_ret(
-        e.call(0x0064_8b50, &engine_core::args![level + FIELD_1])
-            .i32(),
-    )
+    let low = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8b50,
+        crate::forms::actor_forms::game_play_formulas_get_required_experience_points(
+            e,
+            crate::word_as(level)
+        )
+    ))
+    .u32();
+    let high = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8b50,
+        crate::forms::actor_forms::game_play_formulas_get_required_experience_points(
+            e,
+            crate::word_as(level + FIELD_1)
+        )
+    ))
     .u32();
     let owner = e.mem.u32(PLAYER_OWNER);
     let current = e.vcall(owner + FIELD_A4, SLOT, &args![ARGUMENT]).f32();

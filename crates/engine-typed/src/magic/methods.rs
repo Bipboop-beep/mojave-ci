@@ -66,7 +66,11 @@ pub fn effect_item_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0058_e3a0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_e3a0,
+            crate::forms::actor_forms::invoke_swap_word(e, crate::word_as(this))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -84,7 +88,11 @@ pub fn effect_item_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0058_e3a0, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_e3a0,
+            crate::forms::actor_forms::invoke_swap_word(e, crate::word_as(this))
+        );
     }
     let conditions = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::magic::FAMILY,
@@ -572,7 +580,14 @@ pub fn spellitem_invoke_swap_on_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x005a_6b10, &args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6b10,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(data)
+            )
+        );
     }
     let tag = e.vcall(this.addr(), SLOT, &args![]).u32();
     engine_core::typed_call!(
@@ -591,7 +606,14 @@ pub fn spellitem_invoke_swap_on_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x005a_6b10, &args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6b10,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(data)
+            )
+        );
     }
 }
 

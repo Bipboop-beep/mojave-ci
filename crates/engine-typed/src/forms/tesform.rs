@@ -79,7 +79,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const SAVE_LOAD_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The form-type table's name pointer of an entry (+4): what `00440e30` answers for a form.
 const FORM_ENUM_NAME: u32 = 4;
 /// The form's name key (JohnnyGuitar NVSE may replace it).
@@ -973,7 +972,16 @@ pub fn save_numeric_id(e: &mut Engine, _this: u32, first: u32, second: u32) {
 /// `TESForm::LoadNumericID` (Xbox PDB): its two words to `TESSaveLoadGame`'s.
 pub fn load_numeric_id(e: &mut Engine, _this: u32, first: u32, second: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_LOAD_NUMERIC_ID, &args![save_load, first, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7aa0,
+        crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 00484d60

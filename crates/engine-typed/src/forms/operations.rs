@@ -3528,7 +3528,14 @@ pub fn base_form_component_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::fields::construct_base_component(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), MODIFIABLE_COUNT_FORM_VTABLE);
-    e.call(0x0058_2000, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2000,
+        crate::forms::actor_forms::tes_image_space_modifiable_count_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -4060,7 +4067,15 @@ pub fn bgs_quest_perk_entry_save(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const CHUNK_DATA: u32 = 0x4154_4144;
     const ARGUMENT: u32 = 8;
-    e.call(0x005e_9620, &args![this, 0u8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_9620,
+        crate::forms::actor_forms::bgsperk_update_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u8)
+        )
+    );
     let base = this.addr();
     let quest = e.mem.u32(base + FIELD_8);
     if e.mem.u32(base + FIELD_8) != 0 {
@@ -4123,7 +4138,15 @@ pub fn bgsperk_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bgs_ability_perk_entry_save(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const CHUNK_DATA: u32 = 0x4154_4144;
-    e.call(0x005e_9620, &args![this, 1u8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_9620,
+        crate::forms::actor_forms::bgsperk_update_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u8)
+        )
+    );
     let ability = e.mem.u32(this.addr() + FIELD_8);
     if ability != 0 {
         let id = engine_core::typed_call!(
@@ -4368,7 +4391,14 @@ pub fn construct_7(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_20: u32 = 0x20;
     const FIELD_30: u32 = 0x30;
     e.mem.set_u8(this.addr(), 0);
-    e.call(0x005e_d8c0, &args![Ptr::<()>::new(this.addr() + FIELD_4)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d8c0,
+        crate::forms::actor_forms::initialize_count(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + FIELD_4))
+        )
+    );
     e.call(0x005e_ede0, &args![this.addr() + FIELD_20]);
     e.call(0x005e_efc0, &args![this.addr() + FIELD_30]);
     this
@@ -4819,7 +4849,16 @@ pub fn tesnpc_update_nrows(e: &mut Engine, this: Ptr, rows: u32, columns: u32) {
 
 // Typed from 0060b3f0
 pub fn tesnpc_invoke(e: &mut Engine, this: Ptr, count: u32) {
-    e.call(0x0060_b410, &args![this, count, 0.0f32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b410,
+        crate::forms::actor_forms::tesnpc_update_vector_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(count),
+            crate::word_as(0.0f32)
+        )
+    );
 }
 
 // Typed from 0060b8a0
@@ -5078,7 +5117,11 @@ pub fn tes_response_load(e: &mut Engine, this: Ptr, file: Ptr) {
         crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
     ) != 0
     {
-        e.call(0x0061_6c70, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6c70,
+            crate::forms::actor_forms::tesresponse_invoke_byte_swap_word(e, crate::word_as(this))
+        );
     }
 }
 
@@ -5246,7 +5289,16 @@ pub fn bs_simple_array_construct_2(e: &mut Engine, this: Ptr, reserve: u32, size
     }
     if size != 0 {
         let buffer = e.mem.u32(this.byte_add(P_BUFFER).addr());
-        e.call(0x0064_4490, &args![this, buffer, size]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_4490,
+            crate::forms::actor_forms::construct_3(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(this.byte_add(I_SIZE).addr(), size);
     }
 }

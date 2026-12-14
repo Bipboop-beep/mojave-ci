@@ -1656,11 +1656,11 @@ pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
     e.call(SPELL_LIST_SAVE, &args![base + 0x2c]);
     e.call(REACTION_SAVE, &args![base + 0x40]);
     if e.call(SAVE_SWAPS_BYTES, &[]).u32() as u8 != 0 {
-        fn_00611db0(e, Ptr::new(base + 0x50));
+        e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
     e.call(SAVE_DATA, &args![this, base + 0x50, 0x24u32]);
     if e.call(SAVE_SWAPS_BYTES, &[]).u32() as u8 != 0 {
-        fn_00611db0(e, Ptr::new(base + 0x50));
+        e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
     for (offset, tag) in [(0x504u32, CHUNK_ONAM), (0x508, CHUNK_YNAM)] {
         let form = e.mem.u32(base + offset);

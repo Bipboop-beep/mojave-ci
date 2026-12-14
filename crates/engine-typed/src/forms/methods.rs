@@ -4833,7 +4833,17 @@ pub fn tes_land_texture_queue_texture(e: &mut Engine, this: Ptr, first: u32, sec
     const P_TEXTURE_SET: u32 = 0x18;
     let set = e.mem.u32(this.byte_add(P_TEXTURE_SET).addr());
     if set != 0 {
-        e.call(0x0059_30e0, &args![set, first, second, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_30e0,
+            crate::forms::actor_forms::bgs_texture_set_queue_texture_set(
+                e,
+                crate::word_as(set),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 
@@ -8109,7 +8119,15 @@ pub fn tes_ambush_package_data_save(e: &mut Engine, this: Ptr) {
     );
     let location = e.mem.u32(this.addr() + FIELD_4);
     if location != 0 {
-        e.call(0x0067_f6c0, &args![location, RECORD_2]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f6c0,
+            crate::forms::actor_forms::package_location_save(
+                e,
+                crate::word_as(location),
+                crate::word_as(RECORD_2)
+            )
+        );
     }
 }
 
@@ -8174,7 +8192,15 @@ pub fn tes_eat_package_data_save(e: &mut Engine, this: Ptr) {
     );
     let location = e.mem.u32(this.addr() + FIELD_4);
     if location != 0 {
-        e.call(0x0067_f6c0, &args![location, RECORD_2]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f6c0,
+            crate::forms::actor_forms::package_location_save(
+                e,
+                crate::word_as(location),
+                crate::word_as(RECORD_2)
+            )
+        );
     }
 }
 
@@ -8314,7 +8340,15 @@ pub fn tes_use_item_package_data_save(e: &mut Engine, this: Ptr) {
     );
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_SEARCH_LOCATION).addr()));
     if !location.is_null() {
-        e.call(0x0067_f6c0, &args![location, CHUNK_SEARCH_LOCATION]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f6c0,
+            crate::forms::actor_forms::package_location_save(
+                e,
+                crate::word_as(location),
+                crate::word_as(CHUNK_SEARCH_LOCATION)
+            )
+        );
     }
 }
 
