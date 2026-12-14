@@ -2275,7 +2275,7 @@ fn prepare_is_perk_selected_and_007878d0_count_selected_tiles(
 fn prepare_create_inner_sets_the_flags_and_initialises_the_six_lists(e: &mut Engine) -> Vec<u32> {
     let mut r = rig(e, false);
     let menu = inner_scene(&mut r);
-    let _frame = next_frame(&mut r.e, 0x2e0);
+    let _frame = next_frame(r.e, 0x2e0);
     args![menu, 1u32, 0u32].to_vec()
 }
 fn prepare_create_inner_main_menu_look_sets_vats_off_and_the_alpha(e: &mut Engine) -> Vec<u32> {
@@ -4173,7 +4173,7 @@ fn prepare_key_label_without_a_start_menu_does_nothing(e: &mut Engine) -> Vec<u3
 fn prepare_key_label_of_an_unbound_control_is_empty(e: &mut Engine) -> Vec<u32> {
     let mut r = rig(e, false);
     let (_, tile, item) = label_scene(&mut r, 0, 0xff);
-    let _ = next_frame(&mut r.e, 0x28);
+    let _ = next_frame(r.e, 0x28);
     args![tile, item].to_vec()
 }
 fn prepare_key_label_of_a_keyboard_key_is_its_name(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -4724,7 +4724,7 @@ fn prepare_do_click_arrows_move_points_and_the_skill(e: &mut Engine, stage: u32)
 
     e.call(0x0078_5aa0, &args![this, 0xeu32, 0x40u32]);
 
-    let _player = player(&e);
+    let _player = player(e);
 
     e.register_double(TILE_IS_TRUE, |_, _| level_up_menu_eax(0));
     args![this, 0xdu32, 0x40u32].to_vec()
@@ -5029,8 +5029,11 @@ fn prepare_delete_save_at_the_threshold_redraws_the_item_after_the_last(
     r.with(FN_00846B10, |_, a| eax(u32::from(a[0] == 0x901)));
     args![].to_vec()
 }
-fn prepare_delete_save_away_from_the_threshold_lowers_it(e: &mut Engine) -> Vec<u32> {
-    for (start, expected) in [(3.0f32, 2.0f32), (0.0, 0.0), (f32::NAN, f32::NAN)] {
+fn prepare_delete_save_away_from_the_threshold_lowers_it(
+    e: &mut Engine,
+    start: Option<f32>,
+) -> Vec<u32> {
+    if let Some(start) = start {
         let mut r = rig(e, false);
         let (menu, _) = delete_scene(&mut r);
         r.e.mem.set_f64(DOUBLE_ZERO, 0.0);
@@ -5045,12 +5048,7 @@ fn prepare_delete_save_away_from_the_threshold_lowers_it(e: &mut Engine) -> Vec<
             StartMenu::fSaveLoadThreshold,
             start,
         );
-        r.e.call(0x007d_3620, &args![]);
-        let _ =
-            r.e.get(Ptr::<StartMenu>::new(menu), StartMenu::fSaveLoadThreshold);
-        if expected.is_nan() {
-        } else {
-        }
+        return args![].to_vec();
     }
 
     let mut r = rig(e, false);
@@ -7071,14 +7069,17 @@ fn selection_delete_highlighted_save() {
     ))
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_delete_save_needs_a_highlighted_item(e, 0),
         1 => prepare_delete_save_needs_a_highlighted_item(e, 1),
         2 => prepare_delete_save_with_nothing_left_refreshes_and_clears_the_flag(e),
         3 => prepare_delete_save_at_the_threshold_redraws_the_item_after_the_last(e),
-        4 => prepare_delete_save_away_from_the_threshold_lowers_it(e),
+        4 => prepare_delete_save_away_from_the_threshold_lowers_it(e, None),
+        5 => prepare_delete_save_away_from_the_threshold_lowers_it(e, Some(3.0)),
+        6 => prepare_delete_save_away_from_the_threshold_lowers_it(e, Some(0.0)),
+        7 => prepare_delete_save_away_from_the_threshold_lowers_it(e, Some(f32::NAN)),
         _ => unreachable!(),
     })
     .run()
