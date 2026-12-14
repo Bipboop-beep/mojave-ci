@@ -14,6 +14,10 @@
 mod allocator;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+/// The word the snapshot steps by.
+const WORD: u32 = 4;
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
 
 #[allow(dead_code)]
 #[path = "speedtree/crt_fixture.rs"]

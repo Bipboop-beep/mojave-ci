@@ -58,6 +58,10 @@ use rtti_records::Rtti;
 // activator and the loaded data's flags.
 #[path = "typed_cell_refs/refr_members.rs"]
 mod refr_members;
+/// The word the snapshot steps by.
+const WORD: u32 = 4;
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
 // `TESObjectREFR::Load3D`.
 #[path = "typed_cell_refs/load_3d.rs"]
 mod load_3d;

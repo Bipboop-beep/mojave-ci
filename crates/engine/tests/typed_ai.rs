@@ -14,3 +14,7 @@ mod combat_roster;
 mod process_actions;
 #[path = "typed_ai/process_tasks.rs"]
 mod process_tasks;
+/// The word the snapshot steps by.
+const WORD: u32 = 4;
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
