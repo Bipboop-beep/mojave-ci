@@ -105,7 +105,14 @@ fn world(e: &mut Engine, seed: u32) {
         };
         e.mem.set_u32(IDENTITY_QUATERNION + i, value);
     }
-    e.register(FREE_SIZED, nothing);
+    super::gamebryo_heap(
+        e,
+        |e, a| {
+            let size = e.mem.u32(a[1]);
+            ret(patterned(e, size))
+        },
+        nothing,
+    );
     e.register(WORLD_OBJECT_BASE_NEW, marks::<0x004b_5120>);
     e.register(COPY_VECTOR4, |e, a| {
         for i in (0..16).step_by(4) {
@@ -137,6 +144,9 @@ const UFLOAT_ASSIGN: u32 = 0x00ca_9360;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SHAPE_KEY_LIMIT: u32 = 0x00d2_1960;
+
+// These nested maths paths inline helpers also reached at the water entry's own level.
+pub(super) const RIGID_BODY_MATHS: &[u32] = &[0x0056_1730, 0x00ec_6040];
 
 pub(super) fn install_rigid_body_init(e: &mut Engine) {
     e.map(0x0100_0000, 0x0030_0000);
@@ -429,6 +439,8 @@ fn havok_rigid_body_new() {
     .family(&CELL_REFS)
     .family(&havok::HAVOK)
     .family(&crt::CRT)
+    .ignore_calls(RIGID_BODY_MATHS)
+    .goes_by_address(&[0x0056_0dc0, 0x0056_0e50, 0x00ed_2808])
     .goes_by_address(&[0x004e_e810])
     .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
