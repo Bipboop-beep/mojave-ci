@@ -1484,9 +1484,9 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     0x0048_1610,
                     crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(entry))
                 );
-                e.call(ENTRY_FILL, &args![entry, form, count, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(entry), crate::word_as(form), crate::word_as(count), crate::word_as(0u32)); registers entry, form, count, 0u32);
                 let player = e.global::<u32>(PLAYER);
-                e.call(ENTRY_SET_ACTOR, &args![entry, player, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(entry), crate::word_as(player), crate::word_as(0u32)); registers entry, player, 0u32);
                 let challenger = word_at(e, menu, CHALLENGER);
                 let owner = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, challenger));
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -1514,9 +1514,9 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     0x0048_39c0,
                     crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
                 );
-                e.call(ENTRY_FILL, &args![entry, caps, remaining, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(entry), crate::word_as(caps), crate::word_as(remaining), crate::word_as(0u32)); registers entry, caps, remaining, 0u32);
                 let player = e.global::<u32>(PLAYER);
-                e.call(ENTRY_SET_ACTOR, &args![entry, player, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(entry), crate::word_as(player), crate::word_as(0u32)); registers entry, player, 0u32);
                 let caps = engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0048_39c0,
@@ -1573,9 +1573,9 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     0x0048_1610,
                     crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(entry))
                 );
-                e.call(ENTRY_FILL, &args![entry, form, count, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(entry), crate::word_as(form), crate::word_as(count), crate::word_as(0u32)); registers entry, form, count, 0u32);
                 let challenger = e.mem.u32(menu + CHALLENGER);
-                e.call(ENTRY_SET_ACTOR, &args![entry, challenger, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(entry), crate::word_as(challenger), crate::word_as(0u32)); registers entry, challenger, 0u32);
                 let player = e.global::<u32>(PLAYER);
                 actor_remove_item(e, player, form, count as u32);
                 engine_core::typed_call!(
@@ -1597,9 +1597,9 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     0x0048_39c0,
                     crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
                 );
-                e.call(ENTRY_FILL, &args![entry, caps, remaining, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(entry), crate::word_as(caps), crate::word_as(remaining), crate::word_as(0u32)); registers entry, caps, remaining, 0u32);
                 let challenger = e.mem.u32(menu + CHALLENGER);
-                e.call(ENTRY_SET_ACTOR, &args![entry, challenger, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(entry), crate::word_as(challenger), crate::word_as(0u32)); registers entry, challenger, 0u32);
                 let player = e.global::<u32>(PLAYER);
                 let count = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::ai::FAMILY,

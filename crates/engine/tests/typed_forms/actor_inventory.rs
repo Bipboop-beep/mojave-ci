@@ -851,6 +851,22 @@ const X_SLOT_ACTIVE: u32 = 0x58;
 const X_WORN: u32 = 0x2c;
 const X_WORN_FLAG: u32 = 0x74;
 const INVENTORY_CALLS: &[u32] = &[
+    0x0043_9410,
+    0x0043_fa80,
+    0x0048_1c80,
+    0x0048_1eb0,
+    0x0048_2a90,
+    0x0048_b920,
+    0x004a_b230,
+    0x005f_65d0,
+    0x0061_a2d0,
+    0x0086_2110,
+    0x0086_4980,
+    0x0048_4d00,
+    0x0048_4d40,
+    0x0086_5e50,
+    0x0086_5df0,
+    0x0087_7a30,
     0x0040_1000,
     0x0040_1170,
     0x0040_13e0,
@@ -1810,6 +1826,7 @@ fn logged(e: &mut Engine) {
 }
 
 fn engine(e: &mut Engine) {
+    started(e);
     e.map(0x0101_0000, 0x10000);
     e.set_global(MINUS_ONE_FLOAT, -1.0f32);
     e.set_global(MINUS_ONE_DOUBLE, -1.0f64);
@@ -2624,6 +2641,7 @@ fn give_engine(e: &mut Engine, actor: bool) {
 }
 
 fn container_engine(e: &mut Engine) {
+    started(e);
     e.register_double(ADDRESS_OF_4, |_, a| container_ret(a[0] + 4));
     e.register_double(SAME_ADDRESS, |_, a| container_ret(a[0]));
     e.register_double(CONTAINER_WORD_AT_4, |e, a| {
@@ -6095,7 +6113,6 @@ fn inventory_tes_container_init_item() {
         actor_inventory::tes_container_init_item(Ptr<TESContainer>, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0048_1390])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_item_list_drops_unresolved_items(e))
@@ -6152,7 +6169,6 @@ fn inventory_tesnpc_init_worn() {
         actor_inventory::tesnpc_init_worn(Ptr<TESNPC>, Ptr, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_61b0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6171,7 +6187,6 @@ fn inventory_apply_worn_items() {
         actor_inventory::apply_worn_items(Ptr<TESNPC>, Ptr, Ptr, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_5d40, 0x0060_61b0, 0x0060_62e0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_worn_items_are_put_on_the_biped_and_the_models_refreshed(e))
@@ -6376,7 +6391,6 @@ fn inventory_update_face_visibility() {
         actor_inventory::update_face_visibility(Ptr<TESNPC>, Ptr, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_5d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6430,7 +6444,6 @@ fn inventory_tesnpc_init_item() {
         actor_inventory::tesnpc_init_item(Ptr<TESNPC>)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_3be0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6453,16 +6466,10 @@ fn inventory_inventory_changes_load_game() {
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
         0x004b_c780,
-        0x004b_c8f0,
         0x004b_ca80,
-        0x004b_cb70,
-        0x004b_ddd0,
-        0x004b_de40,
         0x004b_e3d0,
-        0x004b_e930,
         0x004b_fba0,
         0x004b_ffb0,
-        0x004c_bbc0,
     ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6503,7 +6510,7 @@ fn inventory_best_ammunition() {
         actor_inventory::best_ammunition(Ptr<InventoryChanges>, u32, u32) -> u32
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_cb70, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6593,7 +6600,7 @@ fn inventory_rebuild_head() {
         actor_inventory::rebuild_head(Ptr<TESNPC>, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_44e0, 0x0060_5d40])
+    .translation_calls_plainly(&[0x0060_44e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6665,14 +6672,7 @@ fn inventory_add_counted_item() {
         actor_inventory::add_counted_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u32)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c550,
-        0x004b_c8f0,
-        0x004b_c980,
-        0x004b_ddd0,
-        0x004b_fba0,
-        0x004b_ffb0,
-    ])
+    .translation_calls_plainly(&[0x004b_c550, 0x004b_c980, 0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6691,14 +6691,7 @@ fn inventory_equip_item() {
         actor_inventory::equip_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u8, u8)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c550,
-        0x004b_c8f0,
-        0x004b_c980,
-        0x004b_ddd0,
-        0x004b_fba0,
-        0x004b_ffb0,
-    ])
+    .translation_calls_plainly(&[0x004b_c550, 0x004b_c980, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
@@ -6740,15 +6733,7 @@ fn inventory_visible_stack_count() {
         actor_inventory::visible_stack_count(Ptr<InventoryChanges>, u8) -> i32
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c780,
-        0x004b_c8f0,
-        0x004b_ca80,
-        0x004b_ccb0,
-        0x004b_ddd0,
-        0x004b_fba0,
-        0x004b_ffb0,
-    ])
+    .translation_calls_plainly(&[0x004b_c780, 0x004b_ca80, 0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6790,7 +6775,6 @@ fn inventory_load_legacy_face_data() {
         actor_inventory::load_legacy_face_data(Ptr<TESNPC>, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_6820])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6822,7 +6806,7 @@ fn inventory_unequip_item() {
         ) -> bool
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c8f0, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6843,7 +6827,7 @@ fn inventory_copy_template() {
         actor_inventory::copy_template(Ptr, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x0060_1170, 0x0060_3790, 0x0060_3be0, 0x0060_4250])
+    .translation_calls_plainly(&[0x0060_1170, 0x0060_4250])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6867,7 +6851,6 @@ fn inventory_best_weapon() {
     ))
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
-        0x004b_cb70,
         0x004b_d350,
         0x004b_fba0,
         0x004b_ffb0,
@@ -6896,13 +6879,7 @@ fn inventory_add_object() {
         actor_inventory::add_object(Ptr<InventoryChanges>, u32, u32, i32)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c550,
-        0x004b_ddd0,
-        0x004b_fba0,
-        0x004b_ffb0,
-        0x004c_3380,
-    ])
+    .translation_calls_plainly(&[0x004b_c550, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6922,16 +6899,7 @@ fn inventory_trim_loaded_stacks() {
         actor_inventory::trim_loaded_stacks(Ptr<InventoryChanges>)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c8f0,
-        0x004b_ca80,
-        0x004b_cb70,
-        0x004b_ddd0,
-        0x004b_de40,
-        0x004b_e3d0,
-        0x004b_fba0,
-        0x004b_ffb0,
-    ])
+    .translation_calls_plainly(&[0x004b_ca80, 0x004b_e3d0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6957,13 +6925,9 @@ fn inventory_inventory_changes_get_next_oei_fast_inventory_item() {
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
         0x004b_c550,
-        0x004b_c8f0,
         0x004b_ca80,
-        0x004b_cb70,
         0x004b_d740,
         0x004b_d7a0,
-        0x004b_ddd0,
-        0x004b_de40,
         0x004b_fba0,
         0x004b_ffb0,
     ])
@@ -6990,13 +6954,9 @@ fn inventory_stack_by_index() {
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
         0x004b_c550,
-        0x004b_c8f0,
         0x004b_ca80,
-        0x004b_cb70,
         0x004b_d740,
         0x004b_d7a0,
-        0x004b_ddd0,
-        0x004b_de40,
         0x004b_fba0,
         0x004b_ffb0,
     ])
@@ -7021,15 +6981,7 @@ fn inventory_add_reference() {
         actor_inventory::add_reference(Ptr<InventoryChanges>, u32, i32, u32, u8)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c550,
-        0x004b_cf60,
-        0x004b_ddd0,
-        0x004b_fba0,
-        0x004b_ffb0,
-        0x004c_29a0,
-        0x004c_3380,
-    ])
+    .translation_calls_plainly(&[0x004b_c550, 0x004b_cf60, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7054,18 +7006,7 @@ fn inventory_copy_container_objects() {
         )
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[
-        0x004b_c8f0,
-        0x004b_cb70,
-        0x004b_cbd0,
-        0x004b_cc30,
-        0x004b_ddd0,
-        0x004b_de40,
-        0x004b_e1a0,
-        0x004b_fba0,
-        0x004b_ffb0,
-        0x004c_3380,
-    ])
+    .translation_calls_plainly(&[0x004b_e1a0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -7106,11 +7047,7 @@ fn inventory_remove_items() {
     .translation_calls_plainly(&[
         0x004b_c550,
         0x004b_c780,
-        0x004b_c8f0,
         0x004b_c980,
-        0x004b_cb70,
-        0x004b_ddd0,
-        0x004b_de40,
         0x004b_f800,
         0x004b_fba0,
         0x004b_ffb0,

@@ -770,7 +770,7 @@ pub fn fn_00719ef0(
         if iterator == 0 || changes == 0 {
             return;
         }
-        let mut item = e.call(NEXT_ITEM, &args![changes, iterator]).u32();
+        let mut item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_a330, crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(e, crate::word_as(changes), crate::word_as(iterator)); registers changes, iterator).u32();
         while item != 0 {
             let refused = filter != 0 && e.call(filter, &args![item]).u8() != 0;
             if !refused {
@@ -849,7 +849,7 @@ pub fn fn_00719ef0(
                     }
                 }
             }
-            item = e.call(NEXT_ITEM, &args![changes, iterator]).u32();
+            item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_a330, crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(e, crate::word_as(changes), crate::word_as(iterator)); registers changes, iterator).u32();
         }
         let iterator = e.mem.u32(iterator_slot);
         if iterator != 0 {

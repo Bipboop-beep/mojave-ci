@@ -359,7 +359,7 @@ pub fn collection_add(e: &mut Engine, this: u32, reference: u32) {
             0x0040_1170,
             crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
         ));
-        if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type & 0xff])
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(form_type & 0xff)); registers form_type & 0xff)
             .bool()
         {
             typed_call!(
@@ -440,7 +440,7 @@ pub fn collection_remove(e: &mut Engine, this: u32, reference: u32) {
         0x0040_1170,
         crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
     ));
-    if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type & 0xff])
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(form_type & 0xff)); registers form_type & 0xff)
         .bool()
     {
         typed_call!(

@@ -1360,7 +1360,7 @@ pub fn marker_takes_items(e: &mut Engine, this: u32, target: u32) {
                     crate::forms::fields::tesdatahandler_test_bit_1_at_a8(e, crate::word_as(base))
                 )
             } else {
-                e.call(CONTAINER_HOLDS_TYPE, &args![u32::from(kind)]).bool()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(u32::from(kind))); registers u32::from(kind)).bool()
             };
             if take {
                 let count = typed_call!(

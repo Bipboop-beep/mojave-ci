@@ -718,7 +718,7 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
             e.vcall(package, SLOT_PACKAGE_STEP, &args![u32::from(test), 1u32]);
         }
         let base = e.mem.u32(this + BASE_FORM);
-        e.call(NPC_BASE_STEP, &args![base, this]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_56f0, crate::forms::actor_inventory::rebuild_head(e, crate::word_as(base), crate::word_as(this)); registers base, this);
     }
     let node = held(e, slot);
     typed_call!(

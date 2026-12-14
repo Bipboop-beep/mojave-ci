@@ -270,7 +270,6 @@ fn world(e: &mut Engine, seed: u32) {
         0x0046_ffb0,
         0x0047_0470,
         0x0090_5820,
-        0x0048_18e0,
         0x0040_37f0,
     ] {
         e.register(addr, nothing);

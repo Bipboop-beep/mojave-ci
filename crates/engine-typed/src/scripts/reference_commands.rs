@@ -331,7 +331,7 @@ pub fn script_get_self(e: &mut Engine, a: ScriptArgs) -> bool {
                 0x0040_1170,
                 crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
             );
-            report = !e.call(0x0048_1f30, &args![u32::from(form_type)]).bool();
+            report = !engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(u32::from(form_type))); registers u32::from(form_type)).bool();
         }
         if report {
             id = store_form_id(e, a.this_obj.addr(), a.result);

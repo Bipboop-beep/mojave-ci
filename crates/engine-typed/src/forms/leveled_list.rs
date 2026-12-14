@@ -582,10 +582,7 @@ fn add_entry(e: &mut Engine, level: u16, container: u32, entry: Entry, mode: i32
             add_to_container(e, inner, level, count, container, mode)
         );
     } else if e.vcall(form, SLOT_CAN_BE_ADDED, &args![]).bool() && form != 0 {
-        e.call(
-            CONTAINER_ADD,
-            &args![container, form, u32::from(count), extra],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(container), crate::word_as(form), crate::word_as(u32::from(count)), crate::word_as(extra)); registers container, form, u32::from(count), extra);
     }
 }
 

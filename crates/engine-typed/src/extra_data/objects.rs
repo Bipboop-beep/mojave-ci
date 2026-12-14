@@ -548,7 +548,7 @@ pub fn limbs_dismember(e: &mut Engine, this: u32, actor: u32, limb: u8, exploded
     let npc = typed_call!(FAMILY, 0x0041_81e0, access::save_form(e, actor));
     let objects = record.wrapping_add(LIMB_OBJECTS);
     let base = e.vcall(actor, 0x1e8, &[]).u32();
-    e.call(BUILD_OBJECT_ARRAY, &args![npc, actor, base, objects]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5fc0, crate::forms::actor_inventory::tesnpc_build_object_array(e, crate::word_as(npc), crate::word_as(actor), crate::word_as(base), crate::word_as(objects)); registers npc, actor, base, objects);
     let mut index = (count as i32).wrapping_sub(1);
     let earlier = loop {
         if index < 0 {

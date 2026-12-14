@@ -1185,7 +1185,7 @@ fn reload_3d(e: &mut Engine, process: u32, actor: u32, flags: u8, player: u32) {
         e.vcall(face_data, 0xd8, &args![u32::from(state), 1u32]);
     }
     if save_form != 0 {
-        e.call(SAVE_FORM_UPDATE, &args![save_form, actor]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_56f0, crate::forms::actor_inventory::rebuild_head(e, crate::word_as(save_form), crate::word_as(actor)); registers save_form, actor);
     }
     e.vcall(process, 0x580, &args![1u32, 1u32, 0u32]);
     if typed_call!(

@@ -3066,7 +3066,7 @@ fn check_object_parameter(e: &mut Engine, parameter: &Parameter, kind: u32) -> O
                     0x0040_1170,
                     crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
                 ));
-                if e.call(CONTAINER_CAN_HOLD_TYPE, &args![form_type]).bool() {
+                if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(form_type)); registers form_type).bool() {
                     return Some(true);
                 }
                 if kind == 0x32

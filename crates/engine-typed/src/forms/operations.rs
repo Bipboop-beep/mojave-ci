@@ -725,7 +725,7 @@ pub fn tescontainer_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 004816e0
 pub fn tes_container_clear_data_component(e: &mut Engine, this: Ptr) {
-    e.call(0x0048_1700, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1700, crate::forms::actor_inventory::tes_container_free_object_list(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00482cb0
@@ -4794,7 +4794,7 @@ pub fn tesnpc_get_race_height(e: &mut Engine, this: Ptr) -> f32 {
             0x005f_0cc0,
             crate::forms::actor_base::get_sex(e, crate::word_as(this))
         );
-        e.call(0x0060_4210, &args![Ptr::<()>::new(race), sex]).f32()
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_4210, crate::forms::actor_inventory::race_height(e, crate::word_as(Ptr::<()>::new(race)), crate::word_as(sex)); registers Ptr::<()>::new(race), sex).f32()
     } else {
         0.0
     }

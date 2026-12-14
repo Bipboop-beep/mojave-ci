@@ -4620,15 +4620,15 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             0x0073_16d0,
             crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
         );
-        e.call(CONTAINER_ADD, &args![container, chip, change, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(container), crate::word_as(chip), crate::word_as(change), crate::word_as(0u32)); registers container, chip, change, 0u32);
         let casino = e.global::<u32>(CASINO);
         let cap = typed_call!(super::FAMILY, 0x00737e30, fn_00737e30(e, Ptr::new(casino))) as i32;
         let record = e.global::<u32>(BET_DATA);
         let player = e.global::<u32>(PLAYER);
         if e.mem.i32(record + 4) < cap {
-            e.call(CONTAINER_GIVE, &args![container, player, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(0u32)); registers container, player, 0u32);
         } else {
-            e.call(CONTAINER_GIVE, &args![container, player, 1u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(1u32)); registers container, player, 1u32);
             let text = ebp - 0x38;
             engine_core::typed_call!(
                 crate::magic::FAMILY,

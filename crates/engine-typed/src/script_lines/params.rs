@@ -179,7 +179,7 @@ fn reference_parameter(
     let accepted = match parameter {
         3 => {
             let kind = form_type(e, form);
-            if e.call(CONTAINER_CAN_HOLD_TYPE, &args![kind]).bool() {
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(kind)); registers kind).bool() {
                 store_if(e, outputs, used, form, |e| {
                     form != 0 && e.vcall(form, 0xe8, &args![]).bool()
                 })
@@ -265,7 +265,7 @@ fn reference_parameter(
         }
         0x32 => {
             let kind = form_type(e, form);
-            if e.call(CONTAINER_CAN_HOLD_TYPE, &args![kind]).bool() || form_type(e, form) == 0x55 {
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(kind)); registers kind).bool() || form_type(e, form) == 0x55 {
                 store_form(e, outputs, used, form)
             } else {
                 false

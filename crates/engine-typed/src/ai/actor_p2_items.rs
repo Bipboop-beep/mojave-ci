@@ -837,7 +837,7 @@ pub fn query_item(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
     e.with_stack(4, |e, out| {
         e.mem.set_u32(out.addr(), 0);
         let base = base_form(e, this.addr());
-        e.call(INVENTORY_QUERY_ITEM, &args![changes, base, out, item, 0u32])
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004c_7400, crate::forms::actor_inventory::best_weapon(e, crate::word_as(changes), crate::word_as(base), crate::word_as(out), crate::word_as(item), crate::word_as(0u32)); registers changes, base, out, item, 0u32)
             .u32()
     })
 }
@@ -850,7 +850,7 @@ pub fn query_base(e: &mut Engine, this: Ptr) -> u32 {
         return 0;
     }
     let base = base_form(e, this.addr());
-    e.call(INVENTORY_QUERY_BASE, &args![changes, base, 0u32])
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004c_6f60, crate::forms::actor_inventory::best_ammunition(e, crate::word_as(changes), crate::word_as(base), crate::word_as(0u32)); registers changes, base, 0u32)
         .u32()
 }
 

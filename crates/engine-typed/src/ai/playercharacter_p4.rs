@@ -1390,7 +1390,7 @@ pub fn player_character_return_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerChar
     let mut index = 0;
     while inventory != 0 && index < array_count(e, array) {
         let item = array_item(e, array, index);
-        e.call(INVENTORY_ADD_ITEM_CHANGE, &args![inventory, item, 1u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(inventory), crate::word_as(item), crate::word_as(1u32)); registers inventory, item, 1u32);
         index += 1;
     }
     typed_call!(
