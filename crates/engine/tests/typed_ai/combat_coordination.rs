@@ -19,13 +19,11 @@ const ACTIVITY_START_DAY: u32 = 0x4c;
 const ACTIVITY_START_HOUR: u32 = 0x50;
 const ACTIVITY_TIMES: u32 = 0x0064_3540;
 const ACTOR_MOVER: u32 = 0x190;
-const ACTOR_GET_BEST_FOOD_ITEM: u32 = 0x0089_1d30;
 const ACTOR_IS_FLEEING_ARG: u32 = 0x008a_6650;
 const ACTOR_LIST: u32 = 0x7200_0000;
 const ACTOR_LOCATION: u32 = 0x60;
 const ACTOR_PROCESS_ME: u32 = 0xbc;
 const TEST_ACTOR_BASE: u32 = 0x0043_7bd0;
-const TEST_ACTOR_STATE: u32 = 0x0088_59e0;
 // 0087f990 reads this byte (+6) of the base form's (004181e0) component at +0x90 (dis 0087f99a, 0087f9a6).
 const ACTOR_VALUE: u32 = 0x005b_b4d0;
 const ACTOR_VTABLE: u32 = 0x7100_0000;
@@ -84,7 +82,6 @@ const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 const CALENDAR_MONTH: u32 = 0x0086_7d20;
 const CALENDAR_YEAR: u32 = 0x0086_7c60;
-const CAN_ACTOR_EXIST_IN_SPACE: u32 = 0x009a_96f0;
 const CELL_FLAG_0: u32 = 0x0042_5fd0;
 const CELL_GET_WORLD_SPACE: u32 = 0x0054_ddd0;
 const CHAIR: u32 = 0x36;
@@ -108,6 +105,7 @@ const COLLECT_TELEPORT_DOORS: u32 = 0x006d_9350;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 const COMBAT_MODE: u32 = 0x81;
 const COMBAT_TIME: u32 = 0x0043_5dd0;
+const CONTAINER_CHANGES: u32 = 0x0041_8520;
 const CONTROLLER_GROUP: u32 = 0x004f_b070;
 const CONTROLLER_TARGET: u32 = 0x0040_30b0;
 const COST_LIMIT: u32 = 0x0108_dbf0;
@@ -202,7 +200,7 @@ const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const HUNDRED_TWENTY_DOUBLE: u32 = 0x0107_18b8;
 const IDLE_COLLECTION_TEST: u32 = 0x0047_9fb0;
 const FIRST_IDLE_COLLECTION_VALUE: u32 = 0x0047_9e80;
-const SECOND_IDLE_COLLECTION_VALUE: u32 = 0x0092_b440;
+const INVENTORY_GET_BEST_FOOD: u32 = 0x004c_afe0;
 const IS_POWER_ATTACK_ACTION: u32 = 0x005f_2670;
 const ITEM_KIND: u32 = 0x0055_9450;
 const KNOWN_ACTORS: u32 = 0x1c;
@@ -235,6 +233,7 @@ const LOCATION: u32 = 0x10;
 const LOCATION_ARRAY_ADD: u32 = 0x006c_f1b0;
 const LOCATION_ARRAY_CONSTRUCT: u32 = 0x0098_f5f0;
 const LOCATION_ARRAY_DESTRUCT: u32 = 0x006f_2bb0;
+const LOCATION_LOADED: u32 = 0x0052_7a00;
 const LOCATION_TARGET_DISTANCE_SETTING: u32 = 0x011c_f0d8;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const LOOKUP_FORM: u32 = 0x0048_39c0;
@@ -530,7 +529,6 @@ const PACKAGE_PLAYER: u32 = 0x7500_0000;
 const PACKAGE_SAVE: u32 = 0x0067_9120;
 const PACKAGE_SAVE_SIZE: u32 = 0x0067_8fd0;
 const PACKAGE_TARGET: u32 = 0x0067_1d10;
-const PACKAGE_WORD_24_BIT_2_CLEAR: u32 = 0x0090_1c50;
 const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const PATHING_LOCATION_FROM_ACTOR: u32 = 0x006d_cd70;
 const PATHING_LOCATION_FROM_POINT: u32 = 0x006d_cee0;
@@ -578,6 +576,7 @@ const QUEUE_RUN: u32 = 0x7000_0020;
 const RAND: u32 = 0x00ec_adb8;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_DRAW: u32 = 0x00aa_5230;
+const RANDOM_GENERATOR_MADE: u32 = 0x011c_4b4c;
 const RANGE_SQUARED_DOUBLE: u32 = 0x0108_d658;
 const RAW_WRITE: u32 = 0x0085_79b0;
 const READ: u32 = 0x0085_79e0;
@@ -591,6 +590,7 @@ const REFERENCE_GET_MODEL_BOUND_SIZE: u32 = 0x0057_1600;
 const REFERENCE_GET_OWNER: u32 = 0x0056_7790;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const REFERENCE_HAS_FREE_MARKER: u32 = 0x0056_8260;
+const REFERENCE_PERSISTS: u32 = 0x0056_53d0;
 const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_SPACE: u32 = 0x0057_5ca0;
 const REFERENCE_TEST: u32 = 0x0057_b500;
@@ -738,9 +738,13 @@ const COORDINATION_CALLS: &[u32] = &[
     CHOICE_ARRAY_DESTROY_ITEMS,
     CHOICE_ARRAY_MOVE_ITEMS,
     0x0040_1460,
+    0x0041_8520,
     0x0042_e800,
     0x0042_fc00,
     0x0045_cd60,
+    0x0047_6c00,
+    0x0047_bcf0,
+    0x0052_72b0,
     0x005b_b4d0,
     0x005f_2370,
     0x0049_5740,
@@ -1491,6 +1495,14 @@ fn calendar(e: &mut Engine, month: u32, day: u8, year: u32) {
         e.mem.f32(a[0] + GLOBAL_VALUE).into_ret()
     });
     e.register_double(CALENDAR_YEAR, move |_, _| year.into_ret());
+}
+
+/// 00891d30 asks 004cafe0 for the best food of the actor's container changes (00418520; dis
+/// 00891d4a, 00891d5b).
+fn best_food(e: &mut Engine, food: u32) {
+    let changes = e.mem.alloc(8);
+    answer(e, CONTAINER_CHANGES, changes);
+    answer(e, INVENTORY_GET_BEST_FOOD, food);
 }
 
 fn callback_setup(e: &mut Engine, kind: u8) -> (u32, u32, u32, u32) {
@@ -2276,7 +2288,9 @@ fn n025_sight(e: &mut Engine, actor: u32, sees: bool) -> u32 {
     e.mem.set_u32(process, table);
     e.mem.set_u32(process + 4, entry);
     e.mem.set_u32(actor + 0x68, process);
-    e.register_double(N025_SIGHT_SLOTS + 0x504, |e, a| n025_ret(e.mem.u32(a[0] + 4)));
+    e.register_double(N025_SIGHT_SLOTS + 0x504, |e, a| {
+        n025_ret(e.mem.u32(a[0] + 4))
+    });
     entry
 }
 
@@ -2289,8 +2303,12 @@ fn n025_members(e: &mut Engine, group: u32, members: &[u32]) {
     }
     e.mem.set_u32(group + 0x1c, entries);
     e.mem.set_u32(group + 0x20, members.len() as u32);
-    e.register_double(ARRAY_COUNT, |e, a| n025_ret(e.mem.u32(a[0] + ARRAY_COUNT_OFFSET)));
-    e.register_double(MEMBER_AT, |e, a| n025_ret(e.mem.u32(a[0] + 4) + 0x14 * a[1]));
+    e.register_double(ARRAY_COUNT, |e, a| {
+        n025_ret(e.mem.u32(a[0] + ARRAY_COUNT_OFFSET))
+    });
+    e.register_double(MEMBER_AT, |e, a| {
+        n025_ret(e.mem.u32(a[0] + 4) + 0x14 * a[1])
+    });
 }
 
 fn n025_st0(value: f64) -> Ret {
@@ -2400,9 +2418,9 @@ fn pick_doubles(e: &mut Engine) -> (u32, u32) {
         e.map(setting, 8);
         e.mem.set_u32(setting + 4, 2);
     }
-    // The scan delay is drawn between the two settings' seconds by 00944460 (00aa5230).
+    // The scan delay is drawn between the two settings' seconds by 00944460.
     e.mem.set_u32(SETTING_SCAN_DELAY_A + 4, 3);
-    e.register_double(RANDOM_DRAW, |_, a| a[1].saturating_sub(1).into_ret());
+    random_draws(e);
     word_of(e, REFERENCE_CELL, 0x40);
     answer(e, CELL_GET_WORLD_SPACE, 0x30);
     answer(e, REFERENCE_GET_WORLD_SPACE, 0x30);
@@ -2596,6 +2614,15 @@ fn quiet(e: &mut Engine, addrs: &[u32]) {
     }
 }
 
+/// 00944460 takes the game's generator from 00476c00, here already made (its guard's bit 0 set,
+/// dis 00476c22..00476c2a), and draws below the span with 00aa5230 (dis 0094446b, 00944472,
+/// 00944491), which answers the span's top.
+fn random_draws(e: &mut Engine) {
+    e.map(RANDOM_GENERATOR_MADE & !0xfff, 0x1000);
+    e.mem.set_u32(RANDOM_GENERATOR_MADE, 1);
+    e.register_double(RANDOM_DRAW, |_, a| a[1].saturating_sub(1).into_ret());
+}
+
 fn record(e: &mut Engine, addrs: &[u32]) {
     for &addr in addrs {
         e.register_double(addr, |_, _| Ret::default());
@@ -2621,7 +2648,11 @@ fn package_mob(e: &mut Engine) -> Ptr {
     object_with_slots(
         e,
         0x1c4,
-        &[(0x100, FAKE_IS_ACTOR), (0x160, FAKE_SLOT_160), (0x25c, FAKE_SLOT_25C)],
+        &[
+            (0x100, FAKE_IS_ACTOR),
+            (0x160, FAKE_SLOT_160),
+            (0x25c, FAKE_SLOT_25C),
+        ],
     )
 }
 
@@ -2942,8 +2973,7 @@ fn search_step_engine(e: &mut Engine) {
         Ret::default()
     });
     e.register_double(CLAMP_ANGLE, |_, a| (f32::from_bits(a[0]) + 1.0).into_ret());
-    // 00944460 draws below the span with 00aa5230 (dis 0094446b, 00944472, 00944491).
-    e.register_double(RANDOM_DRAW, |_, a| a[1].saturating_sub(1).into_ret());
+    random_draws(e);
     record(
         e,
         &[
@@ -3961,7 +3991,7 @@ fn prepare_scan_world_enumerates_and_adds_food_and_wander(e: &mut Engine, stage:
         a[1].into_ret()
     });
     answer(e, PACKAGE_LOCATION_RADIUS, 300);
-    answer(e, ACTOR_GET_BEST_FOOD_ITEM, 0);
+    best_food(e, 0);
 
     let this = data(e);
     let buffer = e.mem.alloc(0x40);
@@ -3997,7 +4027,7 @@ fn prepare_scan_world_enumerates_and_adds_food_and_wander(e: &mut Engine, stage:
     e.mem.set_u16(package + 0x24, 0x20);
     let food = e.mem.alloc(0xc);
     e.mem.set_u32(food + 8, 2);
-    answer(e, ACTOR_GET_BEST_FOOD_ITEM, food);
+    best_food(e, food);
     word_of(e, WORD_AT_8, 8);
     args![this, actor].to_vec()
 }
@@ -4013,7 +4043,7 @@ fn prepare_scan_world_copies_the_centre_from_a_live_point(e: &mut Engine) -> Vec
         a[1].into_ret()
     });
     answer(e, PACKAGE_LOCATION_RADIUS, 300);
-    answer(e, ACTOR_GET_BEST_FOOD_ITEM, 0);
+    best_food(e, 0);
     let this = data(e);
     let buffer = e.mem.alloc(0x40);
     e.mem.set_u32(this + POTENTIAL_TARGETS + 4, buffer);
@@ -4741,9 +4771,12 @@ fn prepare_nearest_search_door_of_an_actor(e: &mut Engine) -> Vec<u32> {
         e.mem.set_u32(a[1], a[0]);
         a[1].into_ret()
     });
+    // 009a96f0 asks whether the reference persists (005653d0), then whether the location is
+    // loaded (00527a00).
     let blocked = references[1] + 1;
-    e.register_double(CAN_ACTOR_EXIST_IN_SPACE, move |e, a| {
-        (e.mem.u32(a[1]) != blocked).into_ret()
+    e.register_double(REFERENCE_PERSISTS, |_, _| false.into_ret());
+    e.register_double(LOCATION_LOADED, move |e, a| {
+        (e.mem.u32(a[0]) != blocked).into_ret()
     });
     let _ = e
         .call(0x0098_c3d0, &args![group, who, 100.0f32, 0])
@@ -5472,14 +5505,19 @@ fn prepare_the_search_tree_goes_into_the_window(e: &mut Engine) -> Vec<u32> {
         e.mem.set_u32(a[1], 0x6e61_6d65);
         Ret::default()
     });
-    noop(e, &[0x009a_a150]);
+    // 009aa150 names the goal's kind and value (009aa1b0, 009aa120) and formats them with
+    // 00406d00 (dis 009aa172, 009aa184, 009aa197).
+    e.register_double(0x009a_a1b0, |_, _| 0x0bcdu32.into_ret());
+    e.register_double(0x009a_a120, |_, _| 0x0cdeu32.into_ret());
+    noop(e, &[0x0040_6d00]);
     let known = e.mem.alloc(0x10);
     e.mem.set_u32(window + 0x38, known);
     let root = entry(e, map, 1, 0);
     let child = entry(e, map, 2, root);
     let state = e.mem.alloc(0xe0);
     e.mem.set_u32(state + 0xdc, 2);
-    e.mem.set_u32(state + 0x5c + 8, 0x7777);
+    let goal = pair(e, 7, 0x77);
+    e.mem.set_u32(state + 0x5c + 8, goal);
     e.mem.set_f32(root, 2.0);
     e.mem.set_u32(root + 4, state);
     e.mem.set_f32(child, 5.0);
@@ -5511,7 +5549,6 @@ fn prepare_scan_callback_adds_food_dialogue_idle_and_furniture(
     let _buffer = e.mem.u32(data + POTENTIAL_TARGETS + 4);
 
     let (functor, data, reference, _) = callback_setup(e, 0x2a);
-    answer(e, PACKAGE_WORD_24_BIT_2_CLEAR, 1);
     answer(e, 0x0600_0100, 1);
     e.map(PLAYER, 4);
     if stage == 1 {
@@ -5529,7 +5566,6 @@ fn prepare_scan_callback_adds_food_dialogue_idle_and_furniture(
     e.call(0x009f_5070, &args![reference, functor]);
 
     let (functor, data, reference, _) = callback_setup(e, 0x30);
-    answer(e, SECOND_IDLE_COLLECTION_VALUE, 0);
     answer(e, FIRST_IDLE_COLLECTION_VALUE, 0);
     answer(e, IDLE_COLLECTION_TEST, 1);
     if stage == 3 {
@@ -5585,14 +5621,16 @@ fn prepare_scan_callback_skips_flagged_references_and_other_types(
 
     answer(e, REFERENCE_FLAG_0X4000, 0);
     answer(e, 0x0600_01a0, 1);
-    answer(e, TEST_ACTOR_STATE, 0);
+    // 008859e0 refuses a form of type 0x15, 0x27 or 0x30 without the flag 0x20000000 (+8).
+    let form = e.mem.u32(reference + 0x20);
+    e.mem.set_u8(form + 4, 0x15);
     if stage == 1 {
         return args![reference, functor].to_vec();
     }
 
     e.call(0x009f_5070, &args![reference, functor]);
 
-    answer(e, TEST_ACTOR_STATE, 1);
+    e.mem.set_u32(form + 8, 0x2000_0000);
     answer(e, REFERENCE_GET_OWNER, 0x55);
     answer(e, REFERENCE_IS_AN_OWNER, 0);
     if stage == 2 {
@@ -5608,7 +5646,6 @@ fn prepare_scan_callback_skips_flagged_references_and_other_types(
 
     e.call(0x009f_5070, &args![reference, functor]);
 
-    let form = e.mem.u32(reference + 0x20);
     e.mem.set_u8(form + 4, 0x28);
     if stage == 4 {
         return args![reference, functor].to_vec();
@@ -6182,9 +6219,13 @@ fn prepare_record_better_equipment_records_a_better_weapon(e: &mut Engine, stage
         n025_ret(1)
     });
     n025_stub_st0(e, 0x0041_86f0, -1.0);
-    n025_stub(e, 0x007a_f430, 0x5555);
+    let form = n025_object(e, 0x130);
+    n025_stub(e, 0x007a_f430, form);
     n025_stub_st0(e, 0x0064_6060, 30.0);
-    n025_stub(e, 0x008b_c9d0, 1);
+    // 008bc9d0: the form's combat bit (+0x12c) clear, the attacker's slot 0x218 holds, and
+    // 0047bcf0 lets the form command it.
+    slot(e, 0x218, 1);
+    n025_stub(e, 0x0047_bcf0, 1);
     n025_stub_st0(e, 0x0052_7a40, 400.0);
     e.register_double(0x0045_79e0, |_, a| {
         n025_st0(f64::from(f32::from_bits(a[0]).sqrt()))
@@ -6192,7 +6233,6 @@ fn prepare_record_better_equipment_records_a_better_weapon(e: &mut Engine, stage
     e.register_double(0x0040_4010, |_, a| {
         n025_st0(f64::from(f32::from_bits(a[0]).max(f32::from_bits(a[1]))))
     });
-    e.register_double(0x0096_a2d0, |_, a| n025_ret(a[0]));
     let _ = n025_logged(e, |e| {
         e.call(0x0099_f6d0, &args![f.state]);
     });
