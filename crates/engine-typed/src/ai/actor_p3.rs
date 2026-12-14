@@ -3287,8 +3287,6 @@ pub fn actor_initiate_surface_package(e: &mut Engine, this: Ptr<Actor>) {
 /// Process virtual slot `0x25c` (a `float`).
 const PROCESS_SLOT_25C: u32 = 0x25c;
 
-/// `FleePackage::FleePackage` (this, avoided reference, 0, 0).
-const FLEE_PACKAGE_CONSTRUCT: u32 = 0x009f_0e00;
 /// `FleePackage::AddAvoidedRef`.
 const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 /// Process virtual slots used by `fn_00897de0`: `0xe4` returns a `float`,
@@ -3370,7 +3368,7 @@ pub fn fn_00897de0(
         flee = if memory.is_null() {
             Ptr::NULL
         } else {
-            e.call(FLEE_PACKAGE_CONSTRUCT, &args![memory, avoided, 0u32, 0u32])
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_0e00, crate::ai::combat_coordination::flee_package_flee_package(e, crate::word_as(memory), crate::word_as(avoided), crate::word_as(0u32), crate::word_as(0u32)); registers memory, avoided, 0u32, 0u32)
                 .ptr()
         };
     }

@@ -1851,7 +1851,6 @@ const TYPE_CREATURE: u32 = 0x0118_3a00;
 
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_6540;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
-const SANDBOX_START: u32 = 0x009f_3af0;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const PACKAGE_LOCATION_WORLD_SPACE: u32 = 0x0067_5a50;
 const PACKAGE_LOCATION_CELL: u32 = 0x0067_5c20;
@@ -2212,7 +2211,7 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
             let package = running_package(e, process);
             e.mem.set_u32(state_at, 2);
             let location = e.mem.u32(package.wrapping_add(0x2c));
-            e.call(SANDBOX_START, &args![data, actor, location]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_3af0, crate::ai::combat_coordination::resolve_sandbox_location(e, crate::word_as(data), crate::word_as(actor), crate::word_as(location)); registers data, actor, location);
             return;
         }
         1 | 2 => e.mem.set_u32(state_at, 3),

@@ -248,6 +248,9 @@ const SLOTS: &[u32] = &[
 /// The typed callees outside the leaves: by address in these tests, each running as its
 /// stand-in or, for this part's own functions and `008bffa0`, as its translation.
 const BY_ADDRESS: &[u32] = &[
+    0x009e_c670,
+    0x009e_c810,
+    0x009e_c830,
     0x0040_1170,
     0x0041_ce50,
     0x0047_02f0,

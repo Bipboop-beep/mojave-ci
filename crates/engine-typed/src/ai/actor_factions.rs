@@ -303,7 +303,7 @@ pub fn set_factions_that_care_about_crime(e: &mut Engine, this: Ptr, other: Ptr,
                     0x0047_eb90,
                     crate::forms::actor_data_factions::set_flag_10(e, crate::word_as(faction), 1u8)
                 );
-                e.call(0x009e_bae0, &args![third, faction]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x009e_bae0, crate::ai::combat_coordination::ensure_enemy_faction_list(e, crate::word_as(third), crate::word_as(faction)); registers third, faction);
                 any = 1;
             }
         }

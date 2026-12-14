@@ -370,7 +370,7 @@ pub fn crime_crime(
     e.set(this, Crime::pObjectStolen, stolen);
     e.set(this, Crime::inumberstolen, count);
     e.set(this, Crime::pOwnership, ownership);
-    let number = fn_009eb620(e, Ptr::new(PROCESS_LISTS));
+    let number = e.call(0x009e_b620, &args![PROCESS_LISTS]).u32();
     e.set(this, Crime::iCrimeNumber, number);
     e.set(this, Crime::pListofEnemyFactions, 0);
     let stamp = calendar_stamp(e);
@@ -411,7 +411,7 @@ pub fn crime_destructor(e: &mut Engine, this: Ptr<Crime>) {
     let base = this.addr();
     let owner: u32 = e.global(CLEANUP_OWNER);
     if owner != 0 && !e.call(CLEANUP_TEST, &args![owner]).bool() {
-        crime_clear_actor_know_list(e, this);
+        e.call(0x009e_ba30, &args![this]);
         e.call(LISTS_FORGET_CRIME, &args![PROCESS_LISTS, base]);
         let target = e.get(this, Crime::pcrimetarget);
         if target != 0 {

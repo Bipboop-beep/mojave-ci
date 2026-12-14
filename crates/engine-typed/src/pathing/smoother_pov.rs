@@ -3576,7 +3576,6 @@ const NODE_MAP_CTOR: u32 = 0x006b_3de0;
 const QUEUE_CTOR: u32 = 0x006b_9470;
 const MAP_DTOR: u32 = 0x0048_3710;
 const QUEUE_REMOVE: u32 = 0x006a_1fb0;
-const BUCKET_INDEX: u32 = 0x0099_6840;
 const NODE_HEAP_ALLOC: u32 = 0x006a_1f90;
 const PARENT_LINK_CTOR: u32 = 0x006b_1d80;
 const ARRAY_INIT: u32 = 0x006b_3eb0;
@@ -3826,7 +3825,7 @@ fn improve(e: &mut Engine, p: u32, out: Ptr, node: u32, cost: f32) -> u32 {
 /// `out` (0).
 pub fn find_or_add_node(e: &mut Engine, this: Ptr, key: u32, cost: f32, out: Ptr) -> u32 {
     let p = this.addr();
-    let index = e.call(BUCKET_INDEX, &args![p + NODE_MAP, key]).u32();
+    let index = engine_core::typed_call!(crate::ai::FAMILY, 0x0099_6840, crate::ai::combat_coordination::clear_plan_hash(e, crate::word_as(p + NODE_MAP), crate::word_as(key)); registers p + NODE_MAP, key).u32();
     let bucket = p + NODE_MAP + index.wrapping_mul(4);
     let head = e.mem.u32(bucket);
     if head != 0 {

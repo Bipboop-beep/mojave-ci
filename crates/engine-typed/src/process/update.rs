@@ -333,8 +333,6 @@ pub fn first_action_kind(e: &mut Engine, this: Ptr) -> u32 {
 /// `Crime::ClearActorKnowList` (`009eba30`), the crime's deleting destructor (`008f25e0`) and the
 /// list's removal of an item (`00905330`, with a stack word holding it).
 const CRIME_LISTS: u32 = 0x44;
-const CRIME_SHOULD_BE_REMOVED: u32 = 0x009e_b8a0;
-const CRIME_CLEAR_KNOW_LIST: u32 = 0x009e_ba30;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
 // Typed from 009723f0
@@ -350,8 +348,8 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
         let mut node = head;
         while node != 0 && e.mem.u32(node) != 0 {
             let crime = e.mem.u32(node);
-            if e.call(CRIME_SHOULD_BE_REMOVED, &args![crime]).bool() {
-                e.call(CRIME_CLEAR_KNOW_LIST, &args![crime]);
+            if engine_core::typed_call!(crate::ai::FAMILY, 0x009e_b8a0, crate::ai::combat_coordination::crime_should_crime_be_removed(e, crate::word_as(crime)); registers crime).bool() {
+                engine_core::typed_call!(crate::ai::FAMILY, 0x009e_ba30, crate::ai::combat_coordination::crime_clear_actor_know_list(e, crate::word_as(crime)); registers crime);
                 let left = e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), crime);
                     e.call(LIST_REMOVE_ITEM, &args![head, local]);

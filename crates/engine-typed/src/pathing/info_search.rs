@@ -77,7 +77,6 @@ const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const MAP_BUCKET_INDEX: u32 = 0x0099_6840;
 const QUEUE_POP_BEST: u32 = 0x0099_6ce0;
 const TASKLET_SLOT: u32 = 0xc;
-const BUILD_PATH: u32 = 0x0099_6ae0;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const DOOR_TEST: u32 = 0x0057_b4b0;
@@ -520,7 +519,7 @@ pub fn run(e: &mut Engine, this: Ptr, first: u32, second: u32, use_best: u8) -> 
         (false, 0)
     };
     if node != 0 {
-        e.call(BUILD_PATH, &args![this, node, first, second]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0099_6ae0, crate::ai::combat_coordination::unpack_node_chain(e, crate::word_as(this), crate::word_as(node), crate::word_as(first), crate::word_as(second)); registers this, node, first, second);
     }
     result
 }

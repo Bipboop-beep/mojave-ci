@@ -113,9 +113,6 @@ const LEVEL_TOWARD_ACTOR: u32 = 0x008a_8230;
 /// (`009ec810`, `009ec830`) and the alarm package's constructor (`009ec670`, 0x88 bytes).
 const CRIME_CONSTRUCTOR: u32 = 0x009e_b500;
 const CRIME_ADD_WITNESS: u32 = 0x009e_b9c0;
-const CRIME_HAS_WITNESS: u32 = 0x009e_c810;
-const CRIME_APPEND_WITNESS: u32 = 0x009e_c830;
-const ALARM_PACKAGE_CONSTRUCTOR: u32 = 0x009e_c670;
 /// `FleePackage::AddAvoidedRef` (Xbox PDB) and the log line (`00703c00`, `cdecl`) with `_sprintf`.
 const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 const LOG_MESSAGE: u32 = 0x0070_3c00;
@@ -764,9 +761,9 @@ pub fn start_alarm(
         let own = process_field(e, actor);
         let handled = e.vcall(own, 0x128, &[]).u32();
         if handled == record_reference(e, record)
-            && !e.call(CRIME_HAS_WITNESS, &args![existing, record]).bool()
+            && !engine_core::typed_call!(crate::ai::FAMILY, 0x009e_c810, crate::ai::combat_coordination::alarm_package_is_crime_in_list(e, crate::word_as(existing), crate::word_as(record)); registers existing, record).bool()
         {
-            e.call(CRIME_APPEND_WITNESS, &args![existing, record]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009e_c830, crate::ai::combat_coordination::append_alarm_crime(e, crate::word_as(existing), crate::word_as(record)); registers existing, record);
         }
     }
 }
@@ -824,7 +821,7 @@ fn build_alarm_package(
     let alarm = if block == 0 {
         0
     } else {
-        e.call(ALARM_PACKAGE_CONSTRUCTOR, &args![block, record])
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009e_c670, crate::ai::combat_coordination::create_alarm_package(e, crate::word_as(block), crate::word_as(record)); registers block, record)
             .u32()
     };
     set_pack_type(e, alarm, ALARM_PACKAGE);
