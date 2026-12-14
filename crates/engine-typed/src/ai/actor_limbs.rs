@@ -1475,7 +1475,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                             extra_data::arrays::bound_object_array_new(e, equipment)
                         );
                         let worn = e.vcall(creature, 0x1e8, &args![]).u32();
-                        e.call(0x0060_5fc0, &args![creature_form, this, worn, equipment]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5fc0, crate::forms::actor_inventory::tesnpc_build_object_array(e, crate::word_as(creature_form), crate::word_as(this), crate::word_as(worn), crate::word_as(equipment)); registers creature_form, this, worn, equipment);
                         same = typed_call!(
                             crate::extra_data::FAMILY,
                             0x0043_87b0,
@@ -1494,7 +1494,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                     }
                     if !same {
                         let worn = e.vcall(creature, 0x1e8, &args![]).u32();
-                        e.call(0x0060_5e70, &args![creature_form, this, worn, entry + 4]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5e70, crate::forms::actor_inventory::apply_worn_items(e, crate::word_as(creature_form), crate::word_as(this), crate::word_as(worn), crate::word_as(entry + 4)); registers creature_form, this, worn, entry + 4);
                         applied = true;
                     }
                 }

@@ -392,7 +392,7 @@ pub fn initialize_npc_values(e: &mut Engine, this: Ptr) {
                 )
             )
         {
-            e.call(0x0060_3be0, &args![npc, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0060_3be0, crate::forms::actor_inventory::tesnpc_init_values(e, crate::word_as(npc), crate::word_as(0u32)); registers npc, 0u32);
         }
         object = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -4089,7 +4089,7 @@ pub fn tescreature_update_offset(e: &mut Engine, this: Ptr, biped: u32) {
                 if engine_core::typed_call!(crate::forms::FAMILY, 0x0046_e8c0, crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(weapon))) {
                     let value = e.call(0x0052_2c00, &args![weapon]).u32();
                     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_ae30, crate::dispatch::forward::bipedanim_forward_find_object_by_name(e, crate::word_as(biped), crate::word_as(value))).addr() == 0 {
-                        e.call(0x0048_1790, &args![base + FIELD_64, entry]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1790, crate::forms::actor_inventory::remove_item(e, crate::word_as(base + FIELD_64), crate::word_as(entry)); registers base + FIELD_64, entry);
                         node = e.call(0x0071_7e50, &args![base + FIELD_64]).u32();
                         removed = true;
                     }

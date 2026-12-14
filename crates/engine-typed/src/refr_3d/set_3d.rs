@@ -863,7 +863,7 @@ pub fn fn_005710c0(e: &mut Engine, this: Ptr) -> bool {
     match form_type(e, base) {
         0x2a => {
             if biped != 0 {
-                e.call(0x0060_5d70, &args![base, me]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5d70, crate::forms::actor_inventory::tesnpc_replace_ref_model(e, crate::word_as(base), crate::word_as(me)); registers base, me);
             }
             done = true;
         }

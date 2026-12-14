@@ -114,7 +114,6 @@ const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
 const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
-const NPC_BASE_STEP: u32 = 0x0060_56f0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
@@ -717,7 +716,7 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
             e.vcall(package, SLOT_PACKAGE_STEP, &args![u32::from(test), 1u32]);
         }
         let base = e.mem.u32(this + BASE_FORM);
-        e.call(NPC_BASE_STEP, &args![base, this]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_56f0, crate::forms::actor_inventory::rebuild_head(e, crate::word_as(base), crate::word_as(this)); registers base, this);
     }
     let node = held(e, slot);
     typed_call!(

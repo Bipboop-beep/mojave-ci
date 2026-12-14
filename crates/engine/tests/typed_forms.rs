@@ -3446,6 +3446,7 @@ fn abd_apply_template() {
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0])
+    .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[RANDOM_NUMBER])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
@@ -18939,6 +18940,8 @@ fn globals_load_jip_g52_seam() {
         .assert_same();
 }
 
+#[path = "typed_forms/actor_inventory.rs"]
+mod actor_inventory;
 #[path = "typed_forms/file_records.rs"]
 mod file_records;
 #[path = "typed_forms/plugin_loading.rs"]

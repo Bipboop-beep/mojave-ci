@@ -129,11 +129,8 @@ const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
-const INVENTORY_APPLY_EQUIP: u32 = 0x004b_ffe0;
-const NPC_INIT_WORN_OBJECT: u32 = 0x0060_61b0;
 const MAGIC_ITEM_PRELOAD: u32 = 0x0040_a420;
 const MAGIC_ITEM_UNLOAD: u32 = 0x0040_b800;
-const INVENTORY_REMOVE: u32 = 0x004c_0cf0;
 
 /// A word's low byte (a byte argument or answer).
 #[allow(clippy::cast_possible_truncation)]
@@ -1637,15 +1634,12 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
         }
     }
     let changes = e.call(INVENTORY_CHANGES_OF, &args![actor]).u32();
-    e.call(
-        INVENTORY_APPLY_EQUIP,
-        &args![changes, form, count, actor, list, 0u32, flag],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004b_ffe0, crate::forms::actor_inventory::equip_item(e, crate::word_as(changes), crate::word_as(form), crate::word_as(count), crate::word_as(actor), crate::word_as(list), crate::word_as(0u32), crate::word_as(flag)); registers changes, form, count, actor, list, 0u32, flag);
     if e.vcall(actor, 0x218, &[]).bool() && !is_player && form_type(e, form) != WEAPON {
         let data = e.vcall(actor, 0x1e8, &[]).u32();
         if data != 0 {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-            e.call(NPC_INIT_WORN_OBJECT, &args![base, actor, data, form]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0060_61b0, crate::forms::actor_inventory::tesnpc_init_worn_object(e, crate::word_as(base), crate::word_as(actor), crate::word_as(data), crate::word_as(form)); registers base, actor, data, form);
         }
     }
     form_type(e, form);
@@ -1737,10 +1731,7 @@ pub fn remove_item(
         }
         result = e.with_stack(4, |e, local| {
             e.mem.set_u8(local.addr(), 1);
-            e.call(
-                INVENTORY_REMOVE,
-                &args![changes, local, form, count, actor, list, worn, flag, 0u32, 0u32],
-            )
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0cf0, crate::forms::actor_inventory::unequip_item(e, crate::word_as(changes), crate::word_as(local), crate::word_as(form), crate::word_as(count), crate::word_as(actor), crate::word_as(list), crate::word_as(worn), crate::word_as(flag), crate::word_as(0u32), crate::word_as(0u32)); registers changes, local, form, count, actor, list, worn, flag, 0u32, 0u32)
             .u8()
         });
     }

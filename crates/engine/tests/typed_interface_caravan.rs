@@ -1210,6 +1210,7 @@ fn caravan_pay_ante() {
     .in_caravan(&[Arg::Ptr, Arg::Byte], &[0, 1, 2, 3], put_caravan, 4000)
     .goes_by_address(&[0x0048_1610])
     .goes_by_address(&[0x0048_1680])
+    .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
     .run()
     .assert_same();
 }
@@ -1223,6 +1224,7 @@ fn caravan_prepare_results_menu() {
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
     .goes_by_address(&[0x0048_1610])
     .goes_by_address(&[0x0048_1680, 0x004d_5c60])
+    .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
     .run()
     .assert_same();
 }

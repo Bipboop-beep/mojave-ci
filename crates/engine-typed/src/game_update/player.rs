@@ -422,9 +422,9 @@ fn add_regenerated_round(e: &mut Engine, weapon_form: u32) {
         );
         let player = e.mem.u32(PLAYER_SINGLETON);
         let first = e.call(0x0052_5980, &args![weapon_form, player]).u32();
-        e.call(0x0048_18e0, &args![object, first, 1u32, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(object), crate::word_as(first), crate::word_as(1u32), crate::word_as(0u32)); registers object, first, 1u32, 0u32);
         let player = e.mem.u32(PLAYER_SINGLETON);
-        e.call(0x0048_21a0, &args![object, player, 1u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(object), crate::word_as(player), crate::word_as(1u32)); registers object, player, 1u32);
         let player = e.mem.u32(PLAYER_SINGLETON);
         let second = e.call(0x0052_5980, &args![weapon_form, player]).u32();
         let player = e.mem.u32(PLAYER_SINGLETON);

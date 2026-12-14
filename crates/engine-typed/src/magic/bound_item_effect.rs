@@ -95,8 +95,6 @@ const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 /// `ItemChange::ItemChange_ov2` (`004bc650`, thiscall: the item change to copy).
 const ITEM_CHANGE_COPY_CONSTRUCTOR: u32 = 0x004b_c650;
 /// `ItemChange::ItemChange_ov3` (`0076b630`, thiscall: no words).
-/// `ItemChange::LoadGame` (`004be930`).
-const ITEM_CHANGE_LOAD_GAME: u32 = 0x004b_e930;
 /// `004be5a0` (thiscall on an item change, returns `AX`; unnamed): its save size.
 const ITEM_CHANGE_SAVE_SIZE: u32 = 0x004b_e5a0;
 /// `004be6f0` (thiscall on an item change; unnamed): its save.
@@ -1586,7 +1584,7 @@ pub fn bound_item_effect_load_game(e: &mut Engine, this: Ptr<BoundItemEffect>, a
             let change = new_item_change(e);
             e.set(this, BoundItemEffect::pDisplacedWeapon, change);
             let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
-            e.call(ITEM_CHANGE_LOAD_GAME, &args![change]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_e930, crate::forms::actor_inventory::item_change_load_game(e, crate::word_as(change)); registers change);
         }
         for index in 0..DISPLACED_ITEM_COUNT {
             load_bytes(e, present, 1);
@@ -1596,7 +1594,7 @@ pub fn bound_item_effect_load_game(e: &mut Engine, this: Ptr<BoundItemEffect>, a
             let change = new_item_change(e);
             e.mem.set_u32(displaced_item(this, index), change);
             let change = e.mem.u32(displaced_item(this, index));
-            e.call(ITEM_CHANGE_LOAD_GAME, &args![change]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_e930, crate::forms::actor_inventory::item_change_load_game(e, crate::word_as(change)); registers change);
             let change = e.mem.u32(displaced_item(this, index));
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change)) == 0 {
                 let change = e.mem.u32(displaced_item(this, index));

@@ -907,6 +907,7 @@ impl WalksCase for Diff {
                 // `GetEncounterZone`'s extra data zone and `SetOwner`'s owner set.
                 0x0042_1c30,
                 0x0041_9700,
+                0x0048_1f30,
             ])
             // Read in place: the cell's list, a form's type, the reference's extra list.
             .ignore_calls(&[0x0096_04f0, 0x0040_1170, 0x005d_43c0])

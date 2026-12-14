@@ -7141,7 +7141,7 @@ fn bare_code(s: &str) -> String {
 
 /// A family's sources as [`body_calls_site`] reads them, scanned once for all its seams: the
 /// texts, their `u32` constants (name and value as [`bare_code`] reads them) and their functions
-/// that call `e.site` (name and [`bare_code`] text).
+/// (name and [`bare_code`] text).
 struct SiteScan {
     sources: Vec<String>,
     consts: Vec<(String, String)>,
@@ -7179,9 +7179,7 @@ impl SiteScan {
                     .position(|l| *l == close)
                     .map_or(lines.len(), |n| i + n);
                 let helper = bare_code(&lines[i..end].join("\n"));
-                if helper.contains(".site(") {
-                    helpers.push((name.to_string(), helper));
-                }
+                helpers.push((name.to_string(), helper));
             }
         }
         SiteScan {
@@ -7234,14 +7232,29 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
     }) else {
         return false;
     };
-    calls_site(&body)
-        || scan.helpers.iter().any(|(name, helper)| {
-            body.contains(&format!("{name}("))
-                && (calls_site(helper)
-                    || names
-                        .iter()
-                        .any(|n| body.contains(&format!("{name}(e,{n}"))))
-        })
+    let mut pending = vec![body.as_str()];
+    let mut visited = std::collections::HashSet::new();
+    while let Some(body) = pending.pop() {
+        if calls_site(body) {
+            return true;
+        }
+        for (index, (name, helper)) in scan.helpers.iter().enumerate() {
+            if !body.contains(&format!("{name}(")) {
+                continue;
+            }
+            if helper.contains(".site(")
+                && names
+                    .iter()
+                    .any(|n| body.contains(&format!("{name}(e,{n}")))
+            {
+                return true;
+            }
+            if visited.insert(index) {
+                pending.push(helper);
+            }
+        }
+    }
+    false
 }
 
 /// A seam (`extend.rs`'s SITES and the game patches' rows: an instruction inside a translated
@@ -7361,6 +7374,15 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0067_0c30, "forms"),
         (0x0058_d7bc, "forms"),
         (0x005e_592f, "forms"),
+        (0x004c_0032, "forms"),
+        (0x0060_7c8e, "forms"),
+        (0x004c_21eb, "forms"),
+        (0x004c_2291, "forms"),
+        (0x004c_232c, "forms"),
+        (0x004c_273a, "forms"),
+        (0x004c_3976, "forms"),
+        (0x004c_afa3, "forms"),
+        (0x0060_61d9, "forms"),
         (0x0077_04ae, "hud"),
         (0x0077_0b0e, "hud"),
         (0x0077_14da, "hud"),
@@ -7874,6 +7896,7 @@ fn item_list_box_fn_00719ef0_diff() {
     )
     .goes_by_address(&[0x007a_7eb0])
     .goes_by_address(&[0x0076_b630])
+    .goes_by_address(&[0x004c_a330])
     .max_cases(48)
     .max_calls(800)
     .run()
@@ -15950,6 +15973,7 @@ fn roulette_do_idle_closing_diff() {
     )
     .goes_by_address(&[0x0040_37d0, 0x0048_1610, 0x0048_2720])
     .goes_by_address(&[0x0048_1680])
+    .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
     .max_calls(4000)
     .run()
     .assert_same();

@@ -147,7 +147,6 @@ const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
 const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;
-const CONTAINER_HOLDS_TYPE: u32 = 0x0048_1f30;
 const TAKE_ITEM: u32 = 0x0057_4b30;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).
@@ -1369,7 +1368,7 @@ pub fn marker_takes_items(e: &mut Engine, this: u32, target: u32) {
                     crate::forms::fields::tesdatahandler_test_bit_1_at_a8(e, crate::word_as(base))
                 )
             } else {
-                e.call(CONTAINER_HOLDS_TYPE, &args![u32::from(kind)]).bool()
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1f30, crate::forms::actor_inventory::can_hold_type(e, crate::word_as(u32::from(kind))); registers u32::from(kind)).bool()
             };
             if take {
                 let count = typed_call!(

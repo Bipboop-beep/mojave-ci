@@ -561,7 +561,7 @@ pub fn script_refresh_npc_base_values(e: &mut Engine, a: ScriptArgs) -> bool {
                         crate::word_as(value)
                     )
                 );
-                e.call(0x0060_3be0, &args![npc, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0060_3be0, crate::forms::actor_inventory::tesnpc_init_values(e, crate::word_as(npc), crate::word_as(0u32)); registers npc, 0u32);
             }
         }
     }

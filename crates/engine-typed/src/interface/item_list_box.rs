@@ -98,7 +98,6 @@ const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 /// `004bc810`), the name's length, copy and append (cdecl), `__RTDynamicCast` (cdecl, five words)
 /// and the suffix of a modded item's name.
 const INVENTORY_WALK: u32 = 0x0057_5510;
-const NEXT_ITEM: u32 = 0x004c_a330;
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;
 const ITEM_COPY: u32 = 0x004b_c810;
@@ -770,7 +769,7 @@ pub fn fn_00719ef0(
         if iterator == 0 || changes == 0 {
             return;
         }
-        let mut item = e.call(NEXT_ITEM, &args![changes, iterator]).u32();
+        let mut item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_a330, crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(e, crate::word_as(changes), crate::word_as(iterator)); registers changes, iterator).u32();
         while item != 0 {
             let refused = filter != 0 && e.call(filter, &args![item]).u8() != 0;
             if !refused {
@@ -849,7 +848,7 @@ pub fn fn_00719ef0(
                     }
                 }
             }
-            item = e.call(NEXT_ITEM, &args![changes, iterator]).u32();
+            item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_a330, crate::forms::actor_inventory::inventory_changes_get_next_oei_fast_inventory_item(e, crate::word_as(changes), crate::word_as(iterator)); registers changes, iterator).u32();
         }
         let iterator = e.mem.u32(iterator_slot);
         if iterator != 0 {

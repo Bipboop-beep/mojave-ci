@@ -176,10 +176,6 @@ const PAYOUT_STEP: u32 = 0x0102_90b0;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
-/// The local container the winnings go through: constructor (`00481610`), add (`004818e0`,
-/// `RET 0xc`), give (`004821a0`, `RET 8`) and destructor (`00481680`).
-const CONTAINER_ADD: u32 = 0x0048_18e0;
-const CONTAINER_GIVE: u32 = 0x0048_21a0;
 /// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The message box's icon (`01049638`) and the float it is given (`010162c0`).
@@ -1960,10 +1956,7 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                 0x0073_16d0,
                 crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
             );
-            e.call(
-                CONTAINER_ADD,
-                &args![container, item, difference as u32, 0u32],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(container), crate::word_as(item), crate::word_as(difference as u32), crate::word_as(0u32)); registers container, item, difference as u32, 0u32);
             let casino = e.global::<u32>(CASINO);
             let limit = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::interface::FAMILY,
@@ -1974,10 +1967,10 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
             let data = e.global::<u32>(CASINO_DATA);
             if (e.mem.u32(data.wrapping_add(4)) as i32) < limit {
                 let player = e.global::<u32>(PLAYER);
-                e.call(CONTAINER_GIVE, &args![container, player, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(0u32)); registers container, player, 0u32);
             } else {
                 let player = e.global::<u32>(PLAYER);
-                e.call(CONTAINER_GIVE, &args![container, player, 1u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(1u32)); registers container, player, 1u32);
                 e.with_stack(8, |e, text| {
                     cpp_in_place::empty_string(e, text.addr());
                     let last = in_place::setting_text(e, WON_LAST_SETTING);

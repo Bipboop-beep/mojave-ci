@@ -491,7 +491,9 @@ pub fn tesnpc_init_item(e: &mut Engine, this: Ptr<TESNPC>) {
     }
 
     if e.vcall(base, VSLOT_IS_AUTO_CALC, &args![]).bool() {
-        tesnpc_init_values(e, this, false);
+        {
+            e.call(0x0060_3be0, &engine_core::args![this, false]);
+        };
     }
 
     if e.get(this, TESNPC::pCombatStyle) != Ptr::NULL {
@@ -1115,7 +1117,9 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
         let race = e.call(NPC_GET_RACE, &args![this]).u32();
         if race != 0 {
             let sex = e.call(GET_SEX, &args![this]).i32();
-            return fn_006042d0(e, Ptr::new(race), sex);
+            return e
+                .call(0x0060_42d0, &engine_core::args![Ptr::<()>::new(race), sex])
+                .f32();
         }
     }
     weight
@@ -1747,7 +1751,9 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
             );
         }
         if e.vcall(npc_addr, VSLOT_IS_AUTO_CALC, &args![]).bool() {
-            tesnpc_init_values(e, npc, false);
+            {
+                e.call(0x0060_3be0, &engine_core::args![npc, false]);
+            };
         }
         let (rewritten, flags) = e.with_stack(4, |e, flags| {
             e.mem.set_u16(flags.addr(), 0);
@@ -2857,10 +2863,19 @@ pub fn fn_00605e70(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, wo
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn)) {
         let slot = e.call(0x006a_7ad0, &args![worn, index]).u32();
         let item = e.mem.u32(slot);
-        tesnpc_init_worn_object(e, this, actor, biped, Ptr::new(item));
+        e.call(
+            0x0060_61b0,
+            &engine_core::args![this, actor, biped, Ptr::<()>::new(item)],
+        )
+        .bool();
         index += 1;
     }
-    fn_006062e0(e, this, actor, Ptr::NULL);
+    {
+        e.call(
+            0x0060_62e0,
+            &engine_core::args![this, actor, Ptr::<()>::NULL],
+        );
+    };
     if !actor.is_null() && process_of(e, actor.addr()) != 0 {
         let process = process_of(e, actor.addr());
         e.vcall(process, 0x470, &args![]);
@@ -2936,7 +2951,14 @@ pub fn tesnpc_init_worn(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Pt
             if entry != 0 {
                 e.call(0x0044_59e0, &args![entry, 1u32]);
             }
-            if item != 0 && !tesnpc_init_worn_object(e, this, actor, biped, Ptr::new(item)) {
+            if item != 0
+                && !e
+                    .call(
+                        0x0060_61b0,
+                        &engine_core::args![this, actor, biped, Ptr::<()>::new(item)],
+                    )
+                    .bool()
+            {
                 let name = e.call(0x0048_2720, &args![item]).u32();
                 let slot_name = e.global::<u32>(0x0118_8b98 + (slot as u32).wrapping_mul(4));
                 e.call(LOG_MESSAGE, &args![0x0104_a7c8u32, slot_name, name]);
@@ -3186,16 +3208,25 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
         }
     }
     if e.call(0x004a_bfa0, &args![]).u8() == 0 {
-        tesnpc_linear_face_gen_head_load(e, this, actor, biped);
+        {
+            e.call(0x0060_6820, &engine_core::args![this, actor, biped]);
+        };
     }
-    tesnpc_init_worn(e, this, actor, biped);
+    {
+        e.call(0x0060_6050, &engine_core::args![this, actor, biped]);
+    };
     let mut recolour = true;
     let player = e.global::<u32>(PLAYER_SINGLETON);
     if biped.addr() == e.call(0x0095_0b00, &args![player, 1u32]).u32() {
         recolour = false;
     }
     if recolour {
-        fn_006062e0(e, this, actor, Ptr::NULL);
+        {
+            e.call(
+                0x0060_62e0,
+                &engine_core::args![this, actor, Ptr::<()>::NULL],
+            );
+        };
     }
 }
 
@@ -3705,7 +3736,12 @@ pub fn fn_00607420(
         e.call(NI_POINTER_ASSIGN, &args![base + 0x1c8, head_b]);
         refresh_properties_and_update(e, root);
     }
-    fn_006062e0(e, this, actor, Ptr::NULL);
+    {
+        e.call(
+            0x0060_62e0,
+            &engine_core::args![this, actor, Ptr::<()>::NULL],
+        );
+    };
 }
 
 /// `UpdateProperties` (`00a5a040`) then [`update_node`].
@@ -4501,7 +4537,12 @@ pub fn fn_00609f60(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
     let biped = e.call(0x005d_9f90, &args![actor]).u32();
     if biped != 0 {
         let biped = e.call(0x005d_9f90, &args![actor]).u32();
-        tesnpc_linear_face_gen_head_load(e, this, actor, Ptr::new(biped));
+        {
+            e.call(
+                0x0060_6820,
+                &engine_core::args![this, actor, Ptr::<()>::new(biped)],
+            );
+        };
     }
     if e.vcall(actor.addr(), 0x1ac, &args![0u32]).u32() != 0
         && e.vcall(actor.addr(), 0x1b0, &args![0u32]).u32() != 0

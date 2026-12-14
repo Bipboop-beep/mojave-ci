@@ -86,7 +86,6 @@ const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
 const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-const INVENTORY_ADD_ITEM_CHANGE: u32 = 0x004c_3380;
 
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
@@ -1390,7 +1389,7 @@ pub fn player_character_return_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerChar
     let mut index = 0;
     while inventory != 0 && index < array_count(e, array) {
         let item = array_item(e, array, index);
-        e.call(INVENTORY_ADD_ITEM_CHANGE, &args![inventory, item, 1u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, crate::word_as(inventory), crate::word_as(item), crate::word_as(1u32)); registers inventory, item, 1u32);
         index += 1;
     }
     typed_call!(

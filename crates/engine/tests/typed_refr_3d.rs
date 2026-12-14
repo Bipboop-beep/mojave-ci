@@ -2149,6 +2149,7 @@ fn worn_models_require_an_npc_biped() {
     const UPDATE_MODELS: u32 = 0x0060_5d70;
     Diff::new(entry!(0x0057_10c0, set_3d::fn_005710c0(Ptr) -> bool))
         .in_world()
+        .goes_by_address(&[UPDATE_MODELS])
         .inputs(&[Input::Of(&[0, CONTROL]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| {
             let r = actor(e, 0);

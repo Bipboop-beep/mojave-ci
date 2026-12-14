@@ -3347,11 +3347,6 @@ const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
 const LOSS_FORMAT: u32 = 0x0101_c178;
 const GAIN_FORMAT: u32 = 0x0107_0d8c;
-/// `TESContainer::TESContainer` (`00481610`), its item add (`004818e0`, `RET 0xc`),
-/// its transfer to a reference (`004821a0`, `RET 8`) and its destructor (`00481680`);
-/// the casino's quest (`00504e40`) and `0060c9c0` (`RET 4`) on it.
-const CONTAINER_ADD: u32 = 0x0048_18e0;
-const CONTAINER_GIVE: u32 = 0x0048_21a0;
 const ROUNDING_0_51: u32 = 0x0107_0d18;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const QUARTER_DOUBLE: u32 = 0x0102_90b0;
@@ -4620,15 +4615,15 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             0x0073_16d0,
             crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
         );
-        e.call(CONTAINER_ADD, &args![container, chip, change, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(container), crate::word_as(chip), crate::word_as(change), crate::word_as(0u32)); registers container, chip, change, 0u32);
         let casino = e.global::<u32>(CASINO);
         let cap = typed_call!(super::FAMILY, 0x00737e30, fn_00737e30(e, Ptr::new(casino))) as i32;
         let record = e.global::<u32>(BET_DATA);
         let player = e.global::<u32>(PLAYER);
         if e.mem.i32(record + 4) < cap {
-            e.call(CONTAINER_GIVE, &args![container, player, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(0u32)); registers container, player, 0u32);
         } else {
-            e.call(CONTAINER_GIVE, &args![container, player, 1u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(1u32)); registers container, player, 1u32);
             let text = ebp - 0x38;
             engine_core::typed_call!(
                 crate::magic::FAMILY,

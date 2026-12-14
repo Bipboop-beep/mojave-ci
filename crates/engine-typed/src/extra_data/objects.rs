@@ -175,8 +175,6 @@ const WORDS_EQUAL: u32 = 0x009a_3830;
 const DOOR_TELEPORT_COMPARE: u32 = 0x0043_a860;
 const MAP_MARKER_DATA_COMPARE: u32 = 0x0043_8e40;
 const AUDIO_MARKER_DATA_COMPARE: u32 = 0x0058_97c0;
-/// `TESNPC::BuildObjectArray(reference, base, array)` (`thiscall(npc, ...)`).
-const BUILD_OBJECT_ARRAY: u32 = 0x0060_5fc0;
 /// The level getters: the player's (`thiscall(actor)`, a `u16`) and a reference's calculated one
 /// (`thiscall(reference, 0)`).
 /// A float setting's value (`thiscall(setting)`: the value's address).
@@ -548,7 +546,7 @@ pub fn limbs_dismember(e: &mut Engine, this: u32, actor: u32, limb: u8, exploded
     let npc = typed_call!(FAMILY, 0x0041_81e0, access::save_form(e, actor));
     let objects = record.wrapping_add(LIMB_OBJECTS);
     let base = e.vcall(actor, 0x1e8, &[]).u32();
-    e.call(BUILD_OBJECT_ARRAY, &args![npc, actor, base, objects]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5fc0, crate::forms::actor_inventory::tesnpc_build_object_array(e, crate::word_as(npc), crate::word_as(actor), crate::word_as(base), crate::word_as(objects)); registers npc, actor, base, objects);
     let mut index = (count as i32).wrapping_sub(1);
     let earlier = loop {
         if index < 0 {

@@ -162,6 +162,7 @@ pub mod actionpoints;
 pub mod actor_base;
 pub mod actor_base_data;
 pub mod actor_data_factions;
+pub mod actor_inventory;
 pub mod actorcause;
 pub mod actorvalue;
 pub mod ai_form;
@@ -1400,6 +1401,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0048_ef40, component_parts::anim_sequence_base_construct(u32) -> u32),
     ];
     all.extend(actionpoints::funcs());
+    all.extend(actor_inventory::funcs());
     all.extend(actorcause::funcs());
     all.extend(actorvalue::funcs());
     all.extend(aiformulas::funcs());
