@@ -1,4 +1,5 @@
 //! Inventory, container, dialog and terminal menu state.
+use super::bits;
 use super::components::component_set_int as dialog_set_int;
 use super::components::component_set_int as set_int;
 use super::components::component_set_trait_from_int as inventory_set_trait_from_int;
@@ -2785,7 +2786,7 @@ fn write_status_line(e: &mut Engine, buffer: Ptr) {
     );
     let cap = ftol(e, x87_load32(e.mem.u32(cap)));
     let health = if health > cap { cap } else { health };
-    status_line(e, buffer, 0x30, BADGE_FORMAT, &[health as u32]);
+    status_line(e, buffer, 0x30, BADGE_FORMAT, &[bits(health)]);
     let weight = player_float_value(e, 0x4c);
     let weight = engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -2846,13 +2847,7 @@ fn write_status_line(e: &mut Engine, buffer: Ptr) {
     let value = engine_core::typed_call!(crate::ai::FAMILY, 0x008a_0c20, crate::ai::actor_p3::fn_008a0c20(e, crate::word_as(player)); registers player).f64();
     let value = ftol(e, value);
     let current = player_value(e, 8, 0x2e);
-    status_line(
-        e,
-        buffer,
-        0x34,
-        PAIR_FORMAT,
-        &[current as u32, value as u32],
-    );
+    status_line(e, buffer, 0x34, PAIR_FORMAT, &[bits(current), bits(value)]);
     let base = player_value(e, 0x1c, 0x10);
     let current = player_value(e, 8, 0x10);
     status_line(e, buffer, 0x2c, PAIR_FORMAT, &[current as u32, base as u32]);
@@ -3968,7 +3963,7 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             let cursor = menu_word(e, 0x40);
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(cursor), crate::word_as(TRAIT_X), crate::word_as(value), 1u8); words cursor, TRAIT_X, value, 1u32);
             let cursor = menu_word(e, 0x40);
-            set_int(e, cursor, TRAIT_Y, y as u32);
+            set_int(e, cursor, TRAIT_Y, bits(y));
         }
     }
     if engine_core::typed_call!(
