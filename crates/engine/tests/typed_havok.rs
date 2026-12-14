@@ -1668,16 +1668,24 @@ fn simulation_broad_phase(e: &mut Engine, world: u32) {
     e.mem.set_u32(world + 0x338, PAIRS);
     let input = e.mem.alloc(0x100);
     e.mem.set_u32(world + W_COLLISION_INPUT, input);
-    let filter_inner = object(e, 8, &[], &[1]);
-    let filter = block(e, 0x20, &[0, 0, filter_inner]);
+    // The dispatcher's addPairs (00cf7080) asks the filter's pair test (slot 4 of the object at
+    // filter + 8), which answers the byte at filter + 0x18.
+    e.register(HP_FILTER_ANSWER, hp_filter_answer);
+    let filter_vtable = vtable(e, &[(4, HP_FILTER_ANSWER)]);
+    let filter = block(e, 0x20, &[0, 0, filter_vtable]);
+    e.mem.set_u8(filter + 0x18, 1);
     e.mem.set_u32(world + 0x7c, filter);
-    let dispatcher = e.mem.alloc(0x20);
+    let dispatcher = pair_dispatcher(e);
     e.mem.set_u32(world + 0x64, dispatcher);
     for slot in [PAIR_SLOT, REMOVE_SLOT] {
         e.register(slot, |e, a| {
+            const HANDLE_BYTES: u32 = 8;
             let array = *a.last().unwrap();
             let data = e.mem.u32(array);
-            words(e, data, &[0x1111, 0x2222, 0x3333, 0x4444]);
+            // Broad-phase handles: 00cf7080 and 00cf70f0 read the type at +4 and the owner's
+            // offset at +5 of each pair's two.
+            let handles: Vec<u32> = (0..2 * PAIRS).map(|_| e.mem.alloc(HANDLE_BYTES)).collect();
+            words(e, data, &handles);
             e.mem.set_u32(array + 4, PAIRS);
             ret(0)
         });

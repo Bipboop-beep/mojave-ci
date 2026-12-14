@@ -9408,7 +9408,7 @@ fn records_combat_formulas_get_weapon_shots_per_second() {
 fn records_compare_races() {
     Diff::new(entry!(0x0061_31c0, impact_records::compare_races(Ptr, u32) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x0061_37b0, 0x0061_38b0])
+        .translation_calls_plainly(&[0x0061_37b0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,

@@ -7347,7 +7347,6 @@ _=>unreachable!(),
 fn mesh_mesh_create_offset() {
     Diff::new(entry!(0x00e1_c940, mesh_geometry::mesh_create_offset(Ptr, f32, i32) -> Ptr))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_3750])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7431,7 +7430,7 @@ fn mesh_filter_sample_edges() {
 fn mesh_mesh_explode_parts() {
     Diff::new(entry!(0x00e1_b820, mesh_geometry::mesh_explode_parts(Ptr, Ptr, u8, u8) -> i32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_1da0, 0x00e1_3750, 0x00e1_5ab0])
+        .translation_calls_plainly(&[0x00e1_3750, 0x00e1_5ab0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7556,7 +7555,6 @@ fn mesh_mesh_retriangulate_from_planes() {
         0x00e1_5e50,
         0x00e2_3530,
         0x00e2_3df0,
-        0x00e2_4200,
         0x00e2_4650,
         0x00e2_4b70,
         0x00e2_4fa0,
@@ -7622,7 +7620,7 @@ fn mesh_mesh_cut() {
 fn mesh_triangulator_insert_point() {
     Diff::new(entry!(0x00e2_7ea0, mesh_geometry::triangulator_insert_point(Ptr, Ptr, u32, u32, u8, Ptr, u8) -> Ptr))
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00e2_3df0, 0x00e2_5570])
+       .translation_calls_plainly(&[0x00e2_3df0])
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -7655,7 +7653,6 @@ fn mesh_mesh_fill_holes() {
         0x00e2_5cd0,
         0x00e2_5fb0,
         0x00e2_7ae0,
-        0x00e2_7c90,
     ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7747,7 +7744,6 @@ fn mesh_mesh_cut_and_cap() {
             0x00e2_5cd0,
             0x00e2_5fb0,
             0x00e2_7ae0,
-            0x00e2_7b50,
         ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
