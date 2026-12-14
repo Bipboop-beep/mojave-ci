@@ -841,6 +841,18 @@ fn face_gen_cache_lookup(e: &mut Engine, name_object: Ptr, first: Ptr, second: P
 }
 
 pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr) {
+    if crate::native::float_precision() || crate::native::directed_rounding() {
+        fade_range_at_precision::<crate::native::Main24>(e, this, fade_node);
+    } else {
+        fade_range_at_precision::<f64>(e, this, fade_node);
+    }
+}
+
+fn fade_range_at_precision<R: crate::native::Real>(
+    e: &mut Engine,
+    this: Ptr<QueuedModel>,
+    fade_node: Ptr,
+) {
     e.with_stack(NiUpdateData::SIZE, |e, update| {
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(update), 0.0f32, 0u8, 0u8); words update, 0.0f32, 0u32, 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(fade_node), crate::word_as(update)));
@@ -870,20 +882,24 @@ pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr)
             .addr();
             e.mem.f32(vector + 8)
         });
-        radius = (depth as f64 * e.global::<f64>(HALF)) as f32;
+        radius =
+            f32::from_bits((R::load(depth.to_bits()) * R::narrow(e.global::<f64>(HALF))).store());
     }
 
     let cells_setting = Ptr::<()>::new(
         typed_call!(crate::multibound::FAMILY,0x0043_d4d0,crate::multibound::getters::setting_value(e,Ptr::new(CELL_COUNT_SETTING)); inline),
     );
     let cells = e.mem.u32(cells_setting.addr());
-    let world_size = (cells << 12) as f64;
-    let limit = (world_size * e.global::<f64>(HALF)
-        - (radius as f64 + e.global::<f64>(LOADED_AREA_MARGIN))) as f32;
+    let world_size = R::narrow((cells << 12) as f64);
+    let limit = f32::from_bits(
+        (world_size * R::narrow(e.global::<f64>(HALF))
+            - (R::load(radius.to_bits()) + R::narrow(e.global::<f64>(LOADED_AREA_MARGIN))))
+        .store(),
+    );
     let scale = e
         .call(SETTING_VALUE_POINTER, &args![VISUAL_DISTANCE_SCALE_SETTING])
         .u32();
-    let scaled = (radius as f64 * e.mem.f32(scale) as f64) as f32;
+    let scaled = f32::from_bits((R::load(radius.to_bits()) * R::load(e.mem.u32(scale))).store());
 
     let mut range = if radius != 0.0 && scaled < limit {
         scaled
@@ -907,7 +923,7 @@ pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr)
     let scale = e
         .call(SETTING_VALUE_POINTER, &args![FADE_RANGE_SCALE_SETTING])
         .u32();
-    let far = (range as f64 * e.mem.f32(scale) as f64) as f32;
+    let far = f32::from_bits((R::load(range.to_bits()) * R::load(e.mem.u32(scale))).store());
     e.call(FADE_NODE_SET_RANGE, &args![fade_node, far, range]);
     let lod_fade_mult = e.get(this, QueuedModel::eLODFadeMult);
     e.call(
@@ -1534,6 +1550,7 @@ pub(crate) fn queue_model(e: &mut Engine, model: u32, parent: Ptr, lod_mult: u32
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn queue_model_by_name(
     e: &mut Engine,
     this: Ptr<ModelLoader>,
@@ -2919,7 +2936,7 @@ pub fn queued_model_queue_me_ov2(e: &mut Engine, this: Ptr<QueuedModel>, block: 
 // Typed from 0043cc60
 pub fn task_priority_byte(e: &mut Engine, this: Ptr<IOTask>) -> u8 {
     typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, this); inline)
-        as u8
+        .to_le_bytes()[0]
 }
 
 // Typed from 0043cc80
@@ -2958,7 +2975,7 @@ pub fn queued_model_finish(e: &mut Engine, this: Ptr<QueuedModel>) {
 pub fn queue_post_process(e: &mut Engine, this: Ptr, task: Ptr<IOTask>) {
     e.with_stack(4, |e, holder| {
         engine_core::typed_call!(crate::forms::FAMILY, 0x0052_8cb0, crate::forms::fallout_shared::store_counted(e, crate::word_as(holder), crate::word_as(task)));
-        let priority = typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, task); inline) as u8;
+        let priority = typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, task); inline).to_le_bytes()[0];
 
         let queues = e.mem.u32(this.addr() + 0x64);
         engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_9210, crate::lockfree::queue::push_at(e, crate::word_as(queues), priority as u32, crate::word_as(holder)));
@@ -3006,7 +3023,7 @@ pub fn io_task_generate_key(e: &mut Engine, this: Ptr<IOTask>) {
         .u32()
         & 0xffff;
     let priority = typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, this); inline)
-        as u8;
+        .to_le_bytes()[0];
     let second = e
         .call(0x0043_dc30, &engine_core::args![this.cast::<()>()])
         .u32();
@@ -3379,7 +3396,7 @@ pub fn queued_reference_queue_me(e: &mut Engine, this: Ptr<QueuedReference>) {
                         let holder = e.mem.u32(item);
                         let texture_set =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, holder));
-                        let priority = typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, this.cast()); inline) as u8 as u32;
+                        let priority = u32::from(typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, this.cast()); inline).to_le_bytes()[0]);
                         e.call(JOB_QUEUE_TEXTURE_SET, &args![texture_set, priority, this, 0u32]);
                     }
                 }
@@ -4266,6 +4283,7 @@ pub fn model_loader_queue_texture_ov2(
 }
 
 // Typed from 00443dc0
+#[allow(clippy::too_many_arguments)]
 pub fn queue_form_model(
     e: &mut Engine,
     this: Ptr<ModelLoader>,
@@ -4320,6 +4338,7 @@ pub fn queue_form_model(
 }
 
 // Typed from 004440d0
+#[allow(clippy::too_many_arguments)]
 pub fn queue_named_model(
     e: &mut Engine,
     this: Ptr<ModelLoader>,
@@ -4348,6 +4367,7 @@ pub fn queue_named_model(
 }
 
 // Typed from 00444350
+#[allow(clippy::too_many_arguments)]
 pub fn queue_model_with_context(
     e: &mut Engine,
     this: Ptr<ModelLoader>,
@@ -4377,6 +4397,7 @@ pub fn queue_model_with_context(
 }
 
 // Typed from 004445c0
+#[allow(clippy::too_many_arguments)]
 pub fn queue_tree_model(
     e: &mut Engine,
     _this: Ptr<ModelLoader>,
@@ -4699,6 +4720,7 @@ pub fn release_keyframe(e: &mut Engine, this: Ptr<ModelLoader>, name: u32, remov
 }
 
 // Typed from 00445a10
+#[allow(clippy::too_many_arguments)]
 pub fn model_loader_queue_animations(
     e: &mut Engine,
     this: Ptr,
@@ -4957,6 +4979,7 @@ pub fn deliver_animation_model(
 }
 
 // Typed from 00447080
+#[allow(clippy::too_many_arguments)]
 pub fn model_loader_load_file(
     e: &mut Engine,
     this: Ptr,

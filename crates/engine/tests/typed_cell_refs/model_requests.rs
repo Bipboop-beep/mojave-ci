@@ -6035,7 +6035,7 @@ fn loader_queued_model_finish() {
     .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b230, 0x0043_d450, 0x0043_d4d0])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_model_finish_sets_the_fade_range_from_the_radius(e),
@@ -6049,6 +6049,12 @@ fn loader_queued_model_finish() {
         8 => prepare_model_finish_branches_on_flags_missing_objects_and_the_map(e, 3),
         9 => prepare_model_finish_branches_on_flags_missing_objects_and_the_map(e, 4),
         10 => prepare_model_finish_replaces_the_model_when_the_map_has_one(e),
+        11 => {
+            model_engine(e);
+            let setup = finishing_model(e, f32::from_bits(0x4500_0001));
+            e.mem.set_u32(CELL_COUNT_SETTING + 4, 2);
+            args![setup.this].to_vec()
+        }
         _ => unreachable!(),
     })
     .run()
@@ -6538,12 +6544,7 @@ fn loader_queued_helmet_check_finished() {
         model_requests::queued_helmet_check_finished(Ptr<QueuedHelmet>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[
-        0x0043_b230,
-        0x0043_b480,
-        0x0043_b4a0,
-        0x0043_f8d0,
-    ])
+    .translation_calls_plainly(&[0x0043_b230, 0x0043_b480, 0x0043_b4a0, 0x0043_f8d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
