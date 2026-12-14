@@ -34,28 +34,28 @@ when a folder ends with fewer than 30; a crate's last few can be fewer than 30).
   the batch and the file: change that batch's files here to where its functions are now, then run
   it again.
 
-At the last refresh: 47,770 translated functions, 33,270 of them native, 14,500 left, in 628 batches (167 done).
+At the last refresh: 47,770 translated functions, 35,145 of them native, 12,625 left, in 628 batches (189 done).
 
 | Crate | Translated | Native | Left | Batches | Done |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [`engine-bs`](#engine-bs) | 4,274 | 972 | 3,302 | 55 | 3 |
 | [`engine-core`](#engine-core) | 840 | 832 | 8 | 13 | 8 |
-| [`engine-fallout-ai`](#engine-fallout-ai) | 4,856 | 4,138 | 718 | 67 | 21 |
-| [`engine-fallout-cell`](#engine-fallout-cell) | 4,173 | 3,611 | 562 | 50 | 10 |
+| [`engine-fallout-ai`](#engine-fallout-ai) | 4,856 | 4,416 | 440 | 67 | 28 |
+| [`engine-fallout-cell`](#engine-fallout-cell) | 4,173 | 3,890 | 283 | 50 | 15 |
 | [`engine-fallout-env`](#engine-fallout-env) | 1,134 | 785 | 349 | 17 | 11 |
 | [`engine-fallout-facegen`](#engine-fallout-facegen) | 949 | 945 | 4 | 15 | 12 |
-| [`engine-fallout-forms`](#engine-fallout-forms) | 4,811 | 3,915 | 896 | 61 | 4 |
-| [`engine-fallout-interface`](#engine-fallout-interface) | 2,718 | 2,162 | 556 | 34 | 5 |
-| [`engine-fallout-magic`](#engine-fallout-magic) | 1,153 | 1,029 | 124 | 17 | 9 |
-| [`engine-fallout-misc`](#engine-fallout-misc) | 1,275 | 1,177 | 98 | 18 | 9 |
+| [`engine-fallout-forms`](#engine-fallout-forms) | 4,811 | 4,121 | 690 | 61 | 6 |
+| [`engine-fallout-interface`](#engine-fallout-interface) | 2,718 | 2,354 | 364 | 34 | 9 |
+| [`engine-fallout-magic`](#engine-fallout-magic) | 1,153 | 1,079 | 74 | 17 | 10 |
+| [`engine-fallout-misc`](#engine-fallout-misc) | 1,275 | 1,229 | 46 | 18 | 9 |
 | [`engine-fallout-pathfinding`](#engine-fallout-pathfinding) | 1,792 | 1,721 | 71 | 23 | 15 |
-| [`engine-fallout-script`](#engine-fallout-script) | 1,553 | 1,273 | 280 | 24 | 8 |
+| [`engine-fallout-script`](#engine-fallout-script) | 1,553 | 1,435 | 118 | 24 | 9 |
 | [`engine-fallout-unplaced-a`](#engine-fallout-unplaced-a) | 1,070 | 362 | 708 | 12 | 3 |
 | [`engine-fallout-unplaced-b`](#engine-fallout-unplaced-b) | 2,269 | 1,851 | 418 | 34 | 9 |
 | [`engine-gamebryo`](#engine-gamebryo) | 5,149 | 1,990 | 3,159 | 64 | 16 |
-| [`engine-havok`](#engine-havok) | 9,022 | 5,775 | 3,247 | 116 | 16 |
+| [`engine-havok`](#engine-havok) | 9,022 | 6,431 | 2,591 | 116 | 18 |
 | [`engine-speedtree`](#engine-speedtree) | 732 | 732 | 0 | 8 | 8 |
-| All | 47,770 | 33,270 | 14,500 | 628 | 167 |
+| All | 47,770 | 35,145 | 12,625 | 628 | 189 |
 
 ## Start here
 
@@ -191,40 +191,40 @@ Files are under `crates/engine-fallout-ai/src/`.
 | ai-012 | `units/fallout_ai/actor_p6.rs` 008bc590-008bec20 | 1 / 57 | 1 |  |
 | ai-013 | `units/fallout_ai/actor_p7.rs` | done (0 / 42) | 0 |  |
 | ai-014 | `units/fallout_ai/actormover.rs` | done (0 / 68) | 0 |  |
-| ai-015 | `units/fallout_ai/aitaskmanager.rs` | 10 / 90 | 0 |  |
+| ai-015 | `units/fallout_ai/aitaskmanager.rs` | done (0 / 90) | 0 |  |
 | ai-016 | `units/fallout_ai/character.rs` | done (0 / 39) | 0 |  |
 | ai-017 | `units/fallout_ai/combatactions.rs` | 1 / 79 | 0 |  |
-| ai-018 | `units/fallout_ai/combatcontroller.rs` 0097d3a0-00980360 | 14 / 51 | 2 |  |
-| ai-019 | `units/fallout_ai/combatcontroller.rs` 00980400-009825e0 | 13 / 50 | 1 |  |
-| ai-020 | `units/fallout_ai/actorpackagedata.rs`, `actorpathhandler.rs`, `actorvaluecache.rs`, `ailineartaskthread.rs`, `ailineartaskthreadmanager.rs`, `alarmpackage.rs`, `arrowprojectile.rs`, `backuppackage.rs`, `baseprocess.rs`, `beamprojectile.rs`, `bsplayerdistancecheckcontroller.rs`, `camerashake.rs`, `combataction.rs` | 31 / 74 | 0 |  |
-| ai-021 | `units/fallout_ai/combatgroup.rs` 0069cfe0-0098a580 | 11 / 81 | 1 |  |
-| ai-022 | `units/fallout_ai/combatgroup.rs` 0098ad70-00990500 | 16 / 80 | 0 |  |
+| ai-018 | `units/fallout_ai/combatcontroller.rs` 0097d3a0-00980360 | 2 / 51 | 2 |  |
+| ai-019 | `units/fallout_ai/combatcontroller.rs` 00980400-009825e0 | 1 / 50 | 1 |  |
+| ai-020 | `units/fallout_ai/actorpackagedata.rs`, `actorpathhandler.rs`, `actorvaluecache.rs`, `ailineartaskthread.rs`, `ailineartaskthreadmanager.rs`, `alarmpackage.rs`, `arrowprojectile.rs`, `backuppackage.rs`, `baseprocess.rs`, `beamprojectile.rs`, `bsplayerdistancecheckcontroller.rs`, `camerashake.rs`, `combataction.rs` | 12 / 74 | 0 |  |
+| ai-021 | `units/fallout_ai/combatgroup.rs` 0069cfe0-0098a580 | 10 / 81 | 1 |  |
+| ai-022 | `units/fallout_ai/combatgroup.rs` 0098ad70-00990500 | 5 / 80 | 0 |  |
 | ai-023 | `units/fallout_ai/combatgroupstrategy.rs` | 5 / 34 | 0 |  |
-| ai-024 | `units/fallout_ai/combatmanager.rs` | 11 / 49 | 0 |  |
-| ai-025 | `units/fallout_ai/combatplanner.rs` | 10 / 53 | 0 |  |
+| ai-024 | `units/fallout_ai/combatmanager.rs` | done (0 / 49) | 0 |  |
+| ai-025 | `units/fallout_ai/combatplanner.rs` | done (0 / 53) | 0 |  |
 | ai-026 | `units/fallout_ai/combatprocedureattackmelee.rs` | 15 / 54 | 0 |  |
 | ai-027 | `units/fallout_ai/combatcovermap.rs`, `combatdialoguemanager.rs`, `combatgoal.rs`, `combatplan.rs`, `combatprocedure.rs`, `combatprocedureactivateobject.rs`, `combatprocedureattackgrenade.rs`, `combatprocedureattacklow.rs` | 14 / 95 | 0 |  |
 | ai-028 | `units/fallout_ai/combatprocedureattackranged.rs`, `combatprocedurebeincover.rs`, `combatprocedureengagetarget.rs`, `combatprocedureevade.rs`, `combatprocedurehidefromtarget.rs`, `combatproceduremove.rs`, `combatproceduresearch.rs`, `combatprocedureswitchweapon.rs` | 19 / 98 | 1 |  |
-| ai-029 | `units/fallout_ai/combatstate.rs` 006f2290-0099ebe0 | 20 / 73 | 0 |  |
-| ai-030 | `units/fallout_ai/combatstate.rs` 0099f480-009d7c20 | 15 / 73 | 0 |  |
+| ai-029 | `units/fallout_ai/combatstate.rs` 006f2290-0099ebe0 | 16 / 73 | 0 |  |
+| ai-030 | `units/fallout_ai/combatstate.rs` 0099f480-009d7c20 | 3 / 73 | 0 |  |
 | ai-031 | `units/fallout_ai/combatthreatmap.rs` | done (0 / 36) | 0 |  |
 | ai-032 | `units/fallout_ai/combatutilities.rs` | done (0 / 55) | 0 |  |
-| ai-033 | `units/fallout_ai/detailedactorpathhandler.rs` | 53 / 75 | 0 |  |
+| ai-033 | `units/fallout_ai/detailedactorpathhandler.rs` | 3 / 75 | 0 |  |
 | ai-034 | `units/fallout_ai/explosion.rs` | 23 / 82 | 1 |  |
-| ai-035 | `units/fallout_ai/combatprocedureusecombatitem.rs`, `combattargetmap.rs`, `combattimer.rs`, `combatworldstate.rs`, `continuousbeamprojectile.rs`, `creature.rs`, `dialoguepackage.rs`, `escortpackage.rs`, `falloutcharacterprogression.rs`, `flameprojectile.rs` | 23 / 92 | 0 |  |
+| ai-035 | `units/fallout_ai/combatprocedureusecombatitem.rs`, `combattargetmap.rs`, `combattimer.rs`, `combatworldstate.rs`, `continuousbeamprojectile.rs`, `creature.rs`, `dialoguepackage.rs`, `escortpackage.rs`, `falloutcharacterprogression.rs`, `flameprojectile.rs` | 17 / 92 | 0 |  |
 | ai-036 | `units/fallout_ai/highprocess.rs` | 1 / 100 | 0 |  |
 | ai-037 | `units/fallout_ai/highprocess_p2.rs` 008d8720-008d8fd0 | done (0 / 53) | 0 |  |
 | ai-038 | `units/fallout_ai/highprocess_p2.rs` 008d8ff0-008d9760 | 1 / 53 | 0 |  |
-| ai-039 | `units/fallout_ai/highprocess_p3.rs` 008d9780-008e30e0 | 18 / 59 | 0 |  |
-| ai-040 | `units/fallout_ai/highprocess_p3.rs` 008e3100-008f3940 | 25 / 58 | 0 |  |
-| ai-041 | `units/fallout_ai/highprocess_p4.rs` 008f3fe0-009001c0 | 20 / 57 | 0 |  |
-| ai-042 | `units/fallout_ai/highprocess_p4.rs` 009002f0-00902c80 | 9 / 56 | 0 |  |
-| ai-043 | `units/fallout_ai/highprocess_p5.rs` | 14 / 63 | 1 |  |
+| ai-039 | `units/fallout_ai/highprocess_p3.rs` 008d9780-008e30e0 | 3 / 59 | 0 |  |
+| ai-040 | `units/fallout_ai/highprocess_p3.rs` 008e3100-008f3940 | done (0 / 58) | 0 |  |
+| ai-041 | `units/fallout_ai/highprocess_p4.rs` 008f3fe0-009001c0 | 1 / 57 | 0 |  |
+| ai-042 | `units/fallout_ai/highprocess_p4.rs` 009002f0-00902c80 | done (0 / 56) | 0 |  |
+| ai-043 | `units/fallout_ai/highprocess_p5.rs` | 2 / 63 | 1 |  |
 | ai-044 | `units/fallout_ai/middlehighprocess.rs` 00460ff0-0091d3c0 | 30 / 57 | 0 |  |
 | ai-045 | `units/fallout_ai/middlehighprocess.rs` 0091d790-00924560 | 18 / 57 | 0 |  |
 | ai-046 | `units/fallout_ai/middlehighprocess_p2.rs` | 34 / 72 | 0 |  |
 | ai-047 | `units/fallout_ai/mobileobject.rs` | 5 / 79 | 3 |  |
-| ai-048 | `units/fallout_ai/fleepackage.rs`, `followerbarks.rs`, `guardpackage.rs`, `gunwobble.rs`, `highactorculler.rs`, `hitdata.rs`, `lipsyncbackgroundmanager.rs`, `lowprocess.rs`, `missileprojectile.rs` | 28 / 92 | 1 |  |
+| ai-048 | `units/fallout_ai/fleepackage.rs`, `followerbarks.rs`, `guardpackage.rs`, `gunwobble.rs`, `highactorculler.rs`, `hitdata.rs`, `lipsyncbackgroundmanager.rs`, `lowprocess.rs`, `missileprojectile.rs` | 19 / 92 | 1 |  |
 | ai-049 | `units/fallout_ai/playercharacter.rs` 004a9950-0093c200 | 12 / 56 | 0 |  |
 | ai-050 | `units/fallout_ai/playercharacter.rs` 0093ccd0-0094c460 | 21 / 55 | 0 |  |
 | ai-051 | `units/fallout_ai/playercharacter_p2.rs` 0094c490-00951900 | 10 / 54 | 0 |  |
@@ -235,13 +235,13 @@ Files are under `crates/engine-fallout-ai/src/`.
 | ai-056 | `units/fallout_ai/processlists.rs` 006abe40-00974420 | done (0 / 60) | 0 |  |
 | ai-057 | `units/fallout_ai/processlists.rs` 009746c0-00978ea0 | done (0 / 59) | 0 |  |
 | ai-058 | `units/fallout_ai/projectile.rs` | done (0 / 91) | 0 |  |
-| ai-059 | `units/fallout_ai/modifierlist.rs`, `muzzleflash.rs`, `patrolpackage.rs`, `playermover.rs`, `procedure.rs`, `processarray.rs`, `run_006f23d0.rs`, `run_008443f0.rs`, `run_0087d5e0.rs`, `run_0087d7f0.rs`, `run_0087d880.rs`, `run_008c1cb0.rs`, `run_008c1d20.rs` | 22 / 95 | 0 |  |
+| ai-059 | `units/fallout_ai/modifierlist.rs`, `muzzleflash.rs`, `patrolpackage.rs`, `playermover.rs`, `procedure.rs`, `processarray.rs`, `run_006f23d0.rs`, `run_008443f0.rs`, `run_0087d5e0.rs`, `run_0087d7f0.rs`, `run_0087d880.rs`, `run_008c1cb0.rs`, `run_008c1d20.rs` | 13 / 95 | 0 |  |
 | ai-060 | `units/fallout_ai/run_008c51f0.rs`, `run_008c6e90.rs`, `run_008c7790.rs`, `run_008caa70.rs`, `run_008ce180.rs`, `run_008cfbc0.rs`, `run_008d05c0.rs`, `run_008d10e0.rs`, `run_008d1b30.rs`, `run_008d40e0.rs` | done (0 / 99) | 0 |  |
 | ai-061 | `units/fallout_ai/run_008d4cc0.rs`, `run_008d53f0.rs`, `run_008d5830.rs`, `run_008d6af0.rs`, `run_008d6f10.rs`, `run_008dd860.rs`, `run_008e26a0.rs`, `run_00905b00.rs`, `run_009062e0.rs`, `run_009066d0.rs`, `run_0092c950.rs`, `run_00936ef0.rs`, `run_00937d50.rs`, `run_00937fd0.rs`, `run_009380e0.rs`, `run_0096a700.rs`, `run_0096a850.rs`, `run_0096ad00.rs`, `run_00978ed0.rs`, `run_00979510.rs`, `run_0097ad10.rs`, `run_0097ee60.rs`, `run_00982610.rs` | 18 / 98 | 1 |  |
 | ai-062 | `units/fallout_ai/run_00982b20.rs`, `run_00982f10.rs`, `run_00983080.rs`, `run_00983910.rs`, `run_00984230.rs`, `run_00984290.rs`, `run_00984a50.rs`, `run_00984ba0.rs`, `run_00984f60.rs`, `run_0098f840.rs`, `run_0098fb40.rs`, `run_0098fc70.rs`, `run_0098fda0.rs`, `run_00990f20.rs`, `run_00993d60.rs`, `run_009942d0.rs`, `run_009948f0.rs`, `run_009a3910.rs`, `run_009a3a80.rs`, `run_009a3c50.rs`, `run_009a3e90.rs`, `run_009a4480.rs`, `run_009a4690.rs`, `run_009a4960.rs`, `run_009a6050.rs`, `run_009aa120.rs`, `run_009aae10.rs` | 19 / 96 | 0 |  |
 | ai-063 | `units/fallout_ai/run_009ab9c0.rs`, `run_009b30b0.rs`, `run_009b36f0.rs`, `run_009b7a20.rs`, `run_009b88e0.rs`, `run_009ba550.rs`, `run_009baee0.rs`, `run_009bb940.rs`, `run_009c6380.rs`, `run_009c6490.rs`, `run_009ca4a0.rs`, `run_009cbad0.rs`, `run_009cc0c0.rs`, `run_009d0890.rs`, `run_009d2520.rs` | done (0 / 100) | 0 |  |
-| ai-064 | `units/fallout_ai/sandboxpackage.rs` | 14 / 39 | 0 |  |
-| ai-065 | `units/fallout_ai/spectatorpackage.rs` | 8 / 43 | 0 |  |
+| ai-064 | `units/fallout_ai/sandboxpackage.rs` | done (0 / 39) | 0 |  |
+| ai-065 | `units/fallout_ai/spectatorpackage.rs` | done (0 / 43) | 0 |  |
 | ai-066 | `units/fallout_ai/vats.rs` | 20 / 40 | 0 |  |
 | ai-067 | `units/fallout_ai/run_009d5ad0.rs`, `run_009d69f0.rs`, `run_009d7c60.rs`, `run_009dfd70.rs`, `run_009dfe40.rs`, `run_009e9a50.rs`, `run_009e9bb0.rs`, `run_009eb420.rs`, `run_009ed010.rs`, `run_009ed330.rs`, `run_009ed5f0.rs`, `run_009edf40.rs`, `run_009f0740.rs`, `run_009f25f0.rs`, `run_009f2970.rs`, `run_009f3900.rs`, `run_009f6460.rs`, `run_009f6680.rs`, `run_009f6c90.rs`, `run_009f7050.rs`, `run_009f8de0.rs`, `run_009f8fa0.rs`, `run_009f9180.rs`, `searchpackage.rs`, `trespasspackage.rs`, `virtualactorpathhandler.rs`, `units/unplaced/run_008a81e0.rs`, `run_00988750.rs` | 22 / 95 | 0 |  |
 
@@ -255,19 +255,19 @@ Files are under `crates/engine-fallout-cell/src/`.
 | cell-002 | `units/fallout_shared/animation.rs` 00496470-00f39c20 | done (0 / 80) | 0 |  |
 | cell-003 | `units/fallout_shared/bgsautowater.rs` | 6 / 36 | 0 |  |
 | cell-004 | `units/fallout_shared/bgsdecalmanager.rs` | 14 / 60 | 2 |  |
-| cell-005 | `units/fallout_shared/bgsprimitive.rs` | 16 / 58 | 0 |  |
+| cell-005 | `units/fallout_shared/bgsprimitive.rs` | 4 / 58 | 0 |  |
 | cell-006 | `units/fallout_shared/bipedanim.rs` | 20 / 89 | 1 |  |
 | cell-007 | `units/fallout_shared/audiomarkerdata.rs`, `bgsdecalnode.rs`, `bgsloadedreferencecollection.rs`, `bsanimgroupsequence.rs`, `bsanimnotereceiver.rs`, `bsbipnode.rs`, `bsclonepool.rs`, `containeritemextra.rs`, `decaldata.rs` | done (0 / 94) | 0 |  |
 | cell-008 | `units/fallout_shared/exteriorcellloader.rs` | 5 / 32 | 1 |  |
-| cell-009 | `units/fallout_shared/extradataobjects_p2.rs` 004353f0-00436660 | 12 / 59 | 0 |  |
-| cell-010 | `units/fallout_shared/extradataobjects_p2.rs` 004366f0-00438280 | 17 / 59 | 0 |  |
-| cell-011 | `units/fallout_shared/imagespacemodifierinstance.rs` | 15 / 31 | 0 |  |
+| cell-009 | `units/fallout_shared/extradataobjects_p2.rs` 004353f0-00436660 | 11 / 59 | 0 |  |
+| cell-010 | `units/fallout_shared/extradataobjects_p2.rs` 004366f0-00438280 | 3 / 59 | 0 |  |
+| cell-011 | `units/fallout_shared/imagespacemodifierinstance.rs` | done (0 / 31) | 0 |  |
 | cell-012 | `units/fallout_shared/doorlock.rs`, `extradatacell.rs`, `extradatalist.rs`, `extradataobjects_p3.rs`, `gridarray.rs`, `gridcell.rs` | 2 / 95 | 1 |  |
-| cell-013 | `units/fallout_shared/modelloader.rs` 0043aaf0-0043d490 | 11 / 90 | 0 |  |
-| cell-014 | `units/fallout_shared/modelloader.rs` 0043d4b0-0043fe40 | 12 / 90 | 0 |  |
-| cell-015 | `units/fallout_shared/modelloader_p2.rs` 0043fed0-00441e10 | 8 / 54 | 0 |  |
-| cell-016 | `units/fallout_shared/modelloader_p2.rs` 00441e40-00445750 | 18 / 53 | 0 |  |
-| cell-017 | `units/fallout_shared/modelloader_p3.rs` 004457d0-00448a90 | 17 / 60 | 1 |  |
+| cell-013 | `units/fallout_shared/modelloader.rs` 0043aaf0-0043d490 | 1 / 90 | 0 |  |
+| cell-014 | `units/fallout_shared/modelloader.rs` 0043d4b0-0043fe40 | done (0 / 90) | 0 |  |
+| cell-015 | `units/fallout_shared/modelloader_p2.rs` 0043fed0-00441e10 | done (0 / 54) | 0 |  |
+| cell-016 | `units/fallout_shared/modelloader_p2.rs` 00441e40-00445750 | 1 / 53 | 0 |  |
+| cell-017 | `units/fallout_shared/modelloader_p3.rs` 004457d0-00448a90 | 3 / 60 | 1 |  |
 | cell-018 | `units/fallout_shared/modelloader_p3.rs` 00448bf0-00449bd0 | 1 / 59 | 1 |  |
 | cell-019 | `units/fallout_shared/modelloader_p4.rs` | 9 / 71 | 0 |  |
 | cell-020 | `units/fallout_shared/renderer.rs` | 9 / 78 | 2 |  |
@@ -279,13 +279,13 @@ Files are under `crates/engine-fallout-cell/src/`.
 | cell-026 | `units/fallout_shared/tes_p2.rs` 00459230-0045cac0 | done (0 / 51) | 0 |  |
 | cell-027 | `units/fallout_shared/tesanimgroup.rs` | 2 / 44 | 1 |  |
 | cell-028 | `units/fallout_shared/tesland.rs` 00533120-00539500 | done (0 / 76) | 0 |  |
-| cell-029 | `units/fallout_shared/tesland.rs` 00539960-00540bc0 | 35 / 75 | 0 |  |
-| cell-030 | `units/fallout_shared/tesobjectcell.rs` 005415b0-00544ce0 | 33 / 57 | 0 |  |
-| cell-031 | `units/fallout_shared/tesobjectcell.rs` 00544f60-00547610 | 17 / 56 | 0 |  |
-| cell-032 | `units/fallout_shared/tesobjectcell_p2.rs` 00547650-0054cfd0 | 14 / 58 | 0 |  |
+| cell-029 | `units/fallout_shared/tesland.rs` 00539960-00540bc0 | 3 / 75 | 0 |  |
+| cell-030 | `units/fallout_shared/tesobjectcell.rs` 005415b0-00544ce0 | 13 / 57 | 0 |  |
+| cell-031 | `units/fallout_shared/tesobjectcell.rs` 00544f60-00547610 | 4 / 56 | 0 |  |
+| cell-032 | `units/fallout_shared/tesobjectcell_p2.rs` 00547650-0054cfd0 | 3 / 58 | 0 |  |
 | cell-033 | `units/fallout_shared/tesobjectcell_p2.rs` 0054d090-00552390 | done (0 / 58) | 0 |  |
-| cell-034 | `units/fallout_shared/tesobjectcell_p3.rs` 00552470-00554fd0 | 14 / 52 | 0 |  |
-| cell-035 | `units/fallout_shared/tesobjectcell_p3.rs` 00555570-00558df0 | 21 / 51 | 0 |  |
+| cell-034 | `units/fallout_shared/tesobjectcell_p3.rs` 00552470-00554fd0 | 1 / 52 | 0 |  |
+| cell-035 | `units/fallout_shared/tesobjectcell_p3.rs` 00555570-00558df0 | done (0 / 51) | 0 |  |
 | cell-036 | `units/fallout_shared/tesobjectcell_p4.rs` | 1 / 54 | 0 |  |
 | cell-037 | `units/fallout_shared/tesobjectrefr.rs` 00426720-00560350 | 21 / 53 | 0 |  |
 | cell-038 | `units/fallout_shared/tesobjectrefr.rs` 005604b0-00563890 | 26 / 53 | 0 |  |
@@ -295,12 +295,12 @@ Files are under `crates/engine-fallout-cell/src/`.
 | cell-042 | `units/fallout_shared/tesobjectrefr_p3.rs` 0056d5f0-0056ea00 | 5 / 59 | 0 |  |
 | cell-043 | `units/fallout_shared/tesobjectrefr_p4.rs` 0056ea40-00572c80 | done (0 / 57) | 0 |  |
 | cell-044 | `units/fallout_shared/tesobjectrefr_p4.rs` 00572d10-00576830 | 10 / 57 | 0 |  |
-| cell-045 | `units/fallout_shared/tesobjectrefr_p5.rs` 00576870-0057a870 | 19 / 60 | 0 |  |
-| cell-046 | `units/fallout_shared/tesobjectrefr_p5.rs` 0057a8a0-0057ca90 | 9 / 59 | 0 |  |
+| cell-045 | `units/fallout_shared/tesobjectrefr_p5.rs` 00576870-0057a870 | 1 / 60 | 0 |  |
+| cell-046 | `units/fallout_shared/tesobjectrefr_p5.rs` 0057a8a0-0057ca90 | done (0 / 59) | 0 |  |
 | cell-047 | `units/fallout_shared/teswater.rs` 004e21b0-004e7ff0 | 22 / 79 | 0 |  |
 | cell-048 | `units/fallout_shared/teswater.rs` 004e8000-004edd80 | 19 / 78 | 0 |  |
-| cell-049 | `units/fallout_shared/tesworldspace.rs` 004fd380-00587520 | 23 / 51 | 2 |  |
-| cell-050 | `units/fallout_shared/teleportdata.rs`, `tes_p3.rs`, `tesobjectrefr_p6.rs`, `testerrainlodmanager.rs`, `tesworldspace.rs` 00587550-00589420 | 24 / 78 | 0 |  |
+| cell-049 | `units/fallout_shared/tesworldspace.rs` 004fd380-00587520 | 4 / 51 | 2 |  |
+| cell-050 | `units/fallout_shared/teleportdata.rs`, `tes_p3.rs`, `tesobjectrefr_p6.rs`, `testerrainlodmanager.rs`, `tesworldspace.rs` 00587550-00589420 | 4 / 78 | 0 |  |
 
 ## engine-fallout-env
 
@@ -356,19 +356,19 @@ Files are under `crates/engine-fallout-forms/src/`.
 | --- | --- | --- | ---: | --- |
 | forms-001 | `units/fallout_shared/actorvalue.rs` | done (0 / 34) | 0 |  |
 | forms-002 | `units/fallout_shared/actionpoints.rs`, `actorcause.rs`, `aiformulas.rs`, `bgsacousticspace.rs`, `bgsaddonnode.rs`, `bgsammoform.rs`, `bgsbipedmodellist.rs`, `bgsbodypart.rs`, `bgsbodypartdata.rs`, `bgscamerapath.rs`, `bgscamerapathmanager.rs` | 1 / 98 | 1 |  |
-| forms-003 | `units/fallout_shared/bgsdestructibleobjectform.rs` | 20 / 64 | 0 |  |
+| forms-003 | `units/fallout_shared/bgsdestructibleobjectform.rs` | 1 / 64 | 0 |  |
 | forms-004 | `units/fallout_shared/bgsentrypointfunction.rs` | 22 / 42 | 0 |  |
 | forms-005 | `units/fallout_shared/bgscamerashot.rs`, `bgscliproundsform.rs`, `bgsconstructibleobject.rs`, `bgsdebris.rs`, `bgsdefaultobjectmanager.rs`, `bgsencounterzone.rs`, `bgsentrypoint.rs`, `bgsequiptype.rs`, `bgsexplosion.rs`, `bgsheadpart.rs`, `bgsidlecollection.rs`, `bgsidlemarker.rs` | done (0 / 100) | 0 |  |
 | forms-006 | `units/fallout_shared/bgsperk.rs` | 13 / 59 | 0 |  |
-| forms-007 | `units/fallout_shared/bgsimpactdata.rs`, `bgsimpactdataset.rs`, `bgslistform.rs`, `bgsmenuicon.rs`, `bgsmessage.rs`, `bgsmessageicon.rs`, `bgsmovablestatic.rs`, `bgsnote.rs`, `bgsopencloseform.rs` | 27 / 96 | 1 |  |
+| forms-007 | `units/fallout_shared/bgsimpactdata.rs`, `bgsimpactdataset.rs`, `bgslistform.rs`, `bgsmenuicon.rs`, `bgsmessage.rs`, `bgsmessageicon.rs`, `bgsmovablestatic.rs`, `bgsnote.rs`, `bgsopencloseform.rs` | 18 / 96 | 1 |  |
 | forms-008 | `units/fallout_shared/bgssceneinfo.rs` | 15 / 59 | 0 |  |
 | forms-009 | `units/fallout_shared/bgspickupputdownsounds.rs`, `bgsplaceablewater.rs`, `bgsprojectile.rs`, `bgsquestobjective.rs`, `bgsradiation.rs`, `bgsragdoll.rs`, `bgsrepairitemlist.rs`, `bgsstaticcollection.rs` | 18 / 86 | 0 |  |
 | forms-010 | `units/fallout_shared/bgsterminal.rs` | 16 / 31 | 0 |  |
-| forms-011 | `units/fallout_shared/combatformulas.rs` | 25 / 57 | 3 |  |
-| forms-012 | `units/fallout_shared/globalfunc.rs` 004b13c0-004b5b00 | 13 / 51 | 0 |  |
-| forms-013 | `units/fallout_shared/globalfunc.rs` 004b5b20-004b9de0 | 20 / 51 | 0 |  |
-| forms-014 | `units/fallout_shared/inventorychanges.rs` 004bc550-004c0bd0 | 8 / 75 | 4 |  |
-| forms-015 | `units/fallout_shared/inventorychanges.rs` 004c0bf0-0076b630 | 25 / 74 | 2 |  |
+| forms-011 | `units/fallout_shared/combatformulas.rs` | 8 / 57 | 3 |  |
+| forms-012 | `units/fallout_shared/globalfunc.rs` 004b13c0-004b5b00 | 1 / 51 | 0 |  |
+| forms-013 | `units/fallout_shared/globalfunc.rs` 004b5b20-004b9de0 | 2 / 51 | 0 |  |
+| forms-014 | `units/fallout_shared/inventorychanges.rs` 004bc550-004c0bd0 | 6 / 75 | 4 |  |
+| forms-015 | `units/fallout_shared/inventorychanges.rs` 004c0bf0-0076b630 | 10 / 74 | 2 |  |
 | forms-016 | `units/fallout_shared/bgstalkingactivator.rs`, `bgstextureset.rs`, `bgstextureusemap.rs`, `bgstouchspellform.rs`, `bgsvoicetype.rs`, `bgsworldlocation.rs`, `creaturesounds.rs`, `experiencepoints.rs`, `form_map_support.rs`, `form_support.rs`, `formcomponentcollection.rs`, `gameplayformulas.rs`, `medialocationcontroller.rs`, `mediaset.rs` | 30 / 95 | 1 |  |
 | forms-017 | `units/fallout_shared/miscstats.rs`, `packagedataambush.rs`, `packagedatadialogue.rs`, `packagedataeat.rs`, `packagedataescort.rs`, `packagedatafollow.rs`, `packagedatapatrol.rs`, `packagedatauseitem.rs`, `packagedatauseweapon.rs`, `packageeventaction.rs` | 19 / 90 | 0 |  |
 | forms-018 | `units/fallout_shared/packagelocation.rs`, `run_0040e920.rs`, `run_0040ea20.rs`, `run_0040fbf0.rs`, `run_00430000.rs`, `run_00438af0.rs`, `run_00438f30.rs`, `run_00449c50.rs`, `run_00449d60.rs`, `run_00449ec0.rs`, `run_0044f950.rs`, `run_00474820.rs`, `run_004748f0.rs`, `run_00474cb0.rs`, `run_004750b0.rs`, `run_00475220.rs`, `run_00477ba0.rs`, `run_00479320.rs`, `run_00479790.rs`, `run_0047a110.rs`, `run_0047a380.rs`, `run_0047b470.rs`, `run_0047b850.rs`, `run_0047ba80.rs`, `run_0047bdd0.rs` | 16 / 98 | 1 |  |
@@ -390,22 +390,22 @@ Files are under `crates/engine-fallout-forms/src/`.
 | forms-034 | `units/fallout_shared/run_005f5630.rs`, `run_005f6ed0.rs`, `run_005fbf70.rs`, `run_005fc220.rs`, `run_005fda00.rs`, `run_005fde80.rs` | 10 / 93 | 0 |  |
 | forms-035 | `units/fallout_shared/run_005ff2e0.rs`, `run_00600f70.rs`, `run_0060d720.rs`, `run_006151d0.rs`, `run_006167d0.rs`, `run_00616ce0.rs`, `run_00617da0.rs`, `run_00618390.rs`, `run_0061c120.rs`, `run_0061c330.rs`, `run_00644400.rs` | 29 / 90 | 1 |  |
 | forms-036 | `units/fallout_shared/run_00647960.rs`, `run_0066de80.rs`, `run_0066e010.rs`, `run_0066e910.rs`, `run_00670430.rs`, `run_00670700.rs`, `run_00670880.rs`, `run_00670a50.rs`, `run_00670b60.rs`, `tesammo.rs`, `tesammoeffect.rs`, `tesanimation.rs`, `tesattackdamageform.rs`, `tesbipedmodelform.rs`, `tescaravan.rs` | 20 / 92 | 0 |  |
-| forms-037 | `units/fallout_shared/tescontainer.rs` | 11 / 30 | 1 |  |
+| forms-037 | `units/fallout_shared/tescontainer.rs` | 1 / 30 | 1 |  |
 | forms-038 | `units/fallout_shared/tescreature.rs` | 12 / 50 | 0 |  |
-| forms-039 | `units/fallout_shared/tesdatahandler.rs` 0045d270-00462ec0 | 9 / 78 | 1 |  |
-| forms-040 | `units/fallout_shared/tesdatahandler.rs` 00462ee0-0046feb0 | 21 / 78 | 0 |  |
+| forms-039 | `units/fallout_shared/tesdatahandler.rs` 0045d270-00462ec0 | 2 / 78 | 1 |  |
+| forms-040 | `units/fallout_shared/tesdatahandler.rs` 00462ee0-0046feb0 | 3 / 78 | 0 |  |
 | forms-041 | `units/fallout_shared/teseffectshader.rs` | 14 / 33 | 0 |  |
-| forms-042 | `units/fallout_shared/tesfile.rs` 00470650-00473110 | 16 / 53 | 0 |  |
-| forms-043 | `units/fallout_shared/tesfile.rs` 00473180-00474880 | 10 / 52 | 0 |  |
+| forms-042 | `units/fallout_shared/tesfile.rs` 00470650-00473110 | done (0 / 53) | 0 |  |
+| forms-043 | `units/fallout_shared/tesfile.rs` 00473180-00474880 | done (0 / 52) | 0 |  |
 | forms-044 | `units/fallout_shared/tescasinochips.rs`, `teschallenge.rs`, `tesclass.rs`, `tesclimate.rs`, `tesdescription.rs`, `tesenchantableform.rs`, `teseyes.rs`, `tesfaction.rs`, `tesflora.rs`, `tesform.rs`, `tesfullname.rs` | 15 / 86 | 1 |  |
 | forms-045 | `units/fallout_shared/tesidlemanager.rs` | 16 / 38 | 0 |  |
 | forms-046 | `units/fallout_shared/tesimagespacemodifier.rs` | 10 / 32 | 0 |  |
 | forms-047 | `units/fallout_shared/tesfurniture.rs`, `teshair.rs`, `teshealthform.rs`, `tesidleform.rs`, `tesimagespace.rs`, `tesimagespacemodifiableform.rs`, `teslandtexture.rs`, `teslevcreature.rs`, `tesleveledlist.rs`, `teslight.rs`, `tesloadscreen.rs`, `tesloadscreentype.rs` | 24 / 96 | 0 |  |
-| forms-048 | `units/fallout_shared/tesnpc.rs` 00601170-00607850 | 21 / 58 | 1 |  |
-| forms-049 | `units/fallout_shared/tesnpc.rs` 006078e0-0060bed0 | 15 / 57 | 0 |  |
+| forms-048 | `units/fallout_shared/tesnpc.rs` 00601170-00607850 | 5 / 58 | 1 |  |
+| forms-049 | `units/fallout_shared/tesnpc.rs` 006078e0-0060bed0 | 5 / 57 | 0 |  |
 | forms-050 | `units/fallout_shared/tesmodel.rs`, `tesmodellist.rs`, `tesmodeltextureswap.rs`, `tesobject.rs`, `tesobjectacti.rs`, `tesobjectanio.rs`, `tesobjectarma.rs`, `tesobjectarmo.rs`, `tesobjectbook.rs`, `tesobjectclot.rs` | 28 / 87 | 1 |  |
-| forms-051 | `units/fallout_shared/tesobjectweap.rs` | 13 / 44 | 2 |  |
-| forms-052 | `units/fallout_shared/tesrace.rs` | 13 / 41 | 0 |  |
+| forms-051 | `units/fallout_shared/tesobjectweap.rs` | 4 / 44 | 2 |  |
+| forms-052 | `units/fallout_shared/tesrace.rs` | 3 / 41 | 0 |  |
 | forms-053 | `units/fallout_shared/tesobjectcont.rs`, `tesobjectdoor.rs`, `tesobjectimod.rs`, `tesobjectmisc.rs`, `tesobjectstat.rs`, `tesobjecttree.rs`, `tesparameters.rs`, `tesproduceform.rs`, `tesraceform.rs` | 31 / 88 | 1 |  |
 | forms-054 | `units/fallout_shared/tessaveloadgame.rs` 00486a90-00858600 | 17 / 60 | 0 |  |
 | forms-055 | `units/fallout_shared/tessaveloadgame.rs` 008586a0-00861640 | 25 / 59 | 0 |  |
@@ -413,7 +413,7 @@ Files are under `crates/engine-fallout-forms/src/`.
 | forms-057 | `units/fallout_shared/tesreactionform.rs`, `tesrecipe.rs`, `tesreputation.rs`, `tesresponse.rs`, `tesscriptableform.rs`, `tesskill.rs`, `tessound.rs`, `tessoundfile.rs`, `tesspelllist.rs`, `testexture.rs` | 33 / 90 | 0 |  |
 | forms-058 | `units/fallout_shared/testopicinfo.rs` | 25 / 44 | 0 |  |
 | forms-059 | `units/fallout_shared/teswaterform.rs` | 10 / 31 | 0 |  |
-| forms-060 | `units/fallout_shared/testopic.rs`, `tesvalueform.rs`, `tesweather.rs`, `tesweatherlist.rs`, `tesweightform.rs` | 25 / 62 | 3 |  |
+| forms-060 | `units/fallout_shared/testopic.rs`, `tesvalueform.rs`, `tesweather.rs`, `tesweatherlist.rs`, `tesweightform.rs` | 17 / 62 | 3 |  |
 | forms-061 | `units/unplaced/run_004012a0.rs`, `run_00471400.rs`, `run_004726f0.rs`, `run_0059b270.rs`, `run_00601750.rs`, `run_00854ea0.rs`, `run_00856380.rs` | 12 / 42 | 1 |  |
 
 ## engine-fallout-interface
@@ -428,32 +428,32 @@ Files are under `crates/engine-fallout-interface/src/`.
 | interface-004 | `units/fallout_interface/blackjackmenu.rs` | done (0 / 38) | 0 |  |
 | interface-005 | `units/fallout_interface/caravanmenu.rs` | 4 / 81 | 0 |  |
 | interface-006 | `units/fallout_interface/companionwheelmenu.rs` | 1 / 30 | 1 |  |
-| interface-007 | `units/fallout_interface/computersmenu.rs` | 14 / 53 | 0 |  |
-| interface-008 | `units/fallout_interface/containermenu.rs` | 18 / 37 | 2 |  |
-| interface-009 | `units/fallout_interface/dialogmenu.rs` | 17 / 41 | 0 |  |
+| interface-007 | `units/fallout_interface/computersmenu.rs` | done (0 / 53) | 0 |  |
+| interface-008 | `units/fallout_interface/containermenu.rs` | 2 / 37 | 2 |  |
+| interface-009 | `units/fallout_interface/dialogmenu.rs` | done (0 / 41) | 0 |  |
 | interface-010 | `units/fallout_interface/animatingtext.rs`, `bgsmenupacker.rs`, `bookmenu.rs`, `chargenmenu.rs`, `creditsmenu.rs`, `fadermanager.rs`, `fohudeffectmanager.rs` | 29 / 85 | 1 |  |
-| interface-011 | `units/fallout_interface/hackingmenu.rs` | 26 / 57 | 0 |  |
+| interface-011 | `units/fallout_interface/hackingmenu.rs` | 1 / 57 | 0 |  |
 | interface-012 | `units/fallout_interface/fopipboymanager.rs`, `forenderedmenu.rs`, `forenderedmenuracesex.rs`, `forenderedterminal.rs`, `fovatseffectmanager.rs` | 32 / 92 | 0 |  |
 | interface-013 | `units/fallout_interface/hudmainmenu.rs` | 37 / 89 | 2 |  |
 | interface-014 | `units/fallout_interface/interfacemanager.rs` 00709fd0-00713e20 | 19 / 54 | 0 |  |
 | interface-015 | `units/fallout_interface/interfacemanager.rs` 00713ee0-007170a0 | 19 / 53 | 0 |  |
 | interface-016 | `units/fallout_interface/interfacemanager_p2.rs` | 20 / 67 | 0 |  |
-| interface-017 | `units/fallout_interface/inventorymenu.rs` | 14 / 31 | 4 |  |
-| interface-018 | `units/fallout_interface/levelupmenu.rs` | 23 / 56 | 0 |  |
+| interface-017 | `units/fallout_interface/inventorymenu.rs` | 4 / 31 | 4 |  |
+| interface-018 | `units/fallout_interface/levelupmenu.rs` | done (0 / 56) | 0 |  |
 | interface-019 | `units/fallout_interface/loadingmenu.rs` | 36 / 80 | 1 |  |
 | interface-020 | `units/fallout_interface/lovetestermenu.rs` | 15 / 36 | 0 |  |
 | interface-021 | `units/fallout_interface/messagemenu.rs` | 8 / 37 | 0 |  |
-| interface-022 | `units/fallout_interface/racesexmenu.rs` | 34 / 83 | 3 |  |
+| interface-022 | `units/fallout_interface/racesexmenu.rs` | 14 / 83 | 3 |  |
 | interface-023 | `units/fallout_interface/recipemenu.rs` | 15 / 67 | 1 |  |
 | interface-024 | `units/fallout_interface/hotkeyswheel.rs`, `interface.rs`, `itemmodmenu.rs`, `lockpickmenu.rs`, `mapmenu.rs`, `menuconsole.rs`, `playernameentrymenu.rs`, `quantitymenu.rs`, `repairmenu.rs` | 6 / 98 | 1 |  |
 | interface-025 | `units/fallout_interface/repairservicesmenu.rs`, `roulettemenu.rs`, `run_007001f0.rs`, `run_00700480.rs`, `run_00701500.rs`, `run_007021b0.rs`, `run_00704370.rs`, `run_007043c0.rs`, `run_00705fc0.rs`, `run_00706060.rs`, `run_00709f00.rs`, `run_0072ce90.rs`, `run_007315e0.rs`, `run_0073ac90.rs`, `run_0073b6e0.rs`, `run_00753230.rs`, `run_00754b40.rs`, `run_00759eb0.rs`, `run_0075f070.rs`, `run_00761630.rs`, `run_007617a0.rs`, `run_007653f0.rs`, `run_007832a0.rs`, `run_00784a40.rs`, `run_00788390.rs`, `run_00788440.rs`, `run_0078d900.rs`, `run_007a8790.rs`, `run_007a8a10.rs`, `run_007ab670.rs` | done (0 / 99) | 0 |  |
-| interface-026 | `units/fallout_interface/specialbookmenu.rs` | 13 / 32 | 0 |  |
-| interface-027 | `units/fallout_interface/startmenu.rs` 00723030-007d0bd0 | 17 / 60 | 1 |  |
-| interface-028 | `units/fallout_interface/startmenu.rs` 007d0bf0-007d3a30 | 20 / 60 | 0 |  |
+| interface-026 | `units/fallout_interface/specialbookmenu.rs` | done (0 / 32) | 0 |  |
+| interface-027 | `units/fallout_interface/startmenu.rs` 00723030-007d0bd0 | 2 / 60 | 1 |  |
+| interface-028 | `units/fallout_interface/startmenu.rs` 007d0bf0-007d3a30 | 13 / 60 | 0 |  |
 | interface-029 | `units/fallout_interface/startmenu_p2.rs` 007d3aa0-007d6d70 | 11 / 55 | 0 |  |
 | interface-030 | `units/fallout_interface/startmenu_p2.rs` 007d6eb0-007da040 | 14 / 54 | 0 |  |
-| interface-031 | `units/fallout_interface/surgerymenu.rs` | 20 / 32 | 0 |  |
-| interface-032 | `units/fallout_interface/run_007ab810.rs`, `run_007b8d30.rs`, `run_007c06f0.rs`, `run_007c58f0.rs`, `run_007da070.rs`, `run_007e6320.rs`, `run_007e7a80.rs`, `run_007e8840.rs`, `run_007e9130.rs`, `run_007f7380.rs`, `run_007f7770.rs`, `run_007fa8d0.rs`, `run_007fe9c0.rs`, `sleepwaitmenu.rs`, `slotmachinemenu.rs` | 27 / 87 | 0 |  |
+| interface-031 | `units/fallout_interface/surgerymenu.rs` | 1 / 32 | 0 |  |
+| interface-032 | `units/fallout_interface/run_007ab810.rs`, `run_007b8d30.rs`, `run_007c06f0.rs`, `run_007c58f0.rs`, `run_007da070.rs`, `run_007e6320.rs`, `run_007e7a80.rs`, `run_007e8840.rs`, `run_007e9130.rs`, `run_007f7380.rs`, `run_007f7770.rs`, `run_007fa8d0.rs`, `run_007fe9c0.rs`, `sleepwaitmenu.rs`, `slotmachinemenu.rs` | 14 / 87 | 0 |  |
 | interface-033 | `units/fallout_interface/vatsmenu.rs` | 35 / 66 | 0 |  |
 | interface-034 | `units/fallout_interface/traitmenu.rs`, `traitselectmenu.rs`, `tutorialmenu.rs` | 12 / 48 | 0 |  |
 
@@ -468,18 +468,18 @@ Files are under `crates/engine-fallout-magic/src/`.
 | magic-003 | `units/fallout_magic/magicballprojectile.rs` | done (0 / 31) | 0 |  |
 | magic-004 | `units/fallout_magic/magiccaster.rs` | done (0 / 35) | 0 |  |
 | magic-005 | `units/fallout_magic/disintegratearmoreffect.rs`, `disintegrateweaponeffect.rs`, `dispeleffect.rs`, `frenzyeffect.rs`, `invisibilityeffect.rs`, `lighteffect.rs`, `limbconditioneffect.rs`, `lockeffect.rs`, `magicboltprojectile.rs`, `magicfogprojectile.rs` | done (0 / 86) | 0 |  |
-| magic-006 | `units/fallout_magic/magicshaderhiteffect.rs` | 10 / 51 | 0 |  |
+| magic-006 | `units/fallout_magic/magicshaderhiteffect.rs` | 5 / 51 | 0 |  |
 | magic-007 | `units/fallout_magic/magictarget.rs` | done (0 / 34) | 0 |  |
-| magic-008 | `units/fallout_magic/magichiteffect.rs`, `magiclight.rs`, `magicmodelhiteffect.rs`, `magicprojectile.rs`, `magicsprayprojectile.rs`, `nighteyeeffect.rs`, `nonactormagiccaster.rs`, `nonactormagictarget.rs`, `openeffect.rs`, `paralysiseffect.rs`, `reanimateeffect.rs` | 31 / 97 | 0 |  |
+| magic-008 | `units/fallout_magic/magichiteffect.rs`, `magiclight.rs`, `magicmodelhiteffect.rs`, `magicprojectile.rs`, `magicsprayprojectile.rs`, `nighteyeeffect.rs`, `nonactormagiccaster.rs`, `nonactormagictarget.rs`, `openeffect.rs`, `paralysiseffect.rs`, `reanimateeffect.rs` | 30 / 97 | 0 |  |
 | magic-009 | `units/fallout_magic/run_00803d30.rs`, `run_00806c20.rs`, `run_00806eb0.rs`, `run_008070d0.rs`, `run_00807bf0.rs`, `run_0080a900.rs`, `run_0080ac70.rs`, `run_0080b370.rs`, `run_0080b4e0.rs`, `run_0080ba90.rs`, `run_0080bbf0.rs`, `run_0080bff0.rs`, `run_0080c260.rs`, `run_0080c490.rs`, `run_0080c890.rs`, `run_0080cc70.rs`, `run_0080cec0.rs`, `run_0080d120.rs`, `run_0080d430.rs`, `run_0080d6b0.rs`, `run_0080d880.rs`, `run_0080db30.rs`, `run_0080f2b0.rs`, `run_0080f390.rs`, `run_0080f660.rs`, `run_008117d0.rs`, `run_00819250.rs`, `run_0081a920.rs`, `run_0081b650.rs`, `run_0081c530.rs`, `run_0081db60.rs`, `run_0081f000.rs`, `run_00822780.rs`, `run_008229d0.rs`, `run_008255a0.rs`, `run_00825740.rs` | done (0 / 99) | 0 |  |
 | magic-010 | `units/fallout_magic/run_00825a10.rs`, `run_008260b0.rs`, `run_00826260.rs`, `run_0082ba60.rs`, `scripteffect.rs`, `shieldeffect.rs`, `summoncreatureeffect.rs`, `sundamageeffect.rs`, `telekinesiseffect.rs`, `turnundeadeffect.rs` | done (0 / 100) | 0 |  |
-| magic-011 | `units/fallout_magic/valueandconditionseffect.rs`, `valuemodifiereffect.rs`, `vampirismeffect.rs` | 8 / 30 | 0 |  |
+| magic-011 | `units/fallout_magic/valueandconditionseffect.rs`, `valuemodifiereffect.rs`, `vampirismeffect.rs` | done (0 / 30) | 0 |  |
 | magic-012 | `units/fallout_shared_magic/effectitem.rs`, `run_0040dee0.rs`, `spellitem.rs` | 7 / 91 | 0 |  |
 | magic-013 | `units/fallout_shared_magic/alchemyitem.rs`, `effectarchetype.rs`, `effectitemlist.rs`, `effectsetting.rs`, `effectsettingcollection.rs`, `enchantmentitem.rs`, `ingredientitem.rs` | done (0 / 99) | 0 |  |
-| magic-014 | `units/fallout_shared_magic/magicformulas.rs`, `magicitem.rs`, `magicitemobject.rs`, `magicsystem.rs`, `run_00402bc0.rs`, `run_00402d00.rs`, `run_00403720.rs`, `run_00403b30.rs`, `run_00406f60.rs`, `run_00408b20.rs`, `run_00409060.rs`, `run_004098d0.rs`, `run_00409da0.rs`, `run_0040c0e0.rs`, `run_0040ca10.rs` | 25 / 97 | 0 |  |
+| magic-014 | `units/fallout_shared_magic/magicformulas.rs`, `magicitem.rs`, `magicitemobject.rs`, `magicsystem.rs`, `run_00402bc0.rs`, `run_00402d00.rs`, `run_00403720.rs`, `run_00403b30.rs`, `run_00406f60.rs`, `run_00408b20.rs`, `run_00409060.rs`, `run_004098d0.rs`, `run_00409da0.rs`, `run_0040c0e0.rs`, `run_0040ca10.rs` | 14 / 97 | 0 |  |
 | magic-015 | `units/fallout_shared_tempeffects/bstempeffectgeometrydecal.rs` | 8 / 32 | 0 |  |
-| magic-016 | `units/fallout_shared_tempeffects/bstempeffectsimpledecal.rs` | 18 / 31 | 0 |  |
-| magic-017 | `units/fallout_shared_tempeffects/bstecreatetask.rs`, `bstempeffect.rs`, `bstempeffectdebris.rs`, `bstempeffectparticle.rs`, `run_00682510.rs`, `run_0068a8d0.rs`, `run_0068ab60.rs` | 17 / 84 | 0 |  |
+| magic-016 | `units/fallout_shared_tempeffects/bstempeffectsimpledecal.rs` | 1 / 31 | 0 |  |
+| magic-017 | `units/fallout_shared_tempeffects/bstecreatetask.rs`, `bstempeffect.rs`, `bstempeffectdebris.rs`, `bstempeffectparticle.rs`, `run_00682510.rs`, `run_0068a8d0.rs`, `run_0068ab60.rs` | 9 / 84 | 0 |  |
 
 ## engine-fallout-misc
 
@@ -489,9 +489,9 @@ Files are under `crates/engine-fallout-misc/src/`.
 | --- | --- | --- | ---: | --- |
 | misc-001 | `units/fallout_audio/falloutaudiomedia.rs` | done (0 / 34) | 0 |  |
 | misc-002 | `units/fallout_audio/falloutradio.rs` | done (0 / 73) | 0 |  |
-| misc-003 | `units/d3dx9/d3dxmath.rs`, `units/fallout_audio/falloutaudio.rs`, `impactmixer.rs`, `run_0082f140.rs`, `run_0082f760.rs`, `run_00831e00.rs`, `run_00831eb0.rs`, `run_008373f0.rs`, `run_008374e0.rs` | 29 / 85 | 0 |  |
-| misc-004 | `units/fallout_misc/bgsreconstructformsinallfilesmap.rs` | 32 / 98 | 0 |  |
-| misc-005 | `units/fallout_debug/bssenddebugpage.rs`, `debugtextmanager.rs`, `debugtextscriptprofiler.rs`, `debugtexttexture.rs`, `units/fallout_misc/appmemory.rs`, `appmemory_xenon.rs`, `bgschangeflags.rs`, `bgsloadformbuffer.rs`, `bgsloadgamebuffer.rs`, `bgsloadgamesubbuffer.rs`, `bgsmovieplayer.rs`, `bgssaveformbuffer.rs` | 11 / 93 | 3 |  |
+| misc-003 | `units/d3dx9/d3dxmath.rs`, `units/fallout_audio/falloutaudio.rs`, `impactmixer.rs`, `run_0082f140.rs`, `run_0082f760.rs`, `run_00831e00.rs`, `run_00831eb0.rs`, `run_008373f0.rs`, `run_008374e0.rs` | 13 / 85 | 0 |  |
+| misc-004 | `units/fallout_misc/bgsreconstructformsinallfilesmap.rs` | 5 / 98 | 0 |  |
+| misc-005 | `units/fallout_debug/bssenddebugpage.rs`, `debugtextmanager.rs`, `debugtextscriptprofiler.rs`, `debugtexttexture.rs`, `units/fallout_misc/appmemory.rs`, `appmemory_xenon.rs`, `bgschangeflags.rs`, `bgsloadformbuffer.rs`, `bgsloadgamebuffer.rs`, `bgsloadgamesubbuffer.rs`, `bgsmovieplayer.rs`, `bgssaveformbuffer.rs` | 6 / 93 | 3 |  |
 | misc-006 | `units/fallout_misc/bgssaveloadgame.rs` | 2 / 92 | 1 |  |
 | misc-007 | `units/fallout_misc/bgssavegamebuffer.rs`, `bgssaveloadchangesmap.rs`, `bgssaveloaddefines.rs`, `bgssaveloadfile.rs`, `bgssaveloadformidmap.rs`, `bgssaveloadglobaldata.rs` | 1 / 98 | 0 |  |
 | misc-008 | `units/fallout_misc/bgssaveloadmanager.rs` | done (0 / 58) | 0 |  |
@@ -504,7 +504,7 @@ Files are under `crates/engine-fallout-misc/src/`.
 | misc-015 | `units/fallout_misc/bgssaveloadheader.rs`, `bgssaveloadhistory.rs`, `bgssaveloadinitialdata.rs`, `bgsunloadedformbuffer.rs`, `calendar.rs`, `memorylevelmanager.rs`, `memorymanagerfile.rs`, `run_00840f70.rs`, `run_00841120.rs`, `run_00845230.rs`, `run_008467b0.rs`, `run_00846b60.rs`, `run_00846de0.rs`, `run_00847d00.rs`, `run_00847db0.rs`, `run_0084bb50.rs`, `run_0084e320.rs`, `run_00865980.rs`, `run_008660b0.rs`, `run_008661e0.rs`, `run_00866690.rs`, `run_00867510.rs` | 1 / 99 | 1 |  |
 | misc-016 | `units/fallout_misc/run_00869600.rs` | done (0 / 36) | 0 |  |
 | misc-017 | `units/fallout_misc/taskqueueinterface.rs` | 1 / 70 | 0 |  |
-| misc-018 | `units/fallout_misc/run_00867de0.rs`, `run_008693c0.rs`, `run_00877fc0.rs`, `run_008782b0.rs`, `run_00878860.rs`, `run_008798e0.rs`, `run_0087a6b0.rs`, `run_0087a8b0.rs`, `scenegraph.rs`, `screenshot.rs`, `seendata.rs`, `units/fallout_shared_settings/xgamesetting.rs`, `units/remotelog/socket.rs`, `units/unplaced/run_0070bbe0.rs`, `units/xapilib/closehandle.rs`, `getfilesizeex.rs`, `xcontent.rs` | 11 / 88 | 0 |  |
+| misc-018 | `units/fallout_misc/run_00867de0.rs`, `run_008693c0.rs`, `run_00877fc0.rs`, `run_008782b0.rs`, `run_00878860.rs`, `run_008798e0.rs`, `run_0087a6b0.rs`, `run_0087a8b0.rs`, `scenegraph.rs`, `screenshot.rs`, `seendata.rs`, `units/fallout_shared_settings/xgamesetting.rs`, `units/remotelog/socket.rs`, `units/unplaced/run_0070bbe0.rs`, `units/xapilib/closehandle.rs`, `getfilesizeex.rs`, `xcontent.rs` | 7 / 88 | 0 |  |
 
 ## engine-fallout-pathfinding
 
@@ -549,21 +549,21 @@ Files are under `crates/engine-fallout-script/src/`.
 | script-005 | `units/fallout_shared/tesconditionfunctions_p2.rs` 005a4520-005a60f0 | done (0 / 58) | 0 |  |
 | script-006 | `units/fallout_shared/tesscript.rs` | done (0 / 61) | 0 |  |
 | script-007 | `units/fallout_shared/tesscriptcompiler.rs` | 1 / 34 | 1 |  |
-| script-008 | `units/fallout_shared/tesscriptfunctions.rs` 005b4b20-005b9540 | 24 / 81 | 1 |  |
-| script-009 | `units/fallout_shared/tesscriptfunctions.rs` 005b9640-005df5d0 | 31 / 80 | 0 |  |
+| script-008 | `units/fallout_shared/tesscriptfunctions.rs` 005b4b20-005b9540 | 2 / 81 | 1 |  |
+| script-009 | `units/fallout_shared/tesscriptfunctions.rs` 005b9640-005df5d0 | 3 / 80 | 0 |  |
 | script-010 | `units/fallout_shared/tesscriptfunctions_p2.rs` 005bc430-005bfbb0 | 27 / 60 | 0 |  |
-| script-011 | `units/fallout_shared/tesscriptfunctions_p2.rs` 005bfbd0-005c4210 | 33 / 59 | 0 |  |
-| script-012 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c42d0-005c6f50 | 19 / 58 | 1 |  |
-| script-013 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c6fb0-005c83f0 | 3 / 57 | 0 |  |
+| script-011 | `units/fallout_shared/tesscriptfunctions_p2.rs` 005bfbd0-005c4210 | 30 / 59 | 0 |  |
+| script-012 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c42d0-005c6f50 | 1 / 58 | 1 |  |
+| script-013 | `units/fallout_shared/tesscriptfunctions_p3.rs` 005c6fb0-005c83f0 | 2 / 57 | 0 |  |
 | script-014 | `units/fallout_shared/tesscriptfunctions_p4.rs` | done (0 / 90) | 0 |  |
-| script-015 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cd990-005cf860 | 18 / 60 | 0 |  |
-| script-016 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cfc50-005d2130 | 18 / 60 | 0 |  |
-| script-017 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d21e0-005d4af0 | 2 / 60 | 1 |  |
-| script-018 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d4b40-005d7c20 | 19 / 60 | 0 |  |
-| script-019 | `units/fallout_shared/tesscriptfunctions_p7.rs` 005d7d30-005d97b0 | 19 / 59 | 0 |  |
-| script-020 | `units/fallout_shared/tesscriptfunctions_p7.rs` 005d9810-005db7b0 | 17 / 60 | 0 |  |
-| script-021 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005db810-005de080 | 25 / 59 | 0 |  |
-| script-022 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005de0a0-005e02e0 | 23 / 58 | 0 |  |
+| script-015 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cd990-005cf860 | 6 / 60 | 0 |  |
+| script-016 | `units/fallout_shared/tesscriptfunctions_p5.rs` 005cfc50-005d2130 | 2 / 60 | 0 |  |
+| script-017 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d21e0-005d4af0 | 1 / 60 | 1 |  |
+| script-018 | `units/fallout_shared/tesscriptfunctions_p6.rs` 005d4b40-005d7c20 | 2 / 60 | 0 |  |
+| script-019 | `units/fallout_shared/tesscriptfunctions_p7.rs` 005d7d30-005d97b0 | 17 / 59 | 0 |  |
+| script-020 | `units/fallout_shared/tesscriptfunctions_p7.rs` 005d9810-005db7b0 | 16 / 60 | 0 |  |
+| script-021 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005db810-005de080 | 7 / 59 | 0 |  |
+| script-022 | `units/fallout_shared/tesscriptfunctions_p8.rs` 005de0a0-005e02e0 | done (0 / 58) | 0 |  |
 | script-023 | `units/fallout_shared/tesscriptfunctions_p9.rs` | 1 / 32 | 0 |  |
 | script-024 | `units/fallout_shared/foscriptfunctions.rs`, `run_005b4550.rs`, `run_0060f240.rs`, `run_0060f3a0.rs`, `run_0060f4a0.rs`, `run_0060f5f0.rs`, `run_0060ff70.rs`, `run_00610210.rs`, `run_00681220.rs`, `run_00681600.rs`, `tescondition.rs`, `tesconditionitem.rs`, `tesquest.rs`, `tesqueststage.rs`, `tesquesttarget.rs`, `tesscriptrunmanager.rs`, `tesscriptvariable.rs`, `units/unplaced/run_005c8a50.rs` | done (0 / 86) | 0 |  |
 
@@ -710,73 +710,73 @@ Files are under `crates/engine-havok/src/`.
 | havok-004 | `units/bshavok/bhkconstraint.rs` | done (0 / 31) | 0 |  |
 | havok-005 | `units/bshavok/bhkcapsuleshape.rs`, `bhkcharacterlistener.rs`, `bhkcharacterpointcollector.rs`, `bhkcharacterproxy.rs`, `bhkcharacterstateclimbing.rs`, `bhkcharacterstateinair.rs`, `bhkcharacterstatejumping.rs`, `bhkcharacterstateonground.rs`, `bhkcharacterstateprojectile.rs`, `bhkcharacterstateswimming.rs`, `bhkcharcontrollershape.rs`, `bhkcollisionbox.rs`, `bhkcollisionfilter.rs`, `bhkcollisionobject.rs`, `bhkconstraintchain.rs`, `bhkconstraintmanager.rs` | done (0 / 98) | 0 |  |
 | havok-006 | `units/bshavok/bhkconvexlistshape.rs`, `bhkconvexshape.rs`, `bhkconvexsweepshape.rs`, `bhkconvextransformshape.rs`, `bhkconvexverticesshape.rs`, `bhkcylindershape.rs` | done (0 / 97) | 0 |  |
-| havok-007 | `units/bshavok/bhkdashpotaction.rs`, `bhkentity.rs`, `bhkentitylistener.rs`, `bhkextendedmeshshape.rs`, `bhkextradata.rs`, `bhkfixedconstraint.rs`, `bhkforcecontroller.rs`, `bhkgenericconstraint.rs`, `bhkgeometryutil.rs`, `bhkheightfieldshape.rs` | 40 / 97 | 0 |  |
-| havok-008 | `units/bshavok/bhkhingeconstraint.rs`, `bhkhingelimitsconstraint.rs`, `bhklimitedhingeconstraint.rs`, `bhkliquidaction.rs`, `bhklistshape.rs`, `bhkmalleableconstraint.rs` | 32 / 85 | 0 |  |
-| havok-009 | `units/bshavok/bhkmoppbvtreeshape.rs`, `bhkmotoraction.rs`, `bhkmousespringaction.rs`, `bhkmultisphereshape.rs`, `bhkmultithreadedsystem.rs`, `bhknicollisionobject.rs` | 33 / 85 | 0 |  |
-| havok-010 | `units/bshavok/bhknitristripsshape.rs`, `bhkorienthingedbodyaction.rs`, `bhkpackednitristripsshape.rs`, `bhkpcollisionobject.rs`, `bhkphantom.rs`, `bhkphantomoverlaplistener.rs`, `bhkplaneshape.rs`, `bhkpointtopathconstraint.rs`, `bhkposearray.rs`, `bhkpositionconstraintmotor.rs` | 45 / 89 | 0 |  |
-| havok-011 | `units/bshavok/bhkragdollcontroller.rs` 00c747b0-00c79d60 | 26 / 54 | 0 |  |
-| havok-012 | `units/bshavok/bhkragdollcontroller.rs` 00c79e20-00c7e9a0 | 26 / 54 | 0 |  |
+| havok-007 | `units/bshavok/bhkdashpotaction.rs`, `bhkentity.rs`, `bhkentitylistener.rs`, `bhkextendedmeshshape.rs`, `bhkextradata.rs`, `bhkfixedconstraint.rs`, `bhkforcecontroller.rs`, `bhkgenericconstraint.rs`, `bhkgeometryutil.rs`, `bhkheightfieldshape.rs` | 28 / 97 | 0 |  |
+| havok-008 | `units/bshavok/bhkhingeconstraint.rs`, `bhkhingelimitsconstraint.rs`, `bhklimitedhingeconstraint.rs`, `bhkliquidaction.rs`, `bhklistshape.rs`, `bhkmalleableconstraint.rs` | 12 / 85 | 0 |  |
+| havok-009 | `units/bshavok/bhkmoppbvtreeshape.rs`, `bhkmotoraction.rs`, `bhkmousespringaction.rs`, `bhkmultisphereshape.rs`, `bhkmultithreadedsystem.rs`, `bhknicollisionobject.rs` | 21 / 85 | 0 |  |
+| havok-010 | `units/bshavok/bhknitristripsshape.rs`, `bhkorienthingedbodyaction.rs`, `bhkpackednitristripsshape.rs`, `bhkpcollisionobject.rs`, `bhkphantom.rs`, `bhkphantomoverlaplistener.rs`, `bhkplaneshape.rs`, `bhkpointtopathconstraint.rs`, `bhkposearray.rs`, `bhkpositionconstraintmotor.rs` | 23 / 89 | 0 |  |
+| havok-011 | `units/bshavok/bhkragdollcontroller.rs` 00c747b0-00c79d60 | 4 / 54 | 0 |  |
+| havok-012 | `units/bshavok/bhkragdollcontroller.rs` 00c79e20-00c7e9a0 | 3 / 54 | 0 |  |
 | havok-013 | `units/bshavok/bhkragdolltemplate.rs` | 16 / 40 | 0 |  |
-| havok-014 | `units/bshavok/bhkrigidbody.rs` | 30 / 48 | 0 |  |
+| havok-014 | `units/bshavok/bhkrigidbody.rs` | 8 / 48 | 0 |  |
 | havok-015 | `units/bshavok/bhkprismaticconstraint.rs`, `bhkragdollconstraint.rs`, `bhkragdolllimitsconstraint.rs`, `bhkragdollpenetrationutil.rs`, `bhkrefobject.rs`, `bhkrigidbodyt.rs`, `bhkserializable.rs` | 38 / 88 | 0 |  |
 | havok-016 | `units/bshavok/bhkshape.rs`, `bhkshapecollection.rs`, `bhkshapephantom.rs`, `bhksimpleshapephantom.rs`, `bhkspcollisionobject.rs`, `bhksphererepshape.rs`, `bhksphereshape.rs`, `bhkspringaction.rs`, `bhkspringdamperconstraintmotor.rs`, `bhkstiffspringconstraint.rs`, `bhkstream.rs` | 35 / 85 | 0 |  |
-| havok-017 | `units/bshavok/bhkutilfunctions.rs` | 22 / 36 | 0 |  |
-| havok-018 | `units/bshavok/bhkworld.rs` 00c66170-00c67f20 | 20 / 62 | 0 |  |
-| havok-019 | `units/bshavok/bhkworld.rs` 00c67fc0-00c6b3c0 | 25 / 61 | 0 |  |
+| havok-017 | `units/bshavok/bhkutilfunctions.rs` | done (0 / 36) | 0 |  |
+| havok-018 | `units/bshavok/bhkworld.rs` 00c66170-00c67f20 | done (0 / 62) | 0 |  |
+| havok-019 | `units/bshavok/bhkworld.rs` 00c67fc0-00c6b3c0 | 5 / 61 | 0 |  |
 | havok-020 | `units/bshavok/bhktransformshape.rs`, `bhktriangleshape.rs`, `bhktrisampledheightfieldbvtreeshape.rs`, `bhkunaryaction.rs`, `bhkvelocityconstraintmotor.rs`, `bhkwaterphantomcallbackshape.rs`, `bhkwheelconstraint.rs`, `bhkwindlistener.rs`, `bhkworldm.rs`, `bhkworldobject.rs` | done (0 / 100) | 0 |  |
 | havok-021 | `units/bshavok/hkliquidaction.rs`, `hknitristripsshape.rs`, `hknormaltriangleshape.rs`, `hkorienthingedbodyaction.rs`, `hkpackednitristripsshape.rs`, `run_00c6b540.rs`, `run_00c6c720.rs`, `run_00c741e0.rs`, `run_00c747d0.rs`, `run_00c74990.rs`, `run_00c81550.rs`, `run_00c87c30.rs`, `run_00c87fc0.rs`, `run_00c8a800.rs`, `run_00c9a420.rs`, `run_00c9f320.rs`, `run_00ca0c40.rs`, `run_00ca2ad0.rs`, `run_00ca4120.rs`, `run_00ca4510.rs`, `run_00ca45b0.rs`, `run_00ca4d20.rs`, `run_00cafef0.rs`, `run_00cb9810.rs`, `run_00cb9cc0.rs`, `run_00cbd700.rs`, `run_00cc2a00.rs`, `run_00ccbb50.rs`, `run_00ccc2f0.rs`, `run_00cd3f90.rs`, `run_00cd4260.rs`, `run_00cd44c0.rs`, `run_00cd47e0.rs`, `run_00cf43b0.rs`, `run_00cf45d0.rs`, `weaponobject.rs` | 36 / 96 | 0 |  |
 | havok-022 | `units/havok_sdk/hkaabbtree.rs` | 21 / 33 | 0 |  |
-| havok-023 | `units/havok_sdk/hkaabb.rs`, `hkaabbtreequeryutils.rs`, `hkaabbutil.rs`, `hkaanimation.rs`, `hkaanimationbindingclass.rs`, `hkaanimationcontainerclass.rs`, `hkaanimationpreviewcolorclass.rs`, `hkablockdecode.rs`, `hkaboneattachmentclass.rs`, `hkadefaultanimatedreferenceframe.rs`, `hkadefaultanimatedreferenceframeclass.rs`, `hkadelta.rs`, `hkadeltacompressedanimation.rs`, `hkadeltacompressedanimationclass.rs`, `hkadetectragdollpenetration.rs`, `hkaexpandreal.rs`, `hkafootplacementiksolver.rs`, `hkafootstepanalysisinfo.rs`, `hkafootstepanalysisinfoclass.rs`, `hkainterleaveduncompressedanimation.rs`, `hkainterleaveduncompressedanimationclass.rs`, `hkakeyframehierarchyutility.rs`, `hkalignscenetonodeoptions.rs`, `hkalookatiksolver.rs`, `hkameshbinding.rs` | 62 / 99 | 0 |  |
-| havok-024 | `units/havok_sdk/hkapose.rs`, `hkaposematchingutility.rs`, `hkaprocessflyingcolors.rs`, `hkaquantizereal.rs`, `hkaragdollinstance.rs`, `hkaragdollrigidbodycontroller.rs`, `hkaragdollutils.rs`, `hkarraystreamwriter.rs`, `hkarrayutil.rs`, `hkaskeletonmapper.rs`, `hkaskeletonmapperutils.rs` | 63 / 94 | 0 |  |
-| havok-025 | `units/havok_sdk/hkaskeletonutils.rs`, `hkasplinecompressedanimation.rs`, `hkasplinecompressedanimationclass.rs`, `hkasplinecompressedanimationctor.rs`, `hkatrackanalysis.rs`, `hkatwojointsiksolver.rs`, `hkawaveletcompressedanimation.rs`, `hkawaveletcompressedanimationclass.rs` | 62 / 97 | 0 |  |
+| havok-023 | `units/havok_sdk/hkaabb.rs`, `hkaabbtreequeryutils.rs`, `hkaabbutil.rs`, `hkaanimation.rs`, `hkaanimationbindingclass.rs`, `hkaanimationcontainerclass.rs`, `hkaanimationpreviewcolorclass.rs`, `hkablockdecode.rs`, `hkaboneattachmentclass.rs`, `hkadefaultanimatedreferenceframe.rs`, `hkadefaultanimatedreferenceframeclass.rs`, `hkadelta.rs`, `hkadeltacompressedanimation.rs`, `hkadeltacompressedanimationclass.rs`, `hkadetectragdollpenetration.rs`, `hkaexpandreal.rs`, `hkafootplacementiksolver.rs`, `hkafootstepanalysisinfo.rs`, `hkafootstepanalysisinfoclass.rs`, `hkainterleaveduncompressedanimation.rs`, `hkainterleaveduncompressedanimationclass.rs`, `hkakeyframehierarchyutility.rs`, `hkalignscenetonodeoptions.rs`, `hkalookatiksolver.rs`, `hkameshbinding.rs` | 50 / 99 | 0 |  |
+| havok-024 | `units/havok_sdk/hkapose.rs`, `hkaposematchingutility.rs`, `hkaprocessflyingcolors.rs`, `hkaquantizereal.rs`, `hkaragdollinstance.rs`, `hkaragdollrigidbodycontroller.rs`, `hkaragdollutils.rs`, `hkarraystreamwriter.rs`, `hkarrayutil.rs`, `hkaskeletonmapper.rs`, `hkaskeletonmapperutils.rs` | 51 / 94 | 0 |  |
+| havok-025 | `units/havok_sdk/hkaskeletonutils.rs`, `hkasplinecompressedanimation.rs`, `hkasplinecompressedanimationclass.rs`, `hkasplinecompressedanimationctor.rs`, `hkatrackanalysis.rs`, `hkatwojointsiksolver.rs`, `hkawaveletcompressedanimation.rs`, `hkawaveletcompressedanimationclass.rs` | 14 / 97 | 0 |  |
 | havok-026 | `units/havok_sdk/hkbasesystem.rs`, `hkbasetypes.rs`, `hkbinarypackfilewriter.rs`, `hkbinarytagfilereader.rs`, `hkbinarytagfilewriter.rs`, `hkbsdsocket.rs` | 46 / 88 | 0 |  |
 | havok-027 | `units/havok_sdk/hkclass.rs` | 15 / 33 | 0 |  |
 | havok-028 | `units/havok_sdk/hkbufferedstreamreader.rs`, `hkbufferedstreamwriter.rs`, `hkbuiltintyperegistry.rs`, `hkclassenum.rs`, `hkclassmember.rs`, `hkclassmemberaccessor.rs`, `hkclassupdate.rs` | 18 / 99 | 0 |  |
 | havok-029 | `units/havok_sdk/hkdataobject.rs` | done (0 / 67) | 0 |  |
-| havok-030 | `units/havok_sdk/hkdataobjectdict.rs` 00dc6fc0-00dc9d70 | 26 / 99 | 0 |  |
-| havok-031 | `units/havok_sdk/hkdataobjectdict.rs` 00dc9db0-00dcc100 | 23 / 98 | 0 |  |
-| havok-032 | `units/havok_sdk/hkdataobjectnative.rs` | 25 / 57 | 0 |  |
-| havok-033 | `units/havok_sdk/hkdataobjectutil.rs` | 23 / 37 | 0 |  |
+| havok-030 | `units/havok_sdk/hkdataobjectdict.rs` 00dc6fc0-00dc9d70 | 2 / 99 | 0 |  |
+| havok-031 | `units/havok_sdk/hkdataobjectdict.rs` 00dc9db0-00dcc100 | 7 / 98 | 0 |  |
+| havok-032 | `units/havok_sdk/hkdataobjectnative.rs` | 15 / 57 | 0 |  |
+| havok-033 | `units/havok_sdk/hkdataobjectutil.rs` | 8 / 37 | 0 |  |
 | havok-034 | `units/havok_sdk/hkdebugdisplay.rs` | 11 / 35 | 0 |  |
 | havok-035 | `units/havok_sdk/hkcolor.rs`, `hkcommandrouter.rs`, `hkcpujobthreadpool.rs`, `hkcrc32streamwriter.rs`, `hkdebugdisplayprocess.rs`, `hkdeepcopier.rs`, `hkdefaulterror.rs`, `hkdisplayaabb.rs`, `hkdisplaybox.rs`, `hkdisplaycapsule.rs`, `hkdisplaycone.rs`, `hkdisplayconvex.rs`, `hkdisplaycylinder.rs`, `hkdisplaygeometry.rs`, `hkdisplayplane.rs`, `hkdisplaysemicircle.rs`, `hkdisplayserializeistream.rs`, `hkdisplayserializeostream.rs`, `hkdisplaysphere.rs`, `hkfreelist.rs` | 53 / 97 | 0 |  |
 | havok-036 | `units/havok_sdk/hkgpconvexhull.rs` 00d74c70-00d78b90 | 1 / 60 | 0 |  |
 | havok-037 | `units/havok_sdk/hkgpconvexhull.rs` 00d78ca0-00d83f30 | 14 / 60 | 0 |  |
-| havok-038 | `units/havok_sdk/hkgpmesh.rs` 00d1ba90-00e1f360 | 21 / 90 | 0 |  |
-| havok-039 | `units/havok_sdk/hkgpmesh.rs` 00e1f4e0-00e27ea0 | 16 / 89 | 0 |  |
-| havok-040 | `units/havok_sdk/hkfreelistallocator.rs`, `hkfreelistmemorysystem.rs`, `hkgeometryprocessing.rs`, `hkgeometryutility.rs`, `hkgeometryutils.rs`, `hkgsk.rs`, `hkiarchive.rs` | 55 / 96 | 0 |  |
-| havok-041 | `units/havok_sdk/hkjobqueue.rs` | 17 / 34 | 0 |  |
+| havok-038 | `units/havok_sdk/hkgpmesh.rs` 00d1ba90-00e1f360 | 1 / 90 | 0 |  |
+| havok-039 | `units/havok_sdk/hkgpmesh.rs` 00e1f4e0-00e27ea0 | 11 / 89 | 0 |  |
+| havok-040 | `units/havok_sdk/hkfreelistallocator.rs`, `hkfreelistmemorysystem.rs`, `hkgeometryprocessing.rs`, `hkgeometryutility.rs`, `hkgeometryutils.rs`, `hkgsk.rs`, `hkiarchive.rs` | 37 / 96 | 0 |  |
+| havok-041 | `units/havok_sdk/hkjobqueue.rs` | 2 / 34 | 0 |  |
 | havok-042 | `units/havok_sdk/hkinspectprocess.rs`, `hkistream.rs`, `hkkdtree.rs`, `hkkdtreebuilder.rs`, `hkkdtreebuildingutils.rs`, `hklargeblockallocator.rs`, `hkleakdetectallocator.rs`, `hklinesegmentutil.rs`, `hklocalframe.rs` | 44 / 97 | 0 |  |
 | havok-043 | `units/havok_sdk/hklocalframeclass.rs`, `hkmap.rs`, `hkmathtypes.rs`, `hkmathutil.rs`, `hkmatrix3.rs`, `hkmemoryallocator.rs`, `hkmemoryexceptiontestingutil.rs`, `hkmemorymeshshape.rs`, `hkmemorymeshshapeclass.rs`, `hkmemoryrouter.rs`, `hkmemorystreamreader.rs` | 41 / 97 | 0 |  |
-| havok-044 | `units/havok_sdk/hkmonitorstreamanalyzer.rs` | 38 / 49 | 0 |  |
+| havok-044 | `units/havok_sdk/hkmonitorstreamanalyzer.rs` | 11 / 49 | 0 |  |
 | havok-045 | `units/havok_sdk/hkmemorysystem.rs`, `hkmemutil.rs`, `hkmeshprimitiveutil.rs`, `hkmonitorstream.rs`, `hkmonitorstreamanalyzerclass.rs`, `hknativepackfileutils.rs`, `hkoarchive.rs`, `hkobjectcopier.rs`, `hkobjectresource.rs`, `hkobjectserialize.rs`, `hkoffsetonlystreamwriter.rs` | 25 / 86 | 0 |  |
 | havok-046 | `units/havok_sdk/hkp3axissweep.rs` | 46 / 59 | 0 |  |
 | havok-047 | `units/havok_sdk/hkpaabbtreeworldmanager.rs` | 16 / 33 | 0 |  |
 | havok-048 | `units/havok_sdk/hkostream.rs`, `hkp1dbilateralconstraintbuildjacobian.rs`, `hkpaabbphantom.rs`, `hkpackfiledata.rs`, `hkpackfilewriter.rs`, `hkpactivecontactpointviewer.rs`, `hkpagent1nmachine.rs`, `hkpagent1nmachineprocess.rs` | 46 / 98 | 0 |  |
-| havok-049 | `units/havok_sdk/hkpagentmachineutil.rs`, `hkpagentnnmachine.rs`, `hkpagentregisterutil.rs`, `hkpallcdbodypaircollector.rs`, `hkpallcdpointcollector.rs`, `hkpallrayhitcollector.rs`, `hkpangulardashpotaction.rs`, `hkpballandsocketconstraintdata.rs`, `hkpballgun.rs`, `hkpballsocketchaindata.rs`, `hkpballsocketdrawer.rs`, `hkpbinaryaction.rs`, `hkpboxboxagent.rs`, `hkpboxboxagent3.rs`, `hkpboxboxcollisiondetection.rs`, `hkpboxboxmanifold.rs`, `hkpboxmotion.rs` | 56 / 98 | 0 |  |
+| havok-049 | `units/havok_sdk/hkpagentmachineutil.rs`, `hkpagentnnmachine.rs`, `hkpagentregisterutil.rs`, `hkpallcdbodypaircollector.rs`, `hkpallcdpointcollector.rs`, `hkpallrayhitcollector.rs`, `hkpangulardashpotaction.rs`, `hkpballandsocketconstraintdata.rs`, `hkpballgun.rs`, `hkpballsocketchaindata.rs`, `hkpballsocketdrawer.rs`, `hkpbinaryaction.rs`, `hkpboxboxagent.rs`, `hkpboxboxagent3.rs`, `hkpboxboxcollisiondetection.rs`, `hkpboxboxmanifold.rs`, `hkpboxmotion.rs` | 42 / 98 | 0 |  |
 | havok-050 | `units/havok_sdk/hkpboxshape.rs`, `hkpbreakableconstraintdata.rs`, `hkpbroadphase.rs`, `hkpbroadphaseborder.rs`, `hkpbroadphaseviewer.rs`, `hkpbuildjacobianfromatoms.rs`, `hkpbvagent.rs` | 48 / 96 | 0 |  |
 | havok-051 | `units/havok_sdk/hkpbvtreestreamagent.rs` | 6 / 32 | 0 |  |
 | havok-052 | `units/havok_sdk/hkpbvshape.rs`, `hkpbvtreeagent.rs`, `hkpbvtreeagent3.rs`, `hkpcachingshapephantom.rs`, `hkpcallbackconstraintmotor.rs`, `hkpcapsulecapsuleagent.rs`, `hkpcapsuleshape.rs`, `hkpcapsuletriangleagent.rs`, `hkpcapsuletriangleagent3.rs`, `hkpchainbuildjacobian.rs`, `hkpcharactercontext.rs` | done (0 / 100) | 0 |  |
-| havok-053 | `units/havok_sdk/hkpcharacterproxy.rs` | 26 / 32 | 2 |  |
-| havok-054 | `units/havok_sdk/hkpcharactermotion.rs`, `hkpcharactermovementutil.rs`, `hkpcharacterstate.rs`, `hkpcharacterstatemanager.rs`, `hkpclosestcdpointcollector.rs`, `hkpcollectioncollectionagent3.rs`, `hkpcollidable.rs`, `hkpcollidablemediator.rs`, `hkpcollidecapsuleutil.rs`, `hkpcollidetriangleutil.rs`, `hkpcollisionagent.rs`, `hkpcollisioncallbackutil.rs`, `hkpcollisiondispatcher.rs`, `hkpcollisionfilter.rs`, `hkpcompressedmeshshape.rs`, `hkpcompressedsampledheightfieldshape.rs`, `hkpcompressedsampledheightfieldshapeclass.rs`, `hkpconstrainedsystemfilter.rs`, `hkpconstrainedsystemfilterclass.rs`, `hkpconstraintatom.rs`, `hkpconstraintatomutil.rs`, `hkpconstraintcallbackutil.rs`, `hkpconstraintchaindrawer.rs` | 53 / 96 | 0 |  |
-| havok-055 | `units/havok_sdk/hkpcontinuoussimulation.rs` | 30 / 44 | 0 |  |
+| havok-053 | `units/havok_sdk/hkpcharacterproxy.rs` | 5 / 32 | 2 |  |
+| havok-054 | `units/havok_sdk/hkpcharactermotion.rs`, `hkpcharactermovementutil.rs`, `hkpcharacterstate.rs`, `hkpcharacterstatemanager.rs`, `hkpclosestcdpointcollector.rs`, `hkpcollectioncollectionagent3.rs`, `hkpcollidable.rs`, `hkpcollidablemediator.rs`, `hkpcollidecapsuleutil.rs`, `hkpcollidetriangleutil.rs`, `hkpcollisionagent.rs`, `hkpcollisioncallbackutil.rs`, `hkpcollisiondispatcher.rs`, `hkpcollisionfilter.rs`, `hkpcompressedmeshshape.rs`, `hkpcompressedsampledheightfieldshape.rs`, `hkpcompressedsampledheightfieldshapeclass.rs`, `hkpconstrainedsystemfilter.rs`, `hkpconstrainedsystemfilterclass.rs`, `hkpconstraintatom.rs`, `hkpconstraintatomutil.rs`, `hkpconstraintcallbackutil.rs`, `hkpconstraintchaindrawer.rs` | 41 / 96 | 0 |  |
+| havok-055 | `units/havok_sdk/hkpcontinuoussimulation.rs` | 1 / 44 | 0 |  |
 | havok-056 | `units/havok_sdk/hkpconvexlistagent.rs` | 10 / 36 | 0 |  |
 | havok-057 | `units/havok_sdk/hkpconstraintchaininstance.rs`, `hkpconstraintchaininstanceaction.rs`, `hkpconstraintchainutil.rs`, `hkpconstraintcollisionfilter.rs`, `hkpconstraintconstructionkit.rs`, `hkpconstraintdata.rs`, `hkpconstraintdatacloningutil.rs`, `hkpconstraintdrawer.rs`, `hkpconstraintinstance.rs`, `hkpconstraintsolversetup.rs`, `hkpconstraintutils.rs`, `hkpconstraintviewer.rs`, `hkpcontactpointviewer.rs`, `hkpcontinuousgsk.rs` | 40 / 99 | 0 |  |
-| havok-058 | `units/havok_sdk/hkpconvexlistagent3.rs`, `hkpconvexlistshape.rs`, `hkpconvexpenetrationutil.rs`, `hkpconvexpiecemeshshape.rs`, `hkpconvexpiecestreamdataclass.rs`, `hkpconvexradiusbuilder.rs`, `hkpconvexradiusviewer.rs`, `hkpconvexshape.rs`, `hkpconvextransformshape.rs`, `hkpconvextranslateshape.rs`, `hkpconvexverticesconnectivity.rs`, `hkpconvexverticesconnectivityclass.rs`, `hkpconvexverticesshape.rs` | 48 / 99 | 0 |  |
+| havok-058 | `units/havok_sdk/hkpconvexlistagent3.rs`, `hkpconvexlistshape.rs`, `hkpconvexpenetrationutil.rs`, `hkpconvexpiecemeshshape.rs`, `hkpconvexpiecestreamdataclass.rs`, `hkpconvexradiusbuilder.rs`, `hkpconvexradiusviewer.rs`, `hkpconvexshape.rs`, `hkpconvextransformshape.rs`, `hkpconvextranslateshape.rs`, `hkpconvexverticesconnectivity.rs`, `hkpconvexverticesconnectivityclass.rs`, `hkpconvexverticesshape.rs` | 29 / 99 | 0 |  |
 | havok-059 | `units/havok_sdk/hkpentity.rs` | 12 / 32 | 0 |  |
 | havok-060 | `units/havok_sdk/hkpcpuagentsectorjob.rs`, `hkpcpubroadphasejob.rs`, `hkpcpubuildaccumulatorsjob.rs`, `hkpcpubuildjacobiansjob.rs`, `hkpcpufirejacobiansetupcallbackjob.rs`, `hkpcpuintegratejob.rs`, `hkpcpuintegratemotionjob.rs`, `hkpcpukdtreebuildjob.rs`, `hkpcpukdtreeraycastjob.rs`, `hkpcpumoppaabbjob.rs`, `hkpcpupostcollidejob.rs`, `hkpcpushaperaycastjob.rs`, `hkpcpusolveconstraintsjobs.rs`, `hkpcpusplitsimulationislandjob.rs`, `hkpcpuworldgetclosestpointsjob.rs`, `hkpcpuworldlinearcastjob.rs`, `hkpcpuworldraycastjob.rs`, `hkpcylindershape.rs`, `hkpdashpotaction.rs`, `hkpdefaultconvexlistfilter.rs`, `hkpdefaulttoiresourcemgr.rs`, `hkpdefaultworldmaintenancemgr.rs`, `hkpdefaultworldmemorywatchdog.rs`, `hkpdisableentitycollisionfilter.rs`, `hkpdisableentitycollisionfilterclass.rs`, `hkpdisplaybindingdataclass.rs`, `hkpdynamicsjobqueueutils.rs`, `hkpendofstepcallbackutil.rs`, `hkpentityaabbutil.rs` | 43 / 96 | 0 |  |
-| havok-061 | `units/havok_sdk/hkpentitycallbackutil.rs`, `hkpentityentitybroadphaselistener.rs`, `hkpextendedmeshshape.rs`, `hkpfirstpersongun.rs`, `hkpfixedrigidmotion.rs`, `hkpflagcdbodypaircollector.rs`, `hkpgenericconstraintdata.rs`, `hkpgravitygun.rs` | 44 / 91 | 0 |  |
-| havok-062 | `units/havok_sdk/hkpinertiatensorcomputer.rs` | 27 / 33 | 0 |  |
+| havok-061 | `units/havok_sdk/hkpentitycallbackutil.rs`, `hkpentityentitybroadphaselistener.rs`, `hkpextendedmeshshape.rs`, `hkpfirstpersongun.rs`, `hkpfixedrigidmotion.rs`, `hkpflagcdbodypaircollector.rs`, `hkpgenericconstraintdata.rs`, `hkpgravitygun.rs` | 25 / 91 | 0 |  |
+| havok-062 | `units/havok_sdk/hkpinertiatensorcomputer.rs` | 3 / 33 | 0 |  |
 | havok-063 | `units/havok_sdk/hkpgsk.rs`, `hkpgskagentutil.rs`, `hkpgskbaseagent.rs`, `hkpgskcache.rs`, `hkpgskfagent.rs`, `hkpgskmanifoldutil.rs`, `hkphavoksnapshot.rs`, `hkpheightfieldagent.rs`, `hkphingeconstraintdata.rs`, `hkphingelimitsdata.rs`, `hkpinactivecontactpointviewer.rs`, `hkpiterativelinearcastagent.rs`, `hkpkdtreecollidableraycaster.rs` | 52 / 99 | 0 |  |
 | havok-064 | `units/havok_sdk/hkpkdtreeworldlinearcaster.rs`, `hkpkdtreeworldmanager.rs`, `hkpkeyframedrigidmotion.rs`, `hkplaneequationutil.rs`, `hkplatformobjectwriter.rs`, `hkplimitedhingeconstraintdata.rs`, `hkplinearparametriccurve.rs`, `hkplinearparametriccurveclass.rs`, `hkplinkedcollidable.rs` | 28 / 86 | 0 |  |
 | havok-065 | `units/havok_sdk/hkplistagent.rs`, `hkplistagent3.rs`, `hkplistshape.rs`, `hkpmalleableconstraintdata.rs`, `hkpmeshshape.rs`, `hkpmeshweldingutility.rs`, `hkpmidphaseviewer.rs`, `hkpmoppaabbcastvirtualmachine.rs`, `hkpmoppagent.rs`, `hkpmoppbvtreeshape.rs`, `hkpmoppbvtreestreamagent.rs`, `hkpmoppcachedshapemediator.rs` | 34 / 95 | 0 |  |
-| havok-066 | `units/havok_sdk/hkpmoppdefaultassembler.rs` | 31 / 50 | 0 |  |
+| havok-066 | `units/havok_sdk/hkpmoppdefaultassembler.rs` | 3 / 50 | 0 |  |
 | havok-067 | `units/havok_sdk/hkpmoppcodegenerator.rs`, `hkpmoppcompiler.rs`, `hkpmoppdefaultsplitter.rs`, `hkpmoppearlyexitobbvirtualmachine.rs`, `hkpmoppkdopgeometriesvirtualmachine.rs`, `hkpmopplongrayvirtualmachine.rs`, `hkpmoppmodifyvirtualmachine.rs`, `hkpmoppobbvirtualmachine.rs`, `hkpmoppraybundlevirtualmachine.rs`, `hkpmoppshapemediator.rs`, `hkpmoppspherevirtualmachine.rs`, `hkpmotion.rs`, `hkpmotoraction.rs`, `hkpmotorbuildjacobian.rs`, `hkpmountedballgun.rs`, `hkpmousepickingviewer.rs`, `hkpmousespringaction.rs` | 51 / 97 | 0 |  |
-| havok-068 | `units/havok_sdk/hkpmultirayconvexagent.rs`, `hkpmultirayshape.rs`, `hkpmultirayshapeclass.rs`, `hkpmultisphereagent.rs`, `hkpmultisphereshape.rs`, `hkpmultispheretriangleagent.rs`, `hkpmultithreadedsimulation.rs`, `hkpnullagent.rs`, `hkppaircollisionfilter.rs` | 48 / 97 | 0 |  |
+| havok-068 | `units/havok_sdk/hkpmultirayconvexagent.rs`, `hkpmultirayshape.rs`, `hkpmultirayshapeclass.rs`, `hkpmultisphereagent.rs`, `hkpmultisphereshape.rs`, `hkpmultispheretriangleagent.rs`, `hkpmultithreadedsimulation.rs`, `hkpnullagent.rs`, `hkppaircollisionfilter.rs` | 36 / 97 | 0 |  |
 | havok-069 | `units/havok_sdk/hkpphantom.rs`, `hkpphantomagent.rs`, `hkpphantomcallbackshape.rs`, `hkpphantomdisplayviewer.rs`, `hkpphysicscontext.rs`, `hkpphysicsdata.rs`, `hkpphysicsdataclass.rs`, `hkpphysicssystem.rs`, `hkpphysicssystemwithcontacts.rs`, `hkpplaneshape.rs` | 42 / 90 | 0 |  |
 | havok-070 | `units/havok_sdk/hkppointtopathconstraintdata.rs`, `hkppointtopathdrawer.rs`, `hkppointtoplaneconstraintdata.rs`, `hkppositionconstraintmotor.rs`, `hkppoweredchaindata.rs`, `hkppoweredchainmapperclass.rs`, `hkppredgskagent3.rs`, `hkppredgskcylinderagent3.rs`, `hkppredgskfagent.rs`, `hkpprimitivedrawer.rs`, `hkpprismaticconstraintdata.rs`, `hkpprojectilegun.rs`, `hkppulleyconstraintdata.rs` | 30 / 85 | 0 |  |
 | havok-071 | `units/havok_sdk/hkpragdollconstraintdata.rs`, `hkpragdolllimitsdata.rs`, `hkpraycastqueryjobutils.rs`, `hkprejectchassislistener.rs`, `hkpremoveterminalsmoppmodifierclass.rs`, `hkpreorientaction.rs`, `hkpreportcontactmgr.rs`, `hkpresponsemodifier.rs`, `hkprigidbody.rs`, `hkprigidbodycentreofmassviewer.rs`, `hkprigidbodycinfo.rs`, `hkprigidbodyinertiaviewer.rs` | done (0 / 100) | 0 |  |
 | havok-072 | `units/havok_sdk/hkprigidmotionutil.rs`, `hkprocessfactory.rs`, `hkprocessregisterutil.rs`, `hkprotationalconstraintdata.rs`, `hkpsampledheightfieldshape.rs`, `hkpsavecontactpointsendianutil.rs`, `hkpsavecontactpointsutil.rs`, `hkpserializeddisplaymarkerlistclass.rs`, `hkpserializeddisplayrbtransformsclass.rs`, `hkpshape.rs`, `hkpshapecollection.rs`, `hkpshapecollectionagent.rs`, `hkpshapecontainer.rs`, `hkpshapedisplaybuilder.rs`, `hkpshapedisplayviewer.rs`, `hkpshapeinfoclass.rs` | 47 / 95 | 0 |  |
-| havok-073 | `units/havok_sdk/hkpshapephantom.rs`, `hkpshapetype.rs`, `hkpsimpleclosestcontactcollector.rs`, `hkpsimplecollisionresponse.rs`, `hkpsimpleconstraintcontactmgr.rs`, `hkpsimpleconstraintutil.rs`, `hkpsimplecontactconstraintdata.rs`, `hkpsimplecontactconstraintinfo.rs`, `hkpsimplemeshshape.rs`, `hkpsimpleshapephantom.rs`, `hkpsimpleworldraycaster.rs`, `hkpsimulation.rs` | 56 / 100 | 2 |  |
+| havok-073 | `units/havok_sdk/hkpshapephantom.rs`, `hkpshapetype.rs`, `hkpsimpleclosestcontactcollector.rs`, `hkpsimplecollisionresponse.rs`, `hkpsimpleconstraintcontactmgr.rs`, `hkpsimpleconstraintutil.rs`, `hkpsimplecontactconstraintdata.rs`, `hkpsimplecontactconstraintinfo.rs`, `hkpsimplemeshshape.rs`, `hkpsimpleshapephantom.rs`, `hkpsimpleworldraycaster.rs`, `hkpsimulation.rs` | 50 / 100 | 2 |  |
 | havok-074 | `units/havok_sdk/hkpsimulationisland.rs`, `hkpsimulationislandviewer.rs`, `hkpsolver.rs`, `hkpsolvercheck.rs`, `hkpsolverexport.rs`, `hkpsolvergettoivelocities.rs`, `hkpsphereboxagent.rs`, `hkpspherecapsuleagent.rs`, `hkpspheremotion.rs`, `hkpsphereshape.rs`, `hkpspheresphereagent.rs` | 46 / 95 | 0 |  |
 | havok-075 | `units/havok_sdk/hkpspheretriangleagent.rs`, `hkpspringaction.rs`, `hkpspringdamperconstraintmotor.rs`, `hkpstiffspringchaindata.rs`, `hkpstiffspringconstraintdata.rs`, `hkpstiffspringdrawer.rs`, `hkpstorageextendedmeshshape.rs`, `hkpstoragemeshshape.rs`, `hkpstoragesampledheightfieldshape.rs`, `hkpstoragesampledheightfieldshapeclass.rs`, `hkpswepttransformdisplayviewer.rs`, `hkpsymmetricagentlinearcast.rs`, `hkptoicontactpointviewer.rs`, `hkptoicountviewer.rs` | 36 / 92 | 0 |  |
 | havok-076 | `units/havok_sdk/hkptransformagent.rs`, `hkptransformcollapseutil.rs`, `hkptransformshape.rs`, `hkptriangleshape.rs`, `hkptriangleutil.rs`, `hkptrisampledheightfieldbvtreeshape.rs`, `hkptrisampledheightfieldcollection.rs`, `hkptypedbroadphasedispatcher.rs`, `hkptyremarksinfo.rs`, `hkptyremarksinfoclass.rs`, `hkpunaryaction.rs`, `hkpvehiclecastbatchingmanager.rs`, `hkpvehicledata.rs`, `hkpvehicledataclass.rs`, `hkpvehicledefaultaerodynamics.rs` | 45 / 96 | 0 |  |
@@ -785,12 +785,12 @@ Files are under `crates/engine-havok/src/`.
 | havok-079 | `units/havok_sdk/hkpworld.rs` 00c90e40-00c92950 | 1 / 58 | 0 |  |
 | havok-080 | `units/havok_sdk/hkpworld.rs` 00c929e0-00c983b0 | 4 / 58 | 0 |  |
 | havok-081 | `units/havok_sdk/hkpworldcallbackutil.rs` | 2 / 33 | 0 |  |
-| havok-082 | `units/havok_sdk/hkpworldoperationutil.rs` | 31 / 39 | 0 |  |
-| havok-083 | `units/havok_sdk/hkresourcehandle.rs` | 16 / 33 | 0 |  |
+| havok-082 | `units/havok_sdk/hkpworldoperationutil.rs` | 2 / 39 | 0 |  |
+| havok-083 | `units/havok_sdk/hkresourcehandle.rs` | 3 / 33 | 0 |  |
 | havok-084 | `units/havok_sdk/hkpwheelconstraintdata.rs`, `hkpworldagentutil.rs`, `hkpworldconstraintutil.rs`, `hkpworldlinearcaster.rs`, `hkpworldmemoryutil.rs`, `hkpworldmemoryviewer.rs`, `hkpworldobject.rs`, `hkpworldraycaster.rs`, `hkpworldsnapshotviewer.rs`, `hkpworldviewerbase.rs`, `hkqstransform.rs`, `hkquaternion.rs`, `hkradixsort.rs`, `hkreferencedobject.rs`, `hkrefvariant.rs`, `hkrelocationinfo.rs`, `hkrootlevelcontainer.rs`, `hkrotation.rs`, `hkserializedeprecated.rs` | 44 / 89 | 5 |  |
 | havok-085 | `units/havok_sdk/hkserializeutil.rs`, `hkserverdebugdisplayhandler.rs`, `hkserverprocesshandler.rs`, `hksingleton.rs`, `hksocket.rs`, `hksolverallocator.rs`, `hkstacktracer.rs`, `hkstaticclassnameregistry.rs`, `hkstatisticscollector.rs`, `hkstatisticscollectorutil.rs`, `hkstatisticsprocess.rs` | 44 / 96 | 0 |  |
 | havok-086 | `units/havok_sdk/hkstdiostreamreader.rs`, `hkstdiostreamwriter.rs`, `hkstopwatch.rs`, `hkstreamreader.rs`, `hkstreamstatisticscollector.rs`, `hkstreamwriter.rs`, `hkstring.rs`, `hkstringbuf.rs` | 28 / 88 | 0 |  |
-| havok-087 | `units/havok_sdk/hkversionpatchmanager.rs` | 15 / 33 | 0 |  |
+| havok-087 | `units/havok_sdk/hkversionpatchmanager.rs` | 2 / 33 | 0 |  |
 | havok-088 | `units/havok_sdk/hkstringmap.rs`, `hkstringptr.rs`, `hkstructurelayout.rs`, `hkswepttransform.rs`, `hkswepttransformutil.rs`, `hksystemclock.rs`, `hksystemmemoryblockserver.rs`, `hktagfilereader.rs`, `hkthreadmemory.rs`, `hktransform.rs`, `hktreebundleraycastutil.rs`, `hkunionfind.rs`, `hkvector4.rs`, `hkversionreporter.rs` | 44 / 93 | 0 |  |
 | havok-089 | `units/havok_sdk/hkversionutil.rs`, `hkvisualdebugger.rs`, `hkwin32criticalsection.rs`, `hkwin32semaphore.rs`, `hkwin32thread.rs`, `hkxanimatedmatrixclass.rs`, `hkxattribute.rs`, `hkxattributegroup.rs`, `hkxattributeholder.rs`, `hkxenvironment.rs`, `hkxindexbufferclass.rs`, `hkxmaterial.rs`, `hkxmaterialclass.rs`, `hkxmaterialeffectclass.rs`, `hkxmaterialshaderclass.rs`, `hkxmaterialshaderset.rs`, `hkxmesh.rs`, `hkxmeshclass.rs`, `hkxmeshsection.rs`, `hkxmeshsectionclass.rs`, `hkxnode.rs`, `hkxnodeclass.rs`, `hkxnodeselectionsetclass.rs`, `hkxscene.rs`, `hkxsceneclass.rs`, `hkxskinbindingclass.rs`, `hkxsparselyanimatedboolclass.rs`, `hkxsparselyanimatedenumclass.rs`, `hkxsparselyanimatedstringclass.rs`, `hkxtexturefileclass.rs`, `hkxtextureinplaceclass.rs`, `hkxvertexbuffer.rs`, `hkxvertexdescription.rs` | 39 / 100 | 0 |  |
 | havok-090 | `units/havok_sdk/hkxvertexvectordatachannelclass.rs`, `run_00c855f0.rs`, `run_00c90740.rs`, `run_00c90b80.rs`, `run_00c983e0.rs`, `run_00c9e0f0.rs`, `run_00cb1600.rs`, `run_00cb2050.rs`, `run_00cbf1a0.rs`, `run_00cbfba0.rs`, `run_00cc00b0.rs`, `run_00cc0820.rs`, `run_00cd2890.rs`, `run_00cd7160.rs`, `run_00cd87f0.rs`, `run_00cd8a50.rs`, `run_00cd9fe0.rs`, `run_00cdb2f0.rs`, `run_00cdd2d0.rs`, `run_00cde880.rs`, `run_00cdf560.rs`, `run_00cdf850.rs`, `run_00ce00f0.rs`, `run_00ce0c40.rs`, `run_00ce14b0.rs`, `run_00ce4e20.rs`, `run_00ce51f0.rs`, `run_00ce54c0.rs`, `run_00ce9840.rs`, `run_00ceb6f0.rs`, `run_00cf2180.rs`, `run_00cf2410.rs`, `run_00cf4f00.rs`, `run_00cf5070.rs`, `run_00cf56f0.rs`, `run_00cf5f80.rs`, `run_00cf69b0.rs` | 43 / 96 | 1 |  |
