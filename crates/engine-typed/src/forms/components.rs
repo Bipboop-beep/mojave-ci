@@ -1024,7 +1024,17 @@ pub fn tesdatahandler_query_log_message(
         );
         return Ptr::<()>::NULL;
     }
-    let cell = e.call(0x0058_75a0, &args![world, x, y]).u32();
+    let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_75a0,
+        crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+            e,
+            crate::word_as(world),
+            crate::word_as(x),
+            crate::word_as(y)
+        )
+    ))
+    .u32();
     if cell != 0 {
         return Ptr::<()>::new(cell);
     }
@@ -1147,9 +1157,19 @@ pub fn tes_data_handler_enum_references_close_to_point(
             crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
         );
         if world_space != 0 {
-            e.call(
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
                 0x0058_85f0,
-                &args![world_space, first, x, second, y, callback, context],
+                crate::cell_refs::world_terrain::visit_cell_rings(
+                    e,
+                    crate::word_as(world_space),
+                    crate::word_as(first),
+                    crate::word_as(x),
+                    crate::word_as(second),
+                    crate::word_as(y),
+                    crate::word_as(callback),
+                    crate::word_as(context)
+                )
             );
         }
     } else {

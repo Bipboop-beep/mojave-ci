@@ -39,8 +39,6 @@ const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
 const CELL_MOVE_EXTERIOR_WORLD: u32 = 0x0055_46a0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
 const CELL_FUNCTION_5535F0: u32 = 0x0055_35f0;
-const LAND_INIT_DISTANT_TEXTURE_BLENDING: u32 = 0x0054_00e0;
-const LAND_FUNCTION_53FA40: u32 = 0x0053_fa40;
 const CELL_FUNCTION_5549D0: u32 = 0x0055_49d0;
 
 /// The grid's side, through its getter as the exe reads it.
@@ -331,7 +329,14 @@ pub fn fn_004ba8d0(e: &mut Engine, this: u32) {
                         )
                     )
                     .addr();
-                    e.call(LAND_INIT_DISTANT_TEXTURE_BLENDING, &args![land]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_00e0,
+                        crate::cell_refs::world_terrain::init_distant_texture_blending(
+                            e,
+                            crate::word_as(land)
+                        )
+                    );
                 }
             }
         }
@@ -370,7 +375,15 @@ pub fn fn_004baca0(e: &mut Engine, this: u32, flag: u8) {
                 )
                 .addr();
                 if land != 0 {
-                    e.call(LAND_FUNCTION_53FA40, &args![land, u32::from(flag)]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0053_fa40,
+                        crate::cell_refs::world_terrain::build_border(
+                            e,
+                            crate::word_as(land),
+                            crate::word_as(u32::from(flag))
+                        )
+                    );
                 }
             }
             y += 1;

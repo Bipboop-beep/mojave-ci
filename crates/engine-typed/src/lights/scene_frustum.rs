@@ -632,7 +632,6 @@ const SUN_DIRECTION: u32 = 0x011a_9484;
 const FALLBACK_UP: u32 = 0x011a_946c;
 const SMALL_POSITIVE: u32 = 0x0103_1148;
 const SMALL_NEGATIVE: u32 = 0x010b_7ea0;
-const UNIT_CROSS: u32 = 0x0053_d1a0;
 /// `NiObjectNET::GetExtraData` (`00a5bdd0`, `RET 4`) of the name at `012031e4`; the extents'
 /// scale (`double` 1.5 at `01016ff0`), cap (`float` 256.0 at `01032adc`), the field of view's
 /// scale (`double` 150.0 at `0106c948`), the sun offset (`double` 10.0 at `01020758`), the far
@@ -762,7 +761,7 @@ fn setup_frustum<R: Real>(e: &mut Engine, this: Ptr<ShadowSceneLight>, index: u3
         );
         let sun = three(e, SUN_DIRECTION);
         set_three(e, up, sun.map(|w| x87_quiet_bits(w) ^ SIGN));
-        e.call(UNIT_CROSS, &args![d, r, up]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_d1a0, crate::cell_refs::world_terrain::ni_point3_unit_cross(e, crate::word_as(d), crate::word_as(r), crate::word_as(up))));
         let (small_positive, small_negative): (f64, f64) =
             (e.global(SMALL_POSITIVE), e.global(SMALL_NEGATIVE));
         let small = three(e, r).iter().all(|&w| {
@@ -771,10 +770,10 @@ fn setup_frustum<R: Real>(e: &mut Engine, this: Ptr<ShadowSceneLight>, index: u3
         });
         if small {
             copy_words(e, up, FALLBACK_UP, 3);
-            let result = e.call(UNIT_CROSS, &args![d, cross, up]).u32();
+            let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_d1a0, crate::cell_refs::world_terrain::ni_point3_unit_cross(e, crate::word_as(d), crate::word_as(cross), crate::word_as(up)))).u32();
             copy_words(e, r, result, 3);
         }
-        let result = e.call(UNIT_CROSS, &args![d, cross, r]).u32();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_d1a0, crate::cell_refs::world_terrain::ni_point3_unit_cross(e, crate::word_as(d), crate::word_as(cross), crate::word_as(r)))).u32();
         copy_words(e, u, result, 3);
         // `NiFrustum::NiFrustum(false)` (`00a71b70`), then orthographic.
         e.mem.set_u8(frustum + 0x18, 1);

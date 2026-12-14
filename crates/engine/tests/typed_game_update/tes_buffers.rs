@@ -1,4 +1,7 @@
 //! Buffer movement, eviction and retention in TES.
+#[allow(dead_code)]
+#[path = "../typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use super::{cell, ret, tes, Pass, DATA_HANDLER, GRIDS_TO_LOAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -306,7 +309,6 @@ fn contains_selects_a_buffer_by_the_interior_bit() {
 
 #[test]
 fn grid_checks_slots_and_looks_up_missing_cells() {
-    const LOOKUP: u32 = 0x0058_75a0;
     const GRID: u32 = 8;
     const GRID_X: u32 = 0x24;
     const GRID_Y: u32 = 0x28;
@@ -314,6 +316,7 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
     const Y: i32 = 10;
     Diff::new(entry!(0x0045_2ed0, buffers::all_cells_in_grid_loaded(u32) -> bool))
         .pass(compare)
+        .goes_by_address(&[0x0085_3130])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, SIDE]),
@@ -322,6 +325,8 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
         ])
         .setup(|e, case| {
             let t = setup(e, 0, &[], &[A, B, C]);
+            const WORLD_BYTES: u32 = 0xec;
+            e.map(C, WORLD_BYTES);
             e.map(super::TES_OBJECT, WORD);
             let owner = tes(e, 0, 0);
             e.mem.set_u32(super::TES_OBJECT, owner);
@@ -336,7 +341,7 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
             e.mem.set_i32(t + GRID_X, X);
             e.mem.set_i32(t + GRID_Y, Y);
             let answer = case.word(3);
-            e.register_double(LOOKUP, move |_, _| ret(answer));
+            terrain_fixture::world_lookup_with(e, true, move |_, _| ret(answer));
             vec![t]
         })
         .run()

@@ -9,6 +9,9 @@
 
 #[path = "typed_ai/locks.rs"]
 mod locks;
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -43,6 +46,7 @@ fn one(_: &mut Engine, _: &[u32]) -> Ret {
 /// Maps every page of this unit's globals, constants, strings and vtables.
 fn map_unit(e: &mut Engine) {
     locks::install(e);
+    e.register(0x00aa_1070, allocate);
     for page in [
         0x0101_1000,
         0x0101_2000,
@@ -147,14 +151,6 @@ fn default_blocks(e: &mut Engine) {
     e.set_global(0x011c_9f04, texture);
 }
 
-/// `WorldSpace::FindLandDataInFile`: the file in the answer cell and the offset.
-fn find_land_data(e: &mut Engine, a: &[u32]) -> Ret {
-    let file = e.mem.u32(0x0301_0400);
-    e.mem.set_u32(a[3], file);
-    e.mem.set_u32(a[4], 0x30);
-    ret(1)
-}
-
 /// The word a stand-in answers from a fixed mapped cell.
 fn answer0(e: &mut Engine, _a: &[u32]) -> Ret {
     ret(e.mem.u32(0x0301_0400))
@@ -182,6 +178,29 @@ fn land(e: &mut Engine) -> u32 {
 fn loaded(e: &mut Engine) -> u32 {
     e.mem.alloc(0xa4)
 }
+
+fn percent_rows(e: &mut Engine) -> u32 {
+    const VERTICES: u32 = 17 * 17;
+    const LAYERS: u32 = 6;
+    const WORD: u32 = 4;
+    let rows = e.mem.alloc(VERTICES * WORD);
+    for vertex in 0..VERTICES {
+        let row = e.mem.alloc((LAYERS + 1) * WORD);
+        e.mem.set_u32(rows + vertex * WORD, row);
+        for layer in 0..LAYERS {
+            e.mem.set_f32(row + layer * WORD, 0.5);
+        }
+    }
+    rows
+}
+
+const LOADED_DATA_CALLEES: &[u32] = &[
+    0x0063_3c90,
+    0x0066_b0d0,
+    0x0045_2dc0,
+    0x00aa_1070,
+    0x0040_3d30,
+];
 
 // ---------------------------------------------------------------------------
 // The flags and the small accessors.
@@ -961,13 +980,6 @@ fn third_word(e: &mut Engine, a: &[u32]) -> Ret {
 /// The word at +0xc of its first argument.
 fn fourth_word(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + 0xc))
-}
-
-fn float_half(_e: &mut Engine, _a: &[u32]) -> Ret {
-    Ret {
-        st0: 0.5,
-        ..Ret::default()
-    }
 }
 
 /// A lock's index check: reads the words so a bad one shows.
@@ -2004,6 +2016,7 @@ fn fn_00538c00_builds_a_mopp_object() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .translation_calls_plainly(&[0x0054_0bc0])
     .goes_by_address(&[0x0040_1460, 0x0044_edb0, 0x0062_99a0, 0x00c8_5750])
     .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -2065,6 +2078,7 @@ fn fn_00538c00_builds_a_mopp_object() {
 #[test]
 fn fn_00539500_allocates_the_loaded_data() {
     Diff::new(entry!(0x0053_9500, tesland::fn_00539500(u32, u32) -> bool))
+        .goes_by_address(LOADED_DATA_CALLEES)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2080,7 +2094,7 @@ fn fn_00539500_allocates_the_loaded_data() {
         .setup(|e, case| {
             map_unit(e);
             e.register(0x0040_1000, allocate);
-            e.register(0x0054_05a0, |_, a| ret(a[0]));
+
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
             e.register(0x004a_7800, color_default_construct);
@@ -2112,6 +2126,7 @@ fn fn_00539500_allocates_the_loaded_data() {
 #[test]
 fn fn_005348c0_copies_another_land() {
     Diff::new(entry!(0x0053_48c0, tesland::fn_005348c0(u32, u32)))
+        .goes_by_address(LOADED_DATA_CALLEES)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2134,7 +2149,7 @@ fn fn_005348c0_copies_another_land() {
                 }
             });
             e.register(0x0040_1000, allocate);
-            e.register(0x0054_05a0, |_, a| ret(a[0]));
+
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
             e.register(0x004a_7800, color_default_construct);
@@ -2323,6 +2338,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         .family(&CELL_REFS)
         .family(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
+        .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_1050,
@@ -2359,8 +2375,44 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             const PROPERTY_TYPE_SLOT: u32 = 0x8c;
             const PROPERTY_TYPE_FN: u32 = 0x00e0_0310;
             const TEXTURING_PROPERTY: u32 = 6;
-            let property_vtable = vtable(e, 0x90, &[(PROPERTY_TYPE_SLOT, PROPERTY_TYPE_FN)]);
+            const TANGENT_SLOT: u32 = 0xd4;
+            const TANGENT_FN: u32 = PROPERTY_TYPE_FN + 4;
+            let property_vtable = vtable(
+                e,
+                0x100,
+                &[
+                    (PROPERTY_TYPE_SLOT, PROPERTY_TYPE_FN),
+                    (TANGENT_SLOT, TANGENT_FN),
+                ],
+            );
             e.register(PROPERTY_TYPE_FN, |_, _| ret(TEXTURING_PROPERTY));
+            e.register(TANGENT_FN, zero);
+            e.register_double(0x00b6_6f50, move |e, a| {
+                e.mem.set_u32(a[0], property_vtable);
+                ret(a[0])
+            });
+            for address in [
+                0x00a7_b2e0,
+                0x00a5_bc40,
+                0x005a_8060,
+                0x00b6_8660,
+                0x00b6_6640,
+                0x0066_b0d0,
+                0x00a6_7260,
+                0x00b5_7e30,
+            ] {
+                e.register(address, nothing);
+            }
+            e.register(0x0045_bc00, |e, _| {
+                let geometry = e.mem.alloc(0x100);
+                let data = e.mem.alloc(0x40);
+                e.mem.set_u32(geometry + GEOMETRY_DATA, data);
+                ret(geometry)
+            });
+            e.register(0x00b5_4b60, |_, a| ret(a[0]));
+            e.map(0x011f_9000, 0x1000);
+            let default_texture = e.mem.alloc(0x40);
+            e.set_global(0x011c_9f04, default_texture);
             let property = e.mem.alloc(0x40);
             e.mem.set_u32(property, property_vtable);
             e.set_global(0x011c_a000, property);
@@ -2395,19 +2447,13 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x00a6_7090, nothing);
             e.register(0x0066_29f0, first_word);
             e.register(0x0043_b230, |_, _| ret(ROOT));
-            e.register(0x0053_f390, |e, a| {
-                e.mem.set_f32(a[1], 10.0);
-                e.mem.set_f32(a[1] + 4, 20.0);
-                Ret::default()
-            });
+
             e.register(0x0043_9680, nothing);
             e.register(0x0041_bb10, first_word);
             e.register(0x0062_1e60, nothing);
             e.register(0x004b_5020, nothing);
             e.register(0x0062_1f60, nothing);
-            e.register(0x0053_bc10, nothing);
-            e.register(0x0053_aeb0, nothing);
-            e.register(0x0053_9960, nothing);
+
             e.register(0x00a6_7050, nothing);
             e.register(0x00e7_4120, nothing);
             e.register(0x0043_d410, nothing);
@@ -2415,6 +2461,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x00a5_a040, nothing);
             e.register(0x0054_4590, one);
             e.register(0x0045_2dc0, point2_construct);
+            e.register(0x00ec_43fb, first_word);
             let this = land(e);
             let cell = e.mem.alloc(0x100);
             e.mem.set_u32(this + 0x20, cell);
@@ -2422,11 +2469,17 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.mem.set_u32(cell + 0xb0, case.word(0) >> 1);
             let data = loaded(e);
             e.mem.set_u32(this + 0x28, data);
+            for quadrant in 0..4 {
+                let layers = e.mem.alloc(6 * 4);
+                e.mem.set_u32(data + 0x30 + 4 * quadrant, layers);
+                let percent = percent_rows(e);
+                e.mem.set_u32(data + 0x40 + 4 * quadrant, percent);
+            }
             for field in [4u32, 8, 0xc] {
                 let array = e.mem.alloc(0x10);
                 e.mem.set_u32(data + field, array);
                 for quadrant in 0..4 {
-                    let block = e.mem.alloc(0x100);
+                    let block = e.mem.alloc(17 * 17 * 16);
                     e.mem.set_u32(array + 4 * quadrant, block);
                 }
             }
@@ -2467,6 +2520,20 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         })
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0045_cec0, 0x0049_fa80, 0x0063_3c90, 0x006e_5cc0])
+        .goes_by_address(&[0x005a_8060, 0x0045_bc00])
+        .goes_by_address(&[
+            0x0045_cb90,
+            0x0043_d4d0,
+            0x0040_1030,
+            0x00ec_43fb,
+            0x0040_4010,
+            0x0040_ebd0,
+            0x0040_4eb0,
+            0x0096_11e0,
+            0x00b5_4b60,
+            0x0053_9f20,
+            0x0040_4ee0,
+        ])
         .run()
         .assert_same();
 }
@@ -2523,6 +2590,7 @@ fn tes_object_land_load_reads_the_record() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(LOADED_DATA_CALLEES)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,
@@ -2551,7 +2619,7 @@ fn tes_object_land_load_reads_the_record() {
         e.register(0x0040_1680, zero);
         e.register(0x0050_3210, swap32);
         e.register(0x0040_1000, allocate);
-        e.register(0x0054_05a0, |_, a| ret(a[0]));
+
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
         e.register(0x004a_7800, color_default_construct);
@@ -2584,6 +2652,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(LOADED_DATA_CALLEES)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,
@@ -2604,7 +2673,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
         e.register(0x0070_5e80, |e, _| ret(e.mem.u32(0x0301_1300)));
         e.register(0x0048_4e60, zero);
         e.register(0x0040_1000, allocate);
-        e.register(0x0054_05a0, |_, a| ret(a[0]));
+
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
         e.register(0x004a_7800, color_default_construct);
@@ -2636,6 +2705,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0058_6390, 0x0046_0140])
     .goes_by_address(&[0x0040_b460])
     .goes_by_address(&[
         0x0040_1000,
@@ -2694,8 +2764,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
             }
         });
         e.register(0x0048_5d50, nothing);
-        e.register(0x0053_a8a0, nothing);
-        e.register(0x0053_a940, nothing);
+
         let queued = e.mem.alloc(0x40);
         e.mem.set_u32(0x0301_0408, queued);
         e.register(0x00c3_c590, answer2);
@@ -2703,7 +2772,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         e.register(0x0040_1660, |_, _| ret(16));
         let file = e.mem.alloc(0x40);
         e.mem.set_u32(file + 0x10, CHUNK_SOURCE);
-        e.register(0x0058_5ee0, find_land_data);
+
         e.set_global(0x0101_1588, 0.5f64);
         e.set_global(0x0102_dfe0, 127.0f64);
         e.set_global(0x0101_e568, 255.0f64);
@@ -2794,7 +2863,11 @@ fn tes_object_land_save_writes_the_record() {
     Diff::new(entry!(0x0053_8110, tesland::tes_object_land_save(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .translation_calls_plainly(&[0x0053_a700])
         .goes_by_address(&[
+            0x0040_1000,
+            0x0040_3d30,
+            0x0040_1030,
             0x0040_6d90,
             0x0048_3d70,
             0x0048_55a0,
@@ -2815,15 +2888,14 @@ fn tes_object_land_save_writes_the_record() {
             e.register(0x0048_5990, nothing);
             e.register(0x0048_56f0, nothing);
             e.register(0x0040_1500, zero);
-            e.register(0x0053_db20, nothing);
-            e.register(0x0053_a830, float_half);
+
             e.register(0x00ec_7d40, int_abs);
             e.register(0x00ec_62c0, ftol2);
             e.register(0x0040_6d90, float_to_int);
             e.register(0x004a_0c10, nothing);
             e.register(0x0050_3210, swap32);
             e.register(0x005b_5e40, nothing);
-            e.register(0x0053_a940, nothing);
+
             e.set_global(0x0102_dfe0, 127.0f64);
             e.set_global(0x0101_e568, 255.0f64);
             let this = land(e);
@@ -2855,7 +2927,7 @@ fn tes_object_land_save_writes_the_record() {
                     e.mem.set_u32(texture + 0xc, 0x7100 + layer);
                     e.mem.set_u32(block + 4 * layer, texture);
                 }
-                let percent = e.mem.alloc(0x100);
+                let percent = percent_rows(e);
                 e.mem.set_u32(data + 0x40 + 4 * quadrant, percent);
             }
             let default_texture = e.mem.alloc(0x40);

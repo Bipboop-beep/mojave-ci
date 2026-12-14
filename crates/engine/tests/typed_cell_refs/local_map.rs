@@ -23,7 +23,7 @@
 //! update run as their translations: the `NiNode` vtable's place in `.rdata` holds the world's
 //! vtable.
 
-use super::{ret, Draw, VT_FN};
+use super::{ret, terrain_fixture, Draw, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
@@ -56,9 +56,8 @@ const NORTH_ANSWER: u32 = MAP + 0x24;
 const RESTORE_ANSWER: u32 = MAP + 0x28;
 const NO_CAMERA: u32 = MAP + 0x2c;
 const NO_ACCUMULATOR: u32 = MAP + 0x30;
-/// The camera the constructor made last, and the buffer the land answers elsewhere.
+/// The camera the constructor made last.
 const CAMERA_MADE: u32 = MAP + 0x34;
-const ELSEWHERE: u32 = MAP + 0x40;
 const NO_NODE: u32 = MAP + 0x48;
 /// The Euler angles the camera's rotation was made from.
 const EULER_ANGLES: u32 = MAP + 0x50;
@@ -157,7 +156,6 @@ const SCENE_DRAW: u32 = 0x00b6_c0d0;
 const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
-const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
 const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
 const CELL_TREE_WALK: u32 = 0x0055_70d0;
@@ -565,17 +563,7 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     });
     // The land's two points, into the out argument or into a buffer of its own: the address of the
     // two floats answered.
-    e.register(LAND_MIN_MAX_HEIGHT, |e, a| {
-        let at = if e.mem.u32(HEIGHTS_ELSEWHERE) != 0 {
-            ELSEWHERE
-        } else {
-            a[1]
-        };
-        let (lowest, highest) = (e.mem.u32(LOWEST), e.mem.u32(HIGHEST));
-        e.mem.set_u32(at, lowest);
-        e.mem.set_u32(at + 4, highest);
-        ret(at)
-    });
+
     // The position turned: x and y swapped, z kept.
     e.register(ADJUST_FOR_NORTH, |e, a| {
         let (x, y) = (e.mem.u32(a[1]), e.mem.u32(a[1] + 4));
@@ -738,9 +726,13 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     e.mem
         .set_u32(renderer + RENDER_PASS, u32::from(p.main_pass & 0xff == 0));
 
-    e.mem.set_u32(LAND_ANSWER, 0x071a_0000);
     e.mem.set_u32(HEIGHTS_ELSEWHERE, u32::from(p.elsewhere));
     let (lowest, highest) = HEIGHTS[p.heights];
+    let land = terrain_fixture::land(e, f32::from_bits(lowest), 0, 0, 0);
+    let data = e.mem.u32(land + 0x28);
+    e.mem.set_u32(data + 0x18, lowest);
+    e.mem.set_u32(data + 0x1c, highest);
+    e.mem.set_u32(LAND_ANSWER, land);
     e.mem.set_u32(LOWEST, lowest);
     e.mem.set_u32(HIGHEST, highest);
     e.mem.set_u32(NORTH_FORM, 0x071b_0000);

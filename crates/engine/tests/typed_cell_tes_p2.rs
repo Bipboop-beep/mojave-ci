@@ -9,6 +9,9 @@
 //! is a mapped page of words the stand-ins answer from: a `fn` item can't capture the setup's
 //! allocations, so the setup writes what they should answer there.
 
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -2449,6 +2452,7 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x0045_cb90, 0x004b_a490])
+    .goes_by_address(&[0x004f_d3e0, 0x0058_6170])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2459,9 +2463,14 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
         // An exterior cell that is not persistent, with the land `00546fb0` answers at +0x4c.
         const CELL_LAND: u32 = 0x4c;
-        const LAND: u32 = 0x6000;
+        let land = terrain_fixture::land(e, 8.0, 0, 0, 0);
+        e.map(0x011f_4000, 0x1000);
+        let data = e.mem.u32(land + 0x28);
+        e.mem.set_u32(data, 0);
+        e.set_global(0x011d_ea10, this);
+        e.register_double(0x004f_d3e0, zero);
         let cell = e.mem.alloc(CELL_LAND + 4);
-        e.mem.set_u32(cell + CELL_LAND, LAND);
+        e.mem.set_u32(cell + CELL_LAND, land);
         let slot = e.mem.alloc(0x10);
         e.mem
             .set_u32(slot, if case.word(0) == 0 { 0 } else { cell });
@@ -2469,7 +2478,7 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         e.register(0x004b_a490, answer_control_8);
         e.mem.set_u32(CONTROL + 4, u32::from(case.word(0) == 1));
         e.register(0x0045_cb90, answer_control_4);
-        e.register(0x0054_00e0, zero);
+
         vec![this]
     })
     .goes_by_address(&[0x0042_5fd0, 0x0044_ddc0])
@@ -3089,6 +3098,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
     ))
     .family(&CELL_REFS)
     .family(&engine_typed::crt::CRT)
+    .goes_by_address(&[0x0085_3130])
     .goes_by_address(&[
         0x0043_d4d0,
         0x0040_fbe0,
@@ -3127,7 +3137,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
                 e.register(0x0072_6070, read_4);
                 e.register(0x0084_e3a0, read_c);
                 e.register(0x0043_d4d0, setting_value);
-                e.register(0x0058_75a0, zero);
+                terrain_fixture::world_lookup_with(e, true, zero);
                 e.register(0x0058_5b30, zero);
                 for bound in [0x0045_65f0, 0x0081_2870] {
                     e.register(bound, zero);

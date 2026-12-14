@@ -428,7 +428,16 @@ pub fn tes_data_handler_get_cell_by_editor_id(e: &mut Engine, this: Ptr, name: P
     while node != 0 {
         let world = component_list_item(e, node);
         if world != 0 {
-            let cell = e.call(0x0058_8560, &args![world, name]).u32();
+            let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_8560,
+                crate::cell_refs::world_terrain::cell_by_editor_id(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(name)
+                )
+            ))
+            .u32();
             if cell != 0 {
                 return Ptr::<()>::new(cell);
             }

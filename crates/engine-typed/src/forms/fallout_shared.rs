@@ -3407,10 +3407,19 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
             crate::game_update::cells::quadrant_node(e, crate::word_as(cell), crate::word_as(quad))
         );
         if object != 0 {
-            e.call(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
                 0x0053_b450,
-                &args![land, at_signed(ebp, -0x198), 0u32, 0u32, 0u32, 0u32],
-            );
+                crate::cell_refs::world_terrain::vertex_world_position(
+                    e,
+                    crate::word_as(land),
+                    crate::word_as(at_signed(ebp, -0x198)),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            ));
             let bound_copy = at_signed(ebp, -0x18c);
             let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, object));
             copy_words(e, bound_copy, bound, 4);
@@ -3482,19 +3491,20 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                     let mut b = start;
                     while b < 0x10 {
                         let index = b.wrapping_mul(0x11).wrapping_add(a);
-                        let vertex = e
-                            .call(
-                                0x0053_b450,
-                                &args![
-                                    land,
-                                    at_signed(ebp, -0x1e4),
-                                    quad & 0xff,
-                                    index & 0xffff,
-                                    0u32,
-                                    0u32
-                                ],
+                        let vertex = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0053_b450,
+                            crate::cell_refs::world_terrain::vertex_world_position(
+                                e,
+                                crate::word_as(land),
+                                crate::word_as(at_signed(ebp, -0x1e4)),
+                                crate::word_as(quad & 0xff),
+                                crate::word_as(index & 0xffff),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32)
                             )
-                            .u32();
+                        ))
+                        .u32();
                         copy_words(e, point, vertex, 3);
                         let point_z = x87_quiet(e.mem.f32(ebp + 0x18));
                         e.mem.set_f32(point + 8, point_z);
@@ -3504,7 +3514,17 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                             0x0057_ddb0,
                             crate::forms::fallout_shared::point_key(e, crate::word_as(point))
                         );
-                        let entries = e.call(0x0053_ca80, &args![land, quad, index]).u32();
+                        let entries = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0053_ca80,
+                            crate::cell_refs::world_terrain::lookup_grass_record(
+                                e,
+                                crate::word_as(land),
+                                crate::word_as(quad),
+                                crate::word_as(index)
+                            )
+                        ))
+                        .u32();
                         let mut k = 0u32;
                         loop {
                             if entries == 0 {
@@ -3580,19 +3600,20 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                     let mut b = start;
                     while b < 0x10 {
                         let index = b.wrapping_mul(0x11).wrapping_add(a);
-                        let vertex = e
-                            .call(
-                                0x0053_b450,
-                                &args![
-                                    land,
-                                    at_signed(ebp, -0x1f0),
-                                    quad & 0xff,
-                                    index & 0xffff,
-                                    0u32,
-                                    0u32
-                                ],
+                        let vertex = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0053_b450,
+                            crate::cell_refs::world_terrain::vertex_world_position(
+                                e,
+                                crate::word_as(land),
+                                crate::word_as(at_signed(ebp, -0x1f0)),
+                                crate::word_as(quad & 0xff),
+                                crate::word_as(index & 0xffff),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32)
                             )
-                            .u32();
+                        ))
+                        .u32();
                         copy_words(e, point, vertex, 3);
                         shift_to_quad_center(e, point);
                         let key = typed_call!(
@@ -3945,7 +3966,17 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, surface));
             if on_land {
-                e.call(0x0053_caf0, &args![land, land_data, normal, surface]);
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0053_caf0,
+                    crate::cell_refs::world_terrain::vertex_position_and_normal(
+                        e,
+                        crate::word_as(land),
+                        crate::word_as(land_data),
+                        crate::word_as(normal),
+                        crate::word_as(surface)
+                    )
+                ));
             } else {
                 let tes = e.global::<u32>(TES_POINTER);
                 typed_call!(

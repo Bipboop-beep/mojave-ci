@@ -11,7 +11,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 /// Callees.
-const CELL_AT: u32 = 0x0058_7630;
 const INTERIOR_CELL: u32 = 0x006b_77b0;
 /// `TESObjectREFR` helpers: the parent cell (`008d6f30`) and `GetWorldSpace` (`00575d70`).
 const REFERENCE_CELL: u32 = 0x008d_6f30;
@@ -215,7 +214,16 @@ pub fn cell(e: &mut Engine, this: Ptr<PathingLocation>) -> u32 {
     let w = e.get(this, PathingLocation::world_space);
     if w != 0 {
         let key = e.get(this, PathingLocation::cell_key);
-        let c = e.call(CELL_AT, &args![w, key]).u32();
+        let c = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7630,
+            crate::cell_refs::world_terrain::get_cell_from_key(
+                e,
+                crate::word_as(w),
+                crate::word_as(key)
+            )
+        ))
+        .u32();
         if c != 0 {
             return c;
         }

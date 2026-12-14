@@ -1004,7 +1004,6 @@ const FOUR_OVER_PI: u32 = 0x0109_7304;
 /// position keys.
 const POS_KEY_FRAME: u32 = 0x00a2_77c0;
 /// `NiPoint3::UnitCross` (`0053d1a0`, `thiscall` on a point, (result, other)).
-const POINT_UNIT_CROSS: u32 = 0x0053_d1a0;
 /// Unnamed in the map, by their bodies: a point times a float (`004a3760`, `cdecl`, (result,
 /// factor, &point)), the sum of two points (`00439e90`, `thiscall`, (result, &other)), the cross
 /// product (`004b3800`, `thiscall`, (result, &other)), all answering the result; `004a0c10`
@@ -1263,7 +1262,16 @@ fn build_frame(
         for (row, from) in (0u32..3).zip([0x70u32, 0x74, 0x78]) {
             copy(e, COLUMN_0[row as usize], from);
         }
-        e.call(POINT_UNIT_CROSS, &args![REF_FRAME_UP, l(0x34), l(0x70)]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_d1a0,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(REF_FRAME_UP),
+                crate::word_as(l(0x34)),
+                crate::word_as(l(0x70))
+            )
+        ));
         for (row, from) in (0u32..3).zip([0x34u32, 0x38, 0x3c]) {
             copy(e, COLUMN_1[row as usize], from);
         }

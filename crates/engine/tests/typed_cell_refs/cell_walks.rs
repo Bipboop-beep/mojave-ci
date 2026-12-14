@@ -22,7 +22,7 @@
 //! extra data's zone, the parent cell's and the world space's stand in) and the marker's owner set
 //! (`00567ad0`: the extra data's owner set stands in and counts, the reference's slot 0x48 too).
 
-use super::{give_persistence, persistence_stand_ins, ret, Draw, VT_FN};
+use super::{give_persistence, persistence_stand_ins, ret, terrain_fixture, Draw, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
@@ -221,6 +221,7 @@ fn counted(e: &Engine, k: u32) -> u32 {
         DROPS => super::calls_to(e, DROP),
         ROTATED => super::calls_to(e, ROTATE),
         LOCKED_AGAIN => super::calls_to(e, LOCK),
+        WORLD_WALKS => super::calls_to(e, 0x0058_85f0),
         _ => e.mem.u32(COUNTS + 4 * k),
     }
 }
@@ -300,12 +301,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0056_8e50, at::<R_TELEPORT>);
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
     e.register(0x0043_a320, at::<T_WORLD>);
-    // The land, its height (`(land, point, out)`) and the cell's water height.
-    e.register(0x0053_f180, |e, a| {
-        let h = e.mem.u32(a[0]);
-        e.mem.set_u32(a[2], h);
-        Ret::default()
-    });
+    // The cell's water height.
     e.register(0x0054_71e0, |e, a| Ret {
         st0: f64::from_bits(e.mem.u64(a[0] + CELL_WATER)),
         ..Ret::default()
@@ -355,7 +351,7 @@ fn stand_ins(e: &mut Engine) {
         count::<ATEXITS>(e, a);
         ret(0)
     });
-    e.register(0x0058_85f0, count::<WORLD_WALKS>);
+
     // The door lists: the array's append (`{data, capacity, size}`), the flags test, the filter
     // and the linked list's front insert.
     e.register(0x007c_b2e0, |e, a| {
@@ -742,6 +738,9 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
         }
     });
     e.map(WORLDS[0], 0x1000);
+    for world in WORLDS {
+        terrain_fixture::world_map(e, world, &[(0x0001_0002, main)]);
+    }
     let count = 1 + d.next(7);
     let refs: Vec<u32> = (0..count)
         .map(|_| {
@@ -783,12 +782,8 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
     let land = if d.next(3) == 0 {
         0
     } else {
-        let l = junk(e, 8);
-        e.mem.set_u32(
-            l,
-            [0x4120_0000, 0xc2c8_0000, 0x4348_0001][d.next(3) as usize],
-        );
-        l
+        let height = f32::from_bits([0x4120_0000, 0xc2c8_0000, 0x4348_0001][d.next(3) as usize]);
+        terrain_fixture::land(e, height, 0, 0, 0)
     };
     e.mem.set_u32(main + CELL_LAND, land);
     // A cell without a land is persistent: `00546fb0` makes one for any other exterior cell.
@@ -859,6 +854,15 @@ impl WalksCase for Diff {
     fn walks_case(self) -> Diff {
         self.family(&CELL_REFS)
             .family(&leaf::LEAVES)
+            .translation_calls_plainly(&[0x0053_f1e0])
+            .goes_by_address(&[
+                0x0085_3130,
+                0x00ec_62c0,
+                0x005f_36f0,
+                0x0040_6d90,
+                0x0045_cb90,
+                0x0043_9e90,
+            ])
             // The other families' functions run as their translations or stand in.
             .goes_by_address(&[
                 0x0057_2230,

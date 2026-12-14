@@ -216,9 +216,7 @@ const DATA_OBJECT_CHUNK: u32 = 0x424f_4452;
 const DATA_OBJECT_JUNK_CHUNK: u32 = 0x4a4f_4452;
 const DATA_OBJECT_TYPE_CHUNK: u32 = 0x544f_4452;
 const GET_CELL: u32 = 0x0046_1bc0;
-const TEXTURE_AT_POINT: u32 = 0x0053_a5e0;
 const WATER_HEIGHT: u32 = 0x0054_71e0;
-const LAND_HEIGHT: u32 = 0x0053_f180;
 const LAND_VECTORS: u32 = 0x0053_d2e0;
 const DENSITY_SLOT: u32 = 0x180;
 const LOWER_SLOPE_SLOT: u32 = 0x198;
@@ -333,7 +331,16 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
                 )
             )
             .addr();
-            let texture = e.call(TEXTURE_AT_POINT, &args![land, point]).u32();
+            let texture = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_a5e0,
+                crate::cell_refs::world_terrain::texture_at_position(
+                    e,
+                    crate::word_as(land),
+                    crate::word_as(point)
+                )
+            ))
+            .u32();
             if texture == 0 {
                 return 0.0;
             }
@@ -355,10 +362,16 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
             )
         )
         .addr();
-        e.call(
-            LAND_HEIGHT,
-            &args![land, point, frame.byte_add(HEIGHT_IN_FRAME)],
-        );
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f180,
+            crate::cell_refs::world_terrain::get_land_height(
+                e,
+                crate::word_as(land),
+                crate::word_as(point),
+                crate::word_as(frame.byte_add(HEIGHT_IN_FRAME))
+            )
+        ));
         let height = R::load(e.mem.u32(frame.byte_add(HEIGHT_IN_FRAME).addr()));
         let grass = e.mem.u32(this.byte_add(OBJECT).addr());
         let mode = e.vcall(grass, WATER_MODE_SLOT, &[]).u32();

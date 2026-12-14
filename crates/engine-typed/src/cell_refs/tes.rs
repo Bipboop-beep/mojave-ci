@@ -2746,7 +2746,6 @@ const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
 const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
 const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
-const LAND_GET_LAND_HEIGHT: u32 = 0x0053_f180;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
 pub(super) fn world_space_bound_in_cells(e: &mut Engine, getter: u32, world_space: u32) -> i32 {
@@ -3153,7 +3152,16 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
             )
         )
         .addr();
-        e.call(LAND_GET_LAND_HEIGHT, &args![land, position, height]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f180,
+            crate::cell_refs::world_terrain::get_land_height(
+                e,
+                crate::word_as(land),
+                crate::word_as(position),
+                crate::word_as(height)
+            )
+        ));
         let value = e.mem.f32(height);
         let zero: f64 = e.global(TEST_DOUBLE_ZERO);
         if value as f64 >= zero {
@@ -3951,7 +3959,17 @@ pub fn fn_004572e0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr) -> bool {
             )
         )
         .addr();
-        e.call(LAND_GET_LAND_HEIGHT, &args![land, pos, out]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f180,
+            crate::cell_refs::world_terrain::get_land_height(
+                e,
+                crate::word_as(land),
+                crate::word_as(pos),
+                crate::word_as(out)
+            )
+        ))
+        .bool()
     } else {
         false
     }
@@ -4013,7 +4031,17 @@ pub fn fn_00457520(e: &mut Engine, this: Ptr<TES>, pos: Ptr, third: u32) -> u8 {
             )
         )
         .addr();
-        e.call(0x0053_f570, &args![land, pos, third]).u8()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f570,
+            crate::cell_refs::world_terrain::vertex_colour_at_position(
+                e,
+                crate::word_as(land),
+                crate::word_as(pos),
+                crate::word_as(third)
+            )
+        ))
+        .u8()
     } else {
         0
     }
@@ -4032,7 +4060,16 @@ pub fn fn_00457620(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
             )
         )
         .addr();
-        e.call(0x0053_f0e0, &args![land, pos]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f0e0,
+            crate::cell_refs::world_terrain::mesh_at_position(
+                e,
+                crate::word_as(land),
+                crate::word_as(pos)
+            )
+        ))
+        .u32()
     } else {
         0
     }
@@ -4068,7 +4105,16 @@ pub fn fn_00457720(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
                 )
             )
             .addr();
-            result = e.call(0x0053_a5e0, &args![land, pos]).u32();
+            result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_a5e0,
+                crate::cell_refs::world_terrain::texture_at_position(
+                    e,
+                    crate::word_as(land),
+                    crate::word_as(pos)
+                )
+            ))
+            .u32();
             if result != 0 {
                 e.set_global(CACHED_LAND_ANSWER, result);
                 e.set_global(CACHED_LAND_COLUMN_X, column_x);

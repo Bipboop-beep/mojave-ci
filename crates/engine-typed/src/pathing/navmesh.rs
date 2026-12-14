@@ -42,7 +42,6 @@ const INFO_TO_MESH: u32 = 0x0068_f2e0;
 const HOLDER_ASSIGN: u32 = 0x0042_f4c0;
 const HOLDER_RELEASE: u32 = 0x0042_fa40;
 const WATER_HEIGHT: u32 = 0x0054_7250;
-const CROSS: u32 = 0x0053_d1a0;
 const IS_FORMLESS: u32 = 0x0068_f320;
 /// The constructors of a navmesh info's members: +0x24 and +0x34 (`0069aee0`), +0x44 (`005e04c0`),
 /// and the zero point in the exe's data copied to +0x10 (`011f426c`).
@@ -1035,7 +1034,16 @@ pub fn plane_normal(
         let a = corner(e, this, t, 0);
         let c = corner(e, this, t, 2);
         typed_call!(FAMILY, 0x0043_9ef0, super::point::subtract(e, c, second, a));
-        e.call(CROSS, &args![first, out, second]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_d1a0,
+            crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                e,
+                crate::word_as(first),
+                crate::word_as(out),
+                crate::word_as(second)
+            )
+        ));
     });
     out
 }

@@ -301,7 +301,6 @@ const GEOMETRY_SET_CONSISTENCY: u32 = 0x00a6_7050;
 /// `NiUpdateData`'s constructor (a float at +0, bytes at +4 and +5, +6 to +8 cleared): the update
 /// data the nodes' update takes.
 const UPDATE_DATA_NEW: u32 = 0x0043_d410;
-const WORLD_GET_WORLD_MAP_DATA: u32 = 0x0058_6400;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SOURCE_TYPE: u32 = 0x0118_3028;
 const TARGET_TYPE: u32 = 0x0118_3fd0;
@@ -2260,7 +2259,12 @@ fn world_map_data(e: &mut Engine, space: u32) -> u32 {
     if space == 0 {
         return 0;
     }
-    e.call(WORLD_GET_WORLD_MAP_DATA, &args![space]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6400,
+        crate::cell_refs::world_terrain::get_world_map_data(e, crate::word_as(space))
+    ))
+    .u32()
 }
 
 /// Whether the root space and its world map data's usable size are set.
@@ -3584,7 +3588,6 @@ const CELL_GET_INT_SEEN_SECTION: u32 = 0x0055_6ef0;
 const RENDERER: u32 = 0x011f_4748;
 const RENDERER_BEGIN: u32 = 0x004a_0370;
 const RENDERER_END: u32 = 0x004a_03c0;
-const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 const CREATE_DIRECTORY_IMPORT: u32 = 0x00fd_f0b8;
 const LOCAL_MAPS_DIRECTORIES: [u32; 3] = [0x0107_5520, 0x0107_5508, 0x0107_54f0];
 const INTERIOR_DIRECTORY_FORMAT: u32 = 0x0107_54d4;
@@ -3945,8 +3948,17 @@ fn exterior_texture(e: &mut Engine, position: u32, side: i32, offsets: (i32, i32
     );
     set_point_at(e, corner, point);
     let cell = if space != 0 {
-        e.call(WORLD_GET_CELL_FROM_CELL_COORD, &args![space, column, row])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_75a0,
+            crate::cell_refs::world_terrain::get_cell_from_cell_coord(
+                e,
+                crate::word_as(space),
+                crate::word_as(column),
+                crate::word_as(row)
+            )
+        ))
+        .u32()
     } else {
         0
     };

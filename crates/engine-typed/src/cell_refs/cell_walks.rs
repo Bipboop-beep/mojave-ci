@@ -81,7 +81,6 @@ const TELEPORT_POSITION: u32 = 0x0071_7e50;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
 /// water height (`ST0`).
-const LAND_HEIGHT: u32 = 0x0053_f180;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// A point's z, and a vector's size.
 const POINT_Z: u32 = 8;
@@ -106,7 +105,6 @@ const LIST_ADD: u32 = 0x0055_97d0;
 const LIST_CLEAR: u32 = 0x0055_9c30;
 /// The world space's own walk (`thiscall(world, point_a, limit_a, point_b, limit_b, callback,
 /// context)`).
-const WORLD_SPACE_WALK: u32 = 0x0058_85f0;
 /// Doors: their base form type, the excluded door form (a global), the array append
 /// (`thiscall(array, &item)`), the form flags `0x820` test, the object filter of the base form and
 /// the linked list's front insert.
@@ -160,7 +158,7 @@ const SYNCHRONIZE_MODE: u32 = 2;
 
 /// The list's end (`008256d0`: both of the node's words 0).
 #[inline]
-fn node_is_end(e: &mut Engine, node: u32) -> bool {
+pub(super) fn node_is_end(e: &mut Engine, node: u32) -> bool {
     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 
@@ -409,7 +407,16 @@ fn teleport_position(e: &mut Engine, cell: u32, item: u32, out: u32) -> bool {
 fn raise_to_ground(e: &mut Engine, cell: u32, land: u32, out: u32) {
     e.with_stack(4, |e, height| {
         e.mem.set_f32(height.addr(), 0.0);
-        e.call(LAND_HEIGHT, &args![land, out, height]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_f180,
+            crate::cell_refs::world_terrain::get_land_height(
+                e,
+                crate::word_as(land),
+                crate::word_as(out),
+                crate::word_as(height)
+            )
+        ));
         let water = f32::from_bits(x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64()));
         if e.mem.f32(height.addr()) < water {
             e.mem.set_f32(height.addr(), water);
@@ -527,17 +534,19 @@ pub fn references_in_range_through_doors(
         if !found && world != 0 {
             let room = pushed(e.global::<f32>(WALK_BEST_ROOM));
             let flt_max = pushed(e.global::<f32>(FLT_MAX_FLOAT));
-            e.call(
-                WORLD_SPACE_WALK,
-                &args![
-                    world,
-                    WALK_BEST_POSITION,
-                    room,
-                    point_b,
-                    flt_max,
-                    callback,
-                    context
-                ],
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_85f0,
+                crate::cell_refs::world_terrain::visit_cell_rings(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(WALK_BEST_POSITION),
+                    crate::word_as(room),
+                    crate::word_as(point_b),
+                    crate::word_as(flt_max),
+                    crate::word_as(callback),
+                    crate::word_as(context)
+                )
             );
             found = true;
         }

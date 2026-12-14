@@ -8,6 +8,9 @@
 
 #[path = "typed_ai/locks.rs"]
 mod locks;
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -661,10 +664,10 @@ fn map_cell(e: &mut Engine, cell: u32) {
 /// +0x4c.
 fn map_cell_with_land(e: &mut Engine, cell: u32) {
     const CELL_LAND: u32 = 0x4c;
-    const LAND: u32 = 0x5000_0000;
     map_cell(e, cell);
     if cell != 0 {
-        e.mem.set_u32(cell + CELL_LAND, LAND);
+        let land = terrain_fixture::land(e, 12.5, 0x55, 0, -1);
+        e.mem.set_u32(cell + CELL_LAND, land);
     }
 }
 
@@ -1033,6 +1036,8 @@ fn grid_world(e: &mut Engine) -> u32 {
     e.map(0x7700_0000, 0x1000);
     e.mem.set_u32(0x011c_a0d8, 0x7700_0000);
     e.mem.set_u32(0x7700_0000, 0x7800_0000);
+    e.map(0x7200_0000, 0x1000);
+    terrain_fixture::world_lookup(e, 0);
     this
 }
 
@@ -1101,7 +1106,6 @@ const GRID_DOUBLES: &[u32] = &[
     0x005f_36f0,
     0x0042_ce10,
     0x004b_a490,
-    0x0058_75a0,
     0x0047_c850,
     0x0086_1ea0,
     0x0087_27b0,
@@ -1176,6 +1180,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
 fn fn_00452ed0_tests_all_cells_loaded() {
     Diff::new(entry!(0x0045_2ed0, engine_typed::game_update::tes_buffers::all_cells_in_grid_loaded(u32) -> bool))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0085_3130])
     .goes_by_address(&[0x0043_d4d0, 0x0045_4e20, 0x004b_a490, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1185,7 +1190,6 @@ fn fn_00452ed0_tests_all_cells_loaded() {
             &[
                 0x004f_d3e0,
                 0x004b_a490,
-                0x0058_75a0,
                 0x0042_5fd0,
             ],
         );
@@ -1462,7 +1466,7 @@ fn fn_004572e0_reads_the_land_height() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_f180, land_height_answer);
+        e.register(0x0053_f1e0, land_height_answer);
         let pos = position(e, 1.5, -2.5);
         let out = e.mem.alloc(4);
         e.mem.set_f32(0x0101_7824, -1.0e30);
@@ -1513,9 +1517,10 @@ fn fn_00457520_asks_the_land_with_one_output() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_f570, |_, _| ret(0x42));
+
         let pos = position(e, 1.5, -2.5);
-        vec![this, pos, 7]
+        let out = e.mem.alloc(16);
+        vec![this, pos, out]
     })
     .run()
     .assert_same();
@@ -1537,7 +1542,7 @@ fn fn_00457620_asks_the_land() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_f0e0, |_, _| ret(0x77));
+
         let pos = position(e, 1.5, -2.5);
         vec![this, pos]
     })
@@ -1559,7 +1564,7 @@ fn fn_00457720_caches_the_land_query() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_a5e0, |_, _| ret(0x55));
+
         e.mem.set_u32(0x0118_608c, 0);
         e.mem.set_u32(0x011c_3ef8, 0);
         let pos = position(e, 1.5, -2.5);
@@ -1583,7 +1588,7 @@ fn fn_00457880_reads_the_cached_query_byte() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_a5e0, |_, _| ret(0x55));
+
         e.register(0x0054_1570, |_, _| ret(9));
         let pos = position(e, 1.5, -2.5);
         vec![this, pos]
@@ -1904,6 +1909,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0085_3130])
         .translation_calls_plainly(&[0x0045_1cf0])
         .goes_by_address(&[
             0x008d_8520,

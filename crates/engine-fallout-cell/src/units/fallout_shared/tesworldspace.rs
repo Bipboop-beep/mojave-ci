@@ -1245,25 +1245,25 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
         e.call(ADD_CHUNK_U16, &args![CHUNK_PARENT_USE_FLAGS, flags]);
     }
     if !fn_00586340(e, this, 4) {
-        let climate = fn_00585fe0(e, this);
+        let climate = e.call(0x0058_5fe0, &args![this]).ptr::<()>();
         if !climate.is_null() {
-            let climate = fn_00585fe0(e, this);
+            let climate = e.call(0x0058_5fe0, &args![this]).ptr::<()>();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, climate));
             e.call(ADD_CHUNK_U32, &args![CHUNK_CLIMATE, id]);
         }
     }
     if !fn_00586340(e, this, 3) {
-        let water = fn_00586070(e, this);
+        let water = e.call(0x0058_6070, &args![this]).ptr::<()>();
         if !water.is_null() {
-            let water = fn_00586070(e, this);
+            let water = e.call(0x0058_6070, &args![this]).ptr::<()>();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, water));
             e.call(ADD_CHUNK_U32, &args![CHUNK_WATER, id]);
         }
     }
     if !fn_00586340(e, this, 1) {
-        let lod_water = fn_005860c0(e, this);
+        let lod_water = e.call(0x0058_60c0, &args![this]).ptr::<()>();
         if !lod_water.is_null() {
-            let lod_water = fn_005860c0(e, this);
+            let lod_water = e.call(0x0058_60c0, &args![this]).ptr::<()>();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, lod_water));
             e.call(ADD_CHUNK_U32, &args![CHUNK_LOD_WATER, id]);
             let height = e.call(GET_LOD_WATER_HEIGHT, &args![this]).f32();
@@ -1660,7 +1660,7 @@ pub fn fn_00584fa0(e: &mut Engine, this: Ptr<TESWorldSpace>, source: Ptr) {
     e.set(this, TESWorldSpace::pParentWorld, parent);
     let zone = e.get(source, TESWorldSpace::pEncounterZone);
     e.set(this, TESWorldSpace::pEncounterZone, zone);
-    let climate = fn_00585fe0(e, source);
+    let climate = e.call(0x0058_5fe0, &args![source]).ptr();
     e.set(this, TESWorldSpace::pClimate, climate);
     let image_space = e.call(GET_IMAGE_SPACE_RAW, &args![source]).ptr();
     e.set(this, TESWorldSpace::pImageSpace, image_space);
@@ -1682,9 +1682,9 @@ pub fn fn_00584fa0(e: &mut Engine, this: Ptr<TESWorldSpace>, source: Ptr) {
         e.call(IMPACT_SWAP_DESTRUCT, &args![own, 1u32]);
         e.set(this, TESWorldSpace::pImpactSwap, Ptr::NULL);
     }
-    let water = fn_00586070(e, source);
+    let water = e.call(0x0058_6070, &args![source]).ptr::<()>();
     e.call(SET_WATER, &args![this, water]);
-    let lod_water = fn_005860c0(e, source);
+    let lod_water = e.call(0x0058_60c0, &args![source]).ptr::<()>();
     e.call(SET_LOD_WATER, &args![this, lod_water]);
     let height = e.call(GET_LOD_WATER_HEIGHT, &args![source]).f32();
     e.call(0x0058_4150, &engine_core::args![this, height]);
@@ -1744,7 +1744,7 @@ pub fn fn_00585250(e: &mut Engine, this: Ptr<TESWorldSpace>, other: Ptr) -> bool
     if e.get(this, TESWorldSpace::pEncounterZone) != e.get(other, TESWorldSpace::pEncounterZone) {
         return true;
     }
-    if fn_00585fe0(e, this) != fn_00585fe0(e, other) {
+    if e.call(0x0058_5fe0, &args![this]).u32() != e.call(0x0058_5fe0, &args![other]).u32() {
         return true;
     }
     let own_image = e.call(GET_IMAGE_SPACE_RAW, &args![this]).u32();
@@ -1763,10 +1763,10 @@ pub fn fn_00585250(e: &mut Engine, this: Ptr<TESWorldSpace>, other: Ptr) -> bool
     } else if !own_swap.is_null() || !other_swap.is_null() {
         return true;
     }
-    if fn_00586070(e, this) != fn_00586070(e, other) {
+    if e.call(0x0058_6070, &args![this]).u32() != e.call(0x0058_6070, &args![other]).u32() {
         return true;
     }
-    if fn_005860c0(e, this) != fn_005860c0(e, other) {
+    if e.call(0x0058_60c0, &args![this]).u32() != e.call(0x0058_60c0, &args![other]).u32() {
         return true;
     }
     let own_height = e.call(GET_LOD_WATER_HEIGHT, &args![this]).f64();
@@ -1832,7 +1832,7 @@ pub fn tes_world_space_find_cell_in_file(
     if !file.is_null() && e.call(FILE_IS_MASTER, &args![file]).bool() {
         let data = offset_data_of_file(e, this, file);
         if !data.is_null() && !e.get(data, OffsetData::pCellFileOffsets).is_null() {
-            let index = fn_00584530(e, this, file, x, y);
+            let index = e.call(0x0058_4530, &args![this, file, x, y]).i32();
             if index == -1 {
                 return false;
             }
@@ -1952,7 +1952,7 @@ pub fn fn_005857b0(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, delta: u
     let (min_x, min_y, max_x, max_y) = offset_data_bounds(e, data);
     for x in min_x..=max_x {
         for y in min_y..=max_y {
-            let index = fn_00584530(e, this, file, x, y);
+            let index = e.call(0x0058_4530, &args![this, file, x, y]).i32();
             if index >= 0 {
                 let table = e.get(data, OffsetData::pCellFileOffsets).addr();
                 let at = table.wrapping_add((index as u32).wrapping_mul(4));
@@ -2008,7 +2008,7 @@ pub fn tes_world_space_get_ext_cell_data_from_file_by_editor_id(
         let (min_x, min_y, max_x, max_y) = offset_data_bounds(e, data);
         for x in min_x..=max_x {
             for y in min_y..=max_y {
-                let cell_index = fn_00584530(e, this, file, x, y);
+                let cell_index = e.call(0x0058_4530, &args![this, file, x, y]).i32();
                 if cell_index == -1 {
                     continue;
                 }
@@ -2185,7 +2185,9 @@ pub fn tes_world_space_find_land_data_in_file(
         let parent = e
             .call(PARENT_FOR, &args![this, 0u32])
             .ptr::<TESWorldSpace>();
-        return tes_world_space_find_land_data_in_file(e, parent, x, y, out_file, out_offset);
+        return e
+            .call(0x0058_5ee0, &args![parent, x, y, out_file, out_offset])
+            .bool();
     }
     let count = e.call(FORM_FILE_COUNT, &args![this]).u32();
     for index in (0..count).rev() {
@@ -2215,7 +2217,7 @@ pub fn fn_00585fe0(e: &mut Engine, this: Ptr<TESWorldSpace>) -> Ptr {
         let parent = e
             .call(PARENT_FOR, &args![this, 4u32])
             .ptr::<TESWorldSpace>();
-        fn_00585fe0(e, parent)
+        e.call(0x0058_5fe0, &args![parent]).ptr()
     } else {
         e.get(this, TESWorldSpace::pClimate)
     }
@@ -2234,7 +2236,7 @@ pub fn fn_00586020(e: &mut Engine, this: Ptr<TESWorldSpace>) -> Ptr {
             let parent = e
                 .call(PARENT_FOR, &args![this, 5u32])
                 .ptr::<TESWorldSpace>();
-            image_space = fn_00586020(e, parent);
+            image_space = e.call(0x0058_6020, &args![parent]).ptr();
         }
     }
     image_space
@@ -2251,7 +2253,7 @@ pub fn fn_00586070(e: &mut Engine, this: Ptr<TESWorldSpace>) -> Ptr {
         let parent = e
             .call(PARENT_FOR, &args![this, 3u32])
             .ptr::<TESWorldSpace>();
-        fn_00586070(e, parent)
+        e.call(0x0058_6070, &args![parent]).ptr()
     } else if !e.get(this, TESWorldSpace::pWorldWater).is_null() {
         e.get(this, TESWorldSpace::pWorldWater)
     } else {
@@ -2270,7 +2272,7 @@ pub fn fn_005860c0(e: &mut Engine, this: Ptr<TESWorldSpace>) -> Ptr {
         let parent = e
             .call(PARENT_FOR, &args![this, 1u32])
             .ptr::<TESWorldSpace>();
-        fn_005860c0(e, parent)
+        e.call(0x0058_60c0, &args![parent]).ptr()
     } else if !e.get(this, TESWorldSpace::pLODWater).is_null() {
         e.get(this, TESWorldSpace::pLODWater)
     } else {
@@ -2490,7 +2492,7 @@ pub fn tes_world_space_get_world_map_data(e: &mut Engine, this: Ptr<TESWorldSpac
         let parent = e
             .call(PARENT_FOR, &args![this, 2u32])
             .ptr::<TESWorldSpace>();
-        tes_world_space_get_world_map_data(e, parent.cast())
+        e.call(0x0058_6400, &args![parent]).ptr()
     } else {
         this.at(TESWorldSpace::WorldMapData).cast()
     }
@@ -3259,7 +3261,7 @@ pub fn tes_world_space_add_to_persistent_ref_data(
         return;
     }
     e.call(LOCK_ENTER, &args![PERSISTENT_REF_LOCK, 0u32]);
-    if !tes_world_space_is_fixed_ref(e, reference) {
+    if !e.call(0x0058_7c80, &args![reference]).bool() {
         let list = this.at(TESWorldSpace::MobilePersistentRefList).addr();
         list_add(e, list, reference.addr());
     } else {
@@ -3289,7 +3291,7 @@ pub fn tes_world_space_remove_from_persistent_ref_data(
         return;
     }
     e.call(LOCK_ENTER, &args![PERSISTENT_REF_LOCK, 0u32]);
-    if !tes_world_space_is_fixed_ref(e, reference) {
+    if !e.call(0x0058_7c80, &args![reference]).bool() {
         let list = this.at(TESWorldSpace::MobilePersistentRefList).addr();
         list_remove(e, list, reference.addr());
     } else {
@@ -3448,7 +3450,7 @@ fn build_world_list(
     e: &mut Engine,
     this: Ptr<TESWorldSpace>,
     all: u8,
-    recurse: fn(&mut Engine, Ptr<TESWorldSpace>, u8) -> Ptr,
+    recurse: u32,
     fill: u32,
 ) -> Ptr {
     if !e
@@ -3460,7 +3462,7 @@ fn build_world_list(
         let parent = e
             .call(PARENT_FOR, &args![this, 2u32])
             .ptr::<TESWorldSpace>();
-        return recurse(e, parent.cast(), 0);
+        return e.call(recurse, &args![parent, 0u32]).ptr();
     }
     let list = Ptr::new(new_list(e));
     e.call(fill, &args![this, list]);
@@ -3489,20 +3491,14 @@ pub fn tes_world_space_build_map_marker_list(
     this: Ptr<TESWorldSpace>,
     all: u8,
 ) -> Ptr {
-    build_world_list(
-        e,
-        this,
-        all,
-        tes_world_space_build_map_marker_list,
-        0x0058_84e0,
-    )
+    build_world_list(e, this, all, 0x0058_82a0, 0x0058_84e0)
 }
 
 // Translated from 005883c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The same as `BuildMapMarkerList` with the other list filler
 /// (`fn_00588520`).
 pub fn fn_005883c0(e: &mut Engine, this: Ptr<TESWorldSpace>, all: u8) -> Ptr {
-    build_world_list(e, this, all, fn_005883c0, 0x0058_8520)
+    build_world_list(e, this, all, 0x0058_83c0, 0x0058_8520)
 }
 
 // Translated from 005884e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3580,7 +3576,7 @@ pub fn fn_005885f0(
     let mut cell_x = float_to_int(e, x) >> 12;
     let y = e.mem.f32(centre.addr() + 4);
     let mut cell_y = float_to_int(e, y) >> 12;
-    let cell = tes_world_space_get_cell_from_cell_coord(e, this, cell_x, cell_y);
+    let cell = e.call(0x0058_75a0, &args![this, cell_x, cell_y]).ptr();
     let visit = |e: &mut Engine, cell: Ptr| -> bool {
         e.call(
             CELL_FOR_REFERENCES_IN_RANGE,
@@ -3610,7 +3606,7 @@ pub fn fn_005885f0(
                      count: &mut i32|
      -> bool {
         for _ in 0..side {
-            let cell = tes_world_space_get_cell_from_cell_coord(e, this, *cell_x, *cell_y);
+            let cell = e.call(0x0058_75a0, &args![this, *cell_x, *cell_y]).ptr();
             if !cell.is_null()
                 && within_limit(e, cell, centre, radius, second_centre, second_radius)
             {

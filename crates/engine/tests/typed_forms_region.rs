@@ -2,6 +2,9 @@
 mod chunks;
 #[path = "typed_ai/locks.rs"]
 mod locks;
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
@@ -237,7 +240,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
     const WATER: u32 = 0x0054_71e0;
-    const HEIGHT: u32 = 0x0053_f180;
     const VECTORS: u32 = 0x0053_d2e0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let scenario = case.word(1);
@@ -315,7 +317,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
                 0
             },
         );
-        const CELL_FROM_COORD: u32 = 0x0058_75a0;
         const CELL_EXTRA: u32 = 0x28;
         const LIST_BYTES: u32 = 0x20;
         // The land `00546fb0` answers for a cell that is neither interior nor persistent: the cell.
@@ -323,11 +324,16 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         let cell = e
             .mem
             .alloc((CELL_EXTRA + LIST_BYTES).max(CELL_LAND + WORD_SIZE));
-        e.register_double(CELL_FROM_COORD, move |_, _| {
-            (if scenario == 2 { 0 } else { cell }).into_ret()
-        });
+        let world = e.mem.alloc(0x50);
+        let cells = if scenario == 2 {
+            vec![]
+        } else {
+            vec![(0, cell)]
+        };
+        terrain_fixture::world_map(e, world, &cells);
         e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
-        e.mem.set_u32(cell + CELL_LAND, cell);
+        let land = terrain_fixture::land(e, height, texture, 0, 0);
+        e.mem.set_u32(cell + CELL_LAND, land);
         e.register_double(WATER, move |_, _| {
             (if scenario == 14 {
                 f64::from(0.1f32)
@@ -335,13 +341,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
                 10.000_000_000_1
             })
             .into_ret()
-        });
-        e.register_double(HEIGHT, move |e, a| {
-            e.mem.set_f32(a[2], height);
-            Ret::default()
-        });
-        e.register_double(0x0053_a5e0, move |_, _| {
-            (if scenario == 4 { 0 } else { texture }).into_ret()
         });
         e.register_double(VECTORS, move |e, a| {
             for (index, value) in [0.2f32, -0.3, 0.5].into_iter().enumerate() {
@@ -388,13 +387,21 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         let point = dirty_point(e);
         e.mem.set_f32(point, 11.5);
         e.mem.set_f32(point + Y, 20.25);
-        vec![this, point, 7, u32::from((11..=13).contains(&scenario))]
+        vec![this, point, world, u32::from((11..=13).contains(&scenario))]
     };
     Diff::new(entry!(0x004f_59f0, region::grass_generate_chance(Ptr, Ptr, u32, u8) -> f64))
         .record()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e, 0x0040_19d0])
+        .goes_by_address(&[0x0085_3130])
+        .translation_calls_plainly(&[
+            0x00ec_a228,
+            0x00ed_9b1e,
+            0x0040_19d0,
+            0x0053_f1e0,
+            0x0053_a5a0,
+            0x0053_a700,
+        ])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&ROUNDING_BY_THREAD)
         .max_cases(4000)

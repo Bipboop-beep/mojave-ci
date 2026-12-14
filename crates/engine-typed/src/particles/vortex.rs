@@ -43,7 +43,6 @@ const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// (`004b4880`), the transform product (`0062c250`), the matrix-times-point (`004b4500`),
 /// `NiPoint3::Unitize` (`004a0c10`), `NiPoint3::Length` (`00457990`), `NiPoint3::operator*=`
 /// (`00439180`) and `NiPoint3::operator+=` (`0063c8a0`).
-const POINT_UNIT_CROSS: u32 = 0x0053_d1a0;
 const POINT_EQUALS: u32 = 0x0043_90c0;
 /// The square-root helper (`00ec6040`) and `_CIpow` (`00ec9b00`).
 const SQRT: u32 = 0x00ec_6040;
@@ -131,7 +130,16 @@ fn vortex_direction_in<R: Real>(e: &mut Engine, result: Ptr, center: Ptr, axis: 
                 e.mem.set_u32(result.addr() + 4 * i, value);
             }
         } else {
-            e.call(POINT_UNIT_CROSS, &args![axis, result, offset]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_d1a0,
+                crate::cell_refs::world_terrain::ni_point3_unit_cross(
+                    e,
+                    crate::word_as(axis),
+                    crate::word_as(result),
+                    crate::word_as(offset)
+                )
+            ));
         }
     });
 }
