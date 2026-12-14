@@ -375,14 +375,14 @@ fn combat_manager(e: &Engine) -> u32 {
     e.global::<u32>(COMBAT_MANAGER)
 }
 
-fn copy_location(e: &mut Engine, to: Ptr, from: Ptr) {
+pub(crate) fn copy_location(e: &mut Engine, to: Ptr, from: Ptr) {
     for word in 0..4 {
         let value = e.mem.u32(from.addr() + 4 * word);
         e.mem.set_u32(to.addr() + 4 * word, value);
     }
 }
 
-fn copy_point(e: &mut Engine, to: Ptr, from: u32) {
+pub(crate) fn copy_point(e: &mut Engine, to: Ptr, from: u32) {
     for word in 0..3 {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to.addr() + 4 * word, value);

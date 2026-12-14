@@ -81,7 +81,7 @@ fn component_construct_in_place_2(e: &mut Engine, object: u32) {
     component_increment(e, COUNT_LIST_SHAPE);
 }
 
-fn component_swap_word(e: &mut Engine, address: u32) {
+pub(crate) fn component_swap_word(e: &mut Engine, address: u32) {
     let word = e.mem.u32(address);
     e.mem.set_u32(address, word.swap_bytes());
 }

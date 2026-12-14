@@ -207,7 +207,7 @@ fn component_background_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_save_bytes(e: &mut Engine, buffer: Ptr, address: u32, size: u32) {
+pub(crate) fn component_save_bytes(e: &mut Engine, buffer: Ptr, address: u32, size: u32) {
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_5e50,

@@ -4,6 +4,7 @@ use super::height_field_bv_tree::allocator as assembler_router_allocator;
 use super::height_field_bv_tree::allocator as heap_allocator;
 use super::hkdataobjectdict_b::array_push_word;
 use super::hkdataobjectdict_e::release_object_if_set;
+use crate::havok::convex_hulls::reset_array_header as array_init_empty;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 
@@ -297,12 +298,6 @@ pub fn array_grow_if_full(e: &mut Engine, array: u32, element_size: u32) {
             )
         );
     }
-}
-
-pub fn array_init_empty(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
 }
 
 fn array_insert(e: &mut Engine, destination: u32, index: u32, source: u32) {

@@ -8,6 +8,7 @@ use super::{
     height_field_bv_tree::allocator as memory_allocator,
     sdk::{add4, load4, mul4, store4, sub4, Lanes},
 };
+use crate::havok::world_shapes::component_swap_word as swap_word;
 use crate::{native::to_float, word_as};
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
@@ -1705,11 +1706,6 @@ fn stream_write_word(e: &mut Engine, out: u32, data: u32) {
     });
     let position = e.mem.u32(out + 4);
     e.mem.set_u32(out + 4, position.wrapping_add(written));
-}
-
-fn swap_word(e: &mut Engine, address: u32) {
-    let word = e.mem.u32(address);
-    e.mem.set_u32(address, word.swap_bytes());
 }
 
 fn synced_bone_output(e: &mut Engine, pose: u32, bone: u32, constants: &PoseConstants) -> u32 {

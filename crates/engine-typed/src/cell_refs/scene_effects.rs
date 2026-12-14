@@ -8,6 +8,7 @@ use super::model_requests::{ni_pointer_value, node_item};
 use super::refr_animation::process_of;
 use super::{node_next, node_next as cell_node_next};
 use crate::anim_keys::narrow;
+use crate::cell_refs::reference_queries::component_reference_extra_list as reference_extra_list;
 use crate::geometry::low_half;
 use crate::shader::lighting::idx;
 use engine_core::prelude::*;
@@ -3085,17 +3086,6 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
     }
     e.vcall(node, 0xbc, &args![]);
     e.mem.free(scratch);
-}
-
-fn reference_extra_list(e: &mut Engine, reference: Ptr) -> u32 {
-    engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-            e,
-            crate::word_as(reference)
-        )
-    )
 }
 
 fn reference_orientation(e: &mut Engine, reference: Ptr) -> u32 {

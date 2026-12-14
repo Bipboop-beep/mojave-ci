@@ -1758,7 +1758,7 @@ fn report_with_number(
     });
 }
 
-fn reset_array_header(e: &mut Engine, array: u32) {
+pub(crate) fn reset_array_header(e: &mut Engine, array: u32) {
     e.mem.set_u32(array, 0);
     e.mem.set_u32(array + 4, 0);
     e.mem.set_u32(array + 8, 0x8000_0000);

@@ -14,7 +14,7 @@ pub(super) fn component_time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
     )
 }
 
-pub(super) fn component_time_stamp(e: &mut Engine, stamp: Ptr) -> f32 {
+pub(crate) fn component_time_stamp(e: &mut Engine, stamp: Ptr) -> f32 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006a_7f50,

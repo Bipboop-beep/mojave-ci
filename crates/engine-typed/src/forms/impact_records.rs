@@ -1,5 +1,5 @@
 //! Impact sets, destructible stages, weather and race records.
-use super::actor_inventory::float_to_int;
+use super::inventory_stacks::float_to_int;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTMap};

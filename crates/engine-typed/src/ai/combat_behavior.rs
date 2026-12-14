@@ -893,7 +893,7 @@ fn component_time_stamp_word(e: &mut Engine, bits: u32) -> u32 {
     })
 }
 
-fn component_game_time_bits(e: &mut Engine) -> u32 {
+pub(crate) fn component_game_time_bits(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_5dd0,
@@ -957,7 +957,7 @@ fn component_grenade_fields(e: &mut Engine, this: Ptr, at_point: bool, point: u3
     );
 }
 
-pub(super) fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let value = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

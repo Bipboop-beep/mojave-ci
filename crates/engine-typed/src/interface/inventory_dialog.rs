@@ -16,6 +16,8 @@ use super::map_menu_p3::field as inventory_tile_at;
 use super::map_menu_p3::field as word;
 use super::map_menu_p3::field as tile_at;
 use super::menu_navigation::component_get_value_q as get_value_q;
+use crate::interface::menu_lists::node_item as dialog_node_item;
+use crate::interface::menu_lists::node_next;
 use engine_core::prelude::*;
 layout! {
 
@@ -1125,11 +1127,6 @@ pub(super) fn delete_item<T>(e: &mut Engine, this: Ptr<T>, item: impl Fn(&mut En
     );
 }
 
-pub(super) fn dialog_node_item(e: &mut Engine, node: u32) -> u32 {
-    let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(node)
-}
-
 fn dialog_now(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -2164,10 +2161,6 @@ fn move_rock_it_ammo(e: &mut Engine, item: u32, from: u32, to: u32, count: i32) 
         }
         left = left.wrapping_sub(taken);
     }
-}
-
-pub(super) fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 pub(super) fn not_above(a: f64, b: f64) -> bool {

@@ -3,6 +3,21 @@ use super::actor_base_data::{node_item as list_item, node_next as list_next};
 use super::actor_base_data::{node_item, node_next};
 use super::record_streams::component_form_type_of as form_type_of;
 use super::tesform::list_node_empty as node_is_empty;
+use crate::forms::inventory_stacks::attach_script_events;
+use crate::forms::inventory_stacks::delete_item_change;
+use crate::forms::inventory_stacks::delete_object;
+use crate::forms::inventory_stacks::ensure_extra_list;
+use crate::forms::inventory_stacks::float_to_int;
+use crate::forms::inventory_stacks::list_call_with_item;
+use crate::forms::inventory_stacks::list_pop_head;
+use crate::forms::inventory_stacks::new_default_item_change;
+use crate::forms::inventory_stacks::new_empty_item_change;
+use crate::forms::inventory_stacks::new_extra_list;
+use crate::forms::inventory_stacks::new_item_change;
+use crate::forms::inventory_stacks::new_list_node;
+use crate::forms::inventory_stacks::new_temporary_reference;
+use crate::forms::inventory_stacks::reference_extra_list;
+use crate::forms::inventory_stacks::with_scope_guard;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiTArray};
@@ -639,29 +654,6 @@ fn ask_actor_value(e: &mut Engine, actor: u32, weapon: u32) {
     e.vcall(actor + 0x100, 0xc, &args![value_id]);
 }
 
-fn attach_script_events(e: &mut Engine, extra: u32) {
-    let script = engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0041_8800,
-        crate::extra_data::access::script(e, crate::word_as(extra))
-    );
-    let events = engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x005a_bf60,
-        crate::scripts::tesscript::fn_005abf60(e, crate::word_as(script))
-    )
-    .addr();
-    engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0041_9f80,
-        crate::extra_data::access::set_script_locals(
-            e,
-            crate::word_as(extra),
-            crate::word_as(events)
-        )
-    );
-}
-
 fn attach_skin_child(e: &mut Engine, container: u32, body_node: u32, head: u32) {
     let count = engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -840,26 +832,6 @@ fn delete_all_lists_of(e: &mut Engine, entry: u32) {
     }
 }
 
-fn delete_item_change(e: &mut Engine, item: u32) {
-    if item != 0 {
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0044_59e0,
-            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
-                e,
-                crate::word_as(item),
-                1u32
-            )
-        );
-    }
-}
-
-fn delete_object(e: &mut Engine, object: u32) {
-    if object != 0 {
-        e.vcall(object, 0, &args![1u32]);
-    }
-}
-
 fn dismemberment_allows_slot_update(e: &mut Engine, actor: u32) -> bool {
     let mut allowed = true;
     let extra_list = engine_core::typed_call!(
@@ -1010,13 +982,6 @@ fn drop_worn_item(e: &mut Engine, item: u32) {
         );
     }
     delete_item_change(e, item);
-}
-
-fn ensure_extra_list(e: &mut Engine, item: u32) {
-    if e.mem.u32(item) == 0 {
-        let node = new_list_node(e);
-        e.mem.set_u32(item, node);
-    }
 }
 
 fn entry_counts_as_one(e: &mut Engine, entry: u32) -> bool {
@@ -1235,15 +1200,6 @@ fn float_setting(e: &mut Engine, setting: u32) -> f32 {
         crate::game_update::readers::setting_float(e, crate::word_as(setting))
     );
     e.mem.f32(value)
-}
-
-pub(super) fn float_to_int(e: &mut Engine, value: f64) -> i32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    ))
-    .i32()
 }
 
 fn give_scripted_copy(
@@ -1855,23 +1811,8 @@ fn is_special_weapon(e: &mut Engine, form: u32) -> bool {
         )
 }
 
-fn list_call_with_item(e: &mut Engine, method: u32, list: u32, item: u32) {
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), item);
-        e.call(method, &args![list, slot]);
-    });
-}
-
 fn list_head(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
     e.get(this, ItemChange::pExtraObjectList).addr()
-}
-
-fn list_pop_head(e: &mut Engine, list: u32) {
-    engine_core::typed_call!(
-        crate::sky::FAMILY,
-        0x0063_f7b0,
-        crate::sky::runs::pop_first_node(e, crate::word_as(list))
-    );
 }
 
 fn load_face(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr, changed: &mut u8) {
@@ -2177,45 +2118,6 @@ fn new_container_object(e: &mut Engine) -> u32 {
     }
 }
 
-fn new_default_item_change(e: &mut Engine) -> u32 {
-    let item = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 0xcu32)
-    )
-    .addr();
-    if item == 0 {
-        return 0;
-    }
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0076_b630,
-        crate::forms::lifecycle::item_change_item_change_ov3(e, crate::word_as(item))
-    )
-    .addr()
-}
-
-fn new_empty_item_change(e: &mut Engine) -> u32 {
-    let item = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 0xcu32)
-    )
-    .addr();
-    if item == 0 {
-        return 0;
-    }
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0076_b630,
-        crate::forms::lifecycle::item_change_item_change_ov3(
-            e,
-            crate::word_as(Ptr::<()>::new(item))
-        )
-    )
-    .addr()
-}
-
 fn new_extra_data_list(e: &mut Engine) -> u32 {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -2234,42 +2136,6 @@ fn new_extra_data_list(e: &mut Engine) -> u32 {
     }
 }
 
-fn new_extra_list(e: &mut Engine) -> u32 {
-    let extra = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 0x20u32)
-    )
-    .addr();
-    if extra == 0 {
-        return 0;
-    }
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0041_0360,
-        crate::cell_refs::extra_list::data_list_new(e, crate::word_as(extra))
-    )
-}
-
-fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
-    let item = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 0xcu32)
-    )
-    .addr();
-    if item == 0 {
-        return 0;
-    }
-    {
-        let parameters = args![Ptr::<()>::new(item), Ptr::<()>::new(form), number as i32];
-        e.inline_helper()
-            .call(0x004b_c550, &parameters)
-            .ptr::<ItemChange>()
-    }
-    .addr()
-}
-
 fn new_item_extra(e: &mut Engine) -> u32 {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -2286,52 +2152,6 @@ fn new_item_extra(e: &mut Engine) -> u32 {
             crate::forms::container_item_extra::construct(e, crate::word_as(block))
         )
     }
-}
-
-fn new_list_node(e: &mut Engine) -> u32 {
-    let node = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 8u32)
-    )
-    .addr();
-    if node == 0 {
-        return 0;
-    }
-    engine_core::typed_call!(
-        crate::ai::FAMILY,
-        0x0096_a2d0,
-        crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(node))
-    )
-    .addr()
-}
-
-fn new_temporary_reference(e: &mut Engine) -> u32 {
-    let memory = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 0x68u32)
-    )
-    .addr();
-    let reference = if memory == 0 {
-        0
-    } else {
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0055_a2f0,
-            crate::cell_refs::operations::tes_object_refr_tes_object_refr(
-                e,
-                crate::word_as(memory)
-            )
-        )
-        .addr()
-    };
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4490,
-        crate::forms::tesform::set_temporary(e, crate::word_as(reference))
-    );
-    reference
 }
 
 fn no_unequip_message(e: &mut Engine, _actor: u32) {
@@ -2393,17 +2213,6 @@ fn ref_persists(e: &mut Engine, site: u32, reference: u32) -> bool {
 
 fn reference_base_form(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
-}
-
-fn reference_extra_list(e: &mut Engine, reference: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-            e,
-            crate::word_as(reference)
-        )
-    )
 }
 
 fn reference_health_is_unset(e: &mut Engine, reference: u32) -> bool {
@@ -2860,15 +2669,6 @@ fn with_item_slot<R>(e: &mut Engine, item: u32, body: impl FnOnce(&mut Engine, u
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         body(e, slot.addr())
-    })
-}
-
-fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
-    e.with_stack(4, |e, guard| {
-        engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), 0x36u32, 1u8, crate::word_as(SOURCE_FILE_NAME), crate::word_as(line)); words guard, 0x36u32, 1u32, SOURCE_FILE_NAME, line);
-        let result = body(e);
-        engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));
-        result
     })
 }
 

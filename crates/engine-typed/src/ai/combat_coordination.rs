@@ -3,6 +3,10 @@ use super::actor_p3::copy_vector as sandbox_copy_point;
 use super::actor_package::field;
 use super::components::component_setting_value_address as setting_value_address;
 use super::process_tasks::component_setting_float as float_setting;
+use crate::ai::combat_behavior::component_game_time_bits as game_time_bits;
+use crate::ai::combat_procedures::component_time_stamp as time_stamp;
+use crate::ai::combat_roster::copy_location;
+use crate::ai::combat_roster::copy_point;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
@@ -1676,20 +1680,6 @@ pub(super) fn constant_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(addr))
 }
 
-fn copy_location(e: &mut Engine, to: Ptr, from: Ptr) {
-    for word in 0..4 {
-        let value = e.mem.u32(from.addr() + 4 * word);
-        e.mem.set_u32(to.addr() + 4 * word, value);
-    }
-}
-
-fn copy_point(e: &mut Engine, to: Ptr, from: u32) {
-    for word in 0..3 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to.addr() + 4 * word, value);
-    }
-}
-
 fn detect_against_player(e: &mut Engine, actor: Ptr, player: Ptr, distance: f32, delay: f32) {
     e.vcall(actor.addr(), 0x2b0, &args![delay]);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -2155,15 +2145,6 @@ fn flee_through_door(
         crate::scripts::operations::bs_simple_array_destruct(e, crate::word_as(doors))
     );
     false
-}
-
-pub(super) fn game_time_bits(e: &mut Engine) -> u32 {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0043_5dd0,
-        crate::cell_refs::fields::extradataobjects_read_hit_clock(e)
-    )
-    .to_bits()
 }
 
 fn insert_tree_item(e: &mut Engine, window: u32, insert: u32) -> u32 {
@@ -3078,15 +3059,6 @@ fn tasks_setting_value(e: &mut Engine, setting: u32) -> i32 {
         crate::multibound::getters::setting_value(e, crate::word_as(setting))
     );
     e.mem.i32(data)
-}
-
-fn time_stamp(e: &mut Engine, stamp: Ptr) -> f32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::pathing::FAMILY,
-        0x006a_7f50,
-        crate::pathing::search::first_float(e, crate::word_as(stamp))
-    ))
-    .f32()
 }
 
 fn uses_blocks(e: &mut Engine) -> bool {

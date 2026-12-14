@@ -180,7 +180,7 @@ fn append_scripted_lists(e: &mut Engine, entry: u32, count: i32, script: u32) {
     }
 }
 
-fn attach_script_events(e: &mut Engine, extra: u32) {
+pub(crate) fn attach_script_events(e: &mut Engine, extra: u32) {
     let script = engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0041_8800,
@@ -283,7 +283,7 @@ fn copy_lists_for_duplicate(e: &mut Engine, entry: u32, new_item: u32, keep_scri
     }
 }
 
-fn delete_item_change(e: &mut Engine, item: u32) {
+pub(crate) fn delete_item_change(e: &mut Engine, item: u32) {
     if item != 0 {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -297,13 +297,13 @@ fn delete_item_change(e: &mut Engine, item: u32) {
     }
 }
 
-fn delete_object(e: &mut Engine, object: u32) {
+pub(crate) fn delete_object(e: &mut Engine, object: u32) {
     if object != 0 {
         e.vcall(object, 0, &args![1u32]);
     }
 }
 
-fn ensure_extra_list(e: &mut Engine, item: u32) {
+pub(crate) fn ensure_extra_list(e: &mut Engine, item: u32) {
     if e.mem.u32(item) == 0 {
         let node = new_list_node(e);
         e.mem.set_u32(item, node);
@@ -374,7 +374,7 @@ fn find_object_by_kind(
     found
 }
 
-pub(super) fn float_to_int(e: &mut Engine, value: f64) -> i32 {
+pub(crate) fn float_to_int(e: &mut Engine, value: f64) -> i32 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -439,7 +439,7 @@ fn give_script_to_list(e: &mut Engine, extra: u32, script: u32) {
     run_script_on_temporary_reference(e, script, extra);
 }
 
-fn list_call_with_item(e: &mut Engine, method: u32, list: u32, item: u32) {
+pub(crate) fn list_call_with_item(e: &mut Engine, method: u32, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         e.call(method, &args![list, slot]);
@@ -450,7 +450,7 @@ fn list_head(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
     e.get(this, ItemChange::extra_lists).addr()
 }
 
-fn list_pop_head(e: &mut Engine, list: u32) {
+pub(crate) fn list_pop_head(e: &mut Engine, list: u32) {
     engine_core::typed_call!(
         crate::sky::FAMILY,
         0x0063_f7b0,
@@ -494,7 +494,7 @@ fn log_save_size(e: &mut Engine, saved: u32, current: u32, line: u32, formats: (
     }
 }
 
-fn new_default_item_change(e: &mut Engine) -> u32 {
+pub(crate) fn new_default_item_change(e: &mut Engine) -> u32 {
     let item = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -512,7 +512,7 @@ fn new_default_item_change(e: &mut Engine) -> u32 {
     .addr()
 }
 
-fn new_empty_item_change(e: &mut Engine) -> u32 {
+pub(crate) fn new_empty_item_change(e: &mut Engine) -> u32 {
     let item = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -533,7 +533,7 @@ fn new_empty_item_change(e: &mut Engine) -> u32 {
     .addr()
 }
 
-fn new_extra_list(e: &mut Engine) -> u32 {
+pub(crate) fn new_extra_list(e: &mut Engine) -> u32 {
     let extra = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -550,7 +550,7 @@ fn new_extra_list(e: &mut Engine) -> u32 {
     )
 }
 
-fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
+pub(crate) fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
     let item = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -569,7 +569,7 @@ fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
     .addr()
 }
 
-fn new_list_node(e: &mut Engine) -> u32 {
+pub(crate) fn new_list_node(e: &mut Engine) -> u32 {
     let node = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -587,7 +587,7 @@ fn new_list_node(e: &mut Engine) -> u32 {
     .addr()
 }
 
-fn new_temporary_reference(e: &mut Engine) -> u32 {
+pub(crate) fn new_temporary_reference(e: &mut Engine) -> u32 {
     let memory = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -615,7 +615,7 @@ fn new_temporary_reference(e: &mut Engine) -> u32 {
     reference
 }
 
-fn reference_extra_list(e: &mut Engine, reference: u32) -> u32 {
+pub(crate) fn reference_extra_list(e: &mut Engine, reference: u32) -> u32 {
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
@@ -785,7 +785,11 @@ fn with_buffer_modes<R>(
     result
 }
 
-fn with_scope_guard<R>(e: &mut Engine, line: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
+pub(crate) fn with_scope_guard<R>(
+    e: &mut Engine,
+    line: u32,
+    body: impl FnOnce(&mut Engine) -> R,
+) -> R {
     e.with_stack(4, |e, guard| {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), 0x36u32, 1u8, crate::word_as(SOURCE_FILE_NAME), crate::word_as(line)); words guard, 0x36u32, 1u32, SOURCE_FILE_NAME, line);
         let result = body(e);

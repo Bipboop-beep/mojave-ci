@@ -1,11 +1,14 @@
 //! Combat decisions and saved state, actor modifiers and package updates.
 use super::actor_package::field;
+use super::combat_behavior::component_game_time_bits as game_time_bits;
 use super::combat_coordination::{
-    constant_bits, game_time_bits, location_target, logged_form, member, new_location_target,
+    constant_bits, location_target, logged_form, member, new_location_target,
     setting_bits as state_setting_bits, state_attacker, state_controller, target,
     CombatLocationTarget, CombatState,
 };
 use super::components::component_setting_value_address as setting_value_address;
+use crate::ai::combat_behavior::component_setting_bits as setting_bits;
+use crate::ai::process_actions::component_save_bytes as save_bytes;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
 use engine_core::x87::{
@@ -1270,20 +1273,6 @@ fn resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) -> u32 {
     )
 }
 
-fn save_bytes(e: &mut Engine, buffer: Ptr, address: u32, size: u32) {
-    engine_core::typed_call!(
-        crate::save::FAMILY,
-        0x0086_5e50,
-        crate::save::savegame_buffer::save_bytes(
-            e,
-            crate::word_as(buffer),
-            crate::word_as(address),
-            crate::word_as(size),
-            0u32
-        )
-    );
-}
-
 fn save_load_game(e: &Engine) -> u32 {
     e.global::<u32>(DIALOGUE_SAVE_LOAD_GAME)
 }
@@ -1385,15 +1374,6 @@ fn set_location_target_ref(
 ) {
     let state = e.get(this, CombatController::pCombatState);
     engine_core::typed_call!(super::FAMILY, 0x009a_0790, combat_state_set_location_target_ref(e, crate::word_as(state), crate::word_as(reference), crate::word_as(flag), crate::word_as(x87_quiet(first)), crate::word_as(x87_quiet(second))); words state, reference, flag, x87_quiet(first), x87_quiet(second));
-}
-
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let value = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    e.mem.u32(value)
 }
 
 fn setting_float(e: &mut Engine, setting: u32) -> f32 {

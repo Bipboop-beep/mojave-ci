@@ -80,7 +80,7 @@ fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] + b[lane])
 }
 
-fn apply_edge_flip(e: &mut Engine, triangle: u32, corner: u32) {
+pub(crate) fn apply_edge_flip(e: &mut Engine, triangle: u32, corner: u32) {
     let previous = previous_corner(corner);
     let p = e.mem.u32(triangle + TRIANGLE_VERTEX_0 + 4 * previous);
     let a = e
@@ -167,7 +167,7 @@ fn apply_edge_flip(e: &mut Engine, triangle: u32, corner: u32) {
     }
 }
 
-fn array_free_storage(e: &mut Engine, allocator: u32, array: u32, element_bytes: u32) {
+pub(crate) fn array_free_storage(e: &mut Engine, allocator: u32, array: u32, element_bytes: u32) {
     let capacity = e.mem.u32(array + 8);
     if (capacity as i32) >= 0 {
         let data = e.mem.u32(array);
@@ -190,7 +190,7 @@ fn array_free_storage_with_capacity(
     }
 }
 
-fn array_next_box_slot(e: &mut Engine, array: u32) -> u32 {
+pub(crate) fn array_next_box_slot(e: &mut Engine, array: u32) -> u32 {
     let allocator = memory_allocator(e);
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {
@@ -211,7 +211,7 @@ fn array_next_box_slot(e: &mut Engine, array: u32) -> u32 {
     slot
 }
 
-fn array_push_pair(e: &mut Engine, array: u32, first: u32, second: u32) {
+pub(crate) fn array_push_pair(e: &mut Engine, array: u32, first: u32, second: u32) {
     let allocator = memory_allocator(e);
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {
@@ -257,7 +257,7 @@ fn array_push_vec(e: &mut Engine, array: u32, source: u32) {
     e.mem.set_u32(array + 4, size + 1);
 }
 
-fn array_push_word(e: &mut Engine, array: u32, value: u32) {
+pub(crate) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
     let allocator = memory_allocator(e);
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {
@@ -278,7 +278,7 @@ fn array_push_word(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + 4, size + 1);
 }
 
-fn array_reserve_for_append(
+pub(crate) fn array_reserve_for_append(
     e: &mut Engine,
     allocator: u32,
     array: u32,
@@ -309,7 +309,14 @@ fn array_reserve_for_append(
     new_size
 }
 
-fn assertion_report(e: &mut Engine, text: u32, hash: u32, file: u32, line: u32, int3_address: u32) {
+pub(crate) fn assertion_report(
+    e: &mut Engine,
+    text: u32,
+    hash: u32,
+    file: u32,
+    line: u32,
+    int3_address: u32,
+) {
     e.with_stack(0x20c, |e, frame| {
         let buffer = frame.addr() + 0xc;
         engine_core::typed_call!(
@@ -369,11 +376,17 @@ fn cycle_assertion(e: &mut Engine, int3_address: u32) {
     );
 }
 
-fn edge_is_marked(e: &Engine, triangle: u32, edge: u32) -> bool {
+pub(crate) fn edge_is_marked(e: &Engine, triangle: u32, edge: u32) -> bool {
     (u32::from(e.mem.u16(triangle + 0x20)) & 7 & 1u32.wrapping_shl(edge)) as u8 != 0
 }
 
-fn edge_mark_owner(e: &Engine, triangle: u32, edge: u32, from: u32, to: u32) -> (u32, u32) {
+pub(crate) fn edge_mark_owner(
+    e: &Engine,
+    triangle: u32,
+    edge: u32,
+    from: u32,
+    to: u32,
+) -> (u32, u32) {
     if !vertex_not_above(e, from, to) {
         let link = e.mem.u32(triangle + TRIANGLE_LINK_0 + 4 * edge);
         if link & 0xffff_fffc != 0 {
@@ -388,7 +401,7 @@ fn edge_table_bucket(e: &Engine, table: u32, hash: u32) -> u32 {
     e.mem.u32(table).wrapping_add(bucket.wrapping_mul(12))
 }
 
-pub(super) fn fcom_ah(st0: f64, st1: f64) -> u8 {
+pub(crate) fn fcom_ah(st0: f64, st1: f64) -> u8 {
     if st0.is_nan() || st1.is_nan() {
         0x45
     } else if st0 > st1 {
@@ -412,7 +425,7 @@ fn find_edge_entry(e: &Engine, bucket: u32, vertex_a: u32, vertex_b: u32) -> Opt
     })
 }
 
-fn finish_local_hk_map(e: &mut Engine, map: u32) {
+pub(crate) fn finish_local_hk_map(e: &mut Engine, map: u32) {
     let allocator = memory_allocator(e);
     engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -527,7 +540,7 @@ fn hk_map_init(e: &mut Engine, map: u32) {
     e.mem.set_u32(map + 8, 0xffff_ffff);
 }
 
-fn is_normalized_3(e: &mut Engine, vector: u32, flag: u32, tolerance: u32) -> bool {
+pub(crate) fn is_normalized_3(e: &mut Engine, vector: u32, flag: u32, tolerance: u32) -> bool {
     let at = e
         .call(IS_NORMALIZED_3, &args![vector, flag, tolerance])
         .u32();
@@ -577,7 +590,7 @@ fn join_edges(e: &mut Engine, first: (u32, u32), second: (u32, u32)) {
     }
 }
 
-fn link_to_static_pair(e: &mut Engine, triangle: u32, edge: u32) {
+pub(crate) fn link_to_static_pair(e: &mut Engine, triangle: u32, edge: u32) {
     let (target, target_edge) = static_zero_pair(e);
     e.mem.set_u32(
         triangle + TRIANGLE_LINK_0 + edge.wrapping_mul(4),
@@ -595,7 +608,7 @@ fn link_to_static_pair(e: &mut Engine, triangle: u32, edge: u32) {
     }
 }
 
-fn local_hk_map(e: &mut Engine, map: u32) {
+pub(crate) fn local_hk_map(e: &mut Engine, map: u32) {
     hk_map_init(e, map);
     let allocator = memory_allocator(e);
     e.call(HK_MAP_RESERVE, &args![map, allocator, 0u32]);
@@ -658,7 +671,7 @@ fn locate_walk(e: &mut Engine, this: u32, first: (u32, u32), x: i32, y: i32) -> 
     }
 }
 
-fn locate_zero_pair(e: &mut Engine) -> (u32, u32) {
+pub(crate) fn locate_zero_pair(e: &mut Engine) -> (u32, u32) {
     if e.mem.u8(0x0126_ebfc) & 1 == 0 {
         let guard = e.mem.u32(0x0126_ebfc);
         e.mem.set_u32(0x0126_ebfc, guard | 1);
@@ -687,7 +700,7 @@ fn located_signed_distance(e: &mut Engine, this: Ptr, point: u32, located: u32, 
     }
 }
 
-fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
+pub(crate) fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         if dst[lane] > src[lane] {
             dst[lane]
@@ -697,7 +710,7 @@ fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
     })
 }
 
-fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
+pub(crate) fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         if dst[lane] < src[lane] {
             dst[lane]
@@ -745,7 +758,7 @@ fn next_corner(k: u32) -> u32 {
     (9i32 >> (k.wrapping_mul(2) & 31)) as u32 & 3
 }
 
-fn orientation(e: &Engine, from: u32, to: u32, x: i32, y: i32) -> i32 {
+pub(crate) fn orientation(e: &Engine, from: u32, to: u32, x: i32, y: i32) -> i32 {
     let (xa, ya) = (e.mem.i32(from + 8), e.mem.i32(from + 0xc));
     let (xb, yb) = (e.mem.i32(to + 8), e.mem.i32(to + 0xc));
     xb.wrapping_sub(xa)
@@ -768,7 +781,7 @@ fn pool_assertion(e: &mut Engine, int3_address: u32) {
     );
 }
 
-fn pool_link_front(e: &mut Engine, pool: u32, element: u32) {
+pub(crate) fn pool_link_front(e: &mut Engine, pool: u32, element: u32) {
     e.mem.set_u32(element + ELEMENT_PREVIOUS, 0);
     let head = e.mem.u32(pool + POOL_HEAD);
     e.mem.set_u32(element + ELEMENT_NEXT, head);
@@ -855,7 +868,7 @@ fn pool_release(
     }
 }
 
-fn pool_take_element(
+pub(crate) fn pool_take_element(
     e: &mut Engine,
     pool: u32,
     block_size: u32,
@@ -919,7 +932,7 @@ fn shuffle_d2(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
 }
 
-fn static_zero_pair(e: &mut Engine) -> (u32, u32) {
+pub(crate) fn static_zero_pair(e: &mut Engine) -> (u32, u32) {
     if e.mem.u8(0x0126_ebf0) & 1 == 0 {
         let guard = e.mem.u32(0x0126_ebf0);
         e.mem.set_u32(0x0126_ebf0, guard | 1);
@@ -948,7 +961,7 @@ fn triangle_cross_length(e: &Engine, triangle: u32) -> f32 {
     sum_of_three(mul_ps(cross, cross)).sqrt()
 }
 
-fn triangle_hint_cell(e: &Engine, triangle: u32) -> u32 {
+pub(crate) fn triangle_hint_cell(e: &Engine, triangle: u32) -> u32 {
     let third = |sum: i32| -> i32 {
         let high = ((i64::from(sum) * 0x5555_5556) >> 32) as i32;
         high.wrapping_add(((high as u32) >> 31) as i32)
@@ -979,7 +992,7 @@ fn triangle_scaled_area(e: &Engine, triangle: u32, scale: f64) -> u32 {
     x87_store32(x87_mul(x87_load32(length.to_bits()), scale))
 }
 
-fn unlink_from_pool(e: &mut Engine, pool: u32, element: u32) {
+pub(crate) fn unlink_from_pool(e: &mut Engine, pool: u32, element: u32) {
     let next = e.mem.u32(element + ELEMENT_NEXT);
     let previous = e.mem.u32(element + ELEMENT_PREVIOUS);
     if next != 0 {
@@ -994,7 +1007,7 @@ fn unlink_from_pool(e: &mut Engine, pool: u32, element: u32) {
     e.mem.set_u32(pool + POOL_COUNT, count.wrapping_sub(1));
 }
 
-fn vertex_not_above(e: &Engine, from: u32, to: u32) -> bool {
+pub(crate) fn vertex_not_above(e: &Engine, from: u32, to: u32) -> bool {
     let (from_x, to_x) = (e.mem.i32(from + 8), e.mem.i32(to + 8));
     if from_x != to_x {
         return from_x < to_x;

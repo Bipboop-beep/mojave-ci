@@ -10,10 +10,10 @@ use super::control::{
     component_setting_float as setting_float,
 };
 use super::inventory_dialog::{
-    delete_item, dialog_node_item, first_node, menu_tile as menu_root, node_next, not_above,
-    static_trait, StaticTrait,
+    delete_item, first_node, menu_tile as menu_root, not_above, static_trait, StaticTrait,
 };
 use super::map_menu_p3::above;
+use super::menu_lists::{node_item as dialog_node_item, node_next};
 use engine_core::prelude::*;
 
 layout! {

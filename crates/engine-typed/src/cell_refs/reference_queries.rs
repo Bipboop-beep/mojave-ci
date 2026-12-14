@@ -498,7 +498,7 @@ fn component_data_handler_flag(e: &mut Engine) -> bool {
     ) != 0)
 }
 
-pub(super) fn component_reference_extra_list(e: &mut Engine, reference: Ptr) -> u32 {
+pub(crate) fn component_reference_extra_list(e: &mut Engine, reference: Ptr) -> u32 {
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
