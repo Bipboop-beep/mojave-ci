@@ -187,7 +187,9 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_aa60, Fixed(NONE)),
     (0x0041_8200, Fixed(&[Word(0), Object, Object])),
     (0x0041_ae10, Fixed(NONE)),
+    (0x0040_4eb0, Fixed(NONE)),
     (0x0044_7300, Fixed(&[Word(0x0b20_0000)])),
+    (0x0040_4ee0, Fixed(NONE)),
     (0x0060_0700, Fixed(&[Word(0x0b30_0000)])),
     (0x008a_1710, Fixed(&[Word(0), Word(0x0b40_0000)])),
     (0x005f_0cc0, Fixed(&[Word(0), Word(1), Word(2)])),
@@ -268,9 +270,6 @@ fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     e.register(0x00a5_b690, |_, a| ret(a[0]));
     e.map(0x0109_b220, 4);
-    for addr in [0x0040_4eb0, 0x0040_4ee0] {
-        e.register_double(addr, |_, _| Ret::default());
-    }
     e.register_double(0x0044_7850, |e, a| {
         const NODE_SIZE: u32 = 8;
         const NEXT: u32 = 4;

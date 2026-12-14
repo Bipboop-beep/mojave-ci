@@ -2442,8 +2442,8 @@ pub(crate) fn queued_model_finish_in_context(e: &mut Engine, this: Ptr<QueuedMod
 /// distance of the queued model replaces the range. The node gets the range
 /// times the fade range scale and the range itself.
 ///
-/// The floating-point steps follow the x87 code: values are computed in
-/// `f64` and rounded to `f32` where the game stores a `float`.
+/// The floating-point steps use the running thread's x87 control word and
+/// round to `f32` where the game stores a `float`.
 pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr) {
     // The update record of the game's stack frame (12 bytes).
     e.with_stack(NiUpdateData::SIZE, |e, update| {
@@ -2459,19 +2459,21 @@ pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr)
             let vector = e.call(GET_BOUND_MAX, &args![out, object]).u32();
             e.mem.f32(vector + 8)
         });
-        radius = (depth as f64 * e.global::<f64>(HALF)) as f32;
+        radius = f32::from_bits(x87_store32(x87_mul(depth as f64, e.global::<f64>(HALF))));
     }
     // The game first stores `FLT_MAX` (`01016970`) into the limit; it is
     // overwritten at once.
     let cells_setting = fn_0043d4d0(e, Ptr::new(CELL_COUNT_SETTING));
     let cells = e.mem.u32(cells_setting.addr());
     let world_size = (cells << 12) as f64;
-    let limit = (world_size * e.global::<f64>(HALF)
-        - (radius as f64 + e.global::<f64>(LOADED_AREA_MARGIN))) as f32;
+    let limit = f32::from_bits(x87_store32(x87_sub(
+        x87_mul(world_size, e.global::<f64>(HALF)),
+        x87_add(radius as f64, e.global::<f64>(LOADED_AREA_MARGIN)),
+    )));
     let scale = e
         .call(SETTING_VALUE_POINTER, &args![VISUAL_DISTANCE_SCALE_SETTING])
         .u32();
-    let scaled = (radius as f64 * e.mem.f32(scale) as f64) as f32;
+    let scaled = f32::from_bits(x87_store32(x87_mul(radius as f64, e.mem.f32(scale) as f64)));
     // `radius == 0`, `limit <= scaled` and unordered compares take the limit.
     let mut range = if radius != 0.0 && scaled < limit {
         scaled
@@ -2485,7 +2487,7 @@ pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr)
     let scale = e
         .call(SETTING_VALUE_POINTER, &args![FADE_RANGE_SCALE_SETTING])
         .u32();
-    let far = (range as f64 * e.mem.f32(scale) as f64) as f32;
+    let far = f32::from_bits(x87_store32(x87_mul(range as f64, e.mem.f32(scale) as f64)));
     e.call(FADE_NODE_SET_RANGE, &args![fade_node, far, range]);
     let lod_fade_mult = e.get(this, QueuedModel::eLODFadeMult);
     e.call(
