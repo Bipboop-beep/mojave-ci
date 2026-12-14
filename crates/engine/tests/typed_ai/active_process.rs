@@ -8528,6 +8528,63 @@ fn prepare_test_high_process_run_detection_sets_the_timer_and_counter(
     args![p, actor, 0.5f32].to_vec()
 }
 
+fn prepare_detection_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
+    const ACTOR_ARRAY: u32 = 0x0071_7e50;
+    const ARRAY_ITEM: u32 = 0x0096_8670;
+    const RADIUS_SETTING: u32 = 0x011c_d7d8;
+    const CLOSE_DISTANCE: u32 = 0x0101_1590;
+    const GET_STATE: u32 = 0x504;
+    const INSERT_STATE: u32 = 0xf0;
+    const REMOVE_ACTOR: u32 = 0x2c4;
+    const GET_EVENT: u32 = 0xf8;
+    const OTHER_PROCESS_TABLE: u32 = 0x7500_0000;
+    const NON_ACTOR_TABLE: u32 = 0x7600_0000;
+    let (p, actor) = detection_world(e);
+    let other_process = object_with_slots(
+        e,
+        OTHER_PROCESS_TABLE,
+        &[(INSERT_STATE, 0), (REMOVE_ACTOR, 0), (GET_EVENT, 0)],
+    );
+    let other = object_with_slots(
+        e,
+        OTHER_TABLE,
+        &[
+            (ACTOR_SLOT_IS_ACTOR, 1),
+            (SLOT_GET_INSTANCE_DATA_THAT_IS_RUNNING, 0),
+        ],
+    );
+    let non_actor = object_with_slots(e, NON_ACTOR_TABLE, &[(ACTOR_SLOT_IS_ACTOR, 0)]);
+    let flagged = e.mem.alloc(0x100);
+    let state = detection_state_for(e, other, 20);
+    give_vtable(
+        e,
+        p.addr(),
+        PROCESS_TABLE,
+        &[
+            (GET_STATE, if stage == 1 { 0 } else { state }),
+            (INSERT_STATE, state),
+        ],
+    );
+    let actors = [0, flagged, non_actor, actor, other];
+    returning(e, ACTOR_ARRAY, 0);
+    returning(e, HIGH_ACTORS_COUNT, actors.len() as u32);
+    e.register_double(ARRAY_ITEM, move |_, a| ret(actors[a[1] as usize]));
+    e.register_double(REFERENCE_FLAG_800, move |_, a| {
+        ret(u32::from(a[0] == flagged))
+    });
+    returning(e, ACTOR_PROCESS, other_process);
+    float_settings(
+        e,
+        &[(
+            RADIUS_SETTING,
+            if stage == 1 || stage == 2 { 1.0 } else { 100.0 },
+        )],
+    );
+    global_f64(e, CLOSE_DISTANCE, if stage == 3 { 1.0 } else { 20.0 });
+    returning(e, ACTOR_DETECTION_LEVEL, (-10i32) as u32);
+    args![p, actor, 0.5f32].to_vec()
+}
+
 fn prepare_test_high_process_update_followers(e: &mut Engine) -> Vec<u32> {
     let dropped = follower(e, 0x00aa_e100, 1, 0.0);
     let traveller = follower(e, 0x00aa_e140, 1, 0.0);
@@ -12753,7 +12810,7 @@ fn actor_run_detection() {
     ))
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_test_high_process_run_detection_does_nothing_while_faded(e),
@@ -12763,6 +12820,7 @@ fn actor_run_detection() {
         4 => prepare_test_high_process_run_detection_goes_on_at_a_nan_distance(e),
         5 => prepare_test_high_process_run_detection_sets_the_timer_and_counter(e, 0),
         6 => prepare_test_high_process_run_detection_sets_the_timer_and_counter(e, 1),
+        7..=10 => prepare_detection_actor_list(e, c.word(0) - 7),
         _ => unreachable!(),
     })
     .run()
