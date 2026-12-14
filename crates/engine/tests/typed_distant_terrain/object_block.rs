@@ -409,7 +409,6 @@ fn updates_stinger_visibility_for_loaded_cells_and_skips_empty_children() {
     .family(&dispatch::DISPATCH)
     .family(&multibound::MULTIBOUND)
     .family(&draw::DRAW)
-    .family(&cell_refs::CELL_REFS)
     .goes_by_address(&[0x0040_6d90])
     .setup(move |e, _| {
         let world = World::new(e);
@@ -456,6 +455,7 @@ fn updates_stinger_visibility_for_loaded_cells_and_skips_empty_children() {
             0x8965_6b37,
         ]
     })
+    .goes_by_address(&[0x0045_11e0])
     .run();
     report.assert_same();
     assert_eq!(visits.get(), [3 * report.runs; 3]);
@@ -1062,7 +1062,6 @@ fn queues_a_high_priority_load_and_preserves_existing_stinger_task() {
     .family(&DISTANT_TERRAIN)
     .family(&animation::ANIMATION)
     .family(&ai::AI)
-    .family(&cell_refs::CELL_REFS)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
@@ -1070,6 +1069,7 @@ fn queues_a_high_priority_load_and_preserves_existing_stinger_task() {
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(move |e, case| reload_case(e, case, false, true, &seen))
     .expect_stops(|case| case.word(2) != 0)
+    .goes_by_address(&[0x006f_74f0])
     .run();
     report.assert_same();
     assert_eq!(queued.get(), 3 * (report.runs - report.stopped));
@@ -1087,7 +1087,6 @@ fn reloads_a_regular_block_and_cancels_both_existing_tasks() {
     .goes_by_address(&[FILE_EXISTS])
     .family(&animation::ANIMATION)
     .family(&ai::AI)
-    .family(&cell_refs::CELL_REFS)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
@@ -1095,6 +1094,7 @@ fn reloads_a_regular_block_and_cancels_both_existing_tasks() {
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(move |e, case| reload_case(e, case, true, false, &seen))
     .expect_stops(|case| case.word(2) != 0)
+    .goes_by_address(&[0x006f_74f0])
     .run();
     report.assert_same();
     assert_eq!(queued.get(), 3 * (report.runs - report.stopped));
@@ -1111,7 +1111,6 @@ fn reloads_a_high_priority_block_and_cancels_both_existing_tasks() {
     .family(&DISTANT_TERRAIN)
     .family(&animation::ANIMATION)
     .family(&ai::AI)
-    .family(&cell_refs::CELL_REFS)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
@@ -1119,6 +1118,7 @@ fn reloads_a_high_priority_block_and_cancels_both_existing_tasks() {
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(move |e, case| reload_case(e, case, true, true, &seen))
     .expect_stops(|case| case.word(2) != 0)
+    .goes_by_address(&[0x006f_74f0])
     .run();
     report.assert_same();
     assert_eq!(queued.get(), 3 * (report.runs - report.stopped));

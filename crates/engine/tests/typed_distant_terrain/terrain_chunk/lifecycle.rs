@@ -432,7 +432,6 @@ fn prepares_a_mesh_once_with_its_lighting_property() {
     .family(&DISTANT_TERRAIN)
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .family(&cell_refs::CELL_REFS)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -479,6 +478,7 @@ fn prepares_a_mesh_once_with_its_lighting_property() {
         }
         vec![chunk.addr()]
     })
+    .goes_by_address(&[0x00a5_9d30])
     .run()
     .assert_same();
     assert!(swaps.get() > 0);
@@ -668,7 +668,6 @@ fn chunk_constructor_queues_a_load_with_sign_extended_cell_coordinates() {
     .family(&leaf::LEAVES)
     .family(&ai::AI)
     .family(&animation::ANIMATION)
-    .family(&cell_refs::CELL_REFS)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
     .family(&scene::SCENE)
@@ -713,6 +712,7 @@ fn chunk_constructor_queues_a_load_with_sign_extended_cell_coordinates() {
         e.register(QUEUED_FILE_CHECK_FINISHED, |_, _| Ret::default());
         vec![chunk, w.children[0].addr(), 8, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x006f_74f0])
     .run()
     .assert_same();
 }
@@ -865,7 +865,6 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .family(&animation::ANIMATION)
-    .family(&cell_refs::CELL_REFS)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
     .family(&game_update::GAME_UPDATE)
@@ -898,6 +897,7 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
         vec![chunk.addr()]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x0045_36e0, 0x00a5_9d30])
     .run()
     .assert_same();
     assert_eq!(water_bounds.get(), 72);

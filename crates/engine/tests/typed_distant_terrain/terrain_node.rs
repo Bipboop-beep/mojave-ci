@@ -87,6 +87,19 @@ trait TerrainNodeDiff: Sized {
         cases: &'static [u32],
         setup: impl Fn(&mut Engine, u32) -> Vec<u32> + 'static,
     ) -> Diff;
+
+    /// [`TerrainNodeDiff::with_node_cases`] without the cell_refs family, for a setup that doubles
+    /// one of its members (the world's cell lookup, the model loader's texture queue): the double
+    /// then runs on every side, and cell_refs' `typed_call!`s go by address.
+    fn with_node_cases_over_cell_refs_doubles(
+        self,
+        cases: &'static [u32],
+        setup: impl Fn(&mut Engine, u32) -> Vec<u32> + 'static,
+    ) -> Diff {
+        self.with_node_services()
+            .inputs(&[Input::Of(cases)])
+            .setup(move |e, case| setup(e, case.word(0)))
+    }
 }
 
 impl TerrainNodeDiff for Diff {
@@ -1203,7 +1216,8 @@ fn block_visibility_merges_segments_then_updates_stingers() {
         0x006f_ee90,
         terrain_node::update_block_visibility(Ptr<BGSTerrainNode>, u32)
     ))
-    .with_node_cases(&[0, 1, 2, 3, 4, 5], block_visibility_seed)
+    .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3, 4, 5], block_visibility_seed)
+    .goes_by_address(&[0x0045_11e0])
     .run()
     .assert_same();
     for (case, disable, enable, all) in [
@@ -1256,7 +1270,8 @@ fn water_visibility_checks_grid_edges_and_applies_each_segment() {
         0x006f_f0d0,
         terrain_node::update_water_visibility(Ptr<BGSTerrainNode>, Ptr, u32)
     ))
-    .with_node_cases(&[0, 1, 2, 3], water_visibility_seed)
+    .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3], water_visibility_seed)
+    .goes_by_address(&[0x0045_11e0])
     .run()
     .assert_same();
     for (case, disable, enable, all) in [
@@ -1836,10 +1851,11 @@ fn update_trees_compares_distance_and_refreshes_in_order() {
         0x006f_e330,
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
-    .with_node_cases(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
+    .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
     .goes_by_address(&[super::world::GET_TEXTURE_BY_PATH])
     .ignore_calls(&[0x00ec_6054])
     .goes_by_address(&[0x0063_3ba0])
+    .goes_by_address(&[0x0045_68c0])
     .run()
     .assert_same();
     for control in controls() {
@@ -1884,7 +1900,7 @@ fn update_trees_uses_the_block_installed_during_attach() {
         0x006f_e330,
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
-    .with_node_families()
+    .with_node_services()
     .ignore_calls(&[0x00ec_6054])
     .setup(move |e, _| {
         let args = update_trees_seed(e, 0);
@@ -2077,7 +2093,7 @@ fn update_terrain_uses_the_chunk_installed_during_attach() {
         0x006f_daa0,
         terrain_node::update_terrain(Ptr<BGSTerrainNode>, Ptr<NiPoint3>, bool)
     ))
-    .with_node_families()
+    .with_node_services()
     .setup(move |e, _| {
         let args = terrain_seed(e, 14);
         let node = Ptr::new(args[0]);
@@ -2114,7 +2130,7 @@ fn loaded_child_waits_for_its_siblings_before_attaching() {
         0x006f_daa0,
         terrain_node::update_terrain(Ptr<BGSTerrainNode>, Ptr<NiPoint3>, bool)
     ))
-    .with_node_families()
+    .with_node_services()
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
         let ready = case.word(0);
@@ -2285,11 +2301,12 @@ fn update_terrain_walks_three_levels_and_orders_both_handoffs() {
         0x006f_daa0,
         terrain_node::update_terrain(Ptr<BGSTerrainNode>, Ptr<NiPoint3>, bool)
     ))
-    .with_node_cases(
+    .with_node_cases_over_cell_refs_doubles(
         &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
         terrain_seed,
     )
     .ignore_calls(&[0x00ec_6054])
+    .goes_by_address(&[0x0044_cbf0, 0x006f_74f0])
     .run()
     .assert_same();
     for control in controls() {
