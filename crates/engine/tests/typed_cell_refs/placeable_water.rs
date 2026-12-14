@@ -18,7 +18,7 @@
 //! `0056d230` runs on a node whose local rotation (+0x34) is from a table, the quaternion
 //! (`00a6df40`) native as the collision family's.
 
-use super::{ret, Draw, CONTROL, VT_FN};
+use super::{nothing, ret, Draw, CONTROL, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;

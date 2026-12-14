@@ -7,6 +7,7 @@ use super::{
     height_field_bv_tree::allocator as memory_allocator,
     sdk::{add4, load4, mul4, store4, sub4, Lanes},
 };
+use crate::{native::to_float, word_as};
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
 layout! {
@@ -819,7 +820,7 @@ fn do_foot_ik_foot(
     for lane_offset in [0, 0x10, 0x20] {
         copy_vec(e, source + lane_offset, input + lane_offset);
     }
-    e.mem.set_u16(base + 0x23a, counter as u16);
+    e.mem.set_u16(base + 0x23a, word_as(counter));
     e.mem.set_u16(base + 0x238, 0);
     let started = e.call(FOOT_TIMER, &args![]).f32();
     let result = e.with_stack(8, |e, output| {
@@ -840,7 +841,7 @@ fn do_foot_ik_foot(
     let scale = e.mem.f64(FOOT_TIME_SCALE);
     let elapsed = (f64::from(finished) - f64::from(started)) * scale;
     e.mem
-        .set_f32(FOOT_TIME_TOTAL, (elapsed + f64::from(total)) as f32);
+        .set_f32(FOOT_TIME_TOTAL, to_float(elapsed + f64::from(total)));
     let pose = e.mem.u32(base + 0x88);
     let output = synced_bone_output(e, pose, bone, constants);
     let mut solved = load_transform(e, output);
@@ -914,7 +915,7 @@ fn do_foot_ik_foot(
         let products = mul4(solved[1], old[1]);
         let pairs = add4(shufps(products, products, 0x4e), products);
         let dot = add4(shufps(pairs, pairs, 0xb1), pairs)[0];
-        let complement = (1.0 - f64::from(x87_quiet(blend))) as f32;
+        let complement = to_float(1.0 - f64::from(x87_quiet(blend)));
         let chosen = if dot < 0.0 {
             let base_vector = load4(e, NEGATIVE_BLEND_BASE);
             x87_quiet(base_vector[0] - blend)
@@ -1021,7 +1022,7 @@ fn drive_rigid_bodies(e: &mut Engine, this: Ptr, list: u32, count: i32, first: u
                     let (x2, y2, z2) = (x * x, y * y, z * z);
                     let kind = u32::from(e.mem.u8(body + 0x19c));
                     let limit = x87_quiet(e.mem.f32(LIMIT_TABLE + 4 * kind));
-                    let limit_squared = (f64::from(limit) * f64::from(limit)) as f32;
+                    let limit_squared = to_float(f64::from(limit) * f64::from(limit));
                     let sum = z2 + (y2 + x2);
                     exceeded = limit_squared < sum;
                 }
@@ -1085,6 +1086,7 @@ fn first_child(e: &mut Engine, node: u32) -> u32 {
     }
 }
 
+#[allow(clippy::cast_possible_truncation)] // FISTP truncates finite, in-range values.
 fn fistp_truncate_i64(value: f64) -> i64 {
     if value.is_nan() || value >= i64::MAX as f64 || value < i64::MIN as f64 {
         i64::MIN
@@ -1613,7 +1615,7 @@ fn set_viewer_string_counted(e: &mut Engine, strings: u32, text: u32) {
     }
     let size = u32::from(e.mem.u16(strings + 0xa));
     if index >= size {
-        e.mem.set_u16(strings + 0xa, (index + 1) as u16);
+        e.mem.set_u16(strings + 0xa, word_as(index + 1));
         if text != 0 {
             let count = e.mem.u16(strings + 0xc);
             e.mem.set_u16(strings + 0xc, count.wrapping_add(1));
@@ -1642,15 +1644,20 @@ fn store_scaled_counters(e: &mut Engine, controller: u32, settings: u32) {
     let factor: f64 = e.global(0x0102_90b0);
     let first = e.mem.u32(settings + 0x38);
     let first = fistp_truncate_i64(factor * fild_unsigned(e, first));
-    e.mem.set_u32(controller + 0x29c, first as u32);
+    e.mem.set_u32(controller + 0x29c, low_counter_word(first));
     let second = e.mem.u32(settings + 0x3c);
     let second = fistp_truncate_i64(factor * fild_unsigned(e, second));
-    e.mem.set_u32(controller + 0x298, second as u32);
+    e.mem.set_u32(controller + 0x298, low_counter_word(second));
+}
+
+#[allow(clippy::cast_possible_truncation)] // The exe stores the FISTP result's low word.
+fn low_counter_word(value: i64) -> u32 {
+    value as u32
 }
 
 fn store_transform(e: &mut Engine, address: u32, transform: &[Lanes; 3]) {
-    for (index, lanes) in transform.iter().enumerate() {
-        store4(e, address + 0x10 * index as u32, *lanes);
+    for (index, lanes) in (0u32..).zip(transform) {
+        store4(e, address + 0x10 * index, *lanes);
     }
 }
 
@@ -2002,7 +2009,7 @@ pub fn ni2hk_ov2(e: &mut Engine, destination: Ptr, source: Ptr) -> Ptr {
     );
     let factor: f32 = e.global(SCALE_FACTOR);
     let scaled = [0x24, 0x28, 0x2c]
-        .map(|offset| (f64::from(e.mem.f32(from + offset)) * f64::from(factor)) as f32);
+        .map(|offset| to_float(f64::from(e.mem.f32(from + offset)) * f64::from(factor)));
     store4(e, to, [scaled[0], scaled[1], scaled[2], 0.0]);
     let fill = e.mem.u32(from + 0x30);
     for offset in [0x20, 0x24, 0x28, 0x2c] {
@@ -2019,7 +2026,7 @@ pub fn align_storage(e: &mut Engine, size: u32) -> u32 {
             &args![MEMORY_MANAGER, size.wrapping_add(0x10)],
         )
         .u32();
-    let shift = 0x10 - (raw as u8 & 0xf);
+    let shift = 0x10 - (word_as::<u8>(raw) & 0xf);
     let aligned = raw.wrapping_add(u32::from(shift));
     e.mem.set_u8(aligned.wrapping_sub(1), shift);
     aligned
@@ -2117,9 +2124,9 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
             let scale = f64::from(factor);
             let [x, y, z] = [0x8c, 0x90, 0x94].map(|offset| f64::from(e.mem.f32(target + offset)));
             let vector = [
-                (scale * x) as f32,
-                (y * scale) as f32,
-                (z * scale) as f32,
+                to_float(scale * x),
+                to_float(y * scale),
+                to_float(z * scale),
                 0.0,
             ];
             let towards = [0.0, 1.0, 0.0, 0.0];
@@ -2143,7 +2150,7 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
         let weight = e.mem.f32(entry + 8);
         let rate: f32 = e.global(RATE);
         let moved =
-            ((f64::from(goal) - f64::from(weight)) * f64::from(rate) + f64::from(weight)) as f32;
+            to_float((f64::from(goal) - f64::from(weight)) * f64::from(rate) + f64::from(weight));
         e.mem.set_f32(entry + 8, moved);
         let release_below: f32 = e.global(RELEASE_BELOW);
         if moved < release_below && held != 0 {
@@ -2198,9 +2205,9 @@ pub fn init_grab_ik(e: &mut Engine, this: Ptr) -> u8 {
         let owner = e.mem.u32(base + 0x2a4);
         let skeleton = e.mem.u32(owner + 0xc);
         if skeleton != 0 {
-            for (index, name) in NAMES.into_iter().enumerate() {
-                let slot = e.call(FIND_BONE, &args![skeleton, name, 0u32]).u32() as u16;
-                e.mem.set_u16(base + 0x210 + 2 * index as u32, slot);
+            for (index, name) in (0u32..).zip(NAMES) {
+                let slot = word_as(e.call(FIND_BONE, &args![skeleton, name, 0u32]).u32());
+                e.mem.set_u16(base + 0x210 + 2 * index, slot);
             }
             let missing = |e: &Engine, first: u32| {
                 [0, 2, 4]
@@ -2290,28 +2297,26 @@ pub fn is_powered_ragdoll(e: &mut Engine, this: Ptr) -> bool {
                         ok = false;
                     }
                 }
-                7 => {
-                    if engine_core::typed_call!(
+                7 if engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cd_ea20,
+                    crate::havok::ragdoll::ragdoll_get_twist_motor(e, Ptr::new(data))
+                )
+                .is_null()
+                    || engine_core::typed_call!(
                         crate::havok::FAMILY,
-                        0x00cd_ea20,
-                        crate::havok::ragdoll::ragdoll_get_twist_motor(e, Ptr::new(data))
+                        0x00cd_ea80,
+                        crate::havok::ragdoll::ragdoll_get_cone_motor(e, Ptr::new(data))
                     )
                     .is_null()
-                        || engine_core::typed_call!(
-                            crate::havok::FAMILY,
-                            0x00cd_ea80,
-                            crate::havok::ragdoll::ragdoll_get_cone_motor(e, Ptr::new(data))
-                        )
-                        .is_null()
-                        || engine_core::typed_call!(
-                            crate::havok::FAMILY,
-                            0x00cd_eaa0,
-                            crate::havok::ragdoll::ragdoll_get_plane_motor(e, Ptr::new(data))
-                        )
-                        .is_null()
-                    {
-                        ok = false;
-                    }
+                    || engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00cd_eaa0,
+                        crate::havok::ragdoll::ragdoll_get_plane_motor(e, Ptr::new(data))
+                    )
+                    .is_null() =>
+                {
+                    ok = false;
                 }
                 _ => {}
             }
@@ -2337,7 +2342,7 @@ pub fn scale_drive(e: &mut Engine, this: Ptr) {
     ] {
         let scale: f64 = e.global(factor);
         let value = f64::from(e.mem.f32(settings + from));
-        e.mem.set_f32(target + to, (value * scale) as f32);
+        e.mem.set_f32(target + to, to_float(value * scale));
     }
     store_scaled_counters(e, base, settings);
 }
@@ -2365,7 +2370,7 @@ pub fn convert_bone_transforms(e: &mut Engine, this: Ptr) {
     let divisor = f64::from(e.mem.f32(source + 0x98));
     let owner = e.mem.u32(base + 0x2a4);
     let skeleton = e.mem.u32(owner + 0xc);
-    let inverse = (1.0 / divisor) as f32;
+    let inverse = to_float(1.0 / divisor);
     let count = e.mem.i32(skeleton + 0x1c);
     let mut index = 0i32;
     while index < count {
@@ -2384,7 +2389,7 @@ pub fn convert_bone_transforms(e: &mut Engine, this: Ptr) {
                 e.inline_helper().call(0x00c7_4d50, &parameters).ptr::<()>()
             };
             let scaled = [0x24, 0x28, 0x2c]
-                .map(|offset| (f64::from(e.mem.f32(b + offset)) * f64::from(inverse)) as f32);
+                .map(|offset| to_float(f64::from(e.mem.f32(b + offset)) * f64::from(inverse)));
             for (offset, value) in [0x24, 0x28, 0x2c].into_iter().zip(scaled) {
                 e.mem.set_f32(b + offset, value);
             }
@@ -2440,18 +2445,18 @@ pub fn do_foot_ik(e: &mut Engine, this: Ptr, transform: u32) {
         let mut saved = load_transform(e, root);
         let height = x87_quiet(saved[0][2]);
         let offset = e.mem.f32(base + 0x23c);
-        let shifted = (f64::from(height) + f64::from(offset)) as f32;
+        let shifted = to_float(f64::from(height) + f64::from(offset));
         let scale = e.mem.f32(FOOT_HEIGHT_SCALE);
-        let mut lifted = (f64::from(scale) * f64::from(offset) + f64::from(height)) as f32;
-        let delta = (f64::from(lifted) - f64::from(shifted)) as f32;
+        let mut lifted = to_float(f64::from(scale) * f64::from(offset) + f64::from(height));
+        let delta = to_float(f64::from(lifted) - f64::from(shifted));
         let limit = x87_quiet(e.mem.f32(FOOT_HEIGHT_LIMIT));
         if limit < delta {
-            lifted = (f64::from(limit) + f64::from(shifted)) as f32;
+            lifted = to_float(f64::from(limit) + f64::from(shifted));
         }
         if -limit > delta {
-            lifted = (f64::from(shifted) - f64::from(limit)) as f32;
+            lifted = to_float(f64::from(shifted) - f64::from(limit));
         }
-        let rise = (f64::from(lifted) - f64::from(height)) as f32;
+        let rise = to_float(f64::from(lifted) - f64::from(height));
         saved[0][2] = f32::from_bits(x87_quiet_bits(lifted.to_bits()));
         let fill = e.mem.f32(VECTOR_FILL);
         let target = add4([fill, fill, rise, fill], load4(e, input + 0x30));
@@ -2490,14 +2495,15 @@ pub fn do_foot_ik(e: &mut Engine, this: Ptr, transform: u32) {
     let high = if second < first { first } else { second };
     let tracking = e.mem.u8(base + 0x221);
     if tracking == 0 {
-        let mixed = ((1.0 - f64::from(selector)) * f64::from(high)
-            + f64::from(low) * f64::from(selector)) as f32;
+        let mixed = to_float(
+            (1.0 - f64::from(selector)) * f64::from(high) + f64::from(low) * f64::from(selector),
+        );
         let smoothing = e.mem.f32(SMOOTHING_SCALE);
-        let scaled = (f64::from(mixed) * f64::from(smoothing)) as f32;
+        let scaled = to_float(f64::from(mixed) * f64::from(smoothing));
         let current = e.mem.f32(base + 0x23c);
         e.mem.set_f32(
             base + 0x23c,
-            (f64::from(scaled) + f64::from(current)) as f32,
+            to_float(f64::from(scaled) + f64::from(current)),
         );
     }
     let value = x87_quiet(e.mem.f32(base + 0x23c));
@@ -2510,7 +2516,7 @@ pub fn do_foot_ik(e: &mut Engine, this: Ptr, transform: u32) {
         e.mem.set_u8(base + 0x223, 0);
         return;
     }
-    let decayed = (f64::from(limited) * e.mem.f64(OFFSET_DECAY)) as f32;
+    let decayed = to_float(f64::from(limited) * e.mem.f64(OFFSET_DECAY));
     let steps = e.mem.u32(base + 0x228).wrapping_add(1);
     e.mem.set_u32(base + 0x228, steps);
     e.mem.set_f32(base + 0x23c, decayed);
@@ -2577,9 +2583,10 @@ pub fn init_bone_params(e: &mut Engine, this: Ptr, pose: u32, name: u32, index: 
     let base = this.addr();
     let owner = e.mem.u32(base + 0x2a4);
     let skeleton = e.mem.u32(owner + 0xc);
-    let found = e
-        .call(FIND_BONE_WITH_NAME, &args![skeleton, name, 0u32])
-        .u32() as u16;
+    let found: u16 = word_as(
+        e.call(FIND_BONE_WITH_NAME, &args![skeleton, name, 0u32])
+            .u32(),
+    );
     let entry = index.wrapping_mul(0x50).wrapping_add(base);
     e.mem.set_u16(entry + 0xf4, found);
     let mut valid = true;
@@ -2769,7 +2776,7 @@ pub fn set_sg_pose_local_space(e: &mut Engine, this: Ptr) {
     e.call(SYNC_LOCAL_SPACE, &args![pose]);
     let world = e.mem.u32(base + 0x58);
     let scale = x87_quiet(e.mem.f32(world + 0x98));
-    let inverse_scale = (1.0f64 / f64::from(scale)) as f32;
+    let inverse_scale = to_float(1.0f64 / f64::from(scale));
     if count <= 0 {
         return;
     }
@@ -2808,9 +2815,9 @@ pub fn set_sg_pose_local_space(e: &mut Engine, this: Ptr) {
             let y = x87_quiet(e.mem.f32(transform + 0x28));
             let z = x87_quiet(e.mem.f32(transform + 0x2c));
             let factor = f64::from(inverse_scale);
-            e.mem.set_f32(body + 0x58, (f64::from(x) * factor) as f32);
-            e.mem.set_f32(body + 0x5c, (f64::from(y) * factor) as f32);
-            e.mem.set_f32(body + 0x60, (factor * f64::from(z)) as f32);
+            e.mem.set_f32(body + 0x58, to_float(f64::from(x) * factor));
+            e.mem.set_f32(body + 0x5c, to_float(f64::from(y) * factor));
+            e.mem.set_f32(body + 0x60, to_float(factor * f64::from(z)));
             for word in 0..9 {
                 let value = e.mem.u32(transform + 4 * word);
                 e.mem.set_u32(body + 0x34 + 4 * word, value);
@@ -3208,34 +3215,40 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
     let owner = e.mem.u32(base + 0x2a4);
     let skeleton = e.mem.u32(owner + 8);
     let root = if root == 0xffff {
-        u32::from(
+        u32::from(word_as::<u16>(
             e.call(FIND_BONE_WITH_NAME, &args![skeleton, NAME_NON_ACCUM, 0u32])
-                .u32() as u16,
-        )
+                .u32(),
+        ))
     } else {
         u32::from(root)
     };
     let head = if head == 0xffff {
-        u32::from(
+        u32::from(word_as::<u16>(
             e.call(FIND_BONE_WITH_NAME, &args![skeleton, NAME_HEAD, 0u32])
-                .u32() as u16,
-        )
+                .u32(),
+        ))
     } else {
         u32::from(head)
     };
     let arm = if arm == 0xffff {
-        e.call(
-            FIND_BONE_WITH_NAME,
-            &args![skeleton, NAME_R_UPPER_ARM, 0u32],
+        word_as(
+            e.call(
+                FIND_BONE_WITH_NAME,
+                &args![skeleton, NAME_R_UPPER_ARM, 0u32],
+            )
+            .u32(),
         )
-        .u32() as u16
     } else {
         arm
     };
     let fill = e.mem.u32(VECTOR_FILL);
     let third = e.mem.u32(VECTOR_THIRD);
     let powered = typed_call!(crate::havok::FAMILY, 0x00c7_5850, crate::havok::ragdoll_motion::is_powered_ragdoll(e, this); inline);
-    if !(powered || root as u16 == 0xffff || head as u16 == 0xffff || arm == 0xffff) {
+    if !(powered
+        || word_as::<u16>(root) == 0xffff
+        || word_as::<u16>(head) == 0xffff
+        || arm == 0xffff)
+    {
         return;
     }
     let router = engine_core::typed_call!(
@@ -3248,10 +3261,10 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
     let matching = if object != 0 {
         e.with_stack(0x10, |e, vector_ptr| {
             let vector = vector_ptr.addr();
-            for (lane, bits) in [fill, fill, third, fill].into_iter().enumerate() {
-                e.mem.set_u32(vector + 4 * lane as u32, bits);
+            for (lane, bits) in (0u32..).zip([fill, fill, third, fill]) {
+                e.mem.set_u32(vector + 4 * lane, bits);
             }
-            typed_call!(super::FAMILY, 0x00ce_14b0, super::entity_simulation::construct(e, Ptr::new(object), root as u16, head as u16, arm, Ptr::new(vector)); words object, root, head, u32::from(arm), vector).addr()
+            typed_call!(super::FAMILY, 0x00ce_14b0, super::entity_simulation::construct(e, Ptr::new(object), word_as(root), word_as(head), arm, Ptr::new(vector)); words object, root, head, u32::from(arm), vector).addr()
         })
     } else {
         0
@@ -3324,7 +3337,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
         }
     }
     let candidates = e.mem.u32(base + 0x250);
-    let finished = e.call(POSE_FINISH, &args![candidates, skeleton]).u32() as u8;
+    let finished = word_as(e.call(POSE_FINISH, &args![candidates, skeleton]).u32());
     e.mem.set_u8(base + 0x254, finished);
 }
 
@@ -3334,7 +3347,7 @@ pub fn collect_collision_nodes(e: &mut Engine, this: Ptr, node: u32, records: u3
     let raw = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x60u32])
         .u32();
-    let pad = (0x10u32.wrapping_sub(raw & 0xf)) as u8;
+    let pad: u8 = word_as(0x10u32.wrapping_sub(raw & 0xf));
     let block = raw.wrapping_add(u32::from(pad));
     e.mem.set_u8(block.wrapping_sub(1), pad);
     let width = e.mem.u32(node + 8);
@@ -3348,8 +3361,8 @@ pub fn collect_collision_nodes(e: &mut Engine, this: Ptr, node: u32, records: u3
         e.call(MAP_LOOKUP, &args![map, key, out]);
         e.mem.u32(out)
     });
-    e.mem.set_u16(block + 0x40, found as u16);
-    if found as u16 != 0xffff {
+    e.mem.set_u16(block + 0x40, word_as(found));
+    if word_as::<u16>(found) != 0xffff {
         let owner = e.mem.u32(controller + 0x58);
         let scale = e.mem.f32(owner + 0x98);
         for lane in 0..4 {
@@ -3542,7 +3555,7 @@ pub fn set_ragdoll_feedback_active(e: &mut Engine, this: Ptr, active: u8) {
         let mut found = None;
         let mut position = 0u32;
         while position < table_count {
-            if table != 0 && e.mem.u16(table.wrapping_add(position * 2)) == index as u16 {
+            if table != 0 && e.mem.u16(table.wrapping_add(position * 2)) == word_as(index) {
                 found = Some(position);
                 break;
             }
@@ -3625,11 +3638,11 @@ pub fn set_ragdoll_feedback_active(e: &mut Engine, this: Ptr, active: u8) {
 pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag: u32) {
     let base = this.addr();
     let world = e.mem.u32(base + 0x58);
-    let dx = (f64::from(e.mem.f32(base + 0x270)) - f64::from(e.mem.f32(world + 0x8c))) as f32;
-    let dy = (f64::from(e.mem.f32(base + 0x274)) - f64::from(e.mem.f32(world + 0x90))) as f32;
-    let dz = (f64::from(e.mem.f32(base + 0x278)) - f64::from(e.mem.f32(world + 0x94))) as f32;
+    let dx = to_float(f64::from(e.mem.f32(base + 0x270)) - f64::from(e.mem.f32(world + 0x8c)));
+    let dy = to_float(f64::from(e.mem.f32(base + 0x274)) - f64::from(e.mem.f32(world + 0x90)));
+    let dz = to_float(f64::from(e.mem.f32(base + 0x278)) - f64::from(e.mem.f32(world + 0x94)));
     let (dx, dy, dz) = (f64::from(dx), f64::from(dy), f64::from(dz));
-    let sum = ((dy * dy + dx * dx) + dz * dz) as f32;
+    let sum = to_float((dy * dy + dx * dx) + dz * dz);
     let distance = x87_quiet(
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -3728,9 +3741,9 @@ pub fn copy_pose_to_3d_rec(e: &mut Engine, root: u32, node: u32, transforms: Ptr
         let kept = e.mem.u32(node + 8);
         e.mem.set_u32(name, kept);
         let mut source = node;
-        let equal = e
+        let equal: u8 = word_as(e
             .call(FIXED_STRING_EQUALS, &args![name, NAME_NON_ACCUM])
-            .u32() as u8;
+            .u32());
         if equal != 0 {
             source = e.mem.u32(node + 0x18);
         }
@@ -3750,8 +3763,8 @@ pub fn copy_pose_to_3d_rec(e: &mut Engine, root: u32, node: u32, transforms: Ptr
                 .mem
                 .u32(transforms.addr() + 4)
                 .wrapping_add(slot.wrapping_mul(0x38));
-            for (index, value) in record.into_iter().enumerate() {
-                e.mem.set_u32(element + 4 * index as u32, value);
+            for (index, value) in (0u32..).zip(record) {
+                e.mem.set_u32(element + 4 * index, value);
             }
             for index in 0..9 {
                 let value = e.mem.u32(source + 0x34 + 4 * index);
@@ -3881,8 +3894,8 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
         e.mem.set_u32(record + 0x50, weight_bits);
         e.mem.set_u32(record, skeleton);
         for lanes_at in [0x30, 0x40] {
-            for (lane, value) in [fill, fill, third, fill].into_iter().enumerate() {
-                e.mem.set_u32(record + lanes_at + 4 * lane as u32, value);
+            for (lane, value) in (0u32..).zip([fill, fill, third, fill]) {
+                e.mem.set_u32(record + lanes_at + 4 * lane, value);
             }
         }
         let router = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -3942,10 +3955,10 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
                 0.0
             };
             let weight_offset = e.mem.f64(WEIGHT_OFFSET);
-            let adjusted = (f64::from(weight) + weight_offset) as f32;
+            let adjusted = to_float(f64::from(weight) + weight_offset);
             let ray_up = e.mem.f64(RAY_UP_OFFSET);
             e.mem
-                .set_f32(record + 0x6c, (f64::from(weight) + ray_up) as f32);
+                .set_f32(record + 0x6c, to_float(f64::from(weight) + ray_up));
             e.mem.set_f32(record + 0x70, adjusted);
             e.mem.set_f32(base + 0x244, adjusted);
             let first_name = collision_name(e, first_collision);
@@ -3958,11 +3971,11 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
                 && third_collision != second_collision
             {
                 let lookups = [first_name, second_name, third_name].map(|name| {
-                    e.call(FIND_BONE_WITH_NAME, &args![skeleton, name, 0u32])
-                        .u32() as u16
+                    word_as::<u16>(e.call(FIND_BONE_WITH_NAME, &args![skeleton, name, 0u32])
+                        .u32())
                 });
-                for (lane, value) in lookups.into_iter().enumerate() {
-                    e.mem.set_u16(record + 4 + 2 * lane as u32, value);
+                for (lane, value) in (0u32..).zip(lookups) {
+                    e.mem.set_u16(record + 4 + 2 * lane, value);
                 }
                 if lookups.iter().all(|&value| value != 0xffff) {
                     let router = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -4132,7 +4145,7 @@ pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
         let mut index = 0u32;
         while index < size {
             let data = e.mem.u32(table + 0x44);
-            if data != 0 && e.mem.u16(data + 2 * index) == body as u16 {
+            if data != 0 && e.mem.u16(data + 2 * index) == word_as(body) {
                 found = Some(index);
                 break;
             }
@@ -4211,7 +4224,7 @@ pub fn update_debug_lines(e: &mut Engine, this: Ptr, stage: u32) {
     let base = this.addr();
     let world = e.mem.u32(base + 0x58);
     let scale = x87_quiet(e.mem.f32(world + 0x98));
-    let inverse_scale = (1.0f64 / f64::from(scale)) as f32;
+    let inverse_scale = to_float(1.0f64 / f64::from(scale));
     let owner = e.mem.u32(base + 0x84);
     if owner == 0 {
         return;
@@ -4322,13 +4335,13 @@ pub fn update_debug_lines(e: &mut Engine, this: Ptr, stage: u32) {
             }
             let geometry = e.mem.u32(line + 0xb8);
             let target = e.mem.u32(geometry + 0x28);
-            for (lane, value) in color.into_iter().enumerate() {
-                e.mem.set_u32(target + 4 * lane as u32, value);
+            for (lane, value) in (0u32..).zip(color) {
+                e.mem.set_u32(target + 4 * lane, value);
             }
             let geometry = e.mem.u32(line + 0xb8);
             let target = e.mem.u32(geometry + 0x28);
-            for (lane, value) in color.into_iter().enumerate() {
-                e.mem.set_u32(target + 0x10 + 4 * lane as u32, value);
+            for (lane, value) in (0u32..).zip(color) {
+                e.mem.set_u32(target + 0x10 + 4 * lane, value);
             }
         }
         let poses = if stage == 1 { block } else { e.mem.u32(access) };
@@ -4508,7 +4521,7 @@ pub fn copy_pose_to_3d(
     let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![object]).u32();
     let flag = if collision != 0 {
         let flags = e.mem.u16(collision + 0xc);
-        u8::from(flags & 0x20 != 0 && (flags as u8 >> 6) & 1 == 0)
+        u8::from(flags & 0x20 != 0 && (word_as::<u8>(flags) >> 6) & 1 == 0)
     } else {
         0
     };
@@ -4765,7 +4778,7 @@ pub fn init_look_ik(e: &mut Engine, this: Ptr, name: u32) {
         return;
     }
     let pose = e.mem.u32(base + 0x88);
-    let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_9340, crate::havok::ragdoll_motion::init_bone_params(e, crate::word_as(base), crate::word_as(pose), crate::word_as(name), 1u32); registers base, pose, name, 1u32).u32() as u8;
+    let found: u8 = word_as(engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_9340, crate::havok::ragdoll_motion::init_bone_params(e, crate::word_as(base), crate::word_as(pose), crate::word_as(name), 1u32); registers base, pose, name, 1u32).u32());
     if found != 0 {
         e.mem.set_u32(base + 0x194, 1);
         if e.mem.u8(base + 0x190) != 0 {
@@ -4783,8 +4796,8 @@ pub fn init_look_ik(e: &mut Engine, this: Ptr, name: u32) {
             e.mem.set_u16(base + 0xf4, 1);
             let pose = e.mem.u32(base + 0x54);
             for offset in [0x100, 0x110] {
-                for (lane, bits) in [fill, one, fill, fill].into_iter().enumerate() {
-                    e.mem.set_u32(base + offset + 4 * lane as u32, bits);
+                for (lane, bits) in (0u32..).zip([fill, one, fill, fill]) {
+                    e.mem.set_u32(base + offset + 4 * lane, bits);
                 }
             }
             e.mem.set_u16(base + 0xf6, 0);
@@ -5163,11 +5176,11 @@ pub fn get_aabb_local(e: &mut Engine, this: Ptr<BhkRigidBody>, out: Ptr) {
         let low = e.mem.u32(AABB_LOW_FILL);
         let high = e.mem.u32(AABB_HIGH_FILL);
         let w = e.mem.u32(AABB_W_FILL);
-        for (lane, value) in [low, low, low, w].into_iter().enumerate() {
-            e.mem.set_u32(out.addr() + 4 * lane as u32, value);
+        for (lane, value) in (0u32..).zip([low, low, low, w]) {
+            e.mem.set_u32(out.addr() + 4 * lane, value);
         }
-        for (lane, value) in [high, high, high, w].into_iter().enumerate() {
-            e.mem.set_u32(out.addr() + 0x10 + 4 * lane as u32, value);
+        for (lane, value) in (0u32..).zip([high, high, high, w]) {
+            e.mem.set_u32(out.addr() + 0x10 + 4 * lane, value);
         }
     }
 }
@@ -5231,7 +5244,7 @@ pub fn initialize_rigid_body(
     )
     .addr();
     if override_motion != 8 {
-        e.mem.set_u8(info + 0xd4, override_motion as u8);
+        e.mem.set_u8(info + 0xd4, word_as(override_motion));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00ca_8420,
@@ -5280,7 +5293,7 @@ pub fn initialize_rigid_body(
             } else {
                 let velocity = e.call(GET_MAX_LINEAR_VELOCITY, &args![this]).f32();
                 let scaled =
-                    (e.global::<f32>(QUALITY_VELOCITY_SCALE) as f64 * velocity as f64) as f32;
+                    to_float(e.global::<f32>(QUALITY_VELOCITY_SCALE) as f64 * velocity as f64);
                 if e.global::<f32>(QUALITY_VELOCITY_LIMIT) > scaled {
                     set_quality(e, 2);
                 } else if e.mem.u8(info + 0xd7) == 2 {
@@ -5443,17 +5456,11 @@ pub fn get_aabb(e: &mut Engine, this: Ptr<BhkRigidBody>, out: Ptr) {
             e.mem.u32(AABB_HIGH_FILL),
             e.mem.u32(AABB_W_FILL),
         );
-        for (lane, value) in [low_fill, low_fill, low_fill, w_fill]
-            .into_iter()
-            .enumerate()
-        {
-            e.mem.set_u32(low + 4 * lane as u32, value);
+        for (lane, value) in (0u32..).zip([low_fill, low_fill, low_fill, w_fill]) {
+            e.mem.set_u32(low + 4 * lane, value);
         }
-        for (lane, value) in [high_fill, high_fill, high_fill, w_fill]
-            .into_iter()
-            .enumerate()
-        {
-            e.mem.set_u32(high + 4 * lane as u32, value);
+        for (lane, value) in (0u32..).zip([high_fill, high_fill, high_fill, w_fill]) {
+            e.mem.set_u32(high + 4 * lane, value);
         }
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -5556,9 +5563,9 @@ pub fn accumulate_mass_centre(e: &mut Engine, node: Ptr, centre: Ptr, total: Ptr
             VSLOT_GET_CENTER_OF_MASS_IN_WORLD,
             &args![world_centre],
         );
-        let sum = (e.mem.f32(total.addr()) as f64 + mass as f64) as f32;
+        let sum = to_float(e.mem.f32(total.addr()) as f64 + mass as f64);
         e.mem.set_f32(total.addr(), sum);
-        let ratio = (mass as f64 / sum as f64) as f32;
+        let ratio = to_float(mass as f64 / sum as f64);
         let blend = splat(ratio);
         let old = load4(e, centre.addr());
         let new = load4(e, world_centre.addr());
@@ -6052,8 +6059,8 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>, strings: Ptr)
             .call(NI_POINT3_GET_VIEWER_STRING, &args![point, POSITION_NAME])
             .u32();
         push_viewer_string(e, array, text);
-        for (lane, from) in [0x4cu32, 0x40, 0x44, 0x48].into_iter().enumerate() {
-            copy_float(e, quaternion + 4 * lane as u32, cinfo + from);
+        for (lane, from) in (0u32..).zip([0x4cu32, 0x40, 0x44, 0x48]) {
+            copy_float(e, quaternion + 4 * lane, cinfo + from);
         }
         let text = e
             .call(
@@ -6103,8 +6110,8 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>, strings: Ptr)
                 .u32();
             push_viewer_string(e, array, text);
         }
-        for (lane, from) in [0x70u32, 0x84, 0x98].into_iter().enumerate() {
-            copy_float(e, diagonal + 4 * lane as u32, cinfo + from);
+        for (lane, from) in (0u32..).zip([0x70u32, 0x84, 0x98]) {
+            copy_float(e, diagonal + 4 * lane, cinfo + from);
         }
         let text = e
             .call(

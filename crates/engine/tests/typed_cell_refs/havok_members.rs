@@ -175,10 +175,51 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
     });
     e.register(RIGID_BODY_POST_INIT, nothing);
     const FIXED_MOTION_VTABLE: u32 = 0x010c_6cdc;
-    for (slot, address) in [(0xc, 0x00c8_6380), (0x1c, 0x00d1_dec0), (0x2c, 0x00d1_dee0)] {
-        e.mem.set_u32(FIXED_MOTION_VTABLE + slot, address);
+    for (vtable, slots) in [
+        (
+            FIXED_MOTION_VTABLE,
+            [
+                0x00d1_dec0,
+                0x00d1_ded0,
+                0x00d1_dee0,
+                0x00d1_def0,
+                0x00c8_6380,
+                0x00d1_e140,
+                0x00d1_e150,
+            ],
+        ),
+        (
+            0x010c_6d54,
+            [
+                0x00c8_6330,
+                0x00c8_6480,
+                0x00d1_e290,
+                0x00d1_e320,
+                0x00c8_6380,
+                0x00c8_64b0,
+                0x00c8_64d0,
+            ],
+        ),
+        (
+            0x010c_6dc4,
+            [
+                0x00d1_e670,
+                0x00c8_6480,
+                0x00d1_e750,
+                0x00d1_e810,
+                0x00c8_6380,
+                0x00c8_64b0,
+                0x00c8_64d0,
+            ],
+        ),
+    ] {
+        for (slot, address) in [0xc, 0x10, 0x1c, 0x20, 0x2c, 0x40, 0x44]
+            .into_iter()
+            .zip(slots)
+        {
+            e.mem.set_u32(vtable + slot, address);
+        }
     }
-    e.register(0x00c8_6380, nothing);
     e.register(FIXED_MOTION_CONSTRUCT, |e, a| {
         e.mem.set_u32(a[0], FIXED_MOTION_VTABLE);
         e.mem.set_u8(a[0] + 8, 4);
