@@ -2606,7 +2606,11 @@ fn load_and_check_model(
         let scene = e
             .vcall(reference, REFERENCE_VTABLE_SLOT_1D0, &args![])
             .u32();
-        typed_call!(crate::forms::FAMILY, 0x0046_e910, crate::forms::plugin_loading::check_textures_recurse(e, this, scene, model_path); inline);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_e910,
+            crate::forms::plugin_loading::check_textures_recurse(e, this, scene, model_path)
+        );
     }
     if setting_is_set(e, SETTING_PRINT_COLLISION_INFO)
         && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(bound)); registers bound).u32() != FORM_TYPE_NPC
@@ -3061,7 +3065,12 @@ fn load_other_record(
     let is_new = form == 0;
     let mut created = form;
     if is_new {
-        created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0]); inline).addr();
+        created = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_5110,
+            crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0])
+        )
+        .addr();
     }
     if created == 0 {
         let header: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -3600,7 +3609,14 @@ fn load_record(
         }
         FORM_TYPE_IDLE | FORM_TYPE_CAMERA_PATH => {
             if form == 0 {
-                let created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0]); inline);
+                let created = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_5110,
+                    crate::forms::plugin_loading::create_form_of_type(
+                        e,
+                        record_type.to_le_bytes()[0]
+                    )
+                );
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0046_01d0,
@@ -3654,7 +3670,14 @@ fn load_record(
         }
         t if is_generic_form_type(t) => {
             if form == 0 {
-                let created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0]); inline);
+                let created = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_5110,
+                    crate::forms::plugin_loading::create_form_of_type(
+                        e,
+                        record_type.to_le_bytes()[0]
+                    )
+                );
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0046_01d0,
@@ -3664,7 +3687,11 @@ fn load_record(
                         crate::word_as(file)
                     )
                 );
-                typed_call!(crate::forms::FAMILY, 0x0046_03b0, crate::forms::plugin_loading::add_form_to_data_handler(e, this, created); inline);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_03b0,
+                    crate::forms::plugin_loading::add_form_to_data_handler(e, this, created)
+                );
             } else {
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
@@ -4326,7 +4353,11 @@ fn open_with_scratch(
     let size = e.vcall(file.addr(), 0x28, &args![]).u32();
     e.set(this, TESFile::m_filesize, size);
     if open_mode == 0 {
-        typed_call!(crate::forms::FAMILY, 0x0047_1e60, crate::forms::plugin_loading::check_first_header(e, this); inline);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_1e60,
+            crate::forms::plugin_loading::check_first_header(e, this)
+        );
     }
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_1f80, crate::forms::components::tes_file_tes_rewind(e, crate::word_as(this), crate::word_as((open_mode == 0) as u8)); words this, (open_mode == 0) as u8);
     let mut opened = true;
@@ -4348,7 +4379,13 @@ fn open_with_scratch(
                     crate::word_as(fallback)
                 )
             );
-            opened = typed_call!(crate::forms::FAMILY, 0x0047_0ca0, crate::forms::plugin_loading::open_tes_file(e, this, directory, file_name, open_mode, 0); inline);
+            opened = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_0ca0,
+                crate::forms::plugin_loading::open_tes_file(
+                    e, this, directory, file_name, open_mode, 0
+                )
+            );
         }
     }
     opened
@@ -4925,7 +4962,11 @@ fn report_missing_model(
             ],
         );
     } else {
-        typed_call!(crate::forms::FAMILY, 0x0046_f0c0, crate::forms::plugin_loading::check_for_ni_raw_image_data(e, this, path); inline);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_f0c0,
+            crate::forms::plugin_loading::check_for_ni_raw_image_data(e, this, path)
+        );
     }
 }
 
@@ -6223,8 +6264,11 @@ pub fn load_file_records(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, f
                 crate::forms::fields::tesdatahandler_member_address_at_240(e, crate::word_as(file))
             ))
             .ptr();
-            if !typed_call!(crate::forms::FAMILY, 0x0046_95a0, crate::forms::plugin_loading::group_needs_check(e, this, file, header); inline)
-            {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0046_95a0,
+                crate::forms::plugin_loading::group_needs_check(e, this, file, header)
+            ) {
                 advance = false;
                 if !engine_core::typed_call!(
                     crate::forms::FAMILY,
@@ -6337,8 +6381,11 @@ pub fn load_file_records(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, f
                     }
                 }
             }
-        } else if !typed_call!(crate::forms::FAMILY, 0x0046_7bd0, crate::forms::plugin_loading::load_record_by_id(e, this, file, first, Ptr::NULL, 0); inline)
-        {
+        } else if !typed_call!(
+            crate::forms::FAMILY,
+            0x0046_7bd0,
+            crate::forms::plugin_loading::load_record_by_id(e, this, file, first, Ptr::NULL, 0)
+        ) {
             result = false;
         } else {
             register_loaded_form(e, file);
@@ -7000,8 +7047,11 @@ pub fn check_textures_recurse(e: &mut Engine, this: Ptr<TESDataHandler>, node: u
         }
         let mut index = 0u32;
         while index
-            < typed_call!(crate::forms::FAMILY, 0x0046_ebd0, crate::forms::plugin_loading::decal_count(e, texturing); inline)
-                as u32
+            < typed_call!(
+                crate::forms::FAMILY,
+                0x0046_ebd0,
+                crate::forms::plugin_loading::decal_count(e, texturing)
+            ) as u32
         {
             let map = e
                 .call(0x0046_eba0, &engine_core::args![texturing, index])
@@ -7032,7 +7082,11 @@ pub fn check_textures_recurse(e: &mut Engine, this: Ptr<TESDataHandler>, node: u
             )
             .addr();
             if child != 0 {
-                typed_call!(crate::forms::FAMILY, 0x0046_e910, crate::forms::plugin_loading::check_textures_recurse(e, this, child, path); inline);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e910,
+                    crate::forms::plugin_loading::check_textures_recurse(e, this, child, path)
+                );
             }
             index += 1;
         }
@@ -7041,9 +7095,11 @@ pub fn check_textures_recurse(e: &mut Engine, this: Ptr<TESDataHandler>, node: u
 
 // Typed from 0046ebd0
 pub fn decal_count(e: &mut Engine, this: Ptr) -> u16 {
-    crate::word_as(
-        typed_call!(crate::forms::FAMILY, 0x0046_ebf0, crate::forms::plugin_loading::masked_record_field(e, this, 0xff0, 4); inline),
-    )
+    crate::word_as(typed_call!(
+        crate::forms::FAMILY,
+        0x0046_ebf0,
+        crate::forms::plugin_loading::masked_record_field(e, this, 0xff0, 4)
+    ))
 }
 
 // Typed from 0046ebf0
@@ -7314,7 +7370,11 @@ pub fn remove_item_barter_container(
             return;
         }
         if node == 0 {
-            typed_call!(crate::forms::FAMILY, 0x0046_f310, crate::forms::plugin_loading::create_barter_container(e, this, reference); inline);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_f310,
+                crate::forms::plugin_loading::create_barter_container(e, this, reference)
+            );
             rebuilt = true;
             let barter = e.get(this, TESDataHandler::pBarterContainer).addr();
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
@@ -7647,8 +7707,11 @@ pub fn tes_file(
     let version: f32 = e.global(DEFAULT_HEADER_VERSION);
     e.set(header, FileHeader::fVersion, version);
 
-    if typed_call!(crate::forms::FAMILY, 0x0047_0ca0, crate::forms::plugin_loading::open_tes_file(e, this, directory, file_name, open_mode, 0); inline)
-    {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_0ca0,
+        crate::forms::plugin_loading::open_tes_file(e, this, directory, file_name, open_mode, 0)
+    ) {
         let info = this.at(TESFile::m_FileInfo);
         let size_high = e.get(info, Win32FindData::nFileSizeHigh);
         let size_low = e.get(info, Win32FindData::nFileSizeLow);
@@ -7656,8 +7719,11 @@ pub fn tes_file(
         {
             log(e, &args![MESSAGE_NOT_VALID_TES_FILE, file_name]);
         }
-        if !typed_call!(crate::forms::FAMILY, 0x0047_1130, crate::forms::plugin_loading::close_tes(e, this); inline)
-        {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_1130,
+            crate::forms::plugin_loading::close_tes(e, this)
+        ) {
             log(e, &args![MESSAGE_CLOSE_FAILED, file_name]);
         }
     }
@@ -7667,7 +7733,11 @@ pub fn tes_file(
 // Typed from 004709f0
 pub fn destroy_file(e: &mut Engine, this: Ptr<TESFile>) {
     e.set(this, TESFile::bCloseFileOverride, true);
-    typed_call!(crate::forms::FAMILY, 0x0047_1130, crate::forms::plugin_loading::close_tes(e, this); inline);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_1130,
+        crate::forms::plugin_loading::close_tes(e, this)
+    );
     let first = masters_list(e, this);
     delete_list_items(e, first);
     let list = masters_list(e, this);
@@ -8307,24 +8377,83 @@ pub fn read_sized_chunk(e: &mut Engine, this: Ptr<TESFile>, buffer: Ptr, max_siz
 // Typed from 00472d30
 pub fn read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
     e.with_stack(0x10, |e, header| {
-        if !engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2100, crate::forms::methods::tes_file_form_is_compressed(e, crate::word_as(this))) {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_2100,
+            crate::forms::methods::tes_file_form_is_compressed(e, crate::word_as(this))
+        ) {
             let file = e.get(this, TESFile::m_pFile);
-            let read = engine_core::typed_call!(crate::archives::FAMILY, 0x00b0_0650, crate::archives::files::read_f(e, crate::word_as(file), crate::word_as(header), 6u32));
+            let read = engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00b0_0650,
+                crate::archives::files::read_f(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(header),
+                    6u32
+                )
+            );
             if read != 6 {
-                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_20d0, crate::forms::lifecycle::tesfile_clear_m_currentchunk_id(e, crate::word_as(this)));
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_20d0,
+                    crate::forms::lifecycle::tesfile_clear_m_currentchunk_id(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
                 return false;
             }
         } else {
             let offset = e.get(this, TESFile::m_formoffset);
-            let buffer = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3930, crate::forms::methods::tesfile_query_decompress_current_form(e, crate::word_as(this)));
-            if buffer == 0 || offset >= engine_core::typed_call!(crate::ai::FAMILY, 0x0047_27d0, crate::ai::movement::post_animation_actions(e, crate::word_as(this))) {
-                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_20d0, crate::forms::lifecycle::tesfile_clear_m_currentchunk_id(e, crate::word_as(this)));
+            let buffer = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_3930,
+                crate::forms::methods::tesfile_query_decompress_current_form(
+                    e,
+                    crate::word_as(this)
+                )
+            );
+            if buffer == 0
+                || offset
+                    >= engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0047_27d0,
+                        crate::ai::movement::post_animation_actions(e, crate::word_as(this))
+                    )
+            {
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_20d0,
+                    crate::forms::lifecycle::tesfile_clear_m_currentchunk_id(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
                 return false;
             }
-            engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1460, crate::crt::mem::memcpy_wrapper(e, crate::word_as(header), crate::word_as(buffer.wrapping_add(offset)), 6u32));
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1460,
+                crate::crt::mem::memcpy_wrapper(
+                    e,
+                    crate::word_as(header),
+                    crate::word_as(buffer.wrapping_add(offset)),
+                    6u32
+                )
+            );
         }
-        if (engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1680, crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(this))) != 0) {
-            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_41e0, crate::extra_data::records::swap_word_short(e, crate::word_as(header)));
+        if (engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1680,
+            crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(this))
+        ) != 0)
+        {
+            engine_core::typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_41e0,
+                crate::extra_data::records::swap_word_short(e, crate::word_as(header))
+            );
         }
         let id = e.mem.u32(header.addr());
         e.set(this, TESFile::m_currentchunkID, id);
@@ -8333,11 +8462,35 @@ pub fn read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
         if id == CHUNK_ID_XXXX {
             let real_size = header.byte_add(8);
             e.mem.set_u32(real_size.addr(), 0);
-            typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, this, real_size, 0); inline);
-            if (engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1680, crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(this))) != 0) {
-                engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1080, crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(real_size), 0u32));
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_2890,
+                crate::forms::plugin_loading::read_sized_chunk(e, this, real_size, 0)
+            );
+            if (engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1680,
+                crate::forms::lifecycle::tes_file_get_b_must_endian_convert(
+                    e,
+                    crate::word_as(this)
+                )
+            ) != 0)
+            {
+                engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_1080,
+                    crate::crt::game_wrappers::swap_word_in_place(
+                        e,
+                        crate::word_as(real_size),
+                        0u32
+                    )
+                );
             }
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_26f0, crate::forms::components::tes_file_next_chunk(e, crate::word_as(this)));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(this))
+            );
             let value = e.mem.u32(real_size.addr());
             e.set(this, TESFile::m_actualChunkSize, value);
         }
@@ -8347,7 +8500,11 @@ pub fn read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 
 // Typed from 00472e60
 pub fn start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
-    typed_call!(crate::forms::FAMILY, 0x0047_36c0, crate::forms::plugin_loading::start_and_end_groups_for_form(e, this, form); inline);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_36c0,
+        crate::forms::plugin_loading::start_and_end_groups_for_form(e, this, form)
+    );
     let save = this.at(TESFile::m_saveform);
     let flags = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, form));
     e.set(save, Form::flags, flags & SAVED_FORM_FLAGS_MASK);
@@ -8374,7 +8531,11 @@ pub fn start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
     );
     e.set(this, TESFile::m_saveformoffset, position);
     e.set(this, TESFile::m_savechunkoffset, 0);
-    typed_call!(crate::forms::FAMILY, 0x0047_3110, crate::forms::plugin_loading::easy_write(e, this, save.addr(), 0x18); inline);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3110,
+        crate::forms::plugin_loading::easy_write(e, this, save.addr(), 0x18)
+    );
 }
 
 // Typed from 00473110
@@ -8714,7 +8875,17 @@ pub fn get_thread_safe_file_for_thread(
                 crate::forms::fields::tesdatahandler_member_address_at_124(e, crate::word_as(this))
             )
             .addr();
-            typed_call!(crate::forms::FAMILY, 0x0047_0710, crate::forms::plugin_loading::tes_file(e, Ptr::new(block), Ptr::new(directory), Ptr::new(name), 0); inline)
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_0710,
+                crate::forms::plugin_loading::tes_file(
+                    e,
+                    Ptr::new(block),
+                    Ptr::new(directory),
+                    Ptr::new(name),
+                    0
+                )
+            )
         } else {
             Ptr::NULL
         };
@@ -8741,7 +8912,11 @@ pub fn get_thread_safe_file_for_thread(
             )
         )
         .addr();
-        typed_call!(crate::forms::FAMILY, 0x0047_1870, crate::forms::plugin_loading::gen_index_table(e, new_file, Ptr::new(table), 0); inline);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_1870,
+            crate::forms::plugin_loading::gen_index_table(e, new_file, Ptr::new(table), 0)
+        );
         {
             let parameters = args![new_file, this];
             e.inline_helper().call(0x0047_3cb0, &parameters);

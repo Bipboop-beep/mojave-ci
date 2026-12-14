@@ -774,15 +774,28 @@ fn form(e: &mut Engine, kind: u32, flags: u32, id: u32) -> u32 {
     f
 }
 
+fn form_constructor_answers(e: &mut Engine, created: u32) {
+    for constructor in [0x0051_d770, 0x0060_1170, 0x005f_7230] {
+        e.register_double(constructor, move |_, _| ret(created));
+    }
+}
+
 /// A file `TESFile::GetMaster` accepts (`master`: bit 0 of its flags) or not, with no next file, an
 /// empty master list, compile index 0 and no chunk.
 fn file(e: &mut Engine, master: bool) -> u32 {
     const STREAM: u32 = 0x10;
     let f = e.mem.alloc(0x410);
-    let stream = e.mem.alloc(4);
-    e.mem.set_u32(stream, VTABLE);
-    e.mem.set_u32(f + STREAM, stream);
     chunks::record(e, f, 0, vec![], 0);
+    let stream = e.mem.u32(f + STREAM);
+    let seek = e.mem.u32(e.mem.u32(stream) + 0x14);
+    const TELL: u32 = 0x18;
+    let table = e.mem.alloc(TELL + WORD);
+    const STREAM_TELL: u32 = VT_FN + TELL;
+    e.mem.set_u32(stream, table);
+    e.mem.set_u32(table + 0x14, seek);
+    e.mem.set_u32(table + TELL, STREAM_TELL);
+    e.register_double(STREAM_TELL, |_, _| ret(0));
+    e.register_double(0x0047_3180, |e, _| ret(e.mem.u32(answer_at(FILE_WRITE))));
     e.mem.set_u32(f + FILE_FLAGS, 0x40 | u32::from(master));
     f
 }
@@ -886,7 +899,8 @@ fn data(e: &mut Engine, size: u32) -> u32 {
 /// every thread).
 fn forms_cases(d: Diff) -> Diff {
     d.family(&FORMS)
-        .goes_by_address(&[chunks::READ_DATA])
+        .goes_by_address(&[chunks::READ_DATA, 0x0047_3180, 0x0041_41e0, 0x0047_26f0])
+        .goes_by_address(&[0x0051_d770, 0x0060_1170, 0x005f_7230])
         .family(&leaf::LEAVES)
         .family(&CRT)
         .goes_by_address(&[
@@ -2588,7 +2602,7 @@ fn copy_form() {
             } else {
                 0
             };
-            set_answer(e, 0x0046_5110, created);
+            form_constructor_answers(e, created);
             e.mem.set_u32(STRING_EMPTY, case.word(1));
             let map = if case.word(2) != 0 {
                 form(e, 0x7f, 0, 0)
@@ -3498,7 +3512,7 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
         set_answer(e, 0x0041_21b0, flag);
         e.mem.set_u32(0x011c_5290, 0x55);
     }
-    set_answer(e, 0x0046_5110, created);
+    form_constructor_answers(e, created);
     vec![c, actor]
 }
 
@@ -3625,7 +3639,7 @@ fn abd_create_template_actor_base() {
         actor_world(e);
         set_answer(e, 0x0046_23f0, case.word(0));
         let created = actor_data(e, 8) - 0x30;
-        set_answer(e, 0x0046_5110, created);
+        form_constructor_answers(e, created);
         vec![form(e, 0x2a, 0, 0x600), 0x4321]
     })
     .run()

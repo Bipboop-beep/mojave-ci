@@ -5622,7 +5622,6 @@ fn prepare_barter_container_is_rebuilt_once_when_the_lists_run_out(
 fn record_decal_count() {
     Diff::new(entry!(0x0046_ebd0, plugin_loading::decal_count(Ptr) -> u16))
         .goes_by_address(RECORD_CALLS)
-        .translation_calls_plainly(&[0x0046_ebf0])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_decal_count_is_a_bit_field(e, 0))
@@ -5684,13 +5683,7 @@ fn record_load_record_by_id() {
         plugin_loading::load_record_by_id(Ptr<TESDataHandler>, Ptr, u8, Ptr, u8) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[
-        0x0046_0140,
-        0x0046_03b0,
-        0x0046_5110,
-        0x0046_9500,
-        0x0046_9570,
-    ])
+    .translation_calls_plainly(&[0x0046_0140, 0x0046_9500, 0x0046_9570])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5781,7 +5774,6 @@ fn record_open_tes_file() {
         plugin_loading::open_tes_file(Ptr<TESFile>, Ptr, Ptr, u32, u8) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_1e60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6088,7 +6080,7 @@ fn record_check_models() {
         plugin_loading::check_models(Ptr<TESDataHandler>, u8)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_e8a0, 0x0046_ebd0, 0x0046_ebf0, 0x0046_f0c0])
+    .translation_calls_plainly(&[0x0046_e8a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -6198,7 +6190,6 @@ fn record_start_form() {
         plugin_loading::start_form(Ptr<TESFile>, Ptr)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_3110, 0x0047_36c0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_start_form_fills_the_save_header_and_writes_it(e))
@@ -6236,7 +6227,6 @@ fn record_destroy_file() {
         plugin_loading::destroy_file(Ptr<TESFile>)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_1130])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destructor_frees_both_lists_and_the_tables(e))
@@ -6340,7 +6330,6 @@ fn record_check_textures_recurse() {
         plugin_loading::check_textures_recurse(Ptr<TESDataHandler>, u32, u32)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_ebd0, 0x0046_ebf0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6360,7 +6349,6 @@ fn record_read_chunk_header() {
         plugin_loading::read_chunk_header(Ptr<TESFile>) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_2890])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6466,13 +6454,7 @@ fn record_get_thread_safe_file_for_thread() {
         plugin_loading::get_thread_safe_file_for_thread(Ptr<TESFile>, u32) -> Ptr<TESFile>
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[
-        0x0047_0710,
-        0x0047_1130,
-        0x0047_1870,
-        0x0047_1e60,
-        0x0047_3cb0,
-    ])
+    .translation_calls_plainly(&[0x0047_3cb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6593,7 +6575,6 @@ fn record_tes_file() {
         plugin_loading::tes_file(Ptr<TESFile>, Ptr, Ptr, u32) -> Ptr<TESFile>
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_1130, 0x0047_1e60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6640,15 +6621,7 @@ fn record_load_file_records() {
         plugin_loading::load_file_records(Ptr<TESDataHandler>, Ptr, u8) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[
-        0x0046_0140,
-        0x0046_03b0,
-        0x0046_5110,
-        0x0046_7bd0,
-        0x0046_9500,
-        0x0046_9570,
-        0x0046_95a0,
-    ])
+    .translation_calls_plainly(&[0x0046_0140, 0x0046_9500, 0x0046_9570])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
@@ -6702,7 +6675,6 @@ fn record_remove_item_barter_container() {
         plugin_loading::remove_item_barter_container(Ptr<TESDataHandler>, u32, i32, u32)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_f310])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

@@ -17,6 +17,7 @@ const POS: u32 = 0x18;
 const BUFFER: u32 = 0x20;
 const TRUE_POS: u32 = 0x150;
 const OWNER: u32 = TRUE_POS + WORD;
+#[allow(dead_code)]
 pub const READ_DATA: u32 = 0x00b0_0650;
 const FILE_OFFSET: u32 = 0x264;
 const CHUNK_OFFSET: u32 = 0x26c;
@@ -82,6 +83,7 @@ pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32
     buffer
 }
 
+#[allow(dead_code)]
 pub fn read_data(e: &mut Engine, mut fill: impl FnMut(&mut Engine, &[u32]) -> Ret + 'static) {
     e.register_double(READ_DATA, move |e, words| {
         let file = e.mem.u32(words[0] + OWNER);
