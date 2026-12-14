@@ -1,5 +1,7 @@
 //! Character appearance, surgery and rendered menu state.
-use super::{control::component_set_hidden as set_hidden, narrow, roulette_menu::load_model, word};
+use super::{
+    blackjack_menu::load_model, control::component_set_hidden as set_hidden, narrow, word,
+};
 use engine_core::prelude::*;
 layout! {
 
