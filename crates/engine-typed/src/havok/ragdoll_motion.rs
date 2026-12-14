@@ -1,4 +1,5 @@
 //! Ragdoll poses, powered constraints and rigid body state.
+use super::world_simulation::push_word;
 use super::{
     agents::copy_float as copy_quiet,
     blend_controller::copy_float,
@@ -3074,37 +3075,11 @@ pub fn drive_to_pose(e: &mut Engine, controller: u32, pose: u32) {
 // Typed from 00c7a990
 pub fn collect_typed_items(e: &mut Engine, node: u32, first: u32, second: u32) {
     const WANTED_TYPE: u32 = 0x0126_818c;
-    fn push_back(e: &mut Engine, array: u32, value: u32) {
-        let router = engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c8_5750,
-            crate::havok::agents::memory_router(e)
-        );
-        let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-        if e.mem.u32(array + 4) == capacity {
-            let allocator = e.mem.u32(router + 0x10);
-            engine_core::typed_call!(
-                crate::havok::FAMILY,
-                0x00c9_0940,
-                crate::havok::world::reserve_more(
-                    e,
-                    crate::word_as(allocator),
-                    crate::word_as(array),
-                    crate::word_as(4u32)
-                )
-            );
-        }
-        let size = e.mem.u32(array + 4);
-        let data = e.mem.u32(array);
-        e.mem
-            .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-        e.mem.set_u32(array + 4, size.wrapping_add(1));
-    }
     if node == 0 {
         return;
     }
     let value = e.mem.u32(node + 8);
-    push_back(e, first, value);
+    push_word(e, first, value);
     let mut link = node + 0x14;
     while link != 0 {
         let item = e.mem.u32(link);
@@ -3122,7 +3097,7 @@ pub fn collect_typed_items(e: &mut Engine, node: u32, first: u32, second: u32) {
         }
         if found {
             let value = e.mem.u32(item + 8);
-            push_back(e, second, value);
+            push_word(e, second, value);
         }
         link = e.mem.u32(link + 4);
     }

@@ -1231,7 +1231,7 @@ fn float_setting(e: &mut Engine, setting: u32) -> f32 {
     e.mem.f32(value)
 }
 
-fn float_to_int(e: &mut Engine, value: f64) -> i32 {
+pub(super) fn float_to_int(e: &mut Engine, value: f64) -> i32 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,

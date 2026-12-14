@@ -1,4 +1,5 @@
 //! Commands for actor state, object placement and quest progression.
+use super::command_queries::ni_pointer_get;
 use super::commands::{
     call_condition, console_print, echo_enabled, parse, parse_into, parse_params, player,
     ScriptArgs,
@@ -775,10 +776,6 @@ fn new_can_not_wear_list(e: &mut Engine, worn_flag: u32) -> u32 {
     };
     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_ab70, crate::extra_data::setters::set_can_not_wear(e, crate::word_as(list), crate::word_as(worn_flag)); words list, worn_flag);
     list
-}
-
-fn ni_pointer_get(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 
 fn open_chargen_with_two_modes(e: &mut Engine, a: ScriptArgs, flag: u32) -> bool {

@@ -2559,7 +2559,7 @@ fn node_distance(e: &mut Engine, node: u32, point: u32, cursor: u32, scratch: u3
     engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(delta)); registers delta).f64()
 }
 
-fn node_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn node_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
@@ -3374,7 +3374,7 @@ fn with_fixed_string<R>(e: &mut Engine, name: u32, body: impl FnOnce(&mut Engine
     })
 }
 
-fn word_at_four(e: &mut Engine, object: u32) -> u32 {
+pub(super) fn word_at_four(e: &mut Engine, object: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object))
 }
 

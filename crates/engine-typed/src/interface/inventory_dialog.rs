@@ -1,5 +1,7 @@
 //! Inventory, container, dialog and terminal menu state.
 use super::bits;
+use super::character_menus::node_item;
+use super::character_menus::word_at_four;
 use super::components::component_set_int as dialog_set_int;
 use super::components::component_set_int as set_int;
 use super::components::component_set_trait_from_int as inventory_set_trait_from_int;
@@ -164,11 +166,11 @@ layout! {
     }
 }
 #[derive(Clone, Copy)]
-struct StaticTrait {
-    guard: u32,
-    bit: u32,
-    cache: u32,
-    name: u32,
+pub(super) struct StaticTrait {
+    pub(super) guard: u32,
+    pub(super) bit: u32,
+    pub(super) cache: u32,
+    pub(super) name: u32,
 }
 const ACTIVE_MINE_LIST: u32 = 0x78;
 const ACTOR_VALUE: u32 = 0x0057_7250;
@@ -1054,7 +1056,7 @@ fn current_item_type(e: &mut Engine) -> u8 {
     )
 }
 
-fn delete_item(e: &mut Engine, this: Ptr<ListBox>, item: impl Fn(&mut Engine) -> u32) {
+pub(super) fn delete_item<T>(e: &mut Engine, this: Ptr<T>, item: impl Fn(&mut Engine) -> u32) {
     if e.global::<u8>(KEEP_ITEM_TILES) == 0 {
         let entry = item(e);
         let tile = e.mem.u32(entry);
@@ -1089,7 +1091,7 @@ fn delete_item(e: &mut Engine, this: Ptr<ListBox>, item: impl Fn(&mut Engine) ->
     );
 }
 
-fn dialog_node_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn dialog_node_item(e: &mut Engine, node: u32) -> u32 {
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(node)
 }
@@ -1582,7 +1584,7 @@ fn first_extra_list(e: &mut Engine, item: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn first_node(this: Ptr<ListBox>) -> u32 {
+pub(super) fn first_node<T>(this: Ptr<T>) -> u32 {
     if this.is_null() {
         0
     } else {
@@ -1918,7 +1920,7 @@ fn menu(e: &Engine) -> Ptr<ContainerMenu> {
     Ptr::new(me(e))
 }
 
-fn menu_tile(e: &mut Engine, menu: u32) -> u32 {
+pub(super) fn menu_tile(e: &mut Engine, menu: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu))
 }
 
@@ -2121,16 +2123,11 @@ fn move_rock_it_ammo(e: &mut Engine, item: u32, from: u32, to: u32, count: i32) 
     }
 }
 
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
-fn node_next(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn node_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
-fn not_above(a: f64, b: f64) -> bool {
+pub(super) fn not_above(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) != Some(std::cmp::Ordering::Greater)
 }
 
@@ -2677,7 +2674,7 @@ fn skill_check(e: &mut Engine, topic: u32, failed: bool) {
     }
 }
 
-fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
+pub(super) fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
     if e.mem.u32(which.guard) & which.bit == 0 {
         let guard = e.mem.u32(which.guard);
         e.mem.set_u32(which.guard, guard | which.bit);
@@ -2764,10 +2761,6 @@ fn tile_enabled(e: &mut Engine, tile: u32) -> bool {
         0x00a0_1230,
         crate::dispatch::tile::is_true(e, crate::word_as(tile), crate::word_as(id))
     )
-}
-
-fn word_at_four(e: &mut Engine, object: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, object))
 }
 
 fn write_status_line(e: &mut Engine, buffer: Ptr) {

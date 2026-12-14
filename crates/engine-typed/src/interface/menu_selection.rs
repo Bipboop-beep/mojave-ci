@@ -9,6 +9,10 @@ use super::control::{
     component_set_float as set_float, component_set_string_2 as set_string,
     component_setting_float as setting_float,
 };
+use super::inventory_dialog::{
+    delete_item, dialog_node_item, first_node, menu_tile as menu_root, node_next, not_above,
+    static_trait, StaticTrait,
+};
 use super::map_menu_p3::above;
 use engine_core::prelude::*;
 
@@ -136,13 +140,6 @@ enum BackStage {
     SaveLoad,
     Main,
     Nothing,
-}
-#[derive(Clone, Copy)]
-struct StaticTrait {
-    guard: u32,
-    bit: u32,
-    cache: u32,
-    name: u32,
 }
 const ACTOR_VALUE_TO_INDEX: u32 = 0x0066_ec10;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
@@ -307,7 +304,6 @@ const INTRO_NEXT_TIME: u32 = 0x011d_969c;
 const INT_LIST_SET_ENABLED: u32 = 0x007d_7bd0;
 const IO_LINES: u32 = 0x28;
 const IO_LINE_COUNT: u32 = 0x2e;
-const KEEP_ITEM_TILES: u32 = 0x011d_8909;
 const KEY_NAMES_KEYBOARD: u32 = 0x011d_52f0;
 const KEY_NAMES_MOUSE: u32 = 0x011d_5240;
 const KEY_NAMES_PAD: u32 = 0x011d_5130;
@@ -779,11 +775,6 @@ fn add_used_bonus(e: &mut Engine, this: Ptr<HackingMenu>, tile: u32) {
     });
 }
 
-fn advancement_node_item(e: &mut Engine, node: u32) -> u32 {
-    let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(node)
-}
-
 fn advancement_text_to_trait(e: &mut Engine, text: u32) -> u32 {
     e.call(TEXT_TO_TRAIT, &args![text]).u32()
 }
@@ -833,8 +824,8 @@ fn collect_available_perks(e: &mut Engine) {
         crate::forms::unplaced_members::member_178(e, crate::word_as(holder))
     );
     e.with_stack(4, |e, local| {
-        while node != 0 && advancement_node_item(e, node) != 0 {
-            let perk = advancement_node_item(e, node);
+        while node != 0 && dialog_node_item(e, node) != 0 {
+            let perk = dialog_node_item(e, node);
             e.mem.set_u32(local.addr(), perk);
             if perk_level(e, perk) > 0 && perk_qualifies(e, perk) {
                 let me = level_up_me(e);
@@ -847,41 +838,6 @@ fn collect_available_perks(e: &mut Engine) {
 
 fn control_mode(e: &Engine, menu: Ptr) -> u32 {
     e.mem.u32(menu.addr() + 0x1c8)
-}
-
-fn delete_item(e: &mut Engine, this: Ptr<ListBox>, item: impl Fn(&mut Engine) -> u32) {
-    if e.global::<u8>(KEEP_ITEM_TILES) == 0 {
-        let entry = item(e);
-        let tile = e.mem.u32(entry);
-        if tile != 0 {
-            e.vcall(tile, 0, &args![1u32]);
-        }
-    }
-    if engine_core::typed_call!(
-        crate::interface::FAMILY,
-        0x0072_42c0,
-        crate::interface::menu_manager_p2::fn_007242c0(e, crate::word_as(this), 1u32)
-    ) {
-        let entry = item(e);
-        let data = e.mem.u32(entry + 4);
-        if data != 0 {
-            engine_core::typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0044_59e0,
-                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
-                    e,
-                    crate::word_as(data),
-                    1u32
-                )
-            );
-        }
-    }
-    let entry = item(e);
-    engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_1030,
-        crate::draw_f::memory::operator_delete(e, crate::word_as(entry))
-    );
 }
 
 fn delete_object(e: &mut Engine, object: u32) {
@@ -1113,14 +1069,6 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
     root
 }
 
-fn first_node(this: Ptr<ListBox>) -> u32 {
-    if this.is_null() {
-        0
-    } else {
-        this.addr() + 4
-    }
-}
-
 fn for_each(e: &mut Engine, list: u32, callback: u32) {
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1198,12 +1146,12 @@ fn highlight_search(e: &mut Engine, this: Ptr<ListBox>, step: i32) -> u32 {
     let mut found = 0u32;
     loop {
         let mut node = first_node(this);
-        while found == 0 && node != 0 && advancement_node_item(e, node) != 0 {
-            let item = advancement_node_item(e, node);
+        while found == 0 && node != 0 && dialog_node_item(e, node) != 0 {
+            let item = dialog_node_item(e, node);
             let tile = e.mem.u32(item);
             let value = get_float(e, tile, 0xfac);
             if f64::from(index) == value {
-                let item = advancement_node_item(e, node);
+                let item = dialog_node_item(e, node);
                 found = e.mem.u32(item);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -1565,10 +1513,6 @@ fn menu_exists_with_flag(e: &mut Engine, bits: u32) -> bool {
     !menu.is_null() && menu_flag(e, menu, bits)
 }
 
-fn menu_root(e: &mut Engine, menu: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu))
-}
-
 fn menu_tile(e: &Engine, menu: u32, index: u32) -> u32 {
     e.mem.u32(menu + MENU_TILES + 4 * index)
 }
@@ -1627,14 +1571,6 @@ fn node_item(e: &mut Engine, node: u32) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
         .into_ret()
         .ptr()
-}
-
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-fn not_above(a: f64, b: f64) -> bool {
-    a.partial_cmp(&b) != Some(std::cmp::Ordering::Greater)
 }
 
 fn option_at(e: &mut Engine, index: u32) -> u32 {
@@ -1724,8 +1660,8 @@ fn perk_effect_element(e: &mut Engine, tile: u32, node: u32, data: u32, previous
     } else {
         0
     };
-    while other != 0 && advancement_node_item(e, other) != 0 {
-        let effect = advancement_node_item(e, other);
+    while other != 0 && dialog_node_item(e, other) != 0 {
+        let effect = dialog_node_item(e, other);
         let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0040_3ea0,
@@ -1733,7 +1669,7 @@ fn perk_effect_element(e: &mut Engine, tile: u32, node: u32, data: u32, previous
         ))
         .u32();
         if value == e.mem.u32(data + 0x10) {
-            let effect = advancement_node_item(e, other);
+            let effect = dialog_node_item(e, other);
             let magnitude = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::magic::FAMILY,
                 0x0040_4390,
@@ -1755,7 +1691,7 @@ fn perk_effect_element(e: &mut Engine, tile: u32, node: u32, data: u32, previous
         e.mem.set_u32(data, negated as u32);
     }
     let value = e.mem.i32(data + 0x10);
-    let effect = advancement_node_item(e, node);
+    let effect = dialog_node_item(e, node);
     let setting = engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,
@@ -2880,18 +2816,6 @@ fn start_menu_create_inner_body(
 
 fn start_menu_global(e: &Engine) -> Ptr {
     Ptr::new(e.global::<u32>(START_MENU))
-}
-
-fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
-    if e.mem.u32(which.guard) & which.bit == 0 {
-        let guard = e.mem.u32(which.guard);
-        e.mem.set_u32(which.guard, guard | which.bit);
-        let id = e
-            .call(ADD_USER_TRAIT, &args![which.name, 0xffff_ffffu32])
-            .u32();
-        e.mem.set_u32(which.cache, id);
-    }
-    e.mem.u32(which.cache)
 }
 
 fn text_to_trait(e: &mut Engine, name: u32) -> u32 {
@@ -5541,17 +5465,17 @@ pub fn advancement_init_lists(e: &mut Engine, this: Ptr) {
     );
     e.with_stack(0x40, |e, buffer| {
         let mut node = base + AVAILABLE_PERKS;
-        while node != 0 && advancement_node_item(e, node) != 0 {
-            let perk = advancement_node_item(e, node);
+        while node != 0 && dialog_node_item(e, node) != 0 {
+            let perk = dialog_node_item(e, node);
             let rank = perk_rank(e, perk) as i32;
-            let perk = advancement_node_item(e, node);
+            let perk = dialog_node_item(e, node);
             let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_8da0, crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(perk + 0x18)));
             engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(buffer), 0x40u32, crate::word_as(name)));
             if engine_core::typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(buffer))) == 0 {
                 let unnamed = setting_string(e, UNNAMED_PERK_SETTING);
                 engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(buffer), 0x40u32, crate::word_as(unnamed)));
             }
-            let perk = advancement_node_item(e, node);
+            let perk = dialog_node_item(e, node);
             let ranks = engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_4ee0, crate::scripts::fields::tesscriptfunctions_read_u8_at_3a(e, crate::word_as(perk)); registers perk).u32() & 0xff;
             if ranks > 1 && rank > 0 {
                 e.call(
@@ -5565,7 +5489,7 @@ pub fn advancement_init_lists(e: &mut Engine, this: Ptr) {
                     ],
                 );
             }
-            let perk = advancement_node_item(e, node);
+            let perk = dialog_node_item(e, node);
             let item = typed_call!(crate::interface::FAMILY, 0x0078_6cf0, crate::interface::menu_selection::list_box_bgs_perk_add_item(e,
                 Ptr::new(base + PERKS_LIST),
                 perk,
@@ -5996,7 +5920,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
         let mut node = if effects != 0 { effects + 0x28 } else { 0 };
         e.with_stack(0x14, |e, data| {
             let data = data.addr();
-            while node != 0 && advancement_node_item(e, node) != 0 {
+            while node != 0 && dialog_node_item(e, node) != 0 {
                 engine_core::typed_call!(
                     crate::magic::FAMILY,
                     0x0040_3ba0,
@@ -6005,7 +5929,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
                         crate::word_as(data)
                     )
                 );
-                let effect = advancement_node_item(e, node);
+                let effect = dialog_node_item(e, node);
                 let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::magic::FAMILY,
                     0x0040_3ea0,
@@ -6016,7 +5940,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
                 ))
                 .u32();
                 e.mem.set_u32(data + 0x10, value);
-                let effect = advancement_node_item(e, node);
+                let effect = dialog_node_item(e, node);
                 let magnitude = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::magic::FAMILY,
                     0x0040_4390,
@@ -6294,14 +6218,14 @@ pub fn list_box_bgs_perk_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
     let base = this.addr();
     loop {
         let second = e.mem.u32(base + 8);
-        if second == 0 || advancement_node_item(e, second) == 0 {
+        if second == 0 || dialog_node_item(e, second) == 0 {
             break;
         }
         let second = e.mem.u32(base + 8);
         let next = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, second));
         delete_item(e, this, |e| {
             let node = e.mem.u32(base + 8);
-            advancement_node_item(e, node)
+            dialog_node_item(e, node)
         });
         let second = e.mem.u32(base + 8);
         engine_core::typed_call!(
@@ -6471,12 +6395,12 @@ pub fn list_box_bgs_perk_synchronize(e: &mut Engine, this: Ptr<ListBox>) {
     e.set(this, ListBox::usNextIndex, 0);
     e.set(this, ListBox::fTotalListHeight, 0.0);
     let mut node = first_node(this);
-    while node != 0 && advancement_node_item(e, node) != 0 {
-        let item = advancement_node_item(e, node);
+    while node != 0 && dialog_node_item(e, node) != 0 {
+        let item = dialog_node_item(e, node);
         if e.mem.u8(item + 8) == 0 {
             let index = e.get(this, ListBox::usNextIndex);
             e.set(this, ListBox::usNextIndex, index.wrapping_add(1));
-            let item = advancement_node_item(e, node);
+            let item = dialog_node_item(e, node);
             let tile = e.mem.u32(item);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
@@ -6488,7 +6412,7 @@ pub fn list_box_bgs_perk_synchronize(e: &mut Engine, this: Ptr<ListBox>) {
                     crate::word_as(u32::from(index))
                 )
             );
-            let item = advancement_node_item(e, node);
+            let item = dialog_node_item(e, node);
             let tile = e.mem.u32(item);
             engine_core::typed_call!(
                 crate::interface::FAMILY,

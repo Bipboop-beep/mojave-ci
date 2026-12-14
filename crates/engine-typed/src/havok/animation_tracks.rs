@@ -552,7 +552,7 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     store_bits(e, to, bits);
 }
 
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
+pub(super) fn cross(r: Vec4, v: Vec4) -> Vec4 {
     let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
     let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
     sub(plus, minus)

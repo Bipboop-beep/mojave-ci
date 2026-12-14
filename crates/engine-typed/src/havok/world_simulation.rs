@@ -477,7 +477,7 @@ fn push_pair_grow(e: &mut Engine, array: u32, first: u32, second: u32) {
     e.mem.set_u32(array + 4, size.wrapping_add(1));
 }
 
-fn push_word(e: &mut Engine, array: u32, value: u32) {
+pub(super) fn push_word(e: &mut Engine, array: u32, value: u32) {
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,

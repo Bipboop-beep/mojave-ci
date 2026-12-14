@@ -1,4 +1,5 @@
 //! Impact sets, destructible stages, weather and race records.
+use super::actor_inventory::float_to_int;
 use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTMap};
@@ -1353,15 +1354,6 @@ fn finish_shape(e: &mut Engine, shape: u32, add_property: bool) -> u32 {
         e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
     }
     shape
-}
-
-fn float_to_int(e: &mut Engine, value: f64) -> i32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    ))
-    .i32()
 }
 
 fn for_each_pair(e: &mut Engine, map: u32, mut each: impl FnMut(&mut Engine, u32, u32)) {

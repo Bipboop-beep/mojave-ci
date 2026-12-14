@@ -1272,7 +1272,7 @@ pub(crate) fn model_pointer(model: Ptr<QueuedModel>) -> Ptr {
     model.byte_add(QueuedModel::spModel.off)
 }
 
-fn new_list(e: &mut Engine) -> u32 {
+pub(super) fn new_list(e: &mut Engine) -> u32 {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,

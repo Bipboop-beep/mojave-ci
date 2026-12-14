@@ -1,7 +1,7 @@
 //! Geometry construction, mesh queries and mass properties.
+use super::animation_tracks::cross;
 use super::bv_tree_agent3::{zip_with, zip_with as extended_zip_with};
 use super::capsule_triangle_agent::copy_vec as inertia_copy_vec;
-use super::contacts::shufps;
 use super::height_field_bv_tree::{allocator as memory_allocator, allocator as router_allocator};
 use super::ragdoll::inverse_length;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
@@ -1031,12 +1031,6 @@ fn corner_distances(plane: Vec4, corners: [Vec4; 3], epsilon: f32, zero: f32) ->
 fn corner_position(e: &Engine, triangle: u32, slot: u32) -> Vec4 {
     let vertex = e.mem.u32(triangle + TRIANGLE_VERTEX_0 + 4 * slot);
     load4(e, vertex + VERTEX_POSITION)
-}
-
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
 }
 
 fn cross_i32(a: i32, b: i32, c: i32, d: i32) -> i32 {

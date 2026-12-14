@@ -1,6 +1,7 @@
 //! World-space cells, map data, terrain textures and mesh geometry.
 use super::cell_walks::node_is_end as list_is_empty;
 use super::components::component_swap_dword as swap_dword;
+use super::model_requests::new_list;
 use super::tesland::{
     construct_words, copy_words as copy_land_snapshot, ni_color, ni_point3, read_words, write_words,
 };
@@ -346,7 +347,6 @@ const LARGEST_F32: u32 = 0x0101_6970;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_MAP_SIZE: u32 = 0x10;
 const LIST_REMOVE: u32 = 0x0090_5330;
-const LIST_SIZE: u32 = 8;
 const LOCAL_STRUCT_CONSTRUCT: u32 = 0x0068_15c0;
 const LOG: u32 = 0x005b_5e40;
 const LOWEST_F32: u32 = 0x0101_5f5c;
@@ -1392,25 +1392,6 @@ fn new_grass_record(e: &mut Engine) -> u32 {
         )
     );
     record
-}
-
-fn new_list(e: &mut Engine) -> u32 {
-    let block = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, crate::word_as(LIST_SIZE))
-    )
-    .addr();
-    if block == 0 {
-        0
-    } else {
-        engine_core::typed_call!(
-            crate::ai::FAMILY,
-            0x0096_a2d0,
-            crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
-        )
-        .addr()
-    }
 }
 
 fn ni_point2(e: &mut Engine, x: f32, y: f32) -> Vec<u32> {
