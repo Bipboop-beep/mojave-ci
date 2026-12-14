@@ -269,6 +269,7 @@ pub fn world(e: &mut Engine, seed: u32, callees: &[u32], without: &[u32]) {
                 }
             }),
             LIST_COUNT => list_count_small(e),
+            FIXED_STRING_CONSTRUCT => fixed_string_construct(e),
             _ => stand_in(e, at),
         }
     }
@@ -282,6 +283,38 @@ fn list_count_small(e: &mut Engine) {
     e.register_double(LIST_COUNT, |e, words| {
         log(e, LIST_COUNT, words);
         3u32.into_ret()
+    });
+}
+
+/// `00438170`, the fixed-string constructor. Per `./native dis 00438170` and `00a5b690`: a null text
+/// stores the empty string's handle (the word at `0109b220`); any other text stores the handle the
+/// string table adds, the text of a block that starts with a reference count of one and the
+/// length. Either way it returns the object it was given. A handle the arena answered instead
+/// would be unmapped, and `SetName` (`00a5b950`) steps its count at the handle minus eight.
+const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
+const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
+const FIXED_STRING_COUNT: u32 = 0;
+const FIXED_STRING_LENGTH: u32 = 4;
+const FIXED_STRING_TEXT: u32 = 8;
+
+fn fixed_string_construct(e: &mut Engine) {
+    e.register_double(FIXED_STRING_CONSTRUCT, |e, words| {
+        log(e, FIXED_STRING_CONSTRUCT, words);
+        let [this, text] = [words[0], words[1]];
+        let handle = if text == 0 {
+            e.mem.u32(EMPTY_FIXED_STRING)
+        } else {
+            let bytes = e.mem.cstr(text);
+            let length = bytes.len() as u32;
+            let block = e.mem.alloc(FIXED_STRING_TEXT + length + 1);
+            e.mem.set_u32(block + FIXED_STRING_COUNT, 1);
+            e.mem.set_u32(block + FIXED_STRING_LENGTH, length);
+            e.mem.write(block + FIXED_STRING_TEXT, &bytes);
+            e.mem.set_u8(block + FIXED_STRING_TEXT + length, 0);
+            block + FIXED_STRING_TEXT
+        };
+        e.mem.set_u32(this, handle);
+        this.into_ret()
     });
 }
 
