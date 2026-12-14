@@ -24,7 +24,7 @@ pub(super) fn component_havok_allocate(e: &mut Engine, size: u32) -> u32 {
     block
 }
 
-fn component_create_cinfo_block(
+pub(super) fn component_create_cinfo_block(
     e: &mut Engine,
     this: Ptr,
     created: u32,
@@ -72,7 +72,7 @@ fn component_create_cinfo_block(
     result
 }
 
-fn component_construct_in_place_7(e: &mut Engine, object: u32) {
+pub(super) fn component_construct_in_place_7(e: &mut Engine, object: u32) {
     const VTABLE_CONSTRAINT: u32 = 0x0108_febc;
     const FIELD_C: u32 = 0xc;
     const COUNT_CONSTRAINT: u32 = 0x0126_8188;
@@ -767,7 +767,15 @@ pub fn bhk_mopp_bv_tree_shape_create_cinfo(e: &mut Engine, this: Ptr, created: u
         let has_shape = e.mem.u32(me + FIELD_8) != 0;
         e.mem.set_u32(me + FIELD_C, block);
         if has_shape {
-            e.call(0x00cc_9df0, &engine_core::args![this, block]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cc_9df0,
+                crate::havok::inertia_vectors::bhk_mopp_bv_tree_shape_copy_cinfo(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(block)
+                )
+            );
         }
     }
     e.mem.set_u32(word, saved);
@@ -1086,11 +1094,24 @@ pub fn hk_visual_debugger_write_step(e: &mut Engine, this: Ptr, index: u32, step
     }
     let client = e.mem.u32(entry + FIELD_4);
     let archive = e.mem.u32(client + FIELD_18);
-    e.call(0x00d6_0960, &args![archive, ARGUMENT]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0960,
+        crate::havok::display_streams::hk_oarchive_write32u(
+            e,
+            crate::word_as(archive),
+            crate::word_as(ARGUMENT)
+        )
+    );
     e.call(0x00d6_05d0, &args![archive, 0u32]);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d6_09c0,
-        &args![archive, engine_core::x87::x87_quiet(step)],
+        crate::havok::display_streams::hk_oarchive_write_float32(
+            e,
+            crate::word_as(archive),
+            crate::word_as(engine_core::x87::x87_quiet(step))
+        )
     );
     let writer = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -3485,9 +3506,16 @@ pub fn hk_generic_constraint_cinfo_clone_data(
         let (word, saved) = super::actions::enter_scope(e);
         let data = if clone_generic_data_data == 0 {
             let block = component_havok_allocate(e, GENERIC_DATA_SIZE);
-            e.call(0x00d5_0c90, &engine_core::args![block])
-                .ptr::<()>()
-                .addr()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d5_0c90,
+                crate::havok::collision_agents::hkp_generic_constraint_data(
+                    e,
+                    crate::word_as(block)
+                )
+            ))
+            .ptr::<()>()
+            .addr()
         } else {
             clone_generic_data_data
         };
@@ -3617,13 +3645,25 @@ pub fn update_set_transformed_inverse_pos(
     const STEP_3: u32 = 0x19;
     e.with_stack(FRAME_BYTES, |e, frame| {
         let (first_local, second_local) = (frame, frame.byte_add(FIELD_10));
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00c7_f690,
-            &args![first_local, first.addr().wrapping_add(STEP), point],
+            crate::havok::vector_geometry::set_transformed_inverse_pos(
+                e,
+                crate::word_as(first_local),
+                crate::word_as(first.addr().wrapping_add(STEP)),
+                crate::word_as(point)
+            )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00c7_f690,
-            &args![second_local, second.addr().wrapping_add(STEP), point],
+            crate::havok::vector_geometry::set_transformed_inverse_pos(
+                e,
+                crate::word_as(second_local),
+                crate::word_as(second.addr().wrapping_add(STEP)),
+                crate::word_as(point)
+            )
         );
         let old = e
             .inline_helper()

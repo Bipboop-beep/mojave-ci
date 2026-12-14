@@ -102,8 +102,6 @@ const BS_SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const BS_SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// `BSSoundHandle::Play` (`00ad8830`, one word).
 const BS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// `00404040` (cdecl, one `float`, returns `ST0`).
-const ROUND: u32 = 0x0040_4040;
 /// `004e75d0` (thiscall, one word: a 0x24-byte buffer; returns a pointer).
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
@@ -1262,7 +1260,12 @@ pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect
         crate::animation::transform::scale_of(e, crate::word_as(this))
     ));
     let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
-    let result = e.call(ROUND, &args![x87_quiet_bits(scaled)]).f64();
+    let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(x87_quiet_bits(scaled)))
+    ))
+    .f64();
     // FCOMP; TEST AH,5; JP: 1.0 only when below.
     let magnitude = if result < one {
         x87_store32(1.0)
@@ -1273,7 +1276,12 @@ pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect
             crate::animation::transform::scale_of(e, crate::word_as(this))
         ));
         let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
-        let result = e.call(ROUND, &args![x87_quiet_bits(scaled)]).f64();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4040,
+            crate::draw_f::helpers::float_floor(e, crate::word_as(x87_quiet_bits(scaled)))
+        ))
+        .f64();
         x87_store32(result)
     };
     typed_call!(

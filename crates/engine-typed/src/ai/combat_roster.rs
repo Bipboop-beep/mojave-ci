@@ -69,12 +69,10 @@ struct ArrayInstance {
     move_tail: u32,
 }
 const ARRAY_MOVE_COUNT: u32 = 0x0042_f5a0;
-const AVOID_ARRAY_ADD: u32 = 0x0090_5450;
 const CLUSTER_AT: u32 = 0x006a_7ad0;
 const CLUSTER_COMPARE: u32 = 0x009a_3830;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 const CORNER_TABLE: u32 = 0x0108_d57c;
-const DOOR_TELEPORT_REFERENCE: u32 = 0x0056_8e50;
 const FOUR_DOUBLE: u32 = 0x0101_db80;
 const GET_WORLD_LOCATION: u32 = 0x0057_5650;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -87,7 +85,6 @@ const MEMBER_ARRAY_INSTANCE: ArrayInstance = ArrayInstance {
     move_tail: 0x009a_3b20,
 };
 const MEMBER_COUNT: u32 = 0x0099_0890;
-const POINTER_ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const POINT_NO_OP: u32 = 0x0068_15c0;
 const SEARCH_LOCATION_ARRAY_INSTANCE: ArrayInstance = ArrayInstance {
     element: 0x1c,
@@ -104,12 +101,9 @@ const TARGET_ARRAY_INSTANCE: ArrayInstance = ArrayInstance {
     move_tail: 0x0098_f960,
 };
 const TARGET_COUNT: u32 = 0x005a_4320;
-const TIMER_RESET: u32 = 0x0091_0b10;
-const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const TINT_SETTING: u32 = 0x011f_1878;
 const TWO_FLOAT: u32 = 0x0101_62c0;
 const UNTINT_SCENEGRAPH: u32 = 0x004b_6630;
-const WORLD_LOCATION_CONSTRUCT: u32 = 0x0097_ede0;
 const ZERO_POINT: u32 = 0x011f_426c;
 
 fn add_avoid_node(e: &mut Engine, array: Ptr, point: Ptr, first: f32, second: f32) {
@@ -125,7 +119,15 @@ fn add_avoid_node(e: &mut Engine, array: Ptr, point: Ptr, first: f32, second: f3
                 crate::word_as(second)
             )
         );
-        e.call(AVOID_ARRAY_ADD, &args![array, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5450,
+            crate::ai::process_tasks::bs_simple_array_pathing_avoid_node_add(
+                e,
+                crate::word_as(array),
+                crate::word_as(node)
+            )
+        );
     });
 }
 
@@ -466,15 +468,6 @@ fn expand_corners(
     e.mem.free(position);
 }
 
-fn float_setting(e: &mut Engine, setting: u32) -> f32 {
-    let value = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    e.mem.f32(value)
-}
-
 fn log_actor_message(e: &mut Engine, actor: Ptr, format: u32) {
     let name = if e.call(0x0047_4cb0, &args![actor]).u32() != 0 {
         e.vcall(actor.addr(), 0x130, &args![]).u32()
@@ -485,17 +478,12 @@ fn log_actor_message(e: &mut Engine, actor: Ptr, format: u32) {
     e.call(LOG_MESSAGE, &args![format, form_id, name]);
 }
 
-fn time_stamp(e: &mut Engine, stamp: Ptr) -> f32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::pathing::FAMILY,
-        0x006a_7f50,
-        crate::pathing::search::first_float(e, crate::word_as(stamp))
-    ))
-    .f32()
-}
-
 fn time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
-    e.call(TIME_STAMP_AGE, &args![stamp]).f32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5e00,
+        crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(stamp))
+    )
 }
 
 // Typed from 0069cfe0
@@ -533,7 +521,14 @@ pub fn initialize_target(
         CombatTarget::LAST_SEEN_LOCATION,
         CombatTarget::LAST_ATTACKED_MEMBER_LOCATION,
     ] {
-        e.call(WORLD_LOCATION_CONSTRUCT, &args![this.byte_add(location)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0097_ede0,
+            crate::forms::actor_forms::bgsworldlocation_initialize_count(
+                e,
+                crate::word_as(this.byte_add(location))
+            )
+        );
     }
     e.set(this, CombatTarget::sLastSearchNoticed, search_noticed);
     e.set(this, CombatTarget::sAttackerCount, 0);
@@ -630,8 +625,8 @@ pub fn merge_target(e: &mut Engine, this: Ptr<CombatTarget>, other: Ptr<CombatTa
         ),
     ];
     for (stamp, location) in pairs {
-        let mine = time_stamp(e, this.byte_add(stamp));
-        let theirs = time_stamp(e, other.byte_add(stamp));
+        let mine = super::combat_procedures::component_time_stamp(e, this.byte_add(stamp));
+        let theirs = super::combat_procedures::component_time_stamp(e, other.byte_add(stamp));
         if theirs > mine {
             let value = e.mem.u32(other.addr() + stamp);
             e.mem.set_u32(this.addr() + stamp, value);
@@ -930,7 +925,7 @@ pub fn copy_group_targets(e: &mut Engine, this: Ptr<CombatGroup>, other: Ptr<Com
 pub fn list_target_addresses(e: &mut Engine, this: Ptr<CombatGroup>, other: Ptr) {
     let targets = this.byte_add(CombatGroup::TARGET_ARRAY);
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets));
-    e.call(POINTER_ARRAY_SET_SIZE, &args![other, count, 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(other), crate::word_as(count), crate::word_as(1u32)); words other, count, 1u32);
     let mut index = 0;
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, targets)) {
         let target = engine_core::typed_call!(
@@ -1002,7 +997,7 @@ pub fn remove_member(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
 pub fn list_member_addresses(e: &mut Engine, this: Ptr<CombatGroup>, other: Ptr) {
     let members = this.byte_add(CombatGroup::MEMBER_ARRAY);
     let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, members));
-    e.call(POINTER_ARRAY_SET_SIZE, &args![other, count, 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(other), crate::word_as(count), crate::word_as(1u32)); words other, count, 1u32);
     let mut index = 0;
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, members)) {
         let member = engine_core::typed_call!(
@@ -1216,7 +1211,7 @@ pub fn avoid_group_bounds(
             );
         }
         let array = avoid_array_or_new(e, array);
-        let setting = float_setting(e, 0x011c_fcf8);
+        let setting = super::process_tasks::component_setting_float(e, 0x011c_fcf8);
         let factor: f64 = e.global(FOUR_DOUBLE);
         #[allow(clippy::cast_possible_truncation)] // The exe stores the product as a float.
         let second = (setting as f64 * factor) as f32;
@@ -1330,13 +1325,21 @@ pub fn end_search(e: &mut Engine, this: Ptr<CombatGroup>) {
         )
     );
     e.set(this, CombatGroup::bUpdateSearchDebugGeometry, false);
-    e.call(
-        TIMER_RESET,
-        &args![this.byte_add(CombatGroup::SEARCH_UPDATE_TIMER)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0091_0b10,
+        crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+            e,
+            crate::word_as(this.byte_add(CombatGroup::SEARCH_UPDATE_TIMER))
+        )
     );
-    e.call(
-        TIMER_RESET,
-        &args![this.byte_add(CombatGroup::SEARCH_AREA_UPDATE_TIMER)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0091_0b10,
+        crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+            e,
+            crate::word_as(this.byte_add(CombatGroup::SEARCH_AREA_UPDATE_TIMER))
+        )
     );
     let lowest = -e.global::<f32>(MAX_FLOAT);
     e.with_stack(4, |e, stamp| {
@@ -1475,7 +1478,14 @@ pub fn remember_search_door(e: &mut Engine, this: Ptr<CombatGroup>, reference: u
     {
         return;
     }
-    let teleport = e.call(DOOR_TELEPORT_REFERENCE, &args![reference]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if teleport == 0 || typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, teleport)) == 0 {
         return;
     }

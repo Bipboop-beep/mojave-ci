@@ -1314,7 +1314,6 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
 
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 
-
 const SETTING_FLOAT_VALUE: u32 = 0x0045_0410;
 
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;

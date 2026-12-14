@@ -31,7 +31,6 @@ const WORD: u32 = 4;
 const BLOCK: i32 = 0x200;
 const BASE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const BASE_SAVE_BINARY: u32 = 0x00a7_b2c0;
-const DATA_SET_CHILD: u32 = 0x00ca_9b40;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const FORMAT_BUFFER_SIZE: u32 = 0x2728;
 const FORMAT_FLOAT: u32 = 0x0109_4cf0;
@@ -40,9 +39,7 @@ const FORMAT_INT64: u32 = 0x010c_9320;
 const FORMAT_SIGNED: u32 = 0x0102_0774;
 const FORMAT_UINT64: u32 = 0x010c_9328;
 const FORMAT_UNSIGNED: u32 = 0x010c_1a98;
-const HINGE_FRAME_SWAP: u32 = 0x00c8_cdb0;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const MANAGER_SAVE_BINARY: u32 = 0x00cf_4bc0;
 const OBJECT_RECORD: u32 = 0x00c4_3490;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REQUEST_CALLBACK_TABLE: u32 = 0x011a_fe88;
@@ -546,7 +543,15 @@ pub fn hk_malleable_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr, stre
         )
     )
     .addr();
-    e.call(DATA_SET_CHILD, &args![data, loaded]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_9b40,
+        crate::havok::world_shapes::ahkp_malleable_constraint_data_set_child(
+            e,
+            crate::word_as(data),
+            crate::word_as(loaded)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d2_1ce0,
@@ -574,7 +579,15 @@ pub fn hk_malleable_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr, stre
     );
     let data = e.mem.u32(this.addr() + 4);
     let wrapped = e.mem.u32(data + 0xc);
-    e.call(MANAGER_SAVE_BINARY, &args![stream, wrapped]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cf_4bc0,
+        crate::dispatch::object_callbacks::save_binary_update_constraint_manager_get_info(
+            e,
+            crate::word_as(stream),
+            crate::word_as(wrapped)
+        )
+    );
     let io = e.mem.u32(stream + STREAM_OUTPUT);
     super::bshavok::stream_transfer(e, io, WRITE_SLOT, data + 0x1c, 4, Some(4), 1);
 }
@@ -633,7 +646,11 @@ pub fn hk_hinge_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: 
                 let word = e.mem.u32(frame + offset);
                 e.mem.set_u32(frame + offset, word.swap_bytes());
             }
-            e.call(HINGE_FRAME_SWAP, &args![frame]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_cdb0,
+                crate::havok::world_shapes::bhkrigidbody_initialize_count(e, crate::word_as(frame))
+            );
         }
     }
 }

@@ -13,7 +13,6 @@ engine_core::layout! {
         0x58 bounds: Ptr,
     }
 }
-const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const BOUNDS_BYTES: u32 = 0x38;
 const CELL_DESTRUCT: u32 = 0x0069_1800;
 const CELL_SIZE: u32 = 0x10;
@@ -81,7 +80,7 @@ fn read_count(e: &mut Engine, array: u32, cursor: &mut u32, file: Ptr) -> u32 {
         }
         e.mem.u32(local.addr())
     });
-    e.call(ARRAY_SET_SIZE, &args![array, count, 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(array), crate::word_as(count), crate::word_as(1u32)); words array, count, 1u32);
     *cursor = cursor.wrapping_add(4);
     count
 }
@@ -1542,7 +1541,15 @@ pub fn destroy_linked_queue(e: &mut Engine, this: Ptr) {
             0x006e_a9d0,
             crate::pathing::manager_result::completion_init(e, crate::word_as(message))
         );
-        while e.call(0x006e_c390, &args![this, message]).bool() {}
+        while engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x006e_c390,
+            crate::ai::combat_behavior::bst_common_message_queue_actor_pathing_message_try_pop(
+                e,
+                crate::word_as(this),
+                crate::word_as(message)
+            )
+        ) {}
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

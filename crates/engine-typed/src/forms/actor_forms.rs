@@ -18,43 +18,6 @@ fn component_cast_to_impact_data(e: &mut Engine, form: u32) -> u32 {
     )
 }
 
-pub(super) fn component_save_swapped_block(e: &mut Engine, signature: u32, data: u32, size: u32) {
-    if (engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0040_1500,
-        crate::forms::fields::read_byte_order_flag(e)
-    ) != 0)
-    {
-        engine_core::typed_call!(
-            crate::dispatch::FAMILY,
-            0x0048_3710,
-            crate::dispatch::refs::nothing_1(e, crate::word_as(data))
-        );
-    }
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_5990,
-        crate::forms::tesform::add_chunk_data(
-            e,
-            crate::word_as(signature),
-            crate::word_as(data),
-            crate::word_as(size)
-        )
-    );
-    if (engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0040_1500,
-        crate::forms::fields::read_byte_order_flag(e)
-    ) != 0)
-    {
-        engine_core::typed_call!(
-            crate::dispatch::FAMILY,
-            0x0048_3710,
-            crate::dispatch::refs::nothing_1(e, crate::word_as(data))
-        );
-    }
-}
-
 fn component_form_as_from(e: &mut Engine, form: u32, target: u32) -> u32 {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     engine_core::typed_call!(
@@ -506,7 +469,11 @@ pub fn update_form_list_2(e: &mut Engine, this: Ptr, form: u32) {
             0x0050_0940,
             crate::scripts::run::plus_18(e, crate::word_as(this))
         );
-        if !e.call(0x005f_65d0, &engine_core::args![list, slot]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        ) {
             let list = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x0050_0940,
@@ -801,7 +768,7 @@ pub fn bgsperk_update_frame_bytes(e: &mut Engine, this: Ptr, entry_type: u8) {
         let rank = e.mem.u8(this.addr() + FIELD_4);
         e.mem.set_u8(header.addr() + FIELD_1, rank);
         e.mem.set_u8(header.addr(), entry_type);
-        component_save_swapped_block(e, CHUNK_PRKE, header.addr(), ARGUMENT);
+        super::record_values::component_save_swapped_block(e, CHUNK_PRKE, header.addr(), ARGUMENT);
     });
 }
 
@@ -906,7 +873,7 @@ pub fn bgs_entry_point_perk_entry_save(e: &mut Engine, this: Ptr) {
     const SLOT: u32 = 0x10;
     engine_core::typed_call!(crate::forms::FAMILY, 0x005e_9620, crate::forms::actor_forms::bgsperk_update_frame_bytes(e, crate::word_as(this), crate::word_as(ARGUMENT_2)); inline);
     let base = this.addr();
-    component_save_swapped_block(e, CHUNK_DATA, base + FIELD_8, ARGUMENT);
+    super::record_values::component_save_swapped_block(e, CHUNK_DATA, base + FIELD_8, ARGUMENT);
     let mut index = 0u8;
     while index < e.mem.u8(base + FIELD_A) {
         let condition = e
@@ -966,7 +933,11 @@ pub fn bgsperk_test_offset(e: &mut Engine, this: Ptr, entry: Ptr) -> bool {
     let list = this.addr() + FIELD_48;
     let present = e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), entry.addr());
-        e.call(0x005f_65d0, &engine_core::args![list, slot]).bool()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        )
     });
     if present {
         return false;
@@ -1069,7 +1040,15 @@ pub fn test_form_kind(e: &mut Engine, form: u32) -> bool {
             )
             .bool()
         {
-            e.call(0x0090_5330, &args![other, argument]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(other),
+                    crate::word_as(argument)
+                )
+            );
         }
     });
     true
@@ -2522,11 +2501,16 @@ pub fn tes_response_get_audio_filename(
         crate::forms::records::get_tes_response_uc_response_id(e, crate::word_as(this))
     ));
     if number == 0 {
-        e.call(
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
             0x0040_37f0,
-            &engine_core::args![result, TEXT_NEW_RESPONSE, 0u32],
-        )
-        .bool();
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(result),
+                crate::word_as(TEXT_NEW_RESPONSE),
+                crate::word_as(0u32)
+            )
+        );
         return;
     }
     e.with_stack(FRAME_BYTES, |e, buffer| {

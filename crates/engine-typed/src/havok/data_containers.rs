@@ -1183,7 +1183,15 @@ pub fn write_class_name(e: &mut Engine, _unused_0: u32, context: u32, class: u32
     const ARGUMENT: u32 = 5;
     const SLOT_2: u32 = 0x20;
     const FIELD_30: u32 = 0x30;
-    let signature = e.call(0x00d4_7690, &engine_core::args![class, 0u32]).u32();
+    let signature = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_7690,
+        crate::havok::collision_agents::hk_class_get_signature(
+            e,
+            crate::word_as(class),
+            crate::word_as(0u32)
+        )
+    );
     let signature = if e.mem.u8(context + FIELD_4C) != 0 {
         signature.swap_bytes()
     } else {
@@ -1330,8 +1338,24 @@ pub fn hk_binary_tagfile_writer_save(
                 crate::word_as(listener)
             )
         );
-        e.call(0x00d6_0940, &args![writer, RECORD]);
-        e.call(0x00d6_0940, &args![writer, RECORD_2]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0940,
+            crate::havok::display_streams::hk_oarchive_write32(
+                e,
+                crate::word_as(writer),
+                crate::word_as(RECORD)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0940,
+            crate::havok::display_streams::hk_oarchive_write32(
+                e,
+                crate::word_as(writer),
+                crate::word_as(RECORD_2)
+            )
+        );
         e.inline_helper()
             .call(0x00db_e790, &args![writer, 1u32, 0i32]);
         e.inline_helper()
@@ -1371,8 +1395,8 @@ pub fn hk_version_util_copy_defaults(e: &mut Engine, buffer: u32, old_class: Ptr
                 let found = e.call(0x00d4_6fe0, &args![old_class, name]).u32();
                 if found == 0 {
                     let offset = u32::from(e.mem.u16(member + FIELD_12));
-                    e.call(0x00d2_7380, &engine_core::args![writer, offset, 0u32]).u32();
-                    e.call(0x00d4_71c0, &engine_core::args![new_class, index, writer]).u32();
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7380, crate::havok::constraint_context::hk_buffered_stream_writer_seek(e, crate::word_as(writer), crate::word_as(offset), crate::word_as(0u32)));
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_71c0, crate::havok::constraint_context::hk_class_get_default(e, crate::word_as(new_class), crate::word_as(index), crate::word_as(writer)));
                 }
                 index += FIELD_1;
                 members = e.call(0x00d4_6f00, &args![new_class]).i32();
@@ -2124,7 +2148,15 @@ pub fn hk_o_archive_invoke_archive_write_32(e: &mut Engine, this: u32, source: u
     const VALUE: u32 = 4;
     for word in 0..COUNT {
         let value = e.mem.u32(source + VALUE * word);
-        e.call(0x00d6_0940, &args![this, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0940,
+            crate::havok::display_streams::hk_oarchive_write32(
+                e,
+                crate::word_as(this),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -2135,9 +2167,14 @@ pub fn hk_o_archive_invoke_archive_write_32_2(e: &mut Engine, this: u32, lists: 
     const FIELD_10: u32 = 0x10;
     const FIELD_C: u32 = 0xc;
     let count = e.mem.i32(lists + FIELD_4);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d6_0940,
-        &args![this, u32::from_ne_bytes(count.to_ne_bytes())],
+        crate::havok::display_streams::hk_oarchive_write32(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from_ne_bytes(count.to_ne_bytes()))
+        )
     );
     if count > 0 {
         let mut offset = 0u32;
@@ -2161,9 +2198,14 @@ pub fn hk_o_archive_invoke_archive_write_32_2(e: &mut Engine, this: u32, lists: 
         }
     }
     let count = e.mem.i32(lists + FIELD_10);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d6_0940,
-        &args![this, u32::from_ne_bytes(count.to_ne_bytes())],
+        crate::havok::display_streams::hk_oarchive_write32(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from_ne_bytes(count.to_ne_bytes()))
+        )
     );
     if count > 0 {
         let mut offset = 0u32;
@@ -2382,7 +2424,16 @@ pub fn hkp_ball_socket_drawer_draw_constraint(
             )
         );
     });
-    e.call(0x00de_44c0, &engine_core::args![base, id, tag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_44c0,
+        crate::havok::allocator_tables::draw_pivots(
+            e,
+            crate::word_as(base),
+            crate::word_as(id),
+            crate::word_as(tag)
+        )
+    );
     e.call(0x00de_4530, &args![base, id, tag]);
     e.vcall(
         display_handler,

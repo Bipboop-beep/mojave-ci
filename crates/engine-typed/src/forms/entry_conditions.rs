@@ -113,62 +113,6 @@ fn component_grow_factor_last(e: &mut Engine, out: u32, factor: u32, setting: u3
     e.mem.set_u32(out, crate::native::to_float(sum).to_bits());
 }
 
-fn component_scaled_term(e: &mut Engine, from: u32, factor: u32, setting: u32) -> f64 {
-    let product = (crate::native::Main24::narrow(f64::from(f32::from_bits(
-        engine_core::x87::x87_quiet_bits(e.mem.u32(from)),
-    ))) * crate::native::Main24::narrow(engine_core::x87::x87_m32(factor)))
-    .wide();
-    let value = component_setting_bits(e, setting);
-    (crate::native::Main24::narrow(f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
-        value,
-    )))) * crate::native::Main24::narrow(product))
-    .wide()
-}
-
-fn component_add_terms(e: &mut Engine, out: u32, first: f64, second: f64) {
-    let sum = (crate::native::Main24::narrow(second) + crate::native::Main24::narrow(first)).wide();
-    let sum = (crate::native::Main24::narrow(sum)
-        + crate::native::Main24::narrow(engine_core::x87::x87_m32(e.mem.u32(out))))
-    .wide();
-    e.mem.set_u32(out, crate::native::to_float(sum).to_bits());
-}
-
-pub(super) fn component_cast_to_dialogue_data(e: &mut Engine, data: Ptr) -> Ptr {
-    const TYPE_PACKAGE_DATA: u32 = 0x0119_bdec;
-    const TYPE_DIALOGUE_PACKAGE_DATA: u32 = 0x0119_be10;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(data),
-            0u32,
-            crate::word_as(TYPE_PACKAGE_DATA),
-            crate::word_as(TYPE_DIALOGUE_PACKAGE_DATA),
-            0u32
-        )
-    ))
-    .ptr::<()>()
-}
-
-pub(super) fn component_cast_to_follow_data(e: &mut Engine, data: Ptr) -> Ptr {
-    const TYPE_PACKAGE_DATA: u32 = 0x0119_bdec;
-    const TYPE_FOLLOW_PACKAGE_DATA: u32 = 0x0119_be88;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(data),
-            0u32,
-            crate::word_as(TYPE_PACKAGE_DATA),
-            crate::word_as(TYPE_FOLLOW_PACKAGE_DATA),
-            0u32
-        )
-    ))
-    .ptr::<()>()
-}
-
 fn component_cast_use_weapon(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_TES_PACKAGE_DATA: u32 = 0x0119_bdec;
     const TYPE_TES_USE_WEAPON_PACKAGE_DATA: u32 = 0x0119_bf00;
@@ -269,7 +213,11 @@ pub fn bgs_impact_data_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0058_e3a0, &engine_core::args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_e3a0,
+            crate::forms::actor_forms::invoke_swap_word(e, crate::word_as(data))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -287,7 +235,11 @@ pub fn bgs_impact_data_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x0058_e3a0, &engine_core::args![data]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_e3a0,
+            crate::forms::actor_forms::invoke_swap_word(e, crate::word_as(data))
+        );
     }
     if engine_core::typed_call!(crate::forms::FAMILY, 0x0058_de80, crate::forms::fields::test_bit_0_at_44_2(e, crate::word_as(this)); registers this).u8() == 0 {
         engine_core::typed_call!(crate::forms::FAMILY, 0x0059_3320, crate::forms::decal_data::save(e, crate::word_as(base + FIELD_54), crate::word_as(CHUNK_DODT)));
@@ -858,9 +810,16 @@ pub fn tes_caravan_money_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(at + FIELD_30))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &engine_core::args![at + FIELD_3C, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(at + FIELD_3C),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -897,9 +856,16 @@ pub fn tes_caravan_money_save(e: &mut Engine, this: Ptr) {
             crate::forms::methods::save_get_step(e, crate::word_as(this), crate::word_as(index))
         )
         .addr();
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0048_a520,
-            &engine_core::args![model, chunk, CHUNK_MODT, CHUNK_MODS],
+            crate::forms::file_records::tes_model_texture_swap_save(
+                e,
+                crate::word_as(model),
+                crate::word_as(chunk),
+                crate::word_as(CHUNK_MODT),
+                crate::word_as(CHUNK_MODS)
+            )
         );
     }
     engine_core::typed_call!(
@@ -1480,7 +1446,11 @@ pub fn tescreature_tescreature(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(base + offset, vtable);
     }
     e.call(0x004f_15a0, &args![this, ARGUMENT]);
-    e.call(0x005f_7a40, &engine_core::args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_7a40,
+        crate::forms::actor_forms::tescreature_construct(e, crate::word_as(this))
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_ef50, crate::forms::ai_form::set_responsibility(e, crate::word_as(base + FIELD_90), crate::word_as(ARGUMENT_2), 0u8); words base + FIELD_90, ARGUMENT_2, 0u32);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_ee00, crate::forms::ai_form::set_aggression(e, crate::word_as(base + FIELD_90), 1u8, 0u8); words base + FIELD_90, 1u32, 0u32);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_eed0, crate::forms::ai_form::set_confidence(e, crate::word_as(base + FIELD_90), crate::word_as(ARGUMENT_3), 0u8); words base + FIELD_90, ARGUMENT_3, 0u32);
@@ -1806,8 +1776,15 @@ pub fn tes_actor_base_test_frame_bytes(e: &mut Engine, this: Ptr, npc: Ptr) -> b
             crate::forms::fields::tesammo_member_address_at_a8(e, crate::word_as(part))
         )
         .addr();
-        e.call(0x005f_65d0, &engine_core::args![race, eyes_at])
-            .bool()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(race),
+                crate::word_as(eyes_at)
+            )
+        )
     });
     if !listed {
         return false;
@@ -1857,8 +1834,15 @@ pub fn tes_actor_base_test_actor(e: &mut Engine, this: Ptr, actor: Ptr) -> bool 
             0x0045_bb80,
             crate::draw::packet::world_translate(e, crate::word_as(first))
         );
-        e.call(0x005f_65d0, &engine_core::args![second, slot])
-            .bool()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(second),
+                crate::word_as(slot)
+            )
+        )
     });
     if !suits {
         return false;
@@ -2081,7 +2065,15 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr, source: Ptr) {
             crate::word_as(source)
         )
     );
-    e.call(0x0048_d630, &args![base + COMPONENT_SPELL_LIST, source]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d630,
+        crate::forms::component_queries::tes_spell_list_copy_component(
+            e,
+            crate::word_as(base + COMPONENT_SPELL_LIST),
+            crate::word_as(source)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_bdd0,
@@ -2154,9 +2146,14 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr, source: Ptr) {
             crate::word_as(source)
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_1c80,
-        &engine_core::args![base + COMPONENT_CONTAINER, source],
+        crate::forms::record_values::tes_container_copy_component(
+            e,
+            crate::word_as(base + COMPONENT_CONTAINER),
+            crate::word_as(source)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2592,9 +2589,14 @@ pub fn tes_skill_save(e: &mut Engine, this: Ptr) {
         (FIELD_50, CHUNK_ENAM),
         (FIELD_58, CHUNK_MNAM),
     ] {
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0048_2cd0,
-            &engine_core::args![base.wrapping_add(offset), chunk],
+            crate::forms::file_records::tes_description_save_description_data(
+                e,
+                crate::word_as(base.wrapping_add(offset)),
+                crate::word_as(chunk)
+            )
         );
     }
     engine_core::typed_call!(
@@ -3274,18 +3276,18 @@ pub fn gameplayformulas_update_record(
         CASE => component_grow_factor_last(e, a, f3, RECORD_4),
         CASE_2 => {
             if (!flag) && (!other_flag) {
-                let first = component_scaled_term(e, a, f1, RECORD_2);
-                let second = component_scaled_term(e, a, f3, RECORD_4);
-                component_add_terms(e, a, first, second);
+                let first = super::component_queries::component_scaled_term(e, a, f1, RECORD_2);
+                let second = super::component_queries::component_scaled_term(e, a, f3, RECORD_4);
+                super::component_queries::component_add_terms(e, a, first, second);
             } else {
                 component_grow_factor_last(e, a, f3, RECORD_4);
             }
         }
         CASE_3 => {
             if flag && (!other_flag) {
-                let first = component_scaled_term(e, a, f2, RECORD_3);
-                let second = component_scaled_term(e, a, f3, RECORD_4);
-                component_add_terms(e, a, first, second);
+                let first = super::component_queries::component_scaled_term(e, a, f2, RECORD_3);
+                let second = super::component_queries::component_scaled_term(e, a, f3, RECORD_4);
+                super::component_queries::component_add_terms(e, a, first, second);
             } else {
                 component_grow_factor_last(e, a, f3, RECORD_4);
             }
@@ -3505,7 +3507,7 @@ pub fn tes_dialogue_package_data_compare(e: &mut Engine, this: Ptr, other: Ptr) 
     const B_DO_NOT_CONTROL_TARGET: u32 = 0x11;
     const B_SAY_TO: u32 = 0x18;
     const E_TRIGGER_TYPE: u32 = 0x1c;
-    let other = component_cast_to_dialogue_data(e, other);
+    let other = super::record_streams::component_cast_to_dialogue_data(e, other);
     if other.is_null() {
         return true;
     }
@@ -3623,7 +3625,7 @@ pub fn tes_dialogue_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
 pub fn tes_follow_package_data_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     const F_TRIGGER_RADIUS: u32 = 8;
     const P_START_LOCATION: u32 = 4;
-    let other = component_cast_to_follow_data(e, other);
+    let other = super::record_streams::component_cast_to_follow_data(e, other);
     if other.is_null() {
         return true;
     }

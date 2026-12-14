@@ -5720,7 +5720,10 @@ pub fn fn_0053d2e0(
             .ptr::<()>();
         if !e
             .inline_helper()
-            .call(0x0053_b550, &args![this, info.cast::<()>(), position, false])
+            .call(
+                0x0053_b550,
+                &args![this, info.cast::<()>(), position, false],
+            )
             .bool()
         {
             return false;
@@ -6041,7 +6044,10 @@ pub fn fn_0053e210(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
             .ptr::<()>();
         if !e
             .inline_helper()
-            .call(0x0053_b550, &args![this, info.cast::<()>(), position, false])
+            .call(
+                0x0053_b550,
+                &args![this, info.cast::<()>(), position, false],
+            )
             .bool()
         {
             return 0;

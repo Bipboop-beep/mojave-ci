@@ -1,14 +1,6 @@
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-pub(super) fn component_first_dword(e: &mut Engine, object: u32) -> u32 {
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0055_9450,
-        engine_core::typed::leaf::word_at_0(e, object)
-    )
-}
-
 fn component_object_at_index(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
     const FIELD_9C: u32 = 0x9c;
     let element = Ptr::<()>::new(engine_core::typed_call!(
@@ -467,7 +459,17 @@ pub fn bipedanim_invoke_body_mod_texture_name(
         0x004a_c110,
         crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
     );
-    if e.call(0x0061_48f0, &args![race, npc, name, file]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_48f0,
+        crate::forms::component_queries::tes_race_get_body_mod_texture_file_name(
+            e,
+            crate::word_as(race),
+            crate::word_as(npc),
+            crate::word_as(name),
+            crate::word_as(file)
+        )
+    ) {
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(0x0044_36c0, &args![loader, file, first, second]);
     }
@@ -631,7 +633,15 @@ pub fn biped_anim_clone_helmet(
                 crate::word_as(ZERO_TRANSLATION)
             )
         );
-        e.call(0x0043_fa80, &engine_core::args![copy, IDENTITY_ROTATION]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(copy),
+                crate::word_as(IDENTITY_ROTATION)
+            )
+        );
         let part = Ptr::<()>::new(e.mem.u32(current.byte_add(P_PART).addr()));
         if !part.is_null() {
             let swap = e.vcall(part.addr(), SLOT, &args![]).u32();
@@ -976,7 +986,7 @@ pub fn tesobjectcell_update_cell_empty_call(e: &mut Engine, this: Ptr, flags: u3
         );
     }
     if (flags & MASK_2) != 0 {
-        e.call(0x0054_6b10, &args![this, 0u32, 0u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_6b10, crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(e, crate::word_as(this), crate::word_as(0u32), crate::word_as(0u32)); words this, 0u32, 0u32);
     }
 }
 
@@ -1145,8 +1155,16 @@ pub fn tesobjectrefr_invoke_vector_to_ni(e: &mut Engine, this: Ptr, dest: Ptr) {
 // Typed from 00560de0
 pub fn tesobjectrefr_invoke_vector_to_ni_velocity(e: &mut Engine, this: Ptr, dest: Ptr) {
     let vector = component_body_second_velocity(e, this);
-    e.call(0x004a_3970, &engine_core::args![dest, vector])
-        .ptr::<()>();
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3970,
+        crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+            e,
+            crate::word_as(dest),
+            crate::word_as(vector)
+        )
+    ))
+    .ptr::<()>();
 }
 
 // Typed from 00568150
@@ -1737,7 +1755,15 @@ pub fn tes_object_refr_get_multi_bound_half_extent(e: &mut Engine, this: Ptr) ->
                         crate::word_as(buffers.addr() + FIELD_C)
                     )
                 );
-                e.call(0x0098_ddd0, &args![bound, second]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_ddd0,
+                    crate::ai::combat_behavior::combatgroup_initialize(
+                        e,
+                        crate::word_as(bound),
+                        crate::word_as(second)
+                    )
+                );
             }
         });
     }
@@ -2110,7 +2136,14 @@ pub fn tes_object_refr_set_parent_cell(e: &mut Engine, this: Ptr, cell: u32) {
                     0x0045_18e0,
                     crate::scene::frame::cell_has_water(e, crate::word_as(cell))
                 ) {
-                e.call(0x0054_71e0, &engine_core::args![cell]).f32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_71e0,
+                    crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
             } else {
                 e.mem.f32(LOADED_DATA_DEFAULT_HEIGHT)
             };
@@ -2529,10 +2562,10 @@ pub fn check_within_multi_bound_task_run(e: &mut Engine, this: Ptr) {
     const FIELD_20: u32 = 0x20;
     const FIELD_24: u32 = 0x24;
     let me = this.addr();
-    if component_first_dword(e, me + FIELD_1C) == 0 {
+    if super::reference_lifecycle::component_first_dword(e, me + FIELD_1C) == 0 {
         return;
     }
-    let target = component_first_dword(e, me + FIELD_1C);
+    let target = super::reference_lifecycle::component_first_dword(e, me + FIELD_1C);
     let bound = e.vcall(target, SLOT, &args![]).u32();
     if (bound == 0)
         || (engine_core::typed_call!(
@@ -2551,8 +2584,8 @@ pub fn check_within_multi_bound_task_run(e: &mut Engine, this: Ptr) {
     }
     let flag = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_u8(flag, 1);
-    let other = component_first_dword(e, me + FIELD_20);
-    let target = component_first_dword(e, me + FIELD_1C);
+    let other = super::reference_lifecycle::component_first_dword(e, me + FIELD_20);
+    let target = super::reference_lifecycle::component_first_dword(e, me + FIELD_1C);
     let result = e.call(0x0056_9670, &args![target, other, flag, 1u32]).u8();
     e.mem.set_u8(me + FIELD_24, result);
     e.mem.free(flag);
@@ -2616,7 +2649,14 @@ pub fn tesobjectrefr_update_p_loaded_data(e: &mut Engine, this: Ptr, water_arg: 
                     )
                 }) {
                 let cell = super::components::component_parent_cell(e, me);
-                e.call(0x0054_71e0, &engine_core::args![cell]).f32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_71e0,
+                    crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
             } else {
                 e.mem.f32(LOADED_DATA_DEFAULT_HEIGHT)
             };

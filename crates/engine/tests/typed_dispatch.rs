@@ -5514,10 +5514,10 @@ fn misc_018_int_seen_sections() {
     .assert_same();
 }
 
-#[path = "typed_dispatch/runtime_objects.rs"]
-mod runtime_objects;
 #[path = "typed_dispatch/object_callbacks.rs"]
 mod object_callbacks;
+#[path = "typed_dispatch/runtime_objects.rs"]
+mod runtime_objects;
 
 #[path = "typed_dispatch/ni_allocator.rs"]
 mod ni_allocator;

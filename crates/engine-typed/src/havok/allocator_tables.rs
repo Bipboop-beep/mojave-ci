@@ -27,25 +27,6 @@ pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
     e.mem.set_u32(to, bits);
 }
 
-pub(super) fn component_reserve_one_more(e: &mut Engine, allocator: u32, array: u32, element: u32) {
-    const FIELD_8: u32 = 8;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    const FIELD_4: u32 = 4;
-    let capacity = e.mem.u32(array + FIELD_8) & CAPACITY_MASK;
-    if e.mem.u32(array + FIELD_4) == capacity {
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                crate::word_as(allocator),
-                crate::word_as(array),
-                crate::word_as(element)
-            )
-        );
-    }
-}
-
 pub(super) fn component_allocate_sized(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
     const FIELD_4: u32 = 4;
@@ -136,15 +117,6 @@ fn component_array_ensure_capacity(e: &mut Engine, array: Ptr, wanted: i32, elem
     }
 }
 
-pub(super) fn component_router_allocator_at(e: &mut Engine, offset: u32) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + offset)
-}
-
 fn component_push_word_2(e: &mut Engine, array: u32, value: u32) {
     const ARGUMENT: u32 = 0x10;
     const FIELD_4: u32 = 4;
@@ -152,7 +124,7 @@ fn component_push_word_2(e: &mut Engine, array: u32, value: u32) {
     const CAPACITY_MASK: u32 = 0x3fff_ffff;
     const ARGUMENT_2: u32 = 4;
     const STRIDE: u32 = 4;
-    let allocator = component_router_allocator_at(e, ARGUMENT);
+    let allocator = super::simulation_operations::component_router_field(e, ARGUMENT);
     let size = e.mem.u32(array + FIELD_4);
     if size == (e.mem.u32(array + FIELD_8) & CAPACITY_MASK) {
         engine_core::typed_call!(
@@ -241,7 +213,7 @@ fn component_push_word_3(e: &mut Engine, allocator: u32, array: u32, value: u32)
     const ARGUMENT: u32 = 4;
     const FIELD_4: u32 = 4;
     const STRIDE: u32 = 4;
-    component_reserve_one_more(e, allocator, array, ARGUMENT);
+    super::vehicle_meshes::component_reserve_one_more(e, allocator, array, ARGUMENT);
     let size = e.mem.u32(array + FIELD_4);
     let data = e.mem.u32(array);
     e.mem
@@ -284,13 +256,6 @@ fn component_push_byte(e: &mut Engine, array: u32, value: u8) {
     let size = e.mem.u32(array + FIELD_4);
     e.mem.set_u8(data.wrapping_add(size), value);
     e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
-}
-
-pub(super) fn component_projectile_at(e: &mut Engine, gun: u32, index: u32) -> u32 {
-    const FIELD_2C: u32 = 0x2c;
-    const VALUE: u32 = 4;
-    let array = e.mem.u32(gun + FIELD_2C);
-    e.mem.u32(array + VALUE * index)
 }
 
 fn component_release_array_3(e: &mut Engine, array: u32, element_size: u32) {
@@ -1083,7 +1048,7 @@ pub fn hk_bsd_socket_listen(e: &mut Engine, this: Ptr, port: u32) -> u32 {
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, crate::word_as(builder), crate::word_as(TEXT_LISTENING))).addr();
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_05f0, crate::havok::methods::hkostream_get_offset_2(e, crate::word_as(text), crate::word_as(string_buf))).addr();
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, crate::word_as(text), crate::word_as(TEXT_PORT))).addr();
-                e.call(0x00cc_0280, &args![text, port]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0280, crate::havok::display_streams::insert_signed_word(e, crate::word_as(text), crate::word_as(port)));
                 let sink = e.mem.u32(REPORT_SINK);
                 e.vcall(
                     sink,
@@ -1091,7 +1056,7 @@ pub fn hk_bsd_socket_listen(e: &mut Engine, this: Ptr, port: u32) -> u32 {
                     &args![0u32, u32::MAX, message, SOURCE_FILE, ARGUMENT_7],
                 );
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_00e0, crate::havok::methods::hk_ostream_destruct(e, crate::word_as(builder)));
-                e.call(0x00cb_bd40, &engine_core::args![string_buf]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bd40, crate::havok::inertia_vectors::hkbasesystem_clear(e, crate::word_as(string_buf)));
                 return 0;
             }
         }
@@ -1807,7 +1772,7 @@ pub fn read_string(e: &mut Engine, this: u32) -> u32 {
             .to_ne_bytes(),
     );
     if length > 0 {
-        let allocator = component_router_allocator_at(e, ARGUMENT);
+        let allocator = super::simulation_operations::component_router_field(e, ARGUMENT);
         let size = (u32::from_ne_bytes(length.to_ne_bytes())).wrapping_add(1);
         let text = engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -2075,7 +2040,17 @@ pub fn get_convex_vertices_from_plane_equations(e: &mut Engine, planes: Ptr, out
             )
         )
         .addr();
-        let built = e.call(0x00d7_74a0, &args![hull, data, count, config]).i32();
+        let built = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_74a0,
+            crate::havok::convex_hulls::build_from_planes(
+                e,
+                crate::word_as(hull),
+                crate::word_as(data),
+                crate::word_as(count),
+                crate::word_as(config)
+            )
+        );
         if built == (-1) {
             engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -2084,7 +2059,16 @@ pub fn get_convex_vertices_from_plane_equations(e: &mut Engine, planes: Ptr, out
             );
             return 1;
         }
-        e.call(0x00d7_6120, &args![hull, 1u32, out]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_6120,
+            crate::havok::convex_hulls::fetch_positions(
+                e,
+                crate::word_as(hull),
+                crate::word_as(1u32),
+                crate::word_as(out)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d7_6940,
@@ -4232,7 +4216,11 @@ pub fn hkpprojectilegun_invoke_offset(e: &mut Engine, this: Ptr, step: f32) {
     let gun = this.addr();
     let count = e.mem.i32(gun + FIELD_30);
     for index in 0..count {
-        let projectile = component_projectile_at(e, gun, u32::from_ne_bytes(index.to_ne_bytes()));
+        let projectile = super::simulation_operations::component_projectile_at(
+            e,
+            gun,
+            u32::from_ne_bytes(index.to_ne_bytes()),
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00e4_4d20,
@@ -4252,7 +4240,11 @@ pub fn hkpprojectilegun_clear_offset(e: &mut Engine, this: Ptr) {
     let gun = this.addr();
     let count = e.mem.i32(gun + FIELD_30);
     for index in 0..count {
-        let projectile = component_projectile_at(e, gun, u32::from_ne_bytes(index.to_ne_bytes()));
+        let projectile = super::simulation_operations::component_projectile_at(
+            e,
+            gun,
+            u32::from_ne_bytes(index.to_ne_bytes()),
+        );
         let flags = e.mem.u8(projectile + FIELD_C);
         e.mem.set_u8(projectile + FIELD_C, flags & MASK);
     }
@@ -4264,7 +4256,11 @@ pub fn hkp_projectile_gun_clear_projectiles(e: &mut Engine, this: Ptr) {
     let gun = this.addr();
     let count = e.mem.i32(gun + FIELD_30);
     for index in 0..count {
-        let projectile = component_projectile_at(e, gun, u32::from_ne_bytes(index.to_ne_bytes()));
+        let projectile = super::simulation_operations::component_projectile_at(
+            e,
+            gun,
+            u32::from_ne_bytes(index.to_ne_bytes()),
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00e4_4c70,

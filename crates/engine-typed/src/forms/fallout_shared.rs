@@ -3660,10 +3660,20 @@ pub fn sqrt_rounded(e: &mut Engine, value: f32) -> f32 {
 // Typed from 0057ddb0
 pub fn point_key(e: &mut Engine, point: u32) -> u32 {
     let x = x87_quiet(e.mem.f32(point));
-    let value = e.call(0x0040_4040, &args![x]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(x))
+    ))
+    .f64();
     let high = ftol(e, value);
     let y = x87_quiet(e.mem.f32(point + 4));
-    let value = e.call(0x0040_4040, &args![y]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(y))
+    ))
+    .f64();
     let low = ftol(e, value);
     (unsigned(high) << 16) | (unsigned(low) & 0xffff)
 }
@@ -3913,10 +3923,24 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             );
             e.mem.set_f32(position + 4, py);
             let px = x87_quiet(e.mem.f32(position));
-            let px = narrow(e.call(0x0040_4040, &args![px]).f64());
+            let px = narrow(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4040,
+                    crate::draw_f::helpers::float_floor(e, crate::word_as(px))
+                ))
+                .f64(),
+            );
             e.mem.set_f32(position, px);
             let py = x87_quiet(e.mem.f32(position + 4));
-            let py = narrow(e.call(0x0040_4040, &args![py]).f64());
+            let py = narrow(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4040,
+                    crate::draw_f::helpers::float_floor(e, crate::word_as(py))
+                ))
+                .f64(),
+            );
             e.mem.set_f32(position + 4, py);
             e.mem.set_f32(position + 8, 0.0);
             let on_land = e
@@ -3948,7 +3972,14 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 )
             );
             let h = x87_quiet(e.mem.f32(height));
-            let pz = narrow(e.call(0x0040_4040, &args![h]).f64());
+            let pz = narrow(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4040,
+                    crate::draw_f::helpers::float_floor(e, crate::word_as(h))
+                ))
+                .f64(),
+            );
             e.mem.set_f32(position + 8, pz);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, surface));

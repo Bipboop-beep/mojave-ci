@@ -1,12 +1,6 @@
 use crate::native::Real as _;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-pub(super) fn component_add_rows(e: &mut Engine, data: u32, by: u32) {
-    const FIELD_B8: u32 = 0xb8;
-    let rows = e.mem.u32(data + FIELD_B8).wrapping_add(by);
-    e.mem.set_u32(data + FIELD_B8, rows);
-}
-
 fn component_set_identity_basis(e: &mut Engine, base: u32) {
     const FIELD_10: u32 = 0x10;
     const FIELD_20: u32 = 0x20;
@@ -161,17 +155,19 @@ fn component_sample_float_track(
 ) {
     const MASK: u8 = 0xf9;
     const MASK_2: u8 = 3;
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e3_3f10,
-        &engine_core::args![
-            this,
-            fraction,
-            key,
-            u32::from(byte & MASK),
-            u32::from((byte >> 1) & MASK_2),
-            cursor_at,
-            out
-        ],
+        crate::havok::vehicle_meshes::hkasplinecompressedanimation_update_static_or_animated(
+            e,
+            crate::word_as(this),
+            crate::word_as(fraction),
+            crate::word_as(key),
+            crate::word_as(u32::from(byte & MASK)),
+            crate::word_as(u32::from((byte >> 1) & MASK_2)),
+            crate::word_as(cursor_at),
+            crate::word_as(out)
+        )
     );
 }
 
@@ -475,7 +471,7 @@ pub fn hkpgenericconstraintdata_update_linear_bilateral(
         e.mem.set_f32(block + FIELD_28, 1.0f32);
         e.call(0x00dc_f280, &args![block, info, extra]);
     });
-    component_add_rows(e, data, ARGUMENT);
+    super::collision_agents::component_add_rows(e, data, ARGUMENT);
 }
 
 // Typed from 00d50520
@@ -536,7 +532,7 @@ pub fn hkpgenericconstraintdata_update_angular_bilateral(
         crate::dispatch::copy_words(e, high + FIELD_10, low, WORD_COUNT);
         e.call(0x00dc_ee80, &args![low, info, extra]);
     });
-    component_add_rows(e, data, ARGUMENT);
+    super::collision_agents::component_add_rows(e, data, ARGUMENT);
 }
 
 // Typed from 00d541b0
@@ -1223,9 +1219,15 @@ pub fn hkversionpatchmanager_update_array_reserve(
             .wrapping_mul(STRIDE)
             .to_ne_bytes(),
     ));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d2_cc70,
-        &engine_core::args![destination, moved_from, tail.wrapping_mul(STRIDE)],
+        crate::havok::collision_agents::hk_mem_util_mem_move(
+            e,
+            crate::word_as(destination),
+            crate::word_as(moved_from),
+            crate::word_as(tail.wrapping_mul(STRIDE))
+        )
     );
     let mut entry = e
         .mem
@@ -2617,7 +2619,16 @@ pub fn mesh_get_volume(e: &mut Engine, this: Ptr) -> f32 {
                         columns + VALUE_2 * slot,
                     );
                 }
-                let at = e.call(0x00cd_51c0, &args![columns, result]).u32();
+                let at = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cd_51c0,
+                    crate::havok::vector_geometry::matrix3_get_determinant(
+                        e,
+                        crate::word_as(columns),
+                        crate::word_as(result)
+                    )
+                ))
+                .u32();
                 let determinant = e.mem.u32(at);
                 sum_bits = crate::native::to_float(
                     (crate::native::Main24::narrow(f64::from(f32::from_bits(
@@ -3293,7 +3304,16 @@ pub fn center_wheel_contact_point(
     e.with_stack(FRAME_BYTES, |e, vectors| {
         let a = vectors.addr();
         let b = a + FIELD_10;
-        e.call(0x00c7_f690, &args![a, transform, point]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f690,
+            crate::havok::vector_geometry::set_transformed_inverse_pos(
+                e,
+                crate::word_as(a),
+                crate::word_as(transform),
+                crate::word_as(point)
+            )
+        );
         e.mem.set_f32(a + FIELD_8, 0.0f32);
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -3559,7 +3579,11 @@ pub fn hkp_ball_gun_construct(e: &mut Engine, this: Ptr, max_bullets: u32) -> Pt
     );
     let block = super::components::component_allocate_2(e, ARGUMENT);
     let queue = if block != 0 {
-        e.call(0x00e4_6e80, &engine_core::args![block]).u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e4_6e80,
+            crate::havok::vehicle_meshes::clear_count_2(e, crate::word_as(block))
+        )
     } else {
         0u32
     };
@@ -3837,13 +3861,15 @@ pub fn hk_array_base_hkx_attribute_splice_into(
     let from = data.wrapping_add(
         (u32::from_ne_bytes(index.wrapping_add(delete_count).to_ne_bytes())).wrapping_mul(STRIDE),
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d2_cc70,
-        &engine_core::args![
-            destination,
-            from,
-            (u32::from_ne_bytes(tail.to_ne_bytes())).wrapping_mul(STRIDE)
-        ],
+        crate::havok::collision_agents::hk_mem_util_mem_move(
+            e,
+            crate::word_as(destination),
+            crate::word_as(from),
+            crate::word_as((u32::from_ne_bytes(tail.to_ne_bytes())).wrapping_mul(STRIDE))
+        )
     );
     let mut at = e
         .mem

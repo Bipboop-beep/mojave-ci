@@ -491,7 +491,14 @@ pub fn script_reset_quest(e: &mut Engine, a: ScriptArgs) -> bool {
 
 // Typed from 005da260
 pub fn script_refresh_damaged_reference(e: &mut Engine, a: ScriptArgs) -> bool {
-    e.call(0x0047_7d10, &args![a.this_obj]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7d10,
+        crate::forms::component_queries::bgsdestructibleobjectform_invoke_get_extra_list(
+            e,
+            crate::word_as(a.this_obj)
+        )
+    );
     true
 }
 
@@ -618,7 +625,15 @@ pub fn script_add_to_form_list(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if second != 0 && first != 0 {
-        e.call(0x0059_0010, &args![first, second]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_0010,
+            crate::forms::actor_forms::update_form_list_2(
+                e,
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
     }
     true
 }

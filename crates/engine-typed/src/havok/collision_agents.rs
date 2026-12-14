@@ -62,11 +62,6 @@ fn component_next_operand(e: &mut Engine, cursor: u32) -> u32 {
     e.mem.u32(at)
 }
 
-pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
 pub(super) fn component_add_rows(e: &mut Engine, data: u32, by: u32) {
     const FIELD_B8: u32 = 0xb8;
     let rows = e.mem.u32(data + FIELD_B8).wrapping_add(by);
@@ -101,9 +96,14 @@ pub fn hkp_fixed_rigid_motion_get_position_and_velocities(e: &mut Engine, this: 
     const FIELD_D0: u32 = 0xd0;
     const VALUE: u32 = 4;
     let out = out.addr();
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00c8_6660,
-        &engine_core::args![out + FIELD_10, this.addr() + FIELD_10],
+        crate::havok::world_shapes::hk_motion_state_assign(
+            e,
+            crate::word_as(out + FIELD_10),
+            crate::word_as(this.addr() + FIELD_10)
+        )
     );
     for word in 0..COUNT {
         e.mem.set_u32((out + FIELD_D0) + VALUE * word, 0);
@@ -2163,11 +2163,17 @@ pub fn load_binary_tagfile_into_world(
             0x00dc_5d30,
             crate::havok::lifecycle::tagfile_reader_construct(e, crate::word_as(reader))
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00dc_5d50,
-            &engine_core::args![reader, handle, stream, world],
-        )
-        .u32();
+            crate::havok::data_containers::tagfile_load(
+                e,
+                crate::word_as(reader),
+                crate::word_as(handle),
+                crate::word_as(stream),
+                crate::word_as(world)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00db_a7f0,
@@ -2519,7 +2525,7 @@ pub fn hkpgenericconstraintdata_update_four_vector_build(
     let n = component_next_operand(e, cursor.addr());
     e.with_stack(FRAME_BYTES, |e, frame| {
         let block = frame.addr();
-        component_copy_float(e, HALF, block + FIELD_1C);
+        super::allocator_tables::component_copy_float(e, HALF, block + FIELD_1C);
         e.call(
             0x00dc_fec0,
             &args![
@@ -2532,9 +2538,13 @@ pub fn hkpgenericconstraintdata_update_four_vector_build(
             ],
         );
         let first = e.mem.u32(floats.addr());
-        component_copy_float(e, first, block + FIELD_10);
+        super::allocator_tables::component_copy_float(e, first, block + FIELD_10);
         e.mem.set_u32(floats.addr(), first.wrapping_add(STEP));
-        component_copy_float(e, first.wrapping_add(STEP_2), block + FIELD_14);
+        super::allocator_tables::component_copy_float(
+            e,
+            first.wrapping_add(STEP_2),
+            block + FIELD_14,
+        );
         e.call(0x00d6_cb30, &args![block, info, extra]);
     });
     component_add_rows(e, data, 1);
@@ -2571,7 +2581,7 @@ pub fn set_angular_friction_w(
         );
         let first = e.mem.u32(floats.addr());
         e.mem.set_u32(floats.addr(), first.wrapping_add(STEP));
-        component_copy_float(e, first, block + FIELD_8);
+        super::allocator_tables::component_copy_float(e, first, block + FIELD_8);
         let rows = e.mem.u32(data + FIELD_B8);
         e.mem.set_u32(
             block + FIELD_4,
@@ -2811,9 +2821,27 @@ pub fn hk_geometry_utility_create_convex_geometry(e: &mut Engine, vertices: u32,
                 )
             );
             e.mem.set_u8(config.addr(), 1);
-            let built = e.call(0x00d7_7200, &args![hull, vertices, config]).i32();
+            let built = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d7_7200,
+                crate::havok::convex_hulls::build_from_strided_points(
+                    e,
+                    crate::word_as(hull),
+                    crate::word_as(vertices),
+                    crate::word_as(config)
+                )
+            );
             if built != (-1) {
-                e.call(0x00d7_6410, &args![hull, 0u32, geometry]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00d7_6410,
+                    crate::havok::convex_hulls::generate_geometry(
+                        e,
+                        crate::word_as(hull),
+                        crate::word_as(0u32),
+                        crate::word_as(geometry)
+                    )
+                );
             }
             engine_core::typed_call!(
                 crate::havok::FAMILY,

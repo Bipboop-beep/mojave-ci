@@ -513,7 +513,12 @@ pub fn high_process_actor_value(
         .vcall(this.addr(), 0x39c, &args![base, index, actor])
         .f32();
     if e.mem.u32(SSE2_AVAILABLE) == 0 {
-        let floor = e.call(0x0040_4040, &args![value]).f64();
+        let floor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4040,
+            crate::draw_f::helpers::float_floor(e, crate::word_as(value))
+        ))
+        .f64();
         let whole = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,

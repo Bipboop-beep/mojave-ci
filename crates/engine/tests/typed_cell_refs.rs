@@ -14280,7 +14280,13 @@ fn xs_load_game_buffered() {
     .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
-    .goes_by_address(&[0x0043_0000, 0x006f_2290, 0x004d_1440, 0x004d_1610, 0x004d_1960])
+    .goes_by_address(&[
+        0x0043_0000,
+        0x006f_2290,
+        0x004d_1440,
+        0x004d_1610,
+        0x004d_1960,
+    ])
     .run()
     .assert_same();
 }
@@ -14486,7 +14492,13 @@ fn xs_load_game_buffered_jip_arm() {
         e.mem.set_u32(XS_FIRST_KIND, 0x27);
         vec![list, buffer]
     })
-    .goes_by_address(&[0x0043_0000, 0x006f_2290, 0x004d_1440, 0x004d_1610, 0x004d_1960])
+    .goes_by_address(&[
+        0x0043_0000,
+        0x006f_2290,
+        0x004d_1440,
+        0x004d_1610,
+        0x004d_1960,
+    ])
     .run()
     .assert_same();
 }
@@ -14763,7 +14775,13 @@ fn xs_load_game_buffered_leveled_creature() {
         e.mem.set_u32(XS_FIRST_KIND, 0x2e);
         vec![list, buffer]
     })
-    .goes_by_address(&[0x0043_0000, 0x006f_2290, 0x004d_1440, 0x004d_1610, 0x004d_1960])
+    .goes_by_address(&[
+        0x0043_0000,
+        0x006f_2290,
+        0x004d_1440,
+        0x004d_1610,
+        0x004d_1960,
+    ])
     .run()
     .assert_same();
 }
@@ -21958,9 +21976,9 @@ fn joined_nodes(e: &mut Engine) {
 
 #[path = "typed_cell_refs/reference_lifecycle.rs"]
 mod reference_lifecycle;
+#[path = "typed_cell_refs/reference_queries.rs"]
+mod reference_queries;
 #[path = "typed_cell_refs/reference_streams.rs"]
 mod reference_streams;
 #[path = "typed_cell_refs/reference_updates.rs"]
 mod reference_updates;
-#[path = "typed_cell_refs/reference_queries.rs"]
-mod reference_queries;

@@ -66,7 +66,7 @@ fn component_start_walk_context(e: &mut Engine, context: Ptr) {
     e.mem.set_u32(context.addr() + FIELD_8, VALUE);
 }
 
-fn component_insert_item(e: &mut Engine, this: u32, item: u32) -> u32 {
+pub(super) fn component_insert_item(e: &mut Engine, this: u32, item: u32) -> u32 {
     const FIELD_C: u32 = 0xc;
     const TVM_INSERTITEMA: u32 = 0x1100;
     let tree = e.mem.u32(this + FIELD_C);
@@ -257,7 +257,15 @@ pub fn tes_data_handler_add_addon_node(e: &mut Engine, this: Ptr, node: Ptr) {
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), node.addr());
         if index == u32::MAX {
-            let new_index = e.call(0x0099_38d0, &args![nodes, slot]).u32();
+            let new_index = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_38d0,
+                crate::ai::combat_behavior::combatmanager_update_array_set_at_grow(
+                    e,
+                    crate::word_as(nodes),
+                    crate::word_as(slot)
+                )
+            );
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0058_e430,
@@ -973,9 +981,14 @@ pub fn tes_model_list_add_nif_file(e: &mut Engine, this: Ptr, name: u32) {
     );
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), copy);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0090_5820,
-            &engine_core::args![this.addr() + FIELD_4, slot],
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this.addr() + FIELD_4),
+                crate::word_as(slot)
+            )
         );
     });
 }
@@ -1223,8 +1236,15 @@ pub fn tes_spell_list_add_spell_ov3(e: &mut Engine, this: Ptr, form: u32) -> boo
             .bool()
     } else {
         if leveled != 0 {
-            e.call(0x0048_d210, &engine_core::args![this, leveled])
-                .bool()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_d210,
+                crate::forms::inventory_updates::tes_spell_list_add_spell_ov2(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(leveled)
+                )
+            )
         } else {
             false
         }
@@ -1237,7 +1257,15 @@ pub fn tesspelllist_update_spell_list(e: &mut Engine, this: Ptr, spell: u32) {
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), spell);
         let list = e.call(0x0071_7e50, &args![this]).u32();
-        e.call(0x0090_5330, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -1801,7 +1829,16 @@ pub fn get_collision_object_count_in_scene_graph(
             context.addr() + FIELD_18,
             component_walk_flags(first_flag, second_flag, third_flag),
         );
-        e.call(0x00c6_8900, &args![root, context, COUNT_CALLBACK]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(root),
+                crate::word_as(context),
+                crate::word_as(COUNT_CALLBACK)
+            )
+        );
         e.mem.u32(context.addr() + FIELD_C)
     })
 }
@@ -1834,7 +1871,16 @@ pub fn globalfunc_update_walk_scene_graph(
             context.addr() + FIELD_18,
             component_walk_flags(first_flag, second_flag, third_flag),
         );
-        e.call(0x00c6_8900, &args![root, context, FIND_CALLBACK]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(root),
+                crate::word_as(context),
+                crate::word_as(FIND_CALLBACK)
+            )
+        );
         e.mem.i32(context.addr() + FIELD_14)
     })
 }
@@ -1863,7 +1909,16 @@ pub fn globalfunc_update_walk_scene_graph_2(
             context.addr() + FIELD_18,
             component_walk_flags(first_flag, second_flag, third_flag),
         );
-        e.call(0x00c6_8900, &args![root, context, SELECT_CALLBACK]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(root),
+                crate::word_as(context),
+                crate::word_as(SELECT_CALLBACK)
+            )
+        );
         e.mem.u32(context.addr() + FIELD_10)
     })
 }
@@ -1876,7 +1931,16 @@ pub fn get_havok_world_object_count_in_scene_graph(e: &mut Engine, root: Ptr) ->
     e.with_stack(FRAME_BYTES, |e, context| {
         component_start_walk_context(e, context);
         e.mem.set_u32(context.addr() + FIELD_C, 0);
-        e.call(0x00c6_8900, &args![root, context, HAVOK_COUNT_CALLBACK]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(root),
+                crate::word_as(context),
+                crate::word_as(HAVOK_COUNT_CALLBACK)
+            )
+        );
         e.mem.u32(context.addr() + FIELD_C)
     })
 }
@@ -1893,7 +1957,16 @@ pub fn globalfunc_update_walk_scene_graph_3(e: &mut Engine, root: Ptr, value: u3
         e.mem.set_u32(context.addr() + FIELD_C, 0);
         e.mem.set_u32(context.addr() + FIELD_10, value);
         e.mem.set_u32(context.addr() + FIELD_14, u32::MAX);
-        e.call(0x00c6_8900, &args![root, context, HAVOK_FIND_CALLBACK]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(root),
+                crate::word_as(context),
+                crate::word_as(HAVOK_FIND_CALLBACK)
+            )
+        );
         e.mem.i32(context.addr() + FIELD_14)
     })
 }
@@ -1910,7 +1983,16 @@ pub fn globalfunc_update_walk_scene_graph_4(e: &mut Engine, root: Ptr, index: u3
         e.mem.set_u32(context.addr() + FIELD_C, 0);
         e.mem.set_u32(context.addr() + FIELD_10, 0);
         e.mem.set_u32(context.addr() + FIELD_14, index);
-        e.call(0x00c6_8900, &args![root, context, HAVOK_INDEX_CALLBACK]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(root),
+                crate::word_as(context),
+                crate::word_as(HAVOK_INDEX_CALLBACK)
+            )
+        );
         e.mem.u32(context.addr() + FIELD_10)
     })
 }
@@ -2521,7 +2603,11 @@ pub fn bgs_talking_activator_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0051_0770, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0770,
+        crate::forms::component_queries::tes_object_acti_init_item(e, crate::word_as(this))
+    );
     let base = this.addr();
     e.mem.set_u32(base + FIELD_90, 0);
     let voice_id = e.mem.u32(base + FIELD_94);
@@ -2827,7 +2913,15 @@ pub fn tes_object_ligh_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_cd90, &engine_core::args![base + FIELD_78, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(base + FIELD_78),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_8be0, &args![base + FIELD_94, this]);
     e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
     if e.mem.u32(base + FIELD_B8) != 0 {
@@ -3485,14 +3579,28 @@ pub fn tesobjectdoor_invoke_audio(e: &mut Engine, reference: Ptr) {
             crate::magic::effect_setting::enchant_effect(e, crate::word_as(door))
         ) != 0
         {
-            let data = e.call(0x0056_8e50, &engine_core::args![reference]).u32();
+            let data = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             if (engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0055_9450,
                 engine_core::typed::leaf::word_at_0(e, data)
             )) != 0
             {
-                let data = e.call(0x0056_8e50, &engine_core::args![reference]).u32();
+                let data = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(reference)
+                    )
+                );
                 let linked = engine_core::typed_call!(
                     engine_core::typed::leaf::FAMILY,
                     0x0055_9450,
@@ -3622,7 +3730,15 @@ pub fn tes_object_misc_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_cd90, &engine_core::args![base + FIELD_68, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(base + FIELD_68),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_8be0, &args![base + FIELD_84, this]);
     e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
     e.call(0x0047_b6a0, &args![base + FIELD_9C, this]);

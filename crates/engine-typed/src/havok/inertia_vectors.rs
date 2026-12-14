@@ -5,36 +5,6 @@ use super::components::{
 use super::wheel_constraint::bump as component_count_up;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-pub(super) fn component_allocate_sized(e: &mut Engine, size: u32) -> u32 {
-    const SLOT: u32 = 4;
-    const FIELD_4: u32 = 4;
-    let heap = component_allocator(e);
-    let block = e.vcall(heap, SLOT, &args![size]).u32();
-    e.mem.set_u16(
-        block + FIELD_4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-pub(super) fn component_allocate_object(e: &mut Engine, size: u32) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    const FIELD_4: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    let block = e.vcall(allocator, SLOT, &args![size]).u32();
-    e.mem.set_u16(
-        block + FIELD_4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
 pub(super) fn component_havok_allocator(e: &mut Engine) -> u32 {
     const FIELD_10: u32 = 0x10;
     let holder = engine_core::typed_call!(
@@ -52,20 +22,6 @@ pub(super) fn component_release_ni_object(e: &mut Engine, object: u32) {
     if count == 0 {
         e.vcall(object, SLOT, &args![]);
     }
-}
-
-pub(super) fn component_router_allocator(e: &mut Engine, offset: u32) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + offset)
-}
-
-pub(super) fn component_copy_quiet(e: &mut Engine, from: u32, to: u32) {
-    let bits = e.mem.u32(from);
-    e.mem.set_u32(to, engine_core::x87::x87_quiet_bits(bits));
 }
 
 fn component_store_smallest_half_extent(e: &mut Engine, shape: u32) {
@@ -88,7 +44,7 @@ fn component_allocate_sized_2(e: &mut Engine, size: u32) -> u32 {
     const ARGUMENT: u32 = 0x10;
     const SLOT: u32 = 4;
     const FIELD_4: u32 = 4;
-    let allocator = component_router_allocator(e, ARGUMENT);
+    let allocator = super::simulation_operations::component_router_field(e, ARGUMENT);
     let block = e.vcall(allocator, SLOT, &args![size]).u32();
     e.mem.set_u16(
         block + FIELD_4,
@@ -419,7 +375,7 @@ pub fn bhkragdollcontroller_update_resize(e: &mut Engine, this: Ptr, source: Ptr
     let byte = e.mem.u8(from);
     e.mem.set_u8(destination, byte);
     for offset in (LIMIT..=LIMIT_2).step_by(STRIDE_2 as usize) {
-        component_copy_quiet(e, from + offset, destination + offset);
+        super::entity_simulation::component_copy_quiet(e, from + offset, destination + offset);
     }
     for offset in [FIELD_38, FIELD_3C] {
         let word = e.mem.u32(from + offset);
@@ -1077,7 +1033,7 @@ pub fn hk_malleable_constraint_cinfo_clone_data(e: &mut Engine, this: Ptr, targe
     let source = e.mem.u32(this.addr() + FIELD_4);
     let mut target = target;
     if target == 0 {
-        target = component_allocate_sized(e, DATA_SIZE);
+        target = super::allocator_tables::component_allocate_sized(e, DATA_SIZE);
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00ca_9aa0,
@@ -1101,7 +1057,15 @@ pub fn hk_malleable_constraint_cinfo_clone_data(e: &mut Engine, this: Ptr, targe
         )
         .addr();
         if clone != 0 {
-            e.call(0x00ca_9b40, &engine_core::args![target, clone]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_9b40,
+                crate::havok::world_shapes::ahkp_malleable_constraint_data_set_child(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(clone)
+                )
+            );
             e.call(0x00c9_05b0, &args![clone]);
         }
     }
@@ -1476,7 +1440,7 @@ pub fn hkbasesystem_clear(e: &mut Engine, this: u32) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     const NOT_OWNED: u32 = 0x8000_0000;
-    let allocator = component_router_allocator(e, ARGUMENT);
+    let allocator = super::simulation_operations::component_router_field(e, ARGUMENT);
     e.mem.set_u32(this + FIELD_4, 0);
     let capacity = e.mem.u32(this + FIELD_8);
     let data = e.mem.u32(this);
@@ -1544,7 +1508,7 @@ pub fn hk_hinge_constraint_cinfo_clone_data(
     let (word, saved) = super::actions::enter_scope(e);
     let source = e.mem.u32(this.addr() + FIELD_4);
     let data = if data == 0 {
-        let block = component_allocate_object(e, DATA_SIZE);
+        let block = super::constraint_context::component_havok_allocate(e, DATA_SIZE);
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00cb_e7b0,
@@ -1702,7 +1666,7 @@ pub fn hkp_havok_snapshot_convert_listener_add_object_callback(
             && (e.mem.u32(class_slot) != REPLACED_A)
         {
             let object = e.mem.u32(object_slot);
-            let block = component_allocate_object(e, ARGUMENT);
+            let block = super::constraint_context::component_havok_allocate(e, ARGUMENT);
             let copy = e.call(0x00d4_bab0, &args![block, object]).u32();
             component_push_back_pointer(e, list, copy);
             e.mem.set_u32(object_slot, copy);
@@ -1713,7 +1677,7 @@ pub fn hkp_havok_snapshot_convert_listener_add_object_callback(
             && (e.mem.u32(class_slot) != REPLACED_B)
         {
             let object = e.mem.u32(object_slot);
-            let block = component_allocate_object(e, ARGUMENT_2);
+            let block = super::constraint_context::component_havok_allocate(e, ARGUMENT_2);
             let copy = e.call(0x00d4_aa70, &args![block, object]).u32();
             component_push_back_pointer(e, list, copy);
             e.mem.set_u32(object_slot, copy);
@@ -1724,7 +1688,7 @@ pub fn hkp_havok_snapshot_convert_listener_add_object_callback(
         if component_derives_from(e, CLASS_C, scratch + FIELD_8, class) {
             let object = e.mem.u32(object_slot);
             if e.mem.u8(object + FIELD_1D) == LIMIT {
-                let block = component_allocate_object(e, ARGUMENT_3);
+                let block = super::constraint_context::component_havok_allocate(e, ARGUMENT_3);
                 let copy = e.call(0x00d4_9750, &args![block, object]).u32();
                 component_push_back_pointer(e, list, copy);
                 e.mem.set_u32(object_slot, copy);
@@ -1960,10 +1924,17 @@ pub fn hk_hinge_limits_constraint_cinfo_clone_data(
     let (word, saved) = super::actions::enter_scope(e);
     let source = e.mem.u32(this.addr() + FIELD_4);
     let data = if data == 0 {
-        let block = component_allocate_object(e, DATA_SIZE);
-        e.call(0x00d5_2fc0, &engine_core::args![block])
-            .ptr::<()>()
-            .addr()
+        let block = super::constraint_context::component_havok_allocate(e, DATA_SIZE);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_2fc0,
+            crate::havok::collision_agents::hkp_hinge_limits_data_construct(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
+        .addr()
     } else {
         data
     };
@@ -2064,13 +2035,15 @@ pub fn hkvisualdebugger_update_array_reserve(
     let destination = data.wrapping_add(
         (u32::from_ne_bytes(index.wrapping_add(insert_count).to_ne_bytes())).wrapping_mul(STRIDE),
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d2_cc70,
-        &engine_core::args![
-            destination,
-            source_start,
-            (u32::from_ne_bytes(tail_count.to_ne_bytes())).wrapping_mul(STRIDE)
-        ],
+        crate::havok::collision_agents::hk_mem_util_mem_move(
+            e,
+            crate::word_as(destination),
+            crate::word_as(source_start),
+            crate::word_as((u32::from_ne_bytes(tail_count.to_ne_bytes())).wrapping_mul(STRIDE))
+        )
     );
     let mut target = e
         .mem
@@ -2384,9 +2357,15 @@ pub fn hk_array_update_array_reserve(
             .wrapping_mul(STRIDE)
             .to_ne_bytes(),
     ));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d2_cc70,
-        &engine_core::args![after_insert, after_remove, tail.wrapping_mul(STRIDE)],
+        crate::havok::collision_agents::hk_mem_util_mem_move(
+            e,
+            crate::word_as(after_insert),
+            crate::word_as(after_remove),
+            crate::word_as(tail.wrapping_mul(STRIDE))
+        )
     );
     let mut destination = e
         .mem
@@ -3246,7 +3225,15 @@ pub fn tranform_phantom(e: &mut Engine, this: Ptr, transform: Ptr) {
                         crate::word_as(transform)
                     )
                 );
-                e.call(0x00c9_e910, &engine_core::args![this, copy]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_e910,
+                    crate::havok::world_shapes::hkp_shape_phantom_set_transform(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(copy)
+                    )
+                );
             });
         }
     }
@@ -3554,7 +3541,7 @@ pub fn hk_orient_hinged_body_action_clone(
     let (word, saved) = super::actions::enter_scope(e);
     let mut result = 0u32;
     if (e.mem.u32(first + FIELD_4) == LIMIT) && (e.mem.u32(second + FIELD_4) == 0) {
-        let block = component_allocate_object(e, ACTION_SIZE);
+        let block = super::constraint_context::component_havok_allocate(e, ACTION_SIZE);
         let owner = e.mem.u32(e.mem.u32(first));
         let gain = f32::from_bits(engine_core::x87::x87_quiet_bits(e.mem.u32(this + FIELD_50)));
         let damping = f32::from_bits(engine_core::x87::x87_quiet_bits(e.mem.u32(this + FIELD_54)));
@@ -3593,7 +3580,7 @@ pub fn hk_liquid_action_clone(e: &mut Engine, this: u32, first: u32, second: u32
     let (word, saved) = super::actions::enter_scope(e);
     let mut result = 0u32;
     if (e.mem.u32(first + FIELD_4) == LIMIT) && (e.mem.u32(second + FIELD_4) == 0) {
-        let block = component_allocate_object(e, ACTION_SIZE);
+        let block = super::constraint_context::component_havok_allocate(e, ACTION_SIZE);
         let owner = e.mem.u32(e.mem.u32(first));
         let world = e.mem.u32(this + FIELD_10);
         result = e

@@ -12,7 +12,6 @@ struct Located {
 }
 const CALC_AABB: u32 = 0x00cb_eb70;
 const CALC_AABB_OF_POINTERS: u32 = 0x00cb_ebf0;
-const CHECK_POINT_INSIDE_TRIANGLE: u32 = 0x00de_a6b0;
 const ELEMENT_NEXT: u32 = 0;
 const ELEMENT_PREVIOUS: u32 = 4;
 const ERROR_REPORTER: u32 = 0x0126_8360;
@@ -22,14 +21,10 @@ const HK_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const HK_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const HK_MAP_INSERT: u32 = 0x00cb_1870;
 const HK_MAP_RESERVE: u32 = 0x00cb_1fe0;
-const HULL_PLANE_VECTOR: u32 = 0x00d7_5600;
-const HULL_SPHERICITY: u32 = 0x00d7_5440;
-const HULL_VOLUME: u32 = 0x00d7_52e0;
 const IS_NORMALIZED_3: u32 = 0x00c7_f520;
 const LARGEST_FLOAT: u32 = 0x0104_da48;
 const LOCATE_MESSAGE: u32 = 0x010e_afd4;
 const LOCATE_SOURCE_FILE: u32 = 0x010e_af60;
-const MATRIX_CALL: u32 = 0x00de_8c50;
 const MESH_CONVEX_HULL: u32 = 0xe4;
 const MESH_DIRTY_FLAG: u32 = 0x101;
 const MESH_EDGE_TOLERANCE: u32 = 0x104;
@@ -393,7 +388,7 @@ fn edge_table_bucket(e: &Engine, table: u32, hash: u32) -> u32 {
     e.mem.u32(table).wrapping_add(bucket.wrapping_mul(12))
 }
 
-fn fcom_ah(st0: f64, st1: f64) -> u8 {
+pub(super) fn fcom_ah(st0: f64, st1: f64) -> u8 {
     if st0.is_nan() || st1.is_nan() {
         0x45
     } else if st0 > st1 {
@@ -1823,7 +1818,17 @@ pub fn mesh_rebuild_convex_hull(e: &mut Engine, this: Ptr) -> bool {
         };
         let size = e.mem.u32(array.addr() + 4);
         let data = e.mem.u32(array.addr());
-        e.call(0x00d7_71c0, &args![hull, data, size, config]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_71c0,
+            crate::havok::data_containers::hkgp_convex_hull_build(
+                e,
+                crate::word_as(hull),
+                crate::word_as(data),
+                crate::word_as(size),
+                crate::word_as(config)
+            )
+        );
         let dimensions = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d7_4e10,
@@ -2039,7 +2044,11 @@ pub fn fit_plane(e: &mut Engine, this: Ptr, out: Ptr) -> f32 {
         0x00e1_14a0,
         crate::havok::fields::hkgpmesh_read_u32_at_e4(e, crate::word_as(this))
     );
-    let direction_at = e.call(HULL_PLANE_VECTOR, &args![hull]).u32();
+    let direction_at = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_5600,
+        crate::havok::convex_hulls::mass_block_at_150(e, crate::word_as(hull))
+    );
     let quarter = e.mem.f64(0x0102_90b0);
     let half_factor = e.mem.f64(0x0101_1588);
     e.with_stack(0x40, |e, frame| {
@@ -3040,11 +3049,11 @@ pub fn cut_and_cap_parts(
                 if hull == 0 {
                     e.mem.set_u32(o, 2);
                 } else {
-                    let sphericity = e.call(HULL_SPHERICITY, &args![hull]).st0;
+                    let sphericity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_5440, crate::havok::allocator_tables::hkgp_convex_hull_get_sphericity(e, crate::word_as(hull)))).st0;
                     let wanted = x87_load32(minimum_sphericity.to_bits());
                     let mut too_small = fcom_ah(wanted, sphericity) & 0x41 == 0;
                     if !too_small {
-                        let volume = e.call(HULL_VOLUME, &args![hull]).st0;
+                        let volume = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_52e0, crate::havok::convex_hulls::get_volume(e, crate::word_as(hull)))).st0;
                         let wanted = x87_load32(minimum_volume.to_bits());
                         too_small = fcom_ah(wanted, volume) & 0x41 == 0;
                     }
@@ -3207,17 +3216,18 @@ pub fn hkgp_mesh_internals_ray_caster_add_leaf(e: &mut Engine, this: Ptr, node: 
                 let tolerance = x87_quiet_bits(e.mem.u32(0x010c_8440));
                 let inside = e.with_stack(0x10, |e, point| {
                     store_vec(e, point.addr(), hit);
-                    e.call(
-                        CHECK_POINT_INSIDE_TRIANGLE,
-                        &args![
-                            point,
-                            v0 + VERTEX_POSITION,
-                            v1 + VERTEX_POSITION,
-                            v2 + VERTEX_POSITION,
-                            tolerance
-                        ],
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00de_a6b0,
+                        crate::havok::vector_geometry::point_in_triangle(
+                            e,
+                            crate::word_as(point),
+                            crate::word_as(v0 + VERTEX_POSITION),
+                            crate::word_as(v1 + VERTEX_POSITION),
+                            crate::word_as(v2 + VERTEX_POSITION),
+                            crate::word_as(tolerance)
+                        )
                     )
-                    .bool()
                 });
                 if inside {
                     e.mem.set_f32(t + 0x34, x87_quiet(fraction));
@@ -4591,7 +4601,16 @@ pub fn build_projection(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, angle: f3
         .set_u32(t + 0x674, x87_store32(x87_mul(step_y, cosine)));
     let origin_y = e.mem.u32(from + 4);
     e.mem.set_u32(t + 0x694, x87_store32(x87_load32(origin_y)));
-    e.call(MATRIX_CALL, &args![t + 0x6a0, matrix, 0.0f32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_8c50,
+        crate::havok::geometry_vectors::hk_matrix4_update(
+            e,
+            crate::word_as(t + 0x6a0),
+            crate::word_as(matrix),
+            crate::word_as(0.0f32)
+        )
+    );
     typed_call!(crate::havok::FAMILY, 0x00e2_75d0, crate::havok::mesh_pools::triangulator_reset(e, this, 1); inline);
 }
 

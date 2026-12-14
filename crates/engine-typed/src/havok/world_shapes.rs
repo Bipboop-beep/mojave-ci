@@ -2,16 +2,6 @@ use super::components::{component_allocator, component_increment, component_rele
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
-pub(super) fn component_copy_quiet(e: &mut Engine, from: u32, to: u32) {
-    let bits = e.mem.u32(from);
-    e.mem.set_u32(to, engine_core::x87::x87_quiet_bits(bits));
-}
-
 fn component_push_word(e: &mut Engine, array: u32, value: u32) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
@@ -67,18 +57,6 @@ fn component_construct_in_place(e: &mut Engine, object: u32) {
     component_increment(e, COUNT_MOUSE_SPRING_ACTION);
 }
 
-pub(super) fn component_allocate_sized(e: &mut Engine, size: u32) -> u32 {
-    const SLOT: u32 = 4;
-    const FIELD_4: u32 = 4;
-    let heap = component_allocator(e);
-    let block = e.vcall(heap, SLOT, &args![size]).u32();
-    e.mem.set_u16(
-        block + FIELD_4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
 fn component_construct_in_place_2(e: &mut Engine, object: u32) {
     const VTABLE_SHAPE: u32 = 0x0103_0bf4;
     const FIELD_C: u32 = 0xc;
@@ -106,15 +84,6 @@ fn component_construct_in_place_2(e: &mut Engine, object: u32) {
 fn component_swap_word(e: &mut Engine, address: u32) {
     let word = e.mem.u32(address);
     e.mem.set_u32(address, word.swap_bytes());
-}
-
-pub(super) fn component_release_ni_object(e: &mut Engine, object: u32) {
-    const STEP: u32 = 4;
-    const SLOT: u32 = 4;
-    let count = e.call(0x00fd_f1c4, &args![object.wrapping_add(STEP)]).i32();
-    if count == 0 {
-        e.vcall(object, SLOT, &args![]);
-    }
 }
 
 fn component_collidable_half_radius(e: &mut Engine, collidable: u32) -> f32 {
@@ -181,82 +150,6 @@ fn component_construct_in_place_4(e: &mut Engine, object: u32) {
     component_increment(e, COUNT_MULTI_SPHERE_SHAPE);
 }
 
-pub(super) fn component_havok_allocate(e: &mut Engine, size: u32) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    const FIELD_4: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    let block = e.vcall(allocator, SLOT, &args![size]).u32();
-    e.mem.set_u16(
-        block + FIELD_4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn component_create_cinfo_block(
-    e: &mut Engine,
-    this: Ptr,
-    created: u32,
-    size: u32,
-    vtable: u32,
-) -> u32 {
-    const FIELD_C: u32 = 0xc;
-    const MEMORY_MANAGER: u32 = 0x011f_6238;
-    const FIELD_8: u32 = 8;
-    const FIELD_10: u32 = 0x10;
-    const FIELD_4: u32 = 4;
-    const STEP: u32 = 4;
-    let (word, saved) = super::actions::enter_scope(e);
-    let object = this.addr();
-    let missing = e.mem.u32(object + FIELD_C) == 0;
-    e.mem.set_u8(created, u8::from(missing));
-    if missing {
-        let block = e.call(0x00aa_3e40, &args![MEMORY_MANAGER, size]).u32();
-        let cinfo = if block != 0 {
-            e.mem.set_u32(block + FIELD_8, 1);
-            e.mem.set_u32(block + FIELD_C, 0);
-            e.mem.set_u32(block + FIELD_10, 0);
-            e.mem.set_u32(block, vtable);
-            e.mem.set_u32(block + FIELD_4, 0);
-            block + FIELD_4
-        } else {
-            0u32
-        };
-        e.mem.set_u32(object + FIELD_C, cinfo);
-        if e.mem.u32(object + FIELD_8) != 0 {
-            let start = if cinfo == 0 { 0u32 } else { cinfo - STEP };
-            engine_core::typed_call!(
-                crate::havok::FAMILY,
-                0x00c8_9c80,
-                crate::havok::bhk_constraint::bhk_constraint_copy_cinfo(
-                    e,
-                    crate::word_as(this),
-                    crate::word_as(start)
-                )
-            );
-        }
-    }
-    let result = e.mem.u32(object + FIELD_C);
-    e.mem.set_u32(word, saved);
-    result
-}
-
-pub(super) fn component_havok_allocator_2(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let holder = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(holder + FIELD_10)
-}
-
 fn component_construct_in_place_5(e: &mut Engine, object: u32) {
     const VTABLE_ACTION: u32 = 0x0102_016c;
     const FIELD_C: u32 = 0xc;
@@ -299,24 +192,6 @@ fn component_construct_in_place_6(e: &mut Engine, object: u32) {
     component_increment(e, COUNT_UNARY_ACTION);
     e.mem.set_u32(object, VTABLE_MOTOR_ACTION);
     component_increment(e, COUNT_MOTOR_ACTION);
-}
-
-fn component_construct_in_place_7(e: &mut Engine, object: u32) {
-    const VTABLE_CONSTRAINT: u32 = 0x0108_febc;
-    const FIELD_C: u32 = 0xc;
-    const COUNT_CONSTRAINT: u32 = 0x0126_8188;
-    const VTABLE_STIFF_SPRING: u32 = 0x010c_52bc;
-    const COUNT_STIFF_SPRING: u32 = 0x0126_85f4;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_7c30,
-        crate::havok::lifecycle::construct(e, crate::word_as(object))
-    );
-    e.mem.set_u32(object, VTABLE_CONSTRAINT);
-    e.mem.set_u32(object + FIELD_C, 0);
-    component_increment(e, COUNT_CONSTRAINT);
-    e.mem.set_u32(object, VTABLE_STIFF_SPRING);
-    component_increment(e, COUNT_STIFF_SPRING);
 }
 
 // Typed from 00c661a0
@@ -634,7 +509,7 @@ pub fn bhkragdollcontroller_initialize_offset(e: &mut Engine, this: Ptr, setting
         (TO_10, FROM_11),
         (TO_11, FROM_12),
     ] {
-        component_copy_quiet(e, block + from, target + to);
+        super::entity_simulation::component_copy_quiet(e, block + from, target + to);
     }
 }
 
@@ -911,7 +786,7 @@ pub fn bhk_mouse_spring_action_init(e: &mut Engine, this: Ptr, info: u32) {
     const SLOT_2: u32 = 0xbc;
     let me = this.addr();
     let (word, saved) = super::actions::enter_scope(e);
-    let block = component_allocate_sized(e, ARGUMENT);
+    let block = super::allocator_tables::component_allocate_sized(e, ARGUMENT);
     let hk_object = e.mem.u32(info + FIELD_4);
     let first = engine_core::x87::x87_quiet_bits(e.mem.u32(info + FIELD_30));
     let second = engine_core::x87::x87_quiet_bits(e.mem.u32(info + FIELD_34));
@@ -1095,7 +970,7 @@ pub fn weapon_object_kill(e: &mut Engine, this: u32) {
     let (word, saved) = super::actions::enter_scope(e);
     let node = e.mem.u32(this + FIELD_8);
     if node != 0 {
-        e.call(0x00c6_9ee0, &args![node, 1u32, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_9ee0, crate::havok::display_streams::bhk_world_remove_objects(e, crate::word_as(node), crate::word_as(1u32), crate::word_as(1u32)); words node, 1u32, 1u32);
         let controller = engine_core::typed_call!(
             crate::scene::FAMILY,
             0x00a5_c570,
@@ -1239,7 +1114,7 @@ pub fn bhk_list_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     let (word, saved) = super::actions::enter_scope(e);
     let children = e.mem.u32(info + FIELD_4);
     let wanted = e.mem.u32(info + FIELD_8);
-    let block = component_allocate_sized(e, LIST_SIZE);
+    let block = super::allocator_tables::component_allocate_sized(e, LIST_SIZE);
     let list = e
         .call(0x00cf_5640, &args![block, children, wanted, 1u32])
         .u32();
@@ -1465,9 +1340,39 @@ pub fn hkdebugdisplay_invoke_transform_point(
     e.with_stack(FRAME_BYTES, |e, block| {
         let base = (block.addr() + FIELD_F) & (!VALUE);
         let (first, second) = (base + FIELD_10, base);
-        e.call(0x00c7_f7a0, &args![first, transform, from]);
-        e.call(0x00c7_f7a0, &args![second, transform, to]);
-        e.call(0x00c9_86c0, &args![this, first, second, colour, id_a, id_b]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f7a0,
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(first),
+                crate::word_as(transform),
+                crate::word_as(from)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f7a0,
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(second),
+                crate::word_as(transform),
+                crate::word_as(to)
+            )
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_86c0,
+            crate::havok::display_streams::hk_debug_display_display_line(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(colour),
+                crate::word_as(id_a),
+                crate::word_as(id_b)
+            )
+        );
     });
 }
 
@@ -1483,7 +1388,7 @@ pub fn bhk_entity_listener_add_entity(e: &mut Engine, this: Ptr, entity: u32) {
             e.mem.set_u32(cell.addr(), entity);
             e.call(0x0063_1540, &args![this.addr() + FIELD_C, cell]);
         });
-        component_release_ni_object(e, entity);
+        super::inertia_vectors::component_release_ni_object(e, entity);
     }
     e.mem.set_u32(word, saved);
 }
@@ -1508,7 +1413,7 @@ pub fn bhk_entity_listener_remove_entity(e: &mut Engine, this: Ptr, entity: u32)
                 )
             );
         });
-        component_release_ni_object(e, entity);
+        super::inertia_vectors::component_release_ni_object(e, entity);
     }
     e.mem.set_u32(word, saved);
 }
@@ -1918,7 +1823,11 @@ pub fn memory_manager_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let buffer = e.mem.u32(this + FIELD_4);
     e.mem.set_u32(this, RELEASE_VTABLE);
-    e.call(0x00aa_10f0, &args![buffer]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -1935,7 +1844,7 @@ pub fn hknitristripsshape_update_interlocked_increment(
     let old = e.mem.u32(this);
     if old != e.mem.u32(source) {
         if old != 0 {
-            component_release_ni_object(e, old);
+            super::inertia_vectors::component_release_ni_object(e, old);
         }
         let new = e.mem.u32(source);
         e.mem.set_u32(this, new);
@@ -2105,7 +2014,11 @@ pub fn bhk_ni_tri_strips_shape_kill_cinfo(e: &mut Engine, this: Ptr, destroy: u3
         if cinfo != 0 {
             let data = e.mem.u32(cinfo + FIELD_C);
             e.mem.set_u32(cinfo + FIELD_8, FREED_CINFO_VTABLE);
-            e.call(0x00aa_10f0, &args![data]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+            );
             let shift = u32::from(e.mem.u8(cinfo - 1));
             e.call(0x00aa_4060, &args![MEMORY_MANAGER, cinfo - shift]);
         }
@@ -2140,7 +2053,16 @@ pub fn bhk_ni_tri_strips_shape_link_object(e: &mut Engine, this: Ptr, stream: Pt
                 e.call(0x00ca_47f0, &args![array, step + size]);
             }
             e.with_stack(FRAME_BYTES_2, |e, entry| {
-                e.call(0x00ca_49a0, &engine_core::args![array, size, entry]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00ca_49a0,
+                    crate::havok::entity_simulation::ni_t_large_array_hk_ni_tri_strips_data_set_at(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(size),
+                        crate::word_as(entry)
+                    )
+                );
             });
         }
     }
@@ -2244,7 +2166,7 @@ pub fn hk_malleable_constraint_cinfo_create_data(e: &mut Engine, this: Ptr) -> u
     const VTABLE_DATA_ADAPTER: u32 = 0x010c_82ec;
     let (word, saved) = super::actions::enter_scope(e);
     if (e.mem.u32(this.addr() + FIELD_4)) == 0 {
-        let block = component_allocate_sized(e, DATA_SIZE);
+        let block = super::allocator_tables::component_allocate_sized(e, DATA_SIZE);
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00ca_9aa0,
@@ -2349,7 +2271,7 @@ pub fn bhklimitedhingeconstraint_create_data(e: &mut Engine, this: Ptr) -> u32 {
     const DATA_SIZE: u32 = 0xe0;
     let (word, saved) = super::actions::enter_scope(e);
     if (e.mem.u32(this.addr() + FIELD_4)) == 0 {
-        let block = component_allocate_sized(e, DATA_SIZE);
+        let block = super::allocator_tables::component_allocate_sized(e, DATA_SIZE);
         let data = e
             .call(0x00cb_9090, &engine_core::args![block])
             .ptr::<()>()
@@ -2660,7 +2582,7 @@ pub fn bhk_multi_sphere_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     const SLOT_2: u32 = 0xbc;
     let me = this.addr();
     let (word, saved) = super::actions::enter_scope(e);
-    let block = component_allocate_sized(e, ARGUMENT);
+    let block = super::allocator_tables::component_allocate_sized(e, ARGUMENT);
     let spheres = e.mem.u32(info + FIELD_4);
     let count = e.mem.u32(info + FIELD_8);
     let shape = e
@@ -2972,9 +2894,13 @@ pub fn bhk_liquid_action_create_clone(e: &mut Engine, this: Ptr, process_info: u
         crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
     );
     let clone = if block != 0 {
-        e.call(0x00cb_c550, &engine_core::args![block])
-            .ptr::<()>()
-            .addr()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cb_c550,
+            crate::dispatch::runtime_objects::bhk_liquid_action_ctor(e, crate::word_as(block))
+        ))
+        .ptr::<()>()
+        .addr()
     } else {
         0u32
     };
@@ -3015,11 +2941,11 @@ pub fn bhk_liquid_action_init(e: &mut Engine, this: Ptr, info: u32) {
     const SLOT_2: u32 = 0xbc;
     let me = this.addr();
     let (word, saved) = super::actions::enter_scope(e);
-    component_copy_float(e, info + FIELD_8, me + FIELD_1C);
-    component_copy_float(e, info + FIELD_C, me + FIELD_20);
-    component_copy_float(e, info + FIELD_10, me + FIELD_14);
-    component_copy_float(e, info + FIELD_14, me + FIELD_18);
-    let block = component_allocate_sized(e, ARGUMENT);
+    super::allocator_tables::component_copy_float(e, info + FIELD_8, me + FIELD_1C);
+    super::allocator_tables::component_copy_float(e, info + FIELD_C, me + FIELD_20);
+    super::allocator_tables::component_copy_float(e, info + FIELD_10, me + FIELD_14);
+    super::allocator_tables::component_copy_float(e, info + FIELD_14, me + FIELD_18);
+    let block = super::allocator_tables::component_allocate_sized(e, ARGUMENT);
     let hk_object = e.mem.u32(info + FIELD_4);
     let action = e
         .call(0x00d2_c910, &engine_core::args![block, hk_object, 0u32])
@@ -3080,7 +3006,7 @@ pub fn hk_hinge_constraint_cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 {
     {
         let (word, saved) = super::actions::enter_scope(e);
         if (e.mem.u32(this.addr() + FIELD_4)) == 0 {
-            let block = component_havok_allocate(e, DATA_SIZE);
+            let block = super::constraint_context::component_havok_allocate(e, DATA_SIZE);
             let data = e
                 .call(0x00cb_e7b0, &engine_core::args![block])
                 .ptr::<()>()
@@ -3096,7 +3022,13 @@ pub fn hk_hinge_constraint_cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 {
 pub fn bhk_hinge_constraint_create_cinfo(e: &mut Engine, this: Ptr, created: u32) -> u32 {
     const ARGUMENT: u32 = 0x14;
     const HINGE_CINFO_BLOCK_VTABLE: u32 = 0x0108_ff98;
-    component_create_cinfo_block(e, this, created, ARGUMENT, HINGE_CINFO_BLOCK_VTABLE)
+    super::constraint_context::component_create_cinfo_block(
+        e,
+        this,
+        created,
+        ARGUMENT,
+        HINGE_CINFO_BLOCK_VTABLE,
+    )
 }
 
 // Typed from 00cbe750
@@ -3149,7 +3081,7 @@ pub fn bhkmultithreadedsystem_release(e: &mut Engine, this: Ptr) {
         let queue = Ptr::<()>::new(e.mem.u32(this.byte_add(P_JOB_QUEUE).addr()));
         if !queue.is_null() {
             e.call(0x00d0_55c0, &args![queue]);
-            let allocator = component_havok_allocator_2(e);
+            let allocator = super::inertia_vectors::component_havok_allocator(e);
             e.vcall(allocator, SLOT, &args![queue, ARGUMENT]);
         }
         let pool = Ptr::<()>::new(e.mem.u32(this.byte_add(P_JOB_THREAD_POOL).addr()));
@@ -3215,7 +3147,11 @@ pub fn ni_extra_data_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(word, saved);
     e.mem.set_u32(object + FIELD_C, ARRAY_DESTRUCTOR_VTABLE);
     let data = e.mem.u32(object + FIELD_10);
-    e.call(0x00aa_10f0, &args![data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+    );
     e.call(0x00a7_b300, &args![this]);
 }
 
@@ -3240,7 +3176,7 @@ pub fn bhkextradata_update_interlocked_increment(e: &mut Engine, this: Ptr, obje
         e.mem.set_u32(cell.addr(), object);
         e.call(0x00cc_1a10, &args![array, used, cell]);
     });
-    component_release_ni_object(e, object);
+    super::inertia_vectors::component_release_ni_object(e, object);
 }
 
 // Typed from 00cc21f0
@@ -3400,7 +3336,7 @@ pub fn bhk_spring_action_init(e: &mut Engine, this: Ptr, info: u32) {
     const SLOT_2: u32 = 0xbc;
     let me = this.addr();
     let (word, saved) = super::actions::enter_scope(e);
-    let block = component_allocate_sized(e, ARGUMENT);
+    let block = super::allocator_tables::component_allocate_sized(e, ARGUMENT);
     let first = e.mem.u32(info + FIELD_4);
     let second = e.mem.u32(info + FIELD_8);
     let action = e
@@ -3499,7 +3435,7 @@ pub fn bhk_motor_action_init(e: &mut Engine, this: Ptr, info: u32) {
     const SLOT_2: u32 = 0xbc;
     let me = this.addr();
     let (word, saved) = super::actions::enter_scope(e);
-    let block = component_allocate_sized(e, ARGUMENT);
+    let block = super::allocator_tables::component_allocate_sized(e, ARGUMENT);
     let gain = engine_core::x87::x87_quiet_bits(e.mem.u32(info + FIELD_24));
     let spin = engine_core::x87::x87_quiet_bits(e.mem.u32(info + FIELD_20));
     let hk_object = e.mem.u32(info + FIELD_4);
@@ -3543,7 +3479,7 @@ pub fn bhkstiffspringconstraint_initialize_globals(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    component_construct_in_place_7(e, object);
+    super::constraint_context::component_construct_in_place_7(e, object);
     object
 }
 
@@ -3553,7 +3489,7 @@ pub fn hk_stiff_spring_constraint_cinfo_create_data(e: &mut Engine, this: Ptr) -
     const DATA_SIZE: u32 = 0x50;
     let (word, saved) = super::actions::enter_scope(e);
     if (e.mem.u32(this.addr() + FIELD_4)) == 0 {
-        let block = component_allocate_sized(e, DATA_SIZE);
+        let block = super::allocator_tables::component_allocate_sized(e, DATA_SIZE);
         let data = e
             .call(0x00d4_f0f0, &engine_core::args![block])
             .ptr::<()>()

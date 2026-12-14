@@ -157,18 +157,6 @@ fn edge_term(x: Lanes, y: Lanes, normal: Lanes) -> f32 {
     ))
 }
 
-fn fcom_ah(st0: f64, st1: f64) -> u8 {
-    if st0.is_nan() || st1.is_nan() {
-        0x45
-    } else if st0 > st1 {
-        0
-    } else if st0 < st1 {
-        0x01
-    } else {
-        0x40
-    }
-}
-
 fn feature_byte(mask: u32, flags: u32) -> u32 {
     ((mask & 7) << 4) | ((flags >> 0x1c) & 8)
 }
@@ -1229,7 +1217,7 @@ pub fn mesh_line_support(e: &mut Engine, this: Ptr, direction: Ptr, out: Ptr) {
     let end = load4(e, this.addr() + 0x20);
     let second = sum_xyz(mul4(end, direction));
 
-    let condition = fcom_ah(f64::from(second), f64::from(first));
+    let condition = super::mesh_pools::fcom_ah(f64::from(second), f64::from(first));
     if !parity_even(condition & 0x05) {
         store4(e, out.addr(), start);
     } else {
@@ -1256,7 +1244,7 @@ pub fn mesh_welding_add_leaf(e: &mut Engine, this: Ptr, node: Ptr) -> f32 {
     let offset = sub4(centre, point);
     let squared = sum_xyz(mul4(offset, offset));
     let best = x87_quiet(e.mem.f32(this.addr() + 0x20));
-    let condition = fcom_ah(f64::from(best), f64::from(squared));
+    let condition = super::mesh_pools::fcom_ah(f64::from(best), f64::from(squared));
     if condition & 0x01 == 0 {
         let leaf = e.mem.u32(node.addr() + 0x20);
         e.mem.set_u32(this.addr() + 0x24, leaf);

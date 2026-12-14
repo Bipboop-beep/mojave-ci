@@ -2,67 +2,19 @@ use super::components::{component_enter, component_leave};
 use crate::native::Real as _;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-pub(super) fn component_send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {
-    const TS_BIT_COUNT: u32 = 0x16b4;
-    const VALUE: i32 = 0x10;
-    const TS_BIT_BUFFER: u32 = 0x16b0;
-    const MASK: u32 = 0xff;
-    const SHIFT: u32 = 8;
-    const MASK_2: u32 = 0xffff;
-    const STEP: i32 = 0x10;
-    let held = e.mem.i32(state + TS_BIT_COUNT);
-    if held > VALUE.wrapping_sub(length) {
-        let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER))
-            | value.wrapping_shl(u32::from_ne_bytes(held.to_ne_bytes()));
-        e.mem.set_u16(
-            state + TS_BIT_BUFFER,
-            u16::from_le_bytes([buffer.to_le_bytes()[0], buffer.to_le_bytes()[1]]),
-        );
-        let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER));
-        component_tree_put_byte(e, state, buffer & MASK);
-        let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER));
-        component_tree_put_byte(e, state, buffer >> SHIFT);
-        let shift = u32::from_ne_bytes(
-            VALUE
-                .wrapping_sub(e.mem.i32(state + TS_BIT_COUNT))
-                .to_ne_bytes(),
-        );
-        let rest = (value & MASK_2).wrapping_shr(shift);
-        e.mem.set_u16(
-            state + TS_BIT_BUFFER,
-            u16::from_le_bytes([rest.to_le_bytes()[0], rest.to_le_bytes()[1]]),
-        );
-        let held = e.mem.i32(state + TS_BIT_COUNT);
-        e.mem.set_i32(
-            state + TS_BIT_COUNT,
-            length.wrapping_add(held).wrapping_sub(STEP),
-        );
-    } else {
-        let buffer = u32::from(e.mem.u16(state + TS_BIT_BUFFER))
-            | value.wrapping_shl(u32::from_ne_bytes(held.to_ne_bytes()));
-        e.mem.set_u16(
-            state + TS_BIT_BUFFER,
-            u16::from_le_bytes([buffer.to_le_bytes()[0], buffer.to_le_bytes()[1]]),
-        );
-        let held = e.mem.i32(state + TS_BIT_COUNT);
-        e.mem
-            .set_i32(state + TS_BIT_COUNT, held.wrapping_add(length));
-    }
-}
-
-fn component_float_setting(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
 fn component_sound_data_flags(e: &mut Engine, sound: u32) -> u32 {
     const FRAME_BYTES: u32 = 0x24;
     const STEP: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, data| {
-        let copy = e.call(0x004e_75d0, &args![sound, data]).u32();
+        let copy = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_75d0,
+            crate::cell_refs::reference_updates::copy_water_matrix(
+                e,
+                crate::word_as(sound),
+                crate::word_as(data)
+            )
+        );
         e.mem.u32(copy.wrapping_add(STEP))
     })
 }
@@ -224,16 +176,6 @@ fn component_allocate(destination: u32, e: &mut Engine, count: u32, item: u32) -
     e.call(function, &args![opaque, count, item]).u32()
 }
 
-fn component_tree_put_byte(e: &mut Engine, state: u32, byte: u32) {
-    const TS_PENDING_BUFFER: u32 = 8;
-    const TS_PENDING: u32 = 0x14;
-    let buffer = e.mem.u32(state + TS_PENDING_BUFFER);
-    let pending = e.mem.u32(state + TS_PENDING);
-    e.mem
-        .set_u8(buffer.wrapping_add(pending), byte.to_le_bytes()[0]);
-    e.mem.set_u32(state + TS_PENDING, pending.wrapping_add(1));
-}
-
 fn component_create_with(e: &mut Engine, vtable: u32) -> u32 {
     const CONTROLLER_SIZE: u32 = 0x38;
     let block = engine_core::typed_call!(
@@ -349,13 +291,6 @@ fn component_pass_steps(e: &mut Engine, first: u32, count: u32) {
     }
 }
 
-fn component_array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
-    const FIELD_4: u32 = 4;
-    const STRIDE: u32 = 4;
-    let base = e.mem.u32(array + FIELD_4);
-    e.mem.u32(base.wrapping_add(index.wrapping_mul(STRIDE)))
-}
-
 fn component_assign_fixed_string(e: &mut Engine, this: Ptr, offset: u32, source: Ptr) {
     const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
     const STEP: u32 = 8;
@@ -449,7 +384,7 @@ pub fn update_offset(e: &mut Engine, this: Ptr, now: u32) {
         .wide(),
     )
     .to_bits();
-    let scale = component_float_setting(e, SETTING);
+    let scale = super::runtime_objects::component_float_setting(e, SETTING);
     let progress =
         (crate::native::Main24::narrow(f64::from(f32::from_bits(
             engine_core::x87::x87_quiet_bits(elapsed),
@@ -460,7 +395,7 @@ pub fn update_offset(e: &mut Engine, this: Ptr, now: u32) {
     if e.mem.u8(at + FIELD_2B5) == 0 {
         return;
     }
-    let limit = component_float_setting(e, SETTING_2);
+    let limit = super::runtime_objects::component_float_setting(e, SETTING_2);
     let limit = (crate::native::Main24::narrow(f64::from(f32::from_bits(
         engine_core::x87::x87_quiet_bits(e.mem.u32(limit)),
     ))) + crate::native::Main24::narrow(e.mem.f64(ONE_DOUBLE)))
@@ -471,9 +406,9 @@ pub fn update_offset(e: &mut Engine, this: Ptr, now: u32) {
     {
         e.mem.set_u8(at + FIELD_2B4, 0);
         e.mem.set_u8(at + FIELD_2B5, 0);
-        let strength = component_float_setting(e, SETTING_3);
+        let strength = super::runtime_objects::component_float_setting(e, SETTING_3);
         let strength = engine_core::x87::x87_quiet_bits(e.mem.u32(strength));
-        let duration = component_float_setting(e, SETTING_4);
+        let duration = super::runtime_objects::component_float_setting(e, SETTING_4);
         let duration = engine_core::x87::x87_quiet_bits(e.mem.u32(duration));
         e.inline_helper()
             .call(0x0080_0650, &args![this, duration, strength, 1u32]);
@@ -614,7 +549,16 @@ pub fn initialize(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, this)
         );
-        e.call(0x0040_37f0, &args![temp, text, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(temp),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
+        );
         let mut index = 0u32;
         while index
             < engine_core::typed_call!(
@@ -1584,16 +1528,16 @@ pub fn update_2(e: &mut Engine, state: u32, buffer: u32, length: u32, header: u3
     e.inline_helper().call(0x00b4_dbe0, &args![state]);
     e.mem.set_u32(state + TS_LAST_END_LENGTH, VALUE);
     if header != 0 {
-        component_tree_put_byte(e, state, length & MASK);
-        component_tree_put_byte(e, state, (length >> SHIFT) & MASK);
-        component_tree_put_byte(e, state, (!length) & MASK);
-        component_tree_put_byte(e, state, (!(length >> SHIFT)) & MASK);
+        super::runtime_objects::component_tree_put_byte(e, state, length & MASK);
+        super::runtime_objects::component_tree_put_byte(e, state, (length >> SHIFT) & MASK);
+        super::runtime_objects::component_tree_put_byte(e, state, (!length) & MASK);
+        super::runtime_objects::component_tree_put_byte(e, state, (!(length >> SHIFT)) & MASK);
     }
     let mut at = buffer;
     let mut left = length;
     while left != 0 {
         let byte = u32::from(e.mem.u8(at));
-        component_tree_put_byte(e, state, byte);
+        super::runtime_objects::component_tree_put_byte(e, state, byte);
         at = at.wrapping_add(1);
         left -= 1;
     }
@@ -1851,7 +1795,11 @@ pub fn bs_attach_points_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         );
         let mut index = 0u32;
         while index < e.mem.u32(count) {
-            let pair = component_array_element(e, this.addr() + ATTACH_POINTS_ARRAY, index);
+            let pair = super::runtime_objects::component_array_element(
+                e,
+                this.addr() + ATTACH_POINTS_ARRAY,
+                index,
+            );
             e.call(0x00a6_41f0, &args![stream, pair]);
             e.call(0x00a6_41f0, &args![stream, pair.wrapping_add(STEP)]);
             index += FIELD_1;
@@ -1884,7 +1832,11 @@ pub fn bhk_character_proxy_destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + FIELD_10)
         )
     );
-    e.call(0x00c8_77b0, &args![base]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00cc1520
@@ -2912,19 +2864,19 @@ pub fn update_step(
     const FIELD_1: i32 = 1;
     const TS_LITERAL_TREE: u32 = 0x8c;
     const TS_DISTANCE_TREE: u32 = 0x980;
-    component_send_bits(
+    super::runtime_objects::component_send_bits(
         e,
         state,
         u32::from_ne_bytes(literal_codes.wrapping_sub(STEP).to_ne_bytes()),
         ARGUMENT,
     );
-    component_send_bits(
+    super::runtime_objects::component_send_bits(
         e,
         state,
         u32::from_ne_bytes(distance_codes.wrapping_sub(1).to_ne_bytes()),
         ARGUMENT,
     );
-    component_send_bits(
+    super::runtime_objects::component_send_bits(
         e,
         state,
         u32::from_ne_bytes(bl_codes.wrapping_sub(STEP_2).to_ne_bytes()),
@@ -2940,7 +2892,7 @@ pub fn update_step(
             e.mem
                 .u16(((state + TS_BIT_LENGTH_TREE) + FIELD_2) + (code * STEP_3)),
         );
-        component_send_bits(e, state, length, ARGUMENT_3);
+        super::runtime_objects::component_send_bits(e, state, length, ARGUMENT_3);
         rank += FIELD_1;
     }
     e.inline_helper().call(

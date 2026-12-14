@@ -19059,19 +19059,19 @@ fn globals_load_jip_g52_seam() {
         .assert_same();
 }
 
+#[path = "typed_forms/actor_forms.rs"]
+mod actor_forms;
+#[path = "typed_forms/component_queries.rs"]
+mod component_queries;
+#[path = "typed_forms/entry_conditions.rs"]
+mod entry_conditions;
 #[path = "typed_forms/file_records.rs"]
 mod file_records;
+#[path = "typed_forms/inventory_stacks.rs"]
+mod inventory_stacks;
+#[path = "typed_forms/inventory_updates.rs"]
+mod inventory_updates;
 #[path = "typed_forms/record_streams.rs"]
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
-#[path = "typed_forms/actor_forms.rs"]
-mod actor_forms;
-#[path = "typed_forms/entry_conditions.rs"]
-mod entry_conditions;
-#[path = "typed_forms/inventory_updates.rs"]
-mod inventory_updates;
-#[path = "typed_forms/inventory_stacks.rs"]
-mod inventory_stacks;
-#[path = "typed_forms/component_queries.rs"]
-mod component_queries;

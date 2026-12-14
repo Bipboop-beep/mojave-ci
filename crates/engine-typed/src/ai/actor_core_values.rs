@@ -83,8 +83,6 @@ const EDITOR_FORM: u32 = 0x170;
 const WORLD_SPACE_TYPE: u32 = 0x41;
 const CELL_TYPE: u32 = 0x39;
 const NPC_TYPE: u32 = 0x2a;
-/// The value's floor (`00404040`, `cdecl(float)`, `ST0`).
-const FLOOR: u32 = 0x0040_4040;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -1143,7 +1141,12 @@ fn passed(e: &mut Engine, this: Ptr, index: u32, amount: f32, source: u32) -> u3
 /// floor (`00404040`) truncated.
 pub fn value_floor(e: &mut Engine, this: Ptr, index: u32) -> i32 {
     let value = x87_store32(e.vcall(this.addr(), 4, &args![index]).f64());
-    let floor = e.call(FLOOR, &args![f32::from_bits(value)]).f64();
+    let floor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(f32::from_bits(value)))
+    ))
+    .f64();
     crt::signed(ftol(e, floor))
 }
 
@@ -1213,7 +1216,12 @@ pub fn adjusted_change(e: &mut Engine, this: Ptr, index: u32, value: i32, source
         pass_value(e, this, index, value, source)
     );
     let adjusted = x87_store32(f64::from(adjusted));
-    let floor = e.call(FLOOR, &args![f32::from_bits(adjusted)]).f64();
+    let floor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(f32::from_bits(adjusted)))
+    ))
+    .f64();
     crt::signed(ftol(e, floor))
 }
 

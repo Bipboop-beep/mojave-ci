@@ -69,7 +69,6 @@ fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
 }
 const ABS_MASK: u32 = 0x0101_7d10;
 const ARRAY_REDUCE: u32 = 0x00c9_09d0;
-const ARRAY_SWAP: u32 = 0x00d9_ec10;
 const BEST_VOLUME_START: u32 = 0x0101_2054;
 const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
 const CONTAINMENT_DISTANCE_LIMIT: u32 = 0x0103_2980;
@@ -94,15 +93,11 @@ const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const MAP_INSERT: u32 = 0x00cb_1870;
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 const MATRIX3_ADD_SCALED: u32 = 0x00cd_4d90;
-const MATRIX3_CHANGE_BASIS: u32 = 0x00cd_5880;
 const MATRIX3_DIAGONALIZE: u32 = 0x00cd_56c0;
 const MATRIX3_GET_DETERMINANT: u32 = 0x00cd_51c0;
 const MATRIX3_INVERT: u32 = 0x00cd_4f10;
 const MATRIX3_SET_MUL: u32 = 0x00cd_55b0;
-const MATRIX3_SKEW_SYMMETRIC: u32 = 0x00cd_4cc0;
 const MATRIX3_SUB: u32 = 0x00cd_5180;
-const MATRIX3_TRANSPOSE: u32 = 0x00cd_4b60;
-const MATRIX4_MUL_ASSIGN: u32 = 0x00de_8e50;
 const MESSAGE_DIAGONALIZE: u32 = 0x010d_36a0;
 const MESSAGE_DOMAIN_OUT_OF_RANGE: u32 = 0x010d_3718;
 const MESSAGE_INTERNAL_ERROR: u32 = 0x010d_36ec;
@@ -128,7 +123,6 @@ const PLANE_EPSILON: u32 = 0x0104_da4c;
 const PROFILE_VERTEX_ENUMERATION: u32 = 0x010d_3734;
 const REBUILD_INDEX_FLOAT: u32 = 0x0106_ea1c;
 const REFERENCE_SCALE_DOUBLE: u32 = 0x0101_db80;
-const REPORT_BUILDER_NUMBER: u32 = 0x00cc_02d0;
 const REPORT_BUILDER_SIGNED_NUMBER: u32 = 0x00cc_0280;
 const REPORT_CLOSE: u32 = 0x0103_d078;
 const REPORT_FILE: u32 = 0x010d_3540;
@@ -138,7 +132,6 @@ const RESET_MATRIX: u32 = 0x0126_8370;
 const RESET_MATRIX_ROW_ONE: u32 = 0x0126_8380;
 const RESET_MATRIX_ROW_THREE: u32 = 0x0126_83a0;
 const RESET_MATRIX_ROW_TWO: u32 = 0x0126_8390;
-const ROTATION_RENORMALIZE: u32 = 0x00cb_2fc0;
 const SEARCH_START_NEAREST: u32 = 0x0104_da48;
 const SEGMENT_ONES: u32 = 0x010e_c7f0;
 const SIGN_MASK: u32 = 0x010c_44d0;
@@ -553,7 +546,15 @@ fn build_planar_hull(e: &mut Engine, implementation: u32, count: i32) -> bool {
             e.mem.set_u32(implementation + 0x1a8, 1);
             true
         } else {
-            e.call(ARRAY_SWAP, &args![implementation + 0x48, hull]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d9_ec10,
+                crate::havok::data_containers::initialize_offset(
+                    e,
+                    crate::word_as(implementation + 0x48),
+                    crate::word_as(hull)
+                )
+            );
             let kept = size - 1;
             array_reserve_for(e, implementation + 0x48, kept, 0x40);
             let old_size = e.mem.i32(implementation + 0x4c);
@@ -755,7 +756,16 @@ fn fan_determinant_sum(
         store_vec(e, rows, a);
         store_vec(e, rows + 0x10, b);
         store_vec(e, rows + 0x20, c);
-        let result = e.call(MATRIX3_GET_DETERMINANT, &args![rows, out]).u32();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_51c0,
+            crate::havok::vector_geometry::matrix3_get_determinant(
+                e,
+                crate::word_as(rows),
+                crate::word_as(out)
+            )
+        ))
+        .u32();
         let value = e.mem.f32(result);
         to_float(fld(value) + fld(sum))
     };
@@ -1311,10 +1321,23 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
     store_vec(e, frame + 0x50, [product_xy, sum_two, product_yz, zero]);
     store_vec(e, frame + 0x60, [product_xz, product_yz, sum_three, zero]);
     store_vec(e, frame + 0xc0, delta);
-    e.call(MATRIX3_SKEW_SYMMETRIC, &args![frame + 0x180, frame + 0xc0]);
-    e.call(
-        MATRIX3_SKEW_SYMMETRIC,
-        &args![frame + 0x120, ZERO_VECTOR_GLOBAL],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4cc0,
+        crate::havok::inertia_vectors::hk_matrix3_set_cross_skew_symmetric(
+            e,
+            crate::word_as(frame + 0x180),
+            crate::word_as(frame + 0xc0)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4cc0,
+        crate::havok::inertia_vectors::hk_matrix3_set_cross_skew_symmetric(
+            e,
+            crate::word_as(frame + 0x120),
+            crate::word_as(ZERO_VECTOR_GLOBAL)
+        )
     );
     e.call(
         MATRIX3_SET_MUL,
@@ -1324,7 +1347,11 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         MATRIX3_SET_MUL,
         &args![frame + 0x150, frame + 0x120, frame + 0x120],
     );
-    e.call(MATRIX3_TRANSPOSE, &args![frame + 0x150]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4b60,
+        crate::havok::constraint_context::hk_matrix3_transpose(e, crate::word_as(frame + 0x150))
+    );
     e.call(MATRIX3_SUB, &args![frame + 0x1b0, frame + 0x150]);
     let one = e.mem.f32(ONE_FLOAT);
     store_vec(e, frame + 0xa0, [one, 0.0, 0.0, 0.0]);
@@ -1349,12 +1376,28 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
             0x00d7_bdc7,
         );
     }
-    e.call(MATRIX3_TRANSPOSE, &args![frame + 0xf0]);
-    e.call(ROTATION_RENORMALIZE, &args![frame + 0xf0]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4b60,
+        crate::havok::constraint_context::hk_matrix3_transpose(e, crate::word_as(frame + 0xf0))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2fc0,
+        crate::havok::entity_simulation::hk_rotation_renormalize(e, crate::word_as(frame + 0xf0))
+    );
     copy_vec(e, frame + 0x40, implementation + 0x170);
     copy_vec(e, frame + 0x50, implementation + 0x180);
     copy_vec(e, frame + 0x60, implementation + 0x190);
-    e.call(MATRIX3_CHANGE_BASIS, &args![frame + 0x40, frame + 0xf0]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_5880,
+        crate::havok::entity_simulation::hk_matrix3_change_basis(
+            e,
+            crate::word_as(frame + 0x40),
+            crate::word_as(frame + 0xf0)
+        )
+    );
     let diagonal = [
         e.mem.f32(frame + 0x40),
         e.mem.f32(frame + 0x54),
@@ -1362,7 +1405,11 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
         zero,
     ];
     store_vec(e, implementation + 0x160, diagonal);
-    e.call(MATRIX3_TRANSPOSE, &args![frame + 0xf0]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4b60,
+        crate::havok::constraint_context::hk_matrix3_transpose(e, crate::word_as(frame + 0xf0))
+    );
     copy_vec(e, frame + 0xf0, implementation + 0x120);
     copy_vec(e, frame + 0x100, implementation + 0x130);
     copy_vec(e, frame + 0x110, implementation + 0x140);
@@ -1676,7 +1723,16 @@ fn report_with_number(
                 )
             )
             .addr();
-            let text = e.call(REPORT_BUILDER_NUMBER, &args![text, number]).u32();
+            let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cc_02d0,
+                crate::havok::display_streams::insert_unsigned_word(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(number)
+                )
+            ))
+            .u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00cc_01c0,
@@ -4079,7 +4135,7 @@ pub fn cut_away_hulls(
                     }
                     piece_index += 1;
                 }
-                e.call(ARRAY_SWAP, &args![pieces, next]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_ec10, crate::havok::data_containers::initialize_offset(e, crate::word_as(pieces), crate::word_as(next)));
                 e.mem.set_u32(next + 4, 0);
                 cutter_index += 1;
                 if cutter_index >= e.mem.i32(cutters.addr() + 4) {
@@ -6434,7 +6490,7 @@ pub fn impl_ensure_containment(e: &mut Engine, this: Ptr<HkgpConvexHullImpl>, po
             }
             let scale = to_float((fld(offset) + fld(distance)) / fld(offset));
             typed_call!(crate::havok::FAMILY, 0x00d7_4c70, crate::havok::convex_hulls::direction_scale_matrix(e, Ptr::new(plane), scale, Ptr::new(matrix)); inline);
-            e.call(MATRIX4_MUL_ASSIGN, &args![matrix, saved]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00de_8e50, crate::havok::geometry_vectors::update(e, crate::word_as(matrix), crate::word_as(saved)));
             round += 1;
             changed = true;
         }

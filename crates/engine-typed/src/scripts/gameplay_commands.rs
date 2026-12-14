@@ -64,7 +64,16 @@ pub fn script_duplicate_all_items(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     let changes = inventory_changes(e, a.this_obj.addr());
     if changes != 0 {
-        e.call(0x004c_d9c0, &args![changes, a.this_obj, target]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_d9c0,
+            crate::forms::inventory_stacks::inventory_changes_duplicate_all_items(
+                e,
+                crate::word_as(changes),
+                crate::word_as(a.this_obj),
+                crate::word_as(target)
+            )
+        );
     }
     true
 }
@@ -667,7 +676,7 @@ pub fn script_get_weapon_health(e: &mut Engine, a: ScriptArgs) -> bool {
     let process = commands::saved_acquire_object(e, actor);
     let item = e.vcall(process, GET_PROCESS_ITEM, &args![]).u32();
     if item != 0 {
-        let health = e.call(0x004b_cdb0, &args![item, 0u32]).f64();
+        let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_cdb0, crate::forms::component_queries::item_change_get_item_health(e, crate::word_as(item), crate::word_as(0u32)); words item, 0u32)).f64();
         commands::console_print(e, &args![MSG_WEAPON_HEALTH, health]);
     } else {
         let name = e.call(0x0055_d520, &args![actor]).u32();

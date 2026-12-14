@@ -417,8 +417,24 @@ pub fn script_get_linked_ref(e: &mut Engine, a: ScriptArgs) -> bool {
     const MSG_GET_LINKED_REF: u32 = 0x0103_b7d4;
     conditions::set_result(e, a.result, 0.0);
     let mut id = 0;
-    if !a.this_obj.is_null() && e.call(0x0056_9b80, &args![a.this_obj]).u32() != 0 {
-        let linked = e.call(0x0056_9b80, &args![a.this_obj]).u32();
+    if !a.this_obj.is_null()
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(a.this_obj)
+            )
+        ) != 0
+    {
+        let linked = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(a.this_obj)
+            )
+        );
         id = store_form_id(e, linked, a.result);
     }
     echo_id(e, MSG_GET_LINKED_REF, id);

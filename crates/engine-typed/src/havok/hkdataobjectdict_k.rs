@@ -15,7 +15,6 @@ const TUPLES_TUPLE_SIZE: u32 = 0x24;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
-const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 /// `hkDataClass::getName`.
 const DATA_CLASS_GET_NAME: u32 = 0x00db_a680;
 /// The object tracker's rename method (`0x00dc_8f20`) and its teardown (`0x00dc_7750`).

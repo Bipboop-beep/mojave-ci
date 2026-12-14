@@ -317,7 +317,18 @@ pub fn shape_collection_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.call(0x00d4_3cd0, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_3cd0,
+            crate::havok::simulation_operations::hkp_shape_collection_agent_get_penetrations(
+                e,
+                crate::word_as(this),
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input),
+                crate::word_as(flip)
+            )
+        );
     });
 }
 
@@ -398,9 +409,18 @@ pub fn shape_collection_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.call(
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
                 0x00d4_3aa0,
-                &args![this, body_b, body_a, copy, first, second],
+                crate::havok::simulation_operations::hkp_shape_collection_agent_linear_cast(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(body_b),
+                    crate::word_as(body_a),
+                    crate::word_as(copy),
+                    crate::word_as(first),
+                    crate::word_as(second)
+                )
             );
         },
     );
