@@ -5146,6 +5146,7 @@ fn decision_combat_manager_save_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_game_writes_groups_keys_and_timers_in_order(e))
+    .goes_by_address(&[0x0098_de90])
     .run()
     .assert_same();
 }
@@ -5530,6 +5531,7 @@ fn decision_combat_controller_update_package_data() {
         9 => prepare_update_package_data_other_types_use_the_radius(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009a_0910])
     .run()
     .assert_same();
 }
@@ -5549,6 +5551,7 @@ fn decision_choose_cover_candidate() {
             3 => prepare_choose_cover_candidate_rejects_and_refreshes(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005c_3420])
         .run()
         .assert_same();
 }

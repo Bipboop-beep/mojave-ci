@@ -13150,6 +13150,7 @@ fn actor_process_observe_combat() {
         14 => prepare_test_high_process_process_observe_combat_hide_variants(e, 5),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009f_7d70, 0x009f_8020])
     .run()
     .assert_same();
 }
