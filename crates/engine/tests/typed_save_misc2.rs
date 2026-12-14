@@ -1442,6 +1442,7 @@ fn history_0084ded0_constructs() {
             Ptr<engine_core::types::BSSimpleArray>,
         ) -> Ptr<engine_core::types::BSSimpleArray>
     ))
+    .goes_by_address(&[0x0082_2600])
     .setup(|e, _| {
         let log: Log = Default::default();
         recording(e, &log, 0x0082_2600, 0);

@@ -765,6 +765,7 @@ fn actor_magic_caster_virtuals() {
     // The caster's item or none; its target (an item without children, so the target starts
     // when the process is ready) or none (the item's children are walked).
     Diff::new(entry!(0x008c_3790, actor_magic::caster_step(Ptr)))
+        .goes_by_address(&[0x0040_a300])
         .on_world(BOTH, &[Input::Flag, Input::Flag], |e, w, case| {
             let item = if case.word(1) != 0 { w.form } else { 0 };
             answer_slot(e, w.actor, 0x88, 0x30, item);
@@ -782,6 +783,7 @@ fn actor_magic_caster_virtuals() {
         0x008c_39b0,
         actor_magic::caster_start_target(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0040_a300])
     .on_world(BOTH, &[Input::Flag, Input::Flag], |e, w, case| {
         answer_slot(e, w.actor, 0x88, 0x30, w.form);
         let holder = if case.word(1) != 0 {

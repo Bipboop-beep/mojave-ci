@@ -4804,6 +4804,7 @@ fn ambient_emittance_luminance() {
         0x00b7_ba70,
         geometry::ambient_emittance(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, u32)
     ))
+    .goes_by_address(&[0x0068_b050])
     .shaped(
         &[
             Input::Of(&[0x244, 0x24b, 0x243, 0x24c]),
@@ -4857,6 +4858,7 @@ fn setup_geometry_constants_other_types() {
         0x00b7_dab0,
         geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x0068_b050])
     .shaped(
         &[
             Input::Of(&[
@@ -12232,6 +12234,7 @@ fn lighting30_material() {
         0x00bb_e9c0,
         engine_typed::draw::lighting30::material(Ptr<_>, u32, Ptr<_>, Ptr<_>, u32)
     ))
+    .goes_by_address(&[0x0068_b050])
     .common()
     .main_thread(0)
     .goes_by_address(&[0x0063_3b40])
