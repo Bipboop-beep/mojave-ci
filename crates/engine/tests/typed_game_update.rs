@@ -3788,6 +3788,7 @@ fn game_update_player_update() {
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
+        .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
         .run()
         .assert_same();
 }
