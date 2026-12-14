@@ -5348,6 +5348,7 @@ mod tests {
                 REFERENCE_FORM,
                 RT_DYNAMIC_CAST,
                 QUEUE_OBJECT_USE,
+                0x004a_bfe0,
                 QUEUE_OBJECT_FREE
             ]
         );
@@ -8353,7 +8354,7 @@ mod tests {
 
     #[test]
     fn the_alternative_path_entry_is_the_part_itself_unless_a_first_person_model_exists() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004AF950]);
         let item = object_with_slots(&mut e, &[(0x14, 0xabc0)]);
         // The part already is the entry of the slot.
         log(&mut e);

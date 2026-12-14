@@ -1025,6 +1025,7 @@ mod tests {
                 0x0050_92f0,
                 RT_DYNAMIC_CAST,
                 COPY_ALL_COMPONENTS,
+                0x0050_9350,
                 FORM_FLAG_TEST_BIT_14
             ]
         );

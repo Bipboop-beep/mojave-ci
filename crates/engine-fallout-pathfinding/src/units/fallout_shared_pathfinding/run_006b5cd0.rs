@@ -391,6 +391,7 @@ mod tests {
             let order: Vec<(u32, Vec<u32>)> =
                 log.into_iter().filter(|c| c.0 != 0x006b_5cd0).collect();
             let mut expected = vec![
+                (0x006b_5d00, vec![this]),
                 (MAP_CLEAR_006B6B20, vec![this]),
                 (WORLD_MAP_DTOR_006B80D0, vec![this + 0x2c]),
                 (INFO_MAP_DTOR_006B7FD0, vec![this + 0x1c]),

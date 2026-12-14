@@ -2270,7 +2270,8 @@ pub fn compute_recursive_shape_volume_mass_properties(
         let rho = e.mem.f32(shape + 0x10);
         match case {
             0 => {
-                e.inline_helper().call(0x00ce_ba60, &args![rho, 1.0, leaf]);
+                e.inline_helper()
+                    .call(0x00ce_ba60, &args![rho, 1.0f32, leaf]);
             }
             1 => {
                 let radius = x87_quiet(rho);

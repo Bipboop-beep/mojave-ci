@@ -4871,6 +4871,7 @@ mod tests {
             .collect();
         let expected = [
             0x00c6_6670,
+            0x00c6_6570,
             0x0400_0108,
             0x00c6_d340,
             0x00c6_d3c0,

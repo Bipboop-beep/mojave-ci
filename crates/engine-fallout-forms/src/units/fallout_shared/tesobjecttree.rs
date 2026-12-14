@@ -2207,7 +2207,9 @@ mod save_distant_tests {
         assert_eq!(r.eax, 0);
         e.mem.set_u32(this + 0x8c, 0.25f32.to_bits());
         let (r, log) = run(&mut e, 0x0051_cba0, &args![this, 1u32]);
-        assert_eq!((r.eax, log.len()), (0, 1));
+        // The billboard test (`0051d250`, at `0051cbd7`) is all that runs before it gives up.
+        assert_eq!((r.eax, log.len()), (0, 2));
+        assert_eq!(only(&log, 0x0051_d250).len(), 1);
     }
 
     #[test]
