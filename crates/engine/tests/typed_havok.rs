@@ -1647,6 +1647,7 @@ fn simulation_broad_phase(e: &mut Engine, world: u32) {
     const PAIR_SLOT: u32 = 0x00ff_bf10;
     const REMOVE_SLOT: u32 = 0x00ff_bf1c;
     const SIMULATION_SLOT: u32 = 0x00ff_bf20;
+    const FILTER_SLOT: u32 = 0x00ff_bf24;
     const ALLOCATE: u32 = 0x00ff_bf04;
     const FREE: u32 = 0x00ff_bf08;
     let router = hk_router(e);
@@ -1670,8 +1671,8 @@ fn simulation_broad_phase(e: &mut Engine, world: u32) {
     e.mem.set_u32(world + W_COLLISION_INPUT, input);
     // The dispatcher's addPairs (00cf7080) asks the filter's pair test (slot 4 of the object at
     // filter + 8), which answers the byte at filter + 0x18.
-    e.register(HP_FILTER_ANSWER, hp_filter_answer);
-    let filter_vtable = vtable(e, &[(4, HP_FILTER_ANSWER)]);
+    e.register(FILTER_SLOT, hp_filter_answer);
+    let filter_vtable = vtable(e, &[(4, FILTER_SLOT)]);
     let filter = block(e, 0x20, &[0, 0, filter_vtable]);
     e.mem.set_u8(filter + 0x18, 1);
     e.mem.set_u32(world + 0x7c, filter);
@@ -17235,6 +17236,11 @@ const WORLD_M_POSITION_TOLERANCE: u32 = 0x0101_6248;
 
 const WORLD_M_CLASS_NAME_POINTER: u32 = 0x0126_81e8;
 
+/// `NiObject::ms_RTTI`: its first word, the class name, is filled at startup (zero in the file).
+const NI_OBJECT_RTTI: u32 = 0x011f_4418;
+
+const NI_OBJECT_RTTI_PAGE: u32 = 0x011f_4000;
+
 const WORLD_M_VECTOR_TO_POINT: u32 = 0x0045_8620;
 
 const WORLD_M_NI_GET: u32 = 0x00a7_d330;
@@ -17381,6 +17387,9 @@ fn havok_world_m_get_viewer_strings() {
             e.register(WORLD_M_ARRAY_GROW, |_, _| Ret::default());
             e.register(0x0096_ae90, |_, _| Ret::default());
             e.mem.set_u32(WORLD_M_CLASS_NAME_POINTER, 0x1234);
+            // bhkRefObject's strings (00c878c0) begin with NiObject's, and 00a5d6e1 reads its RTTI.
+            e.map(NI_OBJECT_RTTI_PAGE, 0x1000);
+            e.mem.set_u32(NI_OBJECT_RTTI, 0x5678);
             let this = block(e, 0x100, &[0; 0x40]);
             let strings = e.mem.alloc(0x20);
             e.mem.set_u16(strings + 8, 4);
