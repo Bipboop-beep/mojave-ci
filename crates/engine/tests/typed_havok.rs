@@ -12291,7 +12291,7 @@ fn havok_world_update_collision_filter_on_entity() {
     ))
     .goes_by_address(&[0x00d0_81e0])
     .allow_nan_payloads()
-    .goes_by_address(&[0x00cc_1160])
+    .goes_by_address(&[0x00cc_1160, 0x00cf_eba0])
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1]),
