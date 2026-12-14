@@ -2332,9 +2332,11 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
             let world = e.mem.u32(world_at);
             if world != 0 {
                 let x_bits = x87_quiet_bits(e.mem.u32(position));
-                let x = (engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(x_bits))) >> 12) as u32;
+                let x_cell: i32 = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(x_bits))) >> 12;
+                let x = x_cell as u32;
                 let y_bits = x87_quiet_bits(e.mem.u32(position + 4));
-                let y = (engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(y_bits))) >> 12) as u32;
+                let y_cell: i32 = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(y_bits))) >> 12;
+                let y = y_cell as u32;
                 typed_call!(crate::main_unit::FAMILY, 0x0084_2730, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(e, this, world, x, y, form, 0, data));
             } else {
                 let cell = e.mem.u32(cell_at);
