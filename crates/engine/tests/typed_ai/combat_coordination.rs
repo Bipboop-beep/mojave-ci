@@ -18,21 +18,16 @@ const ACTIVITY_DURATION: u32 = 0x54;
 const ACTIVITY_START_DAY: u32 = 0x4c;
 const ACTIVITY_START_HOUR: u32 = 0x50;
 const ACTIVITY_TIMES: u32 = 0x0064_3540;
-const ACTOR_COMBAT_COMPATIBLE: u32 = 0x008b_0670;
-const ACTOR_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
 const ACTOR_MOVER: u32 = 0x190;
 const ACTOR_GET_BEST_FOOD_ITEM: u32 = 0x0089_1d30;
 const ACTOR_IS_FLEEING_ARG: u32 = 0x008a_6650;
-const ACTOR_IS_WAITING_ON_PATH: u32 = 0x008b_3bf0;
 const ACTOR_LIST: u32 = 0x7200_0000;
 const ACTOR_LOCATION: u32 = 0x60;
 const ACTOR_PROCESS_ME: u32 = 0xbc;
 const TEST_ACTOR_BASE: u32 = 0x0043_7bd0;
 const TEST_ACTOR_STATE: u32 = 0x0088_59e0;
-const TEST_ACTOR_CONDITION: u32 = 0x008b_3b90;
 const ACTOR_VALUE: u32 = 0x0087_f990;
 const ACTOR_VTABLE: u32 = 0x7100_0000;
-const ACTOR_WEAPON_DAMAGE_PER_SECOND: u32 = 0x008b_e600;
 const ALARM_ACTOR_TYPE: u32 = 0x0118_46d4;
 const ALARM_FORM_ID: u32 = 0x0084_e3a0;
 const ALARM_NODE_ITEM: u32 = 0x0068_15c0;
@@ -113,7 +108,6 @@ const COMBAT_MANAGER: u32 = 0x011f_1958;
 const COMBAT_MODE: u32 = 0x81;
 const COMBAT_TIME: u32 = 0x0043_5dd0;
 const CONTROLLER_GROUP: u32 = 0x004f_b070;
-const CONTROLLER_IS_FLEEING: u32 = 0x0098_1990;
 const CONTROLLER_TARGET: u32 = 0x0040_30b0;
 const COST_LIMIT: u32 = 0x0108_dbf0;
 const COVER_MIN_DISTANCE_SQUARED_DOUBLE: u32 = 0x0106_cd60;
@@ -250,10 +244,9 @@ const LOS_GRID_MAP_STEP: u32 = 0x006e_05b0;
 const LOS_GRID_MAP_UPDATE: u32 = 0x006e_0320;
 const LOS_SEARCH_LIMIT: u32 = 0x0108_e060;
 const MANAGER: u32 = 0x7300_0000;
-const MANAGER_ADD_MEMBER: u32 = 0x0099_2700;
-const MANAGER_ADD_TARGET: u32 = 0x0099_26c0;
-const MANAGER_REMOVE_MEMBER: u32 = 0x008d_0600;
-const MANAGER_REMOVE_TARGET: u32 = 0x0099_26e0;
+const MANAGER_ADD_MEMBER: u32 = 0x0099_29e0;
+const MANAGER_ADD_TARGET: u32 = 0x0099_2a50;
+const MANAGER_REMOVE_TARGET: u32 = 0x0099_2b00;
 const MAX_FLOAT: u32 = 0x0108_d540;
 const ACTIVITY_WAIT_MAX: u32 = 0x0101_6970;
 const MEMBER_ARRAY_ADD: u32 = 0x0098_f180;
@@ -542,7 +535,6 @@ const PATHING_LOCATION_FROM_ACTOR: u32 = 0x006d_cd70;
 const PATHING_LOCATION_FROM_POINT: u32 = 0x006d_cee0;
 const PATHING_LOCATION_RESOLVE: u32 = 0x006d_d6f0;
 const PATHING_LOCATION_SET_POINT: u32 = 0x006f_4ed0;
-const PATH_HANDLER_DISTANCE_TRAVELLED: u32 = 0x004a_7bd0;
 const PICKUP_TARGET_NEAR_DOUBLE: u32 = 0x0108_cb08;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const PLACE_BLOCK: u32 = 0x006e_6da0;
@@ -583,7 +575,7 @@ const QUEUE_DRAIN: u32 = 0x7000_0030;
 const QUEUE_RUN: u32 = 0x7000_0020;
 const RAND: u32 = 0x00ec_adb8;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
-const RANDOM_INDEX: u32 = 0x0094_4460;
+const RANDOM_DRAW: u32 = 0x00aa_5230;
 const RANGE_SQUARED_DOUBLE: u32 = 0x0108_d658;
 const RAW_WRITE: u32 = 0x0085_79b0;
 const READ: u32 = 0x0085_79e0;
@@ -636,7 +628,6 @@ const SEARCH_LOCATION_ELEMENT: u32 = 0x0098_ebc0;
 const SEARCH_LOCATION_REMOVE: u32 = 0x0098_f430;
 const SEARCH_LOCATION_SLOT: u32 = 0x006b_f670;
 const SEARCH_RADIUS_TABLE: u32 = 0x011a_4d38;
-const SEARCH_RUNNING: u32 = 0x0097_ef30;
 const SEND_MESSAGE: u32 = 0x00fd_f28c;
 const SETTING_BOOL_VALUE: u32 = 0x0040_8d60;
 const SETTING_BYTE: u32 = 0x0040_8d60;
@@ -672,7 +663,6 @@ const SQUARED_LENGTH: u32 = 0x004a_7290;
 const SQUARE_ROOT: u32 = 0x0045_79e0;
 const STATE: u32 = 0x04;
 const STATE_COMBAT_STRENGTH: u32 = 0x0045_3700;
-const STATE_DAMAGE_PER_SECOND: u32 = 0x0097_9260;
 const STEP_LISTS: u32 = 0x011f_13d0;
 const STRATEGY_DELAY: u32 = 0x0101_712c;
 const STRATEGY_INDEX: u32 = 0x0072_6070;
@@ -702,7 +692,6 @@ const THREE: u32 = 0x0101_7718;
 const THREE_DOUBLE: u32 = 0x0102_1928;
 const THREE_QUARTERS_DOUBLE: u32 = 0x0101_de30;
 const TIMER_EXPIRED: u32 = 0x008d_7f80;
-const TIMER_EXPIRE_NOW: u32 = 0x0097_f220;
 const TIMER_NOW: u32 = 0x0082_5c00;
 const TIMER_RESET: u32 = 0x0091_0b10;
 const TIMER_SAVE: u32 = 0x009a_5eb0;
@@ -1167,28 +1156,22 @@ fn activity(e: &mut Engine, this: u32, day: u32, start: f32, duration: f32) {
 }
 
 fn actor(e: &mut Engine, form_id: u32) -> Ptr {
-    let actor = e.mem.alloc(0x80);
+    let actor = e.mem.alloc(ACTOR_MOVER + 4);
     e.mem.set_u32(actor, ACTOR_VTABLE);
     e.mem.set_u32(actor + 0x0c, form_id);
+    // 008b3b90 and 008b3bf0 read the mover's failed (+0x70) and waiting (+0x74) bytes.
+    let mover = e.mem.alloc(0x78);
+    e.mem.set_u32(actor + ACTOR_MOVER, mover);
     Ptr::new(actor)
 }
 
 fn add_process_fakes(e: &mut Engine) {
     e.register_double(PROCESS_COMBAT_STATE, |_, a| a[0].into_ret());
-    e.register_double(STATE_DAMAGE_PER_SECOND, |e, a| e.mem.f32(a[0]).into_ret());
     e.register_double(STATE_COMBAT_STRENGTH, |e, a| e.mem.f32(a[0] + 4).into_ret());
-    e.register_double(CONTROLLER_IS_FLEEING, |e, a| {
-        e.mem.u8(a[0] + 0x0c).into_ret()
-    });
     e.register_double(PROCESS_FLAG_BIT_3, |e, a| {
         (e.mem.u32(a[0] + 8) & 8 != 0).into_ret()
     });
 
-    e.register_double(ACTOR_COMBAT_STRENGTH, |_, a| {
-        let damage = f32::from_bits(a[1]);
-        (if damage < 0.0 { 7.0 } else { damage * 2.0 }).into_ret()
-    });
-    e.register_double(ACTOR_WEAPON_DAMAGE_PER_SECOND, |_, _| 10.0f32.into_ret());
     e.register_double(ACTOR_IS_FLEEING_ARG, |e, a| {
         e.mem.u8(a[0] + 0x3e).into_ret()
     });
@@ -1476,18 +1459,15 @@ fn array_engine(e: &mut Engine) {
         Ret::default()
     });
 
-    e.register_double(ACTOR_COMBAT_COMPATIBLE, |e, a| {
-        (e.mem.u8(a[0] + 0x3c) == 0).into_ret()
-    });
     e.register_double(WORLD_LOCATION_CONSTRUCT, |_, a| a[0].into_ret());
     e.register_double(GET_WORLD_LOCATION, |_, a| a[1].into_ret());
     e.register_double(0x0047_4cb0, |e, a| e.mem.u8(a[0] + 0x3d).into_ret());
     e.register_double(0x0055_d520, |_, _| 0xcafeu32.into_ret());
+    // The manager's 009926c0, 009926e0 and 00992700 pass their words on to these (dis 009926d2,
+    // 009926f2, 0099270e).
     e.register_double(MANAGER_ADD_TARGET, |_, _| Ret::default());
     e.register_double(MANAGER_REMOVE_TARGET, |_, _| Ret::default());
     e.register_double(MANAGER_ADD_MEMBER, |_, _| Ret::default());
-    e.register_double(MANAGER_REMOVE_MEMBER, |_, _| Ret::default());
-    e.register_double(0x0097_f220, |_, _| Ret::default());
 }
 
 fn array_search_engine(e: &mut Engine) {
@@ -2945,16 +2925,7 @@ fn search_step_engine(e: &mut Engine) {
     add_process_fakes(e);
     fuller_actor_vtable(e);
     e.set_global(DIALOGUE_MANAGER, 0x4444u32);
-    e.register_double(SEARCH_RUNNING, |e, a| {
-        (e.mem.u32(a[0] + 0xd0) != 0).into_ret()
-    });
     e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
-    e.register_double(TEST_ACTOR_CONDITION, |e, a| {
-        e.mem.u8(a[0] + 0x3d).into_ret()
-    });
-    e.register_double(ACTOR_IS_WAITING_ON_PATH, |e, a| {
-        e.mem.u8(a[0] + 0x3e).into_ret()
-    });
     e.register_double(NI_POINTER_ASSIGN, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -2983,12 +2954,11 @@ fn search_step_engine(e: &mut Engine) {
         Ret::default()
     });
     e.register_double(CLAMP_ANGLE, |_, a| (f32::from_bits(a[0]) + 1.0).into_ret());
-    e.register_double(RANDOM_INDEX, |_, a| (a[1] - 1).into_ret());
-    e.register_double(PATH_HANDLER_DISTANCE_TRAVELLED, |_, _| 0.0f32.into_ret());
+    // 00944460 draws below the span with 00aa5230 (dis 0094446b, 00944472, 00944491).
+    e.register_double(RANDOM_DRAW, |_, a| a[1].saturating_sub(1).into_ret());
     record(
         e,
         &[
-            TIMER_EXPIRE_NOW,
             LOS_GRID_MAP_STEP,
             LOS_GRID_MAP_UPDATE,
             LOS_GRID_MAP_APPLY,
@@ -6059,9 +6029,6 @@ fn prepare_search_update_starts_a_search_when_every_target_is_old_enough(
     e: &mut Engine,
 ) -> Vec<u32> {
     search_start_engine(e);
-    e.register_double(SEARCH_RUNNING, |e, a| {
-        (e.mem.u32(a[0] + 0xd0) != 0).into_ret()
-    });
     e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
     e.set_global(0x011c_e528u32, 5.0f32);
     let group = search_start_group(e);
