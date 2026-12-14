@@ -239,9 +239,10 @@ pub fn tagfile_reader_construct(e: &mut Engine, this: u32) -> u32 {
 pub fn tagfile_load(e: &mut Engine, _unused_0: u32, out: u32, stream: u32, builder: u32) -> u32 {
     e.with_stack(0x3c, |e, reader| {
         let reader = reader.addr();
-        reader_construct(e, reader, stream, builder);
-        read_object_tree(e, reader, out);
-        reader_destruct(e, reader);
+        e.inline_helper()
+            .call(0x00dc_5f30, &args![reader, stream, builder]);
+        e.inline_helper().call(0x00dc_6e50, &args![reader, out]);
+        e.inline_helper().call(0x00dc_6020, &args![reader]);
     });
     out
 }
@@ -668,7 +669,7 @@ pub fn read_binary_value(
                 e.call(VALUE_SET_INT_64, &args![value, number]);
             }
             2 => {
-                let number = read_float(e, this);
+                let number = e.inline_helper().call(0x00dc_5bb0, &args![this]).f32();
                 e.mem.set_f32(slot, number);
                 let bits = x87_quiet_bits(e.mem.u32(slot));
                 e.call(VALUE_SET_FLOAT, &args![value, bits]);

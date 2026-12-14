@@ -628,7 +628,9 @@ pub fn fn_00dbedb0(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, count: 
             }
         }
     }
-    fn_00dbec60(e, this, allocator, slots);
+    // 00dbedca: a tail jump.
+    e.inline_helper()
+        .call(0x00db_ec60, &args![this, allocator, slots]);
 }
 
 // Translated from 00dbedd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1809,10 +1811,13 @@ pub fn hk_binary_tagfile_writer_save(
         e.call(0x00dc_0500, &engine_core::args![writer, stream, listener]);
         e.call(WRITE_32, &args![writer, 0xcab0_0d1eu32]);
         e.call(WRITE_32, &args![writer, 0xd011_faceu32]);
-        fn_00dbe790(e, writer.cast(), 1, 0);
-        fn_00dbe790(e, writer.cast(), 0, 0);
-        fn_00dbf450(e, writer, object, 0);
-        writer_write_object(e, writer, object);
+        e.inline_helper()
+            .call(0x00db_e790, &args![writer, 1u32, 0u32]);
+        e.inline_helper()
+            .call(0x00db_e790, &args![writer, 0u32, 0u32]);
+        e.inline_helper()
+            .call(0x00db_f450, &args![writer, object, 0u32]);
+        e.inline_helper().call(0x00dc_00b0, &args![writer, object]);
         e.vcall(stream.addr(), 0x14, &args![]);
         e.call(0x00dc_0460, &engine_core::args![writer]);
     });

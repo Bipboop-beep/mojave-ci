@@ -1131,7 +1131,8 @@ pub fn fn_00d9c7d0(e: &mut Engine, this: Ptr, index: u32) {
     let root = e.mem.u32(me + 0x10);
     if e.mem.u16(root + 0x10) & LEAF_NARROW == 0 {
         let joint = e.with_stack(4, |e, slot| {
-            fn_00d9bb50(e, this, index, slot);
+            e.inline_helper()
+                .call(0x00d9_bb50, &args![this, index, slot]);
             e.mem.u16(slot.addr())
         });
         e.call(0x00d9_c2d0, &engine_core::args![manager, joint]);

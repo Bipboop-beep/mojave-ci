@@ -1348,7 +1348,15 @@ pub fn construct_8(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + OFFSET_8, VTABLE_4);
     e.mem.set_u32(base + FIELD_C, VTABLE_5);
     e.mem.set_u32(base + OFFSET_10, 1);
-    e.call(0x00d9_e860, &args![base + OFFSET_14]);
+    let part = base + OFFSET_14;
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_e860,
+        crate::havok::data_containers::hkp_end_of_step_callback_util_construct(
+            e,
+            crate::word_as(part)
+        )
+    );
     this
 }
 
@@ -1689,7 +1697,11 @@ pub fn hkpconvexlistagent_update_machine_clear_and_destroy(e: &mut Engine, this:
 pub fn update(e: &mut Engine, object: Ptr) {
     const FIELD_2C: u32 = 0x2c;
     const VALUE: u32 = 0x00d3_65d0;
-    e.call(0x00da_6fd0, &args![object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_6fd0,
+        crate::havok::data_containers::hk_list_agent3_initialize(e, crate::word_as(object))
+    );
     e.mem.set_u32(object.addr() + FIELD_2C, VALUE);
 }
 
@@ -3006,8 +3018,25 @@ pub fn hkpmoppcompiler_construct(e: &mut Engine, this: Ptr, settings: Ptr) -> Pt
     let me = this.addr();
     e.mem.set_u16(me + OFFSET_6, 1);
     e.mem.set_u32(me, VTABLE_SETTINGS);
-    e.call(0x00dd_5150, &args![me + OFFSET_8, 0u32]);
-    e.call(0x00dd_5170, &args![this, settings]);
+    let reset = me + OFFSET_8;
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_5150,
+        crate::havok::data_containers::initialize_count_7(
+            e,
+            crate::word_as(reset),
+            crate::word_as(0u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_5170,
+        crate::havok::data_containers::initialize_count_8(
+            e,
+            crate::word_as(this),
+            crate::word_as(settings)
+        )
+    );
     this
 }
 

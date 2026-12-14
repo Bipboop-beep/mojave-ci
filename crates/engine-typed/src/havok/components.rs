@@ -1189,7 +1189,7 @@ fn component_init_ref_counted(e: &mut Engine, object: u32, size: u16, vtable: u3
     e.mem.set_u32(object, vtable);
 }
 
-fn component_element_address(e: &mut Engine, this: Ptr, index: u32) -> u32 {
+pub(super) fn component_element_address(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const STRIDE: u32 = 0x18;
     const DATA: u32 = 0x10;
     let stride = e.mem.u32(this.byte_add(STRIDE).addr());
@@ -1217,7 +1217,7 @@ fn component_add_object_reference(e: &mut Engine, object: u32) {
     e.mem.set_u32(object + FIELD_8, count);
 }
 
-fn component_release_object(e: &mut Engine, object: u32) {
+pub(super) fn component_release_object(e: &mut Engine, object: u32) {
     const FIELD_8: u32 = 8;
     const SLOT: u32 = 0;
     let count = e.mem.u32(object + FIELD_8).wrapping_sub(1);
@@ -1280,7 +1280,7 @@ fn component_heap_allocator_3(e: &mut Engine) -> u32 {
     e.mem.u32(router + FIELD_14)
 }
 
-fn component_read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
+pub(super) fn component_read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
     e.call(0x00dd_8fe0, &args![this, buffer, size, count]);
 }
 
@@ -5572,7 +5572,16 @@ pub fn hkversionpatchmanager_query_string_map_get_with_default(
         return 0;
     }
     let map = this.addr() + FIELD_1C;
-    let mut interned = e.call(0x00d8_7800, &args![map, text, 0u32]).u32();
+    let mut interned = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7800,
+        crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+            e,
+            crate::word_as(map),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
     if interned == 0 {
         interned = engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -5688,7 +5697,17 @@ pub fn hk_data_world_native_find_class(e: &mut Engine, this: Ptr, name: u32) -> 
     let me = this.addr();
     let mut class = 0u32;
     if name != 0 {
-        let found = e.call(0x00d8_7800, &args![me + FIELD_10, name, 0u32]).u32();
+        let map = me + FIELD_10;
+        let found = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_7800,
+            crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+                e,
+                crate::word_as(map),
+                crate::word_as(name),
+                crate::word_as(0u32)
+            )
+        );
         if found != 0 {
             return Ptr::<()>::new(found);
         }
@@ -6018,9 +6037,15 @@ pub fn hkbinarytagfilewriter_listener_cache(e: &mut Engine, this: Ptr, listener:
     e.mem.set_u32(handles.byte_add(M_NUM_ELEMS).addr(), 0);
     e.mem.set_i32(handles.byte_add(M_HASH_MOD).addr(), -1);
     let allocator = component_router_allocator_2(e, ARGUMENT);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00db_edb0,
-        &args![handles, Ptr::<()>::new(allocator), 0i32],
+        crate::havok::data_containers::hkbinarytagfilewriter_invoke(
+            e,
+            crate::word_as(handles),
+            crate::word_as(allocator),
+            crate::word_as(0i32)
+        )
     );
     let objects = this.byte_add(OBJECTS);
     e.mem.set_u32(objects.addr(), (Ptr::<()>::NULL).addr());
@@ -6153,9 +6178,15 @@ pub fn writer_constructor(e: &mut Engine, this: Ptr, stream: Ptr, listener: Ptr)
     e.mem
         .set_i32(object_indices.byte_add(M_HASH_MOD).addr(), -1);
     let allocator = component_router_allocator_2(e, ARGUMENT);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00db_edb0,
-        &args![object_indices, Ptr::<()>::new(allocator), 0i32],
+        crate::havok::data_containers::hkbinarytagfilewriter_invoke(
+            e,
+            crate::word_as(object_indices),
+            crate::word_as(allocator),
+            crate::word_as(0i32)
+        )
     );
     let bytes = this.byte_add(FLAG_BYTES);
     e.mem.set_u32(bytes.addr(), (Ptr::<()>::NULL).addr());
@@ -6312,9 +6343,15 @@ pub fn copier_constructor(e: &mut Engine, this: Ptr, registry: Ptr, flag: u32) -
     e.mem.set_u32(objects.byte_add(M_NUM_ELEMS).addr(), 0);
     e.mem.set_i32(objects.byte_add(M_HASH_MOD).addr(), -1);
     let allocator = component_router_allocator_2(e, ARGUMENT);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00dc_3cc0,
-        &args![objects, Ptr::<()>::new(allocator), 0i32],
+        crate::havok::data_containers::hkdataobjectutil_invoke_2(
+            e,
+            crate::word_as(objects),
+            crate::word_as(allocator),
+            crate::word_as(0i32)
+        )
     );
     let in_progress = this.byte_add(IN_PROGRESS);
     e.mem.set_u32(in_progress.addr(), (Ptr::<()>::NULL).addr());
@@ -6411,7 +6448,16 @@ pub fn hk_version_patch_manager_uid_from_class_version_cache(
         return out;
     }
     let map = this.addr() + FIELD_4C;
-    let mut interned = e.call(0x00d8_7800, &args![map, text, 0u32]).u32();
+    let mut interned = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7800,
+        crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+            e,
+            crate::word_as(map),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
     if interned == 0 {
         interned = engine_core::typed_call!(
             crate::havok::FAMILY,

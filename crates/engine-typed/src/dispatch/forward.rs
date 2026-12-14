@@ -6892,12 +6892,17 @@ pub fn hkpphantomagent_call_slot_4(
 // Typed from 00d479e0
 pub fn hk_type_info_registry_get_type_info(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     const OFFSET: u32 = 8;
-    const HK_TYPE_INFO_REGISTRY_GET_TYPE_INFO_TARGET: u32 = 0x00d8_7800;
-    e.call(
-        HK_TYPE_INFO_REGISTRY_GET_TYPE_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), name, 0u32],
+    let map = this.addr().wrapping_add(OFFSET);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7800,
+        crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+            e,
+            crate::word_as(map),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
     )
-    .u32()
 }
 
 // Typed from 00d47a80
@@ -6907,12 +6912,17 @@ pub fn hk_dynamic_class_name_registry_get_class_by_name(
     name: u32,
 ) -> u32 {
     const OFFSET: u32 = 0xc;
-    const HK_DYNAMIC_CLASS_NAME_REGISTRY_GET_CLASS_BY_NAME_TARGET: u32 = 0x00d8_7800;
-    e.call(
-        HK_DYNAMIC_CLASS_NAME_REGISTRY_GET_CLASS_BY_NAME_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), name, 0u32],
+    let map = this.addr().wrapping_add(OFFSET);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7800,
+        crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+            e,
+            crate::word_as(map),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
     )
-    .u32()
 }
 
 // Typed from 00d4b380

@@ -162,7 +162,7 @@ pub fn hk_display_serialize_i_stream_read_geometry(e: &mut Engine, this: Ptr, ge
         if records > 0 {
             for _ in 0..records {
                 let slot = append_slot(e, block + 0xc);
-                fn_00ddac00(e, this, Ptr::new(slot));
+                e.inline_helper().call(0x00dd_ac00, &args![this, slot]);
             }
         }
     });

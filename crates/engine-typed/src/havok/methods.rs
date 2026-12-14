@@ -6825,7 +6825,14 @@ pub fn hkp_sphere_sphere_agent_cleanup(e: &mut Engine, this: Ptr, param: u32) {
 pub fn query_step(e: &mut Engine, _unused_1: u32, _unused_2: u32, object: u32) -> u32 {
     const STEP: u32 = 0x40;
     if object != 0 {
-        e.call(0x00db_0920, &args![object]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00db_0920,
+            crate::havok::data_containers::hkpboxboxmanifold_clear_offset(
+                e,
+                crate::word_as(object)
+            )
+        );
     }
     object.wrapping_add(STEP)
 }
@@ -7432,7 +7439,16 @@ pub fn forwarding_packfile_listerer_wrap_object(
     const WORLD: u32 = 0xc;
     if object != 0 {
         let world = (Ptr::<()>::new(e.mem.u32(this.byte_add(WORLD).addr()))).addr();
-        let wrapped = e.call(0x00db_b4f0, &args![world, object, class]).u32();
+        let wrapped = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00db_b4f0,
+            crate::havok::data_containers::hk_data_world_native_wrap_object(
+                e,
+                crate::word_as(world),
+                crate::word_as(object),
+                crate::word_as(class)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00db_a760,
@@ -8295,7 +8311,14 @@ pub fn destruct_3(e: &mut Engine, this: Ptr, allocator: u32) {
     const SLOT: u32 = 8;
     const SHIFT: u32 = 4;
     let me = this.addr();
-    e.call(0x00dc_3980, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_3980,
+        crate::havok::data_containers::hkdataobjectutil_initialize_m_hash_mod(
+            e,
+            crate::word_as(this)
+        )
+    );
     if (e.mem.u32(me + FIELD_4) & MASK) == 0 {
         let mask = e.mem.u32(me + FIELD_8);
         let table = e.mem.u32(me);
@@ -8311,7 +8334,11 @@ pub fn destruct_3(e: &mut Engine, this: Ptr, allocator: u32) {
 pub fn hkfreelistallocator_update_free_list_clear(e: &mut Engine, this: Ptr, free_list: u32) {
     const POOL_NEXT: u32 = 0x238;
     const FREE_LIST_SIZE: u32 = 0x34;
-    e.call(0x00dd_7200, &args![free_list]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_7200,
+        crate::havok::data_containers::hkfreelist_update_offset(e, crate::word_as(free_list))
+    );
     let next = e.mem.u32(this.addr() + POOL_NEXT);
     if free_list.wrapping_add(FREE_LIST_SIZE) == next {
         e.mem
@@ -11740,7 +11767,16 @@ pub fn hkinspectprocess_update_in_order(e: &mut Engine, argument: u32) -> u32 {
     let allocator = e.mem.u32(router.wrapping_add(STEP));
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block.wrapping_add(STEP_2), VALUE);
-    let object = e.call(0x00dd_b600, &args![block, argument]).u32();
+    let object = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_b600,
+        crate::havok::data_containers::hkinspectprocess_construct(
+            e,
+            crate::word_as(block),
+            crate::word_as(argument)
+        )
+    )
+    .addr();
     if object == 0 {
         return 0;
     }

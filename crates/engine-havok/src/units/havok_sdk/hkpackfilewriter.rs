@@ -705,7 +705,8 @@ pub fn hkp_packfile_writer_add_object(
             e.call(RELOCATION_INFO_CONSTRUCT, &args![info]);
             let written = e.mem.u32(object_cell);
             let written_class = e.mem.u32(class_cell);
-            chase_pointers(e, written, written_class, info);
+            e.inline_helper()
+                .call(0x00db_db10, &args![written, written_class, info]);
             if e.mem.i32(info + 0x10) > 0 {
                 let mut position = 0i32;
                 let mut offset = 0u32;

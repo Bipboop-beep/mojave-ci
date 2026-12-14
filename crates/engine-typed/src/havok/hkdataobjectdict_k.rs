@@ -96,8 +96,16 @@ pub fn hk_data_world_dict_find_class(e: &mut Engine, this: Ptr, name: u32) -> u3
     if name == 0 {
         return 0;
     }
-    e.call(STRING_MAP_GET_WITH_DEFAULT, &args![tracker, name, 0u32])
-        .u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7800,
+        crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+            e,
+            crate::word_as(tracker),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 // Typed from 00dc7320

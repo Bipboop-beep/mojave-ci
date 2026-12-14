@@ -218,7 +218,7 @@ pub fn fn_00dda8c0(e: &mut Engine, this: u32, shape: u32) {
             6 => {
                 e.call(WRITE_TRANSFORM, &args![this, shape + 0x10]);
                 let lists = e.mem.u32(shape + 8);
-                fn_00dda7c0(e, this, lists);
+                e.inline_helper().call(0x00dd_a7c0, &args![this, lists]);
             }
             7 => {
                 for getter in [0x00de_4df0, 0x00de_4de0, 0x00de_4e00] {

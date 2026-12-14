@@ -172,7 +172,10 @@ pub fn fn_00d68aa0(e: &mut Engine, this: Ptr, entity: Ptr) {
         return;
     }
     let key = e.mem.u32(entity + 8);
-    let index = fn_00d68a70(e, Ptr::new(this - 0x28), key);
+    let index = e
+        .inline_helper()
+        .call(0x00d6_8a70, &args![this - 0x28, key])
+        .i32();
     if index < 0 {
         return;
     }
@@ -259,7 +262,10 @@ pub fn hkp_convex_radius_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
         return;
     }
     let key = e.mem.u32(entity + 8);
-    let index = fn_00d68a70(e, Ptr::new(this - 0x28), key);
+    let index = e
+        .inline_helper()
+        .call(0x00d6_8a70, &args![this - 0x28, key])
+        .i32();
     if index < 0 {
         return;
     }

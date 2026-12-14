@@ -14058,8 +14058,38 @@ fn havok_fn_00dc8e30() {
 }
 
 /// The string map's lookup: the name itself when it is odd, a miss (0) when it is even.
-fn string_get_default(_e: &mut Engine, a: &[u32]) -> Ret {
-    ret(if a[1] & 1 != 0 { a[1] } else { 0 })
+/// Stands in for the cached string map's slot search `00d87580`, under the native lookup
+/// `00d87800` and removal `00d87820`, which then read the map themselves. A key `value` holds
+/// becomes the map's only entry (one slot: hash word, key, value; `m_hashMod` 0) and answers slot
+/// 0; any other key answers `m_hashMod + 1`, a miss.
+fn string_map_find(e: &mut Engine, value: fn(&mut Engine, u32, u32) -> Option<u32>) {
+    const ELEM: u32 = 0;
+    const NUM_ELEMS: u32 = 4;
+    const HASH_MOD: u32 = 8;
+    const HASH_WORD: u32 = 0;
+    const KEY_WORD: u32 = 4;
+    const VALUE_WORD: u32 = 8;
+    const SLOT_BYTES: u32 = 0xc;
+    const HASH_MASK: u32 = 0x7fff_ffff;
+    e.register_double(0x00d8_7580, move |e, a| {
+        let (map, key) = (a[0], a[1]);
+        let Some(found) = value(e, map, key) else {
+            return ret(e.mem.u32(map + HASH_MOD).wrapping_add(1));
+        };
+        let table = e.mem.alloc(SLOT_BYTES);
+        e.mem.set_u32(table + HASH_WORD, key & HASH_MASK);
+        e.mem.set_u32(table + KEY_WORD, key);
+        e.mem.set_u32(table + VALUE_WORD, found);
+        e.mem.set_u32(map + ELEM, table);
+        e.mem.set_u32(map + NUM_ELEMS, 1);
+        e.mem.set_u32(map + HASH_MOD, 0);
+        ret(0)
+    });
+}
+
+/// Odd names are in the map, as themselves.
+fn odd_names_held(_e: &mut Engine, _map: u32, key: u32) -> Option<u32> {
+    (key & 1 != 0).then_some(key)
 }
 
 fn string_storage(e: &mut Engine, name: u32) {
@@ -14096,7 +14126,7 @@ fn havok_hk_data_object_dict_access_by_name() {
         let out = e.mem.alloc(8);
         e.mem.set_u32(out, 0xdead_beef);
         e.mem.set_u32(out + 4, 0xfeed_face);
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![this, out, c.word(0)]
@@ -14479,7 +14509,7 @@ fn havok_hk_data_object_dict_has_member() {
         e.mem.set_u32(dict + 0xc, class);
         e.mem.set_u32(dict + 0x10, records);
         e.mem.set_u32(dict + 0x14, c.word(1));
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![dict, c.word(0)]
@@ -14528,7 +14558,7 @@ fn havok_hk_data_class_dict_get_declared_member_index_by_name() {
     .setup(|e, c| {
         let tracker = e.mem.alloc(0x88);
         let class = dict_l_class_with_world(e, tracker, &[3, 0x101]);
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![class, c.word(0)]
@@ -14554,7 +14584,7 @@ fn havok_struct_array_object_intern() {
         e.mem.set_u32(this + 0xc, array);
         let out = e.mem.alloc(4);
         e.mem.set_u32(out, 0xdead_beef);
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![this, out, c.word(0)]
@@ -15170,19 +15200,19 @@ fn havok_dict_j_pointer_array_destruct() {
 // ---- Batch 8: the data object dictionary's size, destructors, world dictionary and struct
 // array pieces ----
 
-/// The string map's lookup for these tests: the key itself (an identity interning).
-fn dict_k_string_identity(_e: &mut Engine, a: &[u32]) -> Ret {
-    ret(a[1])
+/// Every key is in the string map, as itself (an identity interning).
+fn dict_k_string_identity(_e: &mut Engine, _map: u32, key: u32) -> Option<u32> {
+    Some(key)
 }
 
 /// The rename test's string map lookup: the key for the interned names, a record for the class
 /// handles (the tracker and the record are kept at `LOG + 0x3f80` / `+0x3f84`).
-fn dict_k_rename_map_get(e: &mut Engine, a: &[u32]) -> Ret {
+fn dict_k_rename_map_get(e: &mut Engine, map: u32, key: u32) -> Option<u32> {
     let tracker = e.mem.u32(LOG + 0x3f80);
-    if a[0] == tracker.wrapping_add(0x5c) {
-        ret(e.mem.u32(LOG + 0x3f84))
+    if map == tracker.wrapping_add(0x5c) {
+        Some(e.mem.u32(LOG + 0x3f84))
     } else {
-        ret(a[1])
+        Some(key)
     }
 }
 
@@ -15288,7 +15318,7 @@ fn havok_dict_k_hk_data_world_dict_find_class() {
         let tracker = block(e, 0x88, &[0; 0x22]);
         let this = block(e, 0xc, &[0; 3]);
         e.mem.set_u32(this + 8, tracker);
-        e.register(0x00d8_7800, dict_k_string_identity);
+        string_map_find(e, dict_k_string_identity);
         vec![this, c.word(0)]
     })
     .run()
@@ -15324,10 +15354,9 @@ fn havok_dict_k_hk_data_world_dict_rename_class() {
         // A class whose implementation's name slot answers the old name.
         let implementation = object(e, 0x10, &[], &[c.word(0)]);
         let class_handle = block(e, 4, &[implementation]);
-        e.register(0x00d8_7800, dict_k_rename_map_get);
+        string_map_find(e, dict_k_rename_map_get);
         string_storage(e, c.word(1));
         e.register(0x00d8_74d0, string_insert);
-        e.register(0x00d8_7820, dict_k_noop);
         vec![this, class_handle, c.word(1)]
     })
     .run()
@@ -15459,7 +15488,7 @@ fn havok_dict_k_struct_array_find() {
         let records = block(e, 0x20, &[0, 2, 3, 0, 0, 0]);
         let count = if c.word(1) != 0 { 3 } else { 0 };
         let this = dict_k_struct_array(e, records, count, class, 0);
-        e.register(0x00d8_7800, dict_k_string_identity);
+        string_map_find(e, dict_k_string_identity);
         vec![this, c.word(0)]
     })
     .run()
@@ -15490,7 +15519,7 @@ fn havok_dict_k_struct_array_object_assign_ov7() {
         let this = block(e, 0x20, &[0; 8]);
         e.mem.set_u32(this + 0xc, array);
         e.mem.set_u32(this + 0x10, c.word(2));
-        e.register(0x00d8_7800, dict_k_string_identity);
+        string_map_find(e, dict_k_string_identity);
         vec![this, c.word(0), c.word(1), 0]
     })
     .run()
@@ -28079,3 +28108,5 @@ mod vehicle_meshes;
 
 #[path = "typed_havok/allocator_tables.rs"]
 mod allocator_tables;
+#[path = "typed_havok/data_containers.rs"]
+mod data_containers;

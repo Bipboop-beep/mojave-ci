@@ -255,7 +255,8 @@ pub fn fn_00d690d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this + 0x28, 0x010d_20ac);
     e.mem.set_u32(this + 0x2c, 0x010d_209c);
     while index >= 0 {
-        fn_00d69010(e, Ptr::new(this), index as u32);
+        e.inline_helper()
+            .call(0x00d6_9010, &args![this, index as u32]);
         index = index.wrapping_sub(1);
     }
     let allocator = router_allocator(e);

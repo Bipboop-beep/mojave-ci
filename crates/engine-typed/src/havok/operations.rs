@@ -2319,7 +2319,15 @@ pub fn hkp_convex_radius_viewer_invoke_step(e: &mut Engine, this: Ptr, world: u3
 pub fn hkp_convex_radius_viewer_invoke_find_world(e: &mut Engine, this: Ptr, world: u32) {
     const STEP: u32 = 0x20;
     let viewer = this.addr().wrapping_sub(STEP);
-    let index = e.call(0x00d6_8a70, &args![viewer, world]).i32();
+    let index = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_8a70,
+        crate::havok::data_containers::hkpconvexradiusviewer_get_offset(
+            e,
+            crate::word_as(viewer),
+            crate::word_as(world)
+        )
+    );
     if index >= 0 {
         e.call(
             0x00d6_9010,
@@ -3275,7 +3283,19 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
         return;
     }
     let strings = this.byte_add(STRINGS).addr();
-    let number = e.call(0x00d8_7800, &args![strings, string, u32::MAX]).i32();
+    let number = i32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_7800,
+            crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+                e,
+                crate::word_as(strings),
+                crate::word_as(string),
+                crate::word_as(u32::MAX)
+            )
+        )
+        .to_ne_bytes(),
+    );
     if number == (-1) {
         let length = e.call(0x00cb_10d0, &args![string]).i32();
         e.call(
@@ -3448,12 +3468,23 @@ pub fn hkfreelist_construct(
     block_size: u32,
     allocator: u32,
 ) -> u32 {
-    e.call(0x00dd_7200, &args![this]);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_7200,
+        crate::havok::data_containers::hkfreelist_update_offset(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00dd_74b0,
-        &args![this, element_size, alignment, block_size, allocator],
+        crate::havok::data_containers::hk_free_list_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(element_size),
+            crate::word_as(alignment),
+            crate::word_as(block_size),
+            crate::word_as(allocator)
+        )
     )
-    .u32()
 }
 
 // Typed from 00dd7650
@@ -3465,9 +3496,17 @@ pub fn hkfreelist_construct_2(
     block_size: u32,
     allocator: u32,
 ) -> Ptr {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00dd_74b0,
-        &args![this, element_size, alignment, block_size, allocator],
+        crate::havok::data_containers::hk_free_list_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(element_size),
+            crate::word_as(alignment),
+            crate::word_as(block_size),
+            crate::word_as(allocator)
+        )
     );
     this
 }
@@ -3755,7 +3794,15 @@ pub fn hkpcpuworldraycastjob_query_step(e: &mut Engine, this: Ptr, out: Ptr, hit
 // Typed from 00dfb290
 pub fn hkp_mopp_bv_tree_shape_finish_loaded_object(e: &mut Engine, object: Ptr, flag: u32) {
     if !object.is_null() {
-        e.call(0x00df_b2d0, &args![object, flag]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00df_b2d0,
+            crate::havok::data_containers::construct_8(
+                e,
+                crate::word_as(object),
+                crate::word_as(flag)
+            )
+        );
     }
 }
 
