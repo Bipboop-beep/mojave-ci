@@ -4246,7 +4246,8 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
         }
         let scale = to_float(f64::from(mass) / f64::from(e.mem.f32(record + VOLUME)));
         {let parameters=args![Ptr::<()>::new(record), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0820, crate::havok::inertia_vectors::hkpinertiatensorcomputer_initialize_volume(e, Ptr::new(out), Ptr::new(record)); inline);
+        // 00cf0690 copies the record in place (00cf075c..00cf078f), not through 00cf0820.
+        crate::havok::inertia_vectors::hkpinertiatensorcomputer_initialize_volume(e, Ptr::new(out), Ptr::new(record));
     });
 }
 
