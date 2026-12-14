@@ -203,6 +203,12 @@ trait Trees {
     /// [`Trees::trees`] without the crt family, for the tests that reach `asin`: the crt calls go by
     /// address.
     fn trees_crt_by_address(self) -> Diff;
+    /// [`Trees::trees`] without the havok family, for a setup that stands in for
+    /// `bhkUtilFunctions::CreateTree` (`00c81380`, a havok member): the stand-in then runs on
+    /// every side, and the havok `typed_call!`s go by address.
+    fn trees_over_create_tree(self) -> Diff;
+    /// [`Trees::trees_crt_by_address`] without the havok family, as [`Trees::trees_over_create_tree`].
+    fn trees_crt_by_address_over_create_tree(self) -> Diff;
     /// What `add` sets, for the settings several tests share.
     fn with(self, add: impl FnOnce(Diff) -> Diff) -> Diff;
 }
@@ -216,6 +222,14 @@ impl Trees for Diff {
         tree_families(self).goes_by_address(CRT_BY_ADDRESS)
     }
 
+    fn trees_over_create_tree(self) -> Diff {
+        tree_families_but_havok(self.family(&crt::CRT))
+    }
+
+    fn trees_crt_by_address_over_create_tree(self) -> Diff {
+        tree_families_but_havok(self).goes_by_address(CRT_BY_ADDRESS)
+    }
+
     fn with(self, add: impl FnOnce(Diff) -> Diff) -> Diff {
         add(self)
     }
@@ -223,10 +237,14 @@ impl Trees for Diff {
 
 /// The families of [`Trees::trees`] but the crt family.
 fn tree_families(d: Diff) -> Diff {
+    tree_families_but_havok(d).family(&havok::HAVOK)
+}
+
+/// [`tree_families`] but the havok family.
+fn tree_families_but_havok(d: Diff) -> Diff {
     d.family(&scene::SCENE)
         .family(&engine_typed::interface::INTERFACE)
         .family(&speedtree::SPEEDTREE)
-        .family(&havok::HAVOK)
         .family(&dispatch::DISPATCH)
         .family(&animation::ANIMATION)
         .family(&game_update::GAME_UPDATE)

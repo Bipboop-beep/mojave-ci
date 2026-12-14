@@ -46,6 +46,8 @@ pub(super) trait Nodes {
     /// The families the tree node's code reaches.
     fn nodes(self) -> Diff;
     fn constructs_node(self) -> Diff;
+    /// [`Nodes::constructs_node`] over [`Trees::trees_over_create_tree`].
+    fn constructs_node_over_create_tree(self) -> Diff;
     /// The words of calls that point to locals, each with how much the callee finds there
     /// ([`Diff::local_at`]).
     fn locals(self, words: &[(u32, usize, u32)]) -> Diff;
@@ -53,18 +55,15 @@ pub(super) trait Nodes {
 
 impl Nodes for Diff {
     fn nodes(self) -> Diff {
-        self.trees()
-            // The CRT computes nonnegative square roots inline in the quaternion conversion.
-            .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
-            .family(&pathing::PATHING)
-            .family(&ai::AI)
-            .family(&ai_queries::AI_QUERIES)
-            .family(&cell_refs::CELL_REFS)
-            .family(&setup::SETUP)
+        node_families(self.trees())
     }
 
     fn constructs_node(self) -> Diff {
         self.nodes().goes_by_address(&[EXTRA_DATA_FLOATS])
+    }
+
+    fn constructs_node_over_create_tree(self) -> Diff {
+        node_families(self.trees_over_create_tree()).goes_by_address(&[EXTRA_DATA_FLOATS])
     }
 
     fn locals(self, words: &[(u32, usize, u32)]) -> Diff {
@@ -72,6 +71,18 @@ impl Nodes for Diff {
             diff.local_at(callee, word, size)
         })
     }
+}
+
+/// The families of [`Nodes::nodes`] past the trees' own.
+fn node_families(d: Diff) -> Diff {
+    d
+        // The CRT computes nonnegative square roots inline in the quaternion conversion.
+        .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
+        .family(&pathing::PATHING)
+        .family(&ai::AI)
+        .family(&ai_queries::AI_QUERIES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&setup::SETUP)
 }
 
 /// The tree world with the read-only data, the tree manager and the node's vtable.

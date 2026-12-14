@@ -613,7 +613,7 @@ fn model_create_geometry() {
         0x0066_7190,
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
-    .trees_crt_by_address()
+    .trees_crt_by_address_over_create_tree()
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
     .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
@@ -643,7 +643,7 @@ fn model_create_geometry_trunk() {
         0x0066_7190,
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
-    .trees_crt_by_address()
+    .trees_crt_by_address_over_create_tree()
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
     .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])

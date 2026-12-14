@@ -334,7 +334,7 @@ fn art_create() {
         0x0066_9fd0,
         tree_art::create_art(Ptr<_>, f32) -> Ptr
     ))
-    .constructs_node()
+    .constructs_node_over_create_tree()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
     .goes_by_address(&[0x0062_99a0, 0x00a8_0fa0])
@@ -418,7 +418,7 @@ fn art_create_rounding() {
         0x0066_9fd0,
         tree_art::create_art(Ptr<_>, f32) -> Ptr
     ))
-    .constructs_node()
+    .constructs_node_over_create_tree()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
     .goes_by_address(&[0x0062_99a0, 0x00a8_0fa0])
