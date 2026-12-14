@@ -31,8 +31,7 @@ const TYPE_INGREDIENT_ITEM: u32 = 0x0118_39dc;
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
 /// The default listener position (`NiPoint3`, three words) passed by value.
 const DEFAULT_POINT: u32 = 0x011f_426c;
-/// `MagicItem::GetAVEffect` (`this`; 0): the effect setting of the item's actor-value effect.
-const GET_AV_EFFECT: u32 = 0x0040_a300;
+
 /// `ModelLoader::ReleaseModel` (`ECX` = the loader; model, 0, 1).
 const MODEL_LOADER_RELEASE: u32 = 0x0044_5300;
 /// The `ModelLoader*` global.

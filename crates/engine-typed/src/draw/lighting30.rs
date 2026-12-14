@@ -261,7 +261,7 @@ const FIRST_ACTIVE_LIGHT: u32 = 0x00b7_0600;
 const VECTOR_LENGTH: u32 = 0x00b7_19e0;
 const TRANSFORM_POINT: u32 = 0x0043_9ef0;
 const LENGTH: u32 = 0x0045_7990;
-const CLAMP_LOW: u32 = 0x0068_b050;
+
 const CLAMP_HIGH: u32 = 0x00b7_19c0;
 
 /// The alpha scaled by the light (the material constants' alpha in the pass types 0x1bd to 0x1c3 outside

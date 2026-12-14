@@ -22,11 +22,6 @@ const DURATION: u32 = 0x20;
 const CASTER: u32 = 0x28;
 const SPELL_TYPE: u32 = 0x2c;
 
-/// `ValueModifierEffect::Start`, `::Update` (one float), `::Finish` (engine map, `0082c000`,
-/// `0082c660`, `0082c810`; thiscall).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `ValueModifierEffect::GetSaveSize`, `::SaveGame`, `::LoadGame` (engine map, `00802d90`,
 /// `00802db0`, `00802dd0`; thiscall, one word each).
 const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;

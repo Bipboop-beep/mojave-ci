@@ -12,10 +12,6 @@ use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The player pointer (`011dea3c`).

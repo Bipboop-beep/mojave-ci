@@ -22,14 +22,7 @@ const ABSORB_EFFECT_VTABLE: u32 = 0x0107_92ac;
 /// shader / node, 1), engine map names.
 const BOLT_STOP: u32 = 0x00bc_1470;
 const BOLT_START: u32 = 0x00bc_18d0;
-/// The `ValueModifierEffect` methods the overrides call first: `Start` (`0082c000`),
-/// `Update` (`0082c660`, `RET 4`), `Finish` (`0082c810`), `FinishInitLoadGame` (`0082cd10`,
-/// `RET 4`), `ShowAttributeReductionMessage` (`0082be10`) and
-/// `CheckAdjustNoNegativeMagnitude` (`0082ce70`, `RET 4`), engine map names.
-const BASE_START: u32 = 0x0082_c000;
-const BASE_UPDATE: u32 = 0x0082_c660;
-const BASE_FINISH: u32 = 0x0082_c810;
-const BASE_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 const CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE: u32 = 0x0082_ce70;
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;

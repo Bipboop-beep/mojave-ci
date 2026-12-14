@@ -56,7 +56,7 @@ const AT_LEAST: u32 = 0x004b_d510;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const GET_AV_EFFECT: u32 = 0x0040_a300;
+
 const START_EFFECT_SHADER: u32 = 0x0068_90b0;
 const SET_IDLE: u32 = 0x0068_9920;
 /// The player reference pointer.

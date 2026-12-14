@@ -33,8 +33,7 @@ const PROJECTILE_LAUNCH: u32 = 0x0081_e040;
 const SPEED_SETTING: u32 = 0x011d_16f8;
 /// The costliest effect of an effect list (`004064d0`, three words).
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
-/// `MagicItem::GetAVEffect` (`0040a300`, `this`; 0).
-const GET_AV_EFFECT: u32 = 0x0040_a300;
+
 /// `0.5`, `0.7` and `0.0` (`double`).
 const HALF: u32 = 0x0101_1588;
 const SEVEN_TENTHS: u32 = 0x0104_ee98;

@@ -15,9 +15,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `LimbConditionEffect`'s vtable (`0107a3fc`).
 const LIMB_CONDITION_EFFECT_VTABLE: u32 = 0x0107_a3fc;
-/// `ValueModifierEffect::ModifyActorValue` (`0082ca50`, `thiscall`, `RET 0xC`:
-/// actor, `float` value, actor value index).
-const VALUE_MODIFIER_EFFECT_MODIFY_ACTOR_VALUE: u32 = 0x0082_ca50;
+
 /// `__RTDynamicCast` and the RTTI type descriptors `.?AVActiveEffect@@` and
 /// `.?AVLimbConditionEffect@@`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;

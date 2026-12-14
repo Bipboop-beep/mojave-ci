@@ -77,8 +77,7 @@ const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
 /// `ModelLoader::LoadFile` (`00447080`, thiscall: six words).
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// `MagicItem::GetAVEffect` (`0040a300`, thiscall: one word).
-const MAGIC_ITEM_GET_AV_EFFECT: u32 = 0x0040_a300;
+
 /// `EffectItemList::GetCostliestEffect` (`004064d0`, thiscall: two words).
 const EFFECT_ITEM_LIST_GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).

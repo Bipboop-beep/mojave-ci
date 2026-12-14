@@ -53,8 +53,7 @@ const WATER_VALUE: u32 = 0x004e_d230;
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
 const SLOT_POSITION: u32 = 0x1f4;
-/// `00649390` (cdecl, seven words): the sun damage, in `ST0`.
-const SUN_DAMAGE_FORMULA: u32 = 0x0064_9390;
+
 /// The `MagicShaderHitEffect` constructor (`0081f580`; thiscall, three words: reference,
 /// shader, float) and the float it gets (`01012054`).
 const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;

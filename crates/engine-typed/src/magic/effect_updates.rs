@@ -204,16 +204,16 @@ const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const ALPHA_LIMIT: u32 = 0x0106_d508;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
 const ALPHA_TIMER: u32 = 0x0101_6410;
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
+
 const BAD_T_MESSAGE: u32 = 0x0106_9f88;
-const BASE_UPDATE: u32 = 0x0068_28a0;
+
 const BIPED_MODEL_BY_INDEX: u32 = 0x0048_11e0;
 const BIPED_SLOT: u32 = 0x004a_af30;
 const BUILD_DEFAULT_MODEL_LIST: u32 = 0x0060_af90;
 const CLIP_ANGLE_FLOOR: u32 = 0x0103_1148;
 const CLIP_ANGLE_LIMIT: u32 = 0x0119_c29c;
 const CLIP_PARAMETER_TOLERANCE: u32 = 0x0106_9ff0;
-const CLONE_3D: u32 = 0x0081_e460;
+
 const COLLECT: u32 = 0x0068_a8f0;
 const COLLECT_TARGETS: u32 = 0x00ba_8560;
 const COLOR4_CONSTRUCT: u32 = 0x0041_4430;
@@ -240,7 +240,7 @@ const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DIAGNOSTICS_SETTING: u32 = 0x011c_5904;
 const DIFFICULTY_ADJUST: u32 = 0x0088_08a0;
 const EFFECT_AGE: u32 = 0x0062_1b00;
-const EFFECT_ITEM_GET_COST: u32 = 0x0040_3f80;
+
 const EFFECT_SETTING_ASSOCIATED_FORM: u32 = 0x005f_5f80;
 const EFFECT_SETTING_IS_EFFECT_LOADED: u32 = 0x0040_8a00;
 const EFFECT_SETTING_IS_EFFECT_QUEUED: u32 = 0x0040_8a20;
@@ -282,7 +282,7 @@ const HALF: u32 = 0x0101_1588;
 const HEALTH: u32 = 0x10;
 const HIT_EFFECT_IDLE: u32 = 0x0103_bdb8;
 const INIT_PARTICLE_DATA: u32 = 0x00ba_6e00;
-const INTEGER_ADDRESS: u32 = 0x0043_d4d0;
+
 const LIGHTING_LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00bb_4520;
 const LISTED_DECAL_COUNT: u32 = 0x011d_6a20;
@@ -323,15 +323,13 @@ const MODIFICATION_ONE: u32 = 0x0101_2070;
 const MODIFICATION_PLAYER: u32 = 0x011d_ea3c;
 const MODIFICATION_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const MODIFICATION_ZERO: u32 = 0x0101_2060;
-const MOD_STAT: u32 = 0x004d_5e10;
+
 const NI_MATRIX3_MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const NI_TIME_CONTROLLER_START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const NODE_ARGUMENT: u32 = 0x011a_9448;
 const NODE_GET_PROPERTY: u32 = 0x00a5_9d30;
-const NODE_ITEM: u32 = 0x0063_17a0;
-const NODE_SET: u32 = 0x0043_fa80;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
+
 const NO_DECAL_MESSAGE: u32 = 0x0106_9efc;
 const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_NORMALS_MESSAGE: u32 = 0x0106_9f58;
@@ -394,10 +392,10 @@ const CATEGORY_MULTIPLIER: u32 = 0x011d_1b98;
 const CATEGORY_SECOND_LIMIT: u32 = 0x011d_1cc4;
 const CATEGORY_THIRD_LIMIT: u32 = 0x011d_1d0c;
 const SETTING_BYTE_GETTER: u32 = 0x0040_8d60;
-const SETTING_VALUE_GETTER: u32 = 0x0043_d4d0;
+
 const SET_NAME: u32 = 0x00a5_b950;
 const SET_OBJECT_TYPE_RECURSE: u32 = 0x00b5_5360;
-const SET_ROTATE: u32 = 0x0043_fa80;
+
 const SHADER_MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const SHADER_SET_FLAG: u32 = 0x0044_1130;
 const SHADER_VTABLE: u32 = 0x0107_b84c;
@@ -447,6 +445,7 @@ const WEIGHTED_RANDOM_PICK: u32 = 0x0082_2650;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_POINT: u32 = 0x011f_426c;
 
+#[allow(clippy::too_many_arguments)]
 fn add_crossing_point(
     e: &mut Engine,
     plane: Ptr,
@@ -498,7 +497,7 @@ fn add_crossing_point(
     )
     .into_ret()
     .f64();
-    let mut t = (numerator / along_difference) as f32;
+    let mut t = crate::native::to_float(numerator / along_difference);
     if tolerant {
         let tolerance: f64 = e.global(CLIP_PARAMETER_TOLERANCE);
         let one: f64 = e.global(ONE);
@@ -521,7 +520,7 @@ fn add_crossing_point(
     let first = e
         .call(POINT3_SCALE, &args![outside_point, outside_scaled, t])
         .u32();
-    let remainder = (1.0f64 - t as f64) as f32;
+    let remainder = crate::native::to_float(1.0f64 - t as f64);
     let inside_scaled = frame.take(12);
     let second = e
         .call(POINT3_SCALE, &args![inside_point, inside_scaled, remainder])
@@ -548,7 +547,7 @@ fn add_crossing_point(
     let first = e
         .call(POINT3_SCALE, &args![inside_normal, inside_weighted, t])
         .u32();
-    let remainder = (1.0f64 - t as f64) as f32;
+    let remainder = crate::native::to_float(1.0f64 - t as f64);
     let outside_weighted = frame.take(12);
     let second = e
         .call(
@@ -2338,6 +2337,7 @@ pub fn effect_category(e: &mut Engine, value: f32) -> u32 {
 }
 
 // Typed from 00649390
+#[allow(clippy::too_many_arguments)]
 pub fn falloff_between_limits(
     e: &mut Engine,
     scale: f32,
@@ -2420,6 +2420,7 @@ pub fn magic_formulas_check_target_level_magnitude(
 }
 
 // Typed from 00682c40
+#[allow(clippy::too_many_arguments)]
 pub fn construct_debris(
     e: &mut Engine,
     this: Ptr,
@@ -2466,7 +2467,8 @@ pub fn construct_debris(
         )
     );
     e.mem.set_u32(base + 0x1c, filename);
-    e.mem.set_u8(base + 0x20, use_debris_counter as u8);
+    e.mem
+        .set_u8(base + 0x20, crate::crt::low_byte(use_debris_counter));
     e.mem.set_u8(base + 0x21, 0);
     typed_call!(crate::magic::FAMILY, 0x0068_2d10, crate::magic::effect_updates::place_debris_node(e,
         this,
@@ -2481,6 +2483,7 @@ pub fn construct_debris(
 }
 
 // Typed from 00682d10
+#[allow(clippy::too_many_arguments)]
 pub fn place_debris_node(
     e: &mut Engine,
     this: Ptr,
@@ -2502,7 +2505,7 @@ pub fn place_debris_node(
             &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
         )
         .u32();
-    if from_cache as u8 != 0 {
+    if crate::crt::low_byte(from_cache) != 0 {
         let cache = e.global::<u32>(0x011d_ea10);
         if cache != 0 {
             engine_core::typed_call!(
@@ -2639,10 +2642,11 @@ pub fn place_debris_node(
 }
 
 // Typed from 006830a0
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn bs_temp_effect_debris_update(e: &mut Engine, this: Ptr, elapsed: f32) -> u8 {
     let base = this.addr();
-    let mut alive = engine_core::typed_call!(crate::magic::FAMILY, 0x006828a0, crate::magic::effect_processing::bs_temp_effect_update(e, crate::word_as(base), crate::word_as(x87_quiet_bits(elapsed.to_bits()))); registers base, x87_quiet_bits(elapsed.to_bits()))
-        .u32() as u8;
+    let mut alive = crate::crt::low_byte(engine_core::typed_call!(crate::magic::FAMILY, 0x006828a0, crate::magic::effect_processing::bs_temp_effect_update(e, crate::word_as(base), crate::word_as(x87_quiet_bits(elapsed.to_bits()))); registers base, x87_quiet_bits(elapsed.to_bits()))
+        .u32());
     if e.mem.u8(base + 0x21) != 0 {
         alive = 0;
     }
@@ -2698,8 +2702,8 @@ pub fn remove_debris(e: &mut Engine, debris: u32) {
     if debris == 0 {
         return;
     }
-    if engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_b080, crate::pathing::vertex_map::map_is_empty(e, crate::word_as(DEBRIS_LIST)); registers DEBRIS_LIST)
-        .u32() as u8
+    if crate::crt::low_byte(engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_b080, crate::pathing::vertex_map::map_is_empty(e, crate::word_as(DEBRIS_LIST)); registers DEBRIS_LIST)
+        .u32())
         != 0
     {
         return;
@@ -2739,6 +2743,7 @@ pub fn remove_debris(e: &mut Engine, debris: u32) {
 }
 
 // Typed from 006890b0
+#[allow(clippy::too_many_arguments)]
 pub fn create_particle(
     e: &mut Engine,
     cell: u32,
@@ -2828,6 +2833,7 @@ pub fn create_particle(
 }
 
 // Typed from 00689310
+#[allow(clippy::too_many_arguments)]
 pub fn bs_temp_effect_particle_init(
     e: &mut Engine,
     this: Ptr,
@@ -2869,8 +2875,8 @@ pub fn bs_temp_effect_particle_init(
             scale.to_bits(),
             flags,
         ];
-        for (i, word) in words.iter().enumerate() {
-            e.mem.set_u32(argument(8 + 4 * i as u32), *word);
+        for (i, word) in (0u32..).zip(words.iter()) {
+            e.mem.set_u32(argument(8 + 4 * i), *word);
         }
         let rotation = argument(0xc);
         let position = argument(0x30);
@@ -3195,12 +3201,13 @@ pub fn copy_decal_parameters(
     ni_pointer_assign(e, t + Decal::spQueryTexture.off, Ptr::NULL);
     let angle = e.mem.f32(info_address + info::ANGLE_DEGREES);
     let degrees_to_radians: f64 = e.global(DEGREES_TO_RADIANS);
-    let radians = (angle as f64 * degrees_to_radians) as f32;
-    let limit = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(radians)); registers radians).f64() as f32;
+    let radians = crate::native::to_float(angle as f64 * degrees_to_radians);
+    let limit = crate::native::to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4470, crate::cell_refs::operations::teswater_query_2(e, crate::word_as(radians)); registers radians).f64());
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let floor: f64 = e.global(CLIP_ANGLE_FLOOR);
-    let limit = typed_call!(crate::magic::FAMILY, 0x0068_b050, crate::magic::effect_updates::larger_value(e, floor, limit); inline)
-        as f32;
+    let limit = crate::native::to_float(
+        typed_call!(crate::magic::FAMILY, 0x0068_b050, crate::magic::effect_updates::larger_value(e, floor, limit); inline),
+    );
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let parallax = e.mem.u8(info_address + info::PARALLAX_OCCLUSION);
     e.mem.set_u8(t + Decal::bUseParallaxOcclusion.off, parallax);
@@ -3461,7 +3468,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
         .addr();
         crate::dispatch::copy_words(e, result, local_origin, 3);
         let scale = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_01e0, crate::ai::run_008cfbc0::speed(e, crate::word_as(geometry)); registers geometry).f64();
-        let inverse_scale = (1.0 / scale) as f32;
+        let inverse_scale = crate::native::to_float(1.0 / scale);
         let scaled = frame.take(12);
         let result = e
             .call(POINT3_SCALE, &args![local_origin, scaled, inverse_scale])
@@ -3475,7 +3482,11 @@ pub fn bstempeffectsimpledecal_process_geometry(
     for field in [Decal::fWidth, Decal::fHeight, Decal::fDepth] {
         let scale = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_01e0, crate::ai::run_008cfbc0::speed(e, crate::word_as(geometry)); registers geometry).f64();
         let value = e.get(this, field);
-        e.set(this, field, ((1.0 / scale) * value as f64) as f32);
+        e.set(
+            this,
+            field,
+            crate::native::to_float((1.0 / scale) * value as f64),
+        );
     }
     crate::dispatch::copy_words(e, center, t + Decal::pDecalCenter.off, 3);
     crate::dispatch::copy_words(e, normal, t + Decal::pDecalNormal.off, 3);
@@ -3543,46 +3554,52 @@ pub fn bstempeffectsimpledecal_process_geometry(
     );
     let planes = t + Decal::pClippingPlanes.off;
 
-    let along_u = typed_call!(
-        leaf::FAMILY,
-        0x004b_6190,
-        leaf::point3_dot(e, center_address, axis_u)
-    )
-    .into_ret()
-    .f64() as f32;
-    let left = (-(width as f64 * half - along_u as f64)) as f32;
+    let along_u = crate::native::to_float(
+        typed_call!(
+            leaf::FAMILY,
+            0x004b_6190,
+            leaf::point3_dot(e, center_address, axis_u)
+        )
+        .into_ret()
+        .f64(),
+    );
+    let left = crate::native::to_float(-(width as f64 * half - along_u as f64));
     store_plane(e, plane_scratch, planes, [ux, uy, uz], left);
-    let right = (-(width as f64 * half + along_u as f64)) as f32;
+    let right = crate::native::to_float(-(width as f64 * half + along_u as f64));
     store_plane(e, plane_scratch, planes + 0x10, [-ux, -uy, -uz], right);
 
-    let along_v = typed_call!(
-        leaf::FAMILY,
-        0x004b_6190,
-        leaf::point3_dot(e, center_address, axis_v)
-    )
-    .into_ret()
-    .f64() as f32;
-    let bottom = (-(height as f64 * half - along_v as f64)) as f32;
+    let along_v = crate::native::to_float(
+        typed_call!(
+            leaf::FAMILY,
+            0x004b_6190,
+            leaf::point3_dot(e, center_address, axis_v)
+        )
+        .into_ret()
+        .f64(),
+    );
+    let bottom = crate::native::to_float(-(height as f64 * half - along_v as f64));
     store_plane(e, plane_scratch, planes + 0x20, [vx, vy, vz], bottom);
-    let top = (-(height as f64 * half + along_v as f64)) as f32;
+    let top = crate::native::to_float(-(height as f64 * half + along_v as f64));
     store_plane(e, plane_scratch, planes + 0x30, [-vx, -vy, -vz], top);
 
     let normal_address = t + Decal::pDecalNormal.off;
-    let along_normal = typed_call!(
-        leaf::FAMILY,
-        0x004b_6190,
-        leaf::point3_dot(e, center_address, normal_address)
-    )
-    .into_ret()
-    .f64() as f32;
+    let along_normal = crate::native::to_float(
+        typed_call!(
+            leaf::FAMILY,
+            0x004b_6190,
+            leaf::point3_dot(e, center_address, normal_address)
+        )
+        .into_ret()
+        .f64(),
+    );
     let (dx, dy, dz) = (
         e.mem.f32(normal_address),
         e.mem.f32(normal_address + 4),
         e.mem.f32(normal_address + 8),
     );
-    let front = (-(depth as f64 + along_normal as f64)) as f32;
+    let front = crate::native::to_float(-(depth as f64 + along_normal as f64));
     store_plane(e, plane_scratch, planes + 0x40, [-dx, -dy, -dz], front);
-    let back = (-(depth as f64 - along_normal as f64)) as f32;
+    let back = crate::native::to_float(-(depth as f64 - along_normal as f64));
     store_plane(e, plane_scratch, planes + 0x50, [dx, dy, dz], back);
 
     typed_call!(crate::magic::FAMILY, 0x0068_d230, crate::magic::effect_updates::bstempeffectsimpledecal_clip_mesh(e, this, geometry); inline);
@@ -3610,8 +3627,8 @@ pub fn bstempeffectsimpledecal_process_geometry(
         return false;
     }
 
-    let inverse_width = (1.0 / width as f64) as f32;
-    let inverse_height = (1.0 / height as f64) as f32;
+    let inverse_width = crate::native::to_float(1.0 / width as f64);
+    let inverse_height = crate::native::to_float(1.0 / height as f64);
     let offset = frame.take(12);
     let texcoord = frame.take(8);
     let mut i = 0i32;
@@ -3634,7 +3651,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
         )
         .into_ret()
         .f64();
-        let mut u = (dot_u * inverse_width as f64 + half) as f32;
+        let mut u = crate::native::to_float(dot_u * inverse_width as f64 + half);
         let dot_v = typed_call!(
             leaf::FAMILY,
             0x004b_6190,
@@ -3644,15 +3661,17 @@ pub fn bstempeffectsimpledecal_process_geometry(
         .f64();
         let sub_texture = e.get(this, Decal::cSubTexture);
         let two: f64 = e.global(TWO);
-        u = (u as f64 / two) as f32;
-        let mut v = ((dot_v * inverse_height as f64 + half) as f32 as f64 / two) as f32;
+        u = crate::native::to_float(u as f64 / two);
+        let mut v = crate::native::to_float(
+            (crate::native::to_float(dot_v * inverse_height as f64 + half) as f64 / two),
+        );
         match sub_texture {
             0 => {}
-            1 => u = (u as f64 + half) as f32,
-            2 => v = (v as f64 + half) as f32,
+            1 => u = crate::native::to_float(u as f64 + half),
+            2 => v = crate::native::to_float(v as f64 + half),
             3 => {
-                u = (u as f64 + half) as f32;
-                v = (v as f64 + half) as f32;
+                u = crate::native::to_float(u as f64 + half);
+                v = crate::native::to_float(v as f64 + half);
             }
             _ => {
                 u = u + u;
@@ -3661,7 +3680,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
         }
         let texcoords = e.get(this, Decal::pTempTexcoordArray).addr();
         let result = if e.get(this, Decal::bPermanent) {
-            let mirrored = (1.0f64 - u as f64) as f32;
+            let mirrored = crate::native::to_float(1.0f64 - u as f64);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0045_2dc0,
@@ -4127,11 +4146,11 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
         0x0048_8d50,
         crate::facegen::keyframe::get_time(e, crate::word_as(this))
     );
-    let overshoot = (age - lifetime) as f32;
+    let overshoot = crate::native::to_float(age - lifetime);
     let zero: f64 = e.global(ZERO);
     let one: f64 = e.global(ONE);
     if overshoot as f64 >= zero && overshoot as f64 <= one {
-        let alpha = ((1.0f64 - overshoot as f64) / one) as f32;
+        let alpha = crate::native::to_float((1.0f64 - overshoot as f64) / one);
         let property_type = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_f350,
@@ -4192,12 +4211,13 @@ pub fn bstempeffectsimpledecal_create_tri_data(e: &mut Engine, this: Ptr<Decal>)
     if memory == 0 {
         return Ptr::NULL;
     }
-    let vertex_count = e.get(this, Decal::iDecalVertexCount) as u16 as u32;
+    let vertex_count = crate::crt::low_half(e.get(this, Decal::iDecalVertexCount) as u32) as u32;
     let vertices = e.get(this, Decal::pFinalVertexArray);
     let normals = e.get(this, Decal::pFinalNormalArray);
     let colors = e.get(this, Decal::pFinalColorArray);
     let texcoords = e.get(this, Decal::pFinalTexcoordArray);
-    let triangle_count = e.get(this, Decal::iDecalTriangleCount) as u16 as u32;
+    let triangle_count =
+        crate::crt::low_half(e.get(this, Decal::iDecalTriangleCount) as u32) as u32;
     let indices = e.get(this, Decal::pFinalIndexArray);
     e.call(
         TRI_DATA_CONSTRUCT,
@@ -4381,6 +4401,7 @@ pub fn bstempeffectsimpledecal_clip_mesh(e: &mut Engine, this: Ptr<Decal>, geome
 }
 
 // Typed from 0068d660
+#[allow(clippy::too_many_arguments)]
 pub fn bstempeffectsimpledecal_clip_polygon(
     e: &mut Engine,
     this: Ptr<Decal>,
@@ -4493,6 +4514,7 @@ pub fn bstempeffectsimpledecal_clip_polygon(
 }
 
 // Typed from 0068d820
+#[allow(clippy::too_many_arguments)]
 pub fn bstempeffectsimpledecal_clip_polygon_against_plane(
     e: &mut Engine,
     plane: Ptr,
@@ -4506,11 +4528,11 @@ pub fn bstempeffectsimpledecal_clip_polygon_against_plane(
 ) -> i32 {
     let mut behind = vec![false; count.max(0) as usize];
     let mut behind_count = 0;
-    for (i, flag) in behind.iter_mut().enumerate() {
+    for (i, flag) in (0u32..).zip(behind.iter_mut()) {
         let side = typed_call!(
             leaf::FAMILY,
             0x0049_da80,
-            leaf::plane_side(e, plane, vertices_in.addr() + 12 * i as u32)
+            leaf::plane_side(e, plane, vertices_in.addr() + 12 * i)
         )
         .into_ret()
         .i32();
@@ -4708,15 +4730,19 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         ) as i32
     {
         let x = e.mem.f32(vertices + 12 * i);
-        e.mem
-            .set_f32(vertices + 12 * i, (x as f64 * width as f64) as f32);
+        e.mem.set_f32(
+            vertices + 12 * i,
+            crate::native::to_float(x as f64 * width as f64),
+        );
         let y = e.mem.f32(vertices + 12 * i + 4);
-        e.mem
-            .set_f32(vertices + 12 * i + 4, (y as f64 * height as f64) as f32);
+        e.mem.set_f32(
+            vertices + 12 * i + 4,
+            crate::native::to_float(y as f64 * height as f64),
+        );
         let z = e.mem.f32(vertices + 12 * i + 8);
         e.mem.set_f32(
             vertices + 12 * i + 8,
-            ((depth as f64 + depth as f64) * z as f64) as f32,
+            crate::native::to_float((depth as f64 + depth as f64) * z as f64),
         );
         crate::dispatch::copy_words(e, color.addr(), colors + 16 * i, 4);
         i += 1;
@@ -6386,6 +6412,7 @@ pub fn value_modifier_effect_continue(e: &mut Engine, this: Ptr<ActiveEffect>) {
 }
 
 // Typed from 0082c660
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn value_modifier_effect_update(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
     if setting_flag(e, this, 2) {
         return;

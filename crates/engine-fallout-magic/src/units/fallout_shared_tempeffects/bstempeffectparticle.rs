@@ -256,7 +256,7 @@ pub fn fn_006890b0(
         e.call(
             0x00689310,
             &args![
-                Ptr::new(effect),
+                effect,
                 node,
                 r[0],
                 r[1],
@@ -789,7 +789,7 @@ pub fn fn_00689210(
     e.call(
         0x00689310,
         &args![
-            Ptr::new(effect),
+            effect,
             node,
             r[0],
             r[1],

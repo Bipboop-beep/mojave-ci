@@ -11,9 +11,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_store32;
 use engine_core::{args, entry, AbiFn, Engine};
 
-/// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
-const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
-
 // Typed from 0080b3a0
 pub fn command_creature_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
     let block = engine_core::typed_call!(

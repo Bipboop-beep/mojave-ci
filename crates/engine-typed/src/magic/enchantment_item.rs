@@ -492,7 +492,6 @@ pub fn is_valid_effect_for_enchantment(e: &mut Engine, form: u32, extra: u32, ef
     }
 }
 
-const SPELL_LEVEL_OF_COST: u32 = 0x0064_91d0;
 const MAGIC_ITEM_PART: u32 = 0x18;
 const EFFECT_LIST_PART: u32 = 0x24;
 /// The flags the three slots test, and the effect list's slot whose float the level is made from.

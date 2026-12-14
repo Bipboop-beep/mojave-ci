@@ -17,12 +17,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `DarknessEffect`'s vtable (stored by its constructor).
 const DARKNESS_EFFECT_VTABLE: u32 = 0x0107_9d2c;
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
-/// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, thiscall: one word).
-const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 /// `BSShaderManager::RecursiveSetForcedDarkness` (`00b55b00`, cdecl: node, `float`).
 const RECURSIVE_SET_FORCED_DARKNESS: u32 = 0x00b5_5b00;
 /// `100.0` (`double`, `01017a40`).

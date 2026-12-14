@@ -123,10 +123,7 @@ const NODE_RELEASE: u32 = 0x004d_ef90;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const NEW_PROCESS_SIZE: u32 = 0xb4;
-/// The finish init load's effect: its item, its model path's length, the clone, the parent world
-/// space (`TESWorldSpace::GetParentWorldSimple`), the byte at `011dea2a` that holds the light back
-/// and the light.
-const EFFECT_ITEM: u32 = 0x0040_a300;
+
 const NEW_LIGHT_SIZE: u32 = 0x1c;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_REANIMATE_EFFECT: u32 = 0x011a_146c;

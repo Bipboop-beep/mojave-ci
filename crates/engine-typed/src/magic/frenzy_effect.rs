@@ -26,12 +26,7 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const MAGIC_TARGET_TYPE: u32 = 0x011a_0ef8;
 /// `Character`'s RTTI type descriptor (`.?AVCharacter@@`).
 const CHARACTER_TYPE: u32 = 0x011a_0f14;
-/// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
-const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
+
 /// `ValueModifierEffect::GetSaveSize` (`00802d90`, thiscall: one word; returns `AX`).
 const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
 /// `BaseProcess::GetActorPackageThatIsRunning` (map name, `00717e50`, thiscall on the

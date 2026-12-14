@@ -19,12 +19,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const INVISIBILITY_EFFECT_VTABLE: u32 = 0x0107_a21c;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
-/// `ValueModifierEffect::Start` (`0082c000`, `thiscall`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`, `thiscall`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
-/// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, `thiscall`, `RET 4`).
-const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// RTTI type descriptors `.?AVBaseProcess@@` and `.?AVHighProcess@@`.

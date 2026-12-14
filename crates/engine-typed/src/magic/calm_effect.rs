@@ -15,14 +15,6 @@ use engine_core::{args, entry, AbiFn, Engine};
 
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
-const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Update` (`0082c660`, thiscall: one `float`).
-const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
 pub(super) fn target_actor(e: &mut Engine, this: u32) -> u32 {

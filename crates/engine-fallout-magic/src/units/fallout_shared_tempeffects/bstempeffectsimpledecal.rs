@@ -1868,13 +1868,13 @@ pub fn bstempeffectsimpledecal_clip_mesh(e: &mut Engine, this: Ptr<Decal>, geome
                         0x0068d660,
                         &args![
                             this,
-                            3,
-                            Ptr::new(polygon_indices),
-                            Ptr::new(polygon_vertices),
-                            Ptr::new(polygon_normals),
-                            Ptr::new(polygon_indices),
-                            Ptr::new(polygon_vertices),
-                            Ptr::new(polygon_normals),
+                            3i32,
+                            polygon_indices,
+                            polygon_vertices,
+                            polygon_normals,
+                            polygon_indices,
+                            polygon_vertices,
+                            polygon_normals,
                         ],
                     )
                     .i32();
@@ -1930,15 +1930,15 @@ pub fn bstempeffectsimpledecal_clip_polygon(
         &args![temp_normals, 12u32, 9i32, EMPTY_CONSTRUCTOR],
     );
     let (ti, tv, tn) = (
-        Ptr::new(temp_indices),
-        Ptr::new(temp_vertices),
-        Ptr::new(temp_normals),
+        Ptr::<()>::new(temp_indices),
+        Ptr::<()>::new(temp_vertices),
+        Ptr::<()>::new(temp_normals),
     );
     let mut result = e
         .call(
             0x0068d820,
             &args![
-                Ptr::new(planes),
+                planes,
                 count,
                 indices_in,
                 vertices_in,
@@ -1954,7 +1954,7 @@ pub fn bstempeffectsimpledecal_clip_polygon(
             .call(
                 0x0068d820,
                 &args![
-                    Ptr::new(planes + 0x10),
+                    planes + 0x10,
                     result,
                     ti,
                     tv,
@@ -1970,7 +1970,7 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                 .call(
                     0x0068d820,
                     &args![
-                        Ptr::new(planes + 0x20),
+                        planes + 0x20,
                         result,
                         indices_out,
                         vertices_out,
@@ -1986,7 +1986,7 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                     .call(
                         0x0068d820,
                         &args![
-                            Ptr::new(planes + 0x30),
+                            planes + 0x30,
                             result,
                             ti,
                             tv,
@@ -2002,7 +2002,7 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                         .call(
                             0x0068d820,
                             &args![
-                                Ptr::new(planes + 0x50),
+                                planes + 0x50,
                                 result,
                                 indices_out,
                                 vertices_out,
@@ -2018,7 +2018,7 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                             .call(
                                 0x0068d820,
                                 &args![
-                                    Ptr::new(planes + 0x40),
+                                    planes + 0x40,
                                     result,
                                     ti,
                                     tv,

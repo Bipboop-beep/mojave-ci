@@ -30,10 +30,7 @@ const CACHED: u32 = 0x71;
 
 /// Three words at `011f426c` (a point).
 const DEFAULT_POINT: u32 = 0x011f_426c;
-/// `MagicItem::Preload` and `MagicItem::Unload` (engine map, `0040a420`, `0040b800`;
-/// thiscall, one word).
-const MAGIC_ITEM_PRELOAD: u32 = 0x0040_a420;
-const MAGIC_ITEM_UNLOAD: u32 = 0x0040_b800;
+
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
 const SLOT_POSITION: u32 = 0x1f4;
 /// `"SpecialIdle_SummonEffect"` (`0107c308`) and `"Hit"` (`0103275c`).
@@ -41,9 +38,7 @@ const SPECIAL_IDLE_SUMMON_EFFECT: u32 = 0x0107_c308;
 const HIT: u32 = 0x0103_275c;
 /// The float the direction is scaled by (`0101e6ec`; also the smallest bound size).
 const SMALLEST_BOUND_SCALE: u32 = 0x0101_e6ec;
-/// `006890b0` (cdecl, twelve words): makes a temporary particle
-/// effect; `00689920` (thiscall, one word: a name) and `00490e40` (thiscall) on it.
-const MAKE_PARTICLE_EFFECT: u32 = 0x0068_90b0;
+
 const PARTICLE_SET_NAME: u32 = 0x0068_9920;
 /// `004b6220` (cdecl, three words): a float in `ST0` (the time the creature appears).
 const ANIMATION_TIME: u32 = 0x004b_6220;

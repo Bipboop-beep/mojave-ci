@@ -28,15 +28,9 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// A global object whose controls `Update` reads (`011dea0c`), its `00877720` (thiscall, no
 /// stack word) and the test `00a24660(control, word)` on what that returns.
 const CONTROLS_GLOBAL: u32 = 0x011d_ea0c;
-/// `ValueModifierEffect`'s constructor (`0082ba60`), `Start` (`0082c000`), `Update`
-/// (`0082c660`, seconds), `Finish` (`0082c810`), `GetSaveSize` (`00802d90`), `SaveGame`
-/// (`00802db0`), `LoadGame` (`00802dd0`), `FinishInitLoadGame` (`0082cd10`) and its destructor
-/// body (`0080d930`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
+
 const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
-const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 /// `TelekinesisEffect`'s vtable (`0107c48c`).
 const TELEKINESIS_EFFECT_VTABLE: u32 = 0x0107_c48c;
 /// `ActiveEffect`'s virtual slot +0x44 (`CopyData`, Xbox PDB order).
