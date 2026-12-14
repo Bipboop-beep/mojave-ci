@@ -134,7 +134,7 @@ fn component_run_package_script(e: &mut Engine, script: u32, actor: Ptr) {
     e.call(0x005a_c1e0, &args![script, actor, locals, 0u32, 1u32]);
 }
 
-fn component_operator_delete_block(e: &mut Engine, block: u32) {
+pub(super) fn component_operator_delete_block(e: &mut Engine, block: u32) {
     engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_1030,
@@ -142,7 +142,7 @@ fn component_operator_delete_block(e: &mut Engine, block: u32) {
     );
 }
 
-fn component_set_targeted(e: &mut Engine, reference: u32) {
+pub(super) fn component_set_targeted(e: &mut Engine, reference: u32) {
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(reference), 1u8); words reference, 1u32);
 }
 

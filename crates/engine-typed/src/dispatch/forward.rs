@@ -4310,10 +4310,10 @@ pub fn highprocess_forward_to_member(e: &mut Engine, this: Ptr) {
 
 // Typed from 008e0ad0
 pub fn highprocess_forward_2(e: &mut Engine, this: Ptr, actor: Ptr, value: f32) {
-    const HIGHPROCESS_FORWARD_2_TARGET: u32 = 0x008f_31d0;
-    e.call(
-        HIGHPROCESS_FORWARD_2_TARGET,
-        &args![this, actor, value, 1u32],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008f_31d0,
+        crate::ai::active_process::follow_one_hour(e, this.cast(), actor, value.to_bits(), 1)
     );
 }
 

@@ -5933,14 +5933,12 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                     PATHING_LOCATION_FROM_COORD,
                     &args![location, coordinates, cell, world],
                 );
-                let wait = high_process_should_wait_for_escort_target(
-                    e,
-                    this,
-                    actor,
-                    Ptr::new(escorted),
-                    location,
-                    Ptr::new(wait_flag),
-                );
+                let wait = e
+                    .call(
+                        0x008d_f1e0,
+                        &args![this, actor, escorted, location, wait_flag],
+                    )
+                    .bool();
                 e.call(PATHING_LOCATION_DESTRUCTOR, &args![location]);
                 wait
             })

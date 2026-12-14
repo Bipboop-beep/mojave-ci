@@ -217,6 +217,7 @@ fn stand_ins(e: &mut Engine) {
         0x011d_1000,
         0x011d_8000,
         0x0101_7000,
+        0x0101_8000,
         0x0108_4000,
         0x011d_e000,
         0x011e_0000,
@@ -243,11 +244,13 @@ fn stand_ins(e: &mut Engine) {
     e.mem.set_u64(0x0101_2070, 1.0f64.to_bits());
     e.mem.set_u64(0x0101_7b70, 1000.0f64.to_bits());
     e.mem.set_f32(FOLLOWER_DELAY, 0.25);
+    e.mem.set_f32(0x0101_8204, 1.2);
+    e.mem.set_f32(0x011e_02a0, 1.0);
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
     slots!(0x0 0x10 0x20 0x24 0x28 0x48 0x70 0xc8 0xd8 0x100 0x130 0x160 0x1c0 0x1cc 0x1d0 0x1e4 0x1fc 0x20c 0x220 0x224 0x228 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2a8 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x44c 0x4bc 0x5f8 0x5fc
-        0x4 0xc 0x14 0x30 0x34 0x40 0x144 0x148 0x3d8 0x3dc 0x3e8 0x424 0x37c 0xfc 0x230 0x4b8 0x700);
+        0x4 0xc 0x14 0x30 0x34 0x40 0x144 0x148 0x3d8 0x3dc 0x3e8 0x424 0x37c 0xfc 0x230 0x4b8 0x5f0 0x700);
     e.register(VT_FN + 0x2b4, slot_float::<0x2b4>);
     e.register(VT_FN + 0x4b0, slot_float::<0x4b0>);
     e.register(VT_FN + 0x610, slot::<0x610>);
@@ -355,7 +358,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0049_55a0, generic::<0x40f>);
     // The movement pass: the milliseconds, the process's move and the two other objects' moves.
     e.register(0x0082_5c00, logged::<0x25>);
-    e.register(0x008e_51b0, logged::<0x26>);
     e.register(0x009a_e580, logged::<0x28>);
     // The detection pass: the distance to the player (the float at the actor's +0xf0), the test
     // before the check, the fader's alpha, the random spread (half the upper end), the reaction
@@ -478,7 +480,7 @@ fn actor(e: &mut Engine, r: &mut Rng, followers: &[u32]) -> u32 {
     e.mem.set_u8(a + 0xbc, r.pick(&[0, 1, 1]) as u8);
     let level = r.pick(&[0, 0, 0, 1, 0xffff_ffff]);
     if level != 0xffff_ffff {
-        let process = object(e, 0x400);
+        let process = object(e, 0x46c);
         e.mem.set_u32(process + 0x28, level);
         e.mem.set_u32(a + 0x68, process);
     }
@@ -792,6 +794,7 @@ impl Common for Diff {
                 0x0046_ffb0,
                 0x0047_02f0,
                 0x0047_0470,
+                0x0047_6b70,
                 0x0049_3930,
                 0x0055_a2d0,
                 0x006a_7ad0,
