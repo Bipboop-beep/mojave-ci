@@ -1119,8 +1119,8 @@ fn load_engine(e: &mut Engine, chunks: Vec<(u32, Vec<u8>)>, swapped: u32) -> Fil
             0x0040_1080,
         ],
     );
-    let state = file_doubles(e, chunks, swapped);
-    state
+
+    file_doubles(e, chunks, swapped)
 }
 
 fn file_doubles(e: &mut Engine, chunks: Vec<(u32, Vec<u8>)>, swapped: u32) -> FileChunks {
@@ -1751,7 +1751,7 @@ fn pick_world(e: &mut Engine, blocked: bool, hits: Vec<usize>) -> PickWorld {
         node
     };
     let root = make(e, root_table, 1.0);
-    let leaves = vec![make(e, leaf_table, 1.0), make(e, leaf_table, 1.0)];
+    let leaves = [make(e, leaf_table, 1.0), make(e, leaf_table, 1.0)];
     e.mem.set_u32(container, leaves[0].addr());
     e.mem.set_u32(container + 4, leaves[1].addr());
     let picked = Rc::new(RefCell::new(Vec::new()));
@@ -4514,7 +4514,7 @@ fn prepare_body_mod_texture_names(e: &mut Engine, stage: u32) -> Vec<u32> {
 
     e.call(0x0061_47e0, &args![0x0abcu32, 0x10u32, name]);
 
-    let _ = race_calls_to(&e, FORMAT);
+    let _ = race_calls_to(e, FORMAT);
 
     e.register_double(GET_SEX, |_, _| race_ret(0));
     e.register_double(slot(0x2c), |_, _| race_ret(1));
@@ -6286,8 +6286,8 @@ fn prepare_copying_a_stage_replaces_its_model_with_a_copy(e: &mut Engine) -> Vec
     };
     let (_, from_data) = make_component(e, 10, &[from]);
     let (_, to_data) = make_component(e, 10, &[to]);
-    let from_stage = stage_at(&e, from_data, 0);
-    let to_stage = stage_at(&e, to_data, 0);
+    let from_stage = stage_at(e, from_data, 0);
+    let to_stage = stage_at(e, to_data, 0);
     args![to_stage, from_stage].to_vec()
 }
 
@@ -6305,8 +6305,8 @@ fn prepare_copying_a_stage_without_a_model_drops_the_model_and_a_null_source_doe
     };
     let (_, to_data) = make_component(e, 10, &[to]);
     let (_, from_data) = make_component(e, 10, &[base_spec()]);
-    let to_stage = stage_at(&e, to_data, 0);
-    let from_stage = stage_at(&e, from_data, 0);
+    let to_stage = stage_at(e, to_data, 0);
+    let from_stage = stage_at(e, from_data, 0);
     if stage == 0 {
         return args![to_stage, 0u32].to_vec();
     }
@@ -6727,7 +6727,7 @@ fn prepare_copying_over_existing_data_deletes_its_stages_first(e: &mut Engine) -
     );
     let (this, old) = make_component(e, 10, &[StageSpec::default(); 3]);
     let _ = e.get(old, DestructibleObjectData::pStagesArray);
-    let _ = stage_at(&e, old, 1);
+    let _ = stage_at(e, old, 1);
     args![this, other].to_vec()
 }
 
@@ -6928,20 +6928,20 @@ fn prepare_save_swaps_the_blocks_around_the_chunk_on_a_big_endian_save(e: &mut E
 }
 
 fn prepare_saving_writes_the_header_the_stages_and_their_models(e: &mut Engine) -> Vec<u32> {
-    let _ = save_engine(e, 0);
+    save_engine(e, 0);
     let (this, data) = make_component(e, 100, &save_stages());
     e.set(data, DestructibleObjectData::cFlags, 1);
     args![this].to_vec()
 }
 
 fn prepare_saving_swaps_the_records_around_each_write_when_asked(e: &mut Engine) -> Vec<u32> {
-    let _saved = save_engine(e, 1);
+    save_engine(e, 1);
     let (this, _) = make_component(e, 100, &save_stages());
     args![this].to_vec()
 }
 
 fn prepare_saving_nothing_without_data(e: &mut Engine) -> Vec<u32> {
-    let _ = save_engine(e, 0);
+    save_engine(e, 0);
     let this: Ptr<BGSDestructibleObjectForm> = e.new_object();
     args![this].to_vec()
 }

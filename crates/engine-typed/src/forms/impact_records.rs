@@ -3152,7 +3152,7 @@ pub fn apply_stage_damage(
                 0x0047_7a50,
                 &args![
                     this,
-                    new_percentage as u32,
+                    u32::from(new_percentage),
                     setting_b,
                     setting_a,
                     threat_key
@@ -3172,7 +3172,7 @@ pub fn apply_stage_damage(
                 0x0047_7970,
                 &args![
                     this,
-                    new_percentage as u32,
+                    u32::from(new_percentage),
                     setting_b,
                     setting_a,
                     threat_key
@@ -6059,7 +6059,7 @@ pub fn normalize_direction(e: &mut Engine, vector: Ptr) {
         0.0f32
     } else {
         let bits = squared.to_bits();
-        let mut exponent = (bits >> 23).wrapping_sub(0x7f) as u16 as i16;
+        let mut exponent: i16 = crate::word_as((bits >> 23).wrapping_sub(0x7f));
         let mut mantissa = bits & 0x7f_ffff;
         if exponent & 1 != 0 {
             mantissa |= 0x80_0000;
@@ -6067,7 +6067,8 @@ pub fn normalize_direction(e: &mut Engine, vector: Ptr) {
         exponent >>= 1;
         let table: u32 = e.global(INVERSE_SQRT_TABLE);
         let entry = e.mem.u32(table + (mantissa >> 16) * 4);
-        let root = f32::from_bits((((exponent as i32) + 0x7f) << 23) as u32 | entry);
+        let root =
+            f32::from_bits(crate::word_as::<u32>((i32::from(exponent) + 0x7f) << 23) | entry);
         to_float(1.0f64 / root as f64)
     };
     e.mem.set_f32(base, to_float(x as f64 * scale as f64));
