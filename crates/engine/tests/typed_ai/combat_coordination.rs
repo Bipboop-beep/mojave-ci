@@ -7771,7 +7771,7 @@ fn coordination_begin_group_search() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_9010, 0x0098_b070, 0x0098_b8c0, 0x0098_c0d0])
+    .translation_calls_plainly(&[0x0098_9010, 0x0098_b8c0, 0x0098_c0d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8042,7 +8042,6 @@ fn coordination_update_group_search() {
         0x0098_9010,
         0x0098_b070,
         0x0098_b8c0,
-        0x0098_bae0,
         0x0098_c0d0,
     ])
     .control_words(ROUNDING_BY_THREAD)

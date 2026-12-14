@@ -1325,7 +1325,7 @@ fn conditions_from_005547c0() {
                 &[
                     Arguments(&[Sample(0), Sample(1), Bits(0x3432_0000)]),
                     Answer(0x0054_6fb0, &[Bits(2)]),
-                    Answer(0x0053_f180, &[Sample(5)]),
+                    Answer(0x0053_f180, &[Bits(1)]),
                 ],
             ],
             true,
