@@ -1374,6 +1374,10 @@ const ACTOR_CALLS: &[u32] = &[
     0x00ec_adb8,
     0x00ed_2795,
     LOD_TABLE_ENTRY,
+    0x008e_5100,
+    0x008e_5620,
+    0x008f_6120,
+    0x0090_5450,
 ];
 
 struct Talk {
