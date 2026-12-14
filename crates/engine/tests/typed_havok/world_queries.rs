@@ -151,7 +151,6 @@ const RTTI_D: u32 = 0x0900_0500;
 const SAME_POINT_DISTANCE: u32 = 0x0101_e2bc;
 const SAVED: u32 = 0x0126_7f00;
 const SCOPE_WORD: u32 = 0x2b4;
-const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
 const SET_ANGULAR_VELOCITY: u32 = 0x0056_1800;
 const SET_FILTER_INFO: u32 = 0x0062_6cb0;
 const SET_ID_D: u32 = 0x0900_050c;
@@ -1041,16 +1040,7 @@ fn dying_world(e: &mut Engine) -> (Ptr<BhkWorld>, u32) {
         &[(0x8c, KILL_SLOT), (0x94, GETTER), (0xa4, FREE_SLOT)],
     );
     let (_, record) = allocator_with_log(e);
-    quiet(
-        e,
-        &[
-            HEAP_FREE,
-            KILL_SLOT,
-            FREE_SLOT,
-            SERIALIZABLE_DESTRUCTOR,
-            HAVOK_RELEASE,
-        ],
-    );
+    quiet(e, &[HEAP_FREE, KILL_SLOT, FREE_SLOT, HAVOK_RELEASE]);
     interlocked_doubles(e);
     for (i, field) in [0x2cu32, 0x34, 0x3c, 0x44, 0x4c].into_iter().enumerate() {
         e.mem.set_u32(this.addr() + field, 0x0800_0000 + i as u32);
@@ -5393,7 +5383,6 @@ fn world_bhk_util_functions_gather_rigid_bodies() {
 fn world_find_holder_with_scratch() {
     Diff::new(entry!(0x00c8_12d0, world_queries::find_holder_with_scratch(Ptr, u32) -> u32))
         .goes_by_address(WORLD_CALLS)
-        .translation_calls_plainly(&[0x00c8_0b20])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5916,7 +5905,6 @@ fn world_object_is_active() {
 fn world_find_holder() {
     Diff::new(entry!(0x00c8_0c00, world_queries::find_holder(Ptr, Ptr, u32, u32) -> u32))
         .goes_by_address(WORLD_CALLS)
-        .translation_calls_plainly(&[0x00c8_0b20])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -6415,7 +6403,6 @@ fn world_create_world() {
         world_queries::create_world(Ptr<BhkWorld>, Ptr) -> Ptr<BhkWorld>
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_6c90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

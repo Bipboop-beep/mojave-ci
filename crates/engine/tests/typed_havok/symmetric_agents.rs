@@ -955,7 +955,7 @@ fn flips_multi_sphere_static_penetrations() {
         0x00d4_4de0,
         symmetric_agents::multi_sphere_static_penetrations(u32, u32, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_49f0])
+    .goes_by_address(&[0x00d4_49f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -978,7 +978,7 @@ fn flips_multi_sphere_static_closest_points() {
         0x00d4_4e20,
         symmetric_agents::multi_sphere_static_closest_points(u32, u32, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_45e0])
+    .goes_by_address(&[0x00d4_45e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::MultiSphere, false, None))
@@ -992,7 +992,7 @@ fn flips_multi_sphere_penetrations() {
         0x00d4_4f50,
         symmetric_agents::multi_sphere_penetrations(Ptr, u32, u32, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_4900])
+    .goes_by_address(&[0x00d4_4900])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| {
@@ -1015,7 +1015,7 @@ fn flips_multi_sphere_closest_points() {
         0x00d4_4f90,
         symmetric_agents::multi_sphere_closest_points(Ptr, u32, u32, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_44f0])
+    .goes_by_address(&[0x00d4_44f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::MultiSphere, true, None))

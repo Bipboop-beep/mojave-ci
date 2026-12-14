@@ -234,7 +234,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
     const WATER: u32 = 0x50;
-    const VECTORS: u32 = 0x0053_caf0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let scenario = case.word(1);
         install_region_lists(e, u32::from(scenario == 11));
@@ -336,16 +335,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         e.map(0x0101_5f5c, 4);
         e.set_global(0x0102_31b0, -f64::MAX);
         e.set_global(0x0101_5f5c, -f32::MAX);
-        e.register_double(0x0053_b550, move |_, _| {
-            (7..=13).contains(&scenario).into_ret()
-        });
-        e.register_double(VECTORS, move |e, a| {
-            for (index, value) in [0.2f32, -0.3, 0.5].into_iter().enumerate() {
-                e.mem.set_f32(a[2] + index as u32 * WORD_SIZE, value);
-                e.mem.set_f32(a[3] + index as u32 * WORD_SIZE, -value);
-            }
-            ((7..=13).contains(&scenario)).into_ret()
-        });
         let regions = dirty_region(e, RECORD_SIZE);
         region_list(e, regions + WORD_SIZE, 0);
         let region = dirty_region(e, 0x28);
@@ -396,7 +385,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
             0x00ed_9b1e,
             0x0040_19d0,
             0x0053_f1e0,
-            0x0053_a5a0,
             0x0053_a700,
         ])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])

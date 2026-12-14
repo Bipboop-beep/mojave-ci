@@ -473,7 +473,7 @@ fn queued_tree_model_queue_me_paths() {
         0x0043_d910,
         reference_updates::queued_tree_model_queue_me(Ptr)
     ))
-    .translation_calls_plainly(&[0x0043_cc60])
+    .goes_by_address(&[0x0043_cc60])
     .with_paths(
         &[
             &[
@@ -1423,8 +1423,8 @@ fn queued_anim_idle_queue_me_paths() {
         0x0043_e690,
         reference_updates::queued_anim_idle_queue_me(Ptr)
     ))
+    .goes_by_address(&[0x0043_cc60])
     .family(&LEAVES)
-    .translation_calls_plainly(&[0x0043_cc60])
     .with_paths(
         &[
             &[

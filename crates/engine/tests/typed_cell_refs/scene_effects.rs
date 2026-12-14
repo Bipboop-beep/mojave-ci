@@ -8166,7 +8166,6 @@ fn scene_tes_object_refr_trans_change_callback() {
         scene_effects::tes_object_refr_trans_change_callback(Ptr, u32)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0057_7b50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
@@ -8399,7 +8398,6 @@ fn scene_paint_pixel() {
         scene_effects::paint_pixel(Ptr<TESObjectCELL>, i32, i32, Ptr, u32, u8)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0054_7830])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8876,7 +8874,6 @@ fn scene_tes_object_refr_remove_from_all_water() {
         scene_effects::tes_object_refr_remove_from_all_water(Ptr, u8)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0057_b0a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

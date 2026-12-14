@@ -1524,7 +1524,6 @@ fn new_marker_reference() {
     .walks_case()
     // `AddToPersistentRefData`'s translation runs the key helper (`00587440`, called at 00587d99)
     // as a plain function.
-    .translation_calls_plainly(&[0x0058_7440])
     // What `AddToPersistentRefData` (`00587d10`) reaches in the other families.
     .goes_by_address(&[
         0x0040_77c0,
@@ -1533,6 +1532,9 @@ fn new_marker_reference() {
         0x0096_a2d0,
         0x0084_4700,
         0x0045_38c0,
+        0x0041_f020,
+        0x00ec_7595,
+        0x00ec_75b1,
     ])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[

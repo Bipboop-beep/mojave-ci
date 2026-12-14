@@ -4473,7 +4473,6 @@ fn decision_combat_state_clear_cover_location() {
         combat_decisions::combat_state_clear_cover_location(Ptr<CombatState>, u8)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009a_0d00])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4515,7 +4514,6 @@ fn decision_spectator_save_size() {
 fn decision_combat_manager_add_pretend_combatant() {
     Diff::new(entry!(0x0099_23d0, combat_decisions::combat_manager_add_pretend_combatant(Ptr, Ptr, u32) -> u32))
        .goes_by_address(DECISION_CALLS)
-       .translation_calls_plainly(&[0x0099_1e80])
 
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -4763,7 +4761,6 @@ fn decision_combat_manager_target_localactor() {
         combat_decisions::combat_manager_target_localactor(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0084_4310, 0x0099_3a00])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4784,7 +4781,6 @@ fn decision_clear_group_flag() {
         combat_decisions::clear_group_flag(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0084_4310, 0x0099_3a00])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4815,7 +4811,6 @@ fn decision_combat_controller_add_background_procedure() {
 fn decision_combat_manager_add_combatant() {
     Diff::new(entry!(0x0099_2110, combat_decisions::combat_manager_add_combatant(Ptr, Ptr, Ptr, u32, u32) -> u32))
        .goes_by_address(DECISION_CALLS)
-       .translation_calls_plainly(&[0x0099_1e80])
 
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -4969,7 +4964,6 @@ fn decision_spectator_package_load_game() {
         combat_decisions::spectator_package_load_game(Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009f_8b30])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_spectator_save_load_and_init(e, 1))
@@ -5048,7 +5042,6 @@ fn decision_modifier_list_save_game() {
         combat_decisions::modifier_list_save_game(Ptr<ModifierList>)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0093_7870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5084,7 +5077,6 @@ fn decision_combat_manager_init_load_game() {
         combat_decisions::combat_manager_init_load_game(Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0084_4310, 0x0099_3a80])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_load_game_moves_resolved_keys_into_a_new_map(e))
@@ -5157,7 +5149,6 @@ fn decision_check_explosion() {
         entry!(0x0099_2720, combat_decisions::check_explosion(Ptr, Ptr, Ptr, Ptr, f32) -> bool),
     )
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0099_3a80])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -5213,7 +5204,6 @@ fn decision_dialogue_package_init_load_game() {
 fn decision_count_nearby_actors() {
     Diff::new(entry!(0x0099_2ba0, combat_decisions::count_nearby_actors(Ptr, u32, u32, u32, f32, f32, Ptr, Ptr, Ptr, Ptr, Ptr) -> u32))
        .goes_by_address(DECISION_CALLS)
-       .translation_calls_plainly(&[0x0099_3a80])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -5245,7 +5235,6 @@ fn decision_save_combat_controller() {
         combat_decisions::save_combat_controller(Ptr<CombatController>, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0098_2350])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5284,7 +5273,6 @@ fn decision_load_combat_controller() {
         combat_decisions::load_combat_controller(Ptr<CombatController>, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0098_2070])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5346,7 +5334,7 @@ fn decision_find_available_cover() {
         ) -> bool
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0099_cb00, 0x0099_cc60, 0x0099_d310, 0x0099_e010])
+    .translation_calls_plainly(&[0x0099_cb00, 0x0099_cc60, 0x0099_e010])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5474,7 +5462,7 @@ fn decision_save_combat_state() {
         combat_decisions::save_combat_state(Ptr<CombatState>, u32)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009a_2bf0, 0x009a_2de0, 0x009a_2f50])
+    .translation_calls_plainly(&[0x009a_2bf0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5490,13 +5478,7 @@ fn decision_load_combat_state() {
         combat_decisions::load_combat_state(Ptr<CombatState>, u32)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[
-        0x009a_2c60,
-        0x009a_2ea0,
-        0x009a_3050,
-        0x009a_3480,
-        0x009a_3610,
-    ])
+    .translation_calls_plainly(&[0x009a_2ea0, 0x009a_3050, 0x009a_3480, 0x009a_3610])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5540,7 +5522,7 @@ fn decision_combat_controller_update_package_data() {
 fn decision_choose_cover_candidate() {
     Diff::new(entry!(0x0099_d480, combat_decisions::choose_cover_candidate(u32, f32, u8) -> bool))
         .goes_by_address(DECISION_CALLS)
-        .translation_calls_plainly(&[0x0099_cb00, 0x0099_cc60, 0x0099_e010])
+        .translation_calls_plainly(&[0x0099_cb00])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)

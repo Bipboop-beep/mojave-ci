@@ -2340,7 +2340,6 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         .family(&CELL_REFS)
         .family(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_1050,
@@ -2867,7 +2866,6 @@ fn tes_object_land_save_writes_the_record() {
     Diff::new(entry!(0x0053_8110, tesland::tes_object_land_save(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0053_a700])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_3d30,

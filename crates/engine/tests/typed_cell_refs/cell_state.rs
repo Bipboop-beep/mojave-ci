@@ -6746,7 +6746,6 @@ fn state_allocate_aligned() {
 fn state_tes_object_cell_get_seen_value() {
     Diff::new(entry!(0x0055_6870, cell_state::tes_object_cell_get_seen_value(Ptr) -> i32))
         .goes_by_address(STATE_CALLS)
-        .translation_calls_plainly(&[0x0055_6ef0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
@@ -7494,7 +7493,6 @@ fn state_water_height_at_position() {
         cell_state::water_height_at_position(Ptr<TESObjectCELL>, Ptr, Ptr) -> bool
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_71e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7597,7 +7595,6 @@ fn state_tes_object_cell_attach_to_world() {
         cell_state::tes_object_cell_attach_to_world(Ptr<TESObjectCELL>, Ptr)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0055_35f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7648,7 +7645,6 @@ fn state_tes_object_cell_detach() {
         cell_state::tes_object_cell_detach(Ptr<TESObjectCELL>, bool)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0055_3700])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7790,7 +7786,6 @@ fn state_tes_object_cell_load_3d() {
         cell_state::tes_object_cell_load_3d(Ptr<TESObjectCELL>) -> Ptr
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_6780])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

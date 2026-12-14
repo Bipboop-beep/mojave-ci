@@ -1326,6 +1326,7 @@ fn tes_init_models_to_load_walks_the_grid() {
         0x0070_5e80,
         0x00ad_8780,
         0x00af_f100,
+        0x0085_3130,
     ])
     // `LoadCell`'s (`00585b30`) scope and its walk of the world space's files.
     .goes_by_address(&[
@@ -1365,12 +1366,12 @@ fn tes_init_models_to_load_walks_the_grid() {
         e.register(0x004b_a5a0, answer_control);
         e.register(0x004b_a490, answer_control_32);
         e.register(0x004f_d3e0, answer_control_8);
-        // `LoadCell` (`00585b30`) runs: the world space's lookup (`005875a0`) answers the cell or
-        // none, and the cell has its temp data (+0x24 bit 0x10, which 0055142a tests). The world
-        // space (0x5000) has two files (its list at +0x10, 0046014a; the count stands in), each its
-        // own thread-safe file (`004739b0`), and none holds a missing cell (`005854f0`), so it
-        // stays none.
-        e.register(0x0058_75a0, answer_control_12);
+        // `LoadCell` (`00585b30`) runs: the world space's lookup (`005875a0`) finds the cell or
+        // none in its map, and the cell has its temp data (+0x24 bit 0x10, which 0055142a tests).
+        // The world space (0x5000) has two files (its list at +0x10, 0046014a; the count stands
+        // in), each its own thread-safe file (`004739b0`), and none holds a missing cell
+        // (`005854f0`), so it stays none.
+        terrain_fixture::world_lookup_with(e, true, answer_control_12);
         e.register(0x0047_39b0, |_, a| ret(a[0]));
         e.register(0x0058_54f0, zero);
         e.mem.set_u8(CELL + 0x24, e.mem.u8(CELL + 0x24) | 0x10);
@@ -3398,8 +3399,7 @@ fn tes_preload_addon_nodes_loads_the_models() {
         e.mem
             .set_u8(node + ADDON_FLAGS, u8::from(case.word(0) == 1));
         model_loader_with_loaded_object(e, CONTROL + 0x800);
-        // `QueueModel` (`00443d30`) runs: its queue (`00443dc0`, at 00443d95) stands in.
-        e.register(0x0044_3dc0, zero);
+        // `QueueModel` (`00443d30`) and its queue (`00443dc0`, at 00443d95) run.
         e.register(0x0068_a830, answer_control_44);
         e.register(0x0040_30d0, zero);
         e.register(0x0059_e300, answer_control_44);

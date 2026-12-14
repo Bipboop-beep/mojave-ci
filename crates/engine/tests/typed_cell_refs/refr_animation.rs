@@ -301,33 +301,6 @@ fn stand_ins(e: &mut Engine) {
         e.register(import, super::nothing);
     }
     e.map(0x0109_b220, 4);
-    e.register_double(0x0044_7850, |e, a| {
-        const NODE_SIZE: u32 = 8;
-        const NEXT: u32 = 4;
-        let destination = if a[2] == 0 {
-            e.mem.alloc(NODE_SIZE)
-        } else {
-            a[2]
-        };
-        let mut tail = destination;
-        while e.mem.u32(tail + NEXT) != 0 {
-            tail = e.mem.u32(tail + NEXT);
-        }
-        let mut source = a[1];
-        while source != 0 {
-            if e.mem.u32(tail) != 0 {
-                let next = e.mem.alloc(NODE_SIZE);
-                e.mem.set_u32(tail + NEXT, next);
-                tail = next;
-            }
-            let text = e.mem.cstr(e.mem.u32(source));
-            let copy = e.mem.alloc(text.len() as u32 + 1);
-            e.mem.set_cstr(copy, &text);
-            e.mem.set_u32(tail, copy);
-            source = e.mem.u32(source + NEXT);
-        }
-        ret(destination)
-    });
     for (i, &(addr, kind)) in (0u32..).zip(CALLEES) {
         let at = answer_at(addr);
         let count = COUNTS + 4 * i;
@@ -918,7 +891,7 @@ fn has_script_or_inventory() {
 #[test]
 fn init_animation() {
     Diff::new(entry!(0x0056_59f0, refr_animation::init_animation(u32)))
-        .goes_by_address(&[0x00ec_43fb, 0x004b_f220])
+        .goes_by_address(&[0x00ec_43fb, 0x004b_f220, 0x0096_a2d0])
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .goes_by_address(&[
@@ -976,7 +949,7 @@ fn build_kf_file_list() {
     Diff::new(entry!(0x0056_6970, refr_animation::build_kf_file_list(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .animation_case()
-        .goes_by_address(&[0x0040_ab30, 0x0044_7300])
+        .goes_by_address(&[0x0040_ab30, 0x0044_7300, 0x0096_a2d0])
         .inputs(&seeds_and(&[0, 1, 0x0e00_0007]))
         .max_cases(SEEDS.len() * 3)
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])

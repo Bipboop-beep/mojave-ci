@@ -234,7 +234,7 @@ fn stand_ins(e: &mut Engine) {
         0x0041_ce50 => NOTHING, 0x0041_d700 => NOTHING, 0x0042_2480 => NOTHING,
         0x0045_8e20 => NOTHING, 0x0047_eb90 => NOTHING, 0x0049_bdc0 => NOTHING,
         0x0056_1500 => NOTHING, 0x0059_ce80 => NOTHING, 0x005b_a130 => NOTHING,
-        0x0081_9a70 => NOTHING, 0x0099_a7d0 => NOTHING,
+        0x0081_9a70 => NOTHING,
         0x004a_0c90 => NOTHING, 0x004a_39f0 => NOTHING, 0x004a_3a70 => NOTHING,
         0x004a_3bc0 => NOTHING, 0x004a_3c20 => NOTHING, 0x004a_3da0 => NOTHING,
         0x004a_3eb0 => NOTHING, 0x004a_3f70 => NOTHING, 0x00ba_8ab0 => NOTHING,
@@ -1113,7 +1113,7 @@ fn actor_p6_vats_rays() {
             vec![w.actor, 0x0bad_0001, case.word(4)]
         },
     )
-    .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x004a_3f70, 0x004b_3890])
     .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();
@@ -1177,7 +1177,7 @@ fn actor_p6_vats_rays() {
             ]
         },
     )
-    .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x004a_3f70, 0x004b_3890])
     .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();

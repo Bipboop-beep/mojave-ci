@@ -355,20 +355,6 @@ fn stand_ins(e: &mut Engine) {
     const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
     let world = e.mem.alloc(0x28);
     e.mem.set_u32(EXTERIOR_WORLD, world);
-    e.register(0x0056_99b0, |e, a| {
-        let room = e.mem.alloc(0xec);
-        let vt = vtable(e, false);
-        let bound = e.mem.alloc(0x10);
-        let shape = e.mem.alloc(0xc0);
-        e.mem.set_u32(shape, vt);
-        e.mem.set_u32(bound + 0xc, shape);
-        e.mem.set_u32(room + 0xac, bound);
-        e.mem.set_u32(room, vt);
-        const EXTRA_LIST: u32 = 0x44;
-        const ROOM_ANSWER: u32 = 0x1c;
-        e.mem.set_u32(a[0] + EXTRA_LIST + ROOM_ANSWER, room);
-        ret(room)
-    });
     e.register(0x0042_0ed0, answer_of::<0x1c>);
     e.register(0x0042_0f00, |e, a| {
         e.mem.set_u32(a[0] + 0x1c, a[1]);
@@ -13999,10 +13985,10 @@ fn xs_stand_ins(e: &mut Engine) {
         0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
-        // The cell's removals of a reference from its multibound and scripted lists: the pool's
-        // cells hold no such lists (the emittance and activating removals, 00545360 and 00545670,
-        // are native and run as themselves).
-        0x0054_54f0, 0x0054_5590,
+        // The cell's removal of a reference from its scripted list: the pool's cells hold no such
+        // list (the multibound, emittance and activating removals, 005454f0, 00545360 and
+        // 00545670, are native and run as themselves).
+        0x0054_5590,
         // The animated references' map's RemoveAt, which the native emittance removal (00545360)
         // calls on a pool block; its list removal (00905330) runs as itself.
         0x0040_5430,
@@ -14428,7 +14414,7 @@ fn xs_load_game() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
+    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0, 0x0056_9580])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     // What the cell's `AddReference` and `RemoveReference` reach in the other families.
     .goes_by_address(XS_CELL_MOVE_CALLS)
@@ -14952,7 +14938,7 @@ fn xs_load_game_persistent_cell() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
+    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0, 0x0056_9580])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     // What the cell's `AddReference` and `RemoveReference` reach in the other families.
     .goes_by_address(XS_CELL_MOVE_CALLS)

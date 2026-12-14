@@ -291,8 +291,6 @@ fn stand_ins(e: &mut Engine) {
     // navmesh at +0x54 itself.
     // The heights in and near a triangle: a float from the triangle's index, found for all but every
     // third.
-    // The cell's water level; no loaded water-reference overrides.
-    e.register(0x0054_71e0, |_, _| ret_f(f64::from(f32::from_bits(TEN))));
     e.register(0x0070_58c0, |_, _| ret(0));
     // A map lookup: the map's word at +0x10 is the value, found when the key is odd.
     e.register(0x0085_3130, |e, a| {
@@ -22867,7 +22865,7 @@ fn pb_build() {
     .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .cell_refs()
-    .goes_by_address(&[0x00ec_7595, 0x00ec_75b1, 0x0040_6d90])
+    .goes_by_address(&[0x00ec_7595, 0x00ec_75b1, 0x0040_6d90, 0x0099_6840])
     .plain(0x006c_8f50)
     .translation_calls_plainly(&tds_plain(0x006f_3460))
     // `006b7850` is reached both plainly (`006b77e0`, unlogged, so its callee `0084e3a0` stays
@@ -23182,7 +23180,6 @@ fn rc_ins(e: &mut Engine) {
         ret_f(f64::from(length))
     });
     e.register(0x0048_d150, |_, a| ret(a[0] + 0xc));
-    e.register_double(0x0054_71e0, |e, a| ret_f(f64::from(e.mem.f32(a[0] + 4))));
     e.register(0x0045_43c0, |e, a| ret(e.mem.u32(a[0])));
     // `006cedd0` (`last_location`), `006cedf0`/`006cee10` (the edge elements) and `006cb900`
     // (`edge_copy`) are pathing members now and run for real over the arrays' buffers.
@@ -27999,7 +27996,7 @@ fn tds_get_node_connections() {
             0x006f_36d0,
             teleport_door::get_node_connections(Ptr, u32, Ptr) -> bool
         ))
-        .goes_by_address(&[0x0041_8460])
+        .goes_by_address(&[0x0041_8460, 0x0099_6840])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .cell_refs()

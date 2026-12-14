@@ -4809,7 +4809,6 @@ fn shape_bhk_liquid_action_destruct() {
         shape_resources::bhk_liquid_action_destruct(Ptr<BhkLiquidAction>)
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00cb_c810])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

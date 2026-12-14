@@ -8301,7 +8301,6 @@ fn records_tes_race_kill_egt_data() {
         impact_records::tes_race_kill_egt_data(Ptr)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0061_3970])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_egt_data_is_dropped_for_models_with_paths(e))
@@ -8454,7 +8453,6 @@ fn records_tes_object_weap_expel_shell_casing() {
 fn records_combat_formulas_get_weapon_rate_of_fire() {
     Diff::new(entry!(0x0064_5d00, impact_records::combat_formulas_get_weapon_rate_of_fire(Ptr, Ptr, Ptr) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_6020])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -8506,8 +8504,8 @@ fn records_prepare_object_with_no_lighting_recurse() {
         0x004b_6f90,
         impact_records::prepare_object_with_no_lighting_recurse(Ptr)
     ))
+    .goes_by_address(&[0x0044_1130])
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x004b_2960])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -8743,7 +8741,6 @@ fn records_select_model_for_mods() {
 fn records_swap_platform_language_textures() {
     Diff::new(entry!(0x004b_7660, impact_records::swap_platform_language_textures(Ptr) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x004b_75a0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8821,7 +8818,6 @@ fn records_dodge_score() {
 fn records_impact_swap_compare() {
     Diff::new(entry!(0x0058_f5c0, impact_records::impact_swap_compare(Ptr, u32) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x0058_f6f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8916,7 +8912,6 @@ fn records_impact_swap_init_item() {
 fn records_pick_children() {
     Diff::new(entry!(0x004b_2800, impact_records::pick_children(Ptr, Ptr, Ptr, f32, Ptr) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x004b_2960])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -8973,7 +8968,6 @@ fn records_time_to_matching_stage() {
         ) -> f32
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0047_7900])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9099,7 +9093,6 @@ fn records_repair_stage_health() {
         impact_records::repair_stage_health(Ptr<BGSDestructibleObjectForm>, Ptr)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0047_6f50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9137,7 +9130,6 @@ fn records_copy_weather_layers() {
 fn records_build_face_nodes() {
     Diff::new(entry!(0x0061_3c50, impact_records::build_face_nodes(Ptr, u32, u32, u32, u8, u8, u32) -> bool))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0061_3970, 0x0061_3b20])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -9397,7 +9389,6 @@ fn records_tes_weather_load() {
 fn records_combat_formulas_get_weapon_shots_per_second() {
     Diff::new(entry!(0x0064_5dc0, impact_records::combat_formulas_get_weapon_shots_per_second(Ptr, Ptr, bool, Ptr) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_6020])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -9409,14 +9400,7 @@ fn records_combat_formulas_get_weapon_shots_per_second() {
 fn records_compare_races() {
     Diff::new(entry!(0x0061_31c0, impact_records::compare_races(Ptr, u32) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[
-            0x0061_3120,
-            0x0061_3160,
-            0x0061_37b0,
-            0x0061_38b0,
-            0x0061_3970,
-            0x0061_3b20,
-        ])
+        .translation_calls_plainly(&[0x0061_37b0, 0x0061_38b0, 0x0061_3b20])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -9474,7 +9458,7 @@ fn records_copy_race() {
 fn records_stance_spread() {
     Diff::new(entry!(0x0064_6910, impact_records::stance_spread(Ptr, Ptr, u32, bool, bool, bool, bool) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_6800, 0x0064_6cb0])
+       .translation_calls_plainly(&[0x0064_6cb0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -9491,7 +9475,6 @@ _=>unreachable!(),
 fn records_combat_formulas_calc_weapon_damage() {
     Diff::new(entry!(0x0064_4ce0, impact_records::combat_formulas_calc_weapon_damage(Ptr, Ptr, f32, f32, u32, bool, Ptr, bool) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_6880])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -9511,7 +9494,6 @@ fn records_tes_race_get_face_gen_data() {
         impact_records::tes_race_get_face_gen_data(Ptr, u32, u32, u32, u8)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0061_3970, 0x0061_3b20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

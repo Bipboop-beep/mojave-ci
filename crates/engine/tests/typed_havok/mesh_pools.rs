@@ -4466,7 +4466,6 @@ fn mesh_cut_and_cap_parts() {
         entry!(0x00e1_f360, mesh_pools::cut_and_cap_parts(Ptr, Ptr, Ptr, Ptr, f32, f32) -> Ptr),
     )
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_b820, 0x00e1_de00])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4477,7 +4476,7 @@ fn mesh_cut_and_cap_parts() {
         3 => prepare_mesh_cut_and_cap_ov2_gives_the_big_enough_parts_of_the_cut_clone(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00d7_52e0, 0x00d7_5440])
+    .goes_by_address(&[0x00d7_52e0, 0x00d7_5440, 0x00e1_b820, 0x00e1_de00])
     .run()
     .assert_same();
 }

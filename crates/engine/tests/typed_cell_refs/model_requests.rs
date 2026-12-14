@@ -5964,7 +5964,6 @@ fn loader_queued_texture_run() {
         model_requests::queued_texture_run(Ptr<QueuedTexture>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_c3f0, 0x0043_c410])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

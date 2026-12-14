@@ -5826,7 +5826,6 @@ fn motion_cinfo_endian() {
         ragdoll_motion::cinfo_endian(Ptr<BhkRigidBodyCinfo>)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cdb0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_cinfo_endian_swaps_every_multibyte_field(e))
@@ -6276,7 +6275,7 @@ fn motion_save_binary() {
         ragdoll_motion::save_binary(Ptr<BhkRigidBody>, u32)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cdb0, 0x00c8_d0d0])
+    .translation_calls_plainly(&[0x00c8_d0d0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6414,7 +6413,6 @@ fn motion_load_binary() {
         ragdoll_motion::load_binary(Ptr<BhkRigidBody>, u32)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cdb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6472,7 +6470,6 @@ fn motion_load_cinfo() {
         ragdoll_motion::load_cinfo(Ptr<BhkRigidBody>, u32) -> u32
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_d510])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6585,7 +6582,6 @@ fn motion_copy_members() {
         ragdoll_motion::copy_members(Ptr<BhkRigidBody>, Ptr<BhkRigidBody>, Ptr)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cdf0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6621,7 +6617,6 @@ fn motion_copy_pose_to_3d_rec() {
 fn motion_collect_collision_nodes() {
     Diff::new(entry!(0x00c7_b4f0, ragdoll_motion::collect_collision_nodes(Ptr, u32, u32, u32)))
        .goes_by_address(MOTION_CALLS)
-       .translation_calls_plainly(&[0x00c7_4910])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -6637,7 +6632,6 @@ fn motion_create_skeleton_pose() {
         ragdoll_motion::create_skeleton_pose(Ptr)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c7_4910])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

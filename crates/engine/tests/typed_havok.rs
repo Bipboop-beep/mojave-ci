@@ -1690,8 +1690,6 @@ fn simulation_broad_phase(e: &mut Engine, world: u32) {
         log(e, 0xa330, e.mem.u32(a[1]));
         ret(0)
     });
-    e.register(0x00cf_7080, words_slot);
-    e.register(0x00cf_70f0, words_slot);
 }
 
 #[test]
@@ -9787,7 +9785,6 @@ fn havok_step_multithreaded() {
         hkpworld_e::step_multithreaded(Ptr, u32, u32, f32) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x00d0_44f0])
     .inputs(&[
         Input::Of(&[0, 0x55]),
         Input::Of(&[0, 1, 2]),
@@ -10465,14 +10462,6 @@ fn job_queue<const WORDS: u32>(e: &mut Engine) {
         ret(0)
     });
     e.register(LEAVE_CRITICAL_SECTION, answer_zero);
-    e.register(0x00d0_4890, job_index::<WORDS>);
-}
-fn job_index<const WORDS: u32>(e: &mut Engine, a: &[u32]) -> Ret {
-    log(e, 0x4b90, a[0]);
-    for k in 0..WORDS {
-        log(e, 0x4b91, e.mem.u32(a[1].wrapping_add(4 * k)));
-    }
-    ret(0)
 }
 
 /// The dispatchers' world: the router's allocator and the profiling stream (no room), a collision
@@ -17262,7 +17251,6 @@ fn havok_world_m_construct() {
     ))
     .hk()
     .goes_by_address(&[0x00c8_7c30, 0x00c8_5750, 0x00ec_61c0, 0x00c9_05b0])
-    .translation_calls_plainly(&[0x00c6_6c90])
     .setup(|e, _| {
         let prepared = world_queries::prepare_world_constructor_initialises_fields_and_arrays(e);
         let this = prepared[0];
@@ -17377,7 +17365,6 @@ fn havok_world_m_get_viewer_strings() {
         .setup(|e, c| {
             world(e);
             e.map(0x0126_7000, 0x2000);
-            e.register(0x00c8_78c0, |_, _| Ret::default());
             e.register(0x00a7_d370, |_, _| ret(0x7004));
             e.register(0x00a7_d510, |_, _| ret(0x7008));
             e.register(WORLD_M_VECTOR_TO_POINT, |_, _| Ret::default());
@@ -27108,7 +27095,7 @@ fn havok_rigid_body_set_motion_type() {
         }
         let motion_table = vtable(e, &[]);
         e.mem.set_u32(this + 0xe0, motion_table);
-        for callee in [0x00c9_0510, 0x00c9_05b0, 0x00c8_6610, 0x00cf_1d50] {
+        for callee in [0x00c9_0510, 0x00c9_05b0, 0x00cf_1d50] {
             e.register(callee, words_slot);
         }
         e.mem

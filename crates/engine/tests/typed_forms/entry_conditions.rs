@@ -844,6 +844,7 @@ fn tes_actor_base_test_actor_paths() {
 #[test]
 fn tesnpc_get_weight_paths() {
     Diff::new(entry!(0x0060_4250, entry_conditions::tesnpc_get_weight(Ptr) -> f32))
+        .goes_by_address(&[0x0060_42d0])
         .family(&LEAVES)
         .with_paths(
             &[
@@ -884,7 +885,6 @@ fn tesnpc_get_weight_paths() {
             ],
             true,
         )
-        .translation_calls_plainly(&[0x0060_42d0])
         .run()
         .assert_same();
 }
@@ -1109,6 +1109,7 @@ fn combat_formulas_calc_weapon_damage_for_display_paths() {
         0x0064_50f0,
         entry_conditions::combat_formulas_calc_weapon_damage_for_display(Ptr, f32, Ptr, Ptr) -> f32
     ))
+    .goes_by_address(&[0x0064_4ce0])
     .with_paths(
         &[
             &[
@@ -1322,7 +1323,6 @@ fn combat_formulas_calc_weapon_damage_for_display_paths() {
         ],
         true,
     )
-    .translation_calls_plainly(&[0x0064_4ce0])
     .run()
     .assert_same();
 }
@@ -1353,6 +1353,7 @@ fn combat_formulas_calc_hand_to_hand_damage_paths() {
         0x0064_6310,
         entry_conditions::combat_formulas_calc_hand_to_hand_damage(Ptr, bool, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0064_4ce0])
     .with_paths(
         &[
             &[
@@ -1379,7 +1380,6 @@ fn combat_formulas_calc_hand_to_hand_damage_paths() {
         ],
         true,
     )
-    .translation_calls_plainly(&[0x0064_4ce0])
     .run()
     .assert_same();
 }

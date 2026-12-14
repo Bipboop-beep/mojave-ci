@@ -5195,7 +5195,6 @@ fn ab_get_desirability() {
         .ab()
         .goes_by_address(impact_records::RECORDS_CALLS)
         .goes_by_address(&[0x0040_6d70])
-        .translation_calls_plainly(&[0x0064_6880])
         .inputs(&[
             Input::Of(&[0x29, 0x28, 0x1a, 0x18, 0x1e, 0x2a, 0xff]),
             Input::Flag,

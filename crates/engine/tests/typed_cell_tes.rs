@@ -1504,8 +1504,6 @@ fn fn_004573f0_reads_a_land_point() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_b550, |_, _| ret(1));
-        e.register(0x0053_caf0, |_, _| ret(1));
         let pos = position(e, 1.5, -2.5);
         let out = e.mem.alloc(12);
         vec![this, pos, out, 7]

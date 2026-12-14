@@ -12642,7 +12642,6 @@ fn actor_process_attack_target() {
         active_process::process_attack_target(Ptr<HighProcess>, Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008d_b4c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -13379,7 +13378,6 @@ fn actor_evaluate_detection_pair() {
         active_process::evaluate_detection_pair(Ptr, u32, u32, u32, u32, u32, f32, f32)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008f_5410])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,

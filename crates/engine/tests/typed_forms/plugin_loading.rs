@@ -5683,7 +5683,7 @@ fn record_load_record_by_id() {
         plugin_loading::load_record_by_id(Ptr<TESDataHandler>, Ptr, u8, Ptr, u8) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_0140, 0x0046_9500, 0x0046_9570])
+    .translation_calls_plainly(&[0x0046_0140, 0x0046_9500])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5940,7 +5940,6 @@ fn record_file_matches_key() {
         plugin_loading::file_matches_key(u32, Ptr<TESFile>) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_3c70])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6081,7 +6080,6 @@ fn record_check_models() {
         plugin_loading::check_models(Ptr<TESDataHandler>, u8)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_e8a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -6263,8 +6261,8 @@ fn record_check_icons() {
         0x0046_ec10,
         plugin_loading::check_icons(Ptr<TESDataHandler>)
     ))
+    .goes_by_address(&[0x004b_1b60])
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_f090])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6307,7 +6305,6 @@ fn record_find_form() {
         plugin_loading::find_form(Ptr<TESFile>, Ptr) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_2150])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6456,7 +6453,6 @@ fn record_get_thread_safe_file_for_thread() {
         plugin_loading::get_thread_safe_file_for_thread(Ptr<TESFile>, u32) -> Ptr<TESFile>
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_3cb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6493,8 +6489,8 @@ fn record_unload_cell() {
         0x0046_2290,
         plugin_loading::unload_cell(Ptr<TESDataHandler>, Ptr)
     ))
+    .goes_by_address(&[0x0055_2bd0])
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_23f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

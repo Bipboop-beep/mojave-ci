@@ -34,8 +34,6 @@ const ALARM_OPERATOR_NEW: u32 = 0x0040_1000;
 const ALARM_RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ALARM_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const ALARM_SETTING_VALUE: u32 = 0x0040_8d60;
-const ALARM_TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
-const ALARM_TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const ALARM_TIME_STAMP_SET: u32 = 0x0043_5de0;
 const ALARM_VTABLE: u32 = 0x0200_0000;
 const ALLOCATE: u32 = 0x7000_0120;
@@ -86,7 +84,6 @@ const CALENDAR_YEAR: u32 = 0x0086_7c60;
 const CELL_FLAG_0: u32 = 0x0042_5fd0;
 const CELL_GET_WORLD_SPACE: u32 = 0x0054_ddd0;
 const CHAIR: u32 = 0x36;
-const CHOICE_ARRAY_CONSTRUCT_ITEMS: u32 = 0x009f_6460;
 const CHOICE_ARRAY_DESTROY_ITEMS: u32 = 0x0072_ba80;
 const CHOICE_ARRAY_GROW: u32 = 0x006f_31f0;
 const CHOICE_ARRAY_MOVE_ITEMS: u32 = 0x006c_8bd0;
@@ -219,7 +216,6 @@ const LIST_NEXT: u32 = 0x0072_6070;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_REMOVE_ALL: u32 = 0x0047_0470;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-const LIST_REMOVE_VALUE: u32 = 0x0090_5330;
 const LIST_SET_ITEM: u32 = 0x0072_6c60;
 const LOADED_FORM: u32 = 0x004f_d3c0;
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
@@ -232,7 +228,6 @@ const LOAD_RECORD: u32 = 0x004f_d3c0;
 const LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
 const LOCATION: u32 = 0x10;
 const LOCATION_ARRAY_ADD: u32 = 0x006c_f1b0;
-const LOCATION_ARRAY_CONSTRUCT: u32 = 0x0098_f5f0;
 const LOCATION_ARRAY_DESTRUCT: u32 = 0x006f_2bb0;
 const LOCATION_LOADED: u32 = 0x0052_7a00;
 const LOCATION_TARGET_DISTANCE_SETTING: u32 = 0x011c_f0d8;
@@ -245,7 +240,6 @@ const LOS_GRID_MAP_STEP: u32 = 0x006e_05b0;
 const LOS_GRID_MAP_UPDATE: u32 = 0x006e_0320;
 const LOS_SEARCH_LIMIT: u32 = 0x0108_e060;
 const MANAGER: u32 = 0x7300_0000;
-const MANAGER_ADD_MEMBER: u32 = 0x0099_29e0;
 const MAX_FLOAT: u32 = 0x0108_d540;
 const ACTIVITY_WAIT_MAX: u32 = 0x0101_6970;
 const MEMBER_ARRAY_ADD: u32 = 0x0098_f180;
@@ -469,22 +463,17 @@ const N025_EXTERNAL: &[u32] = &[
     0x0098_cb30,
     0x0098_cc20,
     0x0098_f1f0,
-    0x0099_2530,
     0x0099_5890,
     0x009a_0240,
     0x009a_0260,
     0x009a_3950,
     0x009a_3a80,
     0x009a_3c50,
-    0x009a_5eb0,
     0x009a_5f20,
-    0x009a_5f90,
-    0x009a_5ff0,
     0x00aa_13e0,
     0x00ec_43fb,
     // Callees of this file's older functions that the batch n025_calls directly.
     0x00aa_6060,
-    0x0098_9010,
     0x006a_7af0,
     0x0042_fc00,
     0x0072_6bf0,
@@ -563,7 +552,6 @@ const PROCEDURE: u32 = 0x08;
 const PROCEDURES_FOR_ACTIVITIES: u32 = 0x011a_5f3c;
 const PROCEDURE_DURATION: u32 = 0x0c;
 const GET_PROCEDURE_DURATION: u32 = 0x0064_35c0;
-const PROCEDURE_TEST: u32 = 0x0092_a980;
 const PROCEDURE_WEIGHT: u32 = 0x5c;
 const PROCESS_COMBAT_STATE: u32 = 0x0058_6150;
 const PROCESS_FLAG_BIT_3: u32 = 0x0040_13e0;
@@ -625,7 +613,6 @@ const SEARCH_LOCATION_ADD: u32 = 0x006b_fd40;
 const SEARCH_LOCATION_AT: u32 = 0x0098_8770;
 const SEARCH_LOCATION_COUNT: u32 = 0x0098_8750;
 const SEARCH_LOCATION_ELEMENT: u32 = 0x0098_ebc0;
-const SEARCH_LOCATION_REMOVE: u32 = 0x0098_f430;
 const SEARCH_LOCATION_SLOT: u32 = 0x006b_f670;
 const SEARCH_RADIUS_TABLE: u32 = 0x011a_4d38;
 const SEND_MESSAGE: u32 = 0x00fd_f28c;
@@ -666,7 +653,6 @@ const STATE_COMBAT_STRENGTH: u32 = 0x0045_3700;
 const STEP_LISTS: u32 = 0x011f_13d0;
 const STRATEGY_DELAY: u32 = 0x0101_712c;
 const STRATEGY_INDEX: u32 = 0x0072_6070;
-const TARGET_ARRAY_ADD: u32 = 0x0098_eec0;
 const TARGET_ARRAY_REMOVE_AT: u32 = 0x0098_ef10;
 const TARGET_COUNT: u32 = 0x005a_4320;
 const TASKLET_BASE_CONSTRUCTOR: u32 = 0x006c_7850;
@@ -691,7 +677,6 @@ const THREAD_SAFE_FILES_OWNER: u32 = 0x011c_3f2c;
 const THREE: u32 = 0x0101_7718;
 const THREE_DOUBLE: u32 = 0x0102_1928;
 const THREE_QUARTERS_DOUBLE: u32 = 0x0101_de30;
-const TIMER_EXPIRED: u32 = 0x008d_7f80;
 const TIMER_NOW: u32 = 0x0082_5c00;
 const TIMER_RESET: u32 = 0x0091_0b10;
 const TIMER_SAVE: u32 = 0x009a_5eb0;
@@ -1211,17 +1196,6 @@ fn add_search_fakes(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, size + 1);
         size.into_ret()
     });
-    e.register_double(SEARCH_LOCATION_REMOVE, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        for entry in a[1]..size - a[2] {
-            for word in 0..7 {
-                let value = e.mem.u32(buffer + (entry + a[2]) * 0x1c + 4 * word);
-                e.mem.set_u32(buffer + entry * 0x1c + 4 * word, value);
-            }
-        }
-        e.mem.set_u32(a[0] + 8, size - a[2]);
-        Ret::default()
-    });
     e.register_double(MEMBER_OF_GROUP, |e, a| {
         (e.mem.u32(a[0] + 0x1c) + a[1] * 0x14).into_ret()
     });
@@ -1366,7 +1340,6 @@ fn alarm_engine(e: &mut Engine) {
         count.into_ret()
     });
     for addr in [
-        LIST_REMOVE,
         LIST_REMOVE_ALL,
         LIST_DESTRUCT,
         LIST_DELETE,
@@ -1431,13 +1404,6 @@ fn array_doubles(e: &mut Engine) {
 fn array_engine(e: &mut Engine) {
     group_engine(e);
     with_manager(e);
-    e.register_double(TARGET_ARRAY_ADD, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        let bytes = e.mem.bytes(a[1], 0x68);
-        e.mem.write(buffer + size * 0x68, &bytes);
-        e.mem.set_u32(a[0] + 8, size + 1);
-        size.into_ret()
-    });
     e.register_double(MEMBER_ARRAY_ADD, |e, a| {
         let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
         let bytes = e.mem.bytes(a[1], 0x14);
@@ -1476,7 +1442,6 @@ fn array_engine(e: &mut Engine) {
     e.map(MANAGER, 0x1000);
     let targets = super::combat_decisions::actor_map(e, 1);
     e.mem.set_u32(MANAGER + 0x10, targets);
-    e.register_double(MANAGER_ADD_MEMBER, |_, _| Ret::default());
 }
 
 fn array_search_engine(e: &mut Engine) {
@@ -1519,7 +1484,6 @@ fn callback_setup(e: &mut Engine, kind: u8) -> (u32, u32, u32, u32) {
     answer(e, REFERENCE_TEST, 0);
     answer(e, REFERENCE_GET_OWNER, 0);
     e.register_double(SET_TARGETED, nothing);
-    e.register_double(CHOICE_ARRAY_CONSTRUCT_ITEMS, nothing);
     e.register_double(CHOICE_ARRAY_GROW, |e, a| {
         let size = e.mem.u32(a[0] + 8);
         e.mem.set_u32(a[0] + 8, size + 1);
@@ -1584,7 +1548,6 @@ fn cluster_engine(e: &mut Engine, radius: f32) {
     e.set_global(FOUR_DOUBLE, 4.0f64);
     e.set_global(TWO_FLOAT, 2.0f32);
     e.mem.set_u8(CLUSTER_DISABLE, 0);
-    e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
     record(e, &[VECTOR_CONSTRUCTOR, GROUP_OPERATOR_DELETE]);
     e.register_double(MEMSET, |e, a| {
         e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
@@ -1621,7 +1584,6 @@ fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connect
     e.map(COST_LIMIT & !0xfff, 0x1000);
     e.mem.set_f32(COST_LIMIT, 100.0);
     e.register_double(NODE_PARENT, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
-    e.register_double(0x009a_a3b0, |e, a| e.mem.u32(a[0]).into_ret());
     e.register_double(0x0099_4830, |_, _| Ret::default());
     e.register_double(0x005e_3fc0, |_, a| (a[0] + 1).into_ret());
     e.register_double(planner_address(0), |e, a| e.mem.u32(a[0] + 8).into_ret());
@@ -1638,7 +1600,7 @@ fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connect
     // 009950a0 passes the new state's word 0 to 00994a90 (dis 009950a7..009950ac), and the
     // root's 0084b5c0 reallocates the out array with 0042fc00 (dis 0084b615).
     e.register_double(0x0099_4a90, |_, _| 0x5eedu32.into_ret());
-    noop(e, &[0x009a_ae10, 0x0042_fc00]);
+    noop(e, &[0x0042_fc00]);
     e.register_double(WORLD_STATE_IS_TRUE, |_, _| 1u32.into_ret());
     e.register_double(0x004b_0680, |_, a| a[0].into_ret());
     let planner = e.mem.alloc(0x20c0);
@@ -1937,7 +1899,6 @@ fn init_doubles(e: &mut Engine) {
     e.register_double(LOOKUP_FORM, |_, a| (a[0] + 0x1000).into_ret());
     e.register_double(RT_DYNAMIC_CAST, |_, a| a[0].into_ret());
     e.register_double(SET_TARGETED, load_nothing);
-    e.register_double(PROCEDURE_TEST, |_, a| (a[0] == 7).into_ret());
     e.register_double(SET_MARKER_RESERVED, load_nothing);
     e.register_double(EXTRA_DATA_LIST, |_, a| (a[0] + 0x44).into_ret());
     load_answer(e, EXTRA_DATA_0X51, 1);
@@ -2193,9 +2154,6 @@ fn n025_engine(e: &mut Engine) {
     });
     e.register_double(TIME_STAMP_ELAPSED, |e, a| {
         n025_st0((5.0 - e.mem.f32(a[0])) as f64)
-    });
-    e.register_double(TIMER_EXPIRED, |e, a| {
-        n025_ret((e.mem.u32(a[0]) == N025_EXPIRED) as u32)
     });
     e.register_double(0x0068_15c0, |_, a| n025_ret(a[0]));
     e.register_double(OPERATOR_NEW, |e, a| n025_ret(e.mem.alloc(a[0])));
@@ -2699,11 +2657,6 @@ fn run_package(
     e.register_double(0x0042_2700, move |_, _| ok(owner));
     e.register_double(NODE_DATA, |_, a| ok(a[0]));
     e.register_double(TASKS_NODE_NEXT, |e, a| ok(e.mem.u32(a[0] + 4)));
-    e.register_double(0x0090_5820, |e, a| {
-        let item = e.mem.u32(a[1]);
-        list_append(e, a[0], item);
-        Ret::default()
-    });
     e.register_double(0x005a_e3d0, |e, a| {
         let item = e.mem.u32(a[1]);
         list_append(e, a[0], item);
@@ -2783,7 +2736,6 @@ fn scan_doubles(e: &mut Engine) -> (u32, u32) {
     });
     e.register_double(ENUM_REFERENCES_CLOSE_TO_POINT, nothing);
     e.register_double(SET_TARGETED, nothing);
-    e.register_double(CHOICE_ARRAY_CONSTRUCT_ITEMS, nothing);
     let position = e.mem.alloc(12);
     e.mem.set_f32(position, 1.0);
     let actor = sandbox_object(e, &[(0x1f4, 0x0600_01f4)]);
@@ -2947,7 +2899,6 @@ fn search_step_engine(e: &mut Engine) {
     add_process_fakes(e);
     fuller_actor_vtable(e);
     e.set_global(DIALOGUE_MANAGER, 0x4444u32);
-    e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
     e.register_double(NI_POINTER_ASSIGN, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -2986,7 +2937,6 @@ fn search_step_engine(e: &mut Engine) {
             PATHING_LOCATION_FROM_POINT,
             PATHING_LOCATION_SET_POINT,
             PATHING_LOCATION_DESTRUCT,
-            LOCATION_ARRAY_CONSTRUCT,
             LOCATION_ARRAY_DESTRUCT,
             ANGLE_ARRAY_CONSTRUCT,
             ANGLE_ARRAY_DESTRUCT,
@@ -3021,7 +2971,6 @@ fn standard_handlers() -> [(u32, u32); 3] {
 
 fn strategy_engine(e: &mut Engine) {
     search_engine(e);
-    e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
     log_calls(e);
     e.register_double(STRATEGY_INDEX, |e, a| e.mem.u32(a[0] + 4).into_ret());
     e.set_global(STRATEGY_DELAY, 5.0f32);
@@ -3238,7 +3187,6 @@ fn prepare_the_known_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
 }
 
 fn prepare_choice_array_construct_and_initialize(e: &mut Engine) -> Vec<u32> {
-    e.register_double(CHOICE_ARRAY_CONSTRUCT_ITEMS, nothing);
     let array = sandbox_object(e, &[(4, 0x0600_0004)]);
     e.register_double(0x0600_0004, |e, a| e.mem.alloc(a[1] * 16).into_ret());
     let _ = e.mem.u32(array);
@@ -3453,7 +3401,6 @@ fn prepare_the_alarm_package_save_size_and_save(e: &mut Engine, stage: u32) -> V
 }
 
 fn prepare_choice_array_add_and_remove(e: &mut Engine) -> Vec<u32> {
-    e.register_double(CHOICE_ARRAY_CONSTRUCT_ITEMS, nothing);
     e.register_double(CHOICE_ARRAY_DESTROY_ITEMS, nothing);
     e.register_double(CHOICE_ARRAY_MOVE_ITEMS, nothing);
     answer(e, CHOICE_ARRAY_GROW, 2);
@@ -3683,7 +3630,7 @@ fn prepare_movement_mob_routes_by_actor_state_and_increments_for_each_message(
     const ACTOR_CHECK: u32 = 0x7000_022c;
     tasks_engine(e);
     e.register_double(ACTOR_CHECK, |_, _| ok(1));
-    quiet(e, &[ACTOR_UPDATE, 0x009a_e580]);
+    quiet(e, &[ACTOR_UPDATE]);
     let actor = object_with_slots(e, 0x1c4, &[(0x100, ACTOR_CHECK), (0x348, ACTOR_UPDATE)]);
     e.mem.set_u8(actor.addr() + ACTOR_PROCESS_ME, 1);
     // 0094df60: the player sleeps while its sleep time (+0x654) is above 0.
@@ -3961,20 +3908,6 @@ fn prepare_closest_avoided_reference(e: &mut Engine, stage: u32) -> Vec<u32> {
     });
     e.register_double(SECOND_REFERENCE_CHECK, |_, _| word(0));
 
-    e.register_double(LIST_REMOVE_VALUE, |e, a| {
-        let value = e.mem.u32(a[1]);
-        let mut node = a[0];
-        let mut previous = 0;
-        while node != 0 && e.mem.u32(node) != value {
-            previous = node;
-            node = e.mem.u32(node + 4);
-        }
-        if node != 0 && previous != 0 {
-            let next = e.mem.u32(node + 4);
-            e.mem.set_u32(previous + 4, next);
-        }
-        Ret::default()
-    });
     e.register_double(PACKAGE_TARGET, |_, _| word(0));
     if stage == 0 {
         return args![this, 0x99u32].to_vec();
@@ -4164,12 +4097,6 @@ fn prepare_load_fix_up_resolves_or_drops(e: &mut Engine) -> Vec<u32> {
         e.mem.set_u32(a[0], value);
         Ret::default()
     });
-    e.register_double(LIST_REMOVE_VALUE, |e, a| {
-        let node = e.mem.u32(a[0] + 4);
-        let after = e.mem.u32(node + 4);
-        e.mem.set_u32(a[0] + 4, after);
-        Ret::default()
-    });
     args![this].to_vec()
 }
 
@@ -4351,8 +4278,6 @@ fn prepare_crime_save_and_load_game(e: &mut Engine, stage: u32) -> Vec<u32> {
         BUFFER_SAVE_SIZE,
         BUFFER_READ,
         BUFFER_LOAD_FORM,
-        ALARM_TIME_STAMP_SAVE,
-        ALARM_TIME_STAMP_LOAD,
         LIST_DELETE,
     ] {
         e.register_double(addr, |_, _| Ret::default());
@@ -4394,7 +4319,6 @@ fn prepare_sandbox_load_loads_every_field_and_choice(e: &mut Engine) -> Vec<u32>
     load_answer(e, TIMER_NOW, 1000);
     e.register_double(LOAD_FORM_ID, load_nothing);
     load_answer(e, LOAD_VARIABLE_SIZED_VALUE, 2);
-    e.register_double(CHOICE_ARRAY_CONSTRUCT_ITEMS, load_nothing);
     let items = e.mem.alloc(0x20);
     let allocate = 0x0640_0000;
     e.register_double(allocate, move |_, _| items.into_ret());
@@ -4425,11 +4349,6 @@ fn prepare_the_load_fix_up_resolves_and_drops_ids(e: &mut Engine, stage: u32) ->
             a[0]
         }
         .into_ret()
-    });
-    e.register_double(LIST_REMOVE, |e, a| {
-        let next = e.mem.u32(a[1] + 4);
-        e.mem.set_u32(a[0] + 4, next);
-        Ret::default()
     });
     e.register_double(SET_TARGETED, |_, _| Ret::default());
     let this = crime(e);
@@ -5511,7 +5430,6 @@ fn prepare_the_search_tree_goes_into_the_window(e: &mut Engine) -> Vec<u32> {
     // 009aa150 names the goal's kind and value (009aa1b0, 009aa120) and formats them with
     // 00406d00 (dis 009aa172, 009aa184, 009aa197).
     e.register_double(0x009a_a1b0, |_, _| 0x0bcdu32.into_ret());
-    e.register_double(0x009a_a120, |_, _| 0x0cdeu32.into_ret());
     noop(e, &[0x0040_6d00]);
     let known = e.mem.alloc(0x10);
     e.mem.set_u32(window + 0x38, known);
@@ -5866,7 +5784,6 @@ fn prepare_find_best_flee_location_branches(e: &mut Engine) -> Vec<u32> {
     // 008b06d0 answers by the ally's aggression: 0 refuses both attacks, 3 takes both.
     n025_owner(e, ally, 16.0, 0);
     n025_owner(e, f.attacker, 16.0, 0);
-    n025_stub(e, 0x0099_2530, 1);
     e.mem.set_u32(COMBAT_MANAGER, 0x6000);
     let _log = n025_logged(e, |e| {
         e.call(0x0099_ebe0, &args![f.state, 0u32, out, 0u32]);
@@ -6049,7 +5966,6 @@ fn prepare_search_update_starts_a_search_when_every_target_is_old_enough(
     e: &mut Engine,
 ) -> Vec<u32> {
     search_start_engine(e);
-    e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
     e.set_global(0x011c_e528u32, 5.0f32);
     let group = search_start_group(e);
     e.set(group, CombatGroup::iInitializedMemberCount, 2);
@@ -6078,8 +5994,6 @@ fn prepare_save_game_writes_the_group_in_order(e: &mut Engine) -> Vec<u32> {
         e,
         &[
             SAVE_SIZED_VALUE,
-            TIMER_SAVE,
-            TIME_STAMP_SAVE,
             WORLD_LOCATION_SAVE,
             SAVE_FORM_ID,
             SAVE_FORM_ID_PLAIN,
@@ -6331,7 +6245,6 @@ fn prepare_the_new_state_takes_effects_and_unmet_goals(e: &mut Engine) -> Vec<u3
     let need = pair(e, 8, 0x80);
     let needs = list(e, &[need]);
     e.register_double(0x0048_d150, move |_, _| needs.into_ret());
-    noop(e, &[0x009a_ae10]);
 
     e.register_double(WORLD_STATE_IS_TRUE, |_, a| u32::from(a[1] == 4).into_ret());
     e.register_double(0x004b_0680, |_, a| (a[1] << 16 | a[2]).into_ret());
@@ -6997,7 +6910,7 @@ fn coordination_search_location_center() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_5bb0, 0x0098_9010, 0x0098_b070])
+    .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7013,7 +6926,6 @@ fn coordination_build_action_plan() {
     )
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_6ce0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7067,7 +6979,6 @@ fn coordination_collect_child_nodes() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_6370])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_children_of_a_node_are_collected(e))
@@ -7078,9 +6989,9 @@ fn coordination_collect_child_nodes() {
 #[test]
 fn coordination_ai_task_thread_thread_proc() {
     Diff::new(entry!(0x008c_9c70, combat_coordination::ai_task_thread_thread_proc(Ptr) -> u32))
+        .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
         .family(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
-        .translation_calls_plainly(&[0x008c_8240, 0x008c_9cf0])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_worker_thread_proc_runs_queued_tasklets_until_the_kill_flag(e))
@@ -7148,7 +7059,6 @@ fn coordination_count_descendants() {
     Diff::new(entry!(0x0099_5e30, combat_coordination::count_descendants(Ptr, u32) -> u32))
         .family(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
-        .translation_calls_plainly(&[0x0099_6370])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7211,13 +7121,7 @@ fn coordination_combat_group_update_search_area() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x0098_5bb0,
-        0x0098_9010,
-        0x0098_b070,
-        0x0098_b8c0,
-        0x0098_c0d0,
-    ])
+    .translation_calls_plainly(&[0x0098_9010, 0x0098_b8c0, 0x0098_c0d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7318,7 +7222,6 @@ fn coordination_flee_package_get_closest_avoided_ref() {
     Diff::new(entry!(0x009f_1210, combat_coordination::flee_package_get_closest_avoided_ref(Ptr, u32) -> u32))
        .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-       .translation_calls_plainly(&[0x009f_1350])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -7335,6 +7238,7 @@ fn coordination_sand_box_actor_package_data_scan_world() {
         0x009f_54d0,
         combat_coordination::sand_box_actor_package_data_scan_world(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x004c_afe0])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7528,7 +7432,6 @@ fn coordination_sand_box_actor_package_data_load_game() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009f_38b0, 0x009f_6200])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_sandbox_load_loads_every_field_and_choice(e))
@@ -7588,7 +7491,6 @@ fn coordination_combat_group_find_search_location() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_5b40, 0x0098_5bb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7620,7 +7522,6 @@ fn coordination_sand_box_actor_package_data_save_game() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009f_3850])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7656,7 +7557,6 @@ fn coordination_refresh_cluster_centers() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_ddd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7689,7 +7589,6 @@ fn coordination_ai_task_manager_process_parallel() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x008c_8240, 0x008c_a010, 0x008c_a040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7834,7 +7733,6 @@ fn coordination_search_for_goal() {
     Diff::new(entry!(0x0099_6860, combat_coordination::search_for_goal(Ptr) -> u32))
         .family(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
-        .translation_calls_plainly(&[0x0099_6ce0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -7872,14 +7770,7 @@ fn coordination_begin_group_search() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x0098_5bb0,
-        0x0098_71c0,
-        0x0098_9010,
-        0x0098_b070,
-        0x0098_b8c0,
-        0x0098_c0d0,
-    ])
+    .translation_calls_plainly(&[0x0098_9010, 0x0098_b070, 0x0098_b8c0, 0x0098_c0d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7918,7 +7809,6 @@ fn coordination_sand_box_actor_package_data_should_pick_new_procedure() {
     Diff::new(entry!(0x009f_43c0, combat_coordination::sand_box_actor_package_data_should_pick_new_procedure(Ptr, Ptr) -> bool))
        .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-       .translation_calls_plainly(&[0x009f_3e20, 0x009f_41f0, 0x009f_4300])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10])])
        .max_calls(4096)
@@ -7965,7 +7855,6 @@ fn coordination_display_planner_state() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_6370])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8008,7 +7897,6 @@ fn coordination_display_search_tree() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_6370])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8122,7 +8010,6 @@ fn coordination_ai_task_manager_process() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x008c_8240, 0x008c_9ae0, 0x008c_a010, 0x008c_a040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8149,7 +8036,6 @@ fn coordination_update_group_search() {
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[
         0x0098_5bb0,
-        0x0098_71c0,
         0x0098_9010,
         0x0098_b070,
         0x0098_b8c0,
@@ -8252,7 +8138,7 @@ fn coordination_cluster_group_members() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_9010, 0x0098_ddd0])
+    .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

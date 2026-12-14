@@ -3698,8 +3698,9 @@ fn inventory_remove_form_type() {
         0x004c_6d40,
         inventory_stacks::remove_form_type(Ptr<InventoryChanges>, u32, u8, i32)
     ))
+    .goes_by_address(&[0x004c_37d0])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_37d0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3860,8 +3861,8 @@ fn inventory_inventory_changes_remove_stolen_items() {
             u32,
         )
     ))
+    .goes_by_address(&[0x004c_37d0])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004c_37d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3896,8 +3897,9 @@ fn inventory_inventory_changes_duplicate_all_items() {
         0x004c_d9c0,
         inventory_stacks::inventory_changes_duplicate_all_items(Ptr<InventoryChanges>, u32, u32)
     ))
+    .goes_by_address(&[0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_3380])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4067,8 +4069,9 @@ fn inventory_convert_container_objects() {
         0x004d_1610,
         inventory_stacks::convert_container_objects(Ptr<InventoryChanges>)
     ))
+    .goes_by_address(&[0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_ffb0, 0x004c_3380])
+    .translation_calls_plainly(&[0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4097,8 +4100,9 @@ fn inventory_collect_scripted_stacks() {
         0x004d_1960,
         inventory_stacks::collect_scripted_stacks(Ptr<InventoryChanges>)
     ))
+    .goes_by_address(&[0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_3380])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
