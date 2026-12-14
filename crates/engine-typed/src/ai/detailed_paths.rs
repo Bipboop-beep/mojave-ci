@@ -134,7 +134,6 @@ const ARRAY_COMPACT: u32 = 0x0060_0bc0;
 const AVOID_ARRAY_ADD: u32 = 0x009e_99a0;
 const AVOID_FACTOR_RUN: u32 = 0x011a_5cfc;
 const AVOID_FACTOR_WALK: u32 = 0x011a_5cf4;
-const AVOID_NODE_ARRAY_ADD: u32 = 0x0090_5450;
 const AVOID_NODE_WEIGHT: u32 = 0x0101_62c0;
 const AVOID_RADIUS_RUN: u32 = 0x0102_8358;
 const AVOID_RADIUS_WALK: u32 = 0x0101_6088;
@@ -159,7 +158,6 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const FORTY_FIVE: u32 = 0x0103_57e8;
 const FOUR: u32 = 0x0101_db80;
 const FRAME_OBJECT: u32 = 0x011f_6394;
-const GET_OPEN_STATE: u32 = 0x0047_b250;
 const GOAL_RADIUS_BOTH_FLAGS: u32 = 0x0109_2470;
 const GOAL_RADIUS_PATH_FLAG: u32 = 0x0108_b8bc;
 const HALF: u32 = 0x0101_1588;
@@ -168,7 +166,6 @@ const HEIGHT_LIMIT: u32 = 0x0104_ed58;
 const HUNDRED: u32 = 0x0101_7a40;
 const LARGE_TURN: u32 = 0x0109_2488;
 const LINKED_REFERENCE: u32 = 0x0056_8e50;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LOAD_SLOT_VERSION: u32 = 0x00;
@@ -466,7 +463,7 @@ fn avoid_nodes_for_actor(
             x87_quiet(radius),
             weight,
             node_type]; e.inline_helper().call(0x009e_6870,&parameters).ptr::<()>()};
-        e.call(AVOID_NODE_ARRAY_ADD, &args![nodes, built]);
+        typed_call!(super::FAMILY, 0x0090_5450, super::process_tasks::bs_simple_array_pathing_avoid_node_add(e, Ptr::new(nodes), built));
     }
     let other_location = e.vcall(other, ACTOR_SLOT_LOCATION, &[]).u32();
     copy_point(e, position.addr(), other_location);
@@ -516,7 +513,11 @@ fn avoid_nodes_for_actor(
         let parameters = args![avoid_node, position, x87_quiet(radius), weight, node_type];
         e.inline_helper().call(0x009e_6870, &parameters).ptr::<()>()
     };
-    e.call(AVOID_NODE_ARRAY_ADD, &args![nodes, built]);
+    typed_call!(
+        super::FAMILY,
+        0x0090_5450,
+        super::process_tasks::bs_simple_array_pathing_avoid_node_add(e, Ptr::new(nodes), built)
+    );
 }
 
 fn clear_frame_delta(e: &mut Engine, this: Ptr<H>) {
@@ -916,7 +917,11 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
         set_actor_heading(e, this, x87_quiet(heading));
     }
     if immobile {
-        typed_call!(crate::ai::FAMILY, 0x009e_4c60, crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), pitch); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_4c60,
+            crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), pitch)
+        );
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1499,9 +1504,17 @@ pub fn init(e: &mut Engine, this: Ptr<H>, start_distance: f32, update_seconds: f
     ) {
         e.set(this, H::bEndUpdatePath, true);
     }
-    typed_call!(crate::ai::FAMILY, 0x009e_27e0, crate::ai::detailed_paths::read_tether_distances(e, this); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_27e0,
+        crate::ai::detailed_paths::read_tether_distances(e, this)
+    );
     let waiting = e.get(this, H::bWaitingForUpdate);
-    typed_call!(crate::ai::FAMILY, 0x009e_77d0, crate::ai::detailed_paths::set_initial_tether(e, this, x87_quiet(start_distance)); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_77d0,
+        crate::ai::detailed_paths::set_initial_tether(e, this, x87_quiet(start_distance))
+    );
     e.set(this, H::bIgnoreInitialRotation, false);
     e.set(this, H::bIgnoreInitialRotationKeepActorHeading, false);
     e.set(this, H::fIgnoreInitialRotationTetherParam, 0.0);
@@ -1559,11 +1572,17 @@ pub fn init(e: &mut Engine, this: Ptr<H>, start_distance: f32, update_seconds: f
         });
         if !waiting {
             if start_distance as f64 == double(e, ZERO_DOUBLE) {
-                typed_call!(crate::ai::FAMILY, 0x009e_7610, crate::ai::detailed_paths::init_rotation_mode(e,
-                    this,
-                    x87_quiet(heading),
-                    false,
-                    waiting); inline);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_7610,
+                    crate::ai::detailed_paths::init_rotation_mode(
+                        e,
+                        this,
+                        x87_quiet(heading),
+                        false,
+                        waiting
+                    )
+                );
             } else {
                 set_actor_heading(e, this, x87_quiet(heading));
             }
@@ -1608,8 +1627,11 @@ pub fn init_rotation_only(e: &mut Engine, this: Ptr<H>, heading: f32, flag: bool
     e.set(this, H::bIgnoreInitialRotation, false);
     e.set(this, H::bIgnoreInitialRotationKeepActorHeading, false);
     e.set(this, H::fIgnoreInitialRotationTetherParam, 0.0);
-    if typed_call!(crate::ai::FAMILY, 0x009e_7610, crate::ai::detailed_paths::init_rotation_mode(e, this, x87_quiet(heading), flag, false); inline)
-    {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x009e_7610,
+        crate::ai::detailed_paths::init_rotation_mode(e, this, x87_quiet(heading), flag, false)
+    ) {
         e.set(this, H::eState, STATE_ROTATING);
         true
     } else {
@@ -1691,8 +1713,11 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         let goal = e.call(CHECK_GOAL_REACHED, &args![this]).u32();
         if goal != 0
             && (goal != 5
-                || typed_call!(crate::ai::FAMILY, 0x009e_7550, crate::ai::detailed_paths::check_for_end_rotate(e, this); inline)
-                    == 0)
+                || typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_7550,
+                    crate::ai::detailed_paths::check_for_end_rotate(e, this)
+                ) == 0)
         {
             reset_move_delta(e, this);
             e.set(this, H::eState, STATE_DONE);
@@ -1700,7 +1725,11 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         }
     }
     if !e.get(this, H::bWaitingForUpdate) {
-        typed_call!(crate::ai::FAMILY, 0x009e_3d50, crate::ai::detailed_paths::advance_tether(e, this, x87_quiet(seconds).to_bits()); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_3d50,
+            crate::ai::detailed_paths::advance_tether(e, this, x87_quiet(seconds).to_bits())
+        );
     }
     if e.get(this, H::bIgnoreInitialRotation)
         && e.get(this, H::fIgnoreInitialRotationTetherParam) <= e.get(this, H::fCurrentSplineT)
@@ -1711,18 +1740,32 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
     }
 
     if e.get(this, H::bRotateMode) {
-        let heading = typed_call!(crate::ai::FAMILY, 0x009e_7d70, crate::ai::detailed_paths::update_rotation(e, this, x87_quiet(seconds)); inline);
+        let heading = typed_call!(
+            crate::ai::FAMILY,
+            0x009e_7d70,
+            crate::ai::detailed_paths::update_rotation(e, this, x87_quiet(seconds))
+        );
         set_actor_heading(e, this, x87_quiet(heading));
         let looking = e.with_stack(8, |e, out| {
             let heading_out = out;
             let looking_out = out.byte_add(4);
-            typed_call!(crate::ai::FAMILY, 0x009e_4450, crate::ai::detailed_paths::compute_heading_and_looking(e,
-                this,
-                heading_out,
-                looking_out); inline);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009e_4450,
+                crate::ai::detailed_paths::compute_heading_and_looking(
+                    e,
+                    this,
+                    heading_out,
+                    looking_out
+                )
+            );
             fld(e, looking_out.addr())
         });
-        typed_call!(crate::ai::FAMILY, 0x009e_4c60, crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), looking); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_4c60,
+            crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), looking)
+        );
         clear_frame_delta(e, this);
         let mover = mover_of(e, this);
         engine_core::typed_call!(
@@ -1740,7 +1783,11 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         let wait = (e.get(this, H::fWaitTime) as f64 - seconds as f64) as f32;
         e.set(this, H::fWaitTime, wait);
         if e.get(this, H::fWaitTime) as f64 > double(e, ZERO_DOUBLE) {
-            let avoid = typed_call!(crate::ai::FAMILY, 0x009e_5ae0, crate::ai::detailed_paths::needs_avoidance(e, this, x87_quiet(seconds)); inline);
+            let avoid = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_5ae0,
+                crate::ai::detailed_paths::needs_avoidance(e, this, x87_quiet(seconds))
+            );
             if avoid == 0 {
                 let timer = (e.get(this, H::fActorAvoidanceTimer) as f64 - seconds as f64) as f32;
                 e.set(this, H::fActorAvoidanceTimer, timer);
@@ -1762,8 +1809,11 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         reset_move_delta(e, this);
         return 0;
     }
-    match typed_call!(crate::ai::FAMILY, 0x009e_20c0, crate::ai::detailed_paths::handle_door_opening(e, this); inline)
-    {
+    match typed_call!(
+        crate::ai::FAMILY,
+        0x009e_20c0,
+        crate::ai::detailed_paths::handle_door_opening(e, this)
+    ) {
         1 => {
             reset_move_delta(e, this);
             return 0;
@@ -1774,9 +1824,16 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         }
         _ => {}
     }
-    typed_call!(crate::ai::FAMILY, 0x009e_2aa0, crate::ai::detailed_paths::blend_run_direction(e, this, x87_quiet(seconds)); inline);
-    if !typed_call!(crate::ai::FAMILY, 0x009e_4cf0, crate::ai::detailed_paths::check_blocked(e, this, x87_quiet(seconds)); inline)
-    {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_2aa0,
+        crate::ai::detailed_paths::blend_run_direction(e, this, x87_quiet(seconds))
+    );
+    if !typed_call!(
+        crate::ai::FAMILY,
+        0x009e_4cf0,
+        crate::ai::detailed_paths::check_blocked(e, this, x87_quiet(seconds))
+    ) {
         if e.get(this, H::eState) == STATE_PAST_END {
             reset_move_delta(e, this);
             return 0;
@@ -1784,13 +1841,21 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         e.set(this, H::eAvoidState, 5);
         return 1;
     }
-    typed_call!(crate::ai::FAMILY, 0x009e_3520, crate::ai::detailed_paths::forward_move_delta(e, this, x87_quiet(seconds)); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_3520,
+        crate::ai::detailed_paths::forward_move_delta(e, this, x87_quiet(seconds))
+    );
     let enabled = e
         .call(SETTING_BOOL, &args![SETTING_AVOIDANCE_ENABLED])
         .u32();
     if e.mem.u8(enabled) != 0 {
         if !e.get(this, H::bMovementBlocked) {
-            let avoid = typed_call!(crate::ai::FAMILY, 0x009e_5ae0, crate::ai::detailed_paths::needs_avoidance(e, this, x87_quiet(seconds)); inline);
+            let avoid = typed_call!(
+                crate::ai::FAMILY,
+                0x009e_5ae0,
+                crate::ai::detailed_paths::needs_avoidance(e, this, x87_quiet(seconds))
+            );
             if avoid != 0 {
                 e.set(this, H::fAvoidanceDetectionValue, 0.0);
                 match avoid {
@@ -1823,16 +1888,36 @@ pub fn update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
     }
 
     e.with_stack(4, |e, scale_out| {
-        let heading = typed_call!(crate::ai::FAMILY, 0x009e_4800, crate::ai::detailed_paths::turn_toward_heading(e, this, x87_quiet(seconds), scale_out); inline);
+        let heading = typed_call!(
+            crate::ai::FAMILY,
+            0x009e_4800,
+            crate::ai::detailed_paths::turn_toward_heading(e, this, x87_quiet(seconds), scale_out)
+        );
         set_actor_heading(e, this, x87_quiet(heading));
         let mover = mover_of(e, this);
-        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(mover)));
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, crate::word_as(mover))
+        );
         let scale = e.mem.f32(scale_out.addr());
         if scale as f64 > double(e, ZERO_DOUBLE) {
-            engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9180, crate::pathing::point::scale_by(e, crate::word_as(this.addr() + H::MoveDelta.off), crate::word_as(x87_quiet(scale))));
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0043_9180,
+                crate::pathing::point::scale_by(
+                    e,
+                    crate::word_as(this.addr() + H::MoveDelta.off),
+                    crate::word_as(x87_quiet(scale))
+                )
+            );
         }
     });
-    typed_call!(crate::ai::FAMILY, 0x009e_3560, crate::ai::detailed_paths::move_toward_tether(e, this, x87_quiet(seconds).to_bits()); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_3560,
+        crate::ai::detailed_paths::move_toward_tether(e, this, x87_quiet(seconds).to_bits())
+    );
     let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(this.addr() + H::MoveDelta.off)); registers this.addr() + H::MoveDelta.off)
         .f64() as f32;
     e.set(this, H::fLastFrameMinMoveDelta, length);
@@ -1979,7 +2064,11 @@ pub fn no_path_update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
                 result = 5;
             }
             STATE_ROTATING => {
-                let heading = typed_call!(crate::ai::FAMILY, 0x009e_7d70, crate::ai::detailed_paths::update_rotation(e, this, x87_quiet(seconds)); inline);
+                let heading = typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_7d70,
+                    crate::ai::detailed_paths::update_rotation(e, this, x87_quiet(seconds))
+                );
                 set_actor_heading(e, this, heading);
                 clear_frame_delta(e, this);
                 e.set(this, H::bDeltaComputedThisFrame, true);
@@ -2051,15 +2140,32 @@ pub fn no_path_update(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         result = 0;
     }
     if !immobile {
-        typed_call!(crate::ai::FAMILY, 0x009e_4c60, crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), x87_quiet(looking)); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_4c60,
+            crate::ai::detailed_paths::update_looking(
+                e,
+                this,
+                x87_quiet(seconds),
+                x87_quiet(looking)
+            )
+        );
     }
     result as u32
 }
 
 // Typed from 009e1d50
 pub fn update_while_player_waits(e: &mut Engine, this: Ptr<H>, _unused_1: u32) -> u32 {
-    typed_call!(crate::ai::FAMILY, 0x009e_5480, crate::ai::detailed_paths::clear_blocked(e, this); inline);
-    typed_call!(crate::ai::FAMILY, 0x009e_68c0, crate::ai::detailed_paths::end_avoidance(e, this); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_5480,
+        crate::ai::detailed_paths::clear_blocked(e, this)
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_68c0,
+        crate::ai::detailed_paths::end_avoidance(e, this)
+    );
     e.set(this, H::bRotateMode, false);
     e.set(this, H::eState, STATE_MOVING);
     e.set(this, H::eBlendRunning, 3);
@@ -2174,7 +2280,12 @@ pub fn handle_door_opening(e: &mut Engine, this: Ptr<H>) -> u32 {
                 0
             };
             if door != 0 && e.vcall(door, DOOR_SLOT_F0, &[]).bool() {
-                if e.call(GET_OPEN_STATE, &args![door]).u32() != 3 {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_b250,
+                    crate::forms::file_records::bgs_open_close_form_get_open_state(e, door)
+                ) != 3
+                {
                     return 0;
                 }
                 let request = request_of(e, this);
@@ -2185,8 +2296,11 @@ pub fn handle_door_opening(e: &mut Engine, this: Ptr<H>) -> u32 {
                 ) != 0)
                 {
                     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, door));
-                    if typed_call!(crate::ai::FAMILY, 0x009e_22d0, crate::ai::detailed_paths::is_door_in_path(e, this, id); inline)
-                    {
+                    if typed_call!(
+                        crate::ai::FAMILY,
+                        0x009e_22d0,
+                        crate::ai::detailed_paths::is_door_in_path(e, this, id)
+                    ) {
                         let actor = e.get(this, H::pActor);
                         if e.call(REFERENCE_ACTIVATE, &args![door, actor, 0u32, 0u32, 1u32])
                             .bool()
@@ -2210,7 +2324,11 @@ pub fn handle_door_opening(e: &mut Engine, this: Ptr<H>) -> u32 {
                 e.set(this, H::eDoorState, 2);
                 return 2;
             }
-            match e.call(GET_OPEN_STATE, &args![door]).u32() {
+            match typed_call!(
+                crate::forms::FAMILY,
+                0x0047_b250,
+                crate::forms::file_records::bgs_open_close_form_get_open_state(e, door.addr())
+            ) {
                 1 => {
                     e.set(this, H::pCurrentDoor, Ptr::NULL);
                     e.set(this, H::eDoorState, 0);
@@ -3193,7 +3311,11 @@ pub fn update_tether_position(e: &mut Engine, this: Ptr<H>, distance: f32) {
         this.addr() + H::LastTetherPoint.off,
         this.addr() + H::TetherTargetPoint.off,
     );
-    typed_call!(crate::ai::FAMILY, 0x009e_5480, crate::ai::detailed_paths::clear_blocked(e, this); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_5480,
+        crate::ai::detailed_paths::clear_blocked(e, this)
+    );
     e.with_stack(16, |e, block| {
         let point = block;
         let parameter = block.byte_add(12);
@@ -3472,7 +3594,7 @@ pub fn turn_toward_heading(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out
         let vector = block.byte_add(0x34);
         let goal = block.byte_add(0x40);
         let goal_offset = block.byte_add(0x4c);
-        typed_call!(crate::ai::FAMILY, 0x009e_4450, crate::ai::detailed_paths::compute_heading_and_looking(e, this, heading, looking); inline);
+        typed_call!(crate::ai::FAMILY, 0x009e_4450, crate::ai::detailed_paths::compute_heading_and_looking(e, this, heading, looking));
         let now = actor_heading(e, this) as f32;
         e.mem.set_f32(current.addr(), now);
         wrap_pi(e, current);
@@ -3564,7 +3686,7 @@ pub fn turn_toward_heading(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out
         let applied = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(turn_value)); registers turn_value).f64() as f32;
         e.set(this, H::fLastRotationApplied, applied);
         let looking_value = fld(e, looking.addr());
-        typed_call!(crate::ai::FAMILY, 0x009e_4c60, crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), looking_value); inline);
+        typed_call!(crate::ai::FAMILY, 0x009e_4c60, crate::ai::detailed_paths::update_looking(e, this, x87_quiet(seconds), looking_value));
         fld(e, heading.addr())
     })
 }
@@ -3886,7 +4008,7 @@ pub fn find_blocking_actors(
                 x87_quiet(distance),
                 x87_quiet(factor),
                 value,
-                false); inline) {
+                false)) {
                 let hit = fld(e, value.addr());
                 let entry: Ptr = e
                     .call(0x009e_5ab0, &engine_core::args![pair, other, hit])
@@ -3904,7 +4026,7 @@ pub fn find_blocking_actors(
             x87_quiet(reach),
             x87_quiet(factor),
             value,
-            false); inline) {
+            false)) {
             let hit = fld(e, value.addr());
             let player: u32 = e.global(PLAYER);
             let entry: Ptr = e
@@ -3978,7 +4100,7 @@ pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         }
         let request = request_of(e, this);
         let mode = e.get(this, H::MoveMode);
-        typed_call!(crate::ai::FAMILY, 0x009e_5690, crate::ai::detailed_paths::find_blocking_actors(e, actor, Ptr::new(request), mode, delta, this, found); inline);
+        typed_call!(crate::ai::FAMILY, 0x009e_5690, crate::ai::detailed_paths::find_blocking_actors(e, actor, Ptr::new(request), mode, delta, this, found));
         engine_core::typed_call!(super::FAMILY, 0x008c_1c00, super::actor_p7::construct_actor_array(e, crate::word_as(in_way)));
         let cleanup = |e: &mut Engine| {
             engine_core::typed_call!(super::FAMILY, 0x008c_1cb0, super::lifecycle::destruct(e, crate::word_as(in_way)));
@@ -4192,11 +4314,7 @@ pub fn actor_in_the_way(
             let avoid = e.get(handler, H::eAvoidState);
             if avoid == 4 || avoid == 3 {
                 e.mem.set_u32(key.addr(), other.addr());
-                if e.call(
-                    LIST_CONTAINS,
-                    &args![handler.addr() + H::ActorAvoidList.off, key],
-                )
-                .bool()
+                if typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, Ptr::new(handler.addr() + H::ActorAvoidList.off), key))
                 {
                     return false;
                 }
@@ -4366,10 +4484,10 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
         let tether_distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset)); registers offset).f64() as f32;
         if lead > tether_distance {
             let further = (lead as f64 - tether_distance as f64) as f32;
-            typed_call!(crate::ai::FAMILY, 0x009e_3c00, crate::ai::detailed_paths::update_tether_position(e, this, x87_quiet(further)); inline);
+            typed_call!(crate::ai::FAMILY, 0x009e_3c00, crate::ai::detailed_paths::update_tether_position(e, this, x87_quiet(further)));
         } else {
             let back = (tether_distance as f64 - lead as f64) as f32;
-            typed_call!(crate::ai::FAMILY, 0x009e_3c00, crate::ai::detailed_paths::update_tether_position(e, this, -x87_quiet(back)); inline);
+            typed_call!(crate::ai::FAMILY, 0x009e_3c00, crate::ai::detailed_paths::update_tether_position(e, this, -x87_quiet(back)));
         }
         let mut outside = true;
         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
@@ -4444,29 +4562,75 @@ pub fn avoid_initial_nodes(e: &mut Engine, actor: Ptr, request: Ptr, handler: Pt
         let found = block.byte_add(0xc0);
         let slot = block.byte_add(0x0c);
         let nodes_block = block.byte_add(0x10);
-        engine_core::typed_call!(super::FAMILY, 0x009e_9950, super::operations::detailedactorpathhandler_construct(e, crate::word_as(found)));
-        typed_call!(crate::ai::FAMILY, 0x009e_5690, crate::ai::detailed_paths::find_blocking_actors(e,
-            actor,
-            request,
-            0x101,
-            Ptr::new(START_DELTA),
-            handler,
-            found); inline);
-        if !engine_core::typed_call!(crate::scene::FAMILY, 0x0076_b610, crate::scene::helpers::word_8_is_zero(e, crate::word_as(found))) {
-            engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_ef80, crate::pathing::search::request_radius(e, crate::word_as(request)));
-            let mut nodes = engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_e390, crate::pathing::search::first_word_at_94(e, crate::word_as(request)));
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_9950,
+            super::operations::detailedactorpathhandler_construct(e, crate::word_as(found))
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_5690,
+            crate::ai::detailed_paths::find_blocking_actors(
+                e,
+                actor,
+                request,
+                0x101,
+                Ptr::new(START_DELTA),
+                handler,
+                found
+            )
+        );
+        if !engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0076_b610,
+            crate::scene::helpers::word_8_is_zero(e, crate::word_as(found))
+        ) {
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0069_ef80,
+                crate::pathing::search::request_radius(e, crate::word_as(request))
+            );
+            let mut nodes = engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0069_e390,
+                crate::pathing::search::first_word_at_94(e, crate::word_as(request))
+            );
             if nodes == 0 {
-                let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x18u32));
+                let memory = engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00aa_13e0,
+                    crate::crt::ni_file::allocate(e, 0x18u32)
+                );
                 nodes = if memory != 0 {
-                    engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_3850, crate::pathing::requests::avoid_array_derived_new(e, crate::word_as(memory))).addr()
+                    engine_core::typed_call!(
+                        crate::pathing::FAMILY,
+                        0x006e_3850,
+                        crate::pathing::requests::avoid_array_derived_new(
+                            e,
+                            crate::word_as(memory)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };
-                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_61e0, crate::pathing::pathfind_cover_objects::set_avoid_node_array(e, crate::word_as(request), crate::word_as(nodes)));
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_61e0,
+                    crate::pathing::pathfind_cover_objects::set_avoid_node_array(
+                        e,
+                        crate::word_as(request),
+                        crate::word_as(nodes)
+                    )
+                );
             }
             let mut i = 0u32;
             while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, found)) {
-                let item = engine_core::typed_call!(crate::pathing::FAMILY, 0x0069_50d0, crate::pathing::search::entry_8(e, crate::word_as(found), crate::word_as(i)));
+                let item = engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0069_50d0,
+                    crate::pathing::search::entry_8(e, crate::word_as(found), crate::word_as(i))
+                );
                 let other = e.mem.u32(item);
                 e.mem.set_u32(slot.addr(), other);
                 if !handler.is_null() {
@@ -4485,7 +4649,11 @@ pub fn avoid_initial_nodes(e: &mut Engine, actor: Ptr, request: Ptr, handler: Pt
                 i += 1;
             }
         }
-        engine_core::typed_call!(super::FAMILY, 0x009e_9980, super::lifecycle::detailedactorpathhandler_destruct(e, crate::word_as(found)));
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_9980,
+            super::lifecycle::detailedactorpathhandler_destruct(e, crate::word_as(found))
+        );
     });
 }
 
@@ -4520,7 +4688,11 @@ pub fn check_for_end_rotate(e: &mut Engine, this: Ptr<H>) -> u8 {
     }
     let request = request_of(e, this);
     let heading = engine_core::typed_call!(crate::forms::FAMILY, 0x0050_7e10, crate::forms::fields::read_f32_at_8c(e, crate::word_as(request)); registers request).f64() as f32;
-    typed_call!(crate::ai::FAMILY, 0x009e_7610, crate::ai::detailed_paths::init_rotation_mode(e, this, heading, false, false); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_7610,
+        crate::ai::detailed_paths::init_rotation_mode(e, this, heading, false, false)
+    );
     e.mem.u8(this.addr() + H::bRotateMode.off)
 }
 
@@ -4640,7 +4812,11 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
             });
         }
-        typed_call!(crate::ai::FAMILY, 0x009e_3c00, crate::ai::detailed_paths::update_tether_position(e, this, 0.0); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_3c00,
+            crate::ai::detailed_paths::update_tether_position(e, this, 0.0)
+        );
         return;
     }
     e.set(this, H::bWaitingForUpdate, false);
@@ -4838,7 +5014,11 @@ pub fn handle_deleted_reference(e: &mut Engine, this: Ptr<H>, reference: Ptr) {
     let list = this.addr() + H::ActorAvoidList.off;
     let listed = e.with_stack(4, |e, item| {
         e.mem.set_u32(item.addr(), reference.addr());
-        e.call(LIST_CONTAINS, &args![list, item]).bool()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, Ptr::new(list), item)
+        )
     });
     if !listed {
         return;
@@ -4848,7 +5028,11 @@ pub fn handle_deleted_reference(e: &mut Engine, this: Ptr<H>, reference: Ptr) {
         e.call(LIST_REMOVE, &args![list, item]);
     });
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
-        typed_call!(crate::ai::FAMILY, 0x009e_68c0, crate::ai::detailed_paths::end_avoidance(e, this); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009e_68c0,
+            crate::ai::detailed_paths::end_avoidance(e, this)
+        );
     }
 }
 

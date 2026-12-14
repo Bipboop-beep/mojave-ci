@@ -1168,9 +1168,9 @@ pub fn detailed_actor_path_handler_init(
     if e.call(FLAGS_BIT_2, &args![source]).bool() {
         e.set(this, H::bEndUpdatePath, true);
     }
-    fn_009e27e0(e, this);
+    e.call(0x009e_27e0, &args![this]);
     let waiting = e.get(this, H::bWaitingForUpdate);
-    fn_009e77d0(e, this, x87_quiet(start_distance));
+    e.call(0x009e_77d0, &args![this, x87_quiet(start_distance)]);
     e.set(this, H::bIgnoreInitialRotation, false);
     e.set(this, H::bIgnoreInitialRotationKeepActorHeading, false);
     e.set(this, H::fIgnoreInitialRotationTetherParam, 0.0);
@@ -1215,12 +1215,9 @@ pub fn detailed_actor_path_handler_init(
         });
         if !waiting {
             if start_distance as f64 == double(e, ZERO_DOUBLE) {
-                detailed_actor_path_handler_init_rotation_mode(
-                    e,
-                    this,
-                    x87_quiet(heading),
-                    false,
-                    waiting,
+                e.call(
+                    0x009e_7610,
+                    &args![this, x87_quiet(heading), false, waiting],
                 );
             } else {
                 set_actor_heading(e, this, x87_quiet(heading));
@@ -1262,7 +1259,9 @@ pub fn detailed_actor_path_handler_init_rotation_only(
     e.set(this, H::bIgnoreInitialRotation, false);
     e.set(this, H::bIgnoreInitialRotationKeepActorHeading, false);
     e.set(this, H::fIgnoreInitialRotationTetherParam, 0.0);
-    if detailed_actor_path_handler_init_rotation_mode(e, this, x87_quiet(heading), flag, false) {
+    if e.call(0x009e_7610, &args![this, x87_quiet(heading), flag, false])
+        .bool()
+    {
         e.set(this, H::eState, STATE_ROTATING);
         true
     } else {
@@ -1326,16 +1325,14 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
 
     if !e.get(this, H::bRotateMode) && !e.get(this, H::bWaitingForUpdate) {
         let goal = e.call(CHECK_GOAL_REACHED, &args![this]).u32();
-        if goal != 0
-            && (goal != 5 || detailed_actor_path_handler_check_for_end_rotate(e, this) == 0)
-        {
+        if goal != 0 && (goal != 5 || e.call(0x009e_7550, &args![this]).u8() == 0) {
             reset_move_delta(e, this);
             e.set(this, H::eState, STATE_DONE);
             return goal;
         }
     }
     if !e.get(this, H::bWaitingForUpdate) {
-        fn_009e3d50(e, this, x87_quiet(seconds).to_bits());
+        e.call(0x009e_3d50, &args![this, x87_quiet(seconds).to_bits()]);
     }
     if e.get(this, H::bIgnoreInitialRotation)
         && e.get(this, H::fIgnoreInitialRotationTetherParam) <= e.get(this, H::fCurrentSplineT)
@@ -1346,20 +1343,15 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
     }
 
     if e.get(this, H::bRotateMode) {
-        let heading = detailed_actor_path_handler_update_rotation(e, this, x87_quiet(seconds));
+        let heading = e.call(0x009e_7d70, &args![this, x87_quiet(seconds)]).f32();
         set_actor_heading(e, this, x87_quiet(heading));
         let looking = e.with_stack(8, |e, out| {
             let heading_out = out;
             let looking_out = out.byte_add(4);
-            detailed_actor_path_handler_compute_heading_and_looking(
-                e,
-                this,
-                heading_out,
-                looking_out,
-            );
+            e.call(0x009e_4450, &args![this, heading_out, looking_out]);
             fld(e, looking_out.addr())
         });
-        detailed_actor_path_handler_update_looking(e, this, x87_quiet(seconds), looking);
+        e.call(0x009e_4c60, &args![this, x87_quiet(seconds), looking]);
         clear_frame_delta(e, this);
         let mover = mover_of(e, this);
         e.call(EMPTY_FUNCTION, &args![mover]);
@@ -1373,7 +1365,7 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
         let wait = (e.get(this, H::fWaitTime) as f64 - seconds as f64) as f32;
         e.set(this, H::fWaitTime, wait);
         if e.get(this, H::fWaitTime) as f64 > double(e, ZERO_DOUBLE) {
-            let avoid = fn_009e5ae0(e, this, x87_quiet(seconds));
+            let avoid = e.call(0x009e_5ae0, &args![this, x87_quiet(seconds)]).u32();
             if avoid == 0 {
                 let timer = (e.get(this, H::fActorAvoidanceTimer) as f64 - seconds as f64) as f32;
                 e.set(this, H::fActorAvoidanceTimer, timer);
@@ -1395,7 +1387,7 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
         reset_move_delta(e, this);
         return 0;
     }
-    match detailed_actor_path_handler_handle_door_opening(e, this) {
+    match e.call(0x009e_20c0, &args![this]).u32() {
         1 => {
             reset_move_delta(e, this);
             return 0;
@@ -1406,8 +1398,8 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
         }
         _ => {}
     }
-    fn_009e2aa0(e, this, x87_quiet(seconds));
-    if !fn_009e4cf0(e, this, x87_quiet(seconds)) {
+    e.call(0x009e_2aa0, &args![this, x87_quiet(seconds)]);
+    if !e.call(0x009e_4cf0, &args![this, x87_quiet(seconds)]).bool() {
         if e.get(this, H::eState) == STATE_PAST_END {
             reset_move_delta(e, this);
             return 0;
@@ -1415,13 +1407,13 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
         e.set(this, H::eAvoidState, 5);
         return 1;
     }
-    fn_009e3520(e, this, x87_quiet(seconds));
+    e.call(0x009e_3520, &args![this, x87_quiet(seconds)]);
     let enabled = e
         .call(SETTING_BOOL, &args![SETTING_AVOIDANCE_ENABLED])
         .u32();
     if e.mem.u8(enabled) != 0 {
         if !e.get(this, H::bMovementBlocked) {
-            let avoid = fn_009e5ae0(e, this, x87_quiet(seconds));
+            let avoid = e.call(0x009e_5ae0, &args![this, x87_quiet(seconds)]).u32();
             if avoid != 0 {
                 e.set(this, H::fAvoidanceDetectionValue, 0.0);
                 match avoid {
@@ -1454,7 +1446,9 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
     }
 
     e.with_stack(4, |e, scale_out| {
-        let heading = fn_009e4800(e, this, x87_quiet(seconds), scale_out);
+        let heading = e
+            .call(0x009e_4800, &args![this, x87_quiet(seconds), scale_out])
+            .f32();
         set_actor_heading(e, this, x87_quiet(heading));
         let mover = mover_of(e, this);
         e.call(EMPTY_FUNCTION, &args![mover]);
@@ -1466,7 +1460,7 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
             );
         }
     });
-    fn_009e3560(e, this, x87_quiet(seconds).to_bits());
+    e.call(0x009e_3560, &args![this, x87_quiet(seconds).to_bits()]);
     let length = e
         .call(POINT_LENGTH_XY, &args![this.addr() + H::MoveDelta.off])
         .f64() as f32;
@@ -1687,8 +1681,7 @@ pub fn detailed_actor_path_handler_no_path_update(
                 result = 5;
             }
             STATE_ROTATING => {
-                let heading =
-                    detailed_actor_path_handler_update_rotation(e, this, x87_quiet(seconds));
+                let heading = e.call(0x009e_7d70, &args![this, x87_quiet(seconds)]).f32();
                 set_actor_heading(e, this, heading);
                 clear_frame_delta(e, this);
                 e.set(this, H::bDeltaComputedThisFrame, true);
@@ -1734,7 +1727,10 @@ pub fn detailed_actor_path_handler_no_path_update(
         result = 0;
     }
     if !immobile {
-        detailed_actor_path_handler_update_looking(e, this, x87_quiet(seconds), x87_quiet(looking));
+        e.call(
+            0x009e_4c60,
+            &args![this, x87_quiet(seconds), x87_quiet(looking)],
+        );
     }
     result as u32
 }
@@ -1856,7 +1852,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
         set_actor_heading(e, this, x87_quiet(heading));
     }
     if immobile {
-        detailed_actor_path_handler_update_looking(e, this, x87_quiet(seconds), pitch);
+        e.call(0x009e_4c60, &args![this, x87_quiet(seconds), pitch]);
     }
     e.call(EMPTY_FUNCTION, &args![mover]);
     pitch
@@ -1875,8 +1871,8 @@ pub fn detailed_actor_path_handler_update_while_player_waits(
     this: Ptr<H>,
     _unused_1: u32,
 ) -> u32 {
-    fn_009e5480(e, this);
-    fn_009e68c0(e, this);
+    e.call(0x009e_5480, &args![this]);
+    e.call(0x009e_68c0, &args![this]);
     e.set(this, H::bRotateMode, false);
     e.set(this, H::eState, STATE_MOVING);
     e.set(this, H::eBlendRunning, 3);
@@ -2013,7 +2009,7 @@ pub fn detailed_actor_path_handler_handle_door_opening(e: &mut Engine, this: Ptr
                 let request = request_of(e, this);
                 if !e.call(REQUEST_BYTE_98, &args![request]).bool() {
                     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, door));
-                    if detailed_actor_path_handler_is_door_in_path(e, this, id) {
+                    if e.call(0x009e_22d0, &args![this, id]).bool() {
                         let actor = e.get(this, H::pActor);
                         if e.call(REFERENCE_ACTIVATE, &args![door, actor, 0u32, 0u32, 1u32])
                             .bool()
@@ -3030,7 +3026,7 @@ pub fn detailed_actor_path_handler_update_tether_position(
         this.addr() + H::LastTetherPoint.off,
         this.addr() + H::TetherTargetPoint.off,
     );
-    fn_009e5480(e, this);
+    e.call(0x009e_5480, &args![this]);
     e.with_stack(16, |e, block| {
         let point = block;
         let parameter = block.byte_add(12);
@@ -3391,7 +3387,7 @@ pub fn fn_009e4800(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out: Ptr) -
         let vector = block.byte_add(0x34);
         let goal = block.byte_add(0x40);
         let goal_offset = block.byte_add(0x4c);
-        detailed_actor_path_handler_compute_heading_and_looking(e, this, heading, looking);
+        e.call(0x009e_4450, &args![this, heading, looking]);
         let now = actor_heading(e, this) as f32;
         e.mem.set_f32(current.addr(), now);
         wrap_pi(e, current);
@@ -3493,7 +3489,7 @@ pub fn fn_009e4800(e: &mut Engine, this: Ptr<H>, seconds: f32, scale_out: Ptr) -
         let applied = e.call(FLOAT_ABS, &args![turn_value]).f64() as f32;
         e.set(this, H::fLastRotationApplied, applied);
         let looking_value = fld(e, looking.addr());
-        detailed_actor_path_handler_update_looking(e, this, x87_quiet(seconds), looking_value);
+        e.call(0x009e_4c60, &args![this, x87_quiet(seconds), looking_value]);
         fld(e, heading.addr())
     })
 }
@@ -3945,18 +3941,22 @@ pub fn fn_009e5690(
                 let minimum = e.call(SETTING_VALUE, &args![SETTING_AVOID_NEAR]).u32();
                 distance = fld(e, minimum);
             }
-            if fn_009e6900(
-                e,
-                actor,
-                handler,
-                Ptr::new(other),
-                position,
-                relative,
-                x87_quiet(distance),
-                x87_quiet(factor),
-                value,
-                false,
-            ) {
+            if e.call(
+                0x009e_6900,
+                &args![
+                    actor,
+                    handler,
+                    other,
+                    position,
+                    relative,
+                    x87_quiet(distance),
+                    x87_quiet(factor),
+                    value,
+                    false,
+                ],
+            )
+            .bool()
+            {
                 let hit = fld(e, value.addr());
                 let entry: Ptr = e
                     .call(0x009e_5ab0, &engine_core::args![pair, other, hit])
@@ -3965,18 +3965,22 @@ pub fn fn_009e5690(
             }
         }
         let player: u32 = e.global(PLAYER);
-        if fn_009e6900(
-            e,
-            actor,
-            handler,
-            Ptr::new(player),
-            position,
-            rotated,
-            x87_quiet(reach),
-            x87_quiet(factor),
-            value,
-            false,
-        ) {
+        if e.call(
+            0x009e_6900,
+            &args![
+                actor,
+                handler,
+                player,
+                position,
+                rotated,
+                x87_quiet(reach),
+                x87_quiet(factor),
+                value,
+                false,
+            ],
+        )
+        .bool()
+        {
             let hit = fld(e, value.addr());
             let player: u32 = e.global(PLAYER);
             let entry: Ptr = e
@@ -4137,7 +4141,10 @@ pub fn fn_009e5ae0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
         }
         let request = request_of(e, this);
         let mode = e.get(this, H::MoveMode);
-        fn_009e5690(e, actor, Ptr::new(request), mode, delta, this, found);
+        e.call(
+            0x009e_5690,
+            &args![actor, Ptr::<()>::new(request), mode, delta, this, found],
+        );
         e.call(ACTOR_LIST_CONSTRUCT, &args![in_way]);
         let cleanup = |e: &mut Engine| {
             e.call(ACTOR_LIST_DESTRUCT, &args![in_way]);
@@ -4579,10 +4586,10 @@ pub fn detailed_actor_path_handler_set_wait_for_updated_path(
         let tether_distance = e.call(POINT_LENGTH_XY, &args![offset]).f64() as f32;
         if lead > tether_distance {
             let further = (lead as f64 - tether_distance as f64) as f32;
-            detailed_actor_path_handler_update_tether_position(e, this, x87_quiet(further));
+            e.call(0x009e_3c00, &args![this, x87_quiet(further)]);
         } else {
             let back = (tether_distance as f64 - lead as f64) as f32;
-            detailed_actor_path_handler_update_tether_position(e, this, -x87_quiet(back));
+            e.call(0x009e_3c00, &args![this, -x87_quiet(back)]);
         }
         let mut outside = true;
         let cell = e.call(REFERENCE_PARENT_CELL, &args![actor]).u32();
@@ -4773,14 +4780,9 @@ pub fn fn_009e71b0(e: &mut Engine, actor: Ptr, request: Ptr, handler: Ptr<H>) {
         let slot = block.byte_add(0x0c);
         let nodes_block = block.byte_add(0x10);
         e.call(AVOID_ARRAY_CONSTRUCT, &args![found]);
-        fn_009e5690(
-            e,
-            actor,
-            request,
-            0x101,
-            Ptr::new(START_DELTA),
-            handler,
-            found,
+        e.call(
+            0x009e_5690,
+            &args![actor, request, 0x101u32, START_DELTA, handler, found,],
         );
         if !e.call(ARRAY_IS_EMPTY, &args![found]).bool() {
             e.call(FLOAT_AT_68, &args![request]);
@@ -4844,7 +4846,7 @@ pub fn detailed_actor_path_handler_check_for_end_rotate(e: &mut Engine, this: Pt
     }
     let request = request_of(e, this);
     let heading = e.call(REQUEST_FLOAT_8C, &args![request]).f64() as f32;
-    detailed_actor_path_handler_init_rotation_mode(e, this, heading, false, false);
+    e.call(0x009e_7610, &args![this, heading, false, false]);
     e.mem.u8(this.addr() + H::bRotateMode.off)
 }
 
@@ -4969,7 +4971,7 @@ pub fn fn_009e77d0(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
                 e.call(LOCATION_DESTRUCT, &args![location]);
             });
         }
-        detailed_actor_path_handler_update_tether_position(e, this, 0.0);
+        e.call(0x009e_3c00, &args![this, 0.0f32]);
         return;
     }
     e.set(this, H::bWaitingForUpdate, false);
@@ -5413,7 +5415,7 @@ pub fn detailed_actor_path_handler_handle_deleted_reference(
         e.call(LIST_REMOVE, &args![list, item]);
     });
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
-        fn_009e68c0(e, this);
+        e.call(0x009e_68c0, &args![this]);
     }
 }
 
@@ -5479,7 +5481,7 @@ pub fn detailed_actor_path_handler_warp_to_next_node(e: &mut Engine, this: Ptr<H
         }
         if tether_distance > distance {
             let further = (tether_distance as f64 - distance as f64) as f32;
-            detailed_actor_path_handler_update_tether_position(e, this, x87_quiet(further));
+            e.call(0x009e_3c00, &args![this, x87_quiet(further)]);
         }
         let actor_at = actor_location(e, this);
         let offset = e

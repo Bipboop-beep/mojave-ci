@@ -872,16 +872,6 @@ fn avoid_list(e: &mut Engine, this: Ptr<H>, first: u32, third: u32) -> (u32, u32
     (second, last)
 }
 
-fn calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == address)
-        .map(|(_, w)| w.clone())
-        .collect()
-}
-
 fn f(a: &[u32], i: usize) -> f32 {
     f32::from_bits(a[i])
 }
@@ -2027,9 +2017,6 @@ fn prepare_print_current_status_names_the_states(e: &mut Engine, stage: u32) -> 
     }
 
     e.call(0x009e_8b50, &args![w.this, printer, 11u32, 12u32]);
-    let _ = calls(e, FAKE + 20);
-
-    let _appended: Vec<u32> = calls(e, STRING_APPEND).iter().map(|a| a[2]).collect();
 
     e.set(w.this, H::eState, 9);
     e.set(w.this, H::eAvoidState, 1);
@@ -2771,7 +2758,6 @@ fn path_check_for_end_rotate() {
         detailed_paths::check_for_end_rotate(Ptr<H>) -> u8
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_7610])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -2811,7 +2797,6 @@ fn path_init_rotation_only() {
         detailed_paths::init_rotation_only(Ptr<H>, f32, bool) -> bool
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_7610])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2848,7 +2833,6 @@ fn path_handle_deleted_reference() {
         detailed_paths::handle_deleted_reference(Ptr<H>, Ptr)
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_68c0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -2904,7 +2888,7 @@ fn path_handle_door_opening() {
         detailed_paths::handle_door_opening(Ptr<H>) -> u32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_22d0, 0x009e_2660])
+    .translation_calls_plainly(&[0x009e_2660])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -2927,14 +2911,7 @@ fn path_avoid_initial_nodes() {
         detailed_paths::avoid_initial_nodes(Ptr, Ptr, Ptr<H>)
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[
-        0x009e_1640,
-        0x009e_54a0,
-        0x009e_55e0,
-        0x009e_5690,
-        0x009e_6870,
-        0x009e_6900,
-    ])
+    .translation_calls_plainly(&[0x009e_1640, 0x009e_54a0, 0x009e_55e0, 0x009e_6870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2954,7 +2931,6 @@ fn path_update_tether_position() {
         detailed_paths::update_tether_position(Ptr<H>, f32)
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_5480])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3028,7 +3004,6 @@ fn path_no_path_update() {
         detailed_paths::no_path_update(Ptr<H>, f32) -> u32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_4c60, 0x009e_7d70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -3174,7 +3149,6 @@ fn path_update_while_player_waits() {
         detailed_paths::update_while_player_waits(Ptr<H>, u32) -> u32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_5480, 0x009e_68c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3235,7 +3209,7 @@ fn path_find_blocking_actors() {
         detailed_paths::find_blocking_actors(Ptr, Ptr, u32, Ptr, Ptr<H>, Ptr)
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_1640, 0x009e_54a0, 0x009e_55e0, 0x009e_6900])
+    .translation_calls_plainly(&[0x009e_1640, 0x009e_54a0, 0x009e_55e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3255,13 +3229,6 @@ fn path_init() {
         detailed_paths::init(Ptr<H>, f32, f32) -> u32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[
-        0x009e_27e0,
-        0x009e_3c00,
-        0x009e_5480,
-        0x009e_7610,
-        0x009e_77d0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3282,7 +3249,6 @@ fn path_turn_toward_heading() {
         detailed_paths::turn_toward_heading(Ptr<H>, f32, Ptr) -> f32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_4450, 0x009e_4c60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3303,7 +3269,6 @@ fn path_set_initial_tether() {
         detailed_paths::set_initial_tether(Ptr<H>, f32)
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_3c00, 0x009e_5480])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -3323,7 +3288,6 @@ fn path_set_wait_for_updated_path() {
         detailed_paths::set_wait_for_updated_path(Ptr<H>, Ptr)
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[0x009e_3c00, 0x009e_5480])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3364,14 +3328,7 @@ fn path_needs_avoidance() {
         detailed_paths::needs_avoidance(Ptr<H>, f32) -> u32
     ))
     .goes_by_address(PATH_CALLS)
-    .translation_calls_plainly(&[
-        0x009e_1640,
-        0x009e_54a0,
-        0x009e_55e0,
-        0x009e_5690,
-        0x009e_6870,
-        0x009e_6900,
-    ])
+    .translation_calls_plainly(&[0x009e_1640, 0x009e_54a0, 0x009e_55e0, 0x009e_6870])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3394,26 +3351,10 @@ fn path_update() {
     .goes_by_address(PATH_CALLS)
     .translation_calls_plainly(&[
         0x009e_1640,
-        0x009e_20c0,
-        0x009e_22d0,
         0x009e_2660,
-        0x009e_2aa0,
-        0x009e_3520,
-        0x009e_3560,
-        0x009e_3d50,
-        0x009e_4450,
-        0x009e_4800,
-        0x009e_4c60,
-        0x009e_4cf0,
         0x009e_54a0,
         0x009e_55e0,
-        0x009e_5690,
-        0x009e_5ae0,
         0x009e_6870,
-        0x009e_6900,
-        0x009e_7550,
-        0x009e_7610,
-        0x009e_7d70,
     ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])

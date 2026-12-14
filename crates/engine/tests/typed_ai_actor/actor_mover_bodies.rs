@@ -578,7 +578,6 @@ const NOTHING: &[u32] = &[
     0x0040_1030,
     0x006d_dbe0,
     0x006d_d6f0,
-    0x009e_71b0,
     0x0087_b650,
     0x0087_b190,
     0x0057_3800,
@@ -660,17 +659,6 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
     ] {
         e.register_double(at, copy_request);
     }
-    e.register_double(0x009d_ff40, move |e, a| {
-        e.mem.set_u32(a[0], handler_vtable);
-        e.mem.set_u32(a[0] + 0x0c, 0);
-        ret(a[0])
-    });
-    e.register_double(0x009e_0190, move |e, a| {
-        e.mem.set_u32(a[0], handler_vtable);
-        let path = e.mem.u32(a[3]);
-        e.mem.set_u32(a[0] + 0x0c, path);
-        ret(a[0])
-    });
     e.register_double(0x0058_7410, |_, a| ret(a[0] | (a[1] << 16)));
     e.register_double(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + 0x50)));
     let cell_at = b.pick(&cells);

@@ -148,10 +148,8 @@ const REQUEST_COPY_8: u32 = 0x006e_4d20;
 /// The handlers' constructors: the detailed one alone (actor, mover), and the detailed and virtual
 /// ones for a path (actor, mover, the path's `NiPointer`, request); the detailed handler's
 /// hand-over (`cdecl`: actor, request, handler).
-const DETAILED_HANDLER_SIMPLE: u32 = 0x009d_ff40;
 const DETAILED_HANDLER: u32 = 0x009e_0190;
 const VIRTUAL_HANDLER: u32 = 0x009e_a770;
-const HANDLER_ATTACH: u32 = 0x009e_71b0;
 const PACK_GRID_COORDS: u32 = 0x0058_7410;
 /// `TESObjectREFR`'s world space, relevant water height, move to a new space and location set;
 /// `TESWorldSpace::GetCellFromWorldCoord`.
@@ -406,8 +404,17 @@ fn new_simple_handler(e: &mut Engine, mover: u32, actor: u32) -> u32 {
     )
     .addr();
     if block != 0 {
-        e.call(DETAILED_HANDLER_SIMPLE, &args![block, actor, mover])
-            .u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009d_ff40,
+            super::detailed_paths::detailed_actor_path_handler(
+                e,
+                Ptr::new(block),
+                Ptr::new(actor),
+                Ptr::new(mover)
+            )
+        )
+        .addr()
     } else {
         0
     }
@@ -424,11 +431,27 @@ fn new_path_handler(e: &mut Engine, mover: u32, actor: u32, size: u32, construct
     .addr();
     if block != 0 {
         let request = request(e, mover);
-        e.call(
-            construct,
-            &args![block, actor, mover, mover.wrapping_add(PATH), request],
-        )
-        .u32()
+        if construct == 0x009e_0190 {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009e_0190,
+                super::detailed_paths::construct_with_path(
+                    e,
+                    Ptr::new(block),
+                    Ptr::new(actor),
+                    Ptr::new(mover),
+                    Ptr::new(mover.wrapping_add(PATH)),
+                    Ptr::new(request)
+                )
+            )
+            .addr()
+        } else {
+            e.call(
+                construct,
+                &args![block, actor, mover, mover.wrapping_add(PATH), request],
+            )
+            .u32()
+        }
     } else {
         0
     }
@@ -813,10 +836,28 @@ fn start_pathing_in_frame(e: &mut Engine, this: Ptr, given: u32, raw: u32) -> bo
     let handler = self::handler(e, m);
     if handler != 0 && e.vcall(handler, 0x34, &[]).bool() {
         let held = request(e, m);
-        e.call(HANDLER_ATTACH, &args![actor, held, handler]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_71b0,
+            super::detailed_paths::avoid_initial_nodes(
+                e,
+                Ptr::new(actor),
+                Ptr::new(held),
+                Ptr::new(handler)
+            )
+        );
     } else if parent_cell(e, actor) != 0 && cell_is_loaded(e, parent_cell(e, actor)) {
         let held = request(e, m);
-        e.call(HANDLER_ATTACH, &args![actor, held, 0u32]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_71b0,
+            super::detailed_paths::avoid_initial_nodes(
+                e,
+                Ptr::new(actor),
+                Ptr::new(held),
+                Ptr::NULL
+            )
+        );
     }
 
     let sleeping = player_sleeping(e);
