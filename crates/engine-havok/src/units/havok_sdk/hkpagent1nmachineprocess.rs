@@ -400,8 +400,14 @@ impl Rebuild {
 /// and `b = step * y.f[0x5c]` (both rounded to `float`), and a fourth lane of
 /// `x.f[0x9c] * a * x.f[0xa0] + y.f[0x9c] * b * y.f[0xa0]` on the x87 at the thread's precision.
 pub(super) fn swept_offset(e: &Engine, x: u32, y: u32, step: f32) -> Vec4 {
-    let a = (f64::from(e.mem.f32(x + 0x5c)) * f64::from(step)) as f32;
-    let b = (f64::from(step) * f64::from(e.mem.f32(y + 0x5c))) as f32;
+    let a = f32::from_bits(x87_store32(x87_mul(
+        x87_m32(e.mem.u32(x + 0x5c)),
+        f64::from(step),
+    )));
+    let b = f32::from_bits(x87_store32(x87_mul(
+        f64::from(step),
+        x87_m32(e.mem.u32(y + 0x5c)),
+    )));
     let (x40, x50) = (load_vec(e, x + 0x40), load_vec(e, x + 0x50));
     let (y40, y50) = (load_vec(e, y + 0x40), load_vec(e, y + 0x50));
     let mut vector: Vec4 =

@@ -6,7 +6,7 @@
 //! bytes each) with their predictive twins, the agent function tables, the
 //! debug tables (three bytes per pair: the registered types and a
 //! specialisation depth, 100 when unset) and the collision-quality table.
-//! Float code that goes through x87 rounds at each `float` store; a float
+//! Float code follows the thread's x87 precision and rounds at each `float` store; a float
 //! copied through `FLD`/`FSTP` goes through [`x87_quiet`]. The `hkArray`
 //! `m_shapeInheritance` is the three words at +0x1E24 (data, size,
 //! capacity and flags).
@@ -135,7 +135,7 @@ const CONTACT_MGR_FACTORY_NAME: u32 = 0x010c_c790;
 /// `double` constants of the collision-quality set-up (`01011588` 0.5,
 /// `0106d4c8` -2.0, `0101a6b0` -1.0, `01011598` -0.5, `010cc778` -0.3,
 /// `01020998` 5.0, `01023b88` 0.005, `010cc770` -0.35, `010cc768` -0.6,
-/// `010cc760` -0.42, `010cc780` -1e20) and `float` ones (`0104da48`
+/// `010cc760` -0.42, `010cc780` approximately -5e18) and `float` ones (`0104da48`
 /// the largest finite value below `FLT_MAX`, `010cc78c`, `010cc788`,
 /// `0102295c` -0.5, `0104fd68` -0.25, `0104fd30` -0.4, `0104f52c` -0.2).
 const HALF_DOUBLE: u32 = 0x0101_1588;
@@ -299,31 +299,35 @@ pub fn hkp_collision_dispatcher_internal_register_collision_agent(
     while index < e.get(this, HkpCollisionDispatcher::m_shapeInheritanceSize) {
         let (primary, alternate) = shape_inheritance_entry(e, this, index);
         if alternate == type_a as u32 {
-            hkp_collision_dispatcher_internal_register_collision_agent(
-                e,
-                this,
-                table,
-                value,
-                primary as i32,
-                type_b,
-                original_a,
-                original_b,
-                debug_table,
-                depth + 1,
+            e.call(
+                0x00cf_b2a0,
+                &args![
+                    this,
+                    table,
+                    value,
+                    primary as i32,
+                    type_b,
+                    original_a,
+                    original_b,
+                    debug_table,
+                    depth + 1,
+                ],
             );
         }
         if alternate == type_b as u32 {
-            hkp_collision_dispatcher_internal_register_collision_agent(
-                e,
-                this,
-                table,
-                value,
-                type_a,
-                primary as i32,
-                original_a,
-                original_b,
-                debug_table,
-                depth + 1,
+            e.call(
+                0x00cf_b2a0,
+                &args![
+                    this,
+                    table,
+                    value,
+                    type_a,
+                    primary as i32,
+                    original_a,
+                    original_b,
+                    debug_table,
+                    depth + 1,
+                ],
             );
         }
         index += 1;
@@ -411,7 +415,7 @@ pub fn fn_00cfb510(
     while index < e.get(this, HkpCollisionDispatcher::m_shapeInheritanceSize) {
         let (primary, alternate) = shape_inheritance_entry(e, this, index);
         if alternate == target {
-            fn_00cfb510(e, this, primary, alternate, depth + 1);
+            e.call(0x00cf_b510, &args![this, primary, alternate, depth + 1]);
         }
         index += 1;
     }
@@ -435,8 +439,8 @@ pub fn fn_00cfb510(
 /// time-of-impact thresholds `-0.5 / (n - 1)`, `-0.35 / (n - 1)` and
 /// friends (entry 5 with its own constants); entry 6 is a copy of entry 5.
 /// Finally `m_collisionQualityTable` is set to 1 and a fixed set of its pairs
-/// to the quality levels the code lists. The computations run in `f64` and
-/// round to `float` at each store, like the x87 code.
+/// to the quality levels the code lists. Arithmetic follows the thread's x87
+/// precision, then rounds to `float` at each store.
 pub fn fn_00cfb570(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>, info: Ptr) {
     let i = info.addr();
     let input = |e: &Engine, offset: u32| e.mem.f32(i + offset);
@@ -456,7 +460,13 @@ pub fn fn_00cfb570(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>, info: Ptr)
     let tolerance = x87_quiet(input(e, 4));
     let half: f64 = e.global(HALF_DOUBLE);
     // `((gravity * 0.5) * dt) * dt`, stored as a `float`.
-    let fall = (((input(e, 0) as f64 * half) * input(e, 8) as f64) * input(e, 8) as f64) as f32;
+    let fall = f32::from_bits(x87_store32(x87_mul(
+        x87_mul(
+            x87_mul(x87_m32(e.mem.u32(i)), half),
+            x87_m32(e.mem.u32(i + 8)),
+        ),
+        x87_m32(e.mem.u32(i + 8)),
+    )));
     let first = quality_slot(this, 1);
     e.mem.set_u8(first + 0x3e, e.mem.u8(i + 0x2b));
     for offset in [0u32, 4, 0xc] {
@@ -464,12 +474,14 @@ pub fn fn_00cfb570(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>, info: Ptr)
     }
     if e.mem.u8(i + 0x29) != 0 {
         let minus_two: f64 = e.global(MINUS_TWO_DOUBLE);
-        e.mem.set_f32(first + 0xc, (minus_two * fall as f64) as f32);
+        e.mem
+            .set_u32(first + 0xc, x87_store32(x87_mul(minus_two, fall as f64)));
     }
     e.mem.set_f32(first + 8, tolerance);
     if e.mem.u8(i + 0x2a) != 0 {
         let minus_one: f64 = e.global(MINUS_ONE_DOUBLE);
-        e.mem.set_f32(first + 8, (minus_one * fall as f64) as f32);
+        e.mem
+            .set_u32(first + 8, x87_store32(x87_mul(minus_one, fall as f64)));
     }
     let large = x87_quiet(e.global::<f32>(LARGE_FLOAT));
     e.mem.set_f32(first + 0x34, large);
@@ -484,7 +496,7 @@ pub fn fn_00cfb570(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>, info: Ptr)
     e.mem.set_f32(first + 0x28, ceiling);
     e.mem.set_f32(first + 0x2c, ceiling);
     let huge: f64 = e.global(MINUS_HUGE_DOUBLE);
-    e.mem.set_f32(first + 0x30, huge.abs() as f32);
+    e.mem.set_u32(first + 0x30, x87_store32(huge.abs()));
     for offset in [0x20u32, 0x24, 0x38] {
         e.mem.set_f32(first + offset, 1.0);
     }
@@ -551,19 +563,26 @@ fn fill_time_of_impact_entry(
     );
     e.mem
         .set_f32(slot + 0x18, x87_quiet(e.global::<f32>(MINUS_HALF_FLOAT)));
-    let g = (minus_half / (n - one)) as f32;
+    let g = f32::from_bits(x87_store32(x87_div(minus_half, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x1c, g);
     e.mem
         .set_f32(slot + 0x28, x87_quiet(e.global::<f32>(MINUS_QUARTER_FLOAT)));
-    let h = (minus_thirty_five / (n - one)) as f32;
+    let h = f32::from_bits(x87_store32(x87_div(minus_thirty_five, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x2c, h);
+    e.mem.set_u32(
+        slot + 0x30,
+        x87_store32(x87_mul(h as f64, minus_three_tenths)),
+    );
     e.mem
-        .set_f32(slot + 0x30, (h as f64 * minus_three_tenths) as f32);
-    e.mem.set_f32(slot + 0x34, (g as f64 * minus_one) as f32);
-    e.mem.set_f32(slot + 0x20, (five / velocity) as f32);
-    e.mem.set_f32(slot + 0x24, (thousandth / velocity) as f32);
+        .set_u32(slot + 0x34, x87_store32(x87_mul(g as f64, minus_one)));
     e.mem
-        .set_f32(slot + 0x38, ((g as f64 * minus_two) / velocity) as f32);
+        .set_u32(slot + 0x20, x87_store32(x87_div(five, velocity)));
+    e.mem
+        .set_u32(slot + 0x24, x87_store32(x87_div(thousandth, velocity)));
+    e.mem.set_u32(
+        slot + 0x38,
+        x87_store32(x87_div(x87_mul(g as f64, minus_two), velocity)),
+    );
     let priority = e.mem.u16(info + priority_at);
     e.mem.set_u16(slot + 0x3c, priority);
     e.mem.set_u32(slot + 0x10, 1);
@@ -591,20 +610,24 @@ fn fill_time_of_impact_entry_third(e: &mut Engine, slot: u32, info: u32) {
     );
     e.mem
         .set_f32(slot + 0x18, x87_quiet(e.global::<f32>(MINUS_HALF_FLOAT)));
-    let g = (minus_half / (n - one)) as f32;
+    let g = f32::from_bits(x87_store32(x87_div(minus_half, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x1c, g);
     e.mem
         .set_f32(slot + 0x28, x87_quiet(e.global::<f32>(MINUS_QUARTER_FLOAT)));
-    let h = (minus_thirty_five / (n - one)) as f32;
+    let h = f32::from_bits(x87_store32(x87_div(minus_thirty_five, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x2c, h);
+    e.mem.set_u32(
+        slot + 0x30,
+        x87_store32(x87_mul(h as f64, minus_three_tenths)),
+    );
+    let minus_g = x87_mul(g as f64, minus_one);
+    e.mem.set_u32(slot + 0x34, x87_store32(minus_g));
     e.mem
-        .set_f32(slot + 0x30, (h as f64 * minus_three_tenths) as f32);
-    let minus_g = (g as f64 * minus_one) as f32;
-    e.mem.set_f32(slot + 0x34, minus_g);
-    e.mem.set_f32(slot + 0x20, (five / velocity) as f32);
-    e.mem.set_f32(slot + 0x24, (thousandth / velocity) as f32);
+        .set_u32(slot + 0x20, x87_store32(x87_div(five, velocity)));
     e.mem
-        .set_f32(slot + 0x38, (minus_g as f64 / velocity) as f32);
+        .set_u32(slot + 0x24, x87_store32(x87_div(thousandth, velocity)));
+    e.mem
+        .set_u32(slot + 0x38, x87_store32(x87_div(minus_g, velocity)));
     let priority = e.mem.u16(info + 0x24);
     e.mem.set_u16(slot + 0x3c, priority);
     e.mem.set_u32(slot + 0x10, 1);
@@ -631,22 +654,26 @@ fn fill_forced_time_of_impact_entry(e: &mut Engine, slot: u32, info: u32) {
         slot + 0x18,
         x87_quiet(e.global::<f32>(MINUS_TWO_FIFTHS_FLOAT)),
     );
-    let g = (minus_six_tenths / (n - one)) as f32;
+    let g = f32::from_bits(x87_store32(x87_div(minus_six_tenths, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x1c, g);
     e.mem.set_f32(
         slot + 0x28,
         x87_quiet(e.global::<f32>(MINUS_ONE_FIFTH_FLOAT)),
     );
-    let h = (minus_forty_two / (n - one)) as f32;
+    let h = f32::from_bits(x87_store32(x87_div(minus_forty_two, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x2c, h);
+    e.mem.set_u32(
+        slot + 0x30,
+        x87_store32(x87_mul(minus_three_tenths, h as f64)),
+    );
+    let minus_g = x87_mul(minus_one, g as f64);
+    e.mem.set_u32(slot + 0x34, x87_store32(minus_g));
     e.mem
-        .set_f32(slot + 0x30, (minus_three_tenths * h as f64) as f32);
-    let minus_g = (minus_one * g as f64) as f32;
-    e.mem.set_f32(slot + 0x34, minus_g);
-    e.mem.set_f32(slot + 0x20, (five / velocity) as f32);
-    e.mem.set_f32(slot + 0x24, (thousandth / velocity) as f32);
+        .set_u32(slot + 0x20, x87_store32(x87_div(five, velocity)));
     e.mem
-        .set_f32(slot + 0x38, (minus_g as f64 / velocity) as f32);
+        .set_u32(slot + 0x24, x87_store32(x87_div(thousandth, velocity)));
+    e.mem
+        .set_u32(slot + 0x38, x87_store32(x87_div(minus_g, velocity)));
     let priority = e.mem.u16(info + 0x26);
     e.mem.set_u16(slot + 0x3c, priority);
     e.mem.set_u32(slot + 0x10, 1);
@@ -799,61 +826,68 @@ pub fn fn_00cfbbe0(
     type_b: i32,
 ) {
     store_agent2_funcs(e, this, funcs);
-    let register = hkp_collision_dispatcher_internal_register_collision_agent;
     let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT3_TYPES),
-        1,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
-    let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT2_TYPES),
-        index,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    if e.mem.u8(funcs.addr() + 0x11) != 0 {
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
-        register(
-            e,
+    e.call(
+        0x00cf_b2a0,
+        &args![
             this,
-            dispatcher_address(this, AGENT3_TYPES_PRED),
-            1,
+            dispatcher_address(this, AGENT3_TYPES),
+            1u32,
             type_a,
             type_b,
             type_a as u32,
             type_b as u32,
             debug,
-            0,
-        );
-        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
-        register(
-            e,
+            0u32,
+        ],
+    );
+    let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
+    let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2Table);
+    e.call(
+        0x00cf_b2a0,
+        &args![
             this,
-            dispatcher_address(this, AGENT2_TYPES_PRED),
+            dispatcher_address(this, AGENT2_TYPES),
             index,
             type_a,
             type_b,
             type_a as u32,
             type_b as u32,
             debug,
-            0,
+            0u32,
+        ],
+    );
+    if e.mem.u8(funcs.addr() + 0x11) != 0 {
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
+        e.call(
+            0x00cf_b2a0,
+            &args![
+                this,
+                dispatcher_address(this, AGENT3_TYPES_PRED),
+                1u32,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0u32,
+            ],
+        );
+        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
+        e.call(
+            0x00cf_b2a0,
+            &args![
+                this,
+                dispatcher_address(this, AGENT2_TYPES_PRED),
+                index,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0u32,
+            ],
         );
     }
     let count = e.get(this, HkpCollisionDispatcher::m_numAgent2Types);
@@ -877,35 +911,38 @@ pub fn fn_00cfbcc0(
     type_b: i32,
 ) {
     store_agent2_funcs(e, this, funcs);
-    let register = hkp_collision_dispatcher_internal_register_collision_agent;
     let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
     let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT2_TYPES),
-        index,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    if e.mem.u8(funcs.addr() + 0x11) != 0 {
-        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
-        register(
-            e,
+    e.call(
+        0x00cf_b2a0,
+        &args![
             this,
-            dispatcher_address(this, AGENT2_TYPES_PRED),
+            dispatcher_address(this, AGENT2_TYPES),
             index,
             type_a,
             type_b,
             type_a as u32,
             type_b as u32,
             debug,
-            0,
+            0u32,
+        ],
+    );
+    if e.mem.u8(funcs.addr() + 0x11) != 0 {
+        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
+        e.call(
+            0x00cf_b2a0,
+            &args![
+                this,
+                dispatcher_address(this, AGENT2_TYPES_PRED),
+                index,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0u32,
+            ],
         );
     }
     let count = e.get(this, HkpCollisionDispatcher::m_numAgent2Types);
@@ -942,39 +979,42 @@ pub fn fn_00cfbd60(
     let predictive = words[0xc] as u8 != 0;
     let ignore_symmetric = (words[0xc] >> 8) as u8 != 0;
     let reuse_previous = (words[0xc] >> 16) as u8 != 0;
-    let register = hkp_collision_dispatcher_internal_register_collision_agent;
     let mut symmetric = 0u32;
     if type_a != type_b && !ignore_symmetric {
         symmetric = 2;
         let index = e.get(this, HkpCollisionDispatcher::m_numAgent3Types) as u32;
         store_agent3_funcs(e, this, index, &words, symmetric);
         let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3Table);
-        register(
-            e,
-            this,
-            dispatcher_address(this, AGENT3_TYPES),
-            index,
-            type_b,
-            type_a,
-            type_b as u32,
-            type_a as u32,
-            debug,
-            0,
-        );
-        if predictive {
-            let index = e.get(this, HkpCollisionDispatcher::m_numAgent3Types) as u32;
-            let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
-            register(
-                e,
+        e.call(
+            0x00cf_b2a0,
+            &args![
                 this,
-                dispatcher_address(this, AGENT3_TYPES_PRED),
+                dispatcher_address(this, AGENT3_TYPES),
                 index,
                 type_b,
                 type_a,
                 type_b as u32,
                 type_a as u32,
                 debug,
-                0,
+                0u32,
+            ],
+        );
+        if predictive {
+            let index = e.get(this, HkpCollisionDispatcher::m_numAgent3Types) as u32;
+            let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
+            e.call(
+                0x00cf_b2a0,
+                &args![
+                    this,
+                    dispatcher_address(this, AGENT3_TYPES_PRED),
+                    index,
+                    type_b,
+                    type_a,
+                    type_b as u32,
+                    type_a as u32,
+                    debug,
+                    0u32,
+                ],
             );
         }
         let count = e.get(this, HkpCollisionDispatcher::m_numAgent3Types);
@@ -997,31 +1037,35 @@ pub fn fn_00cfbd60(
         index = index.wrapping_sub(1);
     }
     let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT3_TYPES),
-        index,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    if predictive {
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
-        register(
-            e,
+    e.call(
+        0x00cf_b2a0,
+        &args![
             this,
-            dispatcher_address(this, AGENT3_TYPES_PRED),
+            dispatcher_address(this, AGENT3_TYPES),
             index,
             type_a,
             type_b,
             type_a as u32,
             type_b as u32,
             debug,
-            0,
+            0u32,
+        ],
+    );
+    if predictive {
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
+        e.call(
+            0x00cf_b2a0,
+            &args![
+                this,
+                dispatcher_address(this, AGENT3_TYPES_PRED),
+                index,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0u32,
+            ],
         );
     }
     index
@@ -1126,7 +1170,7 @@ pub fn fn_00cfbf60(
             index += 1;
         }
     }
-    fn_00cfb510(e, this, primary, alternate, 0);
+    e.call(0x00cf_b510, &args![this, primary, alternate, 0u32]);
     let router = e.call(MEMORY_ROUTER, &[]).u32();
     let capacity_and_flags = e.get(
         this,
@@ -1224,7 +1268,7 @@ pub fn fn_00cfc030(
             1 << index,
         );
     }
-    fn_00cfb080(e, this);
+    e.call(0x00cf_b080, &args![this]);
     e.set(this, HkpCollisionDispatcher::m_agent3Registered, false);
     this
 }
@@ -1237,7 +1281,7 @@ pub fn fn_00cfc030(
 /// class's vtable (`0102e388`).
 pub fn fn_00cfc140(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>) {
     e.set(this, HkpCollisionDispatcher::vtable, DISPATCHER_VTABLE);
-    fn_00cfbb40(e, this);
+    e.call(0x00cf_bb40, &args![this]);
     for index in 0..CONTACT_MGR_FACTORY_COUNT {
         let factory = e.mem.u32(dispatcher_address(this, 0xc + 4 * index));
         if factory != 0 {

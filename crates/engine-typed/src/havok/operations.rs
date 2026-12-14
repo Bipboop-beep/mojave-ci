@@ -1097,7 +1097,11 @@ pub fn hkp_collision_dispatcher_scalar_deleting_destructor(
     const M_MEM_SIZE_AND_FLAGS: u32 = 4;
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 8;
-    e.call(0x00cf_c140, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_c140,
+        super::collision_manifolds::destroy_dispatcher(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         let size = u32::from(e.mem.u16(this.byte_add(M_MEM_SIZE_AND_FLAGS).addr()));
         let router = engine_core::typed_call!(
@@ -1196,11 +1200,17 @@ pub fn hkp_simple_constraint_contact_mgr_factory_create_contact_mgr(
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
     let world = e.mem.u32(this.addr() + FIELD_8);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00cf_d670,
-        &args![Ptr::<()>::new(block), world, body_a, body_b],
+        super::collision_manifolds::construct_contact_manager(
+            e,
+            Ptr::new(block),
+            world,
+            body_a,
+            body_b
+        )
     )
-    .ptr::<()>()
 }
 
 // Typed from 00d049d0

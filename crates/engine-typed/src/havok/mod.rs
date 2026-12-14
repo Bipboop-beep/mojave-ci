@@ -114,6 +114,7 @@ pub mod character_states;
 pub mod collision_box;
 pub mod collision_filter;
 pub mod collision_listener;
+pub mod collision_manifolds;
 pub mod collision_object;
 pub mod components;
 pub mod constraint_chain;
@@ -1598,6 +1599,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     ];
     all.extend(animation_tracks::funcs());
     all.extend(callbacks::funcs());
+    all.extend(collision_manifolds::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(destroy::funcs());
