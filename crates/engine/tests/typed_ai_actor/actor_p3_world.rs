@@ -263,6 +263,7 @@ pub fn st0(value: f32) -> Ret {
 }
 
 pub const GOES_BY_ADDRESS: &[u32] = &[
+    0x0083_7520,
     0x0041_cb10,
     0x0045_38a0,
     0x0045_38c0,
