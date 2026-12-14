@@ -96,8 +96,6 @@ const EMITTER_SIZE: u32 = 0x0052_6ac0;
 /// `0.0` and `1.0` (`double`, `0x01012060` and `0x01012070`).
 const ZERO: u32 = 0x0101_2060;
 const ONE: u32 = 0x0101_2070;
-/// `00c6a3d0` (unnamed, `bhkworld.obj`): `cdecl`, four words.
-const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 /// `004e75d0` (unnamed, `teswater`): `thiscall`, one word (`RET 4`); returns a pointer.
 const SOUND_PLAY: u32 = 0x00ad_8830;
 /// The `Setting`s `grenade_update` reads (`0x011cee0c` and `0x011cf534`).
@@ -129,8 +127,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const PROJECTILE_COLLIDE: u32 = 0x009c_43e0;
 /// `0047c850` (unnamed): `thiscall` on the object at `0x011de45c`; a `bool`.
 const PAUSE_OWNER: u32 = 0x011d_e45c;
-/// `bhkWorld::UpdatePosition` (`00c69f50`, Xbox PDB): `cdecl`, three words.
-const UPDATE_POSITION: u32 = 0x00c6_9f50;
 /// `0045bb20` (unnamed, `tes`): `thiscall`, two words (`RET 8`): an out point and a
 /// float; the point scaled.
 const POINT_SCALED: u32 = 0x0045_bb20;
@@ -144,8 +140,6 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 const NORMALIZE: u32 = 0x0052_5340;
 /// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
 const CONTACT_SHAPE: u32 = 0x0062_1a90;
-/// `bhkWorld::SetMotion` (`00c6a350`, Xbox PDB): `cdecl`, five words.
-const SET_MOTION: u32 = 0x00c6_a350;
 /// `00624020` (unnamed): `thiscall`; a collidable's word.
 const COLLIDABLE_WORD: u32 = 0x0062_4020;
 
@@ -906,7 +900,17 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
             crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
         );
         let node = e.vcall(p, 0x1d0, &[]).u32();
-        e.call(SET_COLLISION_KEY, &args![node, key, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a3d0,
+            crate::havok::display_streams::set_request_word(
+                e,
+                crate::word_as(node),
+                crate::word_as(key),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         e.mem.set_u8(p + 0x150, 1);
         let has_world = if typed_call!(
             crate::extra_data::FAMILY,
@@ -1334,7 +1338,16 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
     {
         return true;
     }
-    e.call(UPDATE_POSITION, &args![node, 1u32, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_9f50,
+        crate::havok::display_streams::bhk_world_update_position(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
     e.with_stack(0x80, |e, frame| {
         let base = frame.addr() + 0x80;
         let at = |offset: u32| base - offset;
@@ -1735,7 +1748,18 @@ pub fn set_motion_when_asked(e: &mut Engine, this: Ptr) {
     }
     if set {
         let node = e.vcall(this.addr(), 0x1d0, &[]).u32();
-        e.call(SET_MOTION, &args![node, 5u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(node),
+                crate::word_as(5u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 

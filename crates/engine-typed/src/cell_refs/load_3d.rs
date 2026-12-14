@@ -108,7 +108,6 @@ const ADDON_SET_VALUE: u32 = 0x0057_84f0;
 const NODE_TYPE_28_STEP: u32 = 0x004b_5b20;
 const NODE_SET_BYTE: u32 = 0x00ba_9120;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
-const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
 const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const NPC_BASE_STEP: u32 = 0x0060_56f0;
@@ -802,7 +801,17 @@ fn set_translate(e: &mut Engine, node: u32, point: u32) {
 fn move_to_bound(e: &mut Engine, this: u32, frame: Ptr) {
     let slot = local(frame, ROOT);
     let node = held(e, slot);
-    e.call(NODE_UPDATE_SWITCH, &args![node, 0u32, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a040,
+        crate::havok::display_streams::set_request_byte(
+            e,
+            crate::word_as(node),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     for at in UPDATE_DATA {
         let data = local(frame, at);
         typed_call!(
@@ -818,7 +827,17 @@ fn move_to_bound(e: &mut Engine, this: u32, frame: Ptr) {
         );
     }
     let node = held(e, slot);
-    e.call(NODE_UPDATE_SWITCH, &args![node, 1u32, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a040,
+        crate::havok::display_streams::set_request_byte(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     let node = held(e, slot);
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
     let center = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));

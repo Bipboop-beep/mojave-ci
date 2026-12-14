@@ -753,6 +753,7 @@ fn actor_p2_trap_do_trap() {
     .goes_by_address(&[0x004b_59f0, 0x004b_5a80, 0x009b_4d90])
     .inputs(&[Input::Of(&TRAP_SCENARIOS)])
     .setup(|e, case| trap_world(e, case.word(0)))
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }

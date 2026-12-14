@@ -1881,7 +1881,16 @@ pub fn biped_anim_run_biped_3d_detach(e: &mut Engine, node: Ptr) {
         crate::ai::actor_frame::word_at_18(e, crate::word_as(node))
     ) != 0
     {
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let parent = engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0096_11e0,

@@ -2462,7 +2462,16 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
     let mut moved = false;
     if current != cell_world {
         if current != 0 {
-            e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         moved = true;
     }
@@ -2470,7 +2479,16 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
         if moved {
             e.vcall(cell_world, 0xd0, &args![node, 1u32, 1u32, 0u32, 0u32]);
         } else {
-            e.call(0x00c6_9f50, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9f50,
+                crate::havok::display_streams::bhk_world_update_position(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -3726,14 +3744,34 @@ pub fn fn_009beb00(e: &mut Engine, this: Ptr<Projectile>) {
     e.with_stack(2 * NI_POINT3_SIZE, |e, locals| {
         let zero = locals.addr();
         let velocity = locals.addr() + NI_POINT3_SIZE;
-        e.call(0x00c6_a040, &args![root, 0u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a040,
+            crate::havok::display_streams::set_request_byte(
+                e,
+                crate::word_as(root),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(
             crate::game_update::FAMILY,
             0x0043_d410,
             crate::game_update::frame::update_data_new(e, crate::word_as(zero), 0.0f32, 0u8, 0u8)
         );
         e.vcall(root, 0xB8, &args![zero]);
-        e.call(0x00c6_a040, &args![root, 1u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a040,
+            crate::havok::display_streams::set_request_byte(
+                e,
+                crate::word_as(root),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));
         let body = typed_call!(
             crate::forms::FAMILY,
@@ -5489,8 +5527,29 @@ pub fn fn_009be0a0(e: &mut Engine, this: Ptr<Projectile>) {
         return;
     }
     if test_flags(e, this, 8) {
-        e.call(0x00c6_a0b0, &args![root, 0u32, 1u32, 0u32]);
-        e.call(0x00c6_a350, &args![root, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a0b0,
+            crate::havok::display_streams::set_secondary_byte(
+                e,
+                crate::word_as(root),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(root),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         return;
     }
     let body = typed_call!(
@@ -5516,7 +5575,18 @@ fn add_physical_projectile(
     let mut body = body;
     let mut rigid_body = 0u32;
     let object = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-    e.call(0x00c6_a350, &args![object, 1u32, 1u32, 0u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a350,
+        crate::havok::display_streams::bhk_world_set_motion(
+            e,
+            crate::word_as(object),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     let setting = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -5550,10 +5620,30 @@ fn add_physical_projectile(
                 crate::pathing::pathfind_accessors::min_distance(e, crate::word_as(base))
             ));
             let value = to_float(factor * e.mem.f32(setting) as f64);
-            e.call(0x00c6_a120, &args![root, value, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a120,
+                crate::havok::display_streams::set_primary_float(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(value),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let value = setting_float(e, 0x011c_e308);
-            e.call(0x00c6_a120, &args![root, value, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a120,
+                crate::havok::display_streams::set_primary_float(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(value),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
     let setting = typed_call!(
@@ -5563,9 +5653,30 @@ fn add_physical_projectile(
     );
     if e.mem.f32(setting) as f64 != 0.0 {
         let value = setting_float(e, 0x011c_e5e8);
-        e.call(0x00c6_a190, &args![root, value, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a190,
+            crate::havok::display_streams::set_secondary_float(
+                e,
+                crate::word_as(root),
+                crate::word_as(value),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
-    e.call(0x00c6_a4c0, &args![root, 6u32, 0u32, 1u32, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a4c0,
+        crate::havok::display_streams::send_word_pair(
+            e,
+            crate::word_as(root),
+            crate::word_as(6u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
     if typed_call!(
         crate::setup::FAMILY,
         0x0087_4480,
@@ -5599,7 +5710,17 @@ fn add_physical_projectile(
                     crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(info))
                 )
             });
-            e.call(0x00c6_a3d0, &args![root, filter, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a3d0,
+                crate::havok::display_streams::set_request_word(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(filter),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let shooter = typed_call!(
                 crate::setup::FAMILY,
@@ -5638,7 +5759,17 @@ fn add_physical_projectile(
                         )
                     )
                 });
-                e.call(0x00c6_a3d0, &args![root, filter, 1u32, 0u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_a3d0,
+                    crate::havok::display_streams::set_request_word(
+                        e,
+                        crate::word_as(root),
+                        crate::word_as(filter),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
     }
@@ -5895,7 +6026,18 @@ fn add_character_controller(
             );
             e.call(0x00b6_b910, &args![object, 1u32]);
         }
-        e.call(0x00c6_a350, &args![root, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(root),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         reposition = true;
     }
     let position = e.vcall(this.addr(), 0x1F4, &args![]).u32();
@@ -5903,7 +6045,16 @@ fn add_character_controller(
     let mut z = f32::from_bits(z);
     if old_world != world {
         if old_world != 0 {
-            e.call(0x00c6_9ee0, &args![root, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let lift: f64 = e.global(0x0102_40b0);
         z = to_float(z as f64 + lift);
@@ -5931,7 +6082,16 @@ fn add_character_controller(
             );
             e.vcall(world, 0xD0, &args![root, 1u32, 0u32, filter, 0u32]);
         } else {
-            e.call(0x00c6_9f50, &args![root, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9f50,
+                crate::havok::display_streams::bhk_world_update_position(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     });
 }
@@ -6152,7 +6312,7 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
                 crate::word_as(this)
             )
         );
-        e.call(0x00c6_a0b0, &args![root, 0u32, 1u32, 0u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c6_a0b0, crate::havok::display_streams::set_secondary_byte(e, crate::word_as(root), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32)));
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_de10,

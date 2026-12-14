@@ -72,7 +72,16 @@ pub fn bhkworld_test_offset(e: &mut Engine, object: Ptr, request: Ptr, callback:
     if (record == 0) || ((e.mem.u32(record + FIELD_C) & MASK) == 0) {
         return false;
     }
-    e.call(0x00c6_8900, &args![object, request, callback]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_8900,
+        crate::havok::display_streams::visit_request_targets(
+            e,
+            crate::word_as(object),
+            crate::word_as(request),
+            crate::word_as(callback)
+        )
+    );
     true
 }
 
@@ -2329,13 +2338,33 @@ pub fn hk_free_list_allocator_scalar_deleting_destructor(
 // Typed from 00d60aa0
 pub fn hk_oarchive_write_array32u(e: &mut Engine, this: Ptr, data: Ptr, count: i32) {
     const ARGUMENT_3: i32 = 4;
-    e.call(0x00d6_0600, &args![this, data, ARGUMENT_3, count]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0600,
+        crate::havok::display_streams::hk_oarchive_write_array_generic(
+            e,
+            crate::word_as(this),
+            crate::word_as(data),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(count)
+        )
+    );
 }
 
 // Typed from 00d60b00
 pub fn hk_oarchive_write_array_float32(e: &mut Engine, this: Ptr, data: Ptr, count: i32) {
     const ARGUMENT_3: i32 = 4;
-    e.call(0x00d6_0600, &args![this, data, ARGUMENT_3, count]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0600,
+        crate::havok::display_streams::hk_oarchive_write_array_generic(
+            e,
+            crate::word_as(this),
+            crate::word_as(data),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(count)
+        )
+    );
 }
 
 // Typed from 00d647f0

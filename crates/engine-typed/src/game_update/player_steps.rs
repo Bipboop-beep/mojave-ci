@@ -132,9 +132,6 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const NODE_DETACH: u32 = 0x0045_0f90;
-const BODY_DEACTIVATE: u32 = 0x00c6_a0b0;
-const BODY_SET_MOTION: u32 = 0x00c6_a350;
-const BODY_ACTIVATE: u32 = 0x00c6_a270;
 const BORDER_CONTAINS: u32 = 0x004f_8360;
 const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
 const GROUP_REMOVE: u32 = 0x0098_69a0;
@@ -411,7 +408,17 @@ pub fn update_picked(e: &mut Engine, this: u32) {
             )
         ) {
             e.call(NODE_DETACH, &args![root, 0u32]);
-            e.call(BODY_DEACTIVATE, &args![root, 1u32, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a0b0,
+                crate::havok::display_streams::set_secondary_byte(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
             true
         } else {
             false
@@ -443,9 +450,30 @@ pub fn activate_dropped(e: &mut Engine, this: u32) {
         let reference = e.mem.u32(node);
         if reference != 0 && e.vcall(reference, 0x1d0, &args![]).u32() != 0 {
             let root = e.vcall(reference, 0x1d0, &args![]).u32();
-            e.call(BODY_SET_MOTION, &args![root, 1u32, 1u32, 1u32, 1u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a350,
+                crate::havok::display_streams::bhk_world_set_motion(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
+            );
             let root = e.vcall(reference, 0x1d0, &args![]).u32();
-            e.call(BODY_ACTIVATE, &args![root, 1u32, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a270,
+                crate::havok::display_streams::bhk_world_activate(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
             list_remove(e, list, reference);
             typed_call!(FAMILY, 0x0095_4910, set_flag_400000(e, reference, 0));
             node = e.mem.u32(previous.wrapping_add(4));

@@ -317,13 +317,6 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
 const PAUSE_OWNER: u32 = 0x011d_e45c;
 /// `FindFirstCollisionObject` (`004b5260`, Xbox PDB): `cdecl`, one word.
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
-/// `bhkWorld::SetMotion` (`00c6a350`), `bhkWorld::UpdatePosition` (`00c69f50`), Xbox PDB,
-/// and `00c6a3d0`, `00c6a0b0` (unnamed, `bhkworld.obj`): `cdecl`, five, three, four and
-/// four words.
-const SET_MOTION: u32 = 0x00c6_a350;
-const UPDATE_POSITION: u32 = 0x00c6_9f50;
-const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
-const SET_COLLISION_FLAGS: u32 = 0x00c6_a0b0;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `-1.0` (`float`, `0x01012054`) and `2.0` (`float`, `0x010162c0`).
@@ -727,14 +720,45 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
             );
         });
     }
-    e.call(SET_MOTION, &args![node, 1u32, 1u32, 0u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a350,
+        crate::havok::display_streams::bhk_world_set_motion(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     let key = typed_call!(
         crate::scripts::FAMILY,
         0x005d_be10,
         crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
     );
-    e.call(SET_COLLISION_KEY, &args![node, key, 1u32, 0u32]);
-    e.call(SET_COLLISION_FLAGS, &args![node, 1u32, 1u32, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a3d0,
+        crate::havok::display_streams::set_request_word(
+            e,
+            crate::word_as(node),
+            crate::word_as(key),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a0b0,
+        crate::havok::display_streams::set_secondary_byte(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
     let pause_owner = e.mem.u32(PAUSE_OWNER);
     if u8::from(typed_call!(
         crate::draw::FAMILY,
@@ -1092,8 +1116,8 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         e.vcall(children, 0xdc, &args![limb, 1u32]);
         let key = typed_call!(super::FAMILY, 0x009b_7cb0, super::run_009b7a20::global_key(e));
         e.call(NODE_SET_KEY, &args![limb, key]);
-        e.call(UPDATE_POSITION, &args![limb, 1u32, 1u32]);
-        e.call(SET_MOTION, &args![limb, 4u32, 1u32, 1u32, 1u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c6_9f50, crate::havok::display_streams::bhk_world_update_position(e, crate::word_as(limb), crate::word_as(1u32), crate::word_as(1u32)));
+        typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(limb), crate::word_as(4u32), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(1u32)));
         typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(at(0x188)), crate::word_as(0.0f32.to_bits()), 0u8, 0u8));
         typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(children), crate::word_as(at(0x188))));
         let mut stuck = false;
@@ -1105,15 +1129,15 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             if typed_call!(super::FAMILY, 0x008d_8b80, super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))).addr() != 0 {
                 typed_call!(crate::dispatch::FAMILY, 0x0081_26e0, crate::dispatch::lifecycle::set_field_140(e, crate::word_as(this), 0u32));
             }
-            e.call(UPDATE_POSITION, &args![limb, 1u32, 1u32]);
-            e.call(SET_MOTION, &args![limb, 4u32, 1u32, 1u32, 1u32]);
+            typed_call!(crate::havok::FAMILY, 0x00c6_9f50, crate::havok::display_streams::bhk_world_update_position(e, crate::word_as(limb), crate::word_as(1u32), crate::word_as(1u32)));
+            typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(limb), crate::word_as(4u32), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(1u32)));
             if typed_call!(super::FAMILY, 0x0093_06d0, super::mobile_object::char_controller(e, crate::word_as(this))) != 0 {
                 let controller = typed_call!(super::FAMILY, 0x0093_06d0, super::mobile_object::char_controller(e, crate::word_as(this)));
                 let word = e
                     .call(CONTROLLER_FILTER, &args![controller, at(0xcac)])
                     .u32();
                 let group = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(word)));
-                e.call(SET_COLLISION_KEY, &args![limb, group, 1u32, 1u32]);
+                typed_call!(crate::havok::FAMILY, 0x00c6_a3d0, crate::havok::display_streams::set_request_word(e, crate::word_as(limb), crate::word_as(group), crate::word_as(1u32), crate::word_as(1u32)));
                 if !in_vats {
                     e.call(SET_LOCATION_ON_REFERENCE, &args![this, impact + 0x4]);
                     let vector = at(0xcc0);
@@ -1134,12 +1158,12 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             typed_call!(super::FAMILY, 0x009b_f470, super::projectile::projectile_sync_3d_with_reference(e, crate::word_as(this), 0u8, 0u8));
             typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 4u32, 1u8); words this, 4u32, 1u32);
             e.vcall(p, 0x2a4, &[]);
-            e.call(UPDATE_POSITION, &args![limb, 1u32, 1u32]);
+            typed_call!(crate::havok::FAMILY, 0x00c6_9f50, crate::havok::display_streams::bhk_world_update_position(e, crate::word_as(limb), crate::word_as(1u32), crate::word_as(1u32)));
             let object = typed_call!(super::FAMILY, 0x0093_1ed0, super::movement::controller_word(e, crate::word_as(actor), crate::word_as(at(0xcc4))));
             let group = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object)));
-            e.call(SET_COLLISION_KEY, &args![children, group, 1u32, 1u32]);
-            e.call(SET_MOTION, &args![children, 1u32, 1u32, 1u32, 1u32]);
-            e.call(SET_COLLISION_FLAGS, &args![children, 1u32, 1u32, 0u32]);
+            typed_call!(crate::havok::FAMILY, 0x00c6_a3d0, crate::havok::display_streams::set_request_word(e, crate::word_as(children), crate::word_as(group), crate::word_as(1u32), crate::word_as(1u32)));
+            typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(children), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(1u32)));
+            typed_call!(crate::havok::FAMILY, 0x00c6_a0b0, crate::havok::display_streams::set_secondary_byte(e, crate::word_as(children), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(0u32)));
             let two = x87_quiet_bits(e.mem.u32(TWO_FLOAT));
             let speed = x87_store32(f64::from(typed_call!(super::FAMILY, 0x0096_69c0, super::playercharacter_p3::fn_009669c0(e, crate::word_as(this)))));
             let direction = engine_core::typed_call!(super::FAMILY, 0x009b_7010, super::combat_groups::hitdata_initialize_count(e, crate::word_as(this), crate::word_as(at(0xce8)))).addr();

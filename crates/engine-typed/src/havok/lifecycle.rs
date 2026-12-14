@@ -2224,11 +2224,27 @@ pub fn hk_process_handler_query_oarchive_write_32(e: &mut Engine, this: u32, val
     const ARGUMENT_2: u32 = 5;
     const ARGUMENT_2_2: u32 = 0xc1;
     let archive = e.mem.u32(this + OFFSET_10);
-    e.call(0x00d6_0940, &args![archive, ARGUMENT_2]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0940,
+        crate::havok::display_streams::hk_oarchive_write32(
+            e,
+            crate::word_as(archive),
+            crate::word_as(ARGUMENT_2)
+        )
+    );
     let archive = e.mem.u32(this + OFFSET_10);
     e.call(0x00d6_05d0, &args![archive, ARGUMENT_2_2]);
     let archive = e.mem.u32(this + OFFSET_10);
-    e.call(0x00d6_0940, &args![archive, value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0940,
+        crate::havok::display_streams::hk_oarchive_write32(
+            e,
+            crate::word_as(archive),
+            crate::word_as(value)
+        )
+    );
     0u32
 }
 

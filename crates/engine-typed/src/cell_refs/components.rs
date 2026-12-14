@@ -4402,7 +4402,16 @@ pub fn tesobjectrefr_test_global_tes(e: &mut Engine, this: Ptr) -> bool {
                 crate::word_as(this)
             )
         );
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         removed = true;
     }
     let loaded = e.mem.u32(me + FIELD_64);

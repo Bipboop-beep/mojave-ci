@@ -1097,7 +1097,7 @@ fn move_step() {
             let w = world(e, case.word(0), case.word(2) != 0);
             vec![w.actor, case.word(1), 0]
         })
-        .goes_by_address(&[0x00cb_8fe0])
+        .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
         .run()
         .assert_same();
 }
@@ -1656,7 +1656,7 @@ fn move_pass_with_the_step_in_its_slot() {
         lists_of(e, w.actor);
         vec![0x55, case.word(1), case.word(2), 0]
     })
-    .goes_by_address(&[0x00cb_8fe0])
+    .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
     .run()
     .assert_same();
 }

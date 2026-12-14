@@ -545,7 +545,18 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
         let forces = base + 0xe0;
         let impulse = base + 0x100;
         e.call(0x00cb_9650, &args![body]);
-        e.call(0x00c6_a350, &args![body, 1u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(body),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(
             game_update::FAMILY,
             0x0043_d410,

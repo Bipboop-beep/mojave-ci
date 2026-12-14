@@ -72,9 +72,6 @@ const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
-const WORLD_SET_MOTION: u32 = 0x00c6_a350;
-const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
-const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
@@ -732,13 +729,33 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
             e.call(SET_WIREFRAME, &args![object, 1u32]);
             e.vcall(base, 0x310, &[]);
         }
-        e.call(WORLD_SET_MOTION, &args![node, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(node),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         changed = true;
     }
     let [x, y, mut z] = position_words(e, this);
     if old_world != world {
         if old_world != 0 {
-            e.call(WORLD_REMOVE_OBJECTS, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         z = x87_store32(x87_add(x87_load32(z), e.mem.f64(EIGHT)));
         changed = true;
@@ -763,7 +780,16 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
     } else {
         // `changed` starts true and is only ever set true, so this is never reached; it is
         // translated as the exe has it.
-        e.call(WORLD_UPDATE_POSITION, &args![node, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9f50,
+            crate::havok::display_streams::bhk_world_update_position(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

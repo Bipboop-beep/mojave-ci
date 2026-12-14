@@ -1125,6 +1125,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x00c6_a350])
         .run()
         .assert_same();
 }

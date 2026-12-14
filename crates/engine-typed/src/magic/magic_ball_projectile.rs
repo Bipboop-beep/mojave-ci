@@ -93,9 +93,6 @@ const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
-const WORLD_SET_MOTION: u32 = 0x00c6_a350;
-const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
-const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
@@ -721,13 +718,33 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
             let object = typed_call!(FAMILY, 0x0081_0660, fn_00810660(e, Ptr::new(controller)));
             e.call(SET_WIREFRAME, &args![object, 1u32]);
         }
-        e.call(WORLD_SET_MOTION, &args![node, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(node),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         changed = true;
     }
     let [x, y, mut z] = position_words(e, this);
     if old_world != world {
         if old_world != 0 {
-            e.call(WORLD_REMOVE_OBJECTS, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         z = x87_store32(x87_add(x87_load32(z), e.mem.f64(EIGHT)));
         changed = true;
@@ -754,7 +771,16 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
     } else {
         // `changed` starts true and is only ever set true, so this is never reached; it is
         // translated as the exe has it.
-        e.call(WORLD_UPDATE_POSITION, &args![node, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9f50,
+            crate::havok::display_streams::bhk_world_update_position(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

@@ -365,7 +365,16 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         0x009b_f470,
         super::projectile::projectile_sync_3d_with_reference(e, crate::word_as(this), 0u8, 0u8)
     );
-    e.call(0x00c6_9f50, &args![object_3d, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_9f50,
+        crate::havok::display_streams::bhk_world_update_position(
+            e,
+            crate::word_as(object_3d),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     e.with_stack(12, |e, update| {
         typed_call!(
             crate::game_update::FAMILY,
@@ -384,9 +393,31 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         crate::forms::operations::query_object_proxy(e, crate::word_as(target))
     ) == 5
     {
-        e.call(0x00c6_a350, &args![object_3d, 5u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(object_3d),
+                crate::word_as(5u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
     } else {
-        e.call(0x00c6_a350, &args![object_3d, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(object_3d),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_4d00,
@@ -417,7 +448,18 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         e.vcall(object_3d, 0x9c, &args![argument]).u32()
     };
     if moved != 0 {
-        e.call(0x00c6_a350, &args![moved, 1u32, 1u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(moved),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 

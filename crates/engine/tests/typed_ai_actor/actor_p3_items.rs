@@ -40,6 +40,7 @@ fn actor_p3_gold_and_items() {
         actor_p3::fn_00891e00(Ptr<Actor>, Ptr, u32, u8)
     ))
     .in_world(0x0089_1e00, &[Arg::This, Arg::Ptr, Arg::Word, Arg::Byte])
+    .goes_by_address(&[0x00c6_a270])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -48,6 +49,7 @@ fn actor_p3_gold_and_items() {
     ))
     .in_world(0x0089_2460, &[Arg::Ptr, Arg::Byte])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x00c6_a270])
     .run()
     .assert_same();
     Diff::new(entry!(

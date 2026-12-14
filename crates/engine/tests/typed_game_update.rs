@@ -5908,12 +5908,14 @@ fn game_update_steps_actions() {
         .goes_by_address(&[0x0096_2950])
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
+        .goes_by_address(&[0x00c6_a0b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0096_2350, player_steps::activate_dropped(u32)))
         .player_steps()
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
+        .goes_by_address(&[0x00c6_a270, 0x00c6_a350])
         .run()
         .assert_same();
 }
@@ -8068,6 +8070,7 @@ fn game_update_animation_step() {
         cf_world(e, case.word(0));
         vec![CF_ANIM_REF, CF_SEQS + 0x80 * case.word(1)]
     })
+    .goes_by_address(&[0x00c6_a270, 0x00c6_a350])
     .run()
     .assert_same();
     Diff::new(entry!(

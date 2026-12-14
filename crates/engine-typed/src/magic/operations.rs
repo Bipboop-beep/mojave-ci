@@ -706,13 +706,32 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, this.addr() + FIELD_18)
         );
-        e.call(0x00c6_a270, &args![node, 1u32, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a270,
+            crate::havok::display_streams::bhk_world_activate(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, this.addr() + FIELD_18)
         );
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     } else {
         let node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
