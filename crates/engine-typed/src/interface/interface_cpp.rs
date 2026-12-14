@@ -312,10 +312,8 @@ const MESSAGE_RESULT: u32 = 0x0119_f349;
 /// manager.
 const REMOVE_FADER: u32 = 0x0070_10e0;
 const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
-/// `StartMenu::Close` (Xbox PDB, `cdecl`), `InterfaceManager::
-/// EnterRenderedMenu`, `PopFromEnterStack` and `AddToEnterStack` (Xbox PDB),
-/// the last three on the manager.
-const START_MENU_CLOSE: u32 = 0x007c_e7a0;
+/// `InterfaceManager::PopFromEnterStack` and `AddToEnterStack` (Xbox PDB),
+/// both on the manager.
 const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
 const STRING_STRISTR: u32 = 0x004b_75a0;
@@ -1191,7 +1189,7 @@ pub fn interface_hide_menus(e: &mut Engine) {
         0x004a_4040,
         crate::cell_refs::operations::interface_manager_read_global(e)
     ) {
-        e.call(START_MENU_CLOSE, &args![1u32]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007ce7a0, crate::interface::menu_selection::start_close(e, crate::word_as(1u32)); registers 1u32);
     }
     typed_call!(
         crate::interface::FAMILY,

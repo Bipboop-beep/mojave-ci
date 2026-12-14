@@ -766,7 +766,7 @@ fn start_menu_create_body(e: &mut Engine, frame: u32, flag_a: u8, flag_b: u8) ->
         e.call(OWNER_SET_CALLBACK_B, &args![owner, MENU_CALLBACK]);
     }
     if e.call(ELEMENTS_MISSING, &args![ELEMENTS_OBJECT]).bool() {
-        start_menu_create_menu_elements(e);
+        <() as engine_core::abi::RetVal>::from_ret(e.call(0x007cc6e0, &args![]));
     }
     let manager = e.call(INTERFACE_MANAGER_GETTER, &args![]).u32();
     let root = e.call(MENUS_ROOT_GETTER, &args![manager]).u32();
@@ -826,7 +826,9 @@ fn start_menu_create_body(e: &mut Engine, frame: u32, flag_a: u8, flag_b: u8) ->
                 set_tile_value(e, Ptr::new(tile), TRAIT_DEPTH, depth, 1);
             }
             let this = e.global::<u32>(START_MENU);
-            start_menu_create_inner(e, Ptr::new(this), flag_a, flag_b);
+            <() as engine_core::abi::RetVal>::from_ret(
+                e.call(0x007cbaf0, &args![Ptr::<()>::new(this), flag_a, flag_b]),
+            );
             e.call(TILE_UNLOCK, &args![]);
             return true;
         }
@@ -1887,7 +1889,7 @@ pub fn start_menu_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile
                 &args![options, FN_007CE970, 0u32, 0x7fff_ffffu32],
             );
             e.call(MENU_REFRESH_A, &args![this]);
-            fn_007d01b0(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x007d01b0, &args![this]));
         }
     } else if code == 1 {
         e.call(HIDE_OPTIONS_CONTAINER, &args![this]);
@@ -2882,7 +2884,7 @@ pub fn fn_007d01b0(e: &mut Engine, this: Ptr<StartMenu>) {
                     0xe | 5 | 4 | 7 | 8 | 0xc | 0xd | 0xf | 6 | 0x10 | 0x1b
                 )
             } else {
-                fn_007d03a0(e, index)
+                <bool as engine_core::abi::RetVal>::from_ret(e.call(0x007d03a0, &args![index]))
             };
             if wanted {
                 let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
@@ -3104,13 +3106,19 @@ pub fn start_menu_choose_help(e: &mut Engine) {
             for class in [0x3ebu32, 0x40b, 0x3ea, 0x3ff] {
                 if e.call(IS_MENU_ID_VISIBLE, &args![class, 0u32]).bool() {
                     let manager = e.call(INTERFACE_MANAGER_GETTER, &args![]).u32();
-                    index = fn_007d09c0(e, Ptr::new(manager + HELP_TABLE_OFFSET), class);
+                    index = <u32 as engine_core::abi::RetVal>::from_ret(e.call(
+                        0x007d09c0,
+                        &args![Ptr::<()>::new(manager + HELP_TABLE_OFFSET), class],
+                    ));
                     break;
                 }
             }
         } else {
             let manager = e.call(INTERFACE_MANAGER_GETTER, &args![]).u32();
-            index = fn_007d09c0(e, Ptr::new(manager + HELP_TABLE_OFFSET), entry);
+            index = <u32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x007d09c0,
+                &args![Ptr::<()>::new(manager + HELP_TABLE_OFFSET), entry],
+            ));
         }
         let looked_up = (index as i32) < 0x29;
         if looked_up {
@@ -3822,7 +3830,7 @@ pub fn start_menu_choose_back(e: &mut Engine) {
             if menu_flag(e, menu, 4) {
                 return;
             }
-            start_menu_close(e, 1);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x007ce7a0, &args![1]));
             return;
         }
         BackStage::Nothing => {
@@ -4750,10 +4758,10 @@ pub fn start_menu_confirm_new_game(e: &mut Engine) {
     if quest == 0 {
         let text = e.call(SETTING_STRING, &args![SETTING_011DAC00]).u32();
         e.call(LOG_MESSAGE, &args![TEXT_QUEST_NOT_FOUND, text]);
-        start_menu_choose_back(e);
+        <() as engine_core::abi::RetVal>::from_ret(e.call(0x007d0e40, &args![]));
         return;
     }
-    start_menu_close(e, 0);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x007ce7a0, &args![0]));
     e.call(ARCHIVE_CLEANUP, &args![]);
     e.mem.set_u8(FLAG_011D8907, 1);
     let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
@@ -4869,7 +4877,7 @@ pub fn fn_007d3470(e: &mut Engine) {
     let loaded = e.call(FN_008467B0, &args![save]).u8();
     let menu = start_menu_global(e);
     if !menu.is_null() && menu_flag(e, menu, 1) && loaded != 0 {
-        start_menu_close(e, 1);
+        <() as engine_core::abi::RetVal>::from_ret(e.call(0x007ce7a0, &args![1]));
         return;
     }
     if loaded == 0 {
@@ -4879,7 +4887,7 @@ pub fn fn_007d3470(e: &mut Engine) {
             menu_flag(e, menu, 0x2000_0000);
         }
     }
-    start_menu_choose_back(e);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x007d0e40, &args![]));
 }
 
 // Translated from 007d35c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4942,7 +4950,7 @@ pub fn fn_007d3620(e: &mut Engine) {
     e.call(REMOVE_SAVE_GAME, &args![entry]);
     let item = e.vcall(list, 4, &args![]).u32();
     e.call(FN_007D8040, &args![list, item]);
-    start_menu_choose_back(e);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x007d0e40, &args![]));
     let mut remaining: i32 = -1;
     let count = e.call(FN_007D8700, &args![list]).u32();
     let limit = e.call(FN_007D87B0, &args![list]).u32();
@@ -4951,7 +4959,7 @@ pub fn fn_007d3620(e: &mut Engine) {
         e.call(FN_007D62E0, &args![menu]);
         let menu = start_menu_global(e);
         e.call(MENU_FLAGS_SET, &args![menu, 0x40000u32, 0u32]);
-        start_menu_choose_back(e);
+        <() as engine_core::abi::RetVal>::from_ret(e.call(0x007d0e40, &args![]));
     } else {
         let mut redrawn = false;
         if count >= limit {
@@ -10456,6 +10464,7 @@ mod tests {
     fn confirm_new_game_without_the_quest_logs_and_backs_out() {
         for form_type in [None, Some(0x46u32)] {
             let mut r = rig();
+            r.real(CHOOSE_BACK);
             let _ = r.menu();
             let text = r.alloc(0x10);
             r.with(SETTING_STRING, move |_, _| eax(text));
@@ -10581,6 +10590,7 @@ mod tests {
         use engine_core::extend::jip_patches;
         let run = |word: u32, kind: u32, handler: Option<engine_core::extend::SiteFn>| {
             let mut r = rig();
+            r.real(CHOOSE_BACK);
             let _ = r.menu();
             let text = r.alloc(0x10);
             r.with(SETTING_STRING, move |_, _| eax(text));
@@ -10642,6 +10652,7 @@ mod tests {
     // ----- 007d3470, 007d35c0, 007d3a30 -----
 
     fn load_scene(r: &mut Rig) -> u32 {
+        r.real(CHOOSE_BACK);
         let menu = r.menu().addr();
         r.e.mem.set_u32(menu + 0x1b0, 0x5a5a);
         r.stub(OPTIONS_LIST_HAS_SELECTION, 0);
@@ -10789,6 +10800,7 @@ mod tests {
     /// `DeleteSave` needs: slot 4 returns the highlighted item, slot 0x14
     /// returns a non-null item.
     fn delete_scene(r: &mut Rig) -> (u32, u32) {
+        r.real(CHOOSE_BACK);
         let menu = r.menu().addr();
         let vtable = r.vtable_slots(&[(4, 0x777), (0x14, 0x888)]);
         r.e.mem.set_u32(menu + 0x174, vtable);

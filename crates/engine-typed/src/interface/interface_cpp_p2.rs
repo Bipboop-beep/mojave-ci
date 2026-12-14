@@ -64,8 +64,6 @@ const RENDERED_MENU_SIZE: u32 = 0xf0;
 /// `InterfaceManager::EnterRenderedMenu` (Xbox PDB), on the manager.
 /// The object `00408d60` is called on.
 const RENDERED_MENUS_FLAG_OWNER: u32 = 0x011d_b620;
-/// `HackingMenu::Create` (Xbox PDB), `cdecl`: one word.
-const HACKING_MENU_CREATE: u32 = 0x0076_5b80;
 /// `ComputersMenu::Create` (Xbox PDB), `cdecl`: one word.
 const COMPUTERS_MENU_CREATE: u32 = 0x0075_7b70;
 /// `__RTDynamicCast` (`00ec43fb`): object, vfptr delta, source type,
@@ -413,7 +411,7 @@ pub fn interface_create_hacking_menu(e: &mut Engine, arg: u32) -> bool {
     if ready_manager(e).is_none() {
         return false;
     }
-    let menu = e.call(HACKING_MENU_CREATE, &args![arg]).u32();
+    let menu = engine_core::typed_call!(crate::interface::FAMILY, 0x00765b80, crate::interface::menu_selection::terminal_create(e, crate::word_as(arg)); registers arg).u32();
     if rendered_menus_in_use(e) {
         e.call(TILE_UPDATE_ALL, &args![0u32]);
         enter_rendered_menu(e, menu);
@@ -459,7 +457,7 @@ pub fn fn_00706230(e: &mut Engine, a: u32, b: u32) {
 /// `LevelUpMenu::Create`.
 pub fn interface_create_level_up_menu(e: &mut Engine) {
     if ready_manager(e).is_some() {
-        e.call(0x0078_4c80, &[]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x00784c80, crate::interface::menu_selection::advancement_create(e); registers );
     }
 }
 

@@ -1491,7 +1491,7 @@ pub fn list_box_int_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool {
 
 // Typed from 00765810
 pub fn hackingmenu_destruct(e: &mut Engine, this: Ptr) {
-    e.call(0x0076_b2a0, &args![this]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076b2a0, crate::interface::menu_selection::destroy_word_list(e, crate::word_as(this)); registers this);
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0046_ffb0,
@@ -1638,7 +1638,7 @@ pub fn hackingmenu_invoke_game_time(e: &mut Engine, this: Ptr) {
 // Typed from 0076b090
 pub fn hacking_menu_grid_grid(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0);
-    e.call(0x0076_b0c0, &args![this, source]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076b0c0, crate::interface::menu_selection::copy_grid(e, crate::word_as(this), crate::word_as(source)); registers this, source);
     this
 }
 
@@ -1833,7 +1833,7 @@ pub fn levelupmenu_destruct(e: &mut Engine, this: Ptr) {
     const PERK_LIST_BOX_VTABLE: u32 = 0x0107_3e28;
     const FIELD_4: u32 = 4;
     e.mem.set_u32(this.addr(), PERK_LIST_BOX_VTABLE);
-    e.call(0x0078_6f90, &args![this]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x00786f90, crate::interface::menu_selection::list_box_bgs_perk_remove_all(e, crate::word_as(this)); registers this);
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_11c0,
@@ -1850,14 +1850,14 @@ pub fn levelupmenu_destruct(e: &mut Engine, this: Ptr) {
 pub fn list_box_bgs_perk_sort(e: &mut Engine, this: Ptr, compare: u32) {
     const FIELD_4: u32 = 4;
     e.call(0x0083_fd60, &args![this.addr() + FIELD_4, compare]);
-    e.call(0x0078_7aa0, &args![this]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x00787aa0, crate::interface::menu_selection::list_box_bgs_perk_synchronize(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 007871f0
 pub fn list_box_bgs_perk_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool {
     const ENABLED_TEXT: u32 = 0x0107_0244;
     const P_HIGHLIGHTED_ITEM: u32 = 0x10;
-    if !e.call(0x0078_7b70, &args![this]).bool() {
+    if !engine_core::typed_call!(crate::interface::FAMILY, 0x00787b70, crate::interface::menu_selection::list_box_bgs_perk_is_enabled(e, crate::word_as(this)); registers this).bool() {
         return false;
     }
     if tile != 0 {
@@ -1885,24 +1885,24 @@ pub fn list_box_bgs_perk_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool
         this.byte_add(P_HIGHLIGHTED_ITEM).addr(),
         (Ptr::<()>::new(tile)).addr(),
     );
-    e.call(0x0078_7d80, &args![this]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x00787d80, crate::interface::menu_selection::list_box_bgs_perk_update_highlight_box_pos(e, crate::word_as(this)); registers this);
     true
 }
 
 // Typed from 00787760
 pub fn levelupmenu_invoke(e: &mut Engine, this: Ptr, tile: u32) {
-    e.call(0x0078_7c40, &args![this, tile, 0u32]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x00787c40, crate::interface::menu_selection::change_perk_selection(e, crate::word_as(this), crate::word_as(tile), crate::word_as(0u32)); registers this, tile, 0u32);
 }
 
 // Typed from 00787780
 pub fn levelupmenu_invoke_argument_3(e: &mut Engine, this: Ptr, tile: u32) {
     const ARGUMENT_3: u32 = 2;
-    e.call(0x0078_7c40, &args![this, tile, ARGUMENT_3]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x00787c40, crate::interface::menu_selection::change_perk_selection(e, crate::word_as(this), crate::word_as(tile), crate::word_as(ARGUMENT_3)); registers this, tile, ARGUMENT_3);
 }
 
 // Typed from 00787c20
 pub fn levelupmenu_test(e: &mut Engine, this: Ptr, tile: u32) -> bool {
-    e.call(0x0078_7c40, &args![this, tile, 1u32]).bool()
+    engine_core::typed_call!(crate::interface::FAMILY, 0x00787c40, crate::interface::menu_selection::change_perk_selection(e, crate::word_as(this), crate::word_as(tile), crate::word_as(1u32)); registers this, tile, 1u32).bool()
 }
 
 // Typed from 0078a230

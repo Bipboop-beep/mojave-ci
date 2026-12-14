@@ -174,7 +174,7 @@ pub fn list_box_int_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 
 // Typed from 007658b0
 pub fn hacking_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0076_58e0, &args![this]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007658e0, crate::interface::menu_selection::terminal_destructor(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

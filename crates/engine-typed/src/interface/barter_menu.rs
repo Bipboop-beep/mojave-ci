@@ -134,10 +134,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 /// The embedded list's sort (`0083fd60`, `thiscall`, `RET 4`).
 const LIST_SORT: u32 = 0x0083_fd60;
-/// `ListBox<StartMenu::Option_P>::InitTilePosition` (`007269d0`, `thiscall`, `RET 4`; the
-/// template code the instances share).
-const INIT_TILE_POSITION: u32 = 0x0072_69d0;
-
 /// `"_num_filtered"`, `"_current_value"`, `"_SetInCode"`, `"_enabled"`.
 const NUM_FILTERED_TEXT: u32 = 0x0106_f8d0;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
@@ -524,7 +520,7 @@ pub fn list_box_item_change_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u
             );
             let item = node_item(e, node);
             let tile = e.mem.u32(item);
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007269d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
         } else {
             let item = node_item(e, node);
             let tile = e.mem.u32(item);

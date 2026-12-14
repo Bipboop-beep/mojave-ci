@@ -196,7 +196,7 @@ pub fn script_exit_game(e: &mut Engine) -> bool {
         0x0070_3da0,
         crate::interface::interface_cpp::interface_close_console(e)
     );
-    e.call(0x007d_0a70, &args![]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d0a70, crate::interface::menu_selection::start_choose_main_menu(e); registers );
     true
 }
 

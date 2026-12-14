@@ -407,7 +407,7 @@ pub fn list_box_bgs_perk_add_item(
     if compare != 0 {
         e.call(LIST_INSERT_SORTED, &args![this.addr() + 4, item, compare]);
         if e.call(LIST_BOX_HAS_FLAG, &args![this, 0u32]).bool() {
-            list_box_bgs_perk_synchronize(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00787aa0, &args![this]));
         }
     } else {
         e.with_stack(4, |e, item_slot| {
@@ -416,7 +416,7 @@ pub fn list_box_bgs_perk_add_item(
         });
         if e.call(LIST_BOX_HAS_FLAG, &args![this, 0u32]).bool() {
             e.call(INIT_TILE_POSITION, &args![this, tile]);
-            list_box_bgs_perk_set_total_list_height(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x007880a0, &args![this]));
         }
         let index = e.get(this, ListBox::usNextIndex);
         e.set(this, ListBox::usNextIndex, index.wrapping_add(1));
@@ -524,9 +524,9 @@ pub fn list_box_bgs_perk_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
             &args![container, num_filtered, 0.0f32.to_bits(), 1u32],
         );
     }
-    list_box_bgs_perk_set_total_list_height(e, this);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x007880a0, &args![this]));
     e.set(this, ListBox::pHighlightedItem, Ptr::NULL);
-    list_box_bgs_perk_update_highlight_box_pos(e, this);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x00787d80, &args![this]));
 }
 
 // Translated from 007871c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -587,7 +587,8 @@ pub fn list_box_bgs_perk_restore_list_state(e: &mut Engine, this: Ptr<ListBox>, 
     let set_in_code = e.call(TEXT_TO_TRAIT, &args![SET_IN_CODE_TEXT]).u32();
     let scroll_bar = e.get(this, ListBox::pScrollBar);
     e.call(TILE_POKE, &args![scroll_bar, set_in_code, 1.0f32.to_bits()]);
-    let count = list_box_bgs_perk_num_unfiltered(e, this) as u32;
+    let count =
+        <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x007879f0, &args![this])) as u32;
     let one: f64 = e.global(ONE_DOUBLE);
     let last = x87_store32(x87_sub(f64::from(count), one));
     let saved_index = e.mem.u32(this.addr() + 0x24);
@@ -730,8 +731,8 @@ pub fn list_box_bgs_perk_synchronize(e: &mut Engine, this: Ptr<ListBox>) {
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    list_box_bgs_perk_set_total_list_height(e, this);
-    list_box_bgs_perk_update_highlight_box_pos(e, this);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x007880a0, &args![this]));
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x00787d80, &args![this]));
 }
 
 // Translated from 00787b70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -757,7 +758,8 @@ pub fn list_box_bgs_perk_is_enabled(e: &mut Engine, this: Ptr<ListBox>) -> bool 
 /// it. Returns true when it was changed; false otherwise (and for any other
 /// mode).
 pub fn fn_00787c40(e: &mut Engine, this: Ptr<ListBox>, tile: u32, mode: u32) -> bool {
-    if !list_box_bgs_perk_is_enabled(e, this) || tile == 0 {
+    if !<bool as engine_core::abi::RetVal>::from_ret(e.call(0x00787b70, &args![this])) || tile == 0
+    {
         return false;
     }
     if !e.call(LIST_BOX_BELONGS_TO, &args![this, tile]).bool() {
@@ -895,7 +897,9 @@ pub fn list_box_bgs_perk_set_total_list_height(e: &mut Engine, this: Ptr<ListBox
         // visible height is below the total (ordered).
         let total_bits = e.mem.u32(this.addr() + 0x20);
         if x87_load32(visible) < x87_load32(total_bits) {
-            let count = list_box_bgs_perk_num_unfiltered(e, this) as u32;
+            let count =
+                <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x007879f0, &args![this]))
+                    as u32;
             let total_bits = e.mem.u32(this.addr() + 0x20);
             let difference = x87_sub(x87_load32(total_bits), x87_m32(visible));
             let product = x87_mul(f64::from(count), difference);
@@ -1358,7 +1362,9 @@ pub fn level_up_menu_create(e: &mut Engine) -> u32 {
             let me = level_up_me(e);
             e.call(MENU_SET_MENU_TILE, &args![me, tile, 0u32]);
             let me = level_up_me(e);
-            if !fn_00785190(e, Ptr::new(me)) {
+            if !<bool as engine_core::abi::RetVal>::from_ret(
+                e.call(0x00785190, &args![Ptr::<()>::new(me)]),
+            ) {
                 e.call(REPORT_005B5E40, &args![LEVEL_UP_CREATE_FAILED]);
                 return 0;
             }
@@ -1460,9 +1466,9 @@ fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
         set_int(e, root, end, 0);
     }
     let me = level_up_me(e);
-    level_up_menu_init_lists(e, Ptr::new(me));
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785540, &args![Ptr::<()>::new(me)]));
     let me = level_up_me(e);
-    level_up_menu_set_current_page(e, Ptr::new(me), 0);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785830, &args![Ptr::<()>::new(me), 0]));
 }
 
 /// [`level_up_menu_create`]'s walk of the game's perk list (`00460fb0` on
@@ -1760,14 +1766,10 @@ pub fn level_up_menu_init_lists(e: &mut Engine, this: Ptr) {
                 );
             }
             let perk = node_item(e, node);
-            let item = list_box_bgs_perk_add_item(
-                e,
-                Ptr::new(base + PERKS_LIST),
-                perk,
-                buffer.addr(),
-                0,
-                0,
-            );
+            let item = <u32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x00786cf0,
+                &args![Ptr::<()>::new(base + PERKS_LIST), perk, buffer.addr(), 0, 0],
+            ));
             set_int(e, item, 0xfaa, 0xc);
             let rank_trait = e.mem.u32(UT_RANK);
             set_int(e, item, rank_trait, rank.wrapping_add(1) as u32);
@@ -1814,18 +1816,22 @@ pub fn level_up_menu_set_current_page(e: &mut Engine, this: Ptr, page: i32) {
     let max_trait = e.mem.u32(UT_MAX_POINTS);
     let root = menu_root(e, base);
     set_int(e, root, max_trait, points);
-    level_up_menu_update_point_counter(e, this);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785990, &args![this]));
     match e.mem.u32(base + CURRENT_PAGE) {
         0 => {
             for_each(e, base + SKILLS_LIST, SET_DISPLAY_STRING_CALLBACK);
             e.call(LIST_BOX_SAVE_LIST_STATE, &args![base + PERKS_LIST]);
-            fn_00786a50(e, Ptr::new(base + SKILLS_LIST), 1);
+            <() as engine_core::abi::RetVal>::from_ret(
+                e.call(0x00786a50, &args![Ptr::<()>::new(base + SKILLS_LIST), 1]),
+            );
         }
         1 => {
             for_each(e, base + PERKS_LIST, TEXT_ALPHA_CALLBACK);
             e.vcall(base + PERKS_LIST, 0x20, &args![PERK_COMPARE]);
             e.call(LIST_BOX_SAVE_LIST_STATE, &args![base + SKILLS_LIST]);
-            list_box_bgs_perk_restore_list_state(e, Ptr::new(base + PERKS_LIST), 1);
+            <() as engine_core::abi::RetVal>::from_ret(
+                e.call(0x00787600, &args![Ptr::<()>::new(base + PERKS_LIST), 1]),
+            );
         }
         _ => {}
     }
@@ -1915,25 +1921,26 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 1 => for_each(e, base + PERKS_LIST, RESET_PERK_CALLBACK),
                 _ => {}
             }
-            level_up_menu_update_point_counter(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785990, &args![this]));
         }
         7 => {
             let page = e.mem.i32(base + CURRENT_PAGE).wrapping_add(1);
-            level_up_menu_set_current_page(e, this, page);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785830, &args![this, page]));
             let target = menu_tile(e, base, 7);
             set_float(e, target, 0xfc3, 0.0f32.to_bits());
         }
         8 => {
             let page = e.mem.i32(base + CURRENT_PAGE).wrapping_sub(1);
-            level_up_menu_set_current_page(e, this, page);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785830, &args![this, page]));
             let target = menu_tile(e, base, 8);
             set_float(e, target, 0xfc3, 0.0f32.to_bits());
         }
         0xc => {
-            let perks = Ptr::new(base + PERKS_LIST);
-            if fn_007877a0(e, perks, tile) {
+            let perks = Ptr::<()>::new(base + PERKS_LIST);
+            if <bool as engine_core::abi::RetVal>::from_ret(e.call(0x007877a0, &args![perks, tile]))
+            {
                 e.call(0x0078_7780, &engine_core::args![perks, tile]);
-                level_up_menu_apply_perk_effects(e, this, tile);
+                <() as engine_core::abi::RetVal>::from_ret(e.call(0x007867a0, &args![this, tile]));
             } else {
                 let alpha_trait = e.mem.u32(UT_TEXT_ALPHA);
                 let alpha = get_float(e, tile, alpha_trait);
@@ -1942,7 +1949,9 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                     e.inline_helper()
                         .call(0x0078_7850, &engine_core::args![perks, 1u8]);
                     e.call(0x0078_7760, &engine_core::args![perks, tile]);
-                    level_up_menu_apply_perk_effects(e, this, tile);
+                    <() as engine_core::abi::RetVal>::from_ret(
+                        e.call(0x007867a0, &args![this, tile]),
+                    );
                 }
             }
             let selected = e
@@ -1952,7 +1961,7 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             let slot = page_slot(e, base, CURR_POINTS);
             e.mem.set_u32(slot, selected);
             show_current_points(e, base);
-            level_up_menu_update_point_counter(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785990, &args![this]));
         }
         0xd | 0xe => {
             if !e.call(TILE_IS_TRUE, &args![tile, 0xfa3u32]).bool() {
@@ -1994,7 +2003,7 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
             e.inline_helper()
                 .call(0x0078_66e0, &engine_core::args![this, parent]);
-            level_up_menu_update_point_counter(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00785990, &args![this]));
         }
         _ => {}
     }
@@ -2580,7 +2589,9 @@ pub fn list_box_bgs_perk_get_highlight_target(
         16 => scroll_step(e, this, false),
         _ => 0,
     };
-    if list_box_bgs_perk_is_enabled(e, this) && step != 0 && e.get(this, ListBox::usNextIndex) != 0
+    if <bool as engine_core::abi::RetVal>::from_ret(e.call(0x00787b70, &args![this]))
+        && step != 0
+        && e.get(this, ListBox::usNextIndex) != 0
     {
         found = highlight_search(e, this, step);
     }

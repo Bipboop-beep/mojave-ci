@@ -1566,7 +1566,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                 crate::word_as(reactor)
                             )
                         ) {
-                            e.call(0x007d_0a70, &args![]);
+                            engine_core::typed_call!(crate::interface::FAMILY, 0x007d0a70, crate::interface::menu_selection::start_choose_main_menu(e); registers );
                         }
                     }
                 } else {
@@ -1608,7 +1608,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         ],
                     );
                 } else {
-                    e.call(0x007d_0a70, &args![]);
+                    engine_core::typed_call!(crate::interface::FAMILY, 0x007d0a70, crate::interface::menu_selection::start_choose_main_menu(e); registers );
                 }
                 e.mem.set_u8(FAST_TRAVEL_PROMPT_SHOWN, 1);
             }

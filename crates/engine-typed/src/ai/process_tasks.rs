@@ -3437,7 +3437,7 @@ pub fn player_character_death_menu(e: &mut Engine) {
         );
     } else {
         if result == LIMIT {
-            e.call(0x007d_0a70, &args![]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007d0a70, crate::interface::menu_selection::start_choose_main_menu(e); registers );
         }
     }
 }
