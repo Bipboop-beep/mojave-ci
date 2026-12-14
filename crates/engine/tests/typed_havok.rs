@@ -28163,3 +28163,5 @@ mod display_streams;
 mod vector_geometry;
 #[path = "typed_havok/mesh_pools.rs"]
 mod mesh_pools;
+#[path = "typed_havok/convex_hulls.rs"]
+mod convex_hulls;
