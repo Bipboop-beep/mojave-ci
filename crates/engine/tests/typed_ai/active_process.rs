@@ -5567,9 +5567,9 @@ fn prepare_test_high_process_process_escort_builds_a_request_to_the_package_loca
 
     e.call(0x008dfa10, &args![p, actor]);
 
-    let _ = calls_to(&e, ACTOR_BUILD_REQUEST);
+    let _ = calls_to(e, ACTOR_BUILD_REQUEST);
 
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL_REQUEST);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL_REQUEST);
 
     give_vtable(e, actor, ACTOR_TABLE, &[(0x214, 4)]);
     clear_escort_requests(e, p.addr());
@@ -5688,7 +5688,7 @@ fn prepare_test_high_process_process_escort_keeps_pace_with_the_escorted_actor(
 
     e.call(0x008dfa10, &args![p, actor]);
 
-    let _ = calls_to(&e, PACKAGE_RADIUS_ACTOR_TO_LOCATION);
+    let _ = calls_to(e, PACKAGE_RADIUS_ACTOR_TO_LOCATION);
 
     let _ = package;
 
@@ -5786,7 +5786,7 @@ fn prepare_test_high_process_process_escort_ends_the_escorted_actors_created_pac
 
     e.call(0x008dfa10, &args![p, actor]);
 
-    let order = call_order(&e);
+    let order = call_order(e);
     let _ = &order[order.len() - 3..];
 
     returning(e, PACKAGE_WORD_AT_0X18, 5);
@@ -5887,7 +5887,7 @@ fn prepare_test_high_process_process_escort_takes_the_next_objects_to_acquire(
 
     e.call(0x008dfa10, &args![p, actor]);
 
-    let _ = calls_to(&e, ITEM_DELETE);
+    let _ = calls_to(e, ITEM_DELETE);
 
     give_vtable(e, actor, ACTOR_TABLE, &[(0x218, 1)]);
     fill_list(e, p.addr() + 0x5c, &[]);
@@ -7132,7 +7132,7 @@ fn prepare_test_high_process_process_avoid_area_request(e: &mut Engine, stage: u
     }
 
     e.call(0x0090_4540, &args![process, actor]);
-    let _ = calls(&e, 0x006e_5390)[0][0];
+    let _ = calls(e, 0x006e_5390)[0][0];
 
     let s = avoid_scene_with_request(e);
     let (process, actor) = (s.process, s.actor);
@@ -7323,9 +7323,9 @@ fn prepare_test_create_weapon_acquire_list(e: &mut Engine, stage: u32) -> Vec<u3
 
     let _ = e.call(0x008eebf0, &args![p, actor, 7u32]).u32();
 
-    let _ = calls_to(&e, ENUM_REFERENCES_CLOSE_TO_POINT);
+    let _ = calls_to(e, ENUM_REFERENCES_CLOSE_TO_POINT);
 
-    let _ = calls_to(&e, ITEM_CHANGE_CONSTRUCTOR);
+    let _ = calls_to(e, ITEM_CHANGE_CONSTRUCTOR);
 
     returning(e, LIST_IS_EMPTY, 1);
     args![p, actor, 7u32].to_vec()
@@ -7348,7 +7348,7 @@ fn prepare_test_fn_008f36c0_sets_a_wander_goal(e: &mut Engine, stage: u32) -> Ve
 
     e.call(0x008f36c0, &args![p, actor, 0u32]);
 
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     give_vtable(e, actor, ACTOR_TABLE, &[(ACTOR_SLOT_STATE, 4)]);
     if stage == 1 {
@@ -7862,7 +7862,7 @@ fn prepare_test_high_process_process_sandman_attack(e: &mut Engine, stage: u32) 
 
     e.call(0x0090_4f50, &args![process, actor]);
 
-    let _ = slot_calls(&e, 0x7500_0000, 0x210);
+    let _ = slot_calls(e, 0x7500_0000, 0x210);
 
     let (s, _victim, _, _) = sandman_close(e);
     let (process, actor) = (s.process, s.actor);
@@ -7946,7 +7946,7 @@ fn prepare_test_fn_008db240_attack_branch_for_package_types_0x22_and_0x23(
     }
 
     e.call(0x008db240, &args![p, actor]);
-    let _ = calls_to(&e, 0x008b_06d0);
+    let _ = calls_to(e, 0x008b_06d0);
 
     returning(e, 0x008b_06d0, 0);
     reads.set(0);
@@ -8391,16 +8391,16 @@ fn prepare_test_high_process_should_wait_for_escort_target_builds_the_paths(
     }
 
     e.call(0x008df1e0, &args![w.0, w.1, w.2, w.3, w.4]);
-    let _ = calls_to(&e, OPERATOR_NEW);
+    let _ = calls_to(e, OPERATOR_NEW);
 
     let _ = e.mem.u32(p + 0x45c);
     let _ = e.mem.u32(p + 0x460);
     let _ = e.mem.u32(p + 0x464);
     let _ = e.mem.u32(p + 0x468);
 
-    let _ = calls_to(&e, PATHING_LOCATION_FROM_ACTOR);
+    let _ = calls_to(e, PATHING_LOCATION_FROM_ACTOR);
 
-    let _ = calls_to(&e, PATHING_LOCATION_DESTRUCTOR);
+    let _ = calls_to(e, PATHING_LOCATION_DESTRUCTOR);
 
     returning(e, ACTOR_IS_PATHING, 1);
     clear_escort_requests(e, p);
@@ -8467,8 +8467,8 @@ fn prepare_test_high_process_should_wait_for_escort_target_queue_answers(
     }
 
     e.call(0x008df1e0, &args![w.0, w.1, w.2, w.3, w.4]);
-    let _ = calls_to(&e, slot_target(ESCORT_QUEUE_TABLE, 0x10));
-    let _ = calls_to(&e, slot_target(ESCORT_QUEUE_TABLE, 0x4));
+    let _ = calls_to(e, slot_target(ESCORT_QUEUE_TABLE, 0x10));
+    let _ = calls_to(e, slot_target(ESCORT_QUEUE_TABLE, 0x4));
 
     give_vtable(e, other_queue, ESCORT_OTHER_QUEUE_TABLE, &[(0x10, 1)]);
     stub(e, &[ACTOR_PATHING_MESSAGE_CONSTRUCTOR]);
@@ -8973,7 +8973,7 @@ fn prepare_test_process_follow_one_hour_moves_toward_the_target(
     }
 
     e.call(0x008f31d0, &args![p, actor, 0u32, 1u32]);
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     e.register_double(DISTANCE_FROM_REFERENCE, |_, _| Ret {
         st0: 10.0,
@@ -9284,7 +9284,7 @@ fn prepare_test_high_process_process_guard_wait_to_attack_in_range(
     }
 
     e.call(0x0090_2c80, &args![proc, actor, state]);
-    let _call = &actions_calls_to(&e, 0x00aa_f33c)[0];
+    let _call = &actions_calls_to(e, 0x00aa_f33c)[0];
 
     actions_stub(e, 0x0084_e3a0, 0);
     stub_float(e, 0x004a_7290, 10.0);
@@ -9619,7 +9619,7 @@ fn prepare_test_high_process_process_observe_combat_avoids_the_threats_of_a_flee
 
     e.call(0x008db810, &args![p, actor]);
 
-    let arrays = calls_to(&e, 0x008c_1c00);
+    let arrays = calls_to(e, 0x008c_1c00);
 
     let _ = arrays[0][0];
 
@@ -9655,7 +9655,7 @@ fn prepare_test_high_process_process_observe_combat_hides_from_the_fight(
     }
 
     e.call(0x008db810, &args![p, actor]);
-    let _ = calls_to(&e, 0x006e_5510)[0][0];
+    let _ = calls_to(e, 0x006e_5510)[0][0];
     let _ = [
         0x009f_8020,
         ACTOR_IS_PATHING_COMPLETE,
@@ -9816,7 +9816,7 @@ fn prepare_test_high_process_process_accompany_waits_for_a_far_target(
 
     e.call(0x008e0b00, &args![p, actor]);
 
-    let _ = calls_to(&e, PACKAGE_FLAG_10000)[0][0];
+    let _ = calls_to(e, PACKAGE_FLAG_10000)[0][0];
 
     returning_float(e, DISTANCE_FROM_REFERENCE, 450.0);
     if stage == 1 {
@@ -9846,7 +9846,7 @@ fn prepare_test_high_process_process_accompany_runs_after_a_far_target(
 
     e.call(0x008e0b00, &args![p, actor]);
 
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     returning(e, ACTOR_IS_PATHING, 1);
     if stage == 1 {
@@ -10382,7 +10382,7 @@ fn prepare_test_process_ambush_wait_leaves_when_far_and_hides_when_near(
     }
 
     e.call(0x008ee3e0, &args![p, actor]);
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     if stage == 2 {
         return args![p, actor].to_vec();
@@ -10484,7 +10484,7 @@ fn prepare_test_process_activate_one_hour_early_exits_and_walking(
     }
 
     e.call(0x008f3940, &args![p, actor, 0u32]);
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     returning(e, MOBILE_GET_CURRENT_PROCESS_TYPE, 2);
     args![p, actor, 0u32].to_vec()
@@ -10728,7 +10728,7 @@ fn prepare_test_high_process_evaluate_detection(e: &mut Engine, stage: u32) -> V
 
     let _ = e.call(0x008f_5480, &args![process, actor]).bool();
 
-    let _ = list_items(&e, process + 0x274);
+    let _ = list_items(e, process + 0x274);
 
     actions_stub(e, 0x00aa_b300, 1);
     args![process, actor].to_vec()
@@ -10929,7 +10929,7 @@ fn prepare_test_process_activate_walks_to_a_target_that_is_not_reached(
 
     e.call(0x008e9640, &args![p, actor, 0u32]);
 
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     returning_float(e, POINT_LENGTH_FLOAT, 5.0);
     args![p, actor, 0u32].to_vec()
@@ -11023,7 +11023,7 @@ fn prepare_test_process_activate_movement_done_with_a_path_package(e: &mut Engin
 
     for flag in [0u32, 1u32] {
         e.call(0x008e9640, &args![p, actor, flag]);
-        let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+        let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
     }
 
     returning(e, PACKAGE_FLAG_4, 0);
@@ -11162,7 +11162,7 @@ fn prepare_test_process_wander_walks_to_the_target(e: &mut Engine, stage: u32) -
 
     e.call(0x008ed420, &args![p, actor, 0u32, 100.0f32]);
 
-    let _ = calls_to(&e, ACTOR_SET_PATHFINDING_GOAL);
+    let _ = calls_to(e, ACTOR_SET_PATHFINDING_GOAL);
 
     returning_float(e, ACTOR_DISTANCE_TO_POINT, 5.0);
     e.mem.set_f32(p.addr() + 0x2d0, 3.0);
@@ -11527,7 +11527,7 @@ fn prepare_test_update_aware_timer_runs_down_and_ends_a_run_once_follow(
 
     e.call(0x008e_eec0, &args![p, actor]);
 
-    let _ = calls_to(&e, FRAME_TIME).len();
+    let _ = calls_to(e, FRAME_TIME).len();
 
     e.set(p, HighProcess::fAwarePlayerTimer, f32::NAN);
     args![p, actor].to_vec()
