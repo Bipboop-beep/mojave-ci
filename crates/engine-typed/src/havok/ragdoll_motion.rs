@@ -4,6 +4,7 @@ use super::{
     blend_controller::copy_float,
     capsule_triangle_agent::copy_vec,
     contacts::shufps,
+    height_field_bv_tree::allocator as memory_allocator,
     sdk::{add4, load4, mul4, store4, sub4, Lanes},
 };
 use engine_core::prelude::*;
@@ -68,7 +69,6 @@ const ANGULAR_DAMPING_NAME: u32 = 0x010c_6204;
 const ANGULAR_VELOCITY_NAME: u32 = 0x010c_61c8;
 const APPLY_CANDIDATE: u32 = 0x00cc_1420;
 const APPLY_MODEL_POSE: u32 = 0x00ce_1ad0;
-const ARRAY_ALLOCATE: u32 = 0x00aa_1070;
 const ARRAY_BASE_VTABLE: u32 = 0x0107_1aec;
 const ARRAY_FREE: u32 = 0x00aa_10f0;
 const ASSERT_STATE_BYTE: u32 = 0x011a_fe59;
@@ -195,7 +195,6 @@ const POSE_FINISH: u32 = 0x00cc_1360;
 const POSE_LOADER: u32 = 0x011b_02f0;
 const POSE_LOADER_LOAD: u32 = 0x00e9_2760;
 const POSE_LOADER_RELEASE: u32 = 0x00e9_1fd0;
-const POSE_MATCHING_NEW: u32 = 0x00ce_14b0;
 const POSE_MODEL_SPACE_CHANGED: u32 = 0x00cd_9fe0;
 const POSE_TOLERANCE: u32 = 0x0101_7d00;
 const POSITION_NAME: u32 = 0x010c_6220;
@@ -234,7 +233,6 @@ const SMOOTHING_SCALE: u32 = 0x0126_7db4;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRING_COPY: u32 = 0x00a5_b690;
-const STRING_DUPLICATE: u32 = 0x00cb_1410;
 const SYNC_LOCAL_SPACE: u32 = 0x00cd_a690;
 const SYNC_MODEL_SPACE: u32 = 0x00cd_a340;
 const TARGET_CLAMP_DISTANCE: u32 = 0x011b_05a8;
@@ -361,16 +359,6 @@ fn allocate_from_router(e: &mut Engine, size: u32) -> u32 {
     e.vcall(allocator, 4, &args![size]).u32()
 }
 
-fn allocator_block(e: &mut Engine, size: u32) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + 0x10);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
-
 fn andps(a: Lanes, mask: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| f32::from_bits(a[lane].to_bits() & mask[lane].to_bits()))
 }
@@ -383,7 +371,7 @@ fn body_enter_scope(e: &mut Engine) -> (u32, u32) {
 }
 
 fn build_look_ik_pose(e: &mut Engine, base: u32) -> u32 {
-    let pose = allocator_block(e, 0x38);
+    let pose = allocate_from_router(e, 0x38);
     if pose == 0 {
         return 0;
     }
@@ -456,7 +444,7 @@ fn build_look_ik_skeleton(e: &mut Engine, base: u32) {
     };
     let mappers = e.mem.u32(base + 0x2a4);
     e.mem.set_u32(mappers + 0x1c, cell);
-    let skeleton = allocator_block(e, 0x48);
+    let skeleton = allocate_from_router(e, 0x48);
     e.mem.set_u16(skeleton + 4, 0x48);
     e.mem.set_u16(skeleton + 6, 1);
     e.mem.set_u32(skeleton, HKA_SKELETON_VTABLE);
@@ -541,7 +529,7 @@ fn build_look_ik_skeleton(e: &mut Engine, base: u32) {
 }
 
 fn build_pose(e: &mut Engine, base: u32) -> u32 {
-    let pose = allocator_block(e, 0x38);
+    let pose = allocate_from_router(e, 0x38);
     if pose == 0 {
         return 0;
     }
@@ -608,7 +596,7 @@ fn build_pose(e: &mut Engine, base: u32) -> u32 {
 }
 
 fn build_skeleton(e: &mut Engine, base: u32, records: u32) {
-    let skeleton = allocator_block(e, 0x48);
+    let skeleton = allocate_from_router(e, 0x48);
     e.mem.set_u16(skeleton + 4, 0x48);
     e.mem.set_u16(skeleton + 6, 1);
     e.mem.set_u32(skeleton, HKA_SKELETON_VTABLE);
@@ -677,7 +665,11 @@ fn build_skeleton(e: &mut Engine, base: u32, records: u32) {
         let items = e.mem.u32(records + 4);
         let record = e.mem.u32(items + 4 * index);
         let name = e.mem.u32(record);
-        let text = e.call(STRING_DUPLICATE, &args![name]).u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00cb_1410,
+            super::entity_simulation::hk_string_str_dup(e, name)
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00cb_0c10,
@@ -1398,15 +1390,6 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
         }
     }
     !solved
-}
-
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn motor_constraint(e: &mut Engine, controller: u32, index: u32) -> (u32, u32) {
@@ -3002,7 +2985,7 @@ pub fn start_motors(e: &mut Engine, controller: u32) {
         }
         match e.vcall(data, DATA_KIND_SLOT, &args![]).u32() {
             2 => {
-                e.call(0x00cb_8fe0, &args![data, entry, 1u32]);
+                typed_call!(super::FAMILY, 0x00cb_8fe0, super::entity_simulation::hkp_limited_hinge_constraint_data_set_motor_active(e, Ptr::new(data), Ptr::new(entry), 1u8); words data, entry, 1u32);
                 e.mem.set_f32(data + 0xac, 0.0);
             }
             7 => {
@@ -3033,7 +3016,7 @@ pub fn stop_motors(e: &mut Engine, controller: u32) {
         }
         match e.vcall(data, DATA_KIND_SLOT, &args![]).u32() {
             2 => {
-                e.call(0x00cb_8fe0, &args![data, entry, 0u32]);
+                typed_call!(super::FAMILY, 0x00cb_8fe0, super::entity_simulation::hkp_limited_hinge_constraint_data_set_motor_active(e, Ptr::new(data), Ptr::new(entry), 0u8); words data, entry, 0u32);
             }
             7 => {
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_f290, crate::havok::ragdoll::ragdoll_set_motors_active(e, crate::word_as(data), crate::word_as(entry), 0u8); words data, entry, 0u32);
@@ -3268,11 +3251,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
             for (lane, bits) in [fill, fill, third, fill].into_iter().enumerate() {
                 e.mem.set_u32(vector + 4 * lane as u32, bits);
             }
-            e.call(
-                POSE_MATCHING_NEW,
-                &args![object, root, head, u32::from(arm), vector],
-            )
-            .u32()
+            typed_call!(super::FAMILY, 0x00ce_14b0, super::entity_simulation::construct(e, Ptr::new(object), root, head, arm, Ptr::new(vector)); words object, root, head, u32::from(arm), vector).addr()
         })
     } else {
         0
@@ -4835,7 +4814,7 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(map, NODE_MAP_BASE_VTABLE);
         e.mem.set_u32(map + 4, 0x25);
         e.mem.set_u32(map + 0xc, 0);
-        let table = e.call(ARRAY_ALLOCATE, &args![0x94u32]).u32();
+        let table = typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, 0x94u32)).addr();
         e.mem.set_u32(map + 8, table);
         let table_bytes = e.mem.u32(map + 4).wrapping_mul(4);
         engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(table), 0u32, crate::word_as(table_bytes)));

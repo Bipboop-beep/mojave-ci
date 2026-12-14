@@ -480,7 +480,7 @@ pub fn bhk_ragdoll_controller_update_ragdoll_rigid_bodies(e: &mut Engine, this: 
         e.mem.set_u32(base + 0xc, 1);
     }
     if e.mem.u8(base + 4) != 0 {
-        bhk_ragdoll_powered_constraint_controller_stop_motors(e, list);
+        e.call(0x00c7_a380, &args![list]);
         e.mem.set_u8(base + 4, 0);
     }
     if source == 0 {
@@ -519,8 +519,8 @@ pub fn bhk_ragdoll_controller_update_ragdoll_rigid_bodies(e: &mut Engine, this: 
         }
         2 => drive_rigid_bodies(e, this, list, count, first, second),
         3 => {
-            bhk_ragdoll_powered_constraint_controller_start_motors(e, list);
-            bhk_ragdoll_powered_constraint_controller_drive_to_pose(e, list, first);
+            e.call(0x00c7_a2d0, &args![list]);
+            e.call(0x00c7_a410, &args![list, first]);
             e.mem.set_u32(base + 0xc, 0);
         }
         _ => {}
@@ -675,18 +675,18 @@ pub fn bhk_ragdoll_controller_do_ragdoll_anim(e: &mut Engine, this: Ptr, _unused
             }
         });
         e.mem.set_f32(record + 0x30, 1.0);
-        ni2hk_ov2(e, Ptr::new(transform), Ptr::new(record));
+        e.call(0x00c7_4dd0, &args![transform, record]);
     });
     if e.mem.u8(base + 0x40) == 0 {
-        bhk_ragdoll_controller_get_sg_pose_local_space(e, this);
-        bhk_ragdoll_controller_update_debug_lines(e, this, 0);
+        e.call(0x00c7_9680, &args![this]);
+        e.call(0x00c7_cb50, &args![this, 0u32]);
         if e.mem.u8(0x0126_7c34) != 0
             && (e.mem.u8(base + 0x222) != 0 || e.mem.u8(base + 0x223) != 0)
         {
-            bhk_ragdoll_controller_do_foot_ik(e, this, transform);
+            e.call(0x00c7_6350, &args![this, transform]);
         }
         if e.mem.u8(0x0126_7c40) != 0 && e.mem.u8(base + 0x21e) != 0 {
-            bhk_ragdoll_controller_do_grab_ik(e, this, transform);
+            e.call(0x00c7_51f0, &args![this, transform]);
         }
         if e.mem.u8(0x0126_7c4c) != 0 && e.mem.u8(base + 0xb3) != 0 {
             e.call(UPDATE_SYNC_TRANSFORM, &args![base, transform]);
@@ -703,7 +703,7 @@ pub fn bhk_ragdoll_controller_do_ragdoll_anim(e: &mut Engine, this: Ptr, _unused
         e.with_stack(4, |e, flag| {
             let flag = flag.addr();
             e.mem.set_u8(flag, 0);
-            bhk_ragdoll_controller_do_pose_matching(e, this, transform, cursor, flag);
+            e.call(0x00c7_ba50, &args![this, transform, cursor, flag]);
             if e.mem.u8(flag) != 0 {
                 cursor
             } else {
@@ -713,14 +713,14 @@ pub fn bhk_ragdoll_controller_do_ragdoll_anim(e: &mut Engine, this: Ptr, _unused
     } else {
         0
     };
-    bhk_ragdoll_controller_update_ragdoll_rigid_bodies(e, this, source);
-    bhk_ragdoll_controller_update_debug_lines(e, this, 1);
+    e.call(0x00c7_d030, &args![this, source]);
+    e.call(0x00c7_cb50, &args![this, 1u32]);
     if e.mem.u8(base + 0x40) == 0 {
         if e.mem.u8(0x0126_7c58) != 0 && e.mem.u8(base + 0x28e) != 0 {
-            bhk_ragdoll_controller_do_ragdoll_feedback(e, this);
+            e.call(0x00c7_c870, &args![this]);
         }
-        bhk_ragdoll_controller_update_debug_lines(e, this, 2);
-        bhk_ragdoll_controller_set_sg_pose_local_space(e, this);
+        e.call(0x00c7_cb50, &args![this, 2u32]);
+        e.call(0x00c7_9a50, &args![this]);
     }
     let router = e.call(MEMORY_ROUTER, &args![]).u32();
     e.mem.set_u32(router, cursor);
@@ -946,7 +946,7 @@ pub fn bhk_ragdoll_controller_get_sg_pose_local_space(e: &mut Engine, this: Ptr)
             let body = e.mem.u32(bodies.wrapping_add(4 * index));
             let (converted, rest_one, rest_two) = e.with_stack(0x30, |e, record| {
                 let record = record.addr();
-                ni2hk_ov2(e, Ptr::new(record), Ptr::new(body + 0x34));
+                e.call(0x00c7_4dd0, &args![record, body + 0x34]);
                 (
                     load4(e, record),
                     load4(e, record + 0x10),
@@ -1141,7 +1141,7 @@ pub fn bhk_ragdoll_controller_do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
     let limit =
         (u64::from(e.mem.u32(base + 0x2b4)) << 32 | u64::from(e.mem.u32(base + 0x2b0))) as i64;
     if now.wrapping_sub(started) > limit {
-        bhk_ragdoll_controller_set_ragdoll_feedback_active(e, this, 0);
+        e.call(0x00c7_b6a0, &args![this, 0u32]);
         return;
     }
     let list = e.mem.u32(base + 0x48);
@@ -1772,9 +1772,9 @@ pub fn fn_00c77ac0(e: &mut Engine, this: Ptr, record: u32, setup: u32) -> bool {
     if top == 0 || second == 0 || third == 0 {
         return false;
     }
-    let info_top = bhk_ragdoll_controller_get_capsule_bone_shape_info(e, top);
-    let info_second = bhk_ragdoll_controller_get_capsule_bone_shape_info(e, second);
-    let info_third = bhk_ragdoll_controller_get_capsule_bone_shape_info(e, third);
+    let info_top = e.call(0x00c7_5180, &args![top]).u32();
+    let info_second = e.call(0x00c7_5180, &args![second]).u32();
+    let info_third = e.call(0x00c7_5180, &args![third]).u32();
     let first_address = foot_shape_address(e, second);
     let second_address = foot_shape_address(e, third);
     if info_top == 0
@@ -1986,7 +1986,7 @@ pub fn bhk_ragdoll_controller_init_foot_ik(e: &mut Engine, this: Ptr, setup: u32
             if grandchild != 0 {
                 third_collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![grandchild]).u32();
             }
-            let info = bhk_ragdoll_controller_get_capsule_bone_shape_info(e, grandchild);
+            let info = e.call(0x00c7_5180, &args![grandchild]).u32();
             let weight = if info != 0 {
                 x87_quiet(e.mem.f32(info + 4))
             } else {
@@ -2633,7 +2633,7 @@ pub fn fn_00c7e3b0(e: &mut Engine, this: Ptr) {
         let table_bytes = e.mem.u32(map + 4).wrapping_mul(4);
         e.call(CRT_MEMSET, &args![table, 0u32, table_bytes]);
         e.mem.set_u32(map, NODE_MAP_VTABLE);
-        fn_00c7b4f0(e, this, node, records, map);
+        e.call(0x00c7_b4f0, &args![this, node, records, map]);
         let mappers = e.mem.u32(base + 0x2a4);
         if e.mem.u32(mappers + 0xc) == 0 {
             build_skeleton(e, base, records);
@@ -3447,18 +3447,14 @@ pub fn bhk_ragdoll_controller_init(e: &mut Engine, this: Ptr, node: u32, name: u
         let second = frame + 0x1c;
         take_scratch_array(e, first);
         take_scratch_array(e, second);
-        fn_00c7b140(e, collision_node, first, second);
+        e.call(0x00c7_b140, &args![collision_node, first, second]);
         if e.call(REORDER_FOR_RAGDOLL, &args![first, second]).u32() != 1 {
             let share = e.mem.u32(share_slot);
             if e.mem.u32(share + 8) == 0 {
                 let skeleton = e.call(CONSTRUCT_SKELETON, &args![first, second]).u32();
                 e.mem.set_u32(share + 8, skeleton);
                 let skeleton_transform = e.mem.u32(skeleton + 0x24);
-                ni2hk_ov2(
-                    e,
-                    Ptr::new(skeleton_transform),
-                    Ptr::new(collision_node + 0x34),
-                );
+                e.call(0x00c7_4dd0, &args![skeleton_transform, collision_node + 0x34]);
                 let object = e.mem.u32(collision + 0x10);
                 let cast = if object == 0 {
                     0
@@ -3491,7 +3487,7 @@ pub fn bhk_ragdoll_controller_init(e: &mut Engine, this: Ptr, node: u32, name: u
                 let share = e.mem.u32(share_slot);
                 let skeleton = e.mem.u32(share + 8);
                 let skeleton_transform = e.mem.u32(skeleton + 0x24);
-                ni2hk_ov2(e, Ptr::new(skeleton_transform), Ptr::new(copy));
+                e.call(0x00c7_4dd0, &args![skeleton_transform, copy]);
             }
             let share = e.mem.u32(share_slot);
             let skeleton = e.mem.u32(share + 8);
@@ -3529,11 +3525,11 @@ pub fn bhk_ragdoll_controller_init(e: &mut Engine, this: Ptr, node: u32, name: u
                         copy_quiet(e, source, target + 4 * index);
                     }
                     e.mem.set_u8(base + 0x42, 1);
-                    let grab = bhk_ragdoll_controller_init_grab_ik(e, this);
+                    let grab = e.call(0x00c7_5460, &args![this]).u32() as u8;
                     e.mem.set_u8(base + 0x21c, grab);
                 }
             }
-            fn_00c7e3b0(e, this);
+            e.call(0x00c7_e3b0, &args![this]);
             let share = e.mem.u32(share_slot);
             if e.mem.u32(share + 0x10) == 0 && e.mem.u32(share + 0x14) == 0 {
                 let structure = e.mem.u32(e.mem.u32(share + 0xc) + 0x18);
@@ -3554,7 +3550,7 @@ pub fn bhk_ragdoll_controller_init(e: &mut Engine, this: Ptr, node: u32, name: u
                 e.mem.set_u8(params + 0x39, 0);
                 e.call(CREATE_MAPPING, &args![params, first_buffer, second_buffer]);
                 e.call(0x00c7_c2b0, &engine_core::args![Ptr::<()>::new(params)]);
-                bhk_ragdoll_controller_check_mappers_for_warnings(e, this);
+                e.call(0x00c7_9e20, &args![this]);
                 let block = allocate_from_router(e, 0x80);
                 e.mem.set_u16(block + 4, 0x80);
                 let mapping = e.call(MAPPING_CONSTRUCT, &args![block, first_buffer]).u32();
@@ -4372,12 +4368,7 @@ pub fn bhk_ragdoll_powered_constraint_controller_drive_to_pose(
                         e.call(0x00cb_26e0, &args![f + 0x54, data + 0x20]);
                         e.call(0x00cb_26e0, &args![f + 0x44, data + 0x60]);
                         e.call(0x00c6_6320, &args![f + 0x14, cursor, f + 0x54]);
-                        fn_00c74b70(
-                            e,
-                            Ptr::new(f + 0x34),
-                            Ptr::new(f + 0x44),
-                            Ptr::new(f + 0x14),
-                        );
+                        e.call(0x00c7_4b70, &args![f + 0x34, f + 0x44, f + 0x14]);
                         store4(e, f + 0x24, [1.0, 0.0, 0.0, 0.0]);
                         e.call(0x00cb_2ca0, &args![f + 0x34, f + 0x24, f + 0x64, f + 0xc]);
                         copy_quiet(e, f + 0xc, data + 0xac);
@@ -4788,7 +4779,7 @@ pub fn fn_00c7b140(e: &mut Engine, node: u32, first: u32, second: u32) {
             if inner != 0 {
                 let target = e.call(CAST, &args![inner, 0x0126_81c0u32]).u32();
                 if target != 0 && flagged == 0 {
-                    fn_00c7a990(e, target, first, second);
+                    e.call(0x00c7_a990, &args![target, first, second]);
                 }
             }
         }
@@ -4799,7 +4790,7 @@ pub fn fn_00c7b140(e: &mut Engine, node: u32, first: u32, second: u32) {
         while index < u32::from(e.mem.u16(group + 0xa6)) {
             let children = e.mem.u32(group + 0xa0);
             let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-            fn_00c7b140(e, child, first, second);
+            e.call(0x00c7_b140, &args![child, first, second]);
             index += 1;
         }
     }
@@ -4986,7 +4977,7 @@ pub fn bhk_ragdoll_controller_disable_ragdoll_anim(e: &mut Engine, this: Ptr, ad
     e.mem.set_u8(base + 0x180, 1);
     e.mem.set_u8(base + 0x130, 1);
     if e.mem.u8(base + 0x28d) != 0 {
-        bhk_ragdoll_controller_set_ragdoll_feedback_active(e, this, 0);
+        e.call(0x00c7_b6a0, &args![this, 0u32]);
     }
     let owner = e.mem.u32(base + 0x2a4);
     if owner != 0 {
@@ -5312,7 +5303,7 @@ pub fn bhk_ragdoll_controller_init_pose_matching(
     };
     let fill = e.mem.u32(VECTOR_FILL);
     let third = e.mem.u32(VECTOR_THIRD);
-    let powered = bhk_ragdoll_controller_is_powered_ragdoll(e, this);
+    let powered = e.call(0x00c7_5850, &args![this]).u32() != 0;
     if !(powered || root as u16 == 0xffff || head as u16 == 0xffff || arm == 0xffff) {
         return;
     }
@@ -5415,7 +5406,7 @@ pub fn fn_00c7b4f0(e: &mut Engine, this: Ptr, node: u32, records: u32, map: u32)
     let width = e.mem.u32(node + 8);
     e.mem.set_u32(block, width);
     let vector = block + 0x10;
-    ni2hk_ov2(e, Ptr::new(vector), Ptr::new(node + 0x34));
+    e.call(0x00c7_4dd0, &args![vector, node + 0x34]);
     let key = e.mem.u32(node + 0x18);
     let found = e.with_stack(4, |e, out_ptr| {
         let out = out_ptr.addr();
@@ -5469,7 +5460,7 @@ pub fn fn_00c7b4f0(e: &mut Engine, this: Ptr, node: u32, records: u32, map: u32)
             }
         }
         if child != 0 && object != 0 && flagged == 0 {
-            fn_00c7b4f0(e, this, child, records, map);
+            e.call(0x00c7_b4f0, &args![this, child, records, map]);
         }
         index += 1;
     }
@@ -5659,7 +5650,7 @@ pub fn bhk_ragdoll_controller_copy_pose_to_3d_rec(
                 let children = e.mem.u32(group + 0xa0);
                 let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
                 if child != 0 {
-                    bhk_ragdoll_controller_copy_pose_to_3d_rec(e, root, child, transforms);
+                    e.call(0x00c7_bcb0, &args![root, child, transforms]);
                 }
                 index += 1;
             }
@@ -5725,7 +5716,7 @@ pub fn bhk_ragdoll_controller_copy_pose_to_3d(
         e.call(SET_MOTION, &args![object, 4u32, 1u32, 0u32, 1u32]);
     }
     if object != 0 && node != 0 {
-        bhk_ragdoll_controller_copy_pose_to_3d_rec(e, object, node, transforms);
+        e.call(0x00c7_bcb0, &args![object, node, transforms]);
         e.with_stack(0xc, |e, record_ptr| {
             let record = record_ptr.addr();
             e.mem.set_f32(record, 0.0);
@@ -6009,7 +6000,7 @@ pub fn bhk_ragdoll_controller_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00c7d900(e, this);
+    e.call(0x00c7_d900, &args![this]);
     if flags & 1 != 0 && this.addr() != 0 {
         let pad = u32::from(e.mem.u8(this.addr().wrapping_sub(1)));
         e.call(
@@ -6431,7 +6422,7 @@ pub fn bhk_ragdoll_controller_init_bone_params(
         });
         e.mem.set_f32(record + 0x30, 1.0);
         e.with_stack(0x3c, |e, scratch| {
-            ni2hk_ov2(e, scratch, Ptr::new(record));
+            e.call(0x00c7_4dd0, &args![scratch, record]);
         });
     });
     let fill = e.mem.f32(VECTOR_FILL);
@@ -6480,7 +6471,7 @@ const LOOK_IK_POSE_Y: u32 = 0x0105_0c48;
 /// translation of (`01050c98`, `01050c48`, 0). The two vectors at `+0x160` and `+0x150` of the
 /// controller go to `+0x10` and `+0x20` of the share object.
 fn build_look_ik_skeleton(e: &mut Engine, base: u32) {
-    let cell = fn_00c74ea0(e, 0x30);
+    let cell = e.call(0x00c7_4ea0, &args![0x30u32]).u32();
     let cell = if cell != 0 {
         e.mem.set_u32(cell, 0);
         cell
@@ -6544,13 +6535,13 @@ fn build_look_ik_skeleton(e: &mut Engine, base: u32) {
         e.call(NI_TRANSFORM_MAKE_IDENTITY, &args![transform]);
         let skeleton = e.mem.u32(e.mem.u32(e.mem.u32(base + 0x2a4) + 0x1c));
         let poses = e.mem.u32(skeleton + 0x24);
-        ni2hk_ov2(e, Ptr::new(poses), Ptr::new(transform));
+        e.call(0x00c7_4dd0, &args![poses, transform]);
         copy_quiet(e, LOOK_IK_POSE_X, transform + 0x24);
         copy_quiet(e, LOOK_IK_POSE_Y, transform + 0x28);
         e.mem.set_u32(transform + 0x2c, 0);
         let skeleton = e.mem.u32(e.mem.u32(e.mem.u32(base + 0x2a4) + 0x1c));
         let poses = e.mem.u32(skeleton + 0x24);
-        ni2hk_ov2(e, Ptr::new(poses + 0x30), Ptr::new(transform));
+        e.call(0x00c7_4dd0, &args![poses + 0x30, transform]);
     });
     let cell = e.mem.u32(e.mem.u32(base + 0x2a4) + 0x1c);
     copy16(e, base + 0x160, cell + 0x10);

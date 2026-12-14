@@ -919,7 +919,7 @@ pub fn bhk_rigid_body_init(e: &mut Engine, this: Ptr<BhkRigidBody>, cinfo: Ptr<B
             let extent = e.with_stack(0x20, |e, boxes| {
                 let low = boxes.addr();
                 let high = low + 0x10;
-                bhk_rigid_body_get_aabb_local(e, this, boxes);
+                e.call(0x00c8_d390, &args![this, boxes]);
                 [0, 4, 8].map(|lane| e.mem.f32(high + lane) - e.mem.f32(low + lane))
             });
             let smallest = if extent[1] < extent[0] {
@@ -982,7 +982,7 @@ pub fn bhk_rigid_body_save_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, strea
         })
         .u32();
     if e.mem.u8(stream + 0x1e4) != 1 {
-        bhk_rigid_body_cinfo_endian(e, Ptr::new(cinfo));
+        e.call(0x00c8_ce70, &args![cinfo]);
     }
     e.call(ENTITY_SAVE_BINARY, &args![this, stream]);
     let count = fn_00c8d0d0(e, this);
@@ -1006,7 +1006,7 @@ pub fn bhk_rigid_body_save_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, strea
     let out = e.mem.u32(stream + 0x250);
     stream_write_word(e, out, this.addr() + BhkRigidBody::iFlags.off);
     if e.mem.u8(stream + 0x1e4) != 1 {
-        bhk_rigid_body_cinfo_endian(e, Ptr::new(cinfo));
+        e.call(0x00c8_ce70, &args![cinfo]);
     }
 }
 
@@ -1121,7 +1121,7 @@ pub fn bhk_rigid_body_add(e: &mut Engine, this: Ptr<BhkRigidBody>, world: u32) -
         && !(marked && e.mem.i32(record + 0x28) <= 0)
         && (e.get(this, BhkRigidBody::iFlags) >> 6) & 1 == 0
     {
-        bhk_rigid_body_add_act_con_to_world(e, this, world);
+        e.call(0x00c8_dac0, &args![this, world]);
     }
     if record != 0 {
         e.mem.set_u32(record + 0x24, world);
@@ -1136,7 +1136,7 @@ pub fn bhk_rigid_body_add(e: &mut Engine, this: Ptr<BhkRigidBody>, world: u32) -
 pub fn bhk_rigid_body_force_add(e: &mut Engine, this: Ptr<BhkRigidBody>, world: u32) -> bool {
     let added = e.call(WORLD_OBJECT_ADD, &args![this, world]).bool();
     if added {
-        bhk_rigid_body_add_act_con_to_world(e, this, world);
+        e.call(0x00c8_dac0, &args![this, world]);
     }
     let body = if this.is_null() {
         0
@@ -1706,7 +1706,7 @@ pub fn fn_00c8e800(e: &mut Engine, node: Ptr, centre: Ptr, total: Ptr) {
             loop {
                 let children = e.mem.u32(as_node + 0xa0);
                 let child = e.mem.u32(children + 4 * index);
-                fn_00c8e800(e, Ptr::new(child), centre, total);
+                e.call(0x00c8_e800, &args![child, centre, total]);
                 index += 1;
                 if index >= u32::from(e.mem.u16(as_node + 0xa6)) {
                     break;
@@ -1760,7 +1760,7 @@ pub fn fn_00c8e940(e: &mut Engine, root: Ptr, out_centre: Ptr, out_total: Ptr) {
             e.mem.set_u32(centre + 4 * lane, zero);
         }
         e.mem.set_f32(total, 0.0);
-        fn_00c8e800(e, root, Ptr::new(centre), Ptr::new(total));
+        e.call(0x00c8_e800, &args![root, centre, total]);
         (load_vector(e, centre), e.mem.u32(total))
     });
     store_vector(e, out_centre.addr(), centre);
@@ -1800,7 +1800,7 @@ pub fn bhk_rigid_body_load_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, strea
         })
         .u32();
     if e.mem.u8(stream + 0x1e5) != 1 {
-        bhk_rigid_body_cinfo_endian(e, Ptr::new(cinfo));
+        e.call(0x00c8_ce70, &args![cinfo]);
     }
     if e.mem.f32(cinfo + 0xc8) as f64 > e.global::<f64>(MAX_LINEAR_VELOCITY_FLOOR) {
         copy_float(e, cinfo + 0xc8, DEFAULT_MAX_LINEAR_VELOCITY);
@@ -1932,7 +1932,7 @@ pub fn fn_00c8ecf0(e: &mut Engine, node: Ptr) {
         if cast != 0 {
             let body = e.mem.u32(cast + 0x10);
             if body != 0 {
-                fn_00c8ec60(e, Ptr::new(body));
+                e.call(0x00c8_ec60, &args![body]);
             }
         }
     }
@@ -1942,7 +1942,7 @@ pub fn fn_00c8ecf0(e: &mut Engine, node: Ptr) {
         loop {
             let array = e.mem.u32(as_node + 0xa0);
             let child = e.mem.u32(array + 4 * index);
-            fn_00c8ecf0(e, Ptr::new(child));
+            e.call(0x00c8_ecf0, &args![child]);
             index += 1;
             if index >= u32::from(e.mem.u16(as_node + 0xa6)) {
                 break;
@@ -2087,7 +2087,7 @@ pub fn bhk_rigid_body_fix(e: &mut Engine, this: Ptr<BhkRigidBody>) {
                     }
                     let fixed = e.call(FIX_CONSTRAINT, &args![item, strength]).u32();
                     if fixed != 0 {
-                        bhk_rigid_body_add_act_con(e, this, fixed);
+                        e.call(0x00c8_ef80, &args![this, fixed]);
                         e.vcall(item, VSLOT_REMOVE, &args![]);
                         e.vcall(fixed, VSLOT_ADD, &args![world_field]);
                     }
@@ -2126,9 +2126,9 @@ pub fn bhk_rigid_body_set_fixed(e: &mut Engine, node: Ptr, fix: bool, extra: u32
             let body = e.mem.u32(cast + 0x10);
             if body != 0 {
                 if fix {
-                    bhk_rigid_body_fix(e, Ptr::new(body));
+                    e.call(0x00c8_f080, &args![body]);
                 } else {
-                    bhk_rigid_body_un_fix(e, Ptr::new(body), extra & 0xff != 0);
+                    e.call(0x00c8_eb20, &args![body, extra & 0xff != 0]);
                 }
             }
         }
@@ -2139,7 +2139,7 @@ pub fn bhk_rigid_body_set_fixed(e: &mut Engine, node: Ptr, fix: bool, extra: u32
         loop {
             let array = e.mem.u32(as_node + 0xa0);
             let child = e.mem.u32(array + 4 * index);
-            bhk_rigid_body_set_fixed(e, Ptr::new(child), fix, extra);
+            e.call(0x00c8_f210, &args![child, fix, extra]);
             index += 1;
             if index >= u32::from(e.mem.u16(as_node + 0xa6)) {
                 break;
@@ -2206,7 +2206,7 @@ pub fn bhk_rigid_body_copy_members(
             break;
         }
         let clone = e.vcall(item, VSLOT_CREATE_CLONE, &args![arg]).u32();
-        bhk_rigid_body_add_act_con(e, destination, clone);
+        e.call(0x00c8_ef80, &args![destination, clone]);
         node = Ptr::new(e.get(node, BSSimpleList::m_pkNext));
         if node.is_null() {
             break;
@@ -2246,7 +2246,7 @@ pub fn bhk_rigid_body_create_clone(e: &mut Engine, this: Ptr<BhkRigidBody>, arg:
     e.call(CLONE_LOCK, &args![]);
     e.vcall(this.addr(), VSLOT_SET_HAVOK_ASSERT_STATE, &args![0u32]);
     let clone = construct_rigid_body(e);
-    bhk_rigid_body_copy_members(e, this, Ptr::new(clone), arg);
+    e.call(0x00c8_f2a0, &args![this, clone, arg]);
     e.vcall(this.addr(), VSLOT_SET_HAVOK_ASSERT_STATE, &args![1u32]);
     e.call(CLONE_UNLOCK, &args![]);
     e.mem.set_u32(word, saved);
@@ -2308,7 +2308,7 @@ pub fn bhk_rigid_body_create_cinfo(
             .ptr();
         e.set(this, BhkRigidBody::pInfo, cinfo.cast());
         if !e.get(this, BhkRigidBody::phkObject).is_null() {
-            bhk_rigid_body_copy_cinfo(e, this, cinfo);
+            e.call(0x00c8_cfd0, &args![this, cinfo]);
         }
     }
     let info = e.get(this, BhkRigidBody::pInfo);
@@ -2465,7 +2465,7 @@ pub fn bhk_rigid_body_get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>
         let diagonal = cinfo + 0x100;
         let buffer = cinfo + 0x110;
         e.call(0x00c8_f510, &engine_core::args![Ptr::<()>::new(cinfo)]);
-        bhk_rigid_body_copy_cinfo(e, this, Ptr::new(cinfo));
+        e.call(0x00c8_cfd0, &args![this, cinfo]);
         e.call(NI_POINT3_FROM_VECTOR, &args![point, cinfo + 0x30]);
         let text = e
             .call(NI_POINT3_GET_VIEWER_STRING, &args![point, POSITION_NAME])
