@@ -1038,7 +1038,7 @@ pub fn fn_005d8420(e: &mut Engine, a: ScriptArgs) -> bool {
                     leaf::point3_new(e, point, x, y, z)
                 );
                 let empty = e.call(STRLEN, &args![text]).u32() == 0;
-                let entry = fn_005d8550(e, index);
+                let entry = e.call(0x005d_8550, &args![index]).u32();
                 let player_object = player(e);
                 let cell = e.call(PLAYER_GET_PARENT_CELL, &args![player_object]).u32();
                 let shown = if empty { 0 } else { text };
@@ -1930,7 +1930,7 @@ pub fn fn_005d9b20(e: &mut Engine, a: ScriptArgs) -> bool {
             &args![queue, TASK_MESSAGE_11DF, a.this_obj, first, second],
         );
     } else {
-        fn_005d9bc0(e, a.this_obj, Ptr::new(first), second as i32);
+        e.call(0x005d_9bc0, &args![a.this_obj, first, second]);
     }
     true
 }

@@ -51,9 +51,8 @@ const SCRAP_ARRAY_DESTROY: u32 = 0x006c_f340;
 const SCRAP_ARRAY_VTABLE: u32 = 0x0106_c968;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-/// `Pathing::CheckLineOfSight_ov2(location, &point, 0, 0)` (cdecl) and `005c3420(location, out)`.
+/// `Pathing::CheckLineOfSight_ov2(location, &point, 0, 0)` (cdecl).
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7490;
-const GET_POSITION: u32 = 0x005c_3420;
 /// `sprintf_s(buffer, size, format, ...)`.
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const SAVE_FORM_ID: u32 = 0x0086_5db0;
@@ -1570,7 +1569,11 @@ pub fn is_valid_location(e: &mut Engine, this: Ptr<PathingLocation>, radius: f32
     e.with_stack(0x20, |e, block| {
         let here = block.addr();
         let point = block.addr() + 0x10;
-        e.call(GET_POSITION, &args![this, here]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(e, this.cast(), Ptr::new(here))
+        );
         // (axis, away): the x axis first, then y, each below and above.
         for (axis, below) in [(0u32, true), (0, false), (1, true), (1, false)] {
             copy_point(e, Ptr::<NiPoint3>::new(here), Ptr::<NiPoint3>::new(point));

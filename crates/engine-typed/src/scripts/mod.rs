@@ -64,6 +64,7 @@ pub mod numbers;
 pub mod operations;
 pub mod parameter_commands;
 pub mod quest;
+pub mod quest_commands;
 pub mod quest_records;
 pub mod quest_stages;
 pub mod quest_state;
@@ -865,6 +866,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(parameter_commands::funcs());
     all.extend(reference_commands::funcs());
+    all.extend(quest_commands::funcs());
     all.extend(components::funcs());
     all.extend(control::funcs());
     all.extend(lanes::funcs());

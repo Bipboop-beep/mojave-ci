@@ -3093,7 +3093,9 @@ pub fn script_set_angle_function(e: &mut Engine, a: ScriptArgs) -> bool {
         e,
         a,
         TASK_SET_ANGLE,
-        script_set_angle_base,
+        |e, reference, axis, degrees| {
+            e.call(0x005c_0b10, &args![reference, axis, degrees]);
+        },
         axis as u8,
         f32::from_bits(amount),
     )
@@ -5213,10 +5215,10 @@ fn navmesh_path_exists(
     e.call(SEARCH_OUTPUT_B_CONSTRUCT, &args![output_b]);
     let to_info = e.call(PATHING_LOCATION_BEST, &args![to]).u32();
     let to_position = e.mem.alloc(12);
-    let to_position = fn_005c3420(e, Ptr::new(to), Ptr::new(to_position)).addr();
+    let to_position = e.call(0x005c_3420, &args![to, to_position]).u32();
     let from_info = e.call(PATHING_LOCATION_BEST, &args![from]).u32();
     let from_position = e.mem.alloc(12);
-    let from_position = fn_005c3420(e, Ptr::new(from), Ptr::new(from_position)).addr();
+    let from_position = e.call(0x005c_3420, &args![from, from_position]).u32();
     let mut found = e
         .call(
             NAV_SEARCH_RUN,

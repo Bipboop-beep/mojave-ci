@@ -200,7 +200,6 @@ const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 const RESOLVE_INFO: u32 = 0x006d_d6f0;
 const LOCATION_RESOLVED: u32 = 0x006d_d6a0;
 const GET_NAVMESH_AND_TRIANGLE: u32 = 0x006d_d640;
-const LOCATION_POSITION: u32 = 0x005c_3420;
 const LOCATION_CTOR: u32 = 0x006d_cf20;
 const NAVMESH_INFO: u32 = 0x0068_efb0;
 const LINK_AT: u32 = 0x006b_30e0;
@@ -1875,7 +1874,12 @@ fn place_end_pov(
     e.mem.set_u32(base + field, pov);
     let pov = e.mem.u32(base + field);
     e.mem.set_u32(pov, kind);
-    let position = e.call(LOCATION_POSITION, &args![location, temp]).u32();
+    let position = typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(e, Ptr::new(location), Ptr::new(temp))
+    )
+    .addr();
     let pov = e.mem.u32(base + field);
     copy_words(e, pov + 4, position, 3);
     let pov = e.mem.u32(base + field);
@@ -1983,12 +1987,26 @@ pub fn run_pov_search(
         e.mem.set_u32(start_data, start_pov);
         e.mem.set_u32(start_data + 4, 0);
         e.mem.set_u32(start_data + 8, 0);
-        let from = e
-            .call(LOCATION_POSITION, &args![base + 0x2088, ebp - 0xfc])
-            .u32();
-        let to = e
-            .call(LOCATION_POSITION, &args![base + 0x20b0, ebp - 0xf0])
-            .u32();
+        let from = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(base + 0x2088),
+                Ptr::new(ebp - 0xfc)
+            )
+        )
+        .addr();
+        let to = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(base + 0x20b0),
+                Ptr::new(ebp - 0xf0)
+            )
+        )
+        .addr();
         let difference = e.call(POINT3_MINUS, &args![to, ebp - 0x108, from]).u32();
         let distance = e.call(LENGTH, &args![difference]).f64();
         let scale = double_global(e, GOAL_DISTANCE_SCALE);
@@ -2265,9 +2283,16 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
         let triangle = e.mem.u16(ebp - 0x16c);
         e.mem.set_u16(from + 4, triangle);
         e.mem.set_u32(from + 8, 0xffff_ffff);
-        let position = e
-            .call(LOCATION_POSITION, &args![base + 0x2088, ebp - 0x1d8])
-            .u32();
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(base + 0x2088),
+                Ptr::new(ebp - 0x1d8)
+            )
+        )
+        .addr();
         copy_words(e, from + 0xc, position, 3);
         e.call(HOLDER_DTOR, &args![holder]);
     } else {

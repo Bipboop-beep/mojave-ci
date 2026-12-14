@@ -1,5 +1,5 @@
 use crate::native::Real;
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 fn component_ni_pointer_get(e: &mut Engine, slot: u32) -> Ptr {
     Ptr::<()>::new(engine_core::typed_call!(
@@ -1903,7 +1903,11 @@ pub fn value_modifier_effect_show_attribute_reduction_message(e: &mut Engine, th
         crate::magic::operations::effectitem_query_i_actor_value(e, crate::word_as(effect))
     ))
     .u32();
-    if !e.call(0x005d_1260, &args![value]).bool() {
+    if !typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_1260,
+        crate::scripts::quest_commands::change_attribute(e, value as i32)
+    ) {
         let effect = e.mem.u32(this.byte_add(P_EFFECT).addr());
         let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::magic::FAMILY,

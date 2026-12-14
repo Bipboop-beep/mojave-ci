@@ -1197,14 +1197,12 @@ pub fn fn_005c4a70(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([form, count, distance, direction]) = parse_into(e, a, [0, 1, 0, 0]) else {
         return false;
     };
-    let reference = fn_005c4b30(
-        e,
-        a.this_obj,
-        Ptr::new(form),
-        count as i32,
-        distance as i32,
-        direction as i32,
-        1.0,
+    let reference: Ptr = Ptr::new(
+        e.call(
+            0x005c_4b30,
+            &args![a.this_obj, form, count, distance, direction, 1.0f32],
+        )
+        .u32(),
     );
     if !reference.is_null() {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference));

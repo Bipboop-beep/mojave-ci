@@ -195,7 +195,16 @@ pub fn check_line_of_sight(e: &mut Engine, from: Ptr, to: Ptr, result: Ptr, filt
         e.call(0x0042_fb00, &args![holder]);
         let triangle = f.at(-0x10);
         let found = if !e.call(0x006d_d640, &args![to, holder, triangle]).bool() {
-            let position = e.call(0x005c_3420, &args![to, f.at(-0x24)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    to.cast(),
+                    Ptr::new(f.at(-0x24))
+                )
+            )
+            .addr();
             e.call(
                 0x006d_74c0,
                 &args![from, position, 0u32, 0xffffu32, result, filter],
@@ -203,7 +212,16 @@ pub fn check_line_of_sight(e: &mut Engine, from: Ptr, to: Ptr, result: Ptr, filt
             .bool()
         } else {
             let navmesh = held(e, holder);
-            let position = e.call(0x005c_3420, &args![to, f.at(-0x34)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    to.cast(),
+                    Ptr::new(f.at(-0x34))
+                )
+            )
+            .addr();
             e.call(
                 0x006d_74c0,
                 &args![
@@ -254,9 +272,27 @@ pub fn build_teleport_door_path(
             )
             .bool();
         if found {
-            let position = e.call(0x005c_3420, &args![from, f.at(-0x20d4)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    from.cast(),
+                    Ptr::new(f.at(-0x20d4))
+                )
+            )
+            .addr();
             copy_words(e, path.addr() + 0x20, position, 3);
-            let position = e.call(0x005c_3420, &args![to, f.at(-0x20e0)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    to.cast(),
+                    Ptr::new(f.at(-0x20e0))
+                )
+            )
+            .addr();
             copy_words(e, path.addr() + 0x2c, position, 3);
         }
         e.call(0x006f_3460, &args![search]);
@@ -273,7 +309,16 @@ pub fn build_teleport_door_path(
 pub fn nav_mesh_z_for_location(e: &mut Engine, location: Ptr, out: Ptr) -> bool {
     with_frame(e, 0xa0, |e, f| {
         let own_height = |e: &mut Engine, scratch: i32| {
-            let position = e.call(0x005c_3420, &args![location, f.at(scratch)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    location,
+                    Ptr::new(f.at(scratch))
+                )
+            )
+            .addr();
             let height = e.mem.f32(position + 8);
             e.mem.set_f32(out.addr(), height);
         };
@@ -297,7 +342,12 @@ pub fn nav_mesh_z_for_location(e: &mut Engine, location: Ptr, out: Ptr) -> bool 
             return false;
         }
         let limit = e.global::<f32>(0x0106_b158);
-        let position = e.call(0x005c_3420, &args![location, f.at(-0x48)]).u32();
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(e, location, Ptr::new(f.at(-0x48)))
+        )
+        .addr();
         let navmesh = held(e, holder);
         let inside = e
             .call(
@@ -369,7 +419,16 @@ pub fn random_point_near_origin(e: &mut Engine, request: Ptr, out: Ptr) {
         );
         let origin = e.call(0x0048_d150, &args![request]).u32();
         let position = f.at(-0x28);
-        let position = e.call(0x005c_3420, &args![origin, position]).u32();
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(position)
+            )
+        )
+        .addr();
         let sum_result = f.at(-0x34);
         let sum = e
             .call(0x0043_9e90, &args![position, sum_result, offset])

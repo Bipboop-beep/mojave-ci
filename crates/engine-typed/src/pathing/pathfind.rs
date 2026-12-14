@@ -21,7 +21,6 @@ const HOLDER_DIFFERS: u32 = 0x0063_1820;
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const NAV_HOLDER_CONSTRUCT: u32 = 0x0042_fb00;
 const NAV_HOLDER_RELEASE: u32 = 0x0042_fa40;
-const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 const MAX_COST_SEARCH_FIND_POINT: u32 = 0x006a_b670;
 const LOCATION_SET_POSITION: u32 = 0x006d_d460;
 const MEMORY_ALLOCATE: u32 = 0x0040_1000;
@@ -216,12 +215,26 @@ pub fn find_closest_reachable_location(
             0x006a_b410,
             super::search::max_cost_search_new(e, p(search).cast())
         );
-        let to_position = e
-            .call(LOCATION_COPY_POSITION, &args![to, f.wrapping_sub(0x2138)])
-            .u32();
-        let from_position = e
-            .call(LOCATION_COPY_POSITION, &args![from, f.wrapping_sub(0x2144)])
-            .u32();
+        let to_position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(to),
+                Ptr::new(f.wrapping_sub(0x2138))
+            )
+        )
+        .addr();
+        let from_position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(from),
+                Ptr::new(f.wrapping_sub(0x2144))
+            )
+        )
+        .addr();
         let found = f.wrapping_sub(0x18);
         e.call(
             MAX_COST_SEARCH_FIND_POINT,
@@ -491,7 +504,15 @@ pub fn score_los_map(
             e.call(LOS_MAP_RESET_SCORES, &args![los_map]);
         }
         let location_position = f.wrapping_sub(0x18);
-        e.call(LOCATION_COPY_POSITION, &args![location, location_position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(location),
+                Ptr::new(location_position)
+            )
+        );
         let los_map = held(e, slot);
         let center = f.wrapping_sub(0x38);
         let _: Ptr<NiPoint3> = typed_call!(
@@ -655,12 +676,16 @@ pub fn score_los_map(
                 }
                 if sight_distance > 0.0 || heading >= 0.0 {
                     let mut blocked = false;
-                    let own = e
-                        .call(
-                            LOCATION_COPY_POSITION,
-                            &args![location, f.wrapping_sub(0x110)],
+                    let own = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005c_3420,
+                        crate::scripts::quest_commands::copy_position_words(
+                            e,
+                            crate::word_as(location),
+                            Ptr::new(f.wrapping_sub(0x110))
                         )
-                        .u32();
+                    )
+                    .addr();
                     let to_location = f.wrapping_sub(0xb8);
                     let _: Ptr<NiPoint3> = typed_call!(
                         FAMILY,
@@ -1248,7 +1273,15 @@ pub fn collect_navmeshes(
 ) -> bool {
     with_frame(e, 0x140, |e, f| {
         let position = f.wrapping_sub(0x24);
-        e.call(LOCATION_COPY_POSITION, &args![location, position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(location),
+                Ptr::new(position)
+            )
+        );
         let cell = typed_call!(
             FAMILY,
             0x006d_d4f0,
@@ -1846,12 +1879,16 @@ pub fn no_open_edge_near(e: &mut Engine, location: Ptr, radius: f32) -> bool {
                 0x0041_6870,
                 leaf::point3_new(e, p(f.wrapping_sub(0x80)), radius, radius, 0.0f32)
             );
-            let position = e
-                .call(
-                    LOCATION_COPY_POSITION,
-                    &args![location, f.wrapping_sub(0x74)],
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(location),
+                    Ptr::new(f.wrapping_sub(0x74))
                 )
-                .u32();
+            )
+            .addr();
             let maximum = typed_call!(
                 FAMILY,
                 0x0043_9e90,
@@ -1868,12 +1905,16 @@ pub fn no_open_edge_near(e: &mut Engine, location: Ptr, radius: f32) -> bool {
                 0x0041_6870,
                 leaf::point3_new(e, p(f.wrapping_sub(0xa4)), radius, radius, 0.0f32)
             );
-            let position = e
-                .call(
-                    LOCATION_COPY_POSITION,
-                    &args![location, f.wrapping_sub(0x98)],
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(location),
+                    Ptr::new(f.wrapping_sub(0x98))
                 )
-                .u32();
+            )
+            .addr();
             let minimum = typed_call!(
                 FAMILY,
                 0x0043_9ef0,
@@ -1993,12 +2034,16 @@ pub fn no_open_edge_near(e: &mut Engine, location: Ptr, radius: f32) -> bool {
                             edge
                         )
                     );
-                    let position = e
-                        .call(
-                            LOCATION_COPY_POSITION,
-                            &args![location, f.wrapping_sub(0xc4)],
+                    let position = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005c_3420,
+                        crate::scripts::quest_commands::copy_position_words(
+                            e,
+                            crate::word_as(location),
+                            Ptr::new(f.wrapping_sub(0xc4))
                         )
-                        .u32();
+                    )
+                    .addr();
                     let (first, second) = (e.mem.u32(vertices), e.mem.u32(vertices + 4));
                     if typed_call!(
                         FAMILY,
@@ -2094,9 +2139,16 @@ pub fn navmesh_z_for_location(
 pub fn navmesh_z_for_location_ov2(e: &mut Engine, location: Ptr, out: Ptr) -> bool {
     with_frame(e, 0xa0, |e, f| {
         let own_height = |e: &mut Engine, scratch: u32| {
-            let position = e
-                .call(LOCATION_COPY_POSITION, &args![location, scratch])
-                .u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(location),
+                    Ptr::new(scratch)
+                )
+            )
+            .addr();
             let height = e.mem.f32(position + 8);
             e.mem.set_f32(out.addr(), height);
         };
@@ -2128,12 +2180,16 @@ pub fn navmesh_z_for_location_ov2(e: &mut Engine, location: Ptr, out: Ptr) -> bo
             return false;
         }
         let limit = super::float_global(e, TRIANGLE_Z_LIMIT);
-        let position = e
-            .call(
-                LOCATION_COPY_POSITION,
-                &args![location, f.wrapping_sub(0x48)],
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(location),
+                Ptr::new(f.wrapping_sub(0x48))
             )
-            .u32();
+        )
+        .addr();
         let navmesh = held(e, holder);
         let inside = typed_call!(
             FAMILY,
@@ -2188,18 +2244,26 @@ fn pull_end_to_hit(
     ahead: u32,
     end: u32,
 ) {
-    let line_start = e
-        .call(
-            LOCATION_COPY_POSITION,
-            &args![places[0], f.wrapping_sub(offsets[0])],
+    let line_start = typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(
+            e,
+            crate::word_as(places[0]),
+            Ptr::new(f.wrapping_sub(offsets[0]))
         )
-        .u32();
-    let stop = e
-        .call(
-            LOCATION_COPY_POSITION,
-            &args![places[1], f.wrapping_sub(offsets[1])],
+    )
+    .addr();
+    let stop = typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(
+            e,
+            crate::word_as(places[1]),
+            Ptr::new(f.wrapping_sub(offsets[1]))
         )
-        .u32();
+    )
+    .addr();
     let difference = typed_call!(
         FAMILY,
         0x0043_9ef0,
@@ -2222,12 +2286,16 @@ fn pull_end_to_hit(
         super::point::length_squared(e, p(ahead).cast())
     ));
     if straight > to_stop {
-        let position = e
-            .call(
-                LOCATION_COPY_POSITION,
-                &args![places[1], f.wrapping_sub(offsets[3])],
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(places[1]),
+                Ptr::new(f.wrapping_sub(offsets[3]))
             )
-            .u32();
+        )
+        .addr();
         copy_words(e, end, position, 3);
     }
 }
@@ -2269,7 +2337,15 @@ pub fn build_first_tangent(
         );
         locations.push(from_copy);
         let start = f.wrapping_sub(0x154);
-        e.call(LOCATION_COPY_POSITION, &args![from_copy, start]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(from_copy),
+                Ptr::new(start)
+            )
+        );
         let probe = e.global::<f32>(TANGENT_PROBE_DISTANCE);
         let probe_vector = typed_call!(
             crate::dispatch::FAMILY,
@@ -2299,9 +2375,16 @@ pub fn build_first_tangent(
             )
             .bool()
         {
-            let position = e
-                .call(LOCATION_COPY_POSITION, &args![hit, f.wrapping_sub(0x29c)])
-                .u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(hit),
+                    Ptr::new(f.wrapping_sub(0x29c))
+                )
+            )
+            .addr();
             copy_words(e, end, position, 3);
         }
         let ahead = f.wrapping_sub(0x1e4);
@@ -2462,7 +2545,15 @@ pub fn build_first_tangent(
         );
         locations.push(to_copy);
         let target = f.wrapping_sub(0x13c);
-        e.call(LOCATION_COPY_POSITION, &args![to_copy, target]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(to_copy),
+                Ptr::new(target)
+            )
+        );
         let target_hit = f.wrapping_sub(0x188);
         typed_call!(
             FAMILY,
@@ -2660,7 +2751,11 @@ pub fn first_tangent_back(
         );
         locations.push(copy);
         let start = f.wrapping_sub(0x88);
-        e.call(LOCATION_COPY_POSITION, &args![copy, start]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(e, Ptr::new(copy), Ptr::new(start))
+        );
         let probe = e.global::<f32>(TANGENT_PROBE_DISTANCE);
         let probe_vector = typed_call!(
             crate::dispatch::FAMILY,
@@ -2691,9 +2786,16 @@ pub fn first_tangent_back(
             )
             .bool()
         {
-            let position = e
-                .call(LOCATION_COPY_POSITION, &args![hit, f.wrapping_sub(0x174)])
-                .u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    crate::word_as(hit),
+                    Ptr::new(f.wrapping_sub(0x174))
+                )
+            )
+            .addr();
             copy_words(e, end, position, 3);
         }
         let ahead = f.wrapping_sub(0xbc);

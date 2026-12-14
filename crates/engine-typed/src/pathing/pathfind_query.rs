@@ -39,8 +39,6 @@ const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
-/// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
-const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 /// `ECX` = location, stack (navmesh info): stores it.
 const LOCATION_SET_NAVMESH_INFO: u32 = 0x006d_d3e0;
 /// `ECX` = location, stack (triangle): stores it.
@@ -530,7 +528,16 @@ pub fn pathing_check_line_of_sight(
             0x006d_d640,
             super::location::mesh_and_triangle(e, to.cast(), Ptr::new(holder), Ptr::new(triangle))
         ) {
-            let position = e.call(LOCATION_COPY_POSITION, &args![to, at(-0x24)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    to.cast(),
+                    Ptr::new(at(-0x24))
+                )
+            )
+            .addr();
             e.call(
                 0x006d_74c0,
                 &args![
@@ -545,7 +552,16 @@ pub fn pathing_check_line_of_sight(
             .bool()
         } else {
             let navmesh = holder_mesh(e, holder);
-            let position = e.call(LOCATION_COPY_POSITION, &args![to, at(-0x34)]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    to.cast(),
+                    Ptr::new(at(-0x34))
+                )
+            )
+            .addr();
             e.call(
                 0x006d_74c0,
                 &args![
@@ -649,13 +665,27 @@ pub fn fn_006d74c0(
             );
             return false;
         }
-        let position = e
-            .call(LOCATION_COPY_POSITION, &args![start, at(-0x94)])
-            .u32();
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(start),
+                Ptr::new(at(-0x94))
+            )
+        )
+        .addr();
         let start_y = e.mem.f32(position + 4);
-        let position = e
-            .call(LOCATION_COPY_POSITION, &args![start, at(-0xa0)])
-            .u32();
+        let position = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                crate::word_as(start),
+                Ptr::new(at(-0xa0))
+            )
+        )
+        .addr();
         let start_x = e.mem.f32(position);
         let start_2d = at(-0x30);
         e.call(0x0045_2dc0, &args![start_2d, start_x, start_y]);

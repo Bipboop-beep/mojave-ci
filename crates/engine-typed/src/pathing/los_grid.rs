@@ -216,9 +216,6 @@ const GRID_SET_NAV_MESH: u32 = 0x006d_fba0;
 /// argument.
 const CELL_PASS_A: u32 = 0x006d_f230;
 const CELL_PASS_B: u32 = 0x006d_f440;
-/// `005c3420` (`thiscall`, `RET 4`): a location's point into an out argument; returns its
-/// address.
-const LOCATION_POINT: u32 = 0x005c_3420;
 /// `00691240` (`thiscall`, `RET 4`): a navmesh's grid cell index for a point.
 const NAV_MESH_CELL_INDEX: u32 = 0x0069_1240;
 /// `006df5f0` (`thiscall`, `RET 4`): a cell's test for a location.
@@ -451,7 +448,16 @@ pub fn cell_test_location(e: &mut Engine, this: Ptr<LosGrid>, location: Ptr) -> 
             super::location::mesh(e, location.cast(), nav_mesh)
         ) {
             let index = e.with_stack(0xc, |e, point| {
-                let point = e.call(LOCATION_POINT, &args![location, point]).u32();
+                let point = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005c_3420,
+                    crate::scripts::quest_commands::copy_position_words(
+                        e,
+                        crate::word_as(location),
+                        point.cast()
+                    )
+                )
+                .addr();
                 let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, nav_mesh));
                 e.call(NAV_MESH_CELL_INDEX, &args![mesh, point]).u32()
             });

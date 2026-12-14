@@ -1337,6 +1337,8 @@ impl Common for Diff {
         REAL_QUEUES.with(|p| p.set(false));
         self.family(&pathing::PATHING)
             .family(&leaf::LEAVES)
+            // The position copy's direct branch is covered by typed_scripts::quest_commands.
+            .goes_by_address(&[0x005c_3420])
             // The CRT square root runs against the same stand-in on both sides.
             .goes_by_address(&[0x00ec_6054])
             // The array clear the pathing family's typed calls reach is in the dispatch family,
@@ -7119,6 +7121,7 @@ fn los_location_position() {
     Diff::new(entry!(0x006a_abd0, los::location_position(Ptr, Ptr) -> Ptr))
         .goes_by_address(LOCKFREE_HELPERS)
         .family(&pathing::PATHING)
+        .goes_by_address(&[0x005c_3420])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             // The location's position into `out`: three words copied.

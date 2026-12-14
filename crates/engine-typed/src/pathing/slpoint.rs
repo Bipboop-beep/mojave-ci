@@ -32,8 +32,6 @@ const LINK_SCRAP_DTOR: u32 = 0x006a_bde0;
 const UP: u32 = 0x011a_9484;
 /// `006d7350` (cdecl, four words): whether the straight line between two locations is clear (AL).
 const STRAIGHT_LINE: u32 = 0x006d_7350;
-/// `005c3420` (`RET 4`: out): a location's position into `out`; returns `out`.
-const LOCATION_POSITION: u32 = 0x005c_3420;
 /// `0068f160` (`RET 0x10`: triangle, three outs): the addresses of a triangle's three vertex
 /// positions.
 const TRIANGLE_VERTICES: u32 = 0x0068_f160;
@@ -750,7 +748,15 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
         let triangle = e.mem.u16(node.addr() + 0xc);
         e.mem.set_u16(ebp - 4, triangle);
         let target = ebp - 0x30;
-        e.call(LOCATION_POSITION, &args![base + TARGET_LOCATION, target]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(base + TARGET_LOCATION),
+                Ptr::new(target)
+            )
+        );
         let offset = ebp - 0x48;
         copy_words(e, offset, target);
         let near = ebp - 0x3c;

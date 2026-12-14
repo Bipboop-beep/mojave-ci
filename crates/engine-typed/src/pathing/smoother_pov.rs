@@ -1550,7 +1550,6 @@ const WALK_SEGMENT: u32 = 0x006b_05f0;
 const SEGMENT_POINT: u32 = 0x006b_a550;
 const SEGMENT_INTERSECT: u32 = 0x006b_a100;
 const LAST_NODE_FIELD: u32 = 0x0071_7e50;
-const NODE_POINT: u32 = 0x005c_3420;
 const PATHING_LOCATION_GET_CELL: u32 = 0x006d_d4f0;
 const LOCATION_NEW_IN: u32 = 0x006d_cf20;
 const FLOAT_ABS: u32 = 0x0040_8840;
@@ -1926,7 +1925,16 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
     }
     let node = e.call(LAST_NODE, &args![solution]).u32();
     let field = e.call(LAST_NODE_FIELD, &args![node]).u32();
-    let point = e.call(NODE_POINT, &args![field, l.at(0x148)]).u32();
+    let point = typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(
+            e,
+            Ptr::new(field),
+            Ptr::new(l.at(0x148))
+        )
+    )
+    .addr();
     let d = e
         .call(POINT_SUB, &args![crossing, l.at(0x154), point])
         .u32();

@@ -16,8 +16,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// `005c3420` (unnamed in the engine map; `RET 4`: out): a location's position into `out`.
-const LOCATION_POSITION: u32 = 0x005c_3420;
 /// `00853130` (unnamed in the engine map; `RET 8`: key, out): looks a key up in the map at `this+8`
 /// (AL: found; the value to `out`).
 const MAP_LOOKUP: u32 = 0x0085_3130;
@@ -34,7 +32,11 @@ pub fn flag_byte(e: &mut Engine, this: Ptr) -> u8 {
 /// Unnamed in the engine map (`RET 4`): the position of the location at +0x1c into `out`;
 /// returns `out`.
 pub fn location_position(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
-    e.call(LOCATION_POSITION, &args![this.addr() + 0x1c, out]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(e, Ptr::new(this.addr() + 0x1c), out)
+    );
     out
 }
 
@@ -291,7 +293,15 @@ pub fn los_build_node_path(
         e.call(LOS_MAP_FILL, &args![object, base + LOS_MAP]);
         e.mem.set_u32(base + FIRST_IGNORED_GOAL, 0);
         let location = e.call(REQUEST_START, &args![request]).u32();
-        e.call(LOCATION_POSITION, &args![location, ebp - 0x58]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(location),
+                Ptr::new(ebp - 0x58)
+            )
+        );
         let navmesh = e.mem.u32(start.addr());
         e.mem.set_u32(base + START_NODE, navmesh);
         let triangle = e.mem.u16(start.addr() + 4);

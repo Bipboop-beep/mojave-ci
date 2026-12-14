@@ -54,8 +54,6 @@ const REQUEST_ABSOLUTE_MINIMUM_DISTANCE: u32 = 0x0048_ee50;
 const REQUEST_COPY_CONSTRUCT: u32 = 0x006e_26a0;
 /// `ECX` = request copy: its destructor.
 const REQUEST_COPY_DESTRUCT: u32 = 0x006e_2620;
-/// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
-const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
@@ -386,7 +384,15 @@ pub fn fn_006d0be0(
         e.mem.set_u16(start + 4, triangle);
         let start_position = at(-0x20ac);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, start_position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(start_position)
+            )
+        );
 
         let search = at(-0x209c);
         typed_call!(
@@ -705,7 +711,7 @@ pub fn fn_006d12a0(
         scope_enter(e, timer, 0x12f);
         let position = at(-0x2c);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, position]);
+        typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, Ptr::new(origin), Ptr::new(position)));
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
         let cell = typed_call!(
             FAMILY,
@@ -1012,7 +1018,15 @@ pub fn fn_006d1660(
         e.mem.set_u16(start + 4, start_triangle);
         let position = at(-0x20c0);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(position)
+            )
+        );
         let found_first = at(-0x20b1);
         let found_other = at(-0x20d5);
         e.mem.set_u8(found_first, 0);
@@ -1361,7 +1375,15 @@ pub fn fn_006d1c60(
         e.mem.set_u16(start + 4, start_triangle);
         let position = at(-0x1c);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(position)
+            )
+        );
         let search = at(-0x2204);
         typed_call!(
             FAMILY,
@@ -1553,7 +1575,15 @@ pub fn fn_006d1f80(
         e.mem.set_u16(origin_start + 4, triangle);
         let position = at(-0x18);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(position)
+            )
+        );
 
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, request.cast()));
         if !e.call(LOCATION_RESOLVE_CLOSEST, &args![destination]).bool() {
@@ -1832,12 +1862,25 @@ pub fn fn_006d23d0(
         };
         let origin_position = at(-0x2190);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, origin_position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(origin_position)
+            )
+        );
         let destination_position = at(-0x216c);
         let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, request.cast()));
-        e.call(
-            LOCATION_COPY_POSITION,
-            &args![destination, destination_position],
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(destination),
+                Ptr::new(destination_position)
+            )
         );
         let direction = at(-0x21b4);
         typed_call!(
@@ -1973,7 +2016,15 @@ pub fn fn_006d23d0(
         copy_words(e, center_copy, center, 3);
         let origin_position_copy = at(-0x30);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_COPY_POSITION, &args![origin, origin_position_copy]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(origin_position_copy)
+            )
+        );
         if !e
             .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![goal_location, 0u32])
             .bool()

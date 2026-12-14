@@ -693,6 +693,7 @@ fn av_0066f260_register_actor_values() {
 fn av_0066fd20_section_of() {
     Diff::new(entry!(0x0066_fd20, actorvalue::fn_0066fd20(u32) -> u32))
         .family(&FORMS)
+        .goes_by_address(&[0x005d_1260])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             world(e);
@@ -726,6 +727,7 @@ fn av_0066fdc0_is_primary_section() {
 fn av_0066fdf0_form_id() {
     Diff::new(entry!(0x0066_fdf0, actorvalue::fn_0066fdf0(u32) -> u32))
         .family(&FORMS)
+        .goes_by_address(&[0x005d_1260])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             world(e);
