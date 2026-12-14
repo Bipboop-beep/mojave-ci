@@ -1249,7 +1249,7 @@ pub fn menu_manager_reload_menu(e: &mut Engine, _this: Ptr, class: u32) -> u32 {
                 crate::word_as(0u32)
             )
         ),
-        0x403 => e.call(LEVEL_UP_MENU_CREATE, &args![]).u32(),
+        0x403 => engine_core::typed_call!(crate::interface::FAMILY, 0x00784c80, crate::interface::menu_selection::advancement_create(e); registers ).u32(),
         0x3f0 => {
             let open = menu_by_class(e, 0x3f0);
             let container = e

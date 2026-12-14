@@ -300,7 +300,13 @@ pub(super) fn component_tile_value(e: &mut Engine, tile: Ptr, id: u32) -> f32 {
     )
 }
 
-fn component_set_tile_value_2(e: &mut Engine, tile: Ptr, id: u32, value: f32, flag: u32) {
+pub(super) fn component_set_tile_value_2(
+    e: &mut Engine,
+    tile: Ptr,
+    id: u32,
+    value: f32,
+    flag: u32,
+) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(id), crate::word_as(value), crate::word_as(flag)); words tile, id, value, flag);
 }
 
@@ -1466,7 +1472,7 @@ pub fn level_up_menu_reset_perks_func(e: &mut Engine, tile: u32, _unused_1: u32)
     let selected = e.mem.u32(UT_SELECTED);
     component_set_int(e, tile, selected, 0);
     let me = e.mem.u32(LEVEL_UP_MENU_ME);
-    e.call(0x0078_67a0, &args![Ptr::<()>::new(me), tile]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007867a0, crate::interface::menu_selection::advancement_apply_perk_effects(e, crate::word_as(Ptr::<()>::new(me)), crate::word_as(tile)); registers Ptr::<()>::new(me), tile);
 }
 
 // Typed from 00786570
@@ -2117,7 +2123,7 @@ pub fn start_menu_do_gamepad_up_event(
                     crate::word_as(ARGUMENT)
                 )
             );
-            e.call(0x007d_0e40, &args![]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
             let now = engine_core::typed_call!(
                 crate::game_update::FAMILY,
                 0x0045_7fe0,
@@ -2199,7 +2205,7 @@ pub fn startmenu_read_global(e: &mut Engine) {
         let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
         component_request(e, menu, ARGUMENT, 0);
     } else {
-        e.call(0x007c_e7a0, &args![1u8]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007ce7a0, crate::interface::menu_selection::start_close(e, crate::word_as(1u8)); registers 1u8);
     }
 }
 
@@ -2703,7 +2709,7 @@ pub fn start_menu_confirm_continue(e: &mut Engine) {
     if !shown {
         component_show_save_message(e, SETTING_2);
     }
-    e.call(0x007d_0e40, &[]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
 }
 
 // Typed from 007d4040
@@ -2771,7 +2777,7 @@ pub fn start_menu_failed_save_callback_function(e: &mut Engine) {
         0x0070_4000,
         crate::interface::interface_cpp::interface_close_message_menu(e)
     );
-    e.call(0x007d_0e40, &args![]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
 }
 
 // Typed from 007d6030
@@ -2853,7 +2859,7 @@ pub fn startmenu_read_global_7(e: &mut Engine) {
     let active = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e); registers ).u8();
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_30b0, crate::interface::methods::startmenu_set_object(e, crate::word_as(active)); words active);
     if component_get_flag(e, menu, FLAG_ACTION_MAPPING) {
-        e.call(0x007d_0e40, &args![]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
     }
 }
 
@@ -3039,7 +3045,7 @@ pub fn tutorial_menu_close(e: &mut Engine) {
         let this = Ptr::<()>::new(e.mem.u32(TUTORIAL_MENU));
         e.call(0x00a1_d910, &args![this]);
     }
-    e.call(0x007d_0e40, &args![]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
 }
 
 // Typed from 007e9010

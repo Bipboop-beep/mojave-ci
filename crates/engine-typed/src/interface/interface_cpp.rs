@@ -1191,7 +1191,7 @@ pub fn interface_hide_menus(e: &mut Engine) {
         0x004a_4040,
         crate::cell_refs::operations::interface_manager_read_global(e)
     ) {
-        e.call(START_MENU_CLOSE, &args![1u32]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007ce7a0, crate::interface::menu_selection::start_close(e, crate::word_as(1u32)); registers 1u32);
     }
     typed_call!(
         crate::interface::FAMILY,

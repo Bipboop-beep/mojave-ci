@@ -933,7 +933,7 @@ pub(super) fn synchronize(e: &mut Engine, of: Of, this: Ptr) {
             let tile = e.mem.u32(item);
             tile_set_int(e, tile, TRAIT_INDEX, i32::from(index));
             let tile = e.mem.u32(e.mem.u32(node));
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007269d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
         }
         node = e.mem.u32(node.wrapping_add(4));
     }

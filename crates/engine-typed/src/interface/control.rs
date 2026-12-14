@@ -139,7 +139,7 @@ fn component_player_value_2(e: &mut Engine, _slot: u32, id: u32) -> i32 {
     e.vcall(player.wrapping_add(STEP), SLOT, &args![id]).i32()
 }
 
-fn component_set_float(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
+pub(super) fn component_set_float(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(bits), 1u8); words tile, trait_id, bits, 1u32);
 }
 
@@ -235,7 +235,7 @@ fn component_slider_ratio(e: &mut Engine, option: Ptr) -> f32 {
     )
 }
 
-fn component_setting_float(e: &mut Engine, setting: u32) -> f32 {
+pub(super) fn component_setting_float(e: &mut Engine, setting: u32) -> f32 {
     let slot = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -3426,7 +3426,7 @@ pub fn startmenu_invoke_list_container_valid(e: &mut Engine, this: Ptr) {
         return;
     }
     while !e.call(0x007d_7580, &args![main_list]).bool() {
-        e.call(0x007d_0e40, &args![]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
         if component_get_flag(e, this, FLAG_SAVELOAD_BACKOUT) {
             engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -3801,7 +3801,7 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             );
         }
         CASE_3 => {
-            if e.call(0x0078_77a0, &args![base + PERKS_LIST, tile]).bool() {
+            if engine_core::typed_call!(crate::interface::FAMILY, 0x007877a0, crate::interface::menu_selection::is_perk_selected(e, crate::word_as(base + PERKS_LIST), crate::word_as(tile)); registers base + PERKS_LIST, tile).bool() {
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0078_7780,

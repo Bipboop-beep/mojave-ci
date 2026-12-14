@@ -493,7 +493,9 @@ pub fn hacking_menu_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
     let delay = e.call(SETTING_VALUE, &args![RETRY_DELAY_SETTING]).u32();
     let delay = e.mem.u32(delay);
     e.set_global(RETRY_TIME, now.wrapping_add(delay));
-    fn_0076b2a0(e, Ptr::new(base + WORD_LIST));
+    <() as engine_core::abi::RetVal>::from_ret(
+        e.call(0x0076b2a0, &args![Ptr::<()>::new(base + WORD_LIST)]),
+    );
     let buffer = e.get(this, HackingMenu::iBufferPos);
     e.call(OPERATOR_DELETE, &args![buffer]);
     e.set_global(HACKING_MENU, 0u32);
@@ -685,7 +687,9 @@ pub fn fn_0076af60(_e: &mut Engine, a: u8, b: u8) -> u8 {
 // Translation incomplete: 0076af90 - the C++ exception-unwinding frame (FS:[0]) is not translated
 pub fn fn_0076af90(e: &mut Engine, this: Ptr, result: Ptr, order: Ptr, size: u8) -> Ptr {
     e.with_stack(8, |e, grid| {
-        fn_00768810(e, grid, u32::from(size));
+        <Ptr as engine_core::abi::RetVal>::from_ret(
+            e.call(0x00768810, &args![grid, u32::from(size)]),
+        );
         for i in 0..i32::from(size) {
             for j in 0..i32::from(size) {
                 let row_index = e.mem.u8(order.addr().wrapping_add(i as u32));
@@ -1599,9 +1603,9 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
         e.mem.set_u32(manager.wrapping_add(0xcc), over);
     }
     e.call(ANIMATING_TEXT_UPDATE, &args![base + ENTRY_TEXT]);
-    hacking_menu_flash_cursor(e, this);
+    <() as engine_core::abi::RetVal>::from_ret(e.call(0x0076a9d0, &args![this]));
     match e.get(this, HackingMenu::eStage) {
-        0 => hacking_menu_do_intro(e, this),
+        0 => <() as engine_core::abi::RetVal>::from_ret(e.call(0x00769830, &args![this])),
         1 => {
             let mut i = 0u32;
             while i < IO_LINE_COUNT {
@@ -1611,7 +1615,9 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
                     let line = e.mem.u32(base + IO_LINES + 4 * i);
                     e.call(ANIMATING_TEXT_UPDATE, &args![line]);
                     let line = e.mem.u32(base + IO_LINES + 4 * i);
-                    hacking_menu_update_scrolling_cursor(e, this, Ptr::new(line));
+                    <() as engine_core::abi::RetVal>::from_ret(
+                        e.call(0x0076ac10, &args![this, Ptr::<()>::new(line)]),
+                    );
                     break;
                 }
                 i += 1;
@@ -1646,14 +1652,14 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
                 let selected = e.mem.u32(manager.wrapping_add(0xcc));
                 let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, selected));
                 if parent == hacking_tile(e, base, 2) {
-                    fn_00769b50(e, this);
+                    <() as engine_core::abi::RetVal>::from_ret(e.call(0x00769b50, &args![this]));
                 }
             }
         }
         3 => {
             e.inline_helper()
                 .call(0x0076_ab40, &engine_core::args![this]);
-            hacking_menu_do_shutdown(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x0076a3f0, &args![this]));
         }
         4 => {
             e.inline_helper()
@@ -1771,13 +1777,15 @@ pub fn hacking_menu_do_intro(e: &mut Engine, this: Ptr<HackingMenu>) {
             }
         }
         let line = e.mem.u32(line_address);
-        hacking_menu_update_scrolling_cursor(e, this, Ptr::new(line));
+        <() as engine_core::abi::RetVal>::from_ret(
+            e.call(0x0076ac10, &args![this, Ptr::<()>::new(line)]),
+        );
         break;
     }
     if i == 0xe {
         let now = e.call(GAME_TIME, &args![]).u32();
         if now > e.global::<u32>(INTRO_NEXT_TIME) {
-            hacking_menu_make_password_file(e, this);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(0x00768aa0, &args![this]));
         }
     }
 }
@@ -1903,7 +1911,9 @@ pub fn fn_00769520(e: &mut Engine, this: Ptr<HackingMenu>, grid: Ptr) -> u32 {
     let mut i = 0u32;
     while i < typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, grid)) {
         let rows = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, grid));
-        let largest = fn_0076ae90(e, Ptr::new(rows.wrapping_add(8 * i)));
+        let largest = <u8 as engine_core::abi::RetVal>::from_ret(
+            e.call(0x0076ae90, &args![Ptr::<()>::new(rows.wrapping_add(8 * i))]),
+        );
         if largest < smallest {
             smallest = largest;
         }
@@ -1919,7 +1929,10 @@ pub fn fn_00769520(e: &mut Engine, this: Ptr<HackingMenu>, grid: Ptr) -> u32 {
     let mut row = 0u32;
     while row < typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, grid)) {
         let rows = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, grid));
-        let largest = fn_0076ae90(e, Ptr::new(rows.wrapping_add(8 * row)));
+        let largest = <u8 as engine_core::abi::RetVal>::from_ret(e.call(
+            0x0076ae90,
+            &args![Ptr::<()>::new(rows.wrapping_add(8 * row))],
+        ));
         if largest == smallest {
             let mut deepest = 0u32;
             let mut value = 0u32;
@@ -1941,8 +1954,12 @@ pub fn fn_00769520(e: &mut Engine, this: Ptr<HackingMenu>, grid: Ptr) -> u32 {
                         return deepest;
                     }
                     e.with_stack(8, |e, sub_grid| {
-                        fn_0076af90(e, grid, sub_grid, positions, smallest);
-                        let measure = fn_00769520(e, this, sub_grid);
+                        <Ptr as engine_core::abi::RetVal>::from_ret(
+                            e.call(0x0076af90, &args![grid, sub_grid, positions, smallest]),
+                        );
+                        let measure = <u32 as engine_core::abi::RetVal>::from_ret(
+                            e.call(0x00769520, &args![this, sub_grid]),
+                        );
                         let deeper = e.call(MAX_OF_TWO, &args![deepest, measure]).u32();
                         e.call(0x0076_87d0, &engine_core::args![sub_grid]);
                         deeper
@@ -2006,7 +2023,8 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
         let manager = e.global::<u32>(INTERFACE_MANAGER);
         e.mem.u32(manager.wrapping_add(0xcc))
     };
-    let mut hit = hacking_menu_get_char_hit(e, this).wrapping_sub(7);
+    let mut hit = <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this]))
+        .wrapping_sub(7);
     let unchanged = hit == e.get(this, HackingMenu::iLastOffset)
         && selected(e) == e.get(this, HackingMenu::pLastTarget);
     if unchanged || (hit < 0 && e.get(this, HackingMenu::iLastOffset) < 0) {
@@ -2067,7 +2085,9 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
             });
             let tile = selected(e);
             let text = e.call(TILE_GET_STRING, &args![tile, TRAIT_STRING]).u32();
-            let column = hacking_menu_get_char_hit(e, this) as u32;
+            let column =
+                <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this]))
+                    as u32;
             if found == 0 {
                 e.inline_helper().call(
                     0x0076_a670,
@@ -2139,7 +2159,7 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
             }
         }
         let mut done = false;
-        hit = hacking_menu_get_char_hit(e, this);
+        hit = <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this]));
         if node != 0 {
             let tile = selected(e);
             let text = e.call(TILE_GET_STRING, &args![tile, TRAIT_STRING]).u32();
@@ -2176,7 +2196,9 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
                         let tile = selected(e);
                         let row = e.call(TILE_GET_FLOAT, &args![tile, 0x1004u32]).f64();
                         let row = x87_fistp64_chop(X87Ext::load64(row)) as u32;
-                        let other = hacking_menu_find_tile(e, this, 0, row.wrapping_add(1));
+                        let other = <u32 as engine_core::abi::RetVal>::from_ret(
+                            e.call(0x00767bb0, &args![this, 0, row.wrapping_add(1)]),
+                        );
                         let left = e.call(TILE_GET_FLOAT, &args![other, TRAIT_X]).f64();
                         second_x = ftol(e, x87_add(left, e.mem.f64(SECOND_COLUMN_OFFSET)));
                         let top = e.call(TILE_GET_FLOAT, &args![other, TRAIT_Y]).f64();
@@ -2198,7 +2220,9 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
                         let tile = selected(e);
                         let row = e.call(TILE_GET_FLOAT, &args![tile, 0x1004u32]).f64();
                         let row = x87_fistp64_chop(X87Ext::load64(row)) as u32;
-                        let other = hacking_menu_find_tile(e, this, 0x10, row.wrapping_sub(1));
+                        let other = <u32 as engine_core::abi::RetVal>::from_ret(
+                            e.call(0x00767bb0, &args![this, 0x10, row.wrapping_sub(1)]),
+                        );
                         let left = e.call(TILE_GET_FLOAT, &args![other, TRAIT_X]).f64();
                         x = ftol(e, x87_add(left, f64::from(width)));
                         let top = e.call(TILE_GET_FLOAT, &args![other, TRAIT_Y]).f64();
@@ -2338,7 +2362,9 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
             if attempts == 0 {
                 break;
             }
-            fn_0076b2a0(e, Ptr::new(words));
+            <() as engine_core::abi::RetVal>::from_ret(
+                e.call(0x0076b2a0, &args![Ptr::<()>::new(words)]),
+            );
             e.set(this, HackingMenu::iWordsHave, 0);
             e.call(0x0076_87b0, &engine_core::args![candidates]);
             let mut node = candidates.addr();
@@ -2424,7 +2450,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words PASSWORD_MESSAGE, password);
     e.with_stack(8, |e, grid| {
         let have = e.get(this, HackingMenu::iWordsHave);
-        fn_00768810(e, grid, have);
+        <Ptr as engine_core::abi::RetVal>::from_ret(e.call(0x00768810, &args![grid, have]));
         let mut row = 0u32;
         let mut first = words;
         while first != 0 {
@@ -2463,7 +2489,8 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
             row += 1;
             first = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, first));
         }
-        let guesses = fn_00769520(e, this, grid);
+        let guesses =
+            <u32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769520, &args![this, grid]));
         e.set(this, HackingMenu::iNumGuesses, guesses);
         let guesses = e.call(MAX_OF_TWO, &args![4u32, guesses]).u32();
         e.set(this, HackingMenu::iNumGuesses, guesses);
@@ -2513,7 +2540,11 @@ fn new_terminal_line(
         return 0;
     }
     let text = text(e);
-    hacking_menu_terminal_io_terminal_io(e, Ptr::new(block), text, parent, template, y, kind).addr()
+    <Ptr as engine_core::abi::RetVal>::from_ret(e.call(
+        0x0076b300,
+        &args![Ptr::<()>::new(block), text, parent, template, y, kind],
+    ))
+    .addr()
 }
 
 // Translated from 00768aa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2777,7 +2808,10 @@ fn write_file_lines(
             e.mem.set_u8(cursor + 0xc, 0);
         }
         e.with_stack(8, |e, address| {
-            fn_00768970(e, Ptr::new(base), cursor as u16, address);
+            <() as engine_core::abi::RetVal>::from_ret(e.call(
+                0x00768970,
+                &args![Ptr::<()>::new(base), cursor as u16, address],
+            ));
             e.call(
                 STRING_SPRINTF,
                 &args![text, FILE_LINE_FORMAT, address, cursor],
@@ -2825,7 +2859,7 @@ fn write_file_lines(
 fn over_tile_letter(e: &mut Engine, this: Ptr<HackingMenu>) -> bool {
     let over = e.get(this, HackingMenu::pOverTile);
     let text = e.call(TILE_GET_STRING, &args![over, TRAIT_STRING]).u32();
-    let hit = hacking_menu_get_char_hit(e, this);
+    let hit = <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this]));
     let character = e.mem.i8(text.wrapping_add(hit as u32));
     e.call(ISALPHA, &args![i32::from(character)]).i32() != 0
 }
@@ -2902,7 +2936,10 @@ pub fn hacking_menu_do_gamepad(
             }
             e.set(this, HackingMenu::bSuppressEntry, false);
             let column = over_tile_chop(e, this, 0x1004);
-            let tile = hacking_menu_find_tile(e, this, line.wrapping_sub(1) as u32, column);
+            let tile = <u32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x00767bb0,
+                &args![this, line.wrapping_sub(1) as u32, column],
+            ));
             e.set(this, HackingMenu::pOverTile, tile);
             true
         }
@@ -2913,7 +2950,10 @@ pub fn hacking_menu_do_gamepad(
             }
             e.set(this, HackingMenu::bSuppressEntry, false);
             let column = over_tile_chop(e, this, 0x1004);
-            let tile = hacking_menu_find_tile(e, this, line.wrapping_add(1) as u32, column);
+            let tile = <u32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x00767bb0,
+                &args![this, line.wrapping_add(1) as u32, column],
+            ));
             e.set(this, HackingMenu::pOverTile, tile);
             true
         }
@@ -2921,18 +2961,23 @@ pub fn hacking_menu_do_gamepad(
             let saved = e.get(this, HackingMenu::iCursorX);
             let on_letter = over_tile_on_letter(e, this);
             move_cursor_x(e, this, 0x11);
-            while on_letter && hacking_menu_get_char_hit(e, this) != -1 && over_tile_letter(e, this)
+            while on_letter
+                && <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this]))
+                    != -1
+                && over_tile_letter(e, this)
             {
                 move_cursor_x(e, this, 0x11);
             }
-            if hacking_menu_get_char_hit(e, this) == -1 {
+            if <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this])) == -1 {
                 let over = e.get(this, HackingMenu::pOverTile);
                 let column = e.call(TILE_GET_FLOAT, &args![over, 0x1004u32]).f64();
                 // FCOMP; TEST AH,5; JP: on only when below (ordered).
                 if column < e.mem.f64(ONE_DOUBLE) {
                     let line = over_tile_int(e, this, 0xfac);
                     let column = over_tile_int(e, this, 0x1004).wrapping_add(1);
-                    let tile = hacking_menu_find_tile(e, this, line as u32, column as u32);
+                    let tile = <u32 as engine_core::abi::RetVal>::from_ret(
+                        e.call(0x00767bb0, &args![this, line as u32, column as u32]),
+                    );
                     if tile != 0 {
                         e.set(this, HackingMenu::bSuppressEntry, false);
                         e.set(this, HackingMenu::pOverTile, tile);
@@ -2955,18 +3000,23 @@ pub fn hacking_menu_do_gamepad(
             let saved = e.get(this, HackingMenu::iCursorX);
             let on_letter = over_tile_on_letter(e, this);
             move_cursor_x(e, this, -0x11);
-            while on_letter && hacking_menu_get_char_hit(e, this) >= 7 && over_tile_letter(e, this)
+            while on_letter
+                && <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this]))
+                    >= 7
+                && over_tile_letter(e, this)
             {
                 move_cursor_x(e, this, -0x11);
             }
-            if hacking_menu_get_char_hit(e, this) < 7 {
+            if <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this])) < 7 {
                 let over = e.get(this, HackingMenu::pOverTile);
                 let column = e.call(TILE_GET_FLOAT, &args![over, 0x1004u32]).f64();
                 // FCOMP; TEST AH,0x41; JNZ: back unless above (ordered).
                 if column > e.mem.f64(ZERO_DOUBLE) {
                     let line = over_tile_int(e, this, 0xfac);
                     let column = over_tile_int(e, this, 0x1004).wrapping_sub(1);
-                    let tile = hacking_menu_find_tile(e, this, line as u32, column as u32);
+                    let tile = <u32 as engine_core::abi::RetVal>::from_ret(
+                        e.call(0x00767bb0, &args![this, line as u32, column as u32]),
+                    );
                     if tile != 0 {
                         e.set(this, HackingMenu::bSuppressEntry, false);
                         e.set(this, HackingMenu::pOverTile, tile);
@@ -3076,7 +3126,9 @@ fn scroll_log_strings(
             );
             e.mem.set_u32(pointers.addr() + 4 * i, characters);
         }
-        hacking_menu_scroll_log(e, this, count, pointers);
+        <() as engine_core::abi::RetVal>::from_ret(
+            e.call(0x00767ef0, &args![this, count, pointers]),
+        );
     });
 }
 
@@ -3087,7 +3139,7 @@ fn add_used_bonus(e: &mut Engine, this: Ptr<HackingMenu>, tile: u32) {
     let scaled = x87_mul(column, e.mem.f64(ROWS_PER_COLUMN));
     let line = e.call(TILE_GET_FLOAT, &args![tile, 0xfacu32]).f64();
     let cell = x87_fistp64_chop(X87Ext::load64(x87_add(line, scaled))) as u32;
-    let hit = hacking_menu_get_char_hit(e, this) as u32;
+    let hit = <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x00769700, &args![this])) as u32;
     let position = cell.wrapping_mul(0xc).wrapping_add(hit).wrapping_sub(7);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), position);
@@ -3127,7 +3179,7 @@ pub fn hacking_menu_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, ti
         0 => {
             let now = e.call(GAME_TIME, &args![]).u32();
             if now > e.global::<u32>(RETRY_TIME) {
-                hacking_menu_make_password_file(e, this);
+                <() as engine_core::abi::RetVal>::from_ret(e.call(0x00768aa0, &args![this]));
             }
             return;
         }
@@ -3177,7 +3229,7 @@ pub fn hacking_menu_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, ti
             } else if e.get(this, HackingMenu::bUsedReset)
                 || e.call(RANDOM_BELOW, &args![4u32]).u32() != 0
             {
-                fn_0076a730(e, this);
+                <() as engine_core::abi::RetVal>::from_ret(e.call(0x0076a730, &args![this]));
                 add_used_bonus(e, this, tile);
                 log_setting(e, strings + 8, 0x011d_1e78);
                 2
@@ -3475,7 +3527,9 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
     e.set_global(HACKING_MENU, menu);
     let complete = e.with_stack(4, |e, index| {
-        let complete = fn_00766a50(e, Ptr::new(me_hacking(e)), index);
+        let complete = <bool as engine_core::abi::RetVal>::from_ret(
+            e.call(0x00766a50, &args![Ptr::<()>::new(me_hacking(e)), index]),
+        );
         if !complete {
             let missing = e.mem.u32(index.addr());
             e.call(PRINT_MESSAGE, &args![MISSING_TILE_MESSAGE, missing]);
@@ -3547,7 +3601,9 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
             .bool();
         e.set(me, HackingMenu::bTutorial, tutorial);
         let count = word_count(e, me, reference);
-        hacking_menu_prepare(e, Ptr::new(me_hacking(e)), count);
+        <() as engine_core::abi::RetVal>::from_ret(
+            e.call(0x00768070, &args![Ptr::<()>::new(me_hacking(e)), count]),
+        );
         e.call(TILE_SET_STRING, &args![root, 0x1004u32, PROMPT_TEXT, 1u32]);
         let entry = hacking_tile(e, me_hacking(e), 5);
         let visible = e.call(TILE_GET_VALUE_Q, &args![entry, TRAIT_VISIBLE]).u32();
@@ -3581,15 +3637,10 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
                     .wrapping_add(e.get(me, HackingMenu::iYStart));
                 let intro = hacking_tile(e, me_hacking(e), 0);
                 let text = e.call(SETTING_STRING_004C69F0, &args![setting]).u32();
-                hacking_menu_terminal_io_terminal_io(
-                    e,
-                    Ptr::new(block),
-                    text,
-                    intro,
-                    PROMPT_TEMPLATE,
-                    y,
-                    kind,
-                )
+                <Ptr as engine_core::abi::RetVal>::from_ret(e.call(
+                    0x0076b300,
+                    &args![Ptr::<()>::new(block), text, intro, PROMPT_TEMPLATE, y, kind],
+                ))
                 .addr()
             } else {
                 0

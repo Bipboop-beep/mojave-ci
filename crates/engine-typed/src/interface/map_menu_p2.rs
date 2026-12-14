@@ -332,7 +332,7 @@ fn singleton(e: &Engine) -> u32 {
 
 /// The tile pointer `index` of the menu at `menu` (`pTiles`).
 #[inline]
-fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
+pub(super) fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
     e.mem.u32(menu.wrapping_add(TILES + 4 * index))
 }
 

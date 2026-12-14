@@ -524,7 +524,7 @@ pub fn list_box_item_change_filter(e: &mut Engine, this: Ptr<ListBox>, filter: u
             );
             let item = node_item(e, node);
             let tile = e.mem.u32(item);
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007269d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
         } else {
             let item = node_item(e, node);
             let tile = e.mem.u32(item);
