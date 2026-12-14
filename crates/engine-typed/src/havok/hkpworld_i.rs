@@ -36,7 +36,6 @@ const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 /// The entity and action bookkeeping these functions call by address.
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const REMOVE_ENTITY_SI: u32 = 0x00cb_5c10;
 
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 

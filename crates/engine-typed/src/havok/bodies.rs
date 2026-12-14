@@ -148,9 +148,7 @@ pub fn proxy_phantom(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr().wrapping_add(0x30))
 }
 
-/// `hkpSimulationIsland::activate`'s world operation (`00cb5500`, cdecl `(world, island)`) and
 /// `hkpMotion`'s deactivation flags setter (`00c90ed0`, `thiscall(motion, three bytes)`).
-const ACTIVATE_ISLAND: u32 = 0x00cb_5500;
 const SET_DEACTIVATION_FLAGS: u32 = 0x00c9_0ed0;
 
 // Typed from 00c9c1d0

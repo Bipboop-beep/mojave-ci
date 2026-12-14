@@ -23,10 +23,6 @@ use std::cmp::Ordering;
 /// `hkReferencedObject::addReference` and `removeReference` (`00c90510`, `00c905b0`, `this`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// The world's broad-phase calls around a shape change (cdecl `(world, entity)`): `00cb5c10`
-/// removes the entity, `00cb59f0` adds it back.
-const REMOVE_ENTITY_BROAD_PHASE: u32 = 0x00cb_5c10;
-const ADD_ENTITY_BROAD_PHASE: u32 = 0x00cb_59f0;
 
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
@@ -60,8 +56,6 @@ const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
 const COLLIDE_ENTITIES_BROAD_PHASE: u32 = 0x00cf_9c60;
-/// `hkpWorldOperationUtil::setRigidBodyMotionType` (`00cb6f70`, cdecl `(body, a, b, c)`).
-const SET_RIGID_BODY_MOTION_TYPE: u32 = 0x00cb_6f70;
 /// The `float` helpers of `createDynamicRigidMotion` (cdecl `(float, float)`, result in ST0).
 const FLOAT_MIN: u32 = 0x00c9_e0f0;
 /// `hkUFloat8::operator=(const float&)` (`00ca9360`, `this`, `(pointer to float)`).

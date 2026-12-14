@@ -23,9 +23,8 @@ const LOCK_COUNT_DOWN: u32 = 0x00c9_1190;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
-/// The phantom remove's steps after its listeners (`00d07b50`, `00cb5d00`).
+/// The phantom removal callback after its listeners (`00d07b50`).
 const PHANTOM_BEFORE_REMOVE: u32 = 0x00d0_7b50;
-const REMOVE_PHANTOM_BP: u32 = 0x00cb_5d00;
 /// The step's beginning (`00d022b0`).
 const STEP_BEGIN_ST: u32 = 0x00d0_22b0;
 /// The constraint add's steps (`00cf3e60`, `00cb3ca0`) and the action add (`00c97370`).

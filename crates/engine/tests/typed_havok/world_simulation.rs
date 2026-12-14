@@ -313,6 +313,13 @@ const WORLD_VALUE_300: u32 = 0x300;
 const WORLD_VIOLATED_CONSTRAINT_ARRAY: u32 = 0x1b8;
 const WORLD_WANT_ISLANDS: u32 = 0xc8;
 const SIMULATION_CALLS: &[u32] = &[
+    0x00c9_c040,
+    0x00cb_5570,
+    0x00d0_0a00,
+    0x00d0_0fe0,
+    0x00d0_11b0,
+    0x00d0_1650,
+    0x00d0_17b0,
     0x00a2_9680,
     0x00c7_f700,
     0x00c8_5750,
@@ -4283,7 +4290,7 @@ fn simulation_split_simulation_islands() {
         world_simulation::split_simulation_islands(Ptr)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00cb_5420, 0x00cb_6060, 0x00cb_6e70])
+    .translation_calls_plainly(&[0x00cb_6060])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4640,7 +4647,7 @@ fn simulation_split_island_groups() {
         world_simulation::split_island_groups(Ptr, Ptr)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00cb_5420, 0x00cb_6060])
+    .translation_calls_plainly(&[0x00cb_6060])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_second_overload_gives_new_islands_the_state_of_the_original(e))
@@ -4801,7 +4808,6 @@ fn simulation_collide_island_narrow_phase_continuous() {
         )
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_d150])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4833,7 +4839,6 @@ fn simulation_hk_ls_restore_transform_on_bodies_with_updated_transform() {
 fn simulation_hk_ls_toi_check_final_validity_of_critical_constraints() {
     Diff::new(entry!(0x00d0_ceb0, world_simulation::hk_ls_toi_check_final_validity_of_critical_constraints(u32, u32, u32, u32, u32) -> u32))
        .goes_by_address(SIMULATION_CALLS)
-       .translation_calls_plainly(&[0x00d0_bd30])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -4878,7 +4883,6 @@ fn simulation_reintegrate_and_recollide_entities() {
         )
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_d3f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4934,15 +4938,6 @@ fn simulation_cleanup_dirty_islands() {
         world_simulation::cleanup_dirty_islands(Ptr)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[
-        0x00cb_3d10,
-        0x00cb_3fd0,
-        0x00cb_4c60,
-        0x00cb_5100,
-        0x00cb_5310,
-        0x00cb_5570,
-        0x00dd_7d00,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4984,7 +4979,6 @@ fn simulation_hk_ls_toi_check_validity_of_constraints() {
         )
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_bd30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5002,7 +4996,6 @@ fn simulation_handle_all_tois_till() {
         world_simulation::handle_all_tois_till(Ptr<HkpContinuousSimulation>, f32) -> u32
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_e210])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5023,7 +5016,6 @@ fn simulation_collide_internal() {
         world_simulation::collide_internal(Ptr<HkpContinuousSimulation>, u32)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_d150, 0x00d0_d3f0, 0x00d0_d8b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5068,7 +5060,6 @@ fn simulation_collide_entities_of_one_island_narrow_phase_continuous_toi_only() 
         )
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_d150])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5090,7 +5081,6 @@ fn simulation_hk_ls_toi_activate_entities_and_check_constraints() {
         )
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00d0_d2c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5106,7 +5096,6 @@ fn simulation_internal_activate_island() {
         world_simulation::internal_activate_island(Ptr, Ptr, u32)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00cb_3d10, 0x00cb_4c60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5195,21 +5184,6 @@ fn simulation_simulate_toi() {
         world_simulation::simulate_toi(Ptr<HkpContinuousSimulation>, u32, u32, f32, f32)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[
-        0x00d0_bd30,
-        0x00d0_be80,
-        0x00d0_bf30,
-        0x00d0_c6d0,
-        0x00d0_c790,
-        0x00d0_cb00,
-        0x00d0_cde0,
-        0x00d0_ceb0,
-        0x00d0_d2c0,
-        0x00d0_d3f0,
-        0x00d0_e4b0,
-        0x00d0_f300,
-        0x00d1_05b0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5229,7 +5203,6 @@ fn simulation_internal_merge_two_islands() {
         world_simulation::internal_merge_two_islands(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00cb_3d10, 0x00cb_5100])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5247,7 +5220,6 @@ fn simulation_internal_merge_two_islands() {
 fn simulation_hk_ls_localized_solve_toi() {
     Diff::new(entry!(0x00d0_f300, world_simulation::hk_ls_localized_solve_toi(u32, u32, u32, u32, u32, u32, u32, f32) -> u32))
        .goes_by_address(SIMULATION_CALLS)
-       .translation_calls_plainly(&[0x00d0_bd30, 0x00d0_be80, 0x00d0_bf30, 0x00d0_c6d0, 0x00d0_c790, 0x00d0_cb00, 0x00d0_cde0, 0x00d0_ceb0, 0x00d0_d2c0, 0x00d0_e4b0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
