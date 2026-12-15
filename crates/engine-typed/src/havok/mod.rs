@@ -166,6 +166,7 @@ pub mod hkdataobjectdict_l;
 pub mod hkp3axissweep;
 pub mod hkp_caching_shape_phantom;
 pub mod hkp_capsule_shape;
+pub mod hkpaabbtreeworldmanager;
 pub mod hkpworld_a;
 pub mod hkpworld_b;
 pub mod hkpworld_c;
@@ -1621,6 +1622,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(geometry_vectors::funcs());
     all.extend(destroy::funcs());
     all.extend(entity_simulation::funcs());
+    all.extend(hkpaabbtreeworldmanager::funcs());
     all.extend(hkp3axissweep::funcs());
     all.extend(display_streams::funcs());
     all.extend(fields::funcs());
