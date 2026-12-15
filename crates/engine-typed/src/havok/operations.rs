@@ -1549,7 +1549,11 @@ pub fn get_aabb(e: &mut Engine, this: Ptr, index: u32, out: u32) {
     const SHIFT: u32 = 4;
     let nodes = e.mem.u32(this.byte_add(NODES).addr());
     let node = nodes.wrapping_add(e.mem.u32(index) << SHIFT);
-    e.call(0x00d1_1650, &args![this, Ptr::<()>::new(node), out]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_1650,
+        crate::havok::hkp3axissweep::get_aabb_from_node(e, this.cast(), Ptr::new(node), out)
+    );
 }
 
 // Typed from 00d182a0
@@ -1572,11 +1576,18 @@ pub fn hkp3axissweep_initialize(
     let heap = e.mem.u32(router + FIELD_10);
     let object = e.vcall(heap, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(object + FIELD_4, VALUE);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d1_3bd0,
-        &args![Ptr::<()>::new(object), world_min, world_max, marker_request],
+        crate::havok::hkp3axissweep::hkp_3_axis_sweep(
+            e,
+            Ptr::new(object),
+            world_min,
+            world_max,
+            marker_request
+        )
     )
-    .ptr::<()>()
+    .cast()
 }
 
 // Typed from 00d1a2d0
@@ -1584,7 +1595,11 @@ pub fn hkp_3_axis_sweep_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
     const FIELD_4: u32 = 4;
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 8;
-    e.call(0x00d1_82e0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_82e0,
+        crate::havok::hkp3axissweep::hkp_3_axis_sweep_destructor(e, this.cast())
+    );
     if (flags & 1) != 0 {
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,

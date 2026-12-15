@@ -163,6 +163,7 @@ pub mod hkdataobjectdict_i;
 pub mod hkdataobjectdict_j;
 pub mod hkdataobjectdict_k;
 pub mod hkdataobjectdict_l;
+pub mod hkp3axissweep;
 pub mod hkp_caching_shape_phantom;
 pub mod hkp_capsule_shape;
 pub mod hkpworld_a;
@@ -1620,6 +1621,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(geometry_vectors::funcs());
     all.extend(destroy::funcs());
     all.extend(entity_simulation::funcs());
+    all.extend(hkp3axissweep::funcs());
     all.extend(display_streams::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
