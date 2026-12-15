@@ -5296,7 +5296,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                             )
                             .into_ret()
                             .f32() as f64;
-                            if time <= loop_time {
+                            if time <= loop_time
+                                && (!weapon_form.is_null() || !e.missing_anim_form_guard)
+                            {
                                 let mod_active = e
                                     .call(
                                         ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE,

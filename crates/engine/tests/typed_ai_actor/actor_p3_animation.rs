@@ -97,6 +97,57 @@ fn actor_p3_attacks() {
     .assert_same();
 }
 
+#[test]
+fn queued_transition_checks_the_form_before_reading_the_item() {
+    const PICK: u32 = 0x0089_5110;
+    const SEQUENCE: u32 = 0x0c00;
+    const LOCATION: u32 = 0x44;
+    const QUEUED_ACTION: u32 = 0x3e4;
+    const ACTION_SEQUENCE: u32 = 0x3e8;
+    const CURRENT_ITEM: u32 = 0x148;
+    const GET_FORM: u32 = 0x0044_ddc0;
+    const MOD_ACTIVE: u32 = 0x004b_da70;
+    const ATTACK_ANIMATION: u32 = 0x0051_e2a0;
+    let [animation, controller, item, form] = SPARE;
+    Diff::new(entry!(
+        0x0089_5110,
+        actor_p3::actor_pick_animations(Ptr<Actor>, f32, f32)
+    ))
+    .family(&engine_typed::ai::AI)
+    .goes_by_address(GOES_BY_ADDRESS)
+    // typed_forms_shared covers the getter. Here vanilla must record even its null call.
+    .goes_by_address(&[ATTACK_ANIMATION])
+    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
+    .setup(move |e, case| {
+        quiet(e, PICK);
+        let fixed = case.word(0) != 0;
+        let present = case.word(1) == 2;
+        e.missing_anim_form_guard = fixed;
+        answer_slot(e, ACTOR, 0x1e4, eax(animation));
+        answer_slot(e, PROCESS, 0x28c, eax(controller));
+        answer_slot(e, PROCESS, QUEUED_ACTION, eax(0x11));
+        answer_slot(e, PROCESS, ACTION_SEQUENCE, eax(SEQUENCE));
+        e.mem.set_u32(SEQUENCE + LOCATION, 1);
+        if case.word(1) != 0 {
+            answer_slot(e, PROCESS, CURRENT_ITEM, eax(item));
+        }
+        answer(e, GET_FORM, eax(if present { form } else { 0 }));
+        // At equality the vanilla path calls both getters, even with a null form.
+        answer(e, 0x005f_2420, eax(0xb0));
+        answer(e, 0x0049_3800, st0(1.0));
+        answer(e, 0x005f_3780, st0(1.0));
+        for getter in [MOD_ACTIVE, ATTACK_ANIMATION] {
+            e.register_double(getter, move |_, _| {
+                assert!(!fixed || present, "read a missing form at {getter:08x}");
+                eax(0xb1)
+            });
+        }
+        vec![ACTOR, 1.0f32.to_bits(), 1.0f32.to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
 /// The animations picked by speed, the animation groups and their durations.
 #[test]
 fn actor_p3_animation_groups() {
