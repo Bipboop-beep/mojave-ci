@@ -34,8 +34,8 @@ use d3d9_stream::hitch;
 use d3d9_stream::{Handle, Rect};
 use packet::{DrawPacket, SunSources, VertexSources};
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, Weak};
 
 /// Where the device's frames go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14317,6 +14317,32 @@ type QueueJob = Box<dyn FnOnce(&wgpu::Queue) + Send>;
 /// A batch's register ring, `DrawPrimitiveUP` vertices and upload stage and draw table ([`Device::flush`]).
 type BatchBytes = [Vec<u8>; 4];
 
+static QUEUES: Mutex<Vec<Weak<AtomicUsize>>> = Mutex::new(Vec::new());
+
+/// After drawing and the render thread stop, wait for the queue jobs they handed over.
+/// A direct stream has no render thread to drop its device and join the queue thread:
+/// `process::exit` skips that drop and can tear down the driver during the last Present.
+/// Returns false if any queue is still busy at the deadline.
+pub fn drain_queues_at_exit(limit: std::time::Duration) -> bool {
+    use std::time::{Duration, Instant};
+
+    let deadline = Instant::now() + limit;
+    let queues: Vec<_> = QUEUES
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .filter_map(Weak::upgrade)
+        .collect();
+    while queues.iter().any(|jobs| jobs.load(Ordering::Acquire) != 0) {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return false;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(1)));
+    }
+    true
+}
+
 /// The queue thread: runs the render thread's queue operations in the order it hands them over
 /// (each batch's buffer writes, its wait for the finishing threads and its submit; the writes
 /// between batches; presents), so the render thread does not wait at a flush for the finishing
@@ -14327,7 +14353,7 @@ struct Submitter {
     /// The queue, for a job sent after the thread is gone (run on the sender's thread).
     queue: wgpu::Queue,
     /// Jobs handed over and not yet run.
-    outstanding: Arc<std::sync::atomic::AtomicUsize>,
+    outstanding: Arc<AtomicUsize>,
     /// The first job that failed (a finishing thread's failure or a panic): its message, said on
     /// the render thread ([`Submitter::raise_failure`]).
     failed: Arc<std::sync::Mutex<Option<String>>>,
@@ -14339,7 +14365,12 @@ struct Submitter {
 impl Submitter {
     fn new(queue: wgpu::Queue) -> Submitter {
         let (jobs, rx) = std::sync::mpsc::channel::<QueueJob>();
-        let outstanding = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let outstanding = Arc::new(AtomicUsize::new(0));
+        {
+            let mut queues = QUEUES.lock().unwrap_or_else(|e| e.into_inner());
+            queues.retain(|q| q.strong_count() != 0);
+            queues.push(Arc::downgrade(&outstanding));
+        }
         let failed = Arc::new(std::sync::Mutex::new(None::<String>));
         let thread = {
             let (queue, outstanding, failed) =
@@ -14494,6 +14525,32 @@ fn render_times(query: &wgpu::QuerySet, index: u32) -> wgpu::RenderPassTimestamp
 mod tests {
     use super::*;
     use wgpu::TextureFormat as F;
+
+    #[test]
+    fn exit_waits_for_the_last_queue_job_without_a_render_thread() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+
+        let pp = PresentParameters::from_words(&[4, 4, d3dfmt::A8R8G8B8]);
+        let Ok(device) = Device::new(Output::Offscreen, 0, &pp, &[1], 0, None) else {
+            eprintln!("no GPU adapter: skipping the queue test");
+            return;
+        };
+        let submitter = Submitter::new(device.queue.clone());
+        let (started, running) = mpsc::channel();
+        let (release, gate) = mpsc::channel();
+        let limit = Duration::from_secs(10);
+        submitter.send(Box::new(move |_| {
+            started.send(()).unwrap();
+            gate.recv_timeout(limit).unwrap();
+        }));
+        running.recv_timeout(limit).unwrap();
+        let drained = drain_queues_at_exit(Duration::ZERO);
+        release.send(()).unwrap();
+        assert!(!drained);
+        assert!(drain_queues_at_exit(limit));
+        assert!(submitter.idle());
+    }
 
     /// Both blocks' setters (the Direct3D 9 side's and the native side's packets) share one match
     /// for a render or sampler state's change, so the native world draw warns of the states not

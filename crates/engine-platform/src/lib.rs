@@ -249,12 +249,20 @@ pub(crate) fn finish_drawing_at_exit(
 /// At the end of the process, after the drawing job: the render thread (`d3d9_stream::stop_render_at_exit`)
 /// stops at the end of the chunk it is carrying out, waiting at most `limit`, so the graphics
 /// driver is not inside a Present when the process's exit tears it down (a segfault and a core
-/// dump at a game error stop, 2026-12-06). The chunks still queued are not drawn.
+/// dump at a game error stop, 2026-12-06). The chunks still queued are not drawn. A direct
+/// stream can still have a Present on wgpu's queue thread, which shares the same deadline.
 fn stop_render_at_exit(limit: std::time::Duration) {
+    let start = std::time::Instant::now();
     if d3d9_stream::stop_render_at_exit(limit) == d3d9_stream::RenderStop::StillRunning {
         eprintln!(
             "NV_RENDER_THREAD: the render thread was still running at the end ({} ms waited): the \
              run ends without it",
+            limit.as_millis()
+        );
+    }
+    if !d3d9_wgpu::device::drain_queues_at_exit(limit.saturating_sub(start.elapsed())) {
+        eprintln!(
+            "NV_D3D9 wgpu: the queue was still busy at the end ({} ms render exit limit)",
             limit.as_millis()
         );
     }
