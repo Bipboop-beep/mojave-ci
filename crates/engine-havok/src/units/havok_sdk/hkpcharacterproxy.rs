@@ -1623,7 +1623,10 @@ fn integrate_rounds(
         store4(e, f + 0x100, up);
         let maximum_speed = e.mem.f32(me + 0x68);
         store4(e, f + 0xf0, [maximum_speed; 4]);
-        fn_00cad440(e, this, Ptr::new(me + 0x74), Ptr::new(f + 0xd0));
+        e.call(
+            0x00ca_d440,
+            &engine_core::args![this, Ptr::<()>::new(me + 0x74), Ptr::<()>::new(f + 0xd0)],
+        );
         e.mem.set_u32(f + 0xb4, second_slab);
         e.call(SIMPLEX_SOLVE, &args![f + 0xd0, f + 0x90]);
         profile_record(e, LABEL_APPLY_SURFACE);
@@ -1776,7 +1779,7 @@ fn drop_known_hits(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32,
 fn adopt_first_hit(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32, has_out: bool) {
     let me = this.addr();
     let hit = e.mem.u32(collector + 0x10);
-    fn_00cad480(e, this, Ptr::new(hit));
+    e.call(0x00ca_d480, &engine_core::args![this, Ptr::<()>::new(hit)]);
     reserve_more_if_full(e, me + 0x74, ROOT_CD_POINT_SIZE);
     let size = e.mem.u32(me + 0x78);
     let data = e.mem.u32(me + 0x74);
@@ -1886,15 +1889,17 @@ pub fn fn_00cafad0(e: &mut Engine, this: Ptr<HkpCharacterProxy>, step: Ptr, velo
         let f = frame.addr();
         construct_collector(e, f + 0x3b0, f + 0x3d0);
         construct_collector(e, f + 0x10, f + 0x30);
-        hkp_character_proxy_integrate_implementation(
-            e,
-            this,
-            step,
-            velocity,
-            Ptr::new(f + 0x3b0),
-            Ptr::new(f + 0x10),
-            Ptr::new(0),
-            0,
+        e.call(
+            0x00ca_de20,
+            &engine_core::args![
+                this,
+                step,
+                velocity,
+                Ptr::<()>::new(f + 0x3b0),
+                Ptr::<()>::new(f + 0x10),
+                Ptr::<()>::new(0),
+                0
+            ],
         );
         destruct_collector(e, f + 0x10, true);
         destruct_collector(e, f + 0x3b0, false);
@@ -1941,15 +1946,17 @@ pub fn fn_00cafbf0(
         let f = frame.addr();
         construct_collector(e, f + 0x3b0, f + 0x3d0);
         construct_collector(e, f + 0x10, f + 0x30);
-        hkp_character_proxy_integrate_implementation(
-            e,
-            this,
-            step,
-            velocity,
-            Ptr::new(f + 0x3b0),
-            Ptr::new(f + 0x10),
-            out,
-            limit,
+        e.call(
+            0x00ca_de20,
+            &engine_core::args![
+                this,
+                step,
+                velocity,
+                Ptr::<()>::new(f + 0x3b0),
+                Ptr::<()>::new(f + 0x10),
+                out,
+                limit
+            ],
         );
         destruct_collector(e, f + 0x10, true);
         destruct_collector(e, f + 0x3b0, false);
@@ -2127,7 +2134,10 @@ fn support_check_body(
     store4(e, f + 0x70, [maximum_speed; 4]);
     let flags_data = e.mem.u32(f + 0x40);
     e.mem.set_u32(f + 0xd4, flags_data);
-    fn_00cad440(e, this, Ptr::new(me + 0x74), Ptr::new(f + 0x50));
+    e.call(
+        0x00ca_d440,
+        &engine_core::args![this, Ptr::<()>::new(me + 0x74), Ptr::<()>::new(f + 0x50)],
+    );
     let count = e.mem.i32(f + 0x9c);
     reserve_array(e, f + 0x30, count, 0x10);
     e.mem.set_i32(f + 0x34, count);
@@ -2255,7 +2265,10 @@ fn support_variant_body(e: &mut Engine, this: Ptr<HkpCharacterProxy>, v: u32, s:
     let maximum_speed = e.mem.f32(me + 0x68);
     store4(e, f + 0x60, [maximum_speed; 4]);
     e.mem.set_u32(f + 0xb4, flags_data);
-    fn_00cad440(e, this, Ptr::new(me + 0x74), Ptr::new(f + 0x40));
+    e.call(
+        0x00ca_d440,
+        &engine_core::args![this, Ptr::<()>::new(me + 0x74), Ptr::<()>::new(f + 0x40)],
+    );
     e.call(SIMPLEX_SOLVE, &args![f + 0x40, f + 0x90]);
     let relative = sub4(load4(e, f + 0xa0), load4(e, me + 0x10));
     let direction = load4(e, v);
@@ -2393,8 +2406,14 @@ pub fn hkp_character_proxy_update_manifold(
         if best >= 0 {
             let matched = slab.wrapping_add((best as u32).wrapping_mul(ROOT_CD_POINT_SIZE));
             if e.mem.u32(matched + 0x48) != e.mem.u32(entry + 0x48) {
-                fn_00cad4c0(e, this, Ptr::new(entry));
-                fn_00cad480(e, this, Ptr::new(matched));
+                e.call(
+                    0x00ca_d4c0,
+                    &engine_core::args![this, Ptr::<()>::new(entry)],
+                );
+                e.call(
+                    0x00ca_d480,
+                    &engine_core::args![this, Ptr::<()>::new(matched)],
+                );
             }
             e.call(ROOT_CD_POINT_ASSIGN, &args![entry, matched]);
             temp_count = temp_count.wrapping_sub(1);
@@ -2404,7 +2423,10 @@ pub fn hkp_character_proxy_update_manifold(
             }
         } else {
             let entry = e.mem.u32(me + 0x74).wrapping_add(entry_offset);
-            fn_00cad4c0(e, this, Ptr::new(entry));
+            e.call(
+                0x00ca_d4c0,
+                &engine_core::args![this, Ptr::<()>::new(entry)],
+            );
             let size = e.mem.i32(me + 0x78).wrapping_sub(1);
             e.mem.set_i32(me + 0x78, size);
             if size != entry_index {
@@ -2431,12 +2453,21 @@ pub fn hkp_character_proxy_update_manifold(
                         .u32(me + 0x74)
                         .wrapping_add((found as u32).wrapping_mul(ROOT_CD_POINT_SIZE));
                     if e.mem.u32(point + 0x48) != e.mem.u32(entry + 0x48) {
-                        fn_00cad4c0(e, this, Ptr::new(entry));
-                        fn_00cad480(e, this, Ptr::new(point));
+                        e.call(
+                            0x00ca_d4c0,
+                            &engine_core::args![this, Ptr::<()>::new(entry)],
+                        );
+                        e.call(
+                            0x00ca_d480,
+                            &engine_core::args![this, Ptr::<()>::new(point)],
+                        );
                     }
                     e.call(ROOT_CD_POINT_ASSIGN, &args![entry, point]);
                 } else {
-                    fn_00cad480(e, this, Ptr::new(point));
+                    e.call(
+                        0x00ca_d480,
+                        &engine_core::args![this, Ptr::<()>::new(point)],
+                    );
                     append_point(e, me, point);
                 }
             }
@@ -2447,7 +2478,7 @@ pub fn hkp_character_proxy_update_manifold(
     if e.mem.i32(second + 0x14) > 0 {
         let hit = e.mem.u32(second + 0x10);
         if e.call(0x00ca_cf10, &args![this, Ptr::<()>::new(hit)]).i32() == -1 {
-            fn_00cad480(e, this, Ptr::new(hit));
+            e.call(0x00ca_d480, &engine_core::args![this, Ptr::<()>::new(hit)]);
             append_point(e, me, hit);
         }
     }
@@ -2501,7 +2532,10 @@ fn prune_close_points(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
             let tenth: f64 = e.global(DOUBLE_TENTH);
             if (distance as f64) < tenth {
                 let data = e.mem.u32(me + 0x74);
-                fn_00cad4c0(e, this, Ptr::new(data.wrapping_add(offset)));
+                e.call(
+                    0x00ca_d4c0,
+                    &engine_core::args![this, Ptr::<()>::new(data.wrapping_add(offset))],
+                );
                 let size = e.mem.i32(me + 0x78).wrapping_sub(1);
                 e.mem.set_i32(me + 0x78, size);
                 if size != i {

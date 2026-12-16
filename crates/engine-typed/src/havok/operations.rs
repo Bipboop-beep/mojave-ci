@@ -572,18 +572,7 @@ pub fn hkp_character_proxy_integrate_with_collectors(
     cast_collector: Ptr,
     start_collector: Ptr,
 ) {
-    e.call(
-        0x00ca_de20,
-        &args![
-            this,
-            step,
-            velocity,
-            cast_collector,
-            start_collector,
-            Ptr::<()>::new(0),
-            0i32
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_de20, crate::havok::proxy_integration::hkpcharacterproxy_proxy_motion::hkp_character_proxy_integrate_implementation(e,crate::word_as(this),crate::word_as(step),crate::word_as(velocity),crate::word_as(cast_collector),crate::word_as(start_collector),crate::word_as(Ptr::<()>::new(0)),crate::word_as(0i32)));
 }
 
 // Typed from 00cb0b80

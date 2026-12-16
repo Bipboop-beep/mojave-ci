@@ -1424,8 +1424,16 @@ fn support_check_body(
     let flags_data = e.mem.u32(f + 0x40);
     e.mem.set_u32(f + 0xd4, flags_data);
     {
-        let parameters = args![this, Ptr::<()>::new(me + 0x74), Ptr::<()>::new(f + 0x50)];
-        e.inline_helper().call(0x00ca_d440, &parameters);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_d440,
+            crate::havok::proxy_integration::hkpcharacterproxy_request::notify_listeners_at_slot_4(
+                e,
+                this,
+                Ptr::<()>::new(me + 0x74),
+                Ptr::<()>::new(f + 0x50)
+            )
+        );
     };
     let count = e.mem.i32(f + 0x9c);
     reserve_array(e, f + 0x30, count, 0x10);
@@ -1539,8 +1547,16 @@ fn support_variant_body(e: &mut Engine, this: Ptr<HkpCharacterProxy>, v: u32, s:
     store4(e, f + 0x60, [maximum_speed; 4]);
     e.mem.set_u32(f + 0xb4, flags_data);
     {
-        let parameters = args![this, Ptr::<()>::new(me + 0x74), Ptr::<()>::new(f + 0x40)];
-        e.inline_helper().call(0x00ca_d440, &parameters);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_d440,
+            crate::havok::proxy_integration::hkpcharacterproxy_request::notify_listeners_at_slot_4(
+                e,
+                this,
+                Ptr::<()>::new(me + 0x74),
+                Ptr::<()>::new(f + 0x40)
+            )
+        );
     };
     e.call(SIMPLEX_SOLVE, &args![f + 0x40, f + 0x90]);
     let relative = sub4(load4(e, f + 0xa0), load4(e, me + 0x10));
@@ -5680,7 +5696,7 @@ pub fn integrate_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, step: Ptr, 
         construct_collector(e, f + 0x3b0, f + 0x3d0);
         construct_collector(e, f + 0x10, f + 0x30);
         {
-            let parameters = args![
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_de20, crate::havok::proxy_integration::hkpcharacterproxy_proxy_motion::hkp_character_proxy_integrate_implementation(e,
                 this,
                 step,
                 velocity,
@@ -5688,8 +5704,7 @@ pub fn integrate_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, step: Ptr, 
                 Ptr::<()>::new(f + 0x10),
                 Ptr::<()>::new(0),
                 0
-            ];
-            e.inline_helper().call(0x00ca_de20, &parameters);
+            ));
         };
         destruct_collector(e, f + 0x10, true);
         destruct_collector(e, f + 0x3b0, false);
@@ -5710,7 +5725,7 @@ pub fn integrate_and_move_proxy(
         construct_collector(e, f + 0x3b0, f + 0x3d0);
         construct_collector(e, f + 0x10, f + 0x30);
         {
-            let parameters = args![
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_de20, crate::havok::proxy_integration::hkpcharacterproxy_proxy_motion::hkp_character_proxy_integrate_implementation(e,
                 this,
                 step,
                 velocity,
@@ -5718,8 +5733,7 @@ pub fn integrate_and_move_proxy(
                 Ptr::<()>::new(f + 0x10),
                 out,
                 limit
-            ];
-            e.inline_helper().call(0x00ca_de20, &parameters);
+            ));
         };
         destruct_collector(e, f + 0x10, true);
         destruct_collector(e, f + 0x3b0, false);

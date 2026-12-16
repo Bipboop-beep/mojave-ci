@@ -194,6 +194,7 @@ pub mod objects;
 pub mod operations;
 pub mod packfile_agents;
 pub mod phantom;
+pub mod proxy_integration;
 pub mod ragdoll;
 pub mod ragdoll_motion;
 pub mod raycast_jobs;
@@ -1620,6 +1621,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(proxy_integration::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(inertia_vectors::funcs());

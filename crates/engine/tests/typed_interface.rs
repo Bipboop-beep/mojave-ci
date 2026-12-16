@@ -7052,6 +7052,9 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
         ("anim_keys", 0x00a2_e1b0),
         ("main", 0x0086_e650),
         ("main", 0x0086_ff70),
+        // ITR can replace the character proxy listener notification and manifold update.
+        ("havok", 0x00ca_d480),
+        ("havok", 0x00ca_f4d0),
         ("havok", 0x0062_3cb0),
         ("pathing", 0x0068_f320),
         ("havok", 0x00d4_cca0),
