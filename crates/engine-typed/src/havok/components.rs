@@ -5374,9 +5374,9 @@ pub fn hkp_simple_contact_constraint_atom_util_optimize_capacity(
             &args![reserved >> 1, user_datas_a, user_datas_b, maximum],
         )
         .ptr::<()>();
-    e.call(0x00d9_25b0, &args![shrunk, atom]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_25b0, crate::havok::collision_utilities::hkpconstraintatomutil_dispatch::hkp_simple_contact_constraint_atom_util_copy_contents(e,crate::word_as(shrunk),crate::word_as(atom)));
     let size = i32::from(e.mem.u16(old + FIELD_2));
-    let rounded = e.call(0x00d9_2440, &args![size]).i32();
+    let rounded = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2440, crate::havok::collision_utilities::hkpconstraintatomutil_dispatch::atom_size_round_up(e,crate::word_as(size)); registers size).i32();
     let allocator = component_allocator(e);
     e.vcall(allocator, SLOT, &args![old, rounded]);
     e.mem.set_u8(replaced.addr(), 1);

@@ -10,6 +10,8 @@
 
 #[path = "typed_havok/box_world.rs"]
 mod box_world;
+#[path = "typed_havok/capsule_constants.rs"]
+mod capsule_constants;
 
 #[path = "typed_havok/debug_world.rs"]
 mod debug_world;
@@ -3008,7 +3010,7 @@ mod controller_area {
     }
 
     const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
-    const CAPSULE_VS_TRIANGLE: u32 = 0x00cd_6520;
+
     const UNSET_HEIGHT: u32 = 0x0102_efc4;
     const DOUBLE_THREE: u32 = 0x0102_1928;
     const RAY_SLOT: u32 = 0x7007_0020;
@@ -3041,6 +3043,7 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
+            crate::capsule_constants::install(e);
             let case = c.word(0);
             for (address, bits) in [
                 (FLOAT_ZERO, 0u32),
@@ -3067,13 +3070,6 @@ mod controller_area {
             e.map(UNSET_HEIGHT, 4);
             e.set_global(UNSET_HEIGHT, 0u32);
             e.register(TRIANGLE_PREPARE, nothing);
-            let passes = matches!(case, 3);
-            e.register_double(CAPSULE_VS_TRIANGLE, move |e, a| {
-                let value = if passes { 1.0f32 } else { -1.0 };
-                e.mem.set_f32(a[7] + 0x1c, value);
-                e.mem.set_f32(a[7] + 0x3c, value);
-                Ret::default()
-            });
             let hits = matches!(case, 8 | 9);
             e.register_double(RAY_SLOT, move |e, a| {
                 if hits {

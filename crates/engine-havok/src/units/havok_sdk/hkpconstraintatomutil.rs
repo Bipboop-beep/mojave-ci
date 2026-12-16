@@ -155,16 +155,16 @@ pub fn hkp_simple_contact_constraint_atom_util_expand_one(
         let wanted = if doubled < maximum { doubled } else { maximum };
         let user_datas_b = u32::from(e.mem.u8(old + 9));
         let user_datas_a = u32::from(e.mem.u8(old + 8));
-        let grown = e
+        let grown: Ptr = e
             .inline_helper()
             .call(
                 0x00d9_2510,
                 &args![wanted, user_datas_a, user_datas_b, maximum],
             )
             .ptr();
-        hkp_simple_contact_constraint_atom_util_copy_contents(e, grown, atom);
+        e.call(0x00d9_25b0, &engine_core::args![grown, atom]);
         let size = i32::from(e.mem.u16(old + 2));
-        let rounded = atom_size_round_up(e, size);
+        let rounded = e.call(0x00d9_2440, &engine_core::args![size]).i32();
         let allocator = memory_allocator(e);
         e.vcall(allocator, 8, &args![old, rounded]);
         e.mem.set_u8(replaced.addr(), 1);

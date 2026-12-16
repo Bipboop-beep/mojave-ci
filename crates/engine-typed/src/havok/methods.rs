@@ -4246,8 +4246,7 @@ pub fn hkp_simple_contact_constraint_data_destructor(e: &mut Engine, this: Ptr) 
     let atom = e.mem.u32(base + FIELD_28);
     e.mem.set_u32(base, RECORD);
     if atom != 0 {
-        let size = e
-            .call(0x00d9_2440, &args![u32::from(e.mem.u16(atom + FIELD_2))])
+        let size = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2440, crate::havok::collision_utilities::hkpconstraintatomutil_dispatch::atom_size_round_up(e,crate::word_as(u32::from(e.mem.u16(atom + FIELD_2)))); registers u32::from(e.mem.u16(atom + FIELD_2)))
             .u32();
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,

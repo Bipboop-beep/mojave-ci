@@ -313,7 +313,13 @@ pub fn closest_segments(e: &mut Engine, a: Ptr, u: Ptr, c: Ptr, v: Ptr, out: Ptr
     let r = zip(c, a, |x, y| x - y);
     let (uv, ur, vr) = (dot3(v, u), dot3(u, r), dot3(v, r));
     let (uu, vv) = (dot3(u, u), dot3(v, v));
-    let (s, t, status) = at_precision!(segment_parameters::<R>(uv, ur, vr, uu, vv));
+    // Even at 24-bit precision the x87 retains its exponent range between stores.
+    // Products of large squared lengths can overflow an f32 before subtraction.
+    let (s, t, status) = if crate::native::float_precision() {
+        segment_parameters::<crate::native::Main24>(uv, ur, vr, uu, vv)
+    } else {
+        segment_parameters::<f64>(uv, ur, vr, uu, vv)
+    };
     let on_a: Vec4 = std::array::from_fn(|l| s * u[l] + a[l]);
     let on_b: Vec4 = std::array::from_fn(|l| t * v[l] + c[l]);
     let difference = zip(on_a, on_b, |x, y| x - y);

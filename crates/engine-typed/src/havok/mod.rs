@@ -120,6 +120,7 @@ pub mod collision_filter;
 pub mod collision_listener;
 pub mod collision_manifolds;
 pub mod collision_object;
+pub mod collision_utilities;
 pub mod components;
 pub mod constraint_chain;
 pub mod constraint_context;
@@ -1621,6 +1622,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(collision_utilities::funcs());
     all.extend(proxy_integration::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());

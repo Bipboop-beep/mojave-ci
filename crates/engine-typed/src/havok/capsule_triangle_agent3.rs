@@ -18,7 +18,6 @@ use engine_core::{args, Engine};
 /// The profiling label `"TtCapsTri3"`.
 const LABEL_PROCESS: u32 = 0x010c_eeec;
 /// `hkCollideCapsuleUtilCapsVsTri` (cdecl, nine words).
-const CAPS_VS_TRI: u32 = 0x00cd_6520;
 /// The `float` large enough to mean "no limit" (`0104da48`).
 const LARGE_FLOAT: u32 = 0x0104_da48;
 
@@ -79,20 +78,7 @@ pub fn process(
         let large = x87_quiet_bits(e.mem.u32(LARGE_FLOAT));
         let radius_b = radius_bits(e, body_b);
         let radius_a = radius_bits(e, body_a);
-        e.call(
-            CAPS_VS_TRI,
-            &args![
-                frame + ENDS,
-                radius_a,
-                frame + TRIANGLE,
-                radius_b,
-                ids + 8,
-                large,
-                1u32,
-                frame + CONTACTS,
-                frame + CACHE_OUT
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_6520, crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::hk_collide_capsule_util_caps_vs_tri(e,crate::word_as(frame + ENDS),crate::word_as(radius_a),crate::word_as(frame + TRIANGLE),crate::word_as(radius_b),crate::word_as(ids + 8),crate::word_as(large),crate::word_as(1u32),crate::word_as(frame + CONTACTS),crate::word_as(frame + CACHE_OUT)));
         let gap_of = |e: &Engine, n: u32| e.mem.f32(frame + CONTACTS + 0x20 * n + 0x1c);
         let flag = u32::from(!matches!(
             gap_of(e, 1).partial_cmp(&gap_of(e, 0)),

@@ -416,12 +416,9 @@ pub fn hk_collection_bv_tree_agent3_extract_cached_aabbs_or_recalculate(
 /// not read it). Answers `count`.
 fn sort_boxes(e: &mut Engine, out: u32, count: u32) -> u32 {
     if count as i32 > 1 {
-        hk_algorithm_quick_sort_recursive_hk1_axis_sweep_aabb_int_hk_algorithm_less_hk1_axis_sweep_aabb_int(
-            e,
-            Ptr::new(out),
-            0,
-            count as i32 - 1,
-            0,
+        e.call(
+            0x00d3_6360,
+            &engine_core::args![Ptr::<()>::new(out), 0, count as i32 - 1, 0],
         );
     }
     count
@@ -615,14 +612,18 @@ pub fn hkp_collection_collection_agent3_process(
             let count = at_least_cached_boxes(e, first, listed);
             let boxes = take_from_stack(e, box_buffer_size(count));
             let contact = e.mem.u32(agent + 8);
-            let count = hk_collection_bv_tree_agent3_extract_cached_aabbs_or_recalculate(
-                e,
-                Ptr::new(first),
-                contact,
-                Ptr::new(first_source),
-                Ptr::new(input),
-                Ptr::new(boxes),
-            ) as i32;
+            let count = e
+                .call(
+                    0x00d3_51c0,
+                    &engine_core::args![
+                        Ptr::<()>::new(first),
+                        contact,
+                        Ptr::<()>::new(first_source),
+                        Ptr::<()>::new(input),
+                        Ptr::<()>::new(boxes)
+                    ],
+                )
+                .u32() as i32;
             (first, second, second_source, boxes, count)
         } else {
             profile_record(e, LABEL_ST_QUERY_TREE);
@@ -674,14 +675,16 @@ pub fn hkp_collection_collection_agent3_process(
             };
             let boxes = take_from_stack(e, box_buffer_size(found));
             profile_record(e, LABEL_ST_CONVERT_HITLIST);
-            fn_00d34e10(
-                e,
-                Ptr::new(agent),
-                Ptr::new(tree_source),
-                Ptr::new(tree),
-                Ptr::new(hits),
-                found,
-                Ptr::new(boxes),
+            e.call(
+                0x00d3_4e10,
+                &engine_core::args![
+                    Ptr::<()>::new(agent),
+                    Ptr::<()>::new(tree_source),
+                    Ptr::<()>::new(tree),
+                    Ptr::<()>::new(hits),
+                    found,
+                    Ptr::<()>::new(boxes)
+                ],
             );
             profile_record(e, LABEL_ST_SORT_HIT_LIST);
             sort_boxes(e, boxes, found as u32);
@@ -691,14 +694,18 @@ pub fn hkp_collection_collection_agent3_process(
             let listed = e.vcall(other_source, 4, &args![]).i32();
             let wanted = at_least_cached_boxes(e, other, listed);
             let boxes = take_from_stack(e, box_buffer_size(wanted));
-            let count = hk_collection_bv_tree_agent3_extract_cached_aabbs_or_recalculate(
-                e,
-                Ptr::new(other),
-                0,
-                Ptr::new(other_source),
-                Ptr::new(input),
-                Ptr::new(boxes),
-            ) as i32;
+            let count = e
+                .call(
+                    0x00d3_51c0,
+                    &engine_core::args![
+                        Ptr::<()>::new(other),
+                        0,
+                        Ptr::<()>::new(other_source),
+                        Ptr::<()>::new(input),
+                        Ptr::<()>::new(boxes)
+                    ],
+                )
+                .u32() as i32;
             (boxes, count)
         } else {
             (take_from_stack(e, 0x80), 0)
@@ -877,9 +884,7 @@ pub fn hk_algorithm_quick_sort_recursive_hk1_axis_sweep_aabb_int_hk_algorithm_le
             }
         }
         if low < j {
-            hk_algorithm_quick_sort_recursive_hk1_axis_sweep_aabb_int_hk_algorithm_less_hk1_axis_sweep_aabb_int(
-                e, array, low, j, compare,
-            );
+            e.call(0x00d3_6360, &engine_core::args![array, low, j, compare]);
         }
         if i >= high {
             return;

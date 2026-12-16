@@ -96,6 +96,8 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
     radius_b: f32,
     out: Ptr,
 ) -> u32 {
+    use engine_core::x87::{x87_add, x87_div, x87_mul, x87_store32, x87_sub};
+    let stored = |v| f32::from_bits(x87_store32(v));
     let a_start = load(e, capsule_a.addr());
     let a_end = load(e, capsule_a.addr() + 0x10);
     let b_start = load(e, capsule_b.addr());
@@ -125,26 +127,29 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
         f64::from(uu),
         f64::from(vv),
     );
-    let uuvv = vv_d * uu_d;
-    let determinant = (uuvv - uv_d * uv_d) as f32;
+    let uuvv = x87_mul(vv_d, uu_d);
+    let determinant = stored(x87_sub(uuvv, x87_mul(uv_d, uv_d)));
     let den = x87_quiet(determinant.abs());
     let den_d = f64::from(den);
-    let num = (vv_d * ur_d - uv_d * vr_d) as f32;
+    let num = stored(x87_sub(x87_mul(vv_d, ur_d), x87_mul(uv_d, vr_d)));
     let num_d = f64::from(num);
 
     let mut status: u32;
     let mut s: f32;
-    if num_d * den_d >= den_d * den_d {
+    if x87_mul(num_d, den_d) >= x87_mul(den_d, den_d) {
         s = 1.0;
         status = 1;
     } else if num <= 0.0 {
         s = 0.0;
         status = 2;
     } else {
-        let magnitude = x87_quiet((uuvv as f32).abs());
-        let threshold = ((uv_d * uv_d + f64::from(magnitude)) * TWO_POW_MINUS_20) as f32;
+        let magnitude = x87_quiet(stored(uuvv).abs());
+        let threshold = stored(x87_mul(
+            x87_add(x87_mul(uv_d, uv_d), f64::from(magnitude)),
+            TWO_POW_MINUS_20,
+        ));
         if threshold < den {
-            s = (num_d / den_d) as f32;
+            s = stored(x87_div(num_d, den_d));
             status = 0;
         } else {
             s = 1.0;
@@ -153,7 +158,7 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
     }
 
     // The parameter on B: its own clamps replace the status bits when it leaves 0..1.
-    let w = (uv_d * f64::from(s) - vr_d) as f32;
+    let w = stored(x87_sub(x87_mul(uv_d, f64::from(s)), vr_d));
     let t: f32;
     let mut clamped_t = true;
     if w >= vv {
@@ -163,11 +168,11 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
         status = 8;
         t = 0.0;
     } else {
-        t = (f64::from(w) / vv_d) as f32;
+        t = stored(x87_div(f64::from(w), vv_d));
         clamped_t = false;
     }
     if clamped_t {
-        let projected = (uv_d * f64::from(t) + ur_d) as f32;
+        let projected = stored(x87_add(x87_mul(uv_d, f64::from(t)), ur_d));
         if projected <= 0.0 {
             status |= 2;
             s = 0.0;
@@ -175,11 +180,11 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
             status |= 1;
             s = 1.0;
         } else {
-            s = (f64::from(projected) / uu_d) as f32;
+            s = stored(x87_div(f64::from(projected), uu_d));
         }
     }
 
-    let radius_sum = (f64::from(radius_a) + f64::from(radius_b)) as f32;
+    let radius_sum = stored(x87_add(f64::from(radius_a), f64::from(radius_b)));
     let on_a = scaled_add(s, u, start);
     let on_b = scaled_add(t, v, b_start);
     let difference = sub(on_a, on_b);
@@ -191,8 +196,8 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
     };
     let distance = x87_quiet(dot3(difference, difference).sqrt());
     store(e, out + 0x10, difference);
-    let inverse = (1.0 / f64::from(distance)) as f32;
-    let gap = (f64::from(distance) - f64::from(radius_sum)) as f32;
+    let inverse = stored(x87_div(1.0, f64::from(distance)));
+    let gap = stored(x87_sub(f64::from(distance), f64::from(radius_sum)));
 
     if !(min_gap > gap) {
         // Far enough apart: the normal is the scaled difference and the gap is stored.
@@ -222,18 +227,18 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
         let scaled = difference.map(|lane| inverse * lane);
         store(e, out + 0x10, scaled);
     }
-    let depth = x87_quiet((f64::from(radius_b) - f64::from(distance)) as f32);
+    let depth = x87_quiet(stored(x87_sub(f64::from(radius_b), f64::from(distance))));
     let normal = load(e, out + 0x10);
     e.mem.set_f32(out + 0x1c, gap);
     store(e, out, scaled_add(depth, normal, on_a));
-    if FIFTH * uu_d * vv_d < den_d {
+    if x87_mul(x87_mul(FIFTH, uu_d), vv_d) < den_d {
         return status;
     }
 
     // The overlap of almost parallel axes: a contact at each end of the shorter stretch.
-    let inverse_product = (1.0 / uuvv) as f32;
-    let f3 = (f64::from(inverse_product) * vv_d) as f32;
-    let f2 = (f64::from(inverse_product) * uu_d) as f32;
+    let inverse_product = stored(x87_div(1.0, uuvv));
+    let f3 = stored(x87_mul(f64::from(inverse_product), vv_d));
+    let f2 = stored(x87_mul(f64::from(inverse_product), uu_d));
     let mut nvr = x87_quiet(-vr);
     let mut ur_loop = x87_quiet(ur);
     let mut s_point = start;
@@ -253,10 +258,11 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
                             break 'contact;
                         }
                         let (ur_d, nvr_d) = (f64::from(ur_loop), f64::from(nvr));
-                        s_side = ur_d * ur_d * f64::from(f3) < nvr_d * nvr_d * f64::from(f2);
+                        s_side = x87_mul(x87_mul(ur_d, ur_d), f64::from(f3))
+                            < x87_mul(x87_mul(nvr_d, nvr_d), f64::from(f2));
                     }
                     if !s_side {
-                        let step = (f64::from(nvr) * f64::from(f2)) as f32;
+                        let step = stored(x87_mul(f64::from(nvr), f64::from(f2)));
                         b_point = scaled_add(step, v, b_point);
                     }
                 } else if ur_loop > 0.0 {
@@ -266,15 +272,15 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
                     s_side = true;
                 }
                 if s_side {
-                    let step = (f64::from(ur_loop) * f64::from(f3)) as f32;
+                    let step = stored(x87_mul(f64::from(ur_loop), f64::from(f3)));
                     s_point = scaled_add(step, u, s_point);
                 }
 
                 let offset = sub(s_point, b_point);
                 let squared = dot3(offset, offset);
                 let slot_gap = x87_quiet(e.mem.f32(slot + 0x1c));
-                let limit = (f64::from(slot_gap) + f64::from(radius_sum)) as f32;
-                let limit_squared = (f64::from(limit) * f64::from(limit)) as f32;
+                let limit = stored(x87_add(f64::from(slot_gap), f64::from(radius_sum)));
+                let limit_squared = stored(x87_mul(f64::from(limit), f64::from(limit)));
                 if !(limit_squared > squared) {
                     break 'contact;
                 }
@@ -285,8 +291,8 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
                     load(e, out + 0x10)
                 };
                 store(e, slot + 0x10, normal);
-                let depth = (f64::from(radius_b) - f64::from(root)) as f32;
-                let contact_gap = (f64::from(root) - f64::from(radius_sum)) as f32;
+                let depth = stored(x87_sub(f64::from(radius_b), f64::from(root)));
+                let contact_gap = stored(x87_sub(f64::from(root), f64::from(radius_sum)));
                 e.mem.set_f32(slot + 0x1c, contact_gap);
                 store(e, slot, scaled_add(depth, normal, s_point));
             }
@@ -296,8 +302,8 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
         }
         // The second pass walks both axes from their far ends.
         let (uv_d, uu_d, vv_d) = (f64::from(uv), f64::from(uu), f64::from(vv));
-        let next_nvr = ((vv_d - f64::from(nvr)) - uv_d) as f32;
-        let next_ur = ((uu_d - f64::from(ur_loop)) - uv_d) as f32;
+        let next_nvr = stored(x87_sub(x87_sub(vv_d, f64::from(nvr)), uv_d));
+        let next_ur = stored(x87_sub(x87_sub(uu_d, f64::from(ur_loop)), uv_d));
         s_point = end;
         b_point = b_end;
         u = negate(u);
@@ -766,14 +772,18 @@ fn manifold_contacts(e: &mut Engine, frame: &CapsuleTriangle, either: u32, local
         store(e, pair, from);
         let to = load(e, vertex(frame.triangle, second));
         store(e, pair + 0x10, to);
-        let status = hk_collide_capsule_util_manifold_caps_vs_caps(
-            e,
-            frame.capsule,
-            frame.capsule_radius,
-            Ptr::new(pair),
-            frame.triangle_radius,
-            Ptr::new(out),
-        );
+        let status = e
+            .call(
+                0x00cd58b0,
+                &engine_core::args![
+                    frame.capsule,
+                    frame.capsule_radius,
+                    Ptr::<()>::new(pair),
+                    frame.triangle_radius,
+                    Ptr::<()>::new(out)
+                ],
+            )
+            .u32();
         if frame.features != 0 {
             let kind = if status & 0xc != 0 { 1 } else { 2 };
             for slot in 0..3 {
