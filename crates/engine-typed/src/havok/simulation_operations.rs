@@ -1706,7 +1706,7 @@ pub fn copy_constraint_atoms_ball_and_socket(e: &mut Engine, source: Ptr) -> Ptr
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x38;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00d5_4290, &args![block]).ptr::<()>()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_4290, crate::havok::box_contacts::hkpballandsocketconstraintdata_sdk::hkp_ball_and_socket_constraint_data_construct(e,crate::word_as(block)); registers block).ptr::<()>()
     })
 }
 

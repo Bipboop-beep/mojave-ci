@@ -334,7 +334,7 @@ pub fn bhk_world_init(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     e.vcall(this.addr(), SLOT_3, &args![cinfo]);
     let world = e.vcall(this.addr(), SLOT_4, &args![]).u32();
     if world != 0 {
-        e.call(0x00cb_fd20, &args![e.mem.u32(world + FIELD_80)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fd20, crate::havok::box_contacts::hkpagentregisterutil_service::hkp_agent_register_util_register_all_agents(e,crate::word_as(e.mem.u32(world + FIELD_80))));
     }
     e.mem.set_u32(tls + FIELD_2B4, saved_tls);
 }

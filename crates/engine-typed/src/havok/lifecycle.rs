@@ -1822,10 +1822,7 @@ pub fn hkp_list_agent_calc_content_statistics(
     const OFFSET_8: u32 = 8;
     const OFFSET_10: u32 = 0x10;
     let word = e.mem.u32(collector.addr() + OFFSET_8);
-    e.call(
-        0x00d9_7250,
-        &args![this.addr() + OFFSET_10, word, collector],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(this.addr() + OFFSET_10),crate::word_as(word),crate::word_as(collector)));
 }
 
 // Typed from 00d36920

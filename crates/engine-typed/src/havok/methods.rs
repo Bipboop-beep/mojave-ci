@@ -6226,7 +6226,7 @@ pub fn hkp_bv_tree_stream_agent_calc_content_statistics(
         );
     }
     let word = e.mem.u32(collector + FIELD_8);
-    e.call(0x00d9_7250, &args![array, word, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(array),crate::word_as(word),crate::word_as(collector)));
 }
 
 // Typed from 00d2f240
@@ -6321,10 +6321,7 @@ pub fn calc_statistics(e: &mut Engine, _unused_0: u32, entry: Ptr, input: u32, c
         return;
     }
     e.vcall(collector.addr(), SLOT, &args![AGENT_NAME]);
-    e.call(
-        0x00d9_7250,
-        &args![entry.addr() + FIELD_10, input, collector],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(input),crate::word_as(collector)));
     e.vcall(collector.addr(), SLOT_2, &args![]);
 }
 
@@ -6533,7 +6530,7 @@ pub fn hkp_collection_collection_agent3_calc_statistics(
     const LABEL_STATISTICS: u32 = 0x010c_eca8;
     const SLOT_2: u32 = 0x1c;
     e.vcall(collector.addr(), SLOT, &args![LABEL_STATISTICS]);
-    e.call(0x00d9_7250, &args![stream, word, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(stream),crate::word_as(word),crate::word_as(collector)));
     e.vcall(collector.addr(), SLOT_2, &args![]);
 }
 
@@ -10842,7 +10839,7 @@ pub fn hk_list_agent3_calc_statistics(
     const STATISTICS_NAME: u32 = 0x010d_50a8;
     const SLOT_2: u32 = 0x1c;
     e.vcall(collector.addr(), SLOT, &args![STATISTICS_NAME]);
-    e.call(0x00d9_7250, &args![first, second, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(first),crate::word_as(second),crate::word_as(collector)));
     e.vcall(collector.addr(), SLOT_2, &args![]);
 }
 

@@ -1958,10 +1958,7 @@ pub fn hkp_convex_list_agent_calc_content_statistics(
     const FIELD_30: u32 = 0x30;
     if !((e.mem.u8(this.addr() + FIELD_84)) != 0) {
         let nested = e.mem.u32(stats.addr() + FIELD_8);
-        e.call(
-            0x00d9_7250,
-            &args![this.addr() + FIELD_30, nested, stats.addr()],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(this.addr() + FIELD_30),crate::word_as(nested),crate::word_as(stats.addr())));
     }
 }
 
@@ -2260,7 +2257,7 @@ pub fn hkp_box_box_agent_get_closest_points(
     input: u32,
     collector: u32,
 ) {
-    e.call(0x00d4_0470, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_0470, crate::havok::box_contacts::hkpboxboxagent_link::hkp_box_box_agent_static_get_closest_points(e,crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(collector)));
 }
 
 // Typed from 00d408c0
@@ -2272,7 +2269,17 @@ pub fn hkp_box_box_agent_get_penetrations(
     input: u32,
     collector: u32,
 ) {
-    e.call(0x00d4_06c0, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_06c0,
+        crate::havok::box_contacts::hkpboxboxagent_link::hkp_box_box_agent_static_get_penetrations(
+            e,
+            crate::word_as(body_a),
+            crate::word_as(body_b),
+            crate::word_as(input),
+            crate::word_as(collector)
+        )
+    );
 }
 
 // Typed from 00d43600

@@ -16,8 +16,6 @@ use engine_core::sse;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
 
-/// `hkpAgentMachineUtil::calc1nStatistics` (cdecl, three words).
-const CALC_1N_STATISTICS: u32 = 0x00d9_7250;
 /// The name `calcStatistics` gives the collector (`"hkBvTreeAgent3"`).
 const AGENT_NAME: u32 = 0x010c_e7c4;
 /// The `double` 0.5 and the two `float` constants (0.4 and -2.0) of the cached box growth.
@@ -96,7 +94,7 @@ fn rows_times(v: Vec4, r0: Vec4, r1: Vec4, r2: Vec4) -> Vec4 {
 // Typed from 00d2d430
 pub fn calc_statistics(e: &mut Engine, _unused: u32, second: u32, third: u32, collector: Ptr) {
     e.vcall(collector.addr(), 0x18, &args![AGENT_NAME]);
-    e.call(CALC_1N_STATISTICS, &args![second, third, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(second),crate::word_as(third),crate::word_as(collector)));
     e.vcall(collector.addr(), 0x1c, &args![]);
 }
 

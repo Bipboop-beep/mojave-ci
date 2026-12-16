@@ -1467,7 +1467,7 @@ mod constraints_area {
     const NI_COPY_MEMBERS: u32 = 0x00a5_d450;
     /// `bhkBallAndSocketConstraint`'s vtable (written by its constructor).
     const VTABLE_CLASS: u32 = 0x010c_8b0c;
-    const BALL_AND_SOCKET_DATA_CONSTRUCT: u32 = 0x00d5_4290;
+
     const COUNT_CLASS: u32 = 0x0126_8648;
     const COUNT_BASE: u32 = 0x0126_8188;
 
@@ -1609,7 +1609,9 @@ mod constraints_area {
             let this = wrapper_with_data(e);
             let block = e.mem.alloc(0x60);
             route_allocation(e, block);
-            e.register(BALL_AND_SOCKET_DATA_CONSTRUCT, |_, a| answer(a[0]));
+            e.map(0x0104_d000, 0x1000);
+            e.mem.set_f32(0x0104_da48, 10.0);
+            e.register(0x00ca_9360, nothing);
             e.register(ADD_REFERENCE, nothing);
             e.register(REMOVE_REFERENCE, nothing);
             let destination = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x50) };
@@ -1634,7 +1636,9 @@ mod constraints_area {
             e.mem.set_u32(word, 0x55);
             let block = e.mem.alloc(0x60);
             route_allocation(e, block);
-            e.register(BALL_AND_SOCKET_DATA_CONSTRUCT, |_, a| answer(a[0]));
+            e.map(0x0104_d000, 0x1000);
+            e.mem.set_f32(0x0104_da48, 10.0);
+            e.register(0x00ca_9360, nothing);
             let this = e.mem.alloc(0x20);
             if c.word(0) == 1 {
                 e.mem.set_u32(this + 4, 0x1234);
@@ -1970,7 +1974,7 @@ mod constraints_area {
             0x00cc_8e60,
             constraints::hk_ball_socket_chain_cinfo_load_binary(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00d5_3200])
+        .goes_by_address(&[0x00d5_3200, 0x00d5_3d30])
         .inputs(&[Input::Of(&[0, 2, 5, 0xffff_ffff])])
         .setup(|e, c| {
             let (this, _, stream) = chain_stream_setup(e, c.word(0));

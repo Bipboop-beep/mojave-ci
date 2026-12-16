@@ -1012,7 +1012,6 @@ fn deletion_from_00e05970() {
 .with_delete(0,
         Base::Body(0x00e4_66e0)).run().assert_same();
     Diff::new(entry!(0x00e4_73c0,deletion::hkpmountedballgun_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00e4_7020))
         .run()
         .assert_same();

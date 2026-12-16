@@ -17263,7 +17263,7 @@ fn havok_world_m_construct() {
         0x00c9_9ff0,
         world_m::construct(Ptr, u32, u32, u32) -> Ptr
     ))
-    .hk()
+    .goes_by_address(&[0x00c6_9010])
     .goes_by_address(&[0x00c8_7c30, 0x00c8_5750, 0x00ec_61c0, 0x00c9_05b0])
     .setup(|e, _| {
         let prepared = world_queries::prepare_world_constructor_initialises_fields_and_arrays(e);
@@ -18653,19 +18653,39 @@ fn havok_bv_tree_agent3_calc_statistics() {
         bv_tree_agent3::calc_statistics(u32, u32, u32, Ptr)
     ))
     .hk()
-    .inputs(&[Input::Of(&[0x1111]), Input::Of(&[0x2222])])
+    .inputs(&[Input::Of(&[1, 2])])
     .setup(|e, c| {
         world(e);
-        e.register(0x00d9_7250, |e, a| {
-            log(e, 0x7250, a[0]);
-            log(e, 0x7251, a[1]);
-            log(e, 0x7252, a[2]);
+        let count = c.word(0);
+        let machine = e.mem.alloc(0x10);
+        let sectors = e.mem.alloc(count * 4);
+        e.mem.set_u32(machine, sectors);
+        e.mem.set_u32(machine + 4, count);
+        e.mem.set_u32(machine + 8, 0x8000_0000 | count);
+        for i in 0..count {
+            let sector = e.mem.alloc(0x20);
+            e.mem.set_u32(sectors + i * 4, sector);
+            e.mem.set_u32(sector, 0x10);
+            e.mem.set_u8(sector + 0x10, u8::from(i + 1 == count));
+            e.mem.set_u8(sector + 0x13, 0x10);
+        }
+        e.register(0x0900_0214, |e, a| {
+            log(e, 0x214, a[3]);
             ret(0)
         });
         e.register(0x0900_0218, |_, _| ret(0));
         e.register(0x0900_021c, |_, _| ret(0));
-        let collector = object(e, 0x20, &[(0x18, 0x0900_0218), (0x1c, 0x0900_021c)], &[]);
-        vec![0x9999, c.word(0), c.word(1), collector]
+        let collector = object(
+            e,
+            0x20,
+            &[
+                (0x14, 0x0900_0214),
+                (0x18, 0x0900_0218),
+                (0x1c, 0x0900_021c),
+            ],
+            &[],
+        );
+        vec![0x9999, machine, 0x2222, collector]
     })
     .run()
     .assert_same();

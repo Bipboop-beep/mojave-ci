@@ -88,6 +88,7 @@ pub mod blend;
 pub mod blend_controller;
 pub mod bodies;
 pub mod bounds;
+pub mod box_contacts;
 pub mod box_shape;
 pub mod breakable_constraint;
 pub mod bshavok;
@@ -1618,6 +1619,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_agents::funcs());
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
+    all.extend(box_contacts::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(inertia_vectors::funcs());
