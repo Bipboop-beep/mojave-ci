@@ -5169,6 +5169,7 @@ fn simulation_set_rigid_body_motion_type() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_c860])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 0),
         1 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 1),

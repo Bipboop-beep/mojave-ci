@@ -1087,7 +1087,7 @@ fn component_entity_removed(e: &mut Engine, this: Ptr, entity: u32) {
     const STEP: u32 = 4;
     let at = this.addr();
     let listener = if at != LIMIT { at } else { 0u32 };
-    e.call(0x00c9_c670, &args![entity, listener]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(entity),crate::word_as(listener)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cb_1fb0,

@@ -27181,10 +27181,6 @@ fn warped_world(e: &mut Engine, locked: u32) -> u32 {
     let lock_record = e.mem.alloc(0x40);
     e.mem.set_u32(0x0126_81d4, lock_record);
     e.mem.set_u32(0x0126_81d8, 7);
-    e.register_double(0x00c9_bff0, |e, a| {
-        e.mem.set_u8(a[1], 1);
-        ret(a[1])
-    });
     let simulation = block(e, 0x40, &[0; 0x10]);
     let simulation_table = e.mem.alloc(0x40);
     e.mem.set_u32(simulation, simulation_table);
@@ -27222,10 +27218,8 @@ fn havok_rigid_body_warped() {
                 3 => {
                     let world = e.mem.u32(this + 8);
                     e.mem.set_u8(world + 0xd6, 1);
-                    e.register_double(0x00c9_bff0, |e, a| {
-                        e.mem.set_u8(a[1], 0);
-                        ret(a[1])
-                    });
+                    let island = e.mem.u32(this + 0xcc);
+                    e.mem.set_u8(island + 0x26, 0);
                 }
                 _ => {}
             }

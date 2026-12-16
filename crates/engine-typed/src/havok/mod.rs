@@ -143,6 +143,7 @@ pub mod decal_caster;
 pub mod deletion;
 pub mod destroy;
 pub mod display_streams;
+pub mod entity_lifecycle;
 pub mod entity_simulation;
 pub mod fields;
 pub mod filter;
@@ -1624,6 +1625,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(entity_lifecycle::funcs());
     all.extend(convex_list::funcs());
     all.extend(continuous_monitor::funcs());
     all.extend(collision_utilities::funcs());

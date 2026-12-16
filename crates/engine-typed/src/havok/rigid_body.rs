@@ -52,7 +52,6 @@ const SPHERE_MOTION_VTABLE: u32 = 0x010c_6d54;
 /// The motion base constructor (`00c86530`, `this`, `(position, rotation, 0)`).
 const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
 /// `hkpEntity::isActive` (`00c9bff0`, `this` = the entity, `(out)`).
-const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
 const COLLIDE_ENTITIES_BROAD_PHASE: u32 = 0x00cf_9c60;
@@ -391,7 +390,7 @@ pub fn rigid_body_warped(e: &mut Engine, body: Ptr) {
         }
     });
     let active = e.with_stack(4, |e, out| {
-        let flag = e.call(ENTITY_IS_ACTIVE, &args![body, out]).u32();
+        let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_bff0, crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_is_active(e,crate::word_as(body),crate::word_as(out)); registers body, out).u32();
         e.mem.u8(flag) != 0
     });
     if !active {

@@ -1395,7 +1395,14 @@ pub fn bhkentity_invoke_entity_deactivate(e: &mut Engine, this: Ptr) {
     if this.addr() != 0 {
         let entity = Ptr::<()>::new(e.mem.u32(this.byte_add(PHK_OBJECT).addr()));
         if entity.addr() != 0 {
-            e.call(0x00c9_c240, &args![entity]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_c240,
+                crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_deactivate(
+                    e,
+                    crate::word_as(entity)
+                )
+            );
         }
     }
 }
@@ -15657,7 +15664,7 @@ pub fn hkpprojectilegun_invoke_entity_fn_c9_c540(e: &mut Engine, this: Ptr, worl
     let projectile = this.addr();
     if (e.mem.u8(projectile + FIELD_C) & MASK) != 0 {
         let entity = e.mem.u32(projectile + FIELD_10);
-        e.call(0x00c9_c540, &args![entity, projectile + FIELD_8]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c540, crate::havok::entity_lifecycle::hkpentity_sdk::listener_arrays_reuse_null_entries_and_grow_when_full(e,crate::word_as(entity),crate::word_as(projectile + FIELD_8)));
     }
     let entity = e.mem.u32(projectile + FIELD_10);
     engine_core::typed_call!(

@@ -232,9 +232,7 @@ const DOUBLE_NINE_TENTHS: u32 = 0x0106_b9e8;
 const DOUBLE_TEN: u32 = 0x0102_0758;
 const DOUBLE_TENTH: u32 = 0x0101_ffa0;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
-const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
 const ENTITY_LISTENER_VTABLE: u32 = 0x010c_8488;
-const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
 const FAR_DISTANCE: u32 = 0x0104_da48;
 const FLOAT_HALF: u32 = 0x0101_6248;
 const FLOAT_ONE: u32 = 0x0101_2068;
@@ -4376,7 +4374,7 @@ pub fn object_is_active(e: &mut Engine, object: Ptr) -> bool {
     }
     e.with_stack(4, |e, out| {
         e.mem.set_u32(out.addr(), me);
-        let flag = e.call(ENTITY_IS_ACTIVE, &args![body, out]).u32();
+        let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_bff0, crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_is_active(e,crate::word_as(body),crate::word_as(out)); registers body, out).u32();
         e.mem.u8(flag) != 0
     })
 }
@@ -5470,7 +5468,7 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     while e.mem.i32(me + 0x90) > index {
         let bodies = e.mem.u32(me + 0x8c);
         let body = e.mem.u32(bodies.wrapping_add(4 * index as u32));
-        e.call(ENTITY_REMOVE_LISTENER, &args![body, me + 8]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(body),crate::word_as(me + 8)));
         index += 1;
     }
     e.mem.set_u32(me + 0x90, 0);
@@ -5506,7 +5504,7 @@ pub fn remove_proxy_listener(e: &mut Engine, this: Ptr<HkpCharacterProxy>, liste
 // Typed from 00cad740
 pub fn hkp_character_proxy_entity_removed_callback(e: &mut Engine, this: Ptr, entity: Ptr) {
     let listener = if this.addr() != 8 { this.addr() } else { 0 };
-    e.call(ENTITY_REMOVE_LISTENER, &args![entity, listener]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(entity),crate::word_as(listener)));
     let proxy = this.addr().wrapping_sub(8);
     forget_owner(e, proxy, 1, entity.addr(), 0x8c);
 }
@@ -5565,7 +5563,7 @@ pub fn destroy_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
     while e.mem.i32(me + 0x90) > index {
         let bodies = e.mem.u32(me + 0x8c);
         let body = e.mem.u32(bodies.wrapping_add(4 * index as u32));
-        e.call(ENTITY_REMOVE_LISTENER, &args![body, me + 8]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(body),crate::word_as(me + 8)));
         index += 1;
     }
     e.mem.set_u32(me + 0x90, 0);

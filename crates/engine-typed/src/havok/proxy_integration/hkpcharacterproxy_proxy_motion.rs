@@ -520,7 +520,7 @@ fn adopt_first_hit(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32,
     let body = collidable_owner(e, collidable, 1);
     if body != 0 && find_pointer(e, me + 0x8c, body) == -1 {
         if !has_out {
-            e.call(0x00c9_c5b0, &args![Ptr::<()>::new(body), me + 8]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c5b0, crate::havok::entity_lifecycle::hkpentity_sdk::listener_add_makes_the_block_and_reuses_null_entries(e,crate::word_as(Ptr::<()>::new(body)),crate::word_as(me + 8)));
         }
         push_pointer(e, me + 0x8c, body);
     }

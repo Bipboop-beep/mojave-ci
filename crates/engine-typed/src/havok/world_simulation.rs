@@ -93,7 +93,6 @@ const ENTITY_SIMULATION_ISLAND: u32 = 0xcc;
 const ENTITY_SLAVE_CONSTRAINTS: u32 = 0xb4;
 const ENTITY_SLAVE_CONSTRAINT_COUNT: u32 = 0xb8;
 const ENTITY_SOLVER_DATA: u32 = 0xa4;
-const ENTITY_SORT_CONSTRAINTS_SLAVES: u32 = 0x00c9_c860;
 const ENTITY_STORAGE_INDEX: u32 = 0xa8;
 const ENTITY_SWEPT_TRANSFORM: u32 = 0x130;
 const ENTITY_TAG_BYTE_E9: u32 = 0xe9;
@@ -2479,7 +2478,7 @@ pub fn set_rigid_body_motion_type(
             LINKED_COLLIDABLE_SORT_ENTRIES,
             &args![entity_addr + ENTITY_COLLIDABLE],
         );
-        e.call(ENTITY_SORT_CONSTRAINTS_SLAVES, &args![entity_addr]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c860, crate::havok::entity_lifecycle::hkpentity_service::hkp_entity_sort_constraints_slaves_deterministically(e,crate::word_as(entity_addr)));
     }
     let new_is_dynamic = !(new_type == MOTION_FIXED || new_type == MOTION_KEYFRAMED);
     let old_is_dynamic = !(old_type == MOTION_FIXED || old_type == MOTION_KEYFRAMED);

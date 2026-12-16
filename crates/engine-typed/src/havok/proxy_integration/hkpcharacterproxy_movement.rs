@@ -138,7 +138,7 @@ fn rebuild_owner_lists(e: &mut Engine, this: Ptr<HkpCharacterProxy>, keep: bool)
         let body = collidable_owner(e, collidable, 1);
         if body != 0 && find_pointer(e, me + 0x8c, body) == -1 {
             if !keep {
-                e.call(0x00c9_c5b0, &args![Ptr::<()>::new(body), me + 8]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c5b0, crate::havok::entity_lifecycle::hkpentity_sdk::listener_add_makes_the_block_and_reuses_null_entries(e,crate::word_as(Ptr::<()>::new(body)),crate::word_as(me + 8)));
             }
             push_pointer(e, me + 0x8c, body);
         }
@@ -195,7 +195,7 @@ pub fn hkp_character_proxy_update_manifold(
         while e.mem.i32(me + 0x90) > index {
             let bodies = e.mem.u32(me + 0x8c);
             let body = e.mem.u32(bodies.wrapping_add(4 * index as u32));
-            e.call(0x00c9_c670, &args![Ptr::<()>::new(body), me + 8]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(Ptr::<()>::new(body)),crate::word_as(me + 8)));
             index += 1;
         }
         let mut index = 0;

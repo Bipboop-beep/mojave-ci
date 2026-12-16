@@ -2482,7 +2482,7 @@ pub fn hkpprojectilegun_invoke_world_remove_entity(e: &mut Engine, this: Ptr) {
     });
     if (e.mem.u8(projectile + FIELD_C) & MASK) != 0 {
         let entity = e.mem.u32(projectile + FIELD_10);
-        e.call(0x00c9_c140, &args![entity, projectile + FIELD_8]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c140, crate::havok::entity_lifecycle::hkpentity_dispatch::listener_removal_nulls_the_first_match_or_the_element_before_the_data(e,crate::word_as(entity),crate::word_as(projectile + FIELD_8)));
     }
 }
 
@@ -2590,7 +2590,7 @@ pub fn invoke_release_item(e: &mut Engine, this: Ptr, item: u32) {
         );
     });
     let adjusted = if this == LIMIT { 0u32 } else { this };
-    e.call(0x00c9_c670, &args![item, adjusted]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(item),crate::word_as(adjusted)));
 }
 
 // Typed from 00e46e80

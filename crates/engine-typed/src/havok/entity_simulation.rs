@@ -124,7 +124,7 @@ pub fn bhkworld_update_sp_world_object(e: &mut Engine, collision_object: Ptr, re
     if havok_object != 0 {
         let active = e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), collision_object.addr());
-            let found = e.call(0x00c9_bff0, &args![havok_object, slot]).u32();
+            let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_bff0, crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_is_active(e,crate::word_as(havok_object),crate::word_as(slot)); registers havok_object, slot).u32();
             e.mem.u8(found) != 0
         });
         if active {
