@@ -1785,7 +1785,17 @@ pub fn hkpconvexlistagent_update_machine_clear_and_destroy(e: &mut Engine, this:
     let this = this.addr();
     let owner = e.mem.u32(this + OFFSET_8);
     let key = e.mem.u32(this + OFFSET_80);
-    e.call(0x00da_42b0, &args![this + OFFSET_30, key, owner, word]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_42b0,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+            e,
+            crate::word_as(this + OFFSET_30),
+            crate::word_as(key),
+            crate::word_as(owner),
+            crate::word_as(word)
+        )
+    );
     e.mem.set_u32(this + OFFSET_30, 0);
     e.mem.set_u8(this + OFFSET_84, 1);
 }
@@ -1886,7 +1896,14 @@ pub fn hkplistagent_construct(
     e.mem.set_u32(me + OFFSET_18, RECORD);
     let word = e.mem.u32(third.addr());
     e.mem.set_u32(me + FIELD_C, word);
-    e.call(0x00da_4430, &args![me + OFFSET_10]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_4430,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::makes_a_track_with_one_end_sector(
+            e,
+            crate::word_as(me + OFFSET_10)
+        )
+    );
     this
 }
 
@@ -3131,7 +3148,7 @@ pub fn hkversionpatchmanager_query_uid_class_name(
 pub fn destroy_binary_packfile_writer(e: &mut Engine, this: Ptr) {
     const WRITER_VTABLE: u32 = 0x010d_65bc;
     e.mem.set_u32(this.addr(), WRITER_VTABLE);
-    e.call(0x00db_df60, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_df60, crate::havok::packfile_agents::hkpackfilewriter_dispatch::destruct_tears_down_every_member_in_order(e,crate::word_as(this)));
 }
 
 // Typed from 00dc1040

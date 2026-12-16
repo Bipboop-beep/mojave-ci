@@ -358,7 +358,7 @@ fn atom_angular_friction(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
         e.mem.set_u32(block, fp + ROWS_B + row);
         e.mem.set_u32(block + 0xc, marker);
         e.mem.set_u32(block + 4, counter);
-        e.call(0x00dc_efb0, &args![block, fp + SCHEMA, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_efb0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_object::hk1d_angular_friction_build_jacobian(e,crate::word_as(block),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr())));
     } else {
         let marker = e.mem.u8(atom + 4);
         placeholder_from_stack(e, cursor, marker);
@@ -451,11 +451,11 @@ fn atom_angular_pair(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     copy_vec(e, next_row, block + 0x20);
     e.mem.set_u32(fp + 0x10, third_row);
     copy_vec(e, third_row, block + 0x10);
-    e.call(0x00dc_ee80, &args![block, fp + SCHEMA, cursor.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e,crate::word_as(block),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr())));
     copy_vec(e, third_row, block + 0x20);
     let negated = negate(e, load_vec(e, next_row));
     store_vec(e, block + 0x10, negated);
-    e.call(0x00dc_ee80, &args![block, fp + SCHEMA, cursor.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e,crate::word_as(block),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr())));
 }
 
 fn atom_angular_run(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
@@ -470,7 +470,7 @@ fn atom_angular_run(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
         let third = u32::from(e.mem.u8(AXIS_OFFSET_TABLE + 2 + index));
         copy_vec(e, fp + ROWS_B + second, block);
         copy_vec(e, fp + ROWS_A + third, block + 0x20);
-        e.call(0x00dc_ee80, &args![block, fp + SCHEMA, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e,crate::word_as(block),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr())));
         limit = u32::from(e.mem.u8(atom + 2)) + u32::from(e.mem.u8(atom + 3));
         index += 1;
     }
@@ -649,9 +649,9 @@ fn atom_centre_of_mass(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     store_vec(e, copy_a + 0x10, linear_a);
     let linear_b = add_lanes(load_vec(e, copy_b + 0x10), load_vec(e, product_b));
     store_vec(e, copy_b + 0x10, linear_b);
-    e.call(0x00dc_ee10, &args![scaled_1, scaled_2, cursor.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee10, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_set_center_of_mass_build_jacobian(e,crate::word_as(scaled_1),crate::word_as(scaled_2),crate::word_as(cursor.addr())));
     child_jacobian(e, next, id, copy, fp + 0x234, 1, cursor);
-    e.call(0x00dc_ee10, &args![m1, m2, cursor.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee10, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_set_center_of_mass_build_jacobian(e,crate::word_as(m1),crate::word_as(m2),crate::word_as(cursor.addr())));
 }
 
 fn atom_contact_lowering(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
@@ -720,15 +720,7 @@ fn atom_distance(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
         e.mem.set_u32(fp + 0x30, store_float(0.0));
     }
     let scale = store_float(rounded(fld(e, atom + 4) - m32(e, fp + 0x30)));
-    e.call(
-        0x00dc_f5b0,
-        &args![
-            fp + 0x300,
-            fp + SCHEMA,
-            cursor.addr(),
-            f32::from_bits(scale)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f5b0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov2(e,crate::word_as(fp + 0x300),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr()),crate::word_as(f32::from_bits(scale))));
 }
 
 fn atom_length(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
@@ -842,7 +834,7 @@ fn atom_linear_friction(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
         copy_vec(e, fp + PIVOT_B, block);
         copy_vec(e, fp + ROWS_A + row, block + 0x10);
         e.mem.set_u32(block + 0x24, counter);
-        e.call(LINEAR_FRICTION, &args![block, fp + SCHEMA, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f100, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_group::hk1d_linear_friction_build_jacobian(e,crate::word_as(block),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr())));
     } else {
         placeholder_from_stack(e, cursor, 1);
     }
@@ -978,7 +970,7 @@ fn atom_moving_surface(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let rest = sub(velocity, mul([along; 4], normal));
     let pushed = negate(e, rest);
     store_vec(e, fp + 0xf0, pushed);
-    e.call(0x00dc_edd0, &args![fp + 0xf0, flag_word, cursor.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_edd0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_add_velocity_build_jacobian(e,crate::word_as(fp + 0xf0),crate::word_as(flag_word),crate::word_as(cursor.addr())));
     let moved = add_lanes(load_vec(e, fp + 0xf0), load_vec(e, body_copy + 0x10));
     e.mem.set_u8(fp + 0x258, 0);
     let contact_flag = e.mem.u32(fp + 0x258);
@@ -995,7 +987,7 @@ fn atom_moving_surface(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let flag_word = e.mem.u32(fp + 0x38);
     let opposite = negate(e, load_vec(e, fp + 0xf0));
     store_vec(e, fp + 0xf0, opposite);
-    e.call(0x00dc_edd0, &args![fp + 0xf0, flag_word, cursor.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_edd0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_add_velocity_build_jacobian(e,crate::word_as(fp + 0xf0),crate::word_as(flag_word),crate::word_as(cursor.addr())));
 }
 
 fn atom_ragdoll_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
@@ -1126,8 +1118,6 @@ const HALF: u32 = 0x0101_1588;
 const LINEAR_BILATERAL: u32 = 0x00dc_f280;
 
 const LINEAR_BILATERAL_USER_TAU: u32 = 0x00dc_f880;
-
-const LINEAR_FRICTION: u32 = 0x00dc_f100;
 
 const LINEAR_LIMIT: u32 = 0x00dc_fa30;
 

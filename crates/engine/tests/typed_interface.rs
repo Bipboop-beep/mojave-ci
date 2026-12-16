@@ -6247,6 +6247,11 @@ const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
         "havok/object_patches.rs",
         "let lookup = e.mem.u32(name_vtable + 0x10);",
     ),
+    // The writer saves its table before the registry callback and calls the saved slot by address.
+    (
+        "havok/packfile_agents/hkpackfilewriter_state.rs",
+        "let target = e.mem.u32(vtable + 0xc);",
+    ),
 ];
 
 /// The scan of the typed sources for [`bodies_answered_in_place`].

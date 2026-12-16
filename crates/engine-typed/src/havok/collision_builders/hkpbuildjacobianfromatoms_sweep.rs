@@ -852,10 +852,7 @@ pub fn friction_calls_the_builder_for_a_nonzero_value_and_otherwise_writes_a_rec
             e.mem.set_u32(block.addr() + 0xc, group);
             let word = e.mem.u32(info.addr() + 0x64);
             e.mem.set_u32(block.addr() + 4, word);
-            e.call(
-                0x00dc_efb0,
-                &args![block.addr(), info.addr(), cursor.addr()],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_efb0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_object::hk1d_angular_friction_build_jacobian(e,crate::word_as(block.addr()),crate::word_as(info.addr()),crate::word_as(cursor.addr())));
         });
         return;
     }
@@ -1045,7 +1042,7 @@ pub fn the_friction_atom_passes_a_block_or_appends_the_placeholder(
             store_vec(e, block_address + 0x10, row_vector);
             e.mem.set_f32(block_address + 0x20, friction);
             e.mem.set_u32(block_address + 0x24, limits);
-            e.call(0x00dc_f100, &args![block.addr(), info, cursor.addr()]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f100, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_group::hk1d_linear_friction_build_jacobian(e,crate::word_as(block.addr()),crate::word_as(info),crate::word_as(cursor.addr())));
         });
         return;
     }
@@ -1240,14 +1237,14 @@ pub fn build_jacobian_from_center_of_mass_changer_modifier(
         store_vec(e, copy_a + 0x10, linear_a);
         let linear_b = add_lanes(load_vec(e, copy_b + 0x10), load_vec(e, product_2));
         store_vec(e, copy_b + 0x10, linear_b);
-        e.call(0x00dc_ee10, &args![ scaled_1, scaled_2, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee10, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_set_center_of_mass_build_jacobian(e,crate::word_as(scaled_1),crate::word_as(scaled_2),crate::word_as(cursor.addr())));
         if e.mem.u16(next) == 0x16 {
             let flag = (id & 0xffff_ff00) | 1;
             e.call(0x00d7_2190, &args![next, info_copy, flag, cursor]);
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(next), id, Ptr::new(info_copy), cursor));
         }
-        e.call(0x00dc_ee10, &args![ m1, m2, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee10, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_set_center_of_mass_build_jacobian(e,crate::word_as(m1),crate::word_as(m2),crate::word_as(cursor.addr())));
     });
 }
 
@@ -1305,10 +1302,7 @@ pub fn build_jacobian_from_moving_surface_modifier(
             let negated = negate(e, rest);
             e.with_stack(0x10, |e, vector| {
                 store_vec(e, vector.addr(), negated);
-                e.call(
-                    0x00dc_edd0,
-                    &args![vector.addr(), u32::from(second_body), cursor.addr()],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_edd0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_add_velocity_build_jacobian(e,crate::word_as(vector.addr()),crate::word_as(u32::from(second_body)),crate::word_as(cursor.addr())));
                 let body_vector = load_vec(e, buffer_address + 0x10);
                 let pushed = load_vec(e, vector.addr());
                 store_vec(e, buffer_address + 0x10, add_lanes(body_vector, pushed));
@@ -1317,10 +1311,7 @@ pub fn build_jacobian_from_moving_surface_modifier(
                 let pushed = load_vec(e, vector.addr());
                 let opposite = negate(e, pushed);
                 store_vec(e, vector.addr(), opposite);
-                e.call(
-                    0x00dc_edd0,
-                    &args![vector.addr(), u32::from(second_body), cursor.addr()],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_edd0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_add_velocity_build_jacobian(e,crate::word_as(vector.addr()),crate::word_as(u32::from(second_body)),crate::word_as(cursor.addr())));
             });
         });
     });

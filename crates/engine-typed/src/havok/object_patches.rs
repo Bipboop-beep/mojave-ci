@@ -256,7 +256,6 @@ const OBJECT_VALUE_AS_REAL: u32 = 0x00db_aa00;
 const OBJECT_VALUE_AS_STRING: u32 = 0x00db_a9c0;
 const OBJECT_VALUE_AS_VEC: u32 = 0x00db_a9a0;
 const OBJECT_VTABLE: u32 = 0x010d_6334;
-const PACKFILE_DATA_CONSTRUCT: u32 = 0x00e0_5700;
 const POINTER_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const POINTER_MAP_INSERT: u32 = 0x00cb_1870;
 const QUEUE_CAPACITY_MASK: u32 = 0x3fff_ffff;
@@ -5519,7 +5518,7 @@ pub fn hk_data_object_util_to_resource_with_registry(
         let allocator = utility_router_allocator(e, 0x10);
         let block = e.vcall(allocator, 4, &args![0x64u32]).u32();
         e.mem.set_u16(block + 4, 0x64);
-        let package = e.call(PACKFILE_DATA_CONSTRUCT, &args![block]).u32();
+        let package = engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_5700, crate::havok::packfile_agents::hkpackfiledata_sdk::hkp_packfile_data_construct(e,crate::word_as(block)); registers block).u32();
         let old = e.get(copier, Copier::packfile).addr();
         if old != 0 && old != package {
             e.call(UTILITY_REMOVE_REFERENCE, &args![old]);
@@ -6067,7 +6066,7 @@ pub fn copier_to_object(
     let allocator = utility_router_allocator(e, 0x10);
     let block = e.vcall(allocator, 4, &args![0x64u32]).u32();
     e.mem.set_u16(block + 4, 0x64);
-    let package = e.call(PACKFILE_DATA_CONSTRUCT, &args![block]).u32();
+    let package = engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_5700, crate::havok::packfile_agents::hkpackfiledata_sdk::hkp_packfile_data_construct(e,crate::word_as(block)); registers block).u32();
     let old = e.get(this, Copier::packfile).addr();
     if old != 0 && old != package {
         e.call(UTILITY_REMOVE_REFERENCE, &args![old]);

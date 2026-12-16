@@ -104,7 +104,7 @@ pub fn calc_statistics(e: &mut Engine, _unused: u32, second: u32, third: u32, co
 /// No name in the engine map: three stack words (cdecl, nothing popped), the first never
 /// read. Calls `00da3510` with the second and third words and returns its answer (`EAX`).
 pub fn table_entry_20(e: &mut Engine, _unused_0: u32, a: u32, b: u32) -> u32 {
-    e.call(0x00da_3510, &args![a, b]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_3510, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(e,crate::word_as(a),crate::word_as(b)); registers a, b).u32()
 }
 
 // Typed from 00d2d480
@@ -119,10 +119,7 @@ pub fn table_entry_24(
     second: f32,
     b: u32,
 ) -> u32 {
-    e.call(
-        0x00da_35f0,
-        &args![a, x87_quiet(first), x87_quiet(second), b],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_35f0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(e,crate::word_as(a),crate::word_as(x87_quiet(first)),crate::word_as(x87_quiet(second)),crate::word_as(b)); registers a, x87_quiet(first), x87_quiet(second), b)
     .u32()
 }
 

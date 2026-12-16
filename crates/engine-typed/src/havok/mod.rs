@@ -191,6 +191,7 @@ pub mod motion;
 pub mod object_patches;
 pub mod objects;
 pub mod operations;
+pub mod packfile_agents;
 pub mod phantom;
 pub mod ragdoll;
 pub mod ragdoll_motion;
@@ -1616,6 +1617,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_manifolds::funcs());
     all.extend(collision_agents::funcs());
     all.extend(collision_builders::funcs());
+    all.extend(packfile_agents::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(inertia_vectors::funcs());

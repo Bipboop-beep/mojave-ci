@@ -6148,9 +6148,16 @@ pub fn hkp_bv_tree_stream_agent_cleanup(e: &mut Engine, this: Ptr, param: u32) {
     let this = this.addr();
     let dispatcher = e.mem.u32(this + FIELD_C);
     let contact_mgr = e.mem.u32(this + FIELD_8);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00da_42b0,
-        &args![this + FIELD_30, dispatcher, contact_mgr, param],
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+            e,
+            crate::word_as(this + FIELD_30),
+            crate::word_as(dispatcher),
+            crate::word_as(contact_mgr),
+            crate::word_as(param)
+        )
     );
     e.vcall(this, SLOT, &args![1u32]);
 }
@@ -6166,9 +6173,16 @@ pub fn hkp_bv_tree_stream_agent_warp_time(
     const FIELD_30: u32 = 0x30;
     let old_time = engine_core::x87::x87_quiet(old_time);
     let new_time = engine_core::x87::x87_quiet(new_time);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00da_35f0,
-        &args![this.addr() + FIELD_30, old_time, new_time, third],
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(
+            e,
+            crate::word_as(this.addr() + FIELD_30),
+            crate::word_as(old_time),
+            crate::word_as(new_time),
+            crate::word_as(third)
+        )
     );
 }
 
@@ -6327,7 +6341,7 @@ pub fn hkpconvexlistagent3_query_invalidate_tim(
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) != 0 {
         return entry.addr();
     }
-    e.call(0x00da_3510, &args![entry.addr() + FIELD_10, word_3])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_3510, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(word_3)); registers entry.addr() + FIELD_10, word_3)
         .u32()
 }
 
@@ -6348,10 +6362,7 @@ pub fn hkpconvexlistagent3_query_warp_time(
     }
     let first = engine_core::x87::x87_quiet_bits(time_1);
     let second = engine_core::x87::x87_quiet_bits(time_2);
-    e.call(
-        0x00da_35f0,
-        &args![entry.addr() + FIELD_10, first, second, word_5],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_35f0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(first),crate::word_as(second),crate::word_as(word_5)); registers entry.addr() + FIELD_10, first, second, word_5)
     .u32()
 }
 
@@ -6391,10 +6402,7 @@ pub fn hkpconvexlistagent3_query_predicate_destroy(
             .call(0x00d4_18b0, &args![word_1, entry.addr(), word_3, word_4])
             .u32();
     }
-    e.call(
-        0x00da_42b0,
-        &args![entry.addr() + FIELD_10, word_5, word_3, word_4],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_42b0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(word_5),crate::word_as(word_3),crate::word_as(word_4)); registers entry.addr() + FIELD_10, word_5, word_3, word_4)
     .u32()
 }
 
@@ -6537,9 +6545,16 @@ pub fn hkp_list_agent_cleanup(e: &mut Engine, this: Ptr, owner: u32) {
     const SLOT: u32 = 0;
     let second = e.mem.u32(this.addr() + FIELD_8);
     let first = e.mem.u32(this.addr() + FIELD_C);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00da_42b0,
-        &args![this.addr() + FIELD_10, first, second, owner],
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+            e,
+            crate::word_as(this.addr() + FIELD_10),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(owner)
+        )
     );
     e.vcall(this.addr(), SLOT, &args![1u32]);
 }
@@ -10847,7 +10862,14 @@ pub fn hk_agent1n_machine_update_track_first_sector(
         e.mem.set_u32(track + FIELD_4, 0);
         e.mem.set_u32(track + FIELD_8, RECORD);
     }
-    e.call(0x00da_4430, &args![track]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_4430,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::makes_a_track_with_one_end_sector(
+            e,
+            crate::word_as(track)
+        )
+    );
     track.wrapping_add(STEP)
 }
 

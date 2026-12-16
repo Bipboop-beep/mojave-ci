@@ -779,7 +779,14 @@ pub fn hkpbvtreestreamagent_construct(
     for word in 0..COUNT {
         e.mem.set_u32((at + FIELD_10) + VALUE * word, 0);
     }
-    e.call(0x00da_4430, &args![at + FIELD_30]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_4430,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::makes_a_track_with_one_end_sector(
+            e,
+            crate::word_as(at + FIELD_30)
+        )
+    );
     this
 }
 
@@ -2718,7 +2725,7 @@ pub fn set_angular_friction_w(
             table.wrapping_add(rows.wrapping_mul(STRIDE)),
         );
         e.mem.set_u32(block + FIELD_C, 1);
-        e.call(0x00dc_efb0, &args![block, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_efb0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_object::hk1d_angular_friction_build_jacobian(e,crate::word_as(block),crate::word_as(info),crate::word_as(extra)));
     });
     component_add_rows(e, data, 1);
 }

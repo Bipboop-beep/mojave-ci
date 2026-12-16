@@ -141,7 +141,6 @@ const PLANE_VALUE_32: u32 = 0x010e_a5d4;
 const PLANE_VALUE_34: u32 = 0x010e_a5d0;
 const POINTER_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const POINTER_MAP_REMOVE: u32 = 0x00cb_19b0;
-const PRINTF: u32 = 0x00cc_0410;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SCALE_FACTOR: u32 = 0x0106_b9e8;
@@ -5657,7 +5656,13 @@ pub fn hk_write_rec(e: &mut Engine, stream: u32, node: Ptr, depth: u32, scale: f
     if depth != 0 {
         if (depth as i32) > 1 {
             for _ in 0..depth - 1 {
-                e.call(PRINTF, &args![stream, 0x0109_e324u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cc_0410,
+                    crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+                        e, &args![stream, 0x0109_e324u32]
+                    ); registers stream, 0x0109_e324u32
+                );
             }
         }
         let (count, used) = count_summary(e, node);
@@ -5682,12 +5687,30 @@ pub fn hk_write_rec(e: &mut Engine, stream: u32, node: Ptr, depth: u32, scale: f
                     &args![buffer, 0xc8u32, 0x010e_a6b4u32, name, shown],
                 );
             }
-            e.call(PRINTF, &args![stream, 0x010e_a6acu32, buffer]);
+            engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a6acu32, buffer]
+        ); registers stream, 0x010e_a6acu32, buffer
+    );
             for _ in 0..3 {
-                e.call(PRINTF, &args![stream, 0x0109_e324u32]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x0109_e324u32]
+        ); registers stream, 0x0109_e324u32
+    );
             }
             if (used as i32) <= 0 {
-                e.call(PRINTF, &args![stream, 0x010e_a6a0u32, 0.0f64]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a6a0u32, 0.0f64]
+        ); registers stream, 0x010e_a6a0u32, 0.0f64
+    );
             } else {
                 let mut remaining = used as i32;
                 for slot in 0..8u32 {
@@ -5709,7 +5732,13 @@ pub fn hk_write_rec(e: &mut Engine, stream: u32, node: Ptr, depth: u32, scale: f
                     } else {
                         0x010e_a660u32
                     };
-                    e.call(PRINTF, &args![stream, format, x87_load32(value)]);
+                    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, format, x87_load32(value)]
+        ); registers stream, format, x87_load32(value)
+    );
                 }
             }
         });
@@ -5989,7 +6018,13 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_rec(
                 total = total.wrapping_add(u32::from(e.mem.u16(node + COUNTS + 2 * slot)));
             }
             let name = e.mem.u32(node + NODE_NAME);
-            e.call(PRINTF, &args![monitor_text, 0x010e_a6ccu32, name, total]);
+            engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6ccu32, name, total]
+        ); registers monitor_text, 0x010e_a6ccu32, name, total
+    );
             let (mut sum_threads, mut sum_spus) = (0u32, 0u32);
             let (mut count_threads, mut count_spus) = (0u32, 0u32);
             let base_column = e.mem.i32(config + 0xc).wrapping_mul(depth.wrapping_sub(1));
@@ -6000,7 +6035,13 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_rec(
                 let slot = index as u32;
                 let count = u32::from(e.mem.u16(node + COUNTS + 2 * slot));
                 let shown = x87_load32(e.mem.u32(node + 4 * slot));
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6c0u32, shown, count]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6c0u32, shown, count]
+        ); registers monitor_text, 0x010e_a6c0u32, shown, count
+    );
                 let value = x87_load32(e.mem.u32(node + 4 * slot));
                 if index < threads {
                     sum_threads = x87_store32(x87_add(value, x87_m32(sum_threads)));
@@ -6017,13 +6058,25 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_rec(
                 column_gap(e, monitor_text, array, config, column);
                 next = next.wrapping_add(1);
                 let average = x87_div(x87_load32(sum_threads), f64::from(threads));
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6c0u32, average, count_threads]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6c0u32, average, count_threads]
+        ); registers monitor_text, 0x010e_a6c0u32, average, count_threads
+    );
             }
             if spus > 1 {
                 let column = base_column.wrapping_add(e.mem.i32(config + 4).wrapping_mul(next));
                 column_gap(e, monitor_text, array, config, column);
                 let average = x87_div(x87_load32(sum_spus), f64::from(spus));
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6c0u32, average, count_spus]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6c0u32, average, count_spus]
+        ); registers monitor_text, 0x010e_a6c0u32, average, count_spus
+    );
             }
             let data = e.mem.u32(array);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, crate::word_as(stream), crate::word_as(data)));
@@ -6074,21 +6127,39 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_for_single_frame(
         let block = block.addr();
         let (monitor_text, array) = (block, block + 0xc);
         open_text(e, monitor_text, array);
-        e.call(PRINTF, &args![monitor_text, 0x010e_a704u32]);
+        engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a704u32]
+        ); registers monitor_text, 0x010e_a704u32
+    );
         if threads > 1 || spus > 0 {
             let width = |e: &Engine| e.mem.i32(config + 4);
             let mut index = 0i32;
             while index < threads {
                 let column = width(e).wrapping_mul(index);
                 column_gap(e, monitor_text, array, config, column);
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6f8u32, index as u32]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6f8u32, index as u32]
+        ); registers monitor_text, 0x010e_a6f8u32, index as u32
+    );
                 index += 1;
             }
             let mut index = 0i32;
             while index < spus {
                 let column = index.wrapping_add(threads).wrapping_mul(width(e));
                 column_gap(e, monitor_text, array, config, column);
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6f0u32, index as u32]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6f0u32, index as u32]
+        ); registers monitor_text, 0x010e_a6f0u32, index as u32
+    );
                 index += 1;
             }
             let mut next = threads.wrapping_add(spus);
@@ -6096,12 +6167,24 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_for_single_frame(
                 let column = width(e).wrapping_mul(next);
                 column_gap(e, monitor_text, array, config, column);
                 next = next.wrapping_add(1);
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6e4u32]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6e4u32]
+        ); registers monitor_text, 0x010e_a6e4u32
+    );
             }
             if spus > 1 {
                 let column = width(e).wrapping_mul(next);
                 column_gap(e, monitor_text, array, config, column);
-                e.call(PRINTF, &args![monitor_text, 0x010e_a6d8u32]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![monitor_text, 0x010e_a6d8u32]
+        ); registers monitor_text, 0x010e_a6d8u32
+    );
             }
         }
         let data = e.mem.u32(array);
@@ -6114,7 +6197,13 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_for_single_frame(
                 crate::word_as(data)
             )
         );
-        e.call(PRINTF, &args![stream, 0x0109_5188u32]);
+        engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x0109_5188u32]
+        ); registers stream, 0x0109_5188u32
+    );
         typed_call!(
             crate::havok::FAMILY,
             0x00e0_d2c0,
@@ -6939,10 +7028,13 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
         let first = e.mem.u32(analyzer);
         let frames = e.mem.u32(first + 4);
         let (threads, spus) = (e.mem.u32(analyzer + 0x18), e.mem.u32(analyzer + 0x1c));
-        e.call(
-            PRINTF,
-            &args![stream, 0x010e_a838u32, threads, spus, frames],
-        );
+        engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a838u32, threads, spus, frames]
+        ); registers stream, 0x010e_a838u32, threads, spus, frames
+    );
         let mut thread = 0u32;
         let mut thread_offset = 0u32;
         'threads: while (thread as i32) < e.mem.i32(analyzer + 4) {
@@ -6957,10 +7049,13 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
                         e.mem.u32(record + 0x18),
                         e.mem.u32(record + 0xc),
                     );
-                    e.call(
-                        PRINTF,
-                        &args![stream, 0x010e_a7f0u32, heading, frame, thread_id, counter],
-                    );
+                    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a7f0u32, heading, frame, thread_id, counter]
+        ); registers stream, 0x010e_a7f0u32, heading, frame, thread_id, counter
+    );
                     let buffer = e.mem.u32(analyzer + 0xc);
                     let mut at = e.mem.u32(record + 0x1c).wrapping_add(buffer);
                     let end = e.mem.u32(record + 0x20).wrapping_add(buffer);
@@ -6976,10 +7071,13 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
                             0x54 => {
                                 let (word1, word2) = (e.mem.u32(at + 4), e.mem.u32(at + 8));
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a7d4u32, indent, name + 2, word1, word2],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a7d4u32, indent, name + 2, word1, word2]
+        ); registers stream, 0x010e_a7d4u32, indent, name + 2, word1, word2
+    );
                                 indent_deeper(e, array);
                                 at = at.wrapping_add(0xc);
                             }
@@ -6987,20 +7085,26 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
                                 indent_shallower(e, array);
                                 let (word1, word2) = (e.mem.u32(at + 4), e.mem.u32(at + 8));
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a7bcu32, indent, name + 2, word1, word2],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a7bcu32, indent, name + 2, word1, word2]
+        ); registers stream, 0x010e_a7bcu32, indent, name + 2, word1, word2
+    );
                                 at = at.wrapping_add(0xc);
                             }
                             0x53 => {
                                 indent_shallower(e, array);
                                 let (word1, word2) = (e.mem.u32(at + 4), e.mem.u32(at + 8));
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a784u32, indent, name + 2, word1, word2],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a784u32, indent, name + 2, word1, word2]
+        ); registers stream, 0x010e_a784u32, indent, name + 2, word1, word2
+    );
                                 indent_deeper(e, array);
                                 at = at.wrapping_add(0xc);
                             }
@@ -7008,34 +7112,46 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
                                 indent_shallower(e, array);
                                 let (word1, word2) = (e.mem.u32(at + 4), e.mem.u32(at + 8));
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a768u32, indent, name + 2, word1, word2],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a768u32, indent, name + 2, word1, word2]
+        ); registers stream, 0x010e_a768u32, indent, name + 2, word1, word2
+    );
                                 at = at.wrapping_add(0xc);
                             }
                             0x4c => {
                                 let (word1, word2) = (e.mem.u32(at + 4), e.mem.u32(at + 8));
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a7a0u32, indent, name + 2, word1, word2],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a7a0u32, indent, name + 2, word1, word2]
+        ); registers stream, 0x010e_a7a0u32, indent, name + 2, word1, word2
+    );
                                 let split = e.mem.u32(at + 0xc);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a784u32, indent, split + 2, word1, word2],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a784u32, indent, split + 2, word1, word2]
+        ); registers stream, 0x010e_a784u32, indent, split + 2, word1, word2
+    );
                                 indent_deeper(e, array);
                                 at = at.wrapping_add(0x10);
                             }
                             0x4d => {
                                 let value = x87_load32(e.mem.u32(at + 4));
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![stream, 0x010e_a754u32, indent, name + 1, value],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a754u32, indent, name + 1, value]
+        ); registers stream, 0x010e_a754u32, indent, name + 1, value
+    );
                                 at = at.wrapping_add(8);
                             }
                             0x4e => at = at.wrapping_add(4),
@@ -7047,18 +7163,13 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
                                     0x010e_a744u32
                                 };
                                 let indent = e.mem.u32(array);
-                                e.call(
-                                    PRINTF,
-                                    &args![
-                                        stream,
-                                        0x010e_a724u32,
-                                        indent,
-                                        kind,
-                                        name + 1,
-                                        word1,
-                                        word2 & 0x7fff_ffff
-                                    ],
-                                );
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_a724u32, indent, kind, name + 1, word1, word2 & 0x7fff_ffff]
+        ); registers stream, 0x010e_a724u32, indent, kind, name + 1, word1, word2 & 0x7fff_ffff
+    );
                                 at = at.wrapping_add(0xc);
                             }
 
@@ -7304,7 +7415,13 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
         let top = x87_quiet_bits(e.mem.u32(last + 4));
         e.mem.set_u32(top_slot, top);
         for format in [0x0109_5188u32, 0x010e_aab0, 0x010e_aa88, 0x010e_aab0] {
-            e.call(PRINTF, &args![stream, format]);
+            engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, format]
+        ); registers stream, format
+    );
         }
         let mut index = e.mem.i32(array + 4).wrapping_sub(1);
         e.mem.set_u32(scratch, index as u32);
@@ -7318,8 +7435,20 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
                 let data = e.mem.u32(array);
                 let entry = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
                 if x87_load32(e.mem.u32(entry + 4)) > e.mem.f64(map) {
-                    e.call(PRINTF, &args![stream, 0x0101_2648u32]);
-                    e.call(PRINTF, &args![stream, 0x010e_aa60u32]);
+                    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x0101_2648u32]
+        ); registers stream, 0x0101_2648u32
+    );
+                    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_aa60u32]
+        ); registers stream, 0x010e_aa60u32
+    );
                     for (list, count) in [(0x58u32, 0x5cu32), (0x64, 0x68)] {
                         if list == 0x64 {
                             let total = x87_quiet(f32::from_bits(e.mem.u32(top_slot)));
@@ -7340,7 +7469,13 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
                         let mut offset = 0u32;
                         if e.mem.i32(entry + count) > 0 {
                             loop {
-                                e.call(PRINTF, &args![stream, 0x010e_aa5cu32]);
+                                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, 0x010e_aa5cu32]
+        ); registers stream, 0x010e_aa5cu32
+    );
                                 let nodes = e.mem.u32(entry + list).wrapping_add(offset);
                                 {
                                     engine_core::typed_call!(

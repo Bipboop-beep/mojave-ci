@@ -6041,7 +6041,7 @@ pub fn hkp_packfile_writer_set_section_for_pointer(
     tag: u32,
 ) {
     const FIELD_9C: u32 = 0x9c;
-    let index = e.call(0x00db_dd40, &args![this, tag]).u32();
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00db_dd40, crate::havok::packfile_agents::hkpackfilewriter_agent::hkp_packfile_writer_section_tag_to_index(e,crate::word_as(this),crate::word_as(tag)); registers this, tag).u32();
     component_map_insert(e, this.addr() + FIELD_9C, pointer, index);
 }
 

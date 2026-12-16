@@ -2067,7 +2067,7 @@ fn havok_bv_tree_process() {
         agents::bv_tree_process(Ptr, u32, u32, u32, u32) -> u32
     ))
     .allow_nan_payloads()
-    .goes_by_address(&[0x00d2_d4b0])
+    .goes_by_address(&[0x00d2_d4b0, 0x00da_4aa0])
     .max_calls(MAX_CALLS)
     .float_sweep(FLOAT_SWEEP)
     .goes_by_address(&[0x00c8_5750, 0x00cb_21e0])
@@ -18678,7 +18678,7 @@ fn havok_bv_tree_agent3_table_entries() {
         0x00d2_d460,
         bv_tree_agent3::table_entry_20(u32, u32, u32) -> u32
     ))
-    .hk()
+    .goes_by_address(&[0x00da_3510])
     .inputs(&[Input::Of(&[0x1111, 0x3333]), Input::Of(&[0x2222])])
     .setup(|e, c| {
         world(e);
@@ -18695,7 +18695,7 @@ fn havok_bv_tree_agent3_table_entries() {
         0x00d2_d480,
         bv_tree_agent3::table_entry_24(u32, u32, f32, f32, u32) -> u32
     ))
-    .hk()
+    .goes_by_address(&[0x00da_35f0])
     .inputs(&[
         Input::Of(&[0x1111]),
         Input::F32Swept(0x7f80_0001),

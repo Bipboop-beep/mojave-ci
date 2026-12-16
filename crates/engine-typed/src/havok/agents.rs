@@ -36,7 +36,6 @@ const GSK_END: u32 = 0x010c_41f8;
 /// `hkBvTreeAgent3::calcAabbAndQueryTree` (`00d2d4f0`, cdecl, eight words) and the one-to-many
 /// machine (`00da4aa0`, cdecl, five words).
 const CALC_AABB_AND_QUERY_TREE: u32 = 0x00d2_d4f0;
-const AGENT_1N_PROCESS: u32 = 0x00da_4aa0;
 /// `hk4dGskCollideCalcToi` (cdecl, seven words), `hkGskAgentUtil::processCollisionNoTim` (cdecl,
 /// seven words) and the manifold's point adder (`00dae3a0`, cdecl, five words).
 const COLLIDE_CALC_TOI: u32 = 0x00db_60c0;
@@ -151,7 +150,7 @@ pub fn bv_tree_process(
     });
     profile_record(e, TREE_NARROW);
     let hits = if count < 0 { 0 } else { buffer };
-    e.call(AGENT_1N_PROCESS, &args![result, agent, source, hits, last]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_4aa0, crate::havok::packfile_agents::hkpagent1nmachineprocess_agent_tracks::hk_agent1n_machine_process(e,crate::word_as(result),crate::word_as(agent),crate::word_as(source),crate::word_as(hits),crate::word_as(last)));
     profile_record(e, TREE_END);
     let router = typed_call!(FAMILY, 0x00c8_5750, memory_router(e));
     e.mem.set_u32(router, buffer);

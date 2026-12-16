@@ -1972,7 +1972,7 @@ pub fn hkp_convex_list_agent_invalidate_tim(e: &mut Engine, this: Ptr, word: u32
     if (e.mem.u8(this.addr() + FIELD_84)) != 0 {
         e.call(0x00da_beb0, &args![this.addr(), word]);
     } else {
-        e.call(0x00da_3510, &args![this.addr() + FIELD_30, word]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00da_3510, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(e,crate::word_as(this.addr() + FIELD_30),crate::word_as(word)));
     }
 }
 
@@ -1991,9 +1991,16 @@ pub fn hkp_convex_list_agent_warp_time(
     if (e.mem.u8(this.addr() + FIELD_84)) != 0 {
         e.call(0x00da_bed0, &args![this.addr(), first, second, word]);
     } else {
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00da_35f0,
-            &args![this.addr() + FIELD_30, first, second, word],
+            crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(
+                e,
+                crate::word_as(this.addr() + FIELD_30),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(word)
+            )
         );
     }
 }
@@ -2035,7 +2042,17 @@ pub fn hkp_convex_list_agent_cleanup(e: &mut Engine, this: Ptr, word: u32) {
         e.call(0x00da_d640, &args![this + FIELD_30, owner, word]);
     } else {
         let key = e.mem.u32(this + FIELD_80);
-        e.call(0x00da_42b0, &args![this + FIELD_30, key, owner, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00da_42b0,
+            crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+                e,
+                crate::word_as(this + FIELD_30),
+                crate::word_as(key),
+                crate::word_as(owner),
+                crate::word_as(word)
+            )
+        );
     }
     e.vcall(this, SLOT, &args![1u32]);
 }
@@ -3317,7 +3334,7 @@ pub fn construct_bsd_socket(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
 // Typed from 00da48e0
 pub fn hk_agent1n_machine_update_shape_collection_filter(e: &mut Engine, track: Ptr, input: Ptr) {
     const UPDATE_SHAPE_CALLBACK: u32 = 0x00da_3f90;
-    e.call(0x00da_44d0, &args![track, input, UPDATE_SHAPE_CALLBACK]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_44d0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_visit_all_agents(e,crate::word_as(track),crate::word_as(input),crate::word_as(UPDATE_SHAPE_CALLBACK)));
 }
 
 // Typed from 00dacc00
@@ -3574,13 +3591,13 @@ pub fn hk_data_class_native_get_member_info(
 
 // Typed from 00dbdef0
 pub fn hkp_packfile_writer_add_section(e: &mut Engine, this: Ptr, tag: u32) -> u32 {
-    e.call(0x00db_dd40, &args![this, tag]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_dd40, crate::havok::packfile_agents::hkpackfilewriter_agent::hkp_packfile_writer_section_tag_to_index(e,crate::word_as(this),crate::word_as(tag)); registers this, tag).u32()
 }
 
 // Typed from 00dbdf30
 pub fn hkp_packfile_writer_set_section_for_class(e: &mut Engine, this: Ptr, class: u32, tag: u32) {
     const FIELD_A8: u32 = 0xa8;
-    let index = e.call(0x00db_dd40, &args![this, tag]).u32();
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00db_dd40, crate::havok::packfile_agents::hkpackfilewriter_agent::hkp_packfile_writer_section_tag_to_index(e,crate::word_as(this),crate::word_as(tag)); registers this, tag).u32();
     let name = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d4_6d40,

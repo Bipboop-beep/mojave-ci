@@ -181,7 +181,6 @@ impl DeletionDiff for Diff {
                             0x00c9_05b0,
                             0x00c9_9590,
                             0x00cd_2210,
-                            0x00db_df60,
                         ] {
                             e.register(helper, |_, _| ret(0));
                         }
@@ -625,11 +624,10 @@ fn deletion_from_00d67930() {
     Diff::new(
         entry!(0x00db_d7f0,deletion::hkbinarypackfilewriter_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .with_delete(0, Base::Native)
+    .with_delete(0, Base::Body(0x00db_c6e0))
     .run()
     .assert_same();
     Diff::new(entry!(0x00db_e760,deletion::hkpackfilewriter_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00db_df60))
         .run()
         .assert_same();
@@ -939,7 +937,7 @@ fn deletion_from_00dff840() {
 
 #[test]
 fn deletion_from_00e05970() {
-    Diff::new(entry!(0x00e0_5970,deletion::hkplinearparametriccurveclass_deleting_destructor_8(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00e0_5970,deletion::hkplinearparametriccurveclass_deleting_destructor_8(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Body(0x00e0_57c0)).run().assert_same();
     Diff::new(
