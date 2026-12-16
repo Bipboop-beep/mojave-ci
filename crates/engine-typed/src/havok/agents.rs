@@ -38,7 +38,6 @@ const GSK_END: u32 = 0x010c_41f8;
 const CALC_AABB_AND_QUERY_TREE: u32 = 0x00d2_d4f0;
 /// `hk4dGskCollideCalcToi` (cdecl, seven words), `hkGskAgentUtil::processCollisionNoTim` (cdecl,
 /// seven words) and the manifold's point adder (`00dae3a0`, cdecl, five words).
-const COLLIDE_CALC_TOI: u32 = 0x00db_60c0;
 const PROCESS_COLLISION_NO_TIM: u32 = 0x00db_4180;
 const ADD_POINTS: u32 = 0x00da_e3a0;
 /// The shapes' `convertVertexIdsToVertices` slot and the bodies this family has.
@@ -361,17 +360,19 @@ pub fn pred_gsk_process(
         let bound = smaller_bound(e, settings.wrapping_add(0x18), scale, weight);
         if bound > toi || bound.is_nan() || toi.is_nan() {
             let limit = smaller_bound(e, settings.wrapping_add(0x28), scale, weight);
-            e.call(
-                COLLIDE_CALC_TOI,
-                &args![
-                    pair,
-                    scale.to_bits(),
-                    bound.to_bits(),
-                    limit.to_bits(),
-                    data,
-                    input,
-                    collector
-                ],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00db_60c0,
+                crate::havok::constraint_tools::continuous_impact_havok::find_impact(
+                    e,
+                    crate::word_as(pair),
+                    crate::word_as(scale.to_bits()),
+                    crate::word_as(bound.to_bits()),
+                    crate::word_as(limit.to_bits()),
+                    crate::word_as(data),
+                    crate::word_as(input),
+                    crate::word_as(collector)
+                )
             );
             vertex_path = false;
         }

@@ -2410,7 +2410,17 @@ pub fn hkp_ball_socket_drawer_draw_constraint(
     e.with_stack(FRAME_BYTES, |e, blocks| {
         let first = blocks.addr();
         let second = first + FIELD_40;
-        e.call(0x00de_47e0, &args![base, constraint, first, second]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_47e0,
+            crate::havok::constraint_tools::hkpconstraintdrawer_sdk::update_common_parameters(
+                e,
+                crate::word_as(base),
+                crate::word_as(constraint),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c7_f640,
@@ -2442,7 +2452,16 @@ pub fn hkp_ball_socket_drawer_draw_constraint(
             crate::word_as(tag)
         )
     );
-    e.call(0x00de_4530, &args![base, id, tag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_4530,
+        crate::havok::constraint_tools::hkpconstraintdrawer_link::draw_body_frames(
+            e,
+            crate::word_as(base),
+            crate::word_as(id),
+            crate::word_as(tag)
+        )
+    );
     e.vcall(
         display_handler,
         SLOT,

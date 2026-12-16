@@ -104,7 +104,16 @@ pub fn hkp_constraint_chain_drawer_draw_constraint(
                 0x00de_44c0,
                 crate::havok::allocator_tables::draw_pivots(e, this, id, tag)
             );
-            e.call(0x00de_4530, &args![this, id, tag]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00de_4530,
+                crate::havok::constraint_tools::hkpconstraintdrawer_link::draw_body_frames(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(id),
+                    crate::word_as(tag)
+                )
+            );
             e.vcall(
                 display_handler.addr(),
                 0x24,

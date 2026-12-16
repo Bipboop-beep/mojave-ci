@@ -9685,7 +9685,7 @@ pub fn hkpconstraintviewer_update_in_order(e: &mut Engine, process_contexts: u32
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let object = e.call(0x00d6_98b0, &args![block, process_contexts]).u32();
+    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_98b0, crate::havok::constraint_tools::hkpconstraintviewer_dispatch::construct_viewer(e,crate::word_as(block),crate::word_as(process_contexts)); registers block, process_contexts).u32();
     if object != 0 {
         object.wrapping_add(STEP)
     } else {
@@ -10223,7 +10223,7 @@ pub fn hkp_simple_contact_constraint_data_get_constraint_info(
     const FIELD_2: u32 = 2;
     let atom = e.mem.u32(this.addr() + FIELD_28);
     let size = u32::from(e.mem.u16(atom + FIELD_2));
-    e.call(0x00d2_1a60, &args![atom, size, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(atom),crate::word_as(size),crate::word_as(info)));
 }
 
 // Typed from 00d92820

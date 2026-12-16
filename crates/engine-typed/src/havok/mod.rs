@@ -126,6 +126,7 @@ pub mod constraint_chain;
 pub mod constraint_context;
 pub mod constraint_manager;
 pub mod constraint_motor;
+pub mod constraint_tools;
 pub mod constraints;
 pub mod contacts;
 pub mod continuous_monitor;
@@ -1626,6 +1627,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(constraint_tools::funcs());
     all.extend(convex_geometry::funcs());
     all.extend(entity_lifecycle::funcs());
     all.extend(convex_list::funcs());

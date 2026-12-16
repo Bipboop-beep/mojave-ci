@@ -159,7 +159,10 @@ pub fn draw(e: &mut Engine, this: Ptr, constraint: Ptr, entity: Ptr, display: u3
                     INSTANCE_CONSTRUCT,
                     &args![instance, first, second, wrapped, 1u32],
                 );
-                draw(e, this, Ptr::new(instance), entity, display);
+                e.call(
+                    0x00d6_9260,
+                    &engine_core::args![this, Ptr::<()>::new(instance), entity, display],
+                );
                 e.call(INSTANCE_DESTRUCT, &args![instance]);
             }
             13 => {
@@ -171,7 +174,10 @@ pub fn draw(e: &mut Engine, this: Ptr, constraint: Ptr, entity: Ptr, display: u3
                     INSTANCE_CONSTRUCT,
                     &args![instance, first, second, wrapped, 1u32],
                 );
-                draw(e, this, Ptr::new(instance), entity, display);
+                e.call(
+                    0x00d6_9260,
+                    &engine_core::args![this, Ptr::<()>::new(instance), entity, display],
+                );
                 e.call(INSTANCE_DESTRUCT, &args![instance]);
             }
             _ => {
@@ -248,12 +254,14 @@ pub fn post_simulation_callback(e: &mut Engine, this: Ptr, world: Ptr) {
                                 let records = e.mem.u32(entity + 0xac);
                                 let constraint =
                                     e.mem.u32(records.wrapping_add(record.wrapping_mul(0x30)));
-                                draw(
-                                    e,
-                                    Ptr::new(viewer),
-                                    Ptr::new(constraint),
-                                    Ptr::new(entity),
-                                    display,
+                                e.call(
+                                    0x00d6_9260,
+                                    &engine_core::args![
+                                        Ptr::<()>::new(viewer),
+                                        Ptr::<()>::new(constraint),
+                                        Ptr::<()>::new(entity),
+                                        display
+                                    ],
                                 );
                                 record += 1;
                                 if (record as i32) >= i32::from(e.mem.u16(entity + 0xb0)) {

@@ -201,7 +201,9 @@ pub fn fn_00d85700(e: &mut Engine, data: Ptr) -> Ptr {
         9 => e.inline_helper().call(0x00d8_5570, &args![data]).ptr(),
         12 => {
             let inner = e.mem.u32(at + 0x18);
-            let child = fn_00d85700(e, Ptr::new(inner));
+            let child = e
+                .call(0x00d8_5700, &engine_core::args![Ptr::<()>::new(inner)])
+                .ptr::<()>();
             if child.is_null() {
                 return Ptr::NULL;
             }
@@ -220,7 +222,9 @@ pub fn fn_00d85700(e: &mut Engine, data: Ptr) -> Ptr {
         }
         13 => {
             let inner = e.call(0x00cd_f6d0, &args![data]).u32();
-            let child = fn_00d85700(e, Ptr::new(inner));
+            let child = e
+                .call(0x00d8_5700, &engine_core::args![Ptr::<()>::new(inner)])
+                .ptr::<()>();
             if child.is_null() {
                 return Ptr::NULL;
             }

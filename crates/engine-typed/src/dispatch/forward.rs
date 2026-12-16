@@ -6245,11 +6245,7 @@ pub fn bhkragdolltemplate_forward_extra_data_is_equal(e: &mut Engine, this: Ptr,
 pub fn hkp_hinge_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x9c;
-    const HKP_HINGE_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_HINGE_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00cbf1d0
@@ -7049,44 +7045,28 @@ pub fn hkpbreakableconstraintdata_forward_build_atoms(e: &mut Engine, params: u3
 pub fn hkp_wheel_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x124;
-    const HKP_WHEEL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_WHEEL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d4f070
 pub fn hkp_stiff_spring_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x38;
-    const HKP_STIFF_SPRING_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_STIFF_SPRING_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d4f880
 pub fn prismatic_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0xc0;
-    const PRISMATIC_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        PRISMATIC_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d52f10
 pub fn hkp_hinge_limits_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x84;
-    const HKP_HINGE_LIMITS_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_HINGE_LIMITS_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d54210
@@ -7097,11 +7077,7 @@ pub fn hkp_ball_and_socket_constraint_data_get_constraint_info(
 ) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x38;
-    const HKP_BALL_AND_SOCKET_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_BALL_AND_SOCKET_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d54f80
@@ -7246,11 +7222,7 @@ pub fn forward_decompose_4x4_col_transform(e: &mut Engine, matrix: u32, decompos
 pub fn point_to_plane_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x94;
-    const POINT_TO_PLANE_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        POINT_TO_PLANE_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d87a70
@@ -7399,11 +7371,7 @@ pub fn point_to_path_calc_pivot(e: &mut Engine, this: Ptr, transform: u32, outpu
 pub fn pulley_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x70;
-    const PULLEY_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        PULLEY_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00df0680
@@ -7654,11 +7622,7 @@ pub fn hkp_vehicle_instance_apply_action(e: &mut Engine, this: Ptr, step_info: u
 pub fn hkp_rotational_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x74;
-    const HKP_ROTATIONAL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_ROTATIONAL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00e3c9c0

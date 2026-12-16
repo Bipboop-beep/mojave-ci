@@ -120,8 +120,6 @@ const GET_TOI_VIOLATING_VELOCITIES: u32 = 0x00d9_f6f0;
 const INSTANCE_DATA: u32 = 0xc;
 const INSTANCE_INTERNAL: u32 = 0x30;
 const INSTANCE_PRIORITY: u32 = 0x1c;
-const INTERNAL_ADD_ACCUMULATORS: u32 = 0x00d8_8670;
-const INTERNAL_ADD_JACOBIAN_SCHEMAS: u32 = 0x00d8_8760;
 const INTERNAL_ENTITY_A: u32 = 4;
 const INTERNAL_ENTITY_B: u32 = 8;
 const INTERPOLATE_MOTION_STATE: u32 = 0x00cf_1510;
@@ -163,7 +161,6 @@ const MOTION_FLOAT_TABLE: u32 = 0x010c_7948;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const MOTION_KEYFRAMED: u32 = 4;
 const NOT_IN_DIRTY_LIST: u16 = 0xffff;
-const ONE_STEP_INTEGRATE: u32 = 0x00d8_8580;
 const OUTPUT_CONTACT_POINT: u32 = 0x3010;
 const OUTPUT_EXTRA: u32 = 0x3080;
 const OUTPUT_PROPERTIES: u32 = 0x3050;
@@ -200,7 +197,6 @@ const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SIM_EVENT_ARRAY: u32 = 0x30;
 const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
 const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
-const SOLVER_CONSTRAINTS_FIT: u32 = 0x00d8_8470;
 const SOLVE_STEP_JACOBIANS: u32 = 0x00d8_aac0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TOI_EVENT_SIZE: u32 = 0x70;
@@ -4618,7 +4614,7 @@ pub fn hk_ls_localized_solve_toi(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_92d0, crate::havok::callbacks::hk_solve_upload(e));
         let data = e.mem.u32(solve_bodies);
         let size = e.mem.u32(solve_bodies + 4);
-        e.call(INTERNAL_ADD_ACCUMULATORS, &args![solver, data, size]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8670, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::internal_add_accumulators(e,crate::word_as(solver),crate::word_as(data),crate::word_as(size)));
         e.mem.set_u32(new_bodies, b + 0x15c);
         e.mem.set_u32(new_bodies + 8, 0x8000_0040);
         e.mem.set_u32(constraints + 8, 0x8000_0040);
@@ -4678,8 +4674,7 @@ pub fn hk_ls_localized_solve_toi(
                         }
                         let data = e.mem.u32(constraints);
                         let size = e.mem.u32(constraints + 4);
-                        let r = e
-                            .call(SOLVER_CONSTRAINTS_FIT, &args![byte_a, solver, data, size])
+                        let r = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8470, crate::havok::constraint_tools::hkpconstraintsolversetup_conversion::constraints_fit_buffers(e,crate::word_as(byte_a),crate::word_as(solver),crate::word_as(data),crate::word_as(size)); registers byte_a, solver, data, size)
                             .u32();
                         if e.mem.u8(r) == 0 {
                             break 'fits false;
@@ -4707,13 +4702,10 @@ pub fn hk_ls_localized_solve_toi(
                     if fits {
                         let data = e.mem.u32(new_bodies);
                         let size = e.mem.u32(new_bodies + 4);
-                        e.call(INTERNAL_ADD_ACCUMULATORS, &args![solver, data, size]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8670, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::internal_add_accumulators(e,crate::word_as(solver),crate::word_as(data),crate::word_as(size)));
                         let data = e.mem.u32(constraints);
                         let size = e.mem.u32(constraints + 4);
-                        e.call(
-                            INTERNAL_ADD_JACOBIAN_SCHEMAS,
-                            &args![solver, data, size, records],
-                        );
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8760, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::internal_add_jacobian_schemas(e,crate::word_as(solver),crate::word_as(data),crate::word_as(size),crate::word_as(records)));
                         let updated = e.mem.u32(counter_copy);
                         e.mem.set_u32(counter, updated);
 
@@ -4893,7 +4885,7 @@ pub fn hk_ls_localized_solve_toi(
         let first = e.mem.u32(solver + 4);
         let second = e.mem.u32(solver);
         let third = e.mem.u32(solver + 0xc);
-        e.call(ONE_STEP_INTEGRATE, &args![first, second, third, data, size]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8580, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::one_step_integrate(e,crate::word_as(first),crate::word_as(second),crate::word_as(third),crate::word_as(data),crate::word_as(size)));
         let island = e.mem.u32(island_slot);
         typed_call!(crate::havok::FAMILY, 0x00d0_c790, crate::havok::world_simulation::hk_ls_restore_transform_on_bodies_with_updated_transform(e, island, flags, solver); inline);
         let mut k = 0;

@@ -1264,7 +1264,7 @@ pub fn bhk_rigid_body_t_constructor(e: &mut Engine, this: Ptr, body: Ptr) -> Ptr
 pub fn hkp_limited_hinge_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const FIELD_10: u32 = 0x10;
     const ARGUMENT: u32 = 0xcc;
-    e.call(0x00d2_1a60, &args![this.addr() + FIELD_10, ARGUMENT, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr() + FIELD_10),crate::word_as(ARGUMENT),crate::word_as(info)));
 }
 
 // Typed from 00cb9090
