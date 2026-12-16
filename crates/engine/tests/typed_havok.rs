@@ -1697,10 +1697,6 @@ fn simulation_broad_phase(e: &mut Engine, world: u32) {
         log(e, SIMULATION_SLOT, e.mem.u32(a[1]));
         ret(0)
     });
-    e.register(0x00d1_a330, |e, a| {
-        log(e, 0xa330, e.mem.u32(a[1]));
-        ret(0)
-    });
 }
 
 #[test]
@@ -2167,8 +2163,10 @@ fn havok_pred_gsk_process() {
         ]))
         .max_cases(400)
         .setup(|e, c| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.mem.set_f32(0x0101_8a90, 0.5);
+
             agent_world(e);
-            e.register(0x00db_60c0, words_slot);
             e.register(0x00db_4180, words_slot);
             e.register(0x00da_e3a0, add_points);
             let kinds = c.word(2);
@@ -3150,12 +3148,14 @@ fn havok_process_agent() {
             ]))
             .max_cases(600)
             .setup(|e, c| {
+                e.map(0x0100_0000, 0x0030_0000);
+                e.mem.set_f32(0x0101_8a90, 0.5);
+
                 body_world(e);
                 agent_bits(e);
                 e.register(0x00cf_e1d0, first_word);
                 e.register(0x00cf_1510, words_slot);
                 e.register(0x00d2_d4f0, query_tree);
-                e.register(0x00db_60c0, words_slot);
                 e.register(0x00db_4180, words_slot);
                 e.register(0x00da_4aa0, words_slot);
                 e.mem.set_u32(LOG + 0x3f80, 3);
@@ -10105,7 +10105,6 @@ fn havok_create_and_add_constraint_instance() {
         let allocator = e.mem.u32(LOG + 0x3f10);
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
         e.mem.set_u32(KNOBS, KNOBS + 0x300);
-        e.register(0x00cf_3e60, words_slot);
         let data = block(e, 0x20, &[0x1111_1111, 0x2222_2222, c.word(2), 0x3333_3333]);
 
         let data_vt = vtable(e, &[(0x20, VT_FN + 0x20)]);
@@ -11251,7 +11250,6 @@ fn havok_hkpworld_add_constraint() {
             e.register(0x00fd_f100, |_, _| ret(0));
             e.register(0x00fd_f04c, |_, _| ret(0));
             e.register(0x00ff_2108, owner_slot);
-            e.register(0x00cf_3e60, words_slot);
             // Adding to the islands answers a word of its own, which `addConstraint` returns.
             e.map(HW_ENTITIES, 0x1000);
             e.register(HW_ENTITIES_SLOT, hw_entities_slot);
@@ -11788,7 +11786,6 @@ fn havok_hkp_world_add_physics_system() {
             0x00c9_4bd0,
             0x00c9_0510,
             0x00d0_7b90,
-            0x00cf_3e60,
             0x00cf_7690,
             0x00cf_7c10,
             0x00cf_7ae0,
@@ -25640,8 +25637,11 @@ fn havok_ragdoll_scalar_accessors() {
     .inputs(&[Input::Of(&[0x1000, 0x2000])])
     .setup(|e, c| {
         ragdoll_world(e);
-        e.register_double(0x00d2_1a60, |_, _| Ret::default());
-        vec![block(e, 0x140, &[0xcdcd_cdcd; 0x50]), c.word(0)]
+        let data = e.mem.alloc(0x140);
+        e.mem
+            .set_u16(data + 0x10, if c.word(0) == 0x1000 { 1 } else { 5 });
+        e.mem.set_u16(data + 0x18, 1);
+        vec![data, e.mem.alloc(0x20)]
     })
     .run()
     .assert_same();
@@ -26084,9 +26084,11 @@ fn havok_ragdoll_limits_units() {
     .inputs(&[Input::Of(&[0x1000])])
     .setup(|e, _c| {
         ragdoll_world(e);
-        e.register_double(0x00d2_1a60, |_, _| Ret::default());
         let info = e.mem.alloc(0x20);
-        vec![block(e, 0x100, &[0xcdcd_cdcd; 0x40]), info]
+        let data = e.mem.alloc(0x100);
+        e.mem.set_u16(data + 0x10, 5);
+        e.mem.set_u16(data + 0x18, 1);
+        vec![data, info]
     })
     .run()
     .assert_same();
@@ -26561,9 +26563,17 @@ fn destructible_body(e: &mut Engine) -> u32 {
 }
 
 fn cached_shape(e: &mut Engine, world: u32, body: u32) {
+    e.map(0x0101_6248, 4);
+    e.map(0x010e_c7f0, 16);
+    e.map(0x011b_6d70, 16);
+    e.mem.set_f32(0x0101_6248, 0.5);
+    e.mem.set_f64(0x0101_1588, 0.5);
+    words(e, 0x010e_c7f0, &[ONE; 4]);
+    words(e, 0x011b_6d70, &[0x4eff_ffff; 4]);
+    e.mem.set_u16(body + 0x52, 0);
     let dispatcher = e.mem.alloc(0x114);
     e.mem.set_u32(world + 0x80, dispatcher);
-    let shape = e.mem.alloc(0x10);
+    let shape = object(e, 0x40, &[(0x1c, VT_FN + 0x1c)], &[]);
     e.mem.set_u32(body + 0x10, shape);
     e.mem.set_u32(body + 0x54, 0);
 }

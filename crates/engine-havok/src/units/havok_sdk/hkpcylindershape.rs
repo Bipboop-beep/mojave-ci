@@ -782,7 +782,7 @@ pub fn fn_00d571d0(e: &mut Engine) -> f32 {
 fn settle_index_offset(e: &mut Engine) {
     let current: f32 = e.global(INDEX_OFFSET);
     if 0.0 > current {
-        let found = fn_00d571d0(e);
+        let found = e.call(0x00d571d0, &engine_core::args![]).f32();
         e.set_global(INDEX_OFFSET, (1.0 - f64::from(found)) as f32);
     }
 }
@@ -874,7 +874,7 @@ pub fn hkp_cylinder_shape_constructor(
     copy_vec(e, end_a, me + VERTEX_A);
     copy_vec(e, end_b, me + VERTEX_B);
     e.inline_helper().call(0x00d5_73e0, &args![this, radius]);
-    fn_00d57220(e, this);
+    e.call(0x00d57220, &engine_core::args![this]);
     let factor = e.mem.u32(DEFAULT_RADIUS_FACTOR);
     e.mem.set_u32(me + RADIUS_FACTOR, x87_quiet_bits(factor));
     this

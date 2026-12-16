@@ -370,10 +370,7 @@ pub fn hkp_constraint_solver_setup_solve(
         let first_entity = e.mem.u32(entities);
         let owner = e.mem.u32(first_entity + 8);
         let manager = e.mem.u32(owner + 0x78);
-        e.call(
-            0x00d1_a330,
-            &args![Ptr::<()>::new(manager), Ptr::<()>::new(entities), count],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(Ptr::<()>::new(manager)),crate::word_as(Ptr::<()>::new(entities)),crate::word_as(count)));
         let breach = e.mem.u32(chain_start);
         if breach != 0 {
             let world = e.mem.u32(info + 0x18);

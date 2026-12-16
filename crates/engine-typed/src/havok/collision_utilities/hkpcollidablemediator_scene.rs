@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-const ENTITY_BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 
 const MEDIATOR_VTABLE: u32 = 0x010d_40b4;
 
@@ -58,7 +57,7 @@ pub fn hkp_collidable_mediator_ctor(
                     let broad_phase = e.mem.u32(context.addr() + 0x78);
                     e.with_stack(4, |e, entity| {
                         e.mem.set_u32(entity.addr(), owner);
-                        e.call(ENTITY_BATCH_RECALC_AABB, &args![broad_phase, entity, 1u32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(broad_phase),crate::word_as(entity),crate::word_as(1u32)));
                     });
                 } else {
                     e.with_stack(0x2c, |e, aabb| {

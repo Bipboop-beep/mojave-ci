@@ -48,7 +48,6 @@ const TOI_SOLVER_SECOND_FACTOR: u32 = 0x0104_f498;
 const CONSTRAINT_QUERY_IN_SET: u32 = 0x00cf_a6e0;
 const CONSTRAINT_RECORD_BYTES: u32 = 0x30;
 const CONTINUOUS_ADD_REFERENCE: u32 = 0x00c9_0510;
-const CONTINUOUS_ENTITY_BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 const CONTINUOUS_ENTITY_COLLIDABLE: u32 = 0x10;
 const CONTINUOUS_ENTITY_MOTION_STATE: u32 = 0xf0;
 const CONTINUOUS_ENTITY_MOTION_TYPE: u32 = 0xe8;
@@ -68,7 +67,6 @@ const ENTITIES_CHECK: u32 = 0x00d2_8560;
 const ENTITY_ACTIONS: u32 = 0x208;
 const ENTITY_ACTIONS_SIZE: u32 = 0x20c;
 const ENTITY_ANGULAR_VELOCITY: u32 = 0x1c0;
-const ENTITY_BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 const ENTITY_BYTE_2A: u32 = 0x2a;
 const ENTITY_CENTER_OF_MASS_0: u32 = 0x130;
 const ENTITY_CENTER_OF_MASS_1: u32 = 0x140;
@@ -329,10 +327,7 @@ fn gather_aabbs(e: &mut Engine, entities: u32, count: i32, world: u32, aabbs: u3
             if e.mem.u32(bounds) > e.mem.u32(bounds + 0x10) {
                 e.mem.set_u32(slot.addr(), body);
                 let input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
-                e.call(
-                    CONTINUOUS_ENTITY_BATCH_RECALC_AABB,
-                    &args![input, slot.addr(), 1u32],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(slot.addr()),crate::word_as(1u32)));
             }
             let shift = u32::from(e.mem.u8(bounds + 0xf)) & 31;
             let out = aabbs + 0x20 * i as u32;
@@ -842,7 +837,7 @@ fn update_entity_bp_in_frame(e: &mut Engine, world_addr: u32, entity_addr: u32, 
         scratch_array_create(e, removed, world_addr);
         if e.mem.u32(entity_addr + 0x30) > e.mem.u32(entity_addr + 0x40) {
             let input = e.mem.u32(world_addr + WORLD_COLLISION_INPUT);
-            e.call(ENTITY_BATCH_RECALC_AABB, &args![input, entity_slot, 1u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entity_slot),crate::word_as(1u32)));
         }
         let shift = e.mem.u8(entity_addr + 0x3f) as u32;
         for lane in 0..3u32 {
@@ -2155,7 +2150,7 @@ pub fn add_entity_bp(e: &mut Engine, world: Ptr, entity: Ptr) {
         e.mem.set_u32(entity_slot, entity_addr);
         scratch_array_create(e, array, world_addr);
         let input = e.mem.u32(world_addr + WORLD_COLLISION_INPUT);
-        e.call(ENTITY_BATCH_RECALC_AABB, &args![input, entity_slot, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entity_slot),crate::word_as(1u32)));
         let aabb = e.mem.bytes(entity_addr + 0x30, 32);
         e.mem.write(frame + 0x20, &aabb);
         let broad_phase = e.mem.u32(world_addr + WORLD_BROAD_PHASE);
@@ -4957,10 +4952,7 @@ pub fn reintegrate_and_recollide_entities(
                 &args![step_block.addr(), entities, count, 0xe0u32],
             );
             let input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
-            e.call(
-                CONTINUOUS_ENTITY_BATCH_RECALC_AABB,
-                &args![input, entities, count],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entities),crate::word_as(count)));
         }
     });
     e.vcall(this.addr(), 0x20, &args![entities, count, world, 1u32]);

@@ -27,7 +27,6 @@ use super::FAMILY;
 const COPY_VECTOR: u32 = 0x004b_4db0;
 /// `hkpCylinderShape` constructor (`00d57aa0`, `(block, a, b, radius, padding)`, RET 0x10) and
 /// the constructor `BuildDisplayGeometry` uses (`00d58510`, RET 0x14).
-const HKP_CYLINDER_CONSTRUCT: u32 = 0x00d5_7aa0;
 const DISPLAY_SHAPE_CONSTRUCT: u32 = 0x00d5_8510;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
@@ -330,11 +329,7 @@ pub fn bhk_cylinder_shape_init(e: &mut Engine, this: Ptr, first: u32, second: u3
     let (word, saved) = enter_scope(e);
     let block = havok_allocate(e, 0x60);
     let padding = x87_quiet_bits(e.global::<u32>(PADDING_RADIUS_CONSTANT));
-    let shape = e
-        .call(
-            HKP_CYLINDER_CONSTRUCT,
-            &args![block, first, second, x87_quiet(radius), padding],
-        )
+    let shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_7aa0, crate::havok::simulation_jobs::hkpcylindershape_link::hkp_cylinder_shape_constructor(e,crate::word_as(block),crate::word_as(first),crate::word_as(second),crate::word_as(x87_quiet(radius)),crate::word_as(padding)); registers block, first, second, x87_quiet(radius), padding)
         .u32();
     e.vcall(this.addr(), 0x8c, &args![shape]);
     e.call(REMOVE_REFERENCE, &args![shape]);

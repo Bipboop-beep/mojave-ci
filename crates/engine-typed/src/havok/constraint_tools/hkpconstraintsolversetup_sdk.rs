@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 
 fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     for word in 0..4 {
@@ -75,7 +74,7 @@ pub fn one_step_integrate(
             let entity_now = e.mem.u32(entity_slot);
             let owner = e.mem.u32(entity_now + 8);
             let manager = e.mem.u32(owner + 0x78);
-            e.call(BATCH_RECALC_AABB, &args![manager, entity_slot, 1u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(manager),crate::word_as(entity_slot),crate::word_as(1u32)));
             let motion = e.mem.u32(motion_slot);
             e.mem.set_u8(motion + 9, old);
         });

@@ -211,6 +211,7 @@ pub mod run_0061fba0;
 pub(crate) mod sdk;
 pub mod shape_resources;
 pub mod shapes;
+pub mod simulation_jobs;
 pub mod simulation_operations;
 pub mod solver;
 pub mod symmetric_agents;
@@ -1627,6 +1628,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(simulation_jobs::funcs());
     all.extend(constraint_tools::funcs());
     all.extend(convex_geometry::funcs());
     all.extend(entity_lifecycle::funcs());

@@ -467,7 +467,6 @@ mod cylinder_shape {
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
     const COPY_VECTOR: u32 = 0x004b_4db0;
 
-    const HKP_CYLINDER_CONSTRUCT: u32 = 0x00d5_7aa0;
     const DISPLAY_SHAPE_CONSTRUCT: u32 = 0x00d5_8510;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
@@ -824,6 +823,19 @@ mod cylinder_shape {
         .assert_same();
     }
 
+    fn cylinder_constants(e: &mut Engine) {
+        for (addr, value) in [
+            (0x0101_6248, 0.5f32),
+            (0x0101_7718, 3.0),
+            (0x0101_1d78, 0.0),
+            (0x011b_5be8, 0.0),
+            (0x0103_0ff0, 1.0),
+        ] {
+            e.map(addr, 4);
+            e.mem.set_f32(addr, value);
+        }
+    }
+
     #[test]
     fn init_builds_the_havok_cylinder_and_hands_it_over() {
         Diff::new(entry!(
@@ -834,13 +846,17 @@ mod cylinder_shape {
         .inputs(&[Input::Of(&[0]), Input::Word, Input::Word, Input::F32])
         .setup(|e, c| {
             allocator_doubles(e);
-            e.register(HKP_CYLINDER_CONSTRUCT, |_, a| answer(a[0] + 0x100));
+            cylinder_constants(e);
             let this = object_with_slot(e, 0x20, 0x8c, 0x0900_008c);
             e.register(0x0900_008c, nothing);
             e.register(REMOVE_REFERENCE, nothing);
             e.map(PADDING_RADIUS_CONSTANT, 4);
             e.mem.set_u32(PADDING_RADIUS_CONSTANT, 0x3d4c_cccd);
-            vec![this, c.word(1), c.word(2), c.f32(3).to_bits()]
+            let ends = e.mem.alloc(32);
+            e.mem.set_u32(ends, c.word(1));
+            e.mem.set_u32(ends + 16, c.word(2));
+            e.mem.set_f32(ends + 24, 2.0);
+            vec![this, ends, ends + 16, c.f32(3).to_bits()]
         })
         .run()
         .assert_same();
@@ -896,7 +912,7 @@ mod cylinder_shape {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             allocator_doubles(e);
-            e.register(HKP_CYLINDER_CONSTRUCT, |_, a| answer(a[0] + 0x100));
+            cylinder_constants(e);
             let this = object_with_slot(e, 0x20, 0x8c, 0x0900_008c);
             e.mem.set_u32(this, e.mem.u32(this));
             e.register(0x0900_008c, nothing);

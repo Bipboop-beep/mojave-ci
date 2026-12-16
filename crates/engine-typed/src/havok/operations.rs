@@ -4169,10 +4169,7 @@ pub fn query_offset_7(e: &mut Engine, this: Ptr, object: Ptr, _unused_1: u32) ->
 // Typed from 00df8d90
 pub fn hkpcpuworldraycastjob_query_step(e: &mut Engine, this: Ptr, out: Ptr, hit: Ptr) -> Ptr {
     const STEP: u32 = 4;
-    e.call(
-        0x00df_8aa0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), out, hit],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_8aa0, crate::havok::simulation_jobs::hkpcpuworldraycastjob_agent::a_null_object_only_clears_the_output_byte(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(out),crate::word_as(hit)));
     out
 }
 
