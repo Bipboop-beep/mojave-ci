@@ -2380,8 +2380,6 @@ mod convex_vertices_shape {
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
     const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
     const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
-    const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
-    const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 
     const BUILD_CONFIG_PAGE: u32 = 0x0106_e000;
     const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
@@ -2720,8 +2718,12 @@ mod convex_vertices_shape {
         .setup(|e, _| {
             let word = scope_word(e);
             e.mem.set_u32(word, 0x77);
+            e.map(0x010c_4000, 0x4000);
+            for lane in 0..4 {
+                e.mem.set_f32(0x010c_71d0 + 4 * lane, 0.5);
+                e.mem.set_u32(0x010c_44d0 + 4 * lane, 0x8000_0000);
+            }
             install_allocator(e);
-            e.register(HK_VERTICES_CONSTRUCT, |_, a| answer(a[0]));
             e.register(REMOVE_REFERENCE, nothing);
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
@@ -2750,9 +2752,9 @@ mod convex_vertices_shape {
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
             let this = e.mem.alloc(0x100);
+            e.map(0x0101_1d78, 4);
             let havok = e.mem.alloc(0x80);
             e.mem.set_u32(this + 8, havok);
-            e.register(GET_ORIGINAL_VERTICES, nothing);
             install_allocator(e);
             let planes = e.mem.alloc(0x40);
             let block = e.mem.alloc(0x40);
@@ -2849,7 +2851,6 @@ mod convex_vertices_shape {
             e.mem.set_u32(DEFAULT_RADIUS, 0x7f80_0001);
             e.register(POOL_ALLOCATE, |e, a| answer(e.mem.alloc(a[1])));
             install_allocator(e);
-            e.register(GET_ORIGINAL_VERTICES, nothing);
             let planes = e.mem.alloc(0x40);
             let plane_data = e.mem.alloc(0x40);
             e.mem.set_u32(planes, plane_data);
@@ -2858,6 +2859,7 @@ mod convex_vertices_shape {
             e.mem.set_u32(0x0900_2100, planes);
             let this = e.mem.alloc(0x100);
             if c.word(0) != 0 {
+                e.map(0x0101_1d78, 4);
                 let havok = e.mem.alloc(0x80);
                 e.mem.set_u32(this + 8, havok);
             }

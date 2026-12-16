@@ -300,7 +300,7 @@ pub fn hkp_collection_collection_agent3_process(
                 }
             }
             let object = frame + 0xf0;
-            e.call(0x00d3_3260, &args![ Ptr::<()>::new(object), Ptr::<()>::new(agent)]).ptr::<()>();
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_3260, crate::havok::convex_geometry::hkpconvexlistagent3_dispatch::copy_record(e,crate::word_as(Ptr::<()>::new(object)),crate::word_as(Ptr::<()>::new(agent))); registers Ptr::<()>::new(object), Ptr::<()>::new(agent)).ptr::<()>();
             for (from, to) in [
                 (0x60, 0x150),
                 (0x70, 0x160),

@@ -261,7 +261,6 @@ const FOUR_D: u32 = 0x0101_db80;
 const FOUR_PI_D: u32 = 0x010c_bf50;
 const GEOMETRY_SIGN_MASK: u32 = 0x010c_44d0;
 const GEOMETRY_X87_SQRT: u32 = 0x00ec_6040;
-const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 const GRADIENT_EPSILON: u32 = 0x0101_41cc;
 const GROWTH_AS_DOUBLE: u32 = 0x0102_90f0;
 const HALF_AS_DOUBLE: u32 = 0x0101_1588;
@@ -4107,7 +4106,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
             }
             5 => {
                 e.mem.set_u32(array + 8, 0x8000_0000);
-                e.call(GET_ORIGINAL_VERTICES, &args![shape, array]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_9200, crate::havok::convex_geometry::hkpconvexverticesshape_dispatch::hkp_convex_vertices_shape_get_original_vertices(e,crate::word_as(shape),crate::word_as(array)));
                 e.mem.set_u32(source, e.mem.u32(array));
                 e.mem.set_u32(source + 4, e.mem.u32(array + 4));
                 e.mem.set_u32(source + 8, 0x10);

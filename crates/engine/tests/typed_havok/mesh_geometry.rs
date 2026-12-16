@@ -7322,7 +7322,8 @@ fn mesh_compute_recursive_shape_volume_mass_properties() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16])])
        .max_calls(4096)
-       .setup(|e,c:&Case|match c.word(0){0=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 0),
+       .goes_by_address(&[0x00d5_9200])
+            .setup(|e,c:&Case|match c.word(0){0=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 0),
 1=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 1),
 2=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 2),
 3=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 3),

@@ -548,7 +548,12 @@ fn build_triangle_display(e: &mut Engine, shape: u32, transform: u32, out: u32, 
         set_bisector_plane(e, data + 0x50, (data + 0x30, data + 0x20), radius, b);
         set_bisector_plane(e, data + 0x60, (data + 0x40, data + 0x30), radius, c);
         set_bisector_plane(e, data + 0x70, (data + 0x40, data + 0x20), radius, a);
-        let display = create_convex_display_from_planes(e, Ptr::new(array), Ptr::new(transform));
+        let display = e
+            .call(
+                0x00de3360,
+                &engine_core::args![Ptr::<()>::new(array), Ptr::<()>::new(transform)],
+            )
+            .u32();
         if display != 0 {
             push_back_pointer(e, out, display);
         }
@@ -567,7 +572,9 @@ fn build_convex_vertices_display(
     radius: f32,
 ) {
     let planes = e.call(GET_PLANE_EQUATIONS, &args![shape]).u32();
-    let surface = get_plane_to_surface_distance(e, Ptr::new(shape));
+    let surface = e
+        .call(0x00de3110, &engine_core::args![Ptr::<()>::new(shape)])
+        .f32();
     e.with_stack(12, |e, array| {
         let array = array.addr();
         e.mem.set_u32(array + 8, EMPTY_CAPACITY);
@@ -604,8 +611,16 @@ fn build_convex_vertices_display(
                 e.mem.set_f32(w, moved);
             }
         }
-        add_bounding_planes(e, Ptr::new(array), Ptr::new(shape), radius);
-        let display = create_convex_display_from_planes(e, Ptr::new(array), Ptr::new(transform));
+        e.call(
+            0x00de3200,
+            &engine_core::args![Ptr::<()>::new(array), Ptr::<()>::new(shape), radius],
+        );
+        let display = e
+            .call(
+                0x00de3360,
+                &engine_core::args![Ptr::<()>::new(array), Ptr::<()>::new(transform)],
+            )
+            .u32();
         if display != 0 {
             push_back_pointer(e, out, display);
         }
@@ -628,12 +643,14 @@ fn build_container_children(e: &mut Engine, this: u32, container: u32, transform
 }
 
 fn build_child(e: &mut Engine, this: u32, child: u32, transform: u32, out: u32) {
-    hkp_convex_radius_builder_build_shape_display(
-        e,
-        Ptr::new(this),
-        Ptr::new(child),
-        Ptr::new(transform),
-        Ptr::new(out),
+    e.call(
+        0x00de3520,
+        &engine_core::args![
+            Ptr::<()>::new(this),
+            Ptr::<()>::new(child),
+            Ptr::<()>::new(transform),
+            Ptr::<()>::new(out)
+        ],
     );
 }
 

@@ -143,10 +143,7 @@ fn weld(e: &mut Engine, frame: u32, ctx: u32, bodies: u32, state: u32) {
         e.mem.set_u32(contacts + 4, second_contact);
         let ctx0 = e.mem.u32(ctx);
         let argument = e.mem.u32(ctx0 + 8);
-        e.call(
-            CALC_MULTI_PENETRATION_DEPTH,
-            &args![argument, world_object, shapes, 2u32, ctx + 0x20, contacts],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_aba0, crate::havok::convex_geometry::hkpconvexpenetrationutil_convex_pairs::hk_calc_multi_penetration_depth(e,crate::word_as(argument),crate::word_as(world_object),crate::word_as(shapes),crate::word_as(2u32),crate::word_as(ctx + 0x20),crate::word_as(contacts)));
         queue[j] = queue[queued - 1];
         queued -= 2;
         queue[i] = queue[queued];
@@ -195,8 +192,6 @@ fn weld(e: &mut Engine, frame: u32, ctx: u32, bodies: u32, state: u32) {
         index -= 1;
     }
 }
-
-const CALC_MULTI_PENETRATION_DEPTH: u32 = 0x00df_aba0;
 
 const INITIAL_DOT: u32 = 0x0101_62c0;
 
