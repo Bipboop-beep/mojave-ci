@@ -184,6 +184,7 @@ pub mod hkpworld_h;
 pub mod hkpworld_i;
 pub mod hkpworld_j;
 pub mod hkpworld_k;
+pub mod inertia_tensor;
 pub mod inertia_vectors;
 pub mod island_activation;
 pub mod keyframe;
@@ -1628,6 +1629,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(inertia_tensor::funcs());
     all.extend(simulation_jobs::funcs());
     all.extend(constraint_tools::funcs());
     all.extend(convex_geometry::funcs());

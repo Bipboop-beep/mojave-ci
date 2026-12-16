@@ -1708,8 +1708,7 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
         return;
     }
     {
-        let parameters = args![Ptr::<()>::new(leaf), x87_quiet(volume)];
-        e.inline_helper().call(0x00ce_bfd0, &parameters);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_bfd0, crate::havok::inertia_tensor::hkpinertiatensorcomputer_numeric::scaling_a_record_scales_its_mass_and_rows(e, Ptr::<()>::new(leaf), x87_quiet(volume)));
     };
     e.with_stack(0x130, |e, frame| {
         let array = frame.addr();
@@ -3176,7 +3175,7 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
             Ptr::new(hollow)); inline);
         subtract_record(e, outer, hollow, out);
         let scale = to_float(f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume)));
-        {let parameters=args![Ptr::<()>::new(out), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
+        {engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_bfd0, crate::havok::inertia_tensor::hkpinertiatensorcomputer_numeric::scaling_a_record_scales_its_mass_and_rows(e, Ptr::<()>::new(out), scale));};
     });
     0
 }
@@ -4224,7 +4223,7 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
             }
         }
         let scale = to_float(f64::from(mass) / f64::from(e.mem.f32(record + VOLUME)));
-        {let parameters=args![Ptr::<()>::new(record), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
+        {engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_bfd0, crate::havok::inertia_tensor::hkpinertiatensorcomputer_numeric::scaling_a_record_scales_its_mass_and_rows(e, Ptr::<()>::new(record), scale));};
         // 00cf075c..00cf078f copy the record in place, with no call: the two floats through the
         // x87 stack, then the four vectors.
         e.mem.set_f32(out + VOLUME, x87_quiet(e.mem.f32(record + VOLUME)));

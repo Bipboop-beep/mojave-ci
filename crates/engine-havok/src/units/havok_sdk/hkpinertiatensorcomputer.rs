@@ -872,7 +872,7 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
         .u32();
         subtract_record(e, outer, hollow, out);
         let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
-        fn_00cebfd0(e, Ptr::new(out), scale);
+        e.call(0x00ce_bfd0, &engine_core::args![Ptr::<()>::new(out), scale]);
     });
     0
 }
@@ -2239,7 +2239,10 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
     if volume == 0.0 {
         return;
     }
-    fn_00cebfd0(e, Ptr::new(leaf), x87_quiet(volume));
+    e.call(
+        0x00ce_bfd0,
+        &engine_core::args![Ptr::<()>::new(leaf), x87_quiet(volume)],
+    );
     e.with_stack(0x130, |e, frame| {
         let array = frame.addr();
         e.mem.set_u32(array, array + 0x10);
@@ -2568,7 +2571,10 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
             }
         }
         let scale = (f64::from(mass) / f64::from(e.mem.f32(record + VOLUME))) as f32;
-        fn_00cebfd0(e, Ptr::new(record), scale);
+        e.call(
+            0x00ce_bfd0,
+            &engine_core::args![Ptr::<()>::new(record), scale],
+        );
         copy_record(e, out, record);
     });
 }
