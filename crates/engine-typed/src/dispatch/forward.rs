@@ -7040,11 +7040,13 @@ pub fn forward_38(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00d4de30
 pub fn hkpbreakableconstraintdata_forward_build_atoms(e: &mut Engine, params: u32, third: u32) {
-    const ARGUMENT_4: u32 = 8;
-    const HKPBREAKABLECONSTRAINTDATA_FORWARD_BUILD_ATOMS_TARGET: u32 = 0x00d6_f2b0;
-    e.call(
-        HKPBREAKABLECONSTRAINTDATA_FORWARD_BUILD_ATOMS_TARGET,
-        &args![params, third, 0u32, ARGUMENT_4],
+    const ARGUMENT_4: u8 = 8;
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_f2b0,
+        crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::both_header_records_hold_the_ids_the_value_and_the_flag(
+            e, Ptr::new(params), Ptr::new(third), 0.0, ARGUMENT_4
+        )
     );
 }
 

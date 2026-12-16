@@ -136,7 +136,10 @@ pub fn fn_00d0b630(e: &mut Engine, this: Ptr, _unused: u32) {
     }
     if size > 1 {
         let data = e.mem.u32(listener + 0x28);
-        quick_sort_recursive_entities(e, data, 0, size - 1, ENTITY_LESS);
+        e.call(
+            0x00e1_0760,
+            &engine_core::args![data, 0i32, size - 1, ENTITY_LESS],
+        );
     }
     let mut index = 0u32;
     if (e.mem.u32(listener + 0x2c) as i32) > 0 {
@@ -318,7 +321,7 @@ pub fn quick_sort_recursive_entities(e: &mut Engine, array: u32, first: i32, las
             }
         }
         if first < high {
-            quick_sort_recursive_entities(e, array, first, high, less);
+            e.call(0x00e1_0760, &args![array, first, high, less]);
         }
         if low < last {
             first = low;

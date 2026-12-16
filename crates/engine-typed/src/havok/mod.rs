@@ -114,6 +114,7 @@ pub mod character_proxy;
 pub mod character_states;
 pub mod collision_agents;
 pub mod collision_box;
+pub mod collision_builders;
 pub mod collision_filter;
 pub mod collision_listener;
 pub mod collision_manifolds;
@@ -1614,6 +1615,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(callbacks::funcs());
     all.extend(collision_manifolds::funcs());
     all.extend(collision_agents::funcs());
+    all.extend(collision_builders::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(inertia_vectors::funcs());

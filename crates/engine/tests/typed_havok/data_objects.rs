@@ -6135,7 +6135,7 @@ fn dictionary_print_statistics_by_type() {
         0x00e0_fc50,
         data_objects::print_statistics_by_type(u32, Ptr, f32)
     ))
-    .goes_by_address(&[0x00e0_bfe0])
+    .goes_by_address(&[0x00e0_bfe0, QUICK_SORT])
     .goes_by_address(DICTIONARY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

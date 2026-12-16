@@ -971,8 +971,7 @@ pub fn bounding_volume_static_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_5dd0, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_5dd0,crate::havok::collision_builders::hkpbvagent_forward::static_point_queries_use_their_table_slots_2(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -985,8 +984,7 @@ pub fn bounding_volume_static_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_5af0, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_5af0,crate::havok::collision_builders::hkpbvagent_forward::static_point_queries_use_their_table_slots_1(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -1005,8 +1003,7 @@ pub fn bounding_volume_static_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.inline_helper()
-                .call(0x00d4_5800, &args![body_b, body_a, copy, first, second]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x00d4_5800,crate::havok::collision_builders::hkpbvagent_agent::static_linear_cast_goes_through_the_static_table(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(copy),crate::word_as(first),crate::word_as(second)));
         },
     );
 }
@@ -1021,8 +1018,18 @@ pub fn bounding_volume_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_5c50, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_5c50,
+            crate::havok::collision_builders::hkpbvagent_forward::hkp_bv_agent_get_penetrations(
+                e,
+                crate::word_as(this),
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input),
+                crate::word_as(flip)
+            )
+        );
     });
 }
 
@@ -1036,8 +1043,18 @@ pub fn bounding_volume_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_5970, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_5970,
+            crate::havok::collision_builders::hkpbvagent_forward::hkp_bv_agent_get_closest_points(
+                e,
+                crate::word_as(this),
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input),
+                crate::word_as(flip)
+            )
+        );
     });
 }
 
@@ -1052,8 +1069,18 @@ pub fn bounding_volume_process_collision(
 ) {
     let output = output.addr();
     symmetric_process_collision(e, output, |e| {
-        e.inline_helper()
-            .call(0x00d4_54c0, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_54c0,
+            crate::havok::collision_builders::hkpbvagent_agent::hkp_bv_agent_process_collision(
+                e,
+                crate::word_as(this),
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input),
+                crate::word_as(output)
+            )
+        );
     });
 }
 
@@ -1073,9 +1100,18 @@ pub fn bounding_volume_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.inline_helper().call(
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
                 0x00d4_5660,
-                &args![this, body_b, body_a, copy, first, second],
+                crate::havok::collision_builders::hkpbvagent_agent::hkp_bv_agent_linear_cast(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(body_b),
+                    crate::word_as(body_a),
+                    crate::word_as(copy),
+                    crate::word_as(first),
+                    crate::word_as(second)
+                )
             );
         },
     );

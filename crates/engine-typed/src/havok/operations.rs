@@ -2349,7 +2349,7 @@ pub fn build_jacobian(e: &mut Engine, this: Ptr, info: Ptr, extra: u32) {
     const ARGUMENT: u32 = 8;
     const FIELD_18: u32 = 0x18;
     let table = e.mem.u32(info.addr() + FIELD_64);
-    e.call(0x00d6_f2b0, &args![info, extra, table, ARGUMENT]);
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d6_f2b0,crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::both_header_records_hold_the_ids_the_value_and_the_flag(e,crate::word_as(info),crate::word_as(extra),crate::word_as(table),crate::word_as(ARGUMENT)));
     e.call(
         0x00d5_0640,
         &args![this, Ptr::<()>::new(this.addr() + FIELD_18), info, extra],

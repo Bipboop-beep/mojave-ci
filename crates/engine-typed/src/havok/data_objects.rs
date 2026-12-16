@@ -142,7 +142,7 @@ const PLANE_VALUE_34: u32 = 0x010e_a5d0;
 const POINTER_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const POINTER_MAP_REMOVE: u32 = 0x00cb_19b0;
 const PRINTF: u32 = 0x00cc_0410;
-const QUICK_SORT: u32 = 0x00e1_0760;
+
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SCALE_FACTOR: u32 = 0x0106_b9e8;
 const SCALE_INFO_FACTOR: u32 = 0x0108_e058;
@@ -7290,10 +7290,7 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
         let size = e.mem.i32(array + 4);
         if size > 1 {
             let data = e.mem.u32(array);
-            e.call(
-                QUICK_SORT,
-                &args![data, 0u32, (size - 1) as u32, SORT_COMPARE],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY,0x00e1_0760,crate::havok::collision_builders::hkpbroadphaseborder_group::quick_sort_recursive_entities(e,crate::word_as(data),crate::word_as(0u32),crate::word_as((size - 1) as u32),crate::word_as(SORT_COMPARE)));
         }
         engine_core::typed_call!(
             crate::havok::FAMILY,

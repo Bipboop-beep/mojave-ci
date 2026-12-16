@@ -4668,11 +4668,7 @@ pub fn hkpbvagent_update_argument(
 ) -> u32 {
     const ARGUMENT: u32 = 0x14;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d4_53d0,
-        &args![Ptr::<()>::new(agent), body_a, body_b, input, contact_mgr],
-    )
-    .ptr::<()>()
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_53d0,crate::havok::collision_builders::hkpbvagent_agent::constructor_makes_the_first_agent_for_the_bounding_volume(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(contact_mgr)))
     .addr()
 }
 
@@ -4687,10 +4683,7 @@ pub fn hkpbvagent_install_table_and_call(
     const ARGUMENT: u32 = 0x14;
     const RECORD: u32 = 0x010c_f428;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d4_53d0,
-        &args![Ptr::<()>::new(agent), body_b, body_a, input, contact_mgr],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_53d0,crate::havok::collision_builders::hkpbvagent_agent::constructor_makes_the_first_agent_for_the_bounding_volume(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(contact_mgr)));
     e.mem.set_u32(agent, RECORD);
     agent
 }

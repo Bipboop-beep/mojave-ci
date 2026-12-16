@@ -4236,7 +4236,7 @@ pub fn build_jacobian_from_viscous_surface_modifier(
         if e.mem.u16(next) == LIMIT_2 {
             e.call(0x00d7_2190, &args![next, copy, 1u32, cursor]);
         } else {
-            e.call(0x00d6_f460, &args![next, id, copy, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x00d6_f460,crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e,crate::word_as(next),crate::word_as(id),crate::word_as(copy),crate::word_as(cursor)));
         }
     });
 }

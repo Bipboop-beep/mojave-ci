@@ -2675,7 +2675,7 @@ pub fn hkpgenericconstraintdata_update_four_vector_build(
             first.wrapping_add(STEP_2),
             block + FIELD_14,
         );
-        e.call(0x00d6_cb30, &args![block, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d6_cb30,crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::the_angular_record_scales_the_motor_terms(e,crate::word_as(block),crate::word_as(info),crate::word_as(extra)));
     });
     component_add_rows(e, data, 1);
 }
