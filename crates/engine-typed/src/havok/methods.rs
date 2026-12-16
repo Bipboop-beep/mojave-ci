@@ -4166,10 +4166,7 @@ pub fn hkp_simple_constraint_contact_mgr_confirm_toi(
             return;
         }
     }
-    e.call(
-        0x00d0_c480,
-        &args![world, toi_event, engine_core::x87::x87_quiet(value), word_3],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_c480, crate::havok::continuous_monitor::hkpcontinuoussimulation_monitoring::hk_ls_do_simple_collision_response(e,crate::word_as(world),crate::word_as(toi_event),crate::word_as(engine_core::x87::x87_quiet(value)),crate::word_as(word_3)));
 }
 
 // Typed from 00cfd5e0
