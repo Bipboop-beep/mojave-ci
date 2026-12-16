@@ -155,7 +155,10 @@ pub fn fn_00d33ca0(
         );
         if e.mem.u8(collector + 8) != 0 {
             monitor_record(e, LABEL_CONVEX_CAST);
-            fn_00d34810(e, first, second, input, cast_collector, start_collector);
+            e.call(
+                0x00d3_4810,
+                &engine_core::args![first, second, input, cast_collector, start_collector],
+            );
         }
     });
     monitor_record(e, LABEL_END);
@@ -854,7 +857,7 @@ pub fn hkp_convex_list_agent_process_collision(
                     }
                     e.call(LOCAL_OBJECT_ADD, &args![f + 0x114, a, b, result, restored]);
                     let key = e.mem.u32(result + 4);
-                    fn_00d33ef0(e, Ptr::new(this), key);
+                    e.call(0x00d3_3ef0, &engine_core::args![Ptr::<()>::new(this), key]);
                     step = ProcessStep::Head;
                 }
                 ProcessStep::Machine => {
@@ -1204,7 +1207,16 @@ pub fn fn_00d349b0(
     e.with_stack(0xd8, |e, frame| {
         let frame = frame.addr();
         let start = build_cast_collectors(e, frame, input.addr(), cast_collector, start_collector);
-        fn_00d33ca0(e, second, first, Ptr::new(frame + 0x68), frame + 8, start);
+        e.call(
+            0x00d3_3ca0,
+            &engine_core::args![
+                second,
+                first,
+                Ptr::<()>::new(frame + 0x68),
+                frame + 8,
+                start
+            ],
+        );
     });
 }
 
@@ -1330,7 +1342,10 @@ pub fn hkp_symmetric_agent_linear_cast_convex_list_process_collision(
     let result = result.addr();
     let before = x87_quiet(e.mem.f32(result + 0x3030));
     let mut cursor = e.mem.u32(result);
-    hkp_convex_list_agent_process_collision(e, this, second, first, third, Ptr::new(result));
+    e.call(
+        0x00d3_3f40,
+        &engine_core::args![this, second, first, third, Ptr::<()>::new(result)],
+    );
     let negate = [0u32, 1, 2, 3].map(|lane| e.mem.u32(NEGATE_XYZ + 4 * lane));
     while cursor < e.mem.u32(result) {
         let point = [0u32, 1, 2, 3].map(|lane| e.mem.f32(cursor + 4 * lane));

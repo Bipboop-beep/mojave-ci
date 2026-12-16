@@ -10,8 +10,6 @@ const REGISTER_MOPP: u32 = 0x00d2_f2c0;
 
 const REGISTER_HEIGHTFIELD: u32 = 0x00d3_21e0;
 
-const REGISTER_CONVEX_LIST: u32 = 0x00d3_46b0;
-
 const REGISTER_STREAM_TREE_PAIR: u32 = 0x00d2_e760;
 
 const REGISTER_MULTI_RAY_CONVEX: u32 = 0x00d3_77d0;
@@ -82,7 +80,7 @@ pub fn second_group_sets_the_flag_around_two_registrations(e: &mut Engine, dispa
         0x00cf_b1e0,
         crate::havok::fields::write_u8_at_1e23(e, Ptr::new(dispatcher), 1u8)
     );
-    e.call(REGISTER_CONVEX_LIST, &args![dispatcher]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_46b0, crate::havok::convex_list::hkpconvexlistagent_agent::registration_hands_the_three_tables_to_the_registry(e,crate::word_as(dispatcher)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d3_31a0,

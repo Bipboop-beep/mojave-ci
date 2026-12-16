@@ -2052,7 +2052,7 @@ pub fn hkp_convex_list_agent_get_closest_points(
     input: Ptr,
     collector: Ptr,
 ) {
-    e.call(0x00d3_39d0, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_39d0, crate::havok::convex_list::hkpconvexlistagent_agent::hkp_convex_list_agent_static_get_closest_points(e,crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(collector)));
 }
 
 // Typed from 00d33c80
@@ -2064,7 +2064,7 @@ pub fn hkp_convex_list_agent_get_penetrations(
     input: Ptr,
     collector: Ptr,
 ) {
-    e.call(0x00d3_3b90, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_3b90, crate::havok::convex_list::hkpconvexlistagent_agent::hkp_convex_list_agent_static_get_penetrations(e,crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(collector)));
 }
 
 // Typed from 00d33da0
@@ -2077,10 +2077,7 @@ pub fn hkp_convex_list_agent_linear_cast(
     cast_collector: u32,
     start_collector: u32,
 ) {
-    e.call(
-        0x00d3_3ca0,
-        &args![first, second, input, cast_collector, start_collector],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_3ca0, crate::havok::convex_list::hkpconvexlistagent_link::convex_cast_forwards_only_when_the_collector_flag_is_set(e,crate::word_as(first),crate::word_as(second),crate::word_as(input),crate::word_as(cast_collector),crate::word_as(start_collector)));
 }
 
 // Typed from 00d34770

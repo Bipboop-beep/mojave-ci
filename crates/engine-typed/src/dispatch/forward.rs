@@ -6910,11 +6910,7 @@ pub fn hkplistagent_forward_linear_cast_body(
     d: u32,
     f: u32,
 ) {
-    const HKPLISTAGENT_FORWARD_LINEAR_CAST_BODY_TARGET: u32 = 0x00d3_4810;
-    e.call(
-        HKPLISTAGENT_FORWARD_LINEAR_CAST_BODY_TARGET,
-        &args![a, b, c, d, f],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_4810, crate::havok::convex_list::hkpconvexlistagent_link::forwarding_cast_builds_one_or_two_collectors_and_negates_the_vector(e,crate::word_as(a),crate::word_as(b),crate::word_as(c),crate::word_as(d),crate::word_as(f)));
 }
 
 // Typed from 00d36940
