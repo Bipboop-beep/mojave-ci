@@ -490,88 +490,6 @@ pub fn bipedanim_invoke_body_mod_texture_name(
     e.mem.free(name.addr());
 }
 
-// Typed from 004ae790
-pub fn biped_anim_load_face_gen_model(e: &mut Engine, this: Ptr, slot: u32) -> Ptr {
-    const PART_LOCK: u32 = 0x011c_5cf0;
-    const P_PART: u32 = 4;
-    const ARGUMENT: u32 = 8;
-    const ARGUMENT_2: u32 = 0x104;
-    const MESHES_PREFIX: u32 = 0x0101_6fac;
-    const SLOT: u32 = 0x14;
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_38a0,
-        crate::game_update::tes_helpers::enter_lock(e, crate::word_as(PART_LOCK), 0u32)
-    );
-    let part = Ptr::<()>::new(
-        e.mem.u32(
-            super::components::component_object(this, slot)
-                .byte_add(P_PART)
-                .addr(),
-        ),
-    );
-    let mut result = Ptr::<()>::NULL;
-    if !part.is_null() {
-        let text = Ptr::<()>::new(e.mem.alloc(ARGUMENT));
-        engine_core::typed_call!(
-            crate::magic::FAMILY,
-            0x0040_37b0,
-            crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
-        );
-        let buffer = Ptr::<()>::new(e.mem.alloc(ARGUMENT_2));
-        engine_core::typed_call!(
-            crate::crt::FAMILY,
-            0x0040_6d30,
-            crate::crt::game_wrappers::strcpy_s(
-                e,
-                crate::word_as(buffer),
-                crate::word_as(ARGUMENT_2),
-                crate::word_as(MESHES_PREFIX)
-            )
-        );
-        let path = e.vcall(part.addr(), SLOT, &args![]).u32();
-        engine_core::typed_call!(
-            crate::crt::FAMILY,
-            0x0040_6d50,
-            crate::crt::game_wrappers::strcat_s(
-                e,
-                crate::word_as(buffer),
-                crate::word_as(ARGUMENT_2),
-                crate::word_as(path)
-            )
-        );
-        let file = engine_core::typed_call!(
-            crate::facegen::FAMILY,
-            0x0065_3520,
-            crate::facegen::model_files::egm_file(
-                e,
-                crate::word_as(text),
-                crate::word_as(buffer),
-                crate::word_as(u32::MAX)
-            )
-        );
-        result = e
-            .call(
-                0x0065_1b50,
-                &args![file, 0u32, 0u32, 0u32, 1u32, u32::MAX, 0u32],
-            )
-            .ptr::<()>();
-        engine_core::typed_call!(
-            crate::magic::FAMILY,
-            0x0040_37d0,
-            crate::magic::lifecycle::destruct(e, crate::word_as(text))
-        );
-        e.mem.free(buffer.addr());
-        e.mem.free(text.addr());
-    }
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_38c0,
-        crate::game_update::tes_helpers::leave_lock(e, crate::word_as(PART_LOCK))
-    );
-    result
-}
-
 // Typed from 004ae910
 pub fn biped_anim_clone_helmet(
     e: &mut Engine,
@@ -2751,7 +2669,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             0x004a_bfe0,
             bipedanim_invoke_body_mod_texture_name(Ptr, u32, u32, u32)
         ),
-        entry!(0x004a_e790, biped_anim_load_face_gen_model(Ptr, u32) -> Ptr),
         entry!(0x004a_e910, biped_anim_clone_helmet(Ptr, Ptr, Ptr, u32) -> Ptr),
         entry!(
             0x004a_ede0,
