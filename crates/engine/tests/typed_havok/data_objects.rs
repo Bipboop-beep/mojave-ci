@@ -5739,7 +5739,8 @@ fn dictionary_hkp_mopp_default_assembler_assemble_non_terminal_command() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
-       .setup(|e,c:&Case|match c.word(0){0=>prepare_a_non_terminal_command_writes_the_split_and_records_the_end(e),
+       .goes_by_address(&[0x00e0_6f20, 0x00e0_7880, 0x00e0_7680])
+            .setup(|e,c:&Case|match c.word(0){0=>prepare_a_non_terminal_command_writes_the_split_and_records_the_end(e),
 1=>prepare_a_non_terminal_command_adds_the_property_change_and_the_rescale(e),
 _=>unreachable!(),
 })
@@ -5986,6 +5987,7 @@ fn dictionary_hkp_mopp_default_assembler_pre_calc_cut_positions() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e0_6f20, 0x00e0_7880])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_cut_positions_leave_a_written_node_alone(e),
         1 => prepare_cut_positions_of_a_leaf_snap_the_extents_and_widen_the_term_cut(e),

@@ -195,6 +195,7 @@ pub mod mesh_geometry;
 pub mod mesh_pools;
 pub mod methods;
 pub mod mopp;
+pub mod mopp_assembler;
 pub mod motion;
 pub mod object_patches;
 pub mod objects;
@@ -1629,6 +1630,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(mopp_assembler::funcs());
     all.extend(inertia_tensor::funcs());
     all.extend(simulation_jobs::funcs());
     all.extend(constraint_tools::funcs());

@@ -4229,19 +4229,17 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
     let start = e.mem.u32(generator + 0xc);
     let vector: Ptr = Ptr::new(e.mem.u32(node.addr() + 0x60));
     let code = {
-        let parameters = args![this, vector];
-        e.call(0x00e0_6f20, &parameters).u32()
+        typed_call!(crate::havok::FAMILY,0x00e0_6f20,crate::havok::mopp_assembler::hkpmoppdefaultassembler_callback::hkp_mopp_default_assembler_get_split_code(e,this, vector))
     };
     let (high, low) = e.with_stack(8, |e, indices| {
         {
-            let parameters = args![
+            typed_call!(crate::havok::FAMILY,0x00e0_7880,crate::havok::mopp_assembler::hkpmoppdefaultassembler_monitoring::hkp_mopp_default_assembler_find_planes(e,
                 this,
                 node,
                 info,
                 indices,
                 Ptr::<()>::new(indices.addr() + 4)
-            ];
-            e.call(0x00e0_7880, &parameters);
+            ));
         };
         (e.mem.i32(indices.addr()), e.mem.i32(indices.addr() + 4))
     });
@@ -4250,8 +4248,19 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
     let earlier = e.mem.u32(node.addr() + 0x70);
     let earlier_end = e.mem.i32(earlier + 0x5c);
     {
-        let parameters = args![this, low, high, code as i32, earlier_end, later_end];
-        e.call(0x00e0_7680, &parameters);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_7680,
+            crate::havok::mopp_assembler::hkpmoppdefaultassembler_callback::split_command(
+                e,
+                this,
+                low,
+                high,
+                code as i32,
+                earlier_end,
+                later_end
+            )
+        );
     };
     let difference = e
         .mem
@@ -4342,19 +4351,17 @@ pub fn hkp_mopp_default_assembler_pre_calc_cut_positions(
     );
     let vector: Ptr = Ptr::new(e.mem.u32(node_addr + 0x60));
     let code = {
-        let parameters = args![this, vector];
-        e.call(0x00e0_6f20, &parameters).u32()
+        typed_call!(crate::havok::FAMILY,0x00e0_6f20,crate::havok::mopp_assembler::hkpmoppdefaultassembler_callback::hkp_mopp_default_assembler_get_split_code(e,this, vector))
     } as i32;
     e.with_stack(8, |e, indices| {
         {
-            let parameters = args![
+            typed_call!(crate::havok::FAMILY,0x00e0_7880,crate::havok::mopp_assembler::hkpmoppdefaultassembler_monitoring::hkp_mopp_default_assembler_find_planes(e,
                 this,
                 node,
                 info,
                 indices,
                 Ptr::<()>::new(indices.addr() + 4)
-            ];
-            e.call(0x00e0_7880, &parameters);
+            ));
         };
     });
     let later = e.mem.u32(node_addr + 0x74);
