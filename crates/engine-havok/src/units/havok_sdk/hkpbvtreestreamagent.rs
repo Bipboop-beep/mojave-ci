@@ -788,6 +788,8 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
     let state_b = e.mem.u32(body_b.addr() + 8);
     let shape_a = e.mem.u32(body_a.addr());
     let shape_b = e.mem.u32(body_b.addr());
+    use engine_core::x87::{x87_add, x87_mul, x87_store32};
+    let store = |value| f32::from_bits(x87_store32(value));
     let half: f64 = e.global(HALF_F64);
     // The exe's frame: the box at +0x20 (minimum) and +0x30 (maximum), the displacement in
     // B's frame at +0x40, the query block at +0x50, the relative transform at +0x70, the
@@ -807,17 +809,30 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
         e.mem.set_u32(query + 0x10, e.mem.u32(agent + 8));
 
         let time = x87_quiet(e.mem.f32(input_address + 0x58));
-        let a_scale = (f64::from(x87_quiet(e.mem.f32(state_a + 0x5c))) * f64::from(time)) as f32;
-        let b_scale = (f64::from(time) * f64::from(e.mem.f32(state_b + 0x5c))) as f32;
+        let a_scale = store(x87_mul(
+            f64::from(x87_quiet(e.mem.f32(state_a + 0x5c))),
+            f64::from(time),
+        ));
+        let b_scale = store(x87_mul(
+            f64::from(time),
+            f64::from(e.mem.f32(state_b + 0x5c)),
+        ));
         let a_offset = sub(load_vec(e, state_a + 0x40), load_vec(e, state_a + 0x50));
         let b_offset = sub(load_vec(e, state_b + 0x50), load_vec(e, state_b + 0x40));
         let mut moved = add(mul(b_offset, [b_scale; 4]), mul(a_offset, [a_scale; 4]));
-        moved[3] = (f64::from(x87_quiet(e.mem.f32(state_b + 0x9c)))
-            * f64::from(b_scale)
-            * f64::from(e.mem.f32(state_b + 0xa0))
-            + f64::from(x87_quiet(e.mem.f32(state_a + 0x9c)))
-                * f64::from(a_scale)
-                * f64::from(e.mem.f32(state_a + 0xa0))) as f32;
+        let displacement = |state: u32, scale: f32| {
+            x87_mul(
+                x87_mul(
+                    f64::from(x87_quiet(e.mem.f32(state + 0x9c))),
+                    f64::from(scale),
+                ),
+                f64::from(e.mem.f32(state + 0xa0)),
+            )
+        };
+        moved[3] = store(x87_add(
+            displacement(state_b, b_scale),
+            displacement(state_a, a_scale),
+        ));
         store_vec(e, frame + 0xc0, moved);
         e.call(
             TRANSFORM_SET_MUL_INVERSE_MUL,
@@ -840,19 +855,32 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
         let (lower, upper, extents, motion) = if sweeping {
             let radius = x87_quiet(e.mem.f32(state_b + 0x9c));
             let mass = e.mem.f32(state_b + 0xa0);
-            let own_term = (f64::from(radius) * f64::from(radius) * f64::from(mass)) as f32;
-            let other_radius = x87_quiet(e.mem.f32(state_a + 0x9c));
-            let other_mass = e.mem.f32(state_a + 0xa0);
-            let combined =
-                ((f64::from(other_radius) + f64::from(radius)) * f64::from(other_mass)) as f32;
-            let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
-            let tolerance = ((f64::from(combined) + f64::from(own_term)) + margin) as f32;
+            let radius = f64::from(radius);
+            let own_term = store(x87_mul(x87_mul(radius, radius), f64::from(mass)));
+            let other_radius = f64::from(x87_quiet(e.mem.f32(state_a + 0x9c)));
+            let combined = store(x87_mul(
+                x87_add(other_radius, radius),
+                f64::from(e.mem.f32(state_a + 0xa0)),
+            ));
+            let margin = x87_mul(f64::from(e.mem.f32(input_address + 8)), half);
+            let tolerance = store(x87_add(
+                x87_add(f64::from(combined), f64::from(own_term)),
+                margin,
+            ));
             e.vcall(shape_a, 0x1c, &args![inverse, tolerance, bounds]);
-            let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
-            let growth =
-                ((margin + f64::from(e.mem.f32(state_a + 0xa0))) + f64::from(own_term)) as f32;
+            let margin = x87_mul(f64::from(e.mem.f32(input_address + 8)), half);
+            let growth = store(x87_add(
+                x87_add(margin, f64::from(e.mem.f32(state_a + 0xa0))),
+                f64::from(own_term),
+            ));
             let difference = sub(load_vec(e, state_a + 0x50), load_vec(e, state_b + 0x30));
-            let local = rows_times(difference, rows[0], rows[1], rows[2]);
+            // Shape A can change B's motion during its bounds callback.
+            let local = rows_times(
+                difference,
+                load_vec(e, state_b),
+                load_vec(e, state_b + 0x10),
+                load_vec(e, state_b + 0x20),
+            );
             let box_lower = load_vec(e, bounds);
             let box_upper = load_vec(e, bounds + 0x10);
             let spread = [growth; 4];
@@ -861,11 +889,12 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
             store_vec(e, bounds, widened_lower);
             store_vec(e, bounds + 0x10, widened_upper);
             let box_extents = sub(widened_upper, widened_lower);
-            let radius_positive = 0.0 < f64::from(radius);
+            let radius_positive = 0.0 < e.mem.f32(state_b + 0x9c);
             let total = if radius_positive {
-                let scale = (f64::from(x87_quiet(e.mem.f32(state_b + 0x5c)))
-                    * f64::from(e.mem.f32(input_address + 0x58)))
-                    as f32;
+                let scale = store(x87_mul(
+                    f64::from(x87_quiet(e.mem.f32(state_b + 0x5c))),
+                    f64::from(e.mem.f32(input_address + 0x58)),
+                ));
                 let offset = sub(local, load_vec(e, state_b + 0x80));
                 let spin = mul(cross(offset, load_vec(e, state_b + 0x90)), [scale; 4]);
                 add(spin, carried)
@@ -881,8 +910,8 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
             store_vec(e, bounds + 0x10, upper);
             (lower, upper, box_extents, total)
         } else {
-            let margin = f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half;
-            e.vcall(shape_a, 0x1c, &args![inverse, margin as f32, bounds]);
+            let margin = x87_mul(f64::from(e.mem.f32(input_address + 8)), half);
+            e.vcall(shape_a, 0x1c, &args![inverse, store(margin), bounds]);
             let lower = load_vec(e, bounds);
             let upper = load_vec(e, bounds + 0x10);
             (lower, upper, sub(upper, lower), carried)
@@ -894,7 +923,7 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
         let inside = (0..3)
             .all(|lane| cached_lower[lane] <= lower[lane] && upper[lane] <= cached_upper[lane]);
         if !inside {
-            let margin = (f64::from(x87_quiet(e.mem.f32(input_address + 8))) * half) as f32;
+            let margin = store(x87_mul(f64::from(e.mem.f32(input_address + 8)), half));
             let growth_factor = x87_quiet(e.global::<f32>(GROWTH_FACTOR));
             let sweep_factor = x87_quiet(e.global::<f32>(SWEEP_FACTOR));
             let margin_vector = [margin; 4];

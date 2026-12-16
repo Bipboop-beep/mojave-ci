@@ -494,7 +494,7 @@ fn negate_xyz(e: &mut Engine, at: u32) {
 /// exchanged with the one at index `(old base + 9) + (old base + 8) - 1` of the array that
 /// starts there, and when the AND of the two bytes is then 2 the words at `base + 2` and
 /// `base + 4` exchange.
-fn flip_toi_words(e: &mut Engine, base: u32) {
+pub(super) fn flip_toi_words(e: &mut Engine, base: u32) {
     let packed = e.mem.u8(base + 0xa);
     let swapped = (packed >> 4) | ((packed & 0xf) << 4);
     let old_9 = e.mem.u8(base + 9);

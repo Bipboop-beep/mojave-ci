@@ -303,7 +303,13 @@ pub fn bv_tree_stream_process_collision(
     output: Ptr,
 ) {
     symmetric_process_collision(e, output.addr(), |e| {
-        e.call(0x00d2_df90, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_df90,
+            crate::havok::hkpbvtreestreamagent::hkp_bv_tree_stream_agent_process_collision(
+                e, this, body_b, body_a, input, output
+            )
+        );
     });
 }
 
