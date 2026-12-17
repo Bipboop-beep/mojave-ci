@@ -47,7 +47,6 @@ const PROFILE_END: u32 = 0x010c_41f8;
 
 /// `hkpPhysicsSystem`'s entity, phantom, action and constraint adders.
 const ADD_ENTITY: u32 = 0x00c9_14d0;
-const ADD_ENTITY_BATCH: u32 = 0x00c9_4bd0;
 const ADD_PHANTOM: u32 = 0x00c9_36a0;
 const ADD_PHANTOM_BATCH: u32 = 0x00c9_54e0;
 const ADD_CONSTRAINT: u32 = 0x00c9_7d30;
@@ -446,9 +445,16 @@ pub fn add_physics_system(e: &mut Engine, this: Ptr, system: u32) {
         if first_null.is_none() {
             let data = e.mem.u32(system.wrapping_add(8));
             let mode = i32::from(e.mem.u8(system.wrapping_add(0x40)) != 0);
-            e.call(
-                ADD_ENTITY_BATCH,
-                &args![this, data, count as u32, mode as u32],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_4bd0,
+                crate::havok::hkpworld_l::add_entity_batch(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(data),
+                    crate::word_as(count as u32),
+                    crate::word_as(mode as u32)
+                )
             );
         } else {
             let mut index = 0i32;

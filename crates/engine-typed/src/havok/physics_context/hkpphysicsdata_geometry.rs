@@ -5,8 +5,6 @@ const CINFO_VTABLE: u32 = 0x0102_f0ec;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const WORLD_CONSTRUCT: u32 = 0x00c9_5a80;
-
 fn allocate_object(e: &mut Engine, size: u32) -> u32 {
     let allocator = heap_allocator(e);
     let block = e.vcall(allocator, 4, &args![size]).u32();
@@ -36,8 +34,7 @@ pub fn hkp_physics_data_create_world(e: &mut Engine, this: Ptr, register_agents:
         } else {
             default_info
         };
-        let world = e
-            .call(WORLD_CONSTRUCT, &args![block, info, 0x111d4u32])
+        let world = engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_5a80, crate::havok::hkpworld_l::construct(e,crate::word_as(block),crate::word_as(info),crate::word_as(0x111d4u32)); registers block, info, 0x111d4u32)
             .u32();
         if register_agents != 0 {
             let dispatcher = e.mem.u32(world + 0x80);

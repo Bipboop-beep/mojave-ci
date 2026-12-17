@@ -6104,6 +6104,7 @@ fn world_flush_phantom_removals() {
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_5800])
     .setup(|e, _| prepare_phantom_removal_flush_clears_flag_five(e))
     .run()
     .assert_same();
@@ -6159,6 +6160,7 @@ fn world_bhk_world_shift_broad_phase() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_6a20])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_broad_phase_shift_updates_origin_from_the_shifted_delta(e, 0),
         1 => prepare_broad_phase_shift_updates_origin_from_the_shifted_delta(e, 1),
@@ -6539,6 +6541,7 @@ fn world_flush_entity_additions() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_4bd0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_add_entity_batch_updates_owners_removes_ownerless_and_splits_once(e),
         1 => prepare_add_entity_batch_leaves_quiet_owners_asleep_and_needs_a_world(e, 0),

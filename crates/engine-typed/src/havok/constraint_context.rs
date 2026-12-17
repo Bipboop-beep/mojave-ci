@@ -1864,7 +1864,16 @@ pub fn hkp_broad_phase_border_deactivate(e: &mut Engine, this: Ptr) {
     if world == 0 {
         return;
     }
-    e.call(0x00c9_5800, &args![world, border + PHANTOMS, ARGUMENT]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_5800,
+        crate::havok::hkpworld_l::remove_phantom_batch(
+            e,
+            crate::word_as(world),
+            crate::word_as(border + PHANTOMS),
+            crate::word_as(ARGUMENT)
+        )
+    );
     for slot in 0..COUNT {
         let at = (border + PHANTOMS) + VALUE * slot;
         let phantom = e.mem.u32(at);

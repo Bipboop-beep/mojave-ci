@@ -322,7 +322,16 @@ pub fn bhk_world_init(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     } else {
         Ptr::<()>::new(cinfo.addr() - STEP)
     };
-    e.call(0x00c9_5a80, &args![havok_world, cinfo_base, ARGUMENT_2]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_5a80,
+        crate::havok::hkpworld_l::construct(
+            e,
+            crate::word_as(havok_world),
+            crate::word_as(cinfo_base),
+            crate::word_as(ARGUMENT_2)
+        )
+    );
     e.mem.set_u32(havok_world, HAVOK_WORLD_VTABLE);
     e.mem.set_u32(havok_world + FIELD_350, 0);
     let filter = e.mem.u32(GLOBAL);

@@ -2008,7 +2008,17 @@ pub fn bhk_world_shift_broad_phase(e: &mut Engine, this: Ptr<BhkWorld>, requeste
         let output = vectors.addr() + 16;
         let world = e.vcall(this.addr(), 0x94, &[]).u32();
         e.vcall(this.addr(), 0x94, &[]);
-        e.call(0x00c9_6a20, &args![world, vectors.addr(), output, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_6a20,
+            crate::havok::hkpworld_l::shift_broad_phase(
+                e,
+                crate::word_as(world),
+                crate::word_as(vectors.addr()),
+                crate::word_as(output),
+                crate::word_as(0u32)
+            )
+        );
         let shifted = e.mem.bytes(output, 16);
         e.vcall(this.addr(), 0x94, &[]);
         let origin = e.mem.bytes(this.addr() + 0x60, 16);
@@ -2302,7 +2312,17 @@ pub fn flush_entity_additions(e: &mut Engine, this: Ptr, entities: Ptr, count: u
             u64::from(count),
         );
     }
-    e.call(0x00c9_4bd0, &args![world, entities, count, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_4bd0,
+        crate::havok::hkpworld_l::add_entity_batch(
+            e,
+            crate::word_as(world),
+            crate::word_as(entities),
+            crate::word_as(count),
+            crate::word_as(0u32)
+        )
+    );
     let mut island_split = false;
     let tolerance = if count != 0 {
         e.global::<f32>(GLOBAL_TOLERANCE)
@@ -2609,7 +2629,16 @@ pub fn flush_phantom_removals(e: &mut Engine, this: Ptr<BhkWorld>) {
         if world != 0 {
             let array = e.get(this, BhkWorld::pPhantomBatch).addr();
             let count = e.get(this, BhkWorld::iPhantomBatchCount);
-            e.call(0x00c9_5800, &args![world, array, count]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_5800,
+                crate::havok::hkpworld_l::remove_phantom_batch(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(array),
+                    crate::word_as(count)
+                )
+            );
             let mut index = 0;
             while index < e.get(this, BhkWorld::iPhantomBatchCount) {
                 let array = e.get(this, BhkWorld::pPhantomBatch).addr();

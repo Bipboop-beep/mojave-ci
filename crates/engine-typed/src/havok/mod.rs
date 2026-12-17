@@ -190,6 +190,7 @@ pub mod hkpworld_h;
 pub mod hkpworld_i;
 pub mod hkpworld_j;
 pub mod hkpworld_k;
+pub mod hkpworld_l;
 pub mod inertia_tensor;
 pub mod inertia_vectors;
 pub mod island_activation;
@@ -1036,6 +1037,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c9_8340, hkpworld_j::deleting_destructor_thunk(Ptr, u32) -> u32),
         entry!(0x00c9_2db0, hkpworld_k::calc_content_statistics(Ptr, u32, u32)),
         entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)),
+        entry!(0x00c9_4bd0, hkpworld_l::add_entity_batch(Ptr,u32,i32,i32)),
+        entry!(0x00c9_5800, hkpworld_l::remove_phantom_batch(Ptr,u32,i32)),
+        entry!(0x00c9_5a80, hkpworld_l::construct(Ptr,Ptr,u32)->Ptr),
+        entry!(0x00c9_6a20, hkpworld_l::shift_broad_phase(Ptr,u32,u32,u32)),
         entry!(0x00c9_46e0, hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)),
         entry!(0x00c9_51b0, hkpworld_k::remove_entity_batch(Ptr, u32, i32)),
         entry!(0x00c9_6ff0, hkpworld_k::update_collision_filter_on_world(Ptr, i32, u32)),

@@ -948,6 +948,7 @@ mod hkpphysicsdata_geometry {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .goes_by_address(&[0x00c9_5a80])
         .setup(|e, case| {
             let rig = world_rig(e, 0);
             let cinfo = rig.f.e.mem.alloc(0x100);
