@@ -1903,7 +1903,13 @@ pub fn hkp_symmetric_agent_linear_cast_bv_tree_stream_agent_update_shape_collect
     third: u32,
     fourth: u32,
 ) {
-    e.call(0x00d2_de20, &args![this, body_b, body_a, third, fourth]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_de20,
+        crate::havok::hkpbvtreestreamagent::hkp_bv_tree_stream_agent_update_shape_collection_filter(
+            e, this, body_b, body_a, third, fourth
+        )
+    );
 }
 
 // Typed from 00d32030
