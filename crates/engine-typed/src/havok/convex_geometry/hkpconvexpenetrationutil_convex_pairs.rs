@@ -11,8 +11,6 @@ const MULTI_RADIUS: u32 = 0x0101_41cc;
 
 const MULTI_RADIUS_SQUARED: u32 = 0x010d_bb58;
 
-const PAIR_SEARCH: u32 = 0x00e2_d6c0;
-
 const RECORD_SIZE: u32 = 0x3000;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
@@ -122,15 +120,17 @@ pub fn hk_calc_multi_penetration_depth(
         e.mem.set_u32(frame + 0x28, 0);
         e.mem.set_u32(frame + 0x2c, 0);
         loop {
-            e.call(
-                PAIR_SEARCH,
-                &args![
-                    base + 0x140,
-                    base + 0x140 + RECORD_SIZE,
-                    frame + 0x40,
-                    base + 0x2ff0,
-                    base + 0x2ff0 + RECORD_SIZE
-                ],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e2_d6c0,
+                crate::havok::mesh_support::face_pair::closest_pair(
+                    e,
+                    crate::word_as(base + 0x140),
+                    crate::word_as(base + 0x140 + RECORD_SIZE),
+                    crate::word_as(frame + 0x40),
+                    crate::word_as(base + 0x2ff0),
+                    crate::word_as(base + 0x2ff0 + RECORD_SIZE)
+                )
             );
             let mut undecided = false;
             let mut outcome = frame + 0x28;

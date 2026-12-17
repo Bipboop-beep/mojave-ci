@@ -202,6 +202,7 @@ pub mod matrix_four;
 pub mod mesh_agents;
 pub mod mesh_geometry;
 pub mod mesh_pools;
+pub mod mesh_support;
 pub mod methods;
 pub mod mopp;
 pub mod mopp_assembler;
@@ -1645,6 +1646,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(mesh_support::funcs());
     all.extend(geometry_support::funcs());
     all.extend(spline_fitting::funcs());
     all.extend(mopp_queries::funcs());

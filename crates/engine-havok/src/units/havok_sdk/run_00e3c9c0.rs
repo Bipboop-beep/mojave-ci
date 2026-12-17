@@ -210,7 +210,12 @@ fn search_entries(
                 .wrapping_mul(0x50)
                 .wrapping_add(e.mem.u32(this.wrapping_add(0x68)))
         };
-        let found = fn_00e3ca10(e, Ptr::new(source), low as i32, temp);
+        let found = e
+            .call(
+                0x00e3_ca10,
+                &engine_core::args![Ptr::<()>::new(source), low as i32, temp],
+            )
+            .u32();
         if found != u32::MAX && (found as i32) <= e.mem.i32(this.wrapping_add(0x14)) {
             let parity = (e.mem.u32(temp) & 1).wrapping_shl(e.mem.u32(this.wrapping_add(8)));
             let high = (index.wrapping_add(1) as u32).wrapping_shl(shift);
@@ -688,16 +693,18 @@ fn build_triangle_from_entry(
             frame.wrapping_add(0x60),
         );
         store_rows(e, matrix, &transform);
-        fn_00e3cd50(
-            e,
-            Ptr::new(entry),
-            first,
-            second,
-            third,
-            scale,
-            first_corner,
-            second_corner,
-            third_corner,
+        e.call(
+            0x00e3_cd50,
+            &engine_core::args![
+                Ptr::<()>::new(entry),
+                first,
+                second,
+                third,
+                scale,
+                first_corner,
+                second_corner,
+                third_corner
+            ],
         );
         for corner in [first_corner, second_corner, third_corner] {
             e.call(SET_TRANSFORMED_POS, &args![corner, matrix, corner]);

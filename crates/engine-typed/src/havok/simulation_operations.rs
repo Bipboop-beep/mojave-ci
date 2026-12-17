@@ -1322,7 +1322,19 @@ pub fn hk_calculate_penetration_depth(
             .call(0x00df_a940, &args![state, arg9])
             .i32();
         if outcome == LIMIT {
-            e.call(0x00e2_db70, &args![arg1, arg2, transform, arg5, arg6, arg9]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e2_db70,
+                crate::havok::mesh_support::transpose_vertex_pairs::refine_support_direction(
+                    e,
+                    crate::word_as(arg1),
+                    crate::word_as(arg2),
+                    crate::word_as(transform),
+                    crate::word_as(arg5),
+                    crate::word_as(arg6),
+                    crate::word_as(arg9)
+                )
+            );
             outcome = 1;
         }
         outcome

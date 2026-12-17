@@ -648,7 +648,7 @@ mod hkpcpuworldraycastjob_geometry {
 
     #[test]
     fn hk_cpu_world_ray_cast_job() {
-        Diff::new(entry!(0x00df_8df0, hkpcpuworldraycastjob_geometry::hk_cpu_world_ray_cast_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00e2_abf0]).setup(|e,case|{
+        Diff::new(entry!(0x00df_8df0, hkpcpuworldraycastjob_geometry::hk_cpu_world_ray_cast_job(u32, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00e2_abf0, CAST_BUNDLES_FIRST, CAST_BUNDLES_SECOND]).setup(|e,case|{
 
 
         let w = world_rig(e);

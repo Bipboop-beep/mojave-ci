@@ -12635,7 +12635,7 @@ pub fn clear_2(e: &mut Engine, this: Ptr, object: Ptr, arg: u32, out_a: Ptr, out
         .u32();
     e.mem.set_u32(object.addr() + FIELD_44, answer);
     if answer == 1 {
-        e.call(0x00e2_d0d0, &args![this, object, arg, out_a, out_b])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_d0d0, crate::havok::mesh_support::face_planes::walk_links_neighbours_that_are_in_state_two(e,crate::word_as(this),crate::word_as(object),crate::word_as(arg),crate::word_as(out_a),crate::word_as(out_b)); registers this, object, arg, out_a, out_b)
             .u32()
     } else {
         VALUE
@@ -12709,7 +12709,14 @@ pub fn hk_type_info_destruct(e: &mut Engine, object: Ptr, finishing: u32) {
     }
     e.mem.set_u32(object.addr(), RECORD);
     if finishing != 0 {
-        e.call(0x00e3_1900, &args![object.addr()]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e3_1900,
+            crate::havok::mesh_support::flagged_entries::does_nothing_without_a_flag_or_entries(
+                e,
+                crate::word_as(object.addr())
+            )
+        );
     }
 }
 
@@ -15018,7 +15025,17 @@ pub fn update_step_3(e: &mut Engine, flags: u8, extra: u32, cursor: Ptr) {
         0x00e3_1570,
         crate::havok::allocator_tables::update_mask(e, flags, cursor)
     );
-    e.call(0x00e3_15a0, &args![flags, length, extra, cursor]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_15a0,
+        crate::havok::mesh_support::field_cursor::steps_over_the_selected_fields(
+            e,
+            crate::word_as(flags),
+            crate::word_as(length),
+            crate::word_as(extra),
+            crate::word_as(cursor)
+        )
+    );
     let at = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), at.wrapping_add(STEP) & MASK);
 }

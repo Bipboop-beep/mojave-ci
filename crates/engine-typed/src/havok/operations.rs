@@ -4693,15 +4693,17 @@ pub fn get_step(e: &mut Engine, this: Ptr) -> u32 {
 pub fn invoke_step_6(e: &mut Engine, this: Ptr, scale: f32, out: u32, factor: u32) {
     const STEP: u32 = 0x10;
     let table = this.addr().wrapping_add(STEP);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e3_cc20,
-        &args![
-            table,
-            this.addr(),
-            engine_core::x87::x87_quiet(scale),
-            out,
-            factor
-        ],
+        crate::havok::mesh_support::quantized_bounds::quantised_box_takes_the_largest_triple_values(
+            e,
+            crate::word_as(table),
+            crate::word_as(this.addr()),
+            crate::word_as(engine_core::x87::x87_quiet(scale)),
+            crate::word_as(out),
+            crate::word_as(factor)
+        )
     );
 }
 

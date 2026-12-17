@@ -4226,6 +4226,7 @@ fn animation_hka_spline_compressed_animation_initialize() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e3_1800, 0x00e3_1850])
     .setup(|e, _| prepare_initialize_compresses_one_block_of_one_track_and_reports(e))
     .run()
     .assert_same();
@@ -4692,7 +4693,7 @@ fn animation_write_quantized_track() {
         0x00e3_1ca0,
         animation_tracks::write_quantized_track(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00e3_17c0])
+    .goes_by_address(&[0x00e3_17c0, PUSH_WORD])
     .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5033,6 +5034,7 @@ fn animation_write_normalized_vectors() {
     .goes_by_address(ANIMATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e3_18a0, 0x00e3_1800, 0x00e3_0f50])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_write_normalized_vectors_normalises_and_writes_the_vectors_for_the_mask(e, 0),
         1 => prepare_write_normalized_vectors_normalises_and_writes_the_vectors_for_the_mask(e, 1),
@@ -5055,6 +5057,13 @@ fn animation_write_quantized_bounds() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[
+        0x00e3_1850,
+        0x00e3_1b00,
+        0x00e3_0f70,
+        0x00e3_0fb0,
+        0x00e3_1ad0,
+    ])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_write_quantized_bounds_writes_the_bounds_and_the_quantised_samples(e, 0),
         1 => prepare_write_quantized_bounds_writes_the_bounds_and_the_quantised_samples(e, 1),

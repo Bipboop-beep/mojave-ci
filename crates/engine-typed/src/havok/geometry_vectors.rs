@@ -1980,7 +1980,7 @@ pub fn update_subtract_wrapper(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr, c: Ptr
             return 1;
         }
         let edges = e.mem.u32(edge_word);
-        let closed = e.call(0x00e2_d1b0, &args![a, count, edges, c]).u32();
+        let closed = engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_d1b0, crate::havok::mesh_support::hole_faces::closing_a_hole_builds_a_ring_of_faces(e,crate::word_as(a),crate::word_as(count),crate::word_as(edges),crate::word_as(c)); registers a, count, edges, c).u32();
         if closed != 0 {
             e.mem.set_u32(d.addr(), VALUE_2);
             return 1;

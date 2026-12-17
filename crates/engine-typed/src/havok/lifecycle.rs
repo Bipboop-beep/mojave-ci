@@ -4106,7 +4106,7 @@ pub fn destruct_5(e: &mut Engine, this: Ptr) {
 pub fn query_find_path(e: &mut Engine, this: Ptr, target: u32, path: u32) -> u32 {
     const OFFSET_14: u32 = 0x14;
     let node = e.mem.u32(this.addr().wrapping_add(OFFSET_14));
-    e.call(0x00e3_ed00, &args![node, target, path]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_ed00, crate::havok::mesh_support::tree_paths::path_to_a_node_stays_in_the_array(e,crate::word_as(node),crate::word_as(target),crate::word_as(path)); registers node, target, path).u32()
 }
 
 // Typed from 00e4ad00

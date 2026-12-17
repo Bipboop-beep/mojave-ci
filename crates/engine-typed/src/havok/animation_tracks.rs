@@ -31,9 +31,7 @@ struct RecomposeInput {
     dynamic: u32,
     dynamic_range: u32,
 }
-const ALIGN: u32 = 0x00e3_1850;
 const ALIGNMENTS: u32 = 0x010e_b3b8;
-const ALIGN_FOR_KIND: u32 = 0x00e3_18a0;
 const ANIMATION_CONSTRUCTOR: u32 = 0x00e2_f500;
 const AVERAGE_SLOT: u32 = 0x90;
 const BLOCK_BYTES: u32 = 0x64;
@@ -109,17 +107,12 @@ const ONES: u32 = 0x010c_7170;
 const ONES_INTERPOLATE: u32 = 0x010e_c7f0;
 const ONE_F32: u32 = 0x0101_2068;
 const ONE_LANES: u32 = 0x010c_7170;
-const PAD_ZEROS: u32 = 0x00e3_1800;
 const POINT_ARRAYS: u32 = 0xc0;
 const POINT_COUNT_SLOT: u32 = 0x78;
 const PROFILE_END: u32 = 0x010c_41f8;
 const PROFILE_LABEL: u32 = 0x010e_b75c;
-const PUSH_FLOAT: u32 = 0x00e3_1b00;
-const PUSH_WORD: u32 = 0x00e3_1ad0;
 const QUANTISATION_BYTE_0: u32 = 0x30;
 const QUANTISATION_BYTE_1: u32 = 0x31;
-const QUANTISE_BYTE: u32 = 0x00e3_0f70;
-const QUANTISE_WORD: u32 = 0x00e3_0fb0;
 const RAMP: u32 = 0x00e3_1650;
 const RECOMPOSE_DYNAMIC_RANGE: u32 = 0x60;
 const RECOMPOSE_STATIC_RANGE: u32 = 0x5c;
@@ -173,7 +166,6 @@ const WAVELET_LABEL_SAMPLE_CHUNK: u32 = 0x010e_b344;
 const WAVELET_LABEL_STATIC: u32 = 0x010e_b338;
 const WAVELET_PROFILE_END: u32 = 0x010c_41f8;
 const WAVELET_RECOMPOSE: u32 = 0x00e4_f640;
-const WRITE_ELEMENT: u32 = 0x00e3_0f50;
 const XYZ_MASK: u32 = 0x010c_4c10;
 const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -493,7 +485,15 @@ fn compress_lane(
         };
         engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_1b20, crate::havok::animation_tracks::write_quantized_bounds(e, crate::word_as(this), crate::word_as(u32::from(descriptor)), u32::from(wide), crate::word_as(frame + AVERAGE_SLOT), crate::word_as(frame + LOWEST_SLOT), crate::word_as(frame + HIGHEST_SLOT), crate::word_as(point_count.wrapping_sub(1)), crate::word_as(points)); words this, u32::from(descriptor), u32::from(wide), frame + AVERAGE_SLOT, frame + LOWEST_SLOT, frame + HIGHEST_SLOT, point_count.wrapping_sub(1), points);
     }
-    e.call(ALIGN, &args![4u32, this + 0x74]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1850,
+        crate::havok::mesh_support::padding::pads_to_the_alignment(
+            e,
+            crate::word_as(4u32),
+            crate::word_as(this + 0x74)
+        )
+    );
     release_array(e, knots, 4);
     release_array(e, points, 16);
 }
@@ -758,7 +758,15 @@ fn initialize_in_frame(
             let step = f64::from(e.mem.f32(this + 0xc)) / f64::from(frame_count);
             let header = e.mem.u32(this + 0x34);
             let ramp_end = (step * f64::from(last_frame)) as f32;
-            e.call(PAD_ZEROS, &args![header, this + 0x74]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1800,
+                crate::havok::mesh_support::padding::appends_zero_bytes(
+                    e,
+                    crate::word_as(header),
+                    crate::word_as(this + 0x74)
+                )
+            );
 
             for kind in 0..2u32 {
                 let count = e.mem.u32(this + if kind == 0 { 0x10 } else { 0x14 }) as i32;
@@ -876,7 +884,15 @@ fn initialize_in_frame(
                 }
             }
             frame_offset = frame_offset.wrapping_add(frames_in_block).wrapping_sub(1);
-            e.call(ALIGN, &args![0x10u32, this + 0x74]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1850,
+                crate::havok::mesh_support::padding::pads_to_the_alignment(
+                    e,
+                    crate::word_as(0x10u32),
+                    crate::word_as(this + 0x74)
+                )
+            );
             block = block.wrapping_add(1);
             if block >= e.mem.u32(this + 0x2c) as i32 {
                 break;
@@ -3570,7 +3586,15 @@ pub fn write_normalized_vectors(
     e.with_stack(0x10, |e, local| {
         let local = local.addr();
         if mask & 0xf0 != 0 {
-            e.call(ALIGN_FOR_KIND, &args![kind, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_18a0,
+                crate::havok::mesh_support::padding::pads_with_the_table_mask(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(array)
+                )
+            );
             let size = e.mem.u32(COMPRESSION_ELEMENT_SIZES + 4 * kind);
             if last >= 0 {
                 for index in 0..=last as u32 {
@@ -3582,17 +3606,42 @@ pub fn write_normalized_vectors(
                         0x0056_11c0,
                         crate::havok::maths::normalize(e, crate::word_as(local))
                     );
-                    e.call(PAD_ZEROS, &args![size, array]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e3_1800,
+                        crate::havok::mesh_support::padding::appends_zero_bytes(
+                            e,
+                            crate::word_as(size),
+                            crate::word_as(array)
+                        )
+                    );
                     let destination = e
                         .mem
                         .u32(this + 0x78)
                         .wrapping_sub(size)
                         .wrapping_add(e.mem.u32(array));
-                    e.call(WRITE_ELEMENT, &args![kind, local, destination]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e3_0f50,
+                        crate::havok::mesh_support::pack_table::calls_the_table_entry(
+                            e,
+                            crate::word_as(kind),
+                            crate::word_as(local),
+                            crate::word_as(destination)
+                        )
+                    );
                 }
             }
         } else if mask & 0xf != 0 {
-            e.call(ALIGN_FOR_KIND, &args![kind, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_18a0,
+                crate::havok::mesh_support::padding::pads_with_the_table_mask(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(array)
+                )
+            );
             let words = load_bits(e, single);
             let size = e.mem.u32(COMPRESSION_ELEMENT_SIZES + 4 * kind);
             store_bits(e, local, words);
@@ -3601,13 +3650,30 @@ pub fn write_normalized_vectors(
                 0x0056_11c0,
                 crate::havok::maths::normalize(e, crate::word_as(local))
             );
-            e.call(PAD_ZEROS, &args![size, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1800,
+                crate::havok::mesh_support::padding::appends_zero_bytes(
+                    e,
+                    crate::word_as(size),
+                    crate::word_as(array)
+                )
+            );
             let destination = e
                 .mem
                 .u32(this + 0x78)
                 .wrapping_sub(size)
                 .wrapping_add(e.mem.u32(array));
-            e.call(WRITE_ELEMENT, &args![kind, local, destination]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_0f50,
+                crate::havok::mesh_support::pack_table::calls_the_table_entry(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(local),
+                    crate::word_as(destination)
+                )
+            );
         }
     });
 }
@@ -3626,17 +3692,49 @@ pub fn write_quantized_bounds(
 ) {
     let array = this.addr() + 0x74;
     let bits = u32::from(mask);
-    e.call(ALIGN, &args![4u32, array]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1850,
+        crate::havok::mesh_support::padding::pads_to_the_alignment(
+            e,
+            crate::word_as(4u32),
+            crate::word_as(array)
+        )
+    );
     for lane in 0..3u32 {
         let bit = 1u32 << lane;
         if bits & (bit << 4) != 0 {
             let value = quiet_word(e, low + 4 * lane);
-            e.call(PUSH_FLOAT, &args![value, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1b00,
+                crate::havok::mesh_support::append_values::stores_the_float_in_the_new_bytes(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(array)
+                )
+            );
             let value = quiet_word(e, high + 4 * lane);
-            e.call(PUSH_FLOAT, &args![value, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1b00,
+                crate::havok::mesh_support::append_values::stores_the_float_in_the_new_bytes(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(array)
+                )
+            );
         } else if bits & bit != 0 {
             let value = quiet_word(e, mean + 4 * lane);
-            e.call(PUSH_FLOAT, &args![value, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1b00,
+                crate::havok::mesh_support::append_values::stores_the_float_in_the_new_bytes(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(array)
+                )
+            );
         }
     }
     if mask & 0xf0 != 0 && last >= 0 {
@@ -3650,8 +3748,7 @@ pub fn write_quantized_bounds(
                 let data = e.mem.u32(samples);
                 let value = quiet_word(e, data.wrapping_add((lane + 4 * sample).wrapping_mul(4)));
                 if wide == 0 {
-                    let byte = e
-                        .call(QUANTISE_BYTE, &args![low_word, high_word, value])
+                    let byte = engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_0f70, crate::havok::mesh_support::pack_table::packs_a_byte(e,crate::word_as(low_word),crate::word_as(high_word),crate::word_as(value)); registers low_word, high_word, value)
                         .u32()
                         & 0xff;
                     engine_core::typed_call!(
@@ -3664,11 +3761,18 @@ pub fn write_quantized_bounds(
                         )
                     ; words byte, array);
                 } else {
-                    let word = e
-                        .call(QUANTISE_WORD, &args![low_word, high_word, value])
+                    let word = engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_0fb0, crate::havok::mesh_support::pack_table::packs_a_word(e,crate::word_as(low_word),crate::word_as(high_word),crate::word_as(value)); registers low_word, high_word, value)
                         .u32()
                         & 0xffff;
-                    e.call(PUSH_WORD, &args![word, array]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e3_1ad0,
+                        crate::havok::mesh_support::append_values::stores_the_word_in_the_new_bytes(
+                            e,
+                            crate::word_as(word),
+                            crate::word_as(array)
+                        )
+                    );
                 }
             }
         }
@@ -3680,7 +3784,15 @@ pub fn write_quantized_track(e: &mut Engine, this: Ptr, first: u32, second: u32,
     let this = this.addr();
     let array = this + 0x74;
     let last = first.wrapping_add(second).wrapping_add(1) as i32;
-    e.call(PUSH_WORD, &args![first, array]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1ad0,
+        crate::havok::mesh_support::append_values::stores_the_word_in_the_new_bytes(
+            e,
+            crate::word_as(first),
+            crate::word_as(array)
+        )
+    ; words first, array);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00e3_17c0,
