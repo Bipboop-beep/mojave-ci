@@ -665,14 +665,19 @@ pub fn fn_00ea7490(e: &mut Engine, stream: Ptr) -> Ptr<NiBoxBV> {
 
 /// [`fn_00ea0820`] on `block` with the default extents, centre and axes.
 fn construct_default(e: &mut Engine, block: u32) -> Ptr<NiBoxBV> {
-    fn_00ea0820(
-        e,
-        Ptr::new(block),
-        Ptr::new(DEFAULT_EXTENTS),
-        Ptr::new(ZERO_POINT_011F426C),
-        Ptr::new(DEFAULT_AXIS_X),
-        Ptr::new(DEFAULT_AXIS_Y),
-        Ptr::new(DEFAULT_AXIS_Z),
+    Ptr::new(
+        e.call(
+            0x00ea_0820,
+            &args![
+                block,
+                DEFAULT_EXTENTS,
+                ZERO_POINT_011F426C,
+                DEFAULT_AXIS_X,
+                DEFAULT_AXIS_Y,
+                DEFAULT_AXIS_Z
+            ],
+        )
+        .u32(),
     )
 }
 
@@ -1006,8 +1011,11 @@ pub fn fn_00ea7730(
         let radius = x87_quiet_bits(e.mem.u32(PROBE_RADIUS));
         e.mem.set_u32(s + 0x10, radius);
         copy_point(e, s + 4, point.addr());
-        let zero = Ptr::new(ZERO_POINT_011F426C);
-        if !fn_00ea7530(e, time, a, a_velocity, sphere, zero) {
+        let zero = ZERO_POINT_011F426C;
+        if !e
+            .call(0x00ea_7530, &args![time, a, a_velocity, sphere, zero])
+            .bool()
+        {
             clamp_point_into_box(
                 e,
                 a.addr(),
@@ -1017,7 +1025,10 @@ pub fn fn_00ea7730(
                 false,
             );
         }
-        if !fn_00ea7530(e, time, b, b_velocity, sphere, zero) {
+        if !e
+            .call(0x00ea_7530, &args![time, b, b_velocity, sphere, zero])
+            .bool()
+        {
             clamp_point_into_box(
                 e,
                 b.addr(),
@@ -2003,16 +2014,9 @@ fn find_face_of_a(e: &mut Engine, s: &BoxFind, i: usize) -> bool {
         )
     });
     store_contact_point(e, s, s.b, s.vb, k, true, [false, false, true]);
-    let p = |x: u32| Ptr::new(x);
-    fn_00ea7730(
-        e,
-        passed_time(s),
-        p(s.b),
-        p(s.vb),
-        p(s.a),
-        p(s.va),
-        p(s.out_time),
-        p(s.point),
+    e.call(
+        0x00ea_7730,
+        &args![passed_time(s), s.b, s.vb, s.a, s.va, s.out_time, s.point],
     );
     if !s.want_normals {
         return true;
@@ -2035,16 +2039,9 @@ fn find_face_of_b(e: &mut Engine, s: &BoxFind, j: usize) -> bool {
     let k =
         [0usize, 1, 2].map(|i| signed_extent(e, s.c[i][j], s.side, s.a + EXTENTS + 4 * i as u32));
     store_contact_point(e, s, s.a, s.va, k, false, [false, false, true]);
-    let p = |x: u32| Ptr::new(x);
-    fn_00ea7730(
-        e,
-        passed_time(s),
-        p(s.a),
-        p(s.va),
-        p(s.b),
-        p(s.vb),
-        p(s.out_time),
-        p(s.point),
+    e.call(
+        0x00ea_7730,
+        &args![passed_time(s), s.a, s.va, s.b, s.vb, s.out_time, s.point],
     );
     if !s.want_normals {
         return true;
@@ -2255,16 +2252,9 @@ fn find_edge(e: &mut Engine, s: &BoxFind, edge: &EdgeCase) -> bool {
         0.0
     };
     store_contact_point(e, s, s.a, s.va, ka, false, edge.z_memory);
-    let p = |x: u32| Ptr::new(x);
-    fn_00ea7730(
-        e,
-        passed_time(s),
-        p(s.a),
-        p(s.va),
-        p(s.b),
-        p(s.vb),
-        p(s.out_time),
-        p(s.point),
+    e.call(
+        0x00ea_7730,
+        &args![passed_time(s), s.a, s.va, s.b, s.vb, s.out_time, s.point],
     );
     if !s.want_normals {
         return true;

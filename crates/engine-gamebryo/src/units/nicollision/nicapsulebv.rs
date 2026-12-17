@@ -242,7 +242,7 @@ pub fn ni_capsule_bv_copy(e: &mut Engine, this: Ptr<NiCapsuleBV>, other: Ptr<NiC
     e.set(this, NiCapsuleBV::m_fExtent, extent);
     let radius = x87_quiet_bits(e.get(other, NiCapsuleBV::m_kCapsule_radius));
     e.set(this, NiCapsuleBV::m_kCapsule_radius, radius);
-    fn_00e9f1b0(e, this);
+    e.call(0x00e9_f1b0, &args![this]);
 }
 
 // Translated from 00e9f2c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -327,7 +327,7 @@ pub fn ni_capsule_bv_update_world_data(
     e.set(this, NiCapsuleBV::m_fExtent, extent);
     let radius = x87_store32(x87_mul(ld(e, m + 0x38), op(e, t + 0x30)));
     e.set(this, NiCapsuleBV::m_kCapsule_radius, radius);
-    fn_00e9f1b0(e, this);
+    e.call(0x00e9_f1b0, &args![this]);
 }
 
 /// The intersector part shared by [`fn_00e9f400`] and [`fn_00e9f510`]: an intersector of `size`
@@ -1112,7 +1112,7 @@ fn initialize_default(e: &mut Engine, block: u32) {
     e.set(created, NiCapsuleBV::m_kCapsule_radius, 1.0f32.to_bits());
     copy_point(e, block + 0x10, DEFAULT_AXIS_011A946C);
     e.mem.set_u32(block, NI_CAPSULE_BV_VTABLE);
-    fn_00e9f1b0(e, created);
+    e.call(0x00e9_f1b0, &args![created]);
 }
 
 // Translated from 00ea04b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1145,7 +1145,7 @@ pub fn ni_capsule_bv_load_binary(e: &mut Engine, this: Ptr<NiCapsuleBV>, stream:
         let reader = e.mem.u32(stream.addr().wrapping_add(0x24c));
         stream_transfer(e, reader, 8, this.addr() + field, 4);
     }
-    fn_00e9f1b0(e, this);
+    e.call(0x00e9_f1b0, &args![this]);
 }
 
 // Translated from 00ea05c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1180,7 +1180,7 @@ pub fn fn_00ea0640(
     e.set(this, NiCapsuleBV::m_fExtent, extent);
     let radius = x87_quiet_bits(e.get(other, NiCapsuleBV::m_kCapsule_radius));
     e.set(this, NiCapsuleBV::m_kCapsule_radius, radius);
-    fn_00e9f1b0(e, this);
+    e.call(0x00e9_f1b0, &args![this]);
     this
 }
 
@@ -1209,7 +1209,7 @@ pub fn ni_capsule_bv_clone(e: &mut Engine, this: Ptr<NiCapsuleBV>) -> Ptr<NiCaps
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00ea0640(e, Ptr::new(block), this)
+    Ptr::new(e.call(0x00ea_0640, &args![block, this]).u32())
 }
 
 // Translated from 00ea0730 (decompiled, FalloutNV.exe 1.4.0.525)
