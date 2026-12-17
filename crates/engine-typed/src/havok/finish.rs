@@ -1536,8 +1536,39 @@ pub fn hk_ostream_finish_loaded(e: &mut Engine, object: Ptr, _flag: u32) {
     finish_referenced(e, object, VTABLE);
 }
 
+fn finish_motion(e: &mut Engine, object: Ptr, mode: u32, table: u32) {
+    if object.is_null() {
+        return;
+    }
+    let base = object.addr();
+    e.mem.set_u32(base, 0x010c_59f4);
+    if mode != 0 {
+        // The serialized motion field stores the high half of 1.0f32.
+        e.mem.set_u16(base + 0x11e, 0x3f80);
+    }
+    e.mem.set_u32(base, table);
+}
+
+// Typed from 00e00120
+pub fn restore_vtable_and_fields_ov4(e: &mut Engine, object: Ptr, mode: u32) {
+    finish_motion(e, object, mode, 0x010c_6cdc);
+}
+
+// Typed from 00e002f0
+pub fn restore_vtable_and_fields_ov5(e: &mut Engine, object: Ptr, mode: u32) {
+    finish_motion(e, object, mode, 0x010c_6ea4);
+}
+
+// Typed from 00e00450
+pub fn restore_vtable_and_fields_ov6(e: &mut Engine, object: Ptr, mode: u32) {
+    finish_motion(e, object, mode, 0x010c_6dc4);
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00e0_0120, restore_vtable_and_fields_ov4(Ptr, u32)),
+        entry!(0x00e0_02f0, restore_vtable_and_fields_ov5(Ptr, u32)),
+        entry!(0x00e0_0450, restore_vtable_and_fields_ov6(Ptr, u32)),
         entry!(0x00cf_69a0, hk_referenced_object_finish_loaded(Ptr, u32) -> u32),
         entry!(0x00d1_f180, hkp_entity_finish_loaded(Ptr, u32)),
         entry!(0x00d1_f1a0, hkp_entity_probe_vtable() -> u32),

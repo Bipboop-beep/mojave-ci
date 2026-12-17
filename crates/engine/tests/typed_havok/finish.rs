@@ -1234,3 +1234,36 @@ fn probe_from_00e020f0() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn restore_vtable_and_fields_ov4() {
+    Diff::new(entry!(
+        0x00e0_0120,
+        finish::restore_vtable_and_fields_ov4(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn restore_vtable_and_fields_ov5() {
+    Diff::new(entry!(
+        0x00e0_02f0,
+        finish::restore_vtable_and_fields_ov5(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn restore_vtable_and_fields_ov6() {
+    Diff::new(entry!(
+        0x00e0_0450,
+        finish::restore_vtable_and_fields_ov6(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
