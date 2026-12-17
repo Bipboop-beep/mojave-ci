@@ -232,19 +232,19 @@ pub fn ni_to_hk(e: &mut Engine, this: Ptr) {
 
 /// A float at `a` as `R` (`FLD dword`, or a memory operand).
 #[inline(always)]
-fn ld<R: Real>(e: &Engine, a: u32) -> R {
+pub(super) fn ld<R: Real>(e: &Engine, a: u32) -> R {
     R::load(e.mem.u32(a))
 }
 
 /// `FSTP dword [a]`.
 #[inline(always)]
-fn fst<R: Real>(e: &mut Engine, a: u32, v: R) {
+pub(super) fn fst<R: Real>(e: &mut Engine, a: u32, v: R) {
     e.mem.set_u32(a, v.store());
 }
 
 /// `FSTP dword tmp; FLD dword tmp`: the value rounded to a float and loaded back.
 #[inline(always)]
-fn spill<R: Real>(v: R) -> R {
+pub(super) fn spill<R: Real>(v: R) -> R {
     R::load(v.store())
 }
 

@@ -16,6 +16,21 @@ use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
 use engine_typed::collision::{self, blend, body, islands};
 use engine_typed::{culling, dispatch, pathing};
 
+#[path = "typed_collision/bounding_volume.rs"]
+mod bounding_volume;
+#[path = "typed_collision/box_bv.rs"]
+mod box_bv;
+#[path = "typed_collision/bv_harness.rs"]
+mod bv_harness;
+#[path = "typed_collision/capsule_bv.rs"]
+mod capsule_bv;
+#[path = "typed_collision/collision_data.rs"]
+mod collision_data;
+#[path = "typed_collision/distance.rs"]
+mod distance;
+#[path = "typed_collision/intersectors.rs"]
+mod intersectors;
+
 const VT_FN: u32 = 0x00ff_2000;
 const VT_SLOTS: u32 = 0x200;
 const LOG: u32 = 0x0300_0000;

@@ -319,7 +319,7 @@ pub fn fn_00eacd60(e: &mut Engine, this: Ptr<NiCollisionData>) -> Ptr<NiCollisio
 pub fn fn_00ead090(e: &mut Engine) -> Ptr<NiCollisionData> {
     let block = e.call(OPERATOR_NEW, &args![0x50u32]).u32();
     if block != 0 {
-        return fn_00eacd60(e, Ptr::new(block));
+        return Ptr::new(e.call(0x00ea_cd60, &args![block]).u32());
     }
     Ptr::NULL
 }
@@ -401,7 +401,7 @@ pub fn ni_collision_data_initialize(e: &mut Engine, this: Ptr<NiCollisionData>, 
         let volume = e
             .call(NI_BOUNDING_VOLUME_CREATE_FROM_STREAM, &args![stream])
             .u32();
-        ni_collision_data_set_model_space_abv(e, this, Ptr::new(volume));
+        e.call(0x00ea_ce50, &args![this, volume]);
     }
 }
 
@@ -494,7 +494,7 @@ pub fn ni_collision_data_update_world_data(
             // the parent (not null in this branch) before the ancestor search.
             let mut owner = if scene == 0 { 0 } else { parent };
             if owner != 0 && e.mem.u32(owner.wrapping_add(0x1c)) == 0 {
-                owner = fn_00ead0d0(e, this, Ptr::new(owner)).addr();
+                owner = e.call(0x00ea_d0d0, &args![this, owner]).u32();
             }
             let ancestor_data = if owner == 0 {
                 0
@@ -700,8 +700,8 @@ pub fn fn_00ead380(e: &mut Engine, this: Ptr<NiCollisionData>, argument: u32) {
             return;
         }
         if e.get(this, NiCollisionData::m_pkWorldVertex) == 0 {
-            fn_00ead1e0(e, this);
-            fn_00ead250(e, this);
+            e.call(0x00ea_d1e0, &args![this]);
+            e.call(0x00ea_d250, &args![this]);
         }
         let scene = e.get(this, NiCollisionData::m_pkSceneObject);
         let block = e
@@ -741,8 +741,8 @@ pub fn fn_00ead380(e: &mut Engine, this: Ptr<NiCollisionData>, argument: u32) {
         return;
     }
     if e.get(this, NiCollisionData::m_pkWorldVertex) == 0 {
-        fn_00ead1e0(e, this);
-        fn_00ead250(e, this);
+        e.call(0x00ea_d1e0, &args![this]);
+        e.call(0x00ea_d250, &args![this]);
     }
     let scene = e.get(this, NiCollisionData::m_pkSceneObject);
     let data = e.mem.u32(scene.wrapping_add(0xb8));
@@ -858,14 +858,14 @@ pub fn fn_00ead610(
     let model = e.get(this, NiCollisionData::m_pkModelABV);
     if model != 0 {
         let clone = e.vcall(model, 0x1c, &args![]).u32();
-        ni_collision_data_set_model_space_abv(e, dest, Ptr::new(clone));
+        e.call(0x00ea_ce50, &args![dest, clone]);
     }
     if e.get(this, NiCollisionData::m_pkOBBRoot) != 0 {
         if e.get(dest, NiCollisionData::m_pkWorldVertex) == 0 {
-            fn_00ead1e0(e, dest);
-            fn_00ead250(e, dest);
+            e.call(0x00ea_d1e0, &args![dest]);
+            e.call(0x00ea_d250, &args![dest]);
         }
-        fn_00ead380(e, dest, 1);
+        e.call(0x00ea_d380, &args![dest, 1u32]);
     }
 }
 
@@ -987,12 +987,15 @@ pub fn ni_collision_data_add_viewer_strings(
     let line = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     add_viewer_string(e, strings, line);
     let propagation = e.get(this, NiCollisionData::m_ePropagationMode);
-    let line =
-        ni_collision_data_get_viewer_string_ov2(e, Ptr::new(PROPAGATION_MODE_NAME), propagation);
-    add_viewer_string(e, strings, line.addr());
+    let line = e
+        .call(0x00ea_cfd0, &args![PROPAGATION_MODE_NAME, propagation])
+        .u32();
+    add_viewer_string(e, strings, line);
     let collision = e.get(this, NiCollisionData::m_eCollisionMode);
-    let line = ni_collision_data_get_viewer_string(e, Ptr::new(COLLISION_MODE_NAME), collision);
-    add_viewer_string(e, strings, line.addr());
+    let line = e
+        .call(0x00ea_cef0, &args![COLLISION_MODE_NAME, collision])
+        .u32();
+    add_viewer_string(e, strings, line);
     let volume = e.get(this, NiCollisionData::m_pkModelABV);
     if volume != 0 {
         e.vcall(volume, 0x2c, &args![MODEL_ABV_TYPE_NAME, strings]);
@@ -1025,11 +1028,11 @@ pub fn ni_collision_data_create_clone(
 ) -> Ptr<NiCollisionData> {
     let block = e.call(OPERATOR_NEW, &args![0x50u32]).u32();
     if block != 0 {
-        let clone = fn_00eacd60(e, Ptr::new(block));
-        fn_00ead610(e, this, clone, clone_process);
+        let clone = Ptr::new(e.call(0x00ea_cd60, &args![block]).u32());
+        e.call(0x00ea_d610, &args![this, clone, clone_process]);
         return clone;
     }
-    fn_00ead610(e, this, Ptr::NULL, clone_process);
+    e.call(0x00ea_d610, &args![this, 0u32, clone_process]);
     Ptr::NULL
 }
 

@@ -57,7 +57,8 @@ pub fn ni_box_operator_(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
             return false;
         }
     }
-    fn_00eae556(e, this, other, other.addr())
+    e.call(0x00ea_e556, &args![this, other, other.addr()])
+        .bool()
 }
 
 // Translated from 00eae556 (decompiled, FalloutNV.exe 1.4.0.525)

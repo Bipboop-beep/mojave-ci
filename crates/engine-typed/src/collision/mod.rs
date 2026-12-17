@@ -35,6 +35,14 @@ use engine_core::{entry, AbiFn};
 
 pub mod blend;
 pub mod body;
+pub mod bounding_volume;
+pub mod box_bv;
+pub mod box_tri_find;
+pub mod bv_common;
+pub mod capsule_bv;
+pub mod collision_data;
+pub mod distance;
+pub mod intersectors;
 pub mod islands;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -56,7 +64,7 @@ pub static COLLISION: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut out = vec![
         entry!(0x00c8_17d0, blend::update_world_data(Ptr, u32)),
         entry!(0x00c8_1e30, blend::hk_to_ni(Ptr)),
         entry!(0x00c6_5b00, body::ni_to_hk(Ptr)),
@@ -64,5 +72,13 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0056_0d80, body::linear_velocity(Ptr) -> Ptr),
         entry!(0x0056_0dc0, body::linear_velocity_of(Ptr) -> Ptr),
         entry!(0x0062_c430, islands::consolidate_sim_islands(Ptr)),
-    ]
+    ];
+    out.extend(bounding_volume::funcs());
+    out.extend(collision_data::funcs());
+    out.extend(distance::funcs());
+    out.extend(intersectors::funcs());
+    out.extend(capsule_bv::funcs());
+    out.extend(box_bv::funcs());
+    out.extend(box_tri_find::funcs());
+    out
 }
