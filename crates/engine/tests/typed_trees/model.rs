@@ -637,7 +637,7 @@ fn model_create_geometry() {
         words
     })
     .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0043_9410, 0x0044_1130])
+    .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
     .run()
     .assert_same();
 }
@@ -664,7 +664,7 @@ fn model_create_geometry_trunk() {
         words
     })
     .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0043_9410, 0x0044_1130])
+    .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
     .run()
     .assert_same();
 }

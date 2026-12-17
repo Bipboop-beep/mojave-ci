@@ -33,6 +33,8 @@ mod creators;
 mod distant_tree;
 #[path = "typed_shader/dx9_renderer.rs"]
 mod dx9_renderer;
+#[path = "typed_shader/dx9_renderer_ops.rs"]
+mod dx9_renderer_ops;
 #[path = "typed_shader/effects.rs"]
 mod effects;
 #[path = "typed_shader/loaders.rs"]

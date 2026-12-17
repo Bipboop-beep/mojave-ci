@@ -63,7 +63,6 @@ const PROPERTY_SLOT_E4: u32 = 0xe4;
 pub(super) const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 pub(super) const RENDERER: u32 = 0x0043_c4b0;
 pub(super) const PRECACHE_GEOMETRY: u32 = 0xec;
-const PERFORM_PRECACHE: u32 = 0x00e7_4120;
 
 /// The normal that takes a NaN normal's place, 255.0 (`double`), the shade a full one becomes and the
 /// y of the direction the billboard is made from (floats).
@@ -1197,5 +1196,9 @@ fn precache_billboard(e: &mut Engine, this: Ptr<BSTreeModel>) {
         0x0043_c4b0,
         crate::cell_refs::fields::model_loader_renderer(e)
     );
-    e.call(PERFORM_PRECACHE, &args![renderer]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_4120,
+        crate::shader::dx9_renderer_ops::perform_precache(e, crate::word_as(renderer))
+    );
 }

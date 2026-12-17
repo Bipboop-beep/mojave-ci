@@ -28,7 +28,7 @@ pub(super) fn init_dx9_env(e: &mut Engine) {
         0x4c, 0x50, 0x54, 0x58, 0x5c, 0x60, 0x64, 0x68, 0x6c, 0x70, 0x74, 0x78, 0x7c, 0x80,
         0x84, 0x88, 0x8c, 0x90, 0x94, 0x98, 0x9c, 0xa0, 0xa4, 0xa8, 0xac, 0xb0, 0xb4, 0xb8,
         0xbc, 0xc4, 0xc8, 0xcc, 0xd4, 0xd8, 0xdc, 0xf8, 0x100, 0x108, 0x140, 0x144, 0x148,
-        0x14c, 0x188, 0x18c, 0x190, 0x194, 0x1a0
+        0x14c, 0x158, 0x188, 0x18c, 0x190, 0x194, 0x1a0
     );
 }
 
@@ -145,6 +145,14 @@ pub(super) fn install_sync(e: &mut Engine) {
         let n = e.mem.u32(a[0]).wrapping_sub(1);
         e.mem.set_u32(a[0], n);
         ret(0)
+    });
+    e.register(0x00fd_f1d0, |_, _| ret(1));
+    e.register(0x00fd_f1bc, |e, a| {
+        let cur = e.mem.u32(a[0]);
+        if cur == a[2] {
+            e.mem.set_u32(a[0], a[1]);
+        }
+        ret(cur)
     });
 }
 
@@ -727,7 +735,6 @@ fn dx9_group_device_prop_system_desc_and_strings() {
 
     Diff::new(entry!(0x00e6_9a60, dx9::get_system_desc() -> u32))
         .dx9_common()
-        .translation_calls_plainly(&[0x00e7_bc90])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             init_dx9_env(e);
@@ -1084,27 +1091,55 @@ fn dx9_build_present_parameters() {
         ] {
             write_cstr(e, addr, s);
         }
-        let dev_desc = e.mem.alloc(0x20);
+        let dev_desc = e.mem.alloc(0x140);
         set(e, dev_desc + 0x18, 0x0000_0002);
+        if mode != 1 {
+            let n1 = e.mem.alloc(0x10);
+            let d1 = e.mem.alloc(0x10);
+            set(e, d1, 0x15);
+            e.mem.set_u8(d1 + 4, 1);
+            e.mem.set_u8(d1 + 5, 1);
+            let n2 = e.mem.alloc(0x10);
+            let d2 = e.mem.alloc(0x10);
+            set(e, d2, 0x17);
+            e.mem.set_u8(d2 + 4, 1);
+            e.mem.set_u8(d2 + 5, 1);
+            set(e, n1, n2);
+            set(e, n1 + 8, d1);
+            set(e, n2, 0);
+            set(e, n2 + 8, d2);
+            set(e, dev_desc + 0x134, n1);
+        }
         set(e, r + 0x5dc, dev_desc);
-        let adapter_desc = e.mem.alloc(0x20);
+        let adapter_desc = e.mem.alloc(0x460);
+        if mode != 4 {
+            let entries = e.mem.alloc(8);
+            let m0 = e.mem.alloc(0x14);
+            set(e, m0, 1280);
+            set(e, m0 + 4, 720);
+            set(e, m0 + 0xc, 0x17);
+            let m1 = e.mem.alloc(0x14);
+            set(e, m1, 1280);
+            set(e, m1 + 4, 720);
+            set(e, m1 + 0xc, 0x16);
+            set(e, entries, m0);
+            set(e, entries + 4, m1);
+            set(e, adapter_desc + 0x454, entries);
+            e.mem.set_u16(adapter_desc + 0x45a, 2);
+        }
         set(e, r + 0x5d8, adapter_desc);
         set(e, r + 0x5c4, 0);
         set(e, r + 0x5c8, 1);
 
-        e.register_double(0x00e7_aed0, move |_, _| ret(if mode == 1 { 0 } else { 2 }));
+        e.register_double(0x00e7_acb0, |_, a| {
+            ret(if a[0] == 0x17 { 0x10 } else { 0x20 })
+        });
         e.register_double(0x00e7_b0f0, move |_, _| {
             ret(if mode == 2 { 0 } else { 0x4b })
         });
         e.register_double(0x00b6_c200, move |_, a| ret(if a[0] == 2 { 1 } else { 0 }));
-        e.register_double(0x00e7_b190, move |e, a| {
-            if mode == 4 {
-                return ret(0);
-            }
-            if mode == 5 {
-                e.mem.set_u32(a[4], 75);
-            }
-            ret(1)
+        e.register_double(0x00e7_af60, move |_, a| {
+            ret(if mode == 5 { 75 } else { a[1] })
         });
 
         let present = e.mem.alloc(0x38);

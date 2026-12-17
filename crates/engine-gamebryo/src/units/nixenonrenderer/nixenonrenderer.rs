@@ -3182,8 +3182,10 @@ pub fn fn_00e69a60(e: &mut Engine) -> u32 {
         if direct3d != 0 {
             let block = e.call(NEW_OBJECT, &args![0x14u32]).u32();
             if block != 0 {
-                let info = fn_00e7bc90(e, Ptr::new(block), direct3d, ADAPTER_INFO_ARGUMENT);
-                e.set_global(ADAPTER_LIST, info.addr());
+                let info = e
+                    .call(0x00e7_bc90, &args![block, direct3d, ADAPTER_INFO_ARGUMENT])
+                    .u32();
+                e.set_global(ADAPTER_LIST, info);
                 e.vcall(direct3d, RELEASE, &args![]);
                 return e.global::<u32>(ADAPTER_LIST);
             }
@@ -3693,8 +3695,8 @@ pub fn fn_00e6fa90(e: &mut Engine, _this: Ptr, texture: Ptr, object: Ptr, flag: 
     }
     let width = u32::from(e.mem.u16(x.wrapping_add(8)));
     let bits = u32::from(e.mem.u8(x.wrapping_add(0x38)));
-    let top = u32::from(e.mem.u16(x.wrapping_add(0xc))) & 0xf000;
     if bits == 0 {
+        let top = u32::from(e.mem.u16(x.wrapping_add(0xc))) & 0xf000;
         e.call(
             TEXTURE_SET_00A670C0,
             &args![texture, width, 0u32, 0u32, 0u32, 0u32, 0u32, top],
@@ -3724,6 +3726,7 @@ pub fn fn_00e6fa90(e: &mut Engine, _this: Ptr, texture: Ptr, object: Ptr, flag: 
             (0, 0)
         };
         let top = u32::from(e.mem.u16(x.wrapping_add(0xc))) & 0xf000;
+        let width = u32::from(e.mem.u16(x.wrapping_add(8)));
         e.call(
             TEXTURE_SET_00A670C0,
             &args![texture, width, first, second, third, fourth, bit, top],
@@ -4310,7 +4313,12 @@ pub fn ni_xenon_renderer_precache_geometry(
     );
     let mut result = false;
     if skinned {
-        result = fn_00e72aa0(e, this, geometry, data, skin, source, first, second);
+        result = e
+            .call(
+                0x00e7_2aa0,
+                &args![this, geometry, data, skin, source, first, second],
+            )
+            .bool();
     } else if e
         .call(IS_KIND_OF, &args![TRI_SHAPE_RTTI_011F4A40, geometry])
         .u8()
@@ -4319,18 +4327,12 @@ pub fn ni_xenon_renderer_precache_geometry(
         let count = u32::from(e.vcall(data, 0xa8, &args![]).u16());
         let word_40 = u32::from(e.mem.u16(data.wrapping_add(0x40)));
         let list = e.call(TRI_SHAPE_DATA_GET_TRI_LIST, &args![data]).u32();
-        result = fn_00e72980(
-            e,
-            this,
-            geometry,
-            Ptr::new(data),
-            count,
-            word_40,
-            list,
-            0,
-            1,
-            source,
-        );
+        result = e
+            .call(
+                0x00e7_2980,
+                &args![this, geometry, data, count, word_40, list, 0u32, 1u32, source],
+            )
+            .bool();
     } else if e
         .call(IS_KIND_OF, &args![TRI_STRIPS_RTTI_011F4A20, geometry])
         .u8()
@@ -4341,18 +4343,12 @@ pub fn ni_xenon_renderer_precache_geometry(
         let lists = e.call(TRI_STRIPS_DATA_GET_STRIP_LISTS, &args![data]).u32();
         let word_48 = e.mem.u32(data.wrapping_add(0x48));
         let word_44 = u32::from(e.mem.u16(data.wrapping_add(0x44)));
-        result = fn_00e72980(
-            e,
-            this,
-            geometry,
-            Ptr::new(data),
-            count,
-            word_40,
-            lists,
-            word_48,
-            word_44,
-            source,
-        );
+        result = e
+            .call(
+                0x00e7_2980,
+                &args![this, geometry, data, count, word_40, lists, word_48, word_44, source],
+            )
+            .bool();
     }
     e.call(LEAVE_CRITICAL_SECTION, &args![second_lock]);
     e.call(LEAVE_CRITICAL_SECTION, &args![first_lock]);
@@ -8815,7 +8811,7 @@ pub fn fn_00e74120(e: &mut Engine, this: Ptr<NiDX9Renderer>) {
             e.mem.set_u16(object.wrapping_add(0xe), flags & 0xf000);
             let skin = e.mem.u32(record.wrapping_add(4));
             let partition = e.mem.u32(record.wrapping_add(8));
-            fn_00e6fa90(e, Ptr::new(t), Ptr::new(object), Ptr::new(skin), partition);
+            e.call(0x00e6_fa90, &args![t, object, skin, partition]);
         }
         e.call(SIZED_DELETE, &args![record, RECORD_SIZE]);
         record = next;
@@ -11038,14 +11034,9 @@ pub fn fn_00e744b0(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: Ptr) {
             &args![manager, group, data, skin, word, 0u32, 0u32],
         );
         if skinned != 0 {
-            fn_00e718a0(
-                e,
-                this,
-                geometry,
-                data,
-                skin,
-                Ptr::new(transform),
-                Ptr::new(bound),
+            e.call(
+                0x00e7_18a0,
+                &args![this, geometry, data, skin, transform, bound],
             );
             return;
         }
@@ -11737,9 +11728,9 @@ pub fn fn_00e70720(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: Ptr) {
         }
         let make_declaration = |e: &mut Engine| {
             if wide != 0 {
-                fn_00e69790(e, this)
+                e.call(0x00e6_9790, &args![this]).u32()
             } else {
-                fn_00e696a0(e, this)
+                e.call(0x00e6_96a0, &args![this]).u32()
             }
         };
         let library = e.get(this, NiDX9Renderer::object_8b8);
@@ -12555,7 +12546,7 @@ pub fn fn_00e736b0(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
             }
         }
     });
-    if fn_00e6ec90(e, this.cast()) == 0 {
+    if e.call(0x00e6_ec90, &args![this]).u8() == 0 {
         e.call(REPORT_00A29680, &args![RESET_DEFAULTS_FAILED_010EE298]);
         return false;
     }

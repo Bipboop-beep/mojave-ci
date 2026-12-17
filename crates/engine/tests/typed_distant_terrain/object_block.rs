@@ -1886,7 +1886,7 @@ fn prepares_regular_and_stinger_geometry_when_needed() {
     })
     .expect_stops(|case| case.word(0) == 6)
     .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])
+    .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0, 0x00e7_4120])
     .run();
     report.assert_same();
     assert_eq!(rendered.get(), 18 * report.control_words.len());
@@ -1945,7 +1945,7 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
     .expect_stops(|case| case.word(0) == 4)
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])
-    .goes_by_address(&[0x0049_fa20])
+    .goes_by_address(&[0x0049_fa20, 0x00e7_4120])
     .run();
     report.assert_same();
     assert_eq!(rendered.get(), 9 * report.control_words.len());
@@ -2017,7 +2017,7 @@ fn prepares_every_shape_of_the_block_only_with_lod_fixes() {
     .goes_by_address(&[0x0063_3ba0, 0x0094_db80])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])
-    .goes_by_address(&[0x0049_fa20])
+    .goes_by_address(&[0x0049_fa20, 0x00e7_4120])
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
         let (block, _) = every_shape_block(e, rendered.clone(), case.word(0) != 0);

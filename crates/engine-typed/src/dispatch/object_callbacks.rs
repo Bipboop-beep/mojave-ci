@@ -3012,7 +3012,11 @@ pub fn test_device_check(e: &mut Engine, this: Ptr) -> bool {
     if !e.call(0x00e7_4c00, &args![this]).bool() {
         return true;
     }
-    e.call(0x00e7_4120, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_4120,
+        crate::shader::dx9_renderer_ops::perform_precache(e, crate::word_as(this))
+    );
     let object = e.mem.u32(this.addr().wrapping_add(OBJECT_8C8));
     e.call(0x00e8_b560, &args![object]);
     let device = e.mem.u32(this.addr().wrapping_add(DEVICE));

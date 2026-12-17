@@ -57,14 +57,14 @@ const STREAM_LIMIT: u32 = 0x011b_f558;
 /// Default direction words copied twice during renderer field setup, default float constants,
 /// and the global byte table cleared and initialized by `init_default_fields`.
 const DEFAULT_DIRECTION_WORDS: u32 = 0x011a_946c;
-const DEFAULT_NEAR_PLANE: u32 = 0x0101_e2bc;
+pub(crate) const DEFAULT_NEAR_PLANE: u32 = 0x0101_e2bc;
 const DEFAULT_DEPTH_RANGE: u32 = 0x0101_6410;
-const CLEARED_FORMAT_BLOCK: u32 = 0x0126_efd8;
+pub(crate) const CLEARED_FORMAT_BLOCK: u32 = 0x0126_efd8;
 const CLEARED_FORMAT_BLOCK_SIZE: u32 = 0x76;
 const FORMAT_BIT_TABLE: u32 = 0x0126_efec;
 
 /// Screen-space camera float/double constants.
-const SCREEN_MINUS_ONE: u32 = 0x0101_2054;
+pub(crate) const SCREEN_MINUS_ONE: u32 = 0x0101_2054;
 const SCREEN_VIEW_X: u32 = 0x0102_295c;
 const SCREEN_VIEW_Y: u32 = 0x0101_6248;
 const SCREEN_RANGE: u32 = 0x010e_d968;
@@ -111,10 +111,11 @@ const UPDATE_FAILED_FORMAT: u32 = 0x010e_d9a4;
 const UNLOCK_FAILED_FORMAT: u32 = 0x010e_d9e4;
 
 /// KERNEL32 imports.
-const IMPORT_ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
+pub(crate) const IMPORT_ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const IMPORT_GET_PROC_ADDRESS: u32 = 0x00fd_f0ac;
 const IMPORT_LOAD_LIBRARY_A: u32 = 0x00fd_f0b0;
-const IMPORT_LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+pub(crate) const IMPORT_LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+pub(crate) const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// Non-native / overridable / unmerged callees called by address.
@@ -126,10 +127,7 @@ const SET_DEVICE_PROPERTY_HELPER: u32 = 0x00e7_d9d0;
 const CAPS_SET_STAGE_COUNT: u32 = 0x00e7_f830;
 const CAPS_SET_TEXTURE_COUNT: u32 = 0x00e7_f840;
 const CAPS_SET_SAMPLER_COUNT: u32 = 0x00e7_f850;
-const CHOOSE_FRAMEBUFFER_FORMAT: u32 = 0x00e7_aed0; // gamebryo-057
-const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
-const MATCH_FULLSCREEN_MODE: u32 = 0x00e7_b190; // gamebryo-057
-const CONSTRUCT_ADAPTER_INFO: u32 = 0x00e7_bc90; // gamebryo-057
+pub(crate) const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
 pub(crate) const ERROR_STRING: u32 = 0x00e8_9d50;
 const SAMPLER_FORMAT_HELPER: u32 = 0x00e8_9ed0;
 const PURGE_TEXTURE_HELPER: u32 = 0x00e8_a9b0;
@@ -138,9 +136,9 @@ const END_FRAME_VB_HELPER: u32 = 0x00e8_bf80;
 const PREPARE_STREAMS_FALLBACK: u32 = 0x00e8_c120;
 const CONSTRUCT_GEOMETRY_GROUP: u32 = 0x00e8_db90;
 const CONSTRUCT_PROGRAM_CACHE: u32 = 0x00e8_e450;
-const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
-const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;
-const DATA_SET_SOURCE_OBJECT: u32 = 0x00e8_f040;
+pub(crate) const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
+pub(crate) const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;
+pub(crate) const DATA_SET_SOURCE_OBJECT: u32 = 0x00e8_f040;
 const MAKE_RENDERED_TEXTURE_DATA: u32 = 0x00e8_ff60;
 const MAKE_DYNAMIC_TEXTURE_DATA: u32 = 0x00e9_01a0;
 const MAKE_RENDERED_CUBE_DATA: u32 = 0x00e9_04c0;
@@ -157,16 +155,16 @@ const SLOT_CHECK_MULTISAMPLE: u32 = 0x2c;
 const SLOT_UPDATE_TEXTURE: u32 = 0x7c;
 const SLOT_END_SCENE: u32 = 0xa8;
 const SLOT_SET_TRANSFORM: u32 = 0xb0;
-const SLOT_SET_VIEWPORT: u32 = 0xbc;
-const SLOT_DRAW_INDEXED_PRIMITIVE: u32 = 0x148;
+pub(crate) const SLOT_SET_VIEWPORT: u32 = 0xbc;
+pub(crate) const SLOT_DRAW_INDEXED_PRIMITIVE: u32 = 0x148;
 
 /// Structure sizes and offsets.
 const VERTEX_COLOR_PROPERTY_SIZE: u32 = 0x1c;
 const ADAPTER_INFO_SIZE: u32 = 0x14;
 const PROGRAM_CACHE_SIZE: u32 = 0x48;
 const GEOMETRY_GROUP_SIZE: u32 = 0x54;
-const PIXEL_DATA_SIZE: u32 = 0x74;
-const PRESENT_PARAMETERS_SIZE: u32 = 0x38;
+pub(crate) const PIXEL_DATA_SIZE: u32 = 0x74;
+pub(crate) const PRESENT_PARAMETERS_SIZE: u32 = 0x38;
 const CAPS_SIZE: u32 = 0x130;
 const MATRIX_SIZE: u32 = 0x40;
 const TEXTURE_RENDERER_DATA_OFFSET: u32 = 0x24;
@@ -770,12 +768,17 @@ pub fn get_system_desc(e: &mut Engine) -> u32 {
         if direct3d != 0 {
             let block = call_ni_alloc(e, ADAPTER_INFO_SIZE);
             if block != 0 {
-                let info = e
-                    .call(
-                        CONSTRUCT_ADAPTER_INFO,
-                        &args![block, direct3d, ADAPTER_INFO_ARGUMENT],
+                let info = typed_call!(
+                    FAMILY,
+                    0x00e7_bc90,
+                    super::dx9_renderer_ops::construct_adapter_info(
+                        e,
+                        Ptr::new(block),
+                        direct3d,
+                        ADAPTER_INFO_ARGUMENT
                     )
-                    .u32();
+                )
+                .addr();
                 e.set_global(ADAPTER_LIST, info);
                 e.vcall(direct3d, SLOT_RELEASE, &args![]);
                 return e.global::<u32>(ADAPTER_LIST);
@@ -1167,12 +1170,16 @@ pub fn build_present_parameters(
     };
     let mut framebuffer = framebuffer;
     if framebuffer == 0 {
-        framebuffer = e
-            .call(
-                CHOOSE_FRAMEBUFFER_FORMAT,
-                &args![device_desc, u32::from(windowed), bit_depth],
+        framebuffer = typed_call!(
+            FAMILY,
+            0x00e7_aed0,
+            super::dx9_renderer_ops::find_device_framebuffer_format(
+                e,
+                Ptr::new(device_desc),
+                windowed,
+                bit_depth
             )
-            .u32();
+        );
         if framebuffer == 0 {
             copy_error_and_report(e, NO_FRAMEBUFFER_FORMAT_ERROR, NO_FRAMEBUFFER_FORMAT_REPORT);
             return 0;
@@ -1284,12 +1291,18 @@ pub fn build_present_parameters(
         let adapter_desc = e.get(this, NiDX9Renderer::pAdapterDesc);
         let width = e.mem.u32(p);
         let height = e.mem.u32(p + 4);
-        let matched = e
-            .call(
-                MATCH_FULLSCREEN_MODE,
-                &args![adapter_desc, display_format, width, height, p + 0x30],
+        let matched = typed_call!(
+            FAMILY,
+            0x00e7_b190,
+            super::dx9_renderer_ops::match_adapter_fullscreen_mode(
+                e,
+                Ptr::new(adapter_desc),
+                display_format,
+                width,
+                height,
+                Ptr::new(p + 0x30)
             )
-            .u32();
+        );
         if matched == 0 {
             typed_call!(
                 FAMILY,
