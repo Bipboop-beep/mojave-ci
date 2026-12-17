@@ -65,7 +65,6 @@ const ENDIAN_FRAME_SIZE: u32 = 0x5c;
 const FIRST_FLOAT_ARRAY: u32 = 0x38;
 const FITTED_KNOTS: u32 = 0x40;
 const FITTED_POINTS: u32 = 0x20;
-const FIT_CURVE: u32 = 0x00e5_8740;
 const FLOATS_PER_FRAME: u32 = 0x34;
 const FRAME_SIZE: u32 = 0x400;
 const HALF_F32: u32 = 0x0101_6248;
@@ -640,19 +639,21 @@ fn fit_curve(e: &mut Engine, ctx: &TrackContext, lane: u32, degree: u32, toleran
     let points = e.mem.u32(frame + POINT_ARRAYS + 12 * lane);
     let fitted_knots = e.mem.u32(frame + FITTED_KNOTS);
     let fitted_points = e.mem.u32(frame + FITTED_POINTS);
-    e.call(
-        FIT_CURVE,
-        &args![
-            ctx.frames_in_block as u32,
-            knots,
-            points,
-            degree,
-            tolerance,
-            frame + KNOT_COUNT_SLOT,
-            fitted_knots,
-            frame + POINT_COUNT_SLOT,
-            fitted_points
-        ],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e5_8740,
+        crate::havok::spline_fitting::spline_input::fit_points(
+            e,
+            crate::word_as(ctx.frames_in_block as u32),
+            crate::word_as(knots),
+            crate::word_as(points),
+            crate::word_as(degree),
+            crate::word_as(tolerance),
+            crate::word_as(frame + KNOT_COUNT_SLOT),
+            crate::word_as(fitted_knots),
+            crate::word_as(frame + POINT_COUNT_SLOT),
+            crate::word_as(fitted_points)
+        )
     );
 }
 

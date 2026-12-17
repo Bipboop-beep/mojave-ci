@@ -5022,13 +5022,22 @@ pub fn query_step_4(e: &mut Engine, this: Ptr, out: u32, first: u32, second: u32
 // Typed from 00e533a0
 pub fn query_4(e: &mut Engine, result: Ptr, scalar: f32, vector: Ptr) -> Ptr {
     let scalar = f32::from_bits(engine_core::x87::x87_quiet_bits(scalar.to_bits()));
-    e.call(0x00e5_3300, &args![vector, result, scalar]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e5_3300,
+        crate::havok::spline_fitting::vector::vector_times_scalar_into_a_result(
+            e,
+            crate::word_as(vector),
+            crate::word_as(result),
+            crate::word_as(scalar)
+        )
+    );
     result
 }
 
 // Typed from 00e54ad0
 pub fn query_5(e: &mut Engine, this: Ptr) -> f32 {
-    e.call(0x00e5_35a0, &args![this, this]).f32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_35a0, crate::havok::spline_fitting::vector::dot_product(e,crate::word_as(this),crate::word_as(this)); registers this, this).f32()
 }
 
 // Typed from 00e54b00
@@ -5038,13 +5047,17 @@ pub fn query_in_order(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
         0x00e5_4ae0,
         crate::havok::allocator_tables::query_crt_sqrt(e, this)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e5_3350,
-        &args![
-            this,
-            result,
-            f32::from_bits(engine_core::x87::x87_quiet_bits(length.to_bits()))
-        ],
+        crate::havok::spline_fitting::vector::vector_over_scalar_into_a_result(
+            e,
+            crate::word_as(this),
+            crate::word_as(result),
+            crate::word_as(f32::from_bits(engine_core::x87::x87_quiet_bits(
+                length.to_bits()
+            )))
+        )
     );
     result
 }

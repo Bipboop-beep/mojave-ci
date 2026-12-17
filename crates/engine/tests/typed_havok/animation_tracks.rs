@@ -4221,7 +4221,7 @@ fn animation_hka_spline_compressed_animation_initialize() {
         0x00e3_1d50,
         animation_tracks::hka_spline_compressed_animation_initialize(Ptr, u32, u32, u32)
     ))
-    .goes_by_address(&[0x00cc_0280, 0x00cc_02d0, 0x00cc_0320])
+    .goes_by_address(&[0x00cc_0280, 0x00cc_02d0, 0x00cc_0320, 0x00e5_8740])
     .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

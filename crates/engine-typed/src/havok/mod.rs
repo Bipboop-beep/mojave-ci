@@ -229,6 +229,7 @@ pub mod simple_contacts;
 pub mod simulation_jobs;
 pub mod simulation_operations;
 pub mod solver;
+pub mod spline_fitting;
 pub mod symmetric_agents;
 pub mod transform_shape;
 pub mod triangle_shape;
@@ -1643,6 +1644,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(spline_fitting::funcs());
     all.extend(mopp_queries::funcs());
     all.extend(simple_contacts::funcs());
     all.extend(contact_storage::funcs());
