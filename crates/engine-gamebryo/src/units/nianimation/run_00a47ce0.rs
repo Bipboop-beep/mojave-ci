@@ -210,7 +210,7 @@ pub fn fn_00a47f40(e: &mut Engine, stream: Ptr, index: u32, result: Ptr, name: u
         let held_at = local.addr();
         e.mem.set_u32(held_at, 0);
         let held = if e.mem.u32(s + 0xd8) < 0x0401_0003 {
-            let sequence = fn_00a47ce0(e, stream, index, name).addr();
+            let sequence = e.call(0x00a4_7ce0, &args![stream, index, name]).u32();
             if sequence != 0 {
                 e.mem.set_u32(held_at, sequence);
                 e.call(INTERLOCKED_INCREMENT, &args![sequence + 4]);
@@ -259,7 +259,7 @@ pub fn fn_00a48070(e: &mut Engine, file_name: u32, index: u32, result: Ptr, name
     e.with_stack(0x5c4, |e, stream| {
         e.call(STREAM_CONSTRUCT, &args![stream]);
         if e.call(STREAM_LOAD, &args![stream, file_name]).bool() {
-            fn_00a47f40(e, stream, index, result, name);
+            e.call(0x00a4_7f40, &args![stream, index, result, name]);
         } else {
             release_and_clear(e, result.addr());
         }

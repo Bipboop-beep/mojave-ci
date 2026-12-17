@@ -297,7 +297,7 @@ fn dismember_create_clone() {
         e.mem.set_u32(cloning, 0x0b00_0000 + seed);
         vec![this, cloning]
     })
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00a5_3c30])
     .run()
     .assert_same();
     assert!(LOOKUPS.load(Ordering::Relaxed) > 0);

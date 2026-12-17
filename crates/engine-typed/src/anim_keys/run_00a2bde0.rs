@@ -87,12 +87,14 @@ const LIST_COUNT: u32 = 0x011f_3e80;
 /// function (`00a63520`, `00a63540`, then `00a42230` and `00a56df0`).
 const REGISTER_LOADER: u32 = 0x00a6_4900;
 const REGISTER_POST_PROCESS: u32 = 0x00a6_4920;
-const LOADER_NEXT_STEP: u32 = 0x00a4_21c0;
 const LOADERS_REGISTERED: u32 = 0x011f_369d;
 const UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const UNREGISTER_POST_PROCESS: u32 = 0x00a6_3540;
-const LOADER_EXIT_STEP: u32 = 0x00a4_2230;
 const START_UP_COUNT: u32 = 0x011f_36a0;
+/// `00a5b690` (`cdecl`, C string): returns the pooled `NiFixedString` handle (overridable by JG/JIP).
+const GET_FIXED_STRING: u32 = 0x00a5_b690;
+/// Static fixed-string slots initialized by `00a421c0` and cleared by `00a42230`.
+const STATIC_STRINGS: [(u32, u32); 2] = [(0x011f_3ec0, 0x0109_77f4), (0x011f_3ec4, 0x0109_77ec)];
 
 /// The class registrations `00a2d8a0` makes, in order: (class name string, creation function).
 const ANIMATION_LOADERS: [(u32, u32); 71] = [
@@ -1643,7 +1645,7 @@ pub fn animation_loaders_register(e: &mut Engine) {
         e.call(REGISTER_LOADER, &args![name, creator]);
     }
     e.call(REGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
-    e.call(LOADER_NEXT_STEP, &args![]);
+    typed_call!(FAMILY, 0x00a4_21c0, init_static_fixed_strings(e));
 }
 
 // Typed from 00a2de70
@@ -1661,12 +1663,44 @@ pub fn animation_loaders_unregister(e: &mut Engine) {
     }
     e.call(UNREGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
     typed_call!(FAMILY, 0x00a2_de40, animation_list_destroy(e));
-    e.call(LOADER_EXIT_STEP, &args![]);
+    typed_call!(FAMILY, 0x00a4_2230, shutdown_static_fixed_strings(e));
     typed_call!(
         crate::animation::FAMILY,
         0x00a5_6df0,
         crate::animation::geom_morpher_task::destroy_task_block(e)
     );
+}
+
+// Typed from 00a421c0
+/// Initializes the two static fixed-string slots at `011f3ec0` and `011f3ec4` from the literals at
+/// `010977f4` and `010977ec`, releasing each replaced handle unless it is the empty-string handle.
+pub fn init_static_fixed_strings(e: &mut Engine) {
+    for (slot, literal) in STATIC_STRINGS {
+        let old = e.mem.u32(slot);
+        if old != literal {
+            let handle = e.call(GET_FIXED_STRING, &args![literal]).u32();
+            e.mem.set_u32(slot, handle);
+            if old != e.mem.u32(EMPTY_FIXED_STRING) {
+                e.call(INTERLOCKED_DECREMENT, &args![old.wrapping_sub(8)]);
+            }
+        }
+    }
+}
+
+// Typed from 00a42230
+/// Replaces each non-null static fixed-string slot at `011f3ec0` and `011f3ec4` with the handle
+/// `00a5b690(0)` returns and releases the old handle unless it is the empty-string handle.
+pub fn shutdown_static_fixed_strings(e: &mut Engine) {
+    for (slot, _) in STATIC_STRINGS {
+        let old = e.mem.u32(slot);
+        if old != 0 {
+            let handle = e.call(GET_FIXED_STRING, &args![0u32]).u32();
+            e.mem.set_u32(slot, handle);
+            if old != e.mem.u32(EMPTY_FIXED_STRING) {
+                e.call(INTERLOCKED_DECREMENT, &args![old.wrapping_sub(8)]);
+            }
+        }
+    }
 }
 
 // Typed from 00a2de40
@@ -1801,5 +1835,7 @@ pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
         entry!(0x00a2_de70, animation_loaders_unregister()),
         entry!(0x00a2_e180, animation_start_up(u32) -> u32),
         entry!(0x00a2_e1b0, sequence_morph(u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00a4_21c0, init_static_fixed_strings()),
+        entry!(0x00a4_2230, shutdown_static_fixed_strings()),
     ]
 }

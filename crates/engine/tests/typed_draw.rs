@@ -298,6 +298,7 @@ fn families(d: Diff) -> Diff {
         .family(&crt::CRT)
         // draw_f's helpers: off until its gate, so by address, as in play; run in their own tests.
         .goes_by_address(DRAW_F_HELPERS)
+        .goes_by_address(&[0x00a5_3c30])
         .max_calls(MAX_CALLS)
         .max_cases(240)
 }

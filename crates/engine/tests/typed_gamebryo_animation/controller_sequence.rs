@@ -949,11 +949,12 @@ fn controller_sequence_interp_controller_array_destructor() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         exe_data(e);
-        e.register(0x00a4_7600, |_, _| Ret::default());
+        interlocked(e);
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
         let this = e.mem.alloc(0x10);
-        let elements = e.mem.alloc(8);
-        e.mem.set_u32(this.wrapping_add(4), elements);
+        let block = e.mem.alloc(12);
+        e.mem.set_u32(block, 0);
+        e.mem.set_u32(this.wrapping_add(4), block + 4);
         vec![this, case.word(0)]
     })
     .run()
@@ -1557,38 +1558,33 @@ fn controller_sequence_process_clone() {
             Ret::default()
         });
         let process = e.mem.alloc(0x10);
-        let map = e.mem.alloc(0x10);
-        e.mem.set_u32(process, map);
         let clone = e.mem.alloc(0x74);
         let clone_items = e.mem.alloc(0x10);
         e.mem.set_u32(clone.wrapping_add(0x14), clone_items);
-        e.mem.set_u32(map.wrapping_add(0x10), clone);
-        e.map(0x0390_0000, 0x1000);
-        e.mem.set_u32(0x0390_0000, 0);
-        e.mem.set_u32(0x0390_0004, case.word(3));
-        e.mem.set_u32(0x0390_0008, clone);
-        e.register(0x00a5_3c30, |e, a| {
-            let calls = e.mem.u32(0x0390_0000);
-            e.mem.set_u32(0x0390_0000, calls + 1);
-            if calls == 0 || e.mem.u32(0x0390_0004) != 0 {
-                let value = e.mem.u32(0x0390_0008);
-                e.mem.set_u32(a[2], value);
-                1u32.into_ret()
-            } else {
-                0u32.into_ret()
-            }
-        });
         let this = sequence(e, 1);
+        let mut entries = vec![(this, clone)];
         if case.word(0) != 0 {
             let o = object(e, 0x80);
             e.mem.set_u32(this.wrapping_add(0x40), o);
+            if case.word(3) != 0 {
+                entries.push((o, clone));
+            }
         }
         e.mem.set_u32(this.wrapping_add(0x44), case.word(1));
+        if case.word(3) != 0 && case.word(1) != 0 {
+            entries.push((case.word(1), clone));
+        }
         if case.word(2) != 0 {
             let items = e.mem.u32(this.wrapping_add(0x14));
             put_object(e, items, 0x40);
             put_object(e, items.wrapping_add(4), 0x40);
+            if case.word(3) != 0 {
+                entries.push((e.mem.u32(items), clone));
+                entries.push((e.mem.u32(items.wrapping_add(4)), clone));
+            }
         }
+        let map = super::pointer_map(e, &entries);
+        e.mem.set_u32(process, map);
         vec![this, process]
     })
     .run()
@@ -2315,7 +2311,7 @@ fn controller_sequence_post_link_object() {
         e.register(0x00a8_9af0, |_, _| Ret::default());
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(0x00aa_10f0, |_, _| Ret::default());
-        e.register(0x00a4_7600, |_, _| Ret::default());
+        e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
         e.register(0x00ec_65a6, |e, a| {
             let mut offset = 0;
             loop {

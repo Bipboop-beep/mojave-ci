@@ -195,3 +195,23 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         append_viewer_string(e, strings, slot, text);
     });
 }
+
+// Typed from 00a55a10
+/// `NiBlendPoint3Interpolator::NiBlendPoint3Interpolator`: runs `NiBlendInterpolator::NiBlendInterpolator`,
+/// installs the vtable, initializes `m_kPoint3Value` from `INVALID_POINT3`, and clears `m_bValidValue`.
+pub fn construct(e: &mut Engine, this: Ptr, first: u32, float_argument: f32, third: u32) -> Ptr {
+    let float_argument = f32::from_bits(engine_core::x87::x87_quiet_bits(float_argument.to_bits()));
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a3_70b0,
+        super::blend_interp::construct(e, this, first as u8, float_argument, third as u8)
+    );
+    e.mem.set_u32(this.addr(), VTABLE);
+    for word in 0..3u32 {
+        let value = e.global::<u32>(NO_POINT.wrapping_add(4 * word));
+        e.mem
+            .set_u32(this.addr().wrapping_add(POINT_VALUE + 4 * word), value);
+    }
+    e.mem.set_u8(this.addr().wrapping_add(HAS_VALUE), 0);
+    this
+}

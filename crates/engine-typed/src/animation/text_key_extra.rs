@@ -80,11 +80,8 @@ const EXTRA_DATA_GET_VIEWER_STRINGS: u32 = 0x00a7_b580;
 /// A text key's destructor (`00a57870`), text assignment (`00a57890`, the source fixed string),
 /// `RegisterStreamables` (`00a57850`), `LoadBinary` (`00a578d0`) and `SaveBinary`
 /// (`00a57930`): all `thiscall` on the key.
-const TEXT_KEY_DESTRUCT: u32 = 0x00a5_7870;
-const TEXT_KEY_SET_TEXT: u32 = 0x00a5_7890;
 const TEXT_KEY_REGISTER_STREAMABLES: u32 = 0x00a5_7850;
 const TEXT_KEY_LOAD_BINARY: u32 = 0x00a5_78d0;
-const TEXT_KEY_SAVE_BINARY: u32 = 0x00a5_7930;
 /// `NiObject::IsEqual` (`00a5d470`; a bool).
 const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 /// `NiGetViewerString` (`cdecl`, the text) and its overloads for a count (`00a7d510`), a
@@ -314,7 +311,11 @@ pub fn copy_members(
         let target = e
             .get(clone, NiTextKeyExtraData::m_pKeys)
             .wrapping_add(offset);
-        e.call(TEXT_KEY_SET_TEXT, &args![target, text]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_7890,
+            super::text_key::assign_text(e, Ptr::new(target), Ptr::new(text))
+        );
         index = index.wrapping_add(1);
     }
 }
@@ -339,7 +340,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, stream: Ptr) {
     while index < e.get(this, NiTextKeyExtraData::m_uiNumKeys) {
         let keys = e.get(this, NiTextKeyExtraData::m_pKeys);
         let key = keys.wrapping_add(index.wrapping_mul(8));
-        e.call(TEXT_KEY_SAVE_BINARY, &args![key, stream]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_7930,
+            super::text_key::save_binary(e, Ptr::new(key), stream)
+        );
         index = index.wrapping_add(1);
     }
 }
@@ -357,7 +362,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<NiTextKeyExtraData>) {
         let mut remaining = count.wrapping_sub(1) as i32;
         while remaining >= 0 {
             key = key.wrapping_sub(8);
-            e.call(TEXT_KEY_DESTRUCT, &args![key]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00a5_7870,
+                super::text_key::release_text(e, Ptr::new(key))
+            );
             remaining = remaining.wrapping_sub(1);
         }
         e.call(

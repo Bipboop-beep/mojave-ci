@@ -281,3 +281,24 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiBSplineData>, strings: Ptr
         .u32();
     push_viewer_string(e, strings, text);
 }
+
+// Typed from 00a51e10
+/// `NiBSplineData::CreateObject`: allocates `0x18` bytes, runs `NiObject::NiObject`, clears
+/// control-point pointers and counts, and installs `NiBSplineData`'s vtable.
+pub fn create_object(e: &mut Engine) -> Ptr<NiBSplineData> {
+    const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
+    let object = Ptr::<NiBSplineData>::new(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, OBJECT_SIZE)
+    ));
+    if !object.is_null() {
+        e.call(OBJECT_CONSTRUCT, &args![object]);
+        e.set(object, NiBSplineData::m_pafControlPoints, 0);
+        e.set(object, NiBSplineData::m_pasCompactControlPoints, 0);
+        e.set(object, NiBSplineData::m_uiControlPointCount, 0);
+        e.set(object, NiBSplineData::m_uiCompactControlPointCount, 0);
+        e.mem.set_u32(object.addr(), VTABLE);
+    }
+    object
+}

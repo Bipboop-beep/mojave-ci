@@ -28,8 +28,6 @@ const LOAD_CSTRING: u32 = 0x00a6_4ce0;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const SEQUENCE_CONSTRUCT: u32 = 0x00a4_7bd0;
 const SEQUENCE_ADD: u32 = 0x00a4_7a20;
-const FIND_SEQUENCE: u32 = 0x00a4_8070;
-const SEQUENCE_00A473D0: u32 = 0x00a4_73d0;
 const MAP_SET_AT: u32 = 0x00e9_27f0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -371,10 +369,14 @@ fn fn_00a4dac0_adds_the_found_sequence() {
         keyframe_manager::fn_00a4dac0(Ptr, u32, u32, u32) -> bool
     ))
     .family(&ANIMATION)
+    .family(&engine_typed::crt::CRT)
+    .family(&engine_typed::dispatch::DISPATCH)
+    .family(&engine_typed::havok::HAVOK)
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
+        e.map(0x011f_3000, 0x2000);
+        super::gamebryo_heap(e);
         e.register(MAP_SET_AT, |_, _| Ret::default());
-        e.register(SEQUENCE_00A473D0, |_, _| Ret::default());
         e.register(DELETE_THIS, |_, _| Ret::default());
         counting(e);
         let sequence = named_sequence(e, 0x4444);
@@ -386,15 +388,31 @@ fn fn_00a4dac0_adds_the_found_sequence() {
         e.mem.set_u32(sequence + 4, count);
         let vtable = e.mem.alloc(0x10);
         e.mem.set_u32(vtable + 4, DELETE_THIS);
+        e.mem.set_u32(vtable + 8, 0x00ff_da01);
+        e.register(0x00ff_da01, |_, _| 0x011f_3f48u32.into_ret());
         e.mem.set_u32(sequence, vtable);
         let found = if case.word(0) % 3 == 0 { 0 } else { sequence };
-        e.register_double(FIND_SEQUENCE, move |e, a| {
-            e.mem.set_u32(a[2], found);
-            Ret::default()
+        let tops = e.mem.alloc(4);
+        e.mem.set_u32(tops, found);
+        e.register_double(0x00a6_6150, move |e, a| {
+            e.mem.write(a[0], &[0u8; 0x260]);
+            e.mem.set_u32(a[0] + 0xd8, 0x0401_0003);
+            e.mem.set_u32(a[0] + 0x220, tops);
+            e.mem.set_u32(a[0] + 0x228, 1);
+            a[0].into_ret()
         });
+        let loaded = u32::from(found != 0);
+        e.register_double(0x00a6_3be0, move |_, _| loaded.into_ret());
+        e.register(0x00a6_5300, |_, _| Ret::default());
         let manager = e.mem.alloc(0x48);
-        let second = if case.word(1) != 0 { 0x1234 } else { 0 };
-        vec![manager, 0x11, second, 0x33]
+        let second = if case.word(1) != 0 {
+            let s = e.mem.alloc(8);
+            e.mem.write(s, b"seq\0");
+            s
+        } else {
+            0
+        };
+        vec![manager, 0x11, second, 0]
     })
     .run()
     .assert_same();
@@ -442,7 +460,9 @@ fn load_binary_reads_sequences_or_the_old_link_table() {
         e.register(STREAM_READ_LINK_ID, |_, _| Ret::default());
         e.register(SET_NUMBER_OF_LINK_IDS, |_, _| Ret::default());
         e.register(NI_FREE, |_, _| Ret::default());
-        e.register(FIND_SEQUENCE, |_, _| Ret::default());
+        e.register(0x00a6_6150, |_, a| a[0].into_ret());
+        e.register(0x00a6_3be0, |_, _| 0u32.into_ret());
+        e.register(0x00a6_5300, |_, _| Ret::default());
         let mut next = 0x9000u32;
         e.register_double(LOAD_CSTRING, move |e, a| {
             next += 1;

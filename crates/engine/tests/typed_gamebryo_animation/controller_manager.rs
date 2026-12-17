@@ -15,7 +15,6 @@ const SIZED_DELETE: u32 = 0x00aa_1460;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
-const ARRAY_FREE: u32 = 0x00a4_7600;
 const OBJECT_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 const SEQUENCE_ATTACH_TO_TARGET: u32 = 0x00a3_2c70;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
@@ -92,9 +91,10 @@ fn manager(e: &mut Engine) -> u32 {
 
 /// Puts `elements` into the sequence array at `+0x34` (capacity `elements.len() + spare`).
 fn set_sequences(e: &mut Engine, this: u32, elements: &[u32], spare: u16) -> u32 {
-    let storage = e
-        .mem
-        .alloc(4 * (elements.len() as u32 + u32::from(spare)) + 4);
+    let cap = elements.len() as u32 + u32::from(spare);
+    let block = e.mem.alloc(4 * cap + 8);
+    e.mem.set_u32(block, cap);
+    let storage = block + 4;
     let mut present = 0u16;
     for (index, element) in elements.iter().enumerate() {
         e.mem.set_u32(storage + 4 * index as u32, *element);
@@ -411,11 +411,13 @@ fn sequence_array_scalar_deleting_destructor_frees_the_elements() {
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 1, 0xfffe])])
     .setup(|e, case| {
-        e.register(ARRAY_FREE, |_, _| Ret::default());
+        counting(e);
+        deletable(e);
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
         let array = e.mem.alloc(0x10);
-        let storage = e.mem.alloc(16);
-        e.mem.set_u32(array + 4, storage);
+        let block = e.mem.alloc(20);
+        e.mem.set_u32(block, 2);
+        e.mem.set_u32(array + 4, block + 4);
         vec![array, case.word(0)]
     })
     .run()
@@ -552,20 +554,24 @@ fn sequence_array_set_size_grows_shrinks_and_frees() {
         silent_counting(e);
         deletable(e);
         e.register(0x00c1_d790, |e, a| {
-            (e.mem.alloc(4 * a[0] + 8) + 4).into_ret()
+            let block = e.mem.alloc(4 * a[0] + 8);
+            e.mem.set_u32(block, a[0]);
+            (block + 4).into_ret()
         });
-        e.register(ARRAY_FREE, |_, _| Ret::default());
+        e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
         e.register(0x00ec_658f, |_, _| Ret::default());
         e.map(0x011f_36a4, 8);
         e.mem.set_u32(0x011f_36a8, 0);
         let array = e.mem.alloc(0x10);
-        let storage = e.mem.alloc(4 * 3 + 8);
+        let block = e.mem.alloc(4 * 3 + 8);
+        e.mem.set_u32(block, 3);
+        let storage = block + 4;
         let a = object(e);
         let b = object(e);
         e.mem.set_u32(storage, a);
         e.mem.set_u32(storage + 4, 0);
         e.mem.set_u32(storage + 8, b);
-        e.mem.set_u32(array + 4, storage + 4);
+        e.mem.set_u32(array + 4, storage);
         e.mem.set_u16(array + 8, 3);
         e.mem.set_u16(array + 0xa, 3);
         e.mem.set_u16(array + 0xc, 2);
@@ -766,9 +772,8 @@ fn controller_manager_destructor_takes_the_manager_apart() {
     .setup(|e, case| {
         counting(e);
         deletable(e);
-        e.register(0x00a4_1450, |_, _| Ret::default());
+        super::gamebryo_heap(e);
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
-        e.register(ARRAY_FREE, |_, _| Ret::default());
         e.register(TABLE_FREE, |_, _| Ret::default());
         e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
         e.register(0x00a6_d290, |_, _| Ret::default());
@@ -784,8 +789,9 @@ fn controller_manager_destructor_takes_the_manager_apart() {
             let listener = e.mem.alloc(0x10);
             e.mem.set_u32(this + 0x64, listener);
         }
-        let blend_storage = e.mem.alloc(8);
-        e.mem.set_u32(this + 0x6c, blend_storage);
+        let blend_block = e.mem.alloc(12);
+        e.mem.set_u32(blend_block, 1);
+        e.mem.set_u32(this + 0x6c, blend_block + 4);
         e.mem.set_u32(this + 0x74, 5);
         let map_table = e.mem.alloc(8);
         e.mem.set_u32(this + 0x58, map_table);
@@ -809,14 +815,6 @@ fn controller_manager_remove_sequence_hands_it_back_and_releases_it() {
     .setup(|e, case| {
         counting(e);
         deletable(e);
-        e.register(0x00a4_7540, |e, a| {
-            let storage = e.mem.u32(a[0] + 4);
-            let element = e.mem.u32(storage + 4 * a[2]);
-            e.mem.set_u32(storage + 4 * a[2], 0);
-            e.mem.set_u32(a[1], element);
-            e.mem.set_u32(element + 4, e.mem.u32(element + 4) + 1);
-            Ret::default()
-        });
         e.register(0x00e9_1fd0, |_, _| Ret::default());
         let this = manager(e);
         let first = object(e);
@@ -876,9 +874,11 @@ fn sequence_array_add_first_empty_fills_a_hole_or_appends() {
     .setup(|e, case| {
         silent_counting(e);
         e.register(0x00c1_d790, |e, a| {
-            (e.mem.alloc(4 * a[0] + 8) + 4).into_ret()
+            let block = e.mem.alloc(4 * a[0] + 8);
+            e.mem.set_u32(block, a[0]);
+            (block + 4).into_ret()
         });
-        e.register(ARRAY_FREE, |_, _| Ret::default());
+        e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
         e.register(0x00ec_658f, |_, _| Ret::default());
         e.map(0x011f_36a4, 8);
         e.mem.set_u32(0x011f_36a8, 0);
@@ -893,9 +893,10 @@ fn sequence_array_add_first_empty_fills_a_hole_or_appends() {
             2 => 0u16,
             _ => 3u16,
         };
-        let storage = e
-            .mem
-            .alloc(4 * (elements.len() as u32 + u32::from(spare)) + 8);
+        let cap = elements.len() as u32 + u32::from(spare);
+        let block = e.mem.alloc(4 * cap + 8);
+        e.mem.set_u32(block, cap);
+        let storage = block + 4;
         let mut present = 0u16;
         for (index, element) in elements.iter().enumerate() {
             e.mem.set_u32(storage + 4 * index as u32, *element);
@@ -959,7 +960,6 @@ fn controller_manager_construct_sets_up_the_fields_and_listener() {
             e.register(0x00aa_3e40, |_, _| Ret::default());
         } else {
             e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
-            e.register(0x00a4_14f0, |_, a| a[0].into_ret());
         }
         let this = manager(e);
         for offset in (4..0x7c).step_by(4) {
@@ -983,10 +983,9 @@ fn controller_manager_scalar_deleting_destructor_runs_the_body_and_deletes() {
     .setup(|e, case| {
         counting(e);
         deletable(e);
+        super::gamebryo_heap(e);
         e.register(0x00aa_1460, |_, _| Ret::default());
-        e.register(0x00a4_1450, |_, _| Ret::default());
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
-        e.register(ARRAY_FREE, |_, _| Ret::default());
         e.register(TABLE_FREE, |_, _| Ret::default());
         e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
         e.register(0x00a6_d290, |_, _| Ret::default());
@@ -1026,7 +1025,6 @@ fn controller_manager_construct_with_target_sets_the_target_and_makes_a_palette(
             e.register(0x00a6_e960, |_, _| Ret::default());
         }
         e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
-        e.register(0x00a4_14f0, |_, a| a[0].into_ret());
         let this = manager(e);
         for offset in (4..0x7c).step_by(4) {
             e.mem.set_u32(this + offset, 0xdead_0000 + offset);
@@ -1062,9 +1060,11 @@ fn map_fixed_strings(e: &mut Engine) {
 /// The array storage doubles: `SetSize`'s allocate, the array free, `atexit` and the null static.
 fn array_storage_doubles(e: &mut Engine) {
     e.register(0x00c1_d790, |e, a| {
-        (e.mem.alloc(4 * a[0] + 8) + 4).into_ret()
+        let block = e.mem.alloc(4 * a[0] + 8);
+        e.mem.set_u32(block, a[0]);
+        (block + 4).into_ret()
     });
-    e.register(ARRAY_FREE, |_, _| Ret::default());
+    e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
     e.register(0x00ec_658f, |_, _| Ret::default());
     e.map(0x011f_36a4, 8);
 }
@@ -1273,15 +1273,14 @@ fn controller_manager_process_clone_shares_or_clones_the_temp_sequences() {
         let item = e.mem.alloc(12);
         e.mem.set_u32(item + 4, cloned);
         e.mem.set_u32(item + 8, counterpart);
-        e.mem.set_u32(table, item);
+        let self_item = e.mem.alloc(12);
+        e.mem.set_u32(self_item, item);
+        e.mem.set_u32(self_item + 4, this);
+        e.mem.set_u32(self_item + 8, clone);
+        e.mem.set_u32(table, self_item);
         e.mem.set_u32(map + 8, table);
         let process = e.mem.alloc(8);
         e.mem.set_u32(process, map);
-        let clone_address = clone;
-        e.register_double(0x00a5_3c30, move |e, a| {
-            e.mem.set_u32(a[2], clone_address);
-            true.into_ret()
-        });
         if case.word(0) != 0 {
             let storage = e.mem.alloc(8);
             e.mem.set_u32(clone + 0x6c, storage);
@@ -1289,7 +1288,7 @@ fn controller_manager_process_clone_shares_or_clones_the_temp_sequences() {
         }
         vec![this, process]
     })
-    .local_at(0x00a5_3c30, 2, 4)
+    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 }
@@ -1345,7 +1344,6 @@ fn controller_manager_create_makes_a_manager_or_null() {
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(0x00ec_61c0, |_, _| Ret::default());
         e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
-        e.register(0x00a4_14f0, |_, a| a[0].into_ret());
         if case.word(0) == 0 {
             e.register(0x00aa_13e0, |_, _| Ret::default());
         } else {
@@ -1406,7 +1404,6 @@ fn controller_manager_create_clone_makes_and_copies_a_manager() {
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(0x00ec_61c0, |_, _| Ret::default());
         e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
-        e.register(0x00a4_14f0, |_, a| a[0].into_ret());
         e.register(0x00a6_cfe0, |_, _| Ret::default());
         e.register(0x00a6_42a0, |_, _| Ret::default());
         if case.word(0) == 0 {
@@ -1529,14 +1526,6 @@ fn take_sequence_out_removes_from_the_array_the_map_and_the_active_set() {
     .setup(|e, case| {
         counting(e);
         deletable(e);
-        e.register(0x00a4_7540, |e, a| {
-            let storage = e.mem.u32(a[0] + 4);
-            let element = e.mem.u32(storage + 4 * a[2]);
-            e.mem.set_u32(storage + 4 * a[2], 0);
-            e.mem.set_u32(a[1], element);
-            e.mem.set_u32(element + 4, e.mem.u32(element + 4) + 1);
-            Ret::default()
-        });
         e.register(0x00e9_1fd0, |_, _| Ret::default());
         let this = manager(e);
         let first = object(e);

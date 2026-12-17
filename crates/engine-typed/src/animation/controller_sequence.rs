@@ -161,7 +161,6 @@ const STREAM_OUTPUT: u32 = 0x250;
 const NI_CONTROLLER_SEQUENCE_VTABLE: u32 = 0x0109_6584;
 const INTERP_CONTROLLER_ARRAY_VTABLE: u32 = 0x0109_6620;
 const SEQUENCE_CONTROLLER_ARRAY_VTABLE: u32 = 0x0109_6688;
-const POINTER_ARRAY_FREE: u32 = 0x00a4_7600;
 /// The memory manager singleton, its `Allocate` (`this` = the manager, `(size)`) and
 /// `Deallocate` (`(block)`); the game's `operator new` (`cdecl`, `(size)`), the table allocator
 /// (`cdecl`, `(size)`) and its free (`cdecl`, `(block)`).
@@ -287,7 +286,6 @@ const OBJECT_STREAM_HOOK: u32 = 0x00a8_9af0;
 /// clone) and the two `NiPointer` assignments `ProcessClone` runs on an item: `00a5f860` from a
 /// pointer (`this` = the slot, `(object)`) and `00c663d0` from a reference (`this` = the slot,
 /// `(&source slot)`).
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const POINTER_ASSIGN_FROM_REFERENCE: u32 = 0x00c6_63d0;
 /// `NiStream` (`this` = the stream): `ResolveLinkID` (reads a link id and answers its object),
 /// `GetObjectFromLinkID` (answers the object of the next link id), `ReadLinkID` (reads a link id
@@ -299,8 +297,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ea0;
-/// The converter of an old file's top object (`cdecl`, `(stream, index, &object, 0)`).
-const STREAM_GET_OBJECT_AT: u32 = 0x00a4_7f40;
 /// `NiGetViewerString` (`cdecl`): `(text)`, `_ov8` `(name, int)`, `_ov9` `(name, float)`,
 /// `_ov11` `(name, text)`; and `NiTimeController::GetViewerString_ov2` (`cdecl`, `(name, cycle
 /// type)`).
@@ -2014,9 +2010,12 @@ pub fn ni_controller_sequence_process_clone(
     e.with_stack(4, |e, local| {
         let map = e.mem.u32(process.addr());
         let lookup = |e: &mut Engine, key: u32| -> Option<u32> {
-            e.call(CLONE_MAP_GET_AT, &args![map, key, local])
-                .bool()
-                .then(|| e.mem.u32(local.addr()))
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00a5_3c30,
+                super::sequence_map::pointer_map_get_at(e, Ptr::new(map), key, local)
+            )
+            .then(|| e.mem.u32(local.addr()))
         };
         lookup(e, this.addr());
         let clone = e.mem.u32(local.addr());
@@ -3355,7 +3354,11 @@ pub fn fn_00a343c0(
 pub fn fn_00a34450(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), INTERP_CONTROLLER_ARRAY_VTABLE);
     let elements = e.mem.u32(this.addr().wrapping_add(4));
-    e.call(POINTER_ARRAY_FREE, &args![elements]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a4_7600,
+        super::sequence_native::controllers_delete_storage(e, Ptr::new(elements))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -4059,7 +4062,11 @@ pub fn ni_controller_sequence_post_link_object(
             );
         }
         let controllers = e.mem.u32(array_base.wrapping_add(4));
-        e.call(POINTER_ARRAY_FREE, &args![controllers]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a4_7600,
+            super::sequence_native::controllers_delete_storage(e, Ptr::new(controllers))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00aa_10f0,
@@ -4137,9 +4144,16 @@ pub fn fn_00a35700(e: &mut Engine, stream: Ptr, index: u32, out: Ptr) {
         e.mem.set_u32(result_slot, 0);
         if e.mem.u32(stream_base.wrapping_add(STREAM_NIF_VERSION)) < 0x0500_0000 {
             e.mem.set_u32(object_slot, 0);
-            e.call(
-                STREAM_GET_OBJECT_AT,
-                &args![stream, index, object_slot, 0u32],
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00a4_7f40,
+                super::sequence_native::create_from_stream(
+                    e,
+                    stream,
+                    index,
+                    Ptr::new(object_slot),
+                    0
+                )
             );
             let object = e.mem.u32(object_slot);
             typed_call!(

@@ -69,8 +69,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 /// the sequence passed counted, by value).
 const SEQUENCE_CONSTRUCT: u32 = 0x00a4_7bd0;
 const SEQUENCE_ADD: u32 = 0x00a4_7a20;
-const FIND_SEQUENCE: u32 = 0x00a4_8070;
-const SEQUENCE_SET_NAME: u32 = 0x00a4_73d0;
 const MAP_SET_AT: u32 = 0x00e9_27f0;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `DeleteThis` (virtual
 /// slot 1).
@@ -467,13 +465,21 @@ pub fn fn_00a4dac0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         e.mem.set_u32(slot, 0);
-        e.call(FIND_SEQUENCE, &args![first, third, slot, second]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a4_8070,
+            super::sequence_native::create_from_file(e, first, third, Ptr::new(slot), second)
+        );
         let sequence = e.mem.u32(slot);
         if sequence == 0 {
             return false;
         }
         if second != 0 {
-            e.call(SEQUENCE_SET_NAME, &args![sequence, second]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00a4_73d0,
+                super::sequence_native::set_name(e, Ptr::new(sequence), second)
+            );
         }
         let sequence = e.mem.u32(slot);
         let name = e.mem.u32(sequence.wrapping_add(8));

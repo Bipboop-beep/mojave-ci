@@ -84,7 +84,7 @@ pub fn get_target_float_value(e: &mut Engine, this: Ptr, value: Ptr) {
 
 /// Whether `target`'s class is, or derives from, the class of `rtti`: its `GetRTTI` (vtable +8)
 /// and then each base (`NiRTTI` +4) compared; false for a null target or chain end.
-fn is_kind_of(e: &mut Engine, target: u32, rtti: u32) -> bool {
+pub(crate) fn is_kind_of(e: &mut Engine, target: u32, rtti: u32) -> bool {
     if target == 0 {
         return false;
     }

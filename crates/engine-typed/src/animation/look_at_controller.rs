@@ -52,7 +52,6 @@ const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 /// Virtual slots on other objects: `RegisterStreamables` (`0x54`) and `IsEqual` (`0x5c`).
 const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_IS_EQUAL: u32 = 0x5c;
@@ -382,13 +381,26 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
         let argument = local + 4;
         e.mem.set_u32(local, this.addr());
         e.mem.set_u32(argument, 0);
-        e.call(CLONE_MAP_GET_AT, &args![map, this, argument]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(
+                e,
+                Ptr::new(map),
+                this.addr(),
+                Ptr::new(argument)
+            )
+        );
         let look_at = e.mem.u32(this.addr().wrapping_add(LOOK_AT));
         if look_at == 0 {
             return;
         }
         let map = e.mem.u32(cloning.addr());
-        let found = e.call(CLONE_MAP_GET_AT, &args![map, look_at, local]).bool();
+        let found = engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), look_at, Ptr::new(local))
+        );
         let clone = e.mem.u32(argument);
         let value = if found {
             e.mem.u32(local)

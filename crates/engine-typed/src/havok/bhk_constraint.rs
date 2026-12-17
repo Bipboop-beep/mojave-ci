@@ -27,8 +27,6 @@ const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_BEFORE_LINKS: u32 = 0x00a6_3460;
 const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
-/// The cloning process's map lookup `(key, &value)` (`00a53c30`, answers whether found).
-const MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `hkpConstraintInstance` constructor (`00cf3ea0`, four stack words).
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `bhkWorld::Remove_ov3` (`00c68d50`), one stack word.
@@ -293,7 +291,11 @@ pub fn bhk_constraint_copy_members(e: &mut Engine, this: Ptr, source: u32, proce
     if first != 0 {
         let map = e.mem.u32(process);
         let clone = e.with_stack(4, |e, found| {
-            let hit = e.call(MAP_LOOKUP, &args![map, first, found]).bool();
+            let hit = engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x00a5_3c30,
+                crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), first, found)
+            );
             hit.then(|| e.mem.u32(found.addr()))
         });
         if let Some(clone) = clone {
@@ -303,7 +305,16 @@ pub fn bhk_constraint_copy_members(e: &mut Engine, this: Ptr, source: u32, proce
         if second != 0 {
             let map = e.mem.u32(process);
             let clone = e.with_stack(4, |e, found| {
-                let hit = e.call(MAP_LOOKUP, &args![map, second, found]).bool();
+                let hit = engine_core::typed_call!(
+                    crate::animation::FAMILY,
+                    0x00a5_3c30,
+                    crate::animation::sequence_map::pointer_map_get_at(
+                        e,
+                        Ptr::new(map),
+                        second,
+                        found
+                    )
+                );
                 if hit {
                     e.mem.u32(found.addr())
                 } else {

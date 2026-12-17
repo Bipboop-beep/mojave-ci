@@ -11,7 +11,7 @@
 
 use super::search::{ratio, round, search, LOWEST_TIME};
 use super::Keys;
-use crate::native::{float_precision, Real};
+use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
@@ -241,4 +241,112 @@ pub fn tcb(e: &mut Engine, t: f32, key: Ptr, next: Ptr, result: Ptr) {
 /// (+4) while 1.0 is above the ratio, else the next key's.
 pub fn step(e: &mut Engine, t: f32, key: Ptr, next: Ptr, result: Ptr) {
     interpolation(e, STEP, t, key, next, result);
+}
+
+/// The `double` 2.0 (`01011590`) and 3.0 (`01021928`) constants the Hermite split reads.
+const TWO: u32 = 0x0101_1590;
+const THREE: u32 = 0x0102_1928;
+
+#[allow(clippy::too_many_arguments)]
+fn hermite_split_in<R: Real>(
+    e: &mut Engine,
+    start_value: f32,
+    start_time: f32,
+    start_tangent: Ptr,
+    end_value: f32,
+    end_time: f32,
+    end_tangent: Ptr,
+    time: f32,
+    first: Ptr,
+    second: Ptr,
+) {
+    let (s, t) = (start_tangent.addr(), end_tangent.addr());
+    let d = round(R::load(end_value.to_bits()) - R::load(start_value.to_bits()));
+    let end = R::load(end_time.to_bits());
+    let start = R::load(start_time.to_bits());
+    let span = round(end - start);
+    let at = R::load(time.to_bits());
+    let before = round(at - start);
+    let after = round(end - at);
+    let quotient = before / span;
+    let u = round(quotient);
+    let two = R::narrow(f64::from_bits(e.mem.u64(TWO)));
+    let twice_d = d * two;
+    let cubic = round((ld::<R>(e, s) - twice_d) + ld::<R>(e, t));
+    let three = R::narrow(f64::from_bits(e.mem.u64(THREE)));
+    let thrice_cubic_u = (cubic * three) * u;
+    let thrice_d = d * three;
+    let twice_s = ld::<R>(e, s) * two;
+    let quadratic = round((thrice_d - twice_s) - ld::<R>(e, t));
+    let sum = two * quadratic + thrice_cubic_u;
+    let slope = round((sum * u + ld::<R>(e, s)) / span);
+    e.mem.set_u32(first.addr(), slope.store());
+    e.mem.set_u32(second.addr(), (slope * after).store());
+    let first_value = ld::<R>(e, first.addr());
+    e.mem.set_u32(first.addr(), (before * first_value).store());
+    let scaled = quotient * ld::<R>(e, s);
+    e.mem.set_u32(s, scaled.store());
+    let ratio = after / span;
+    let scaled = ratio * ld::<R>(e, t);
+    e.mem.set_u32(t, scaled.store());
+}
+
+// Typed from 00a420e0
+/// Splits a Hermite segment at `time` (`cdecl`, ten words; word 7 unused): writes the new key's
+/// incoming and outgoing tangents to `first` and `second` and scales `start_tangent` and
+/// `end_tangent` for the two sub-intervals.
+#[allow(clippy::too_many_arguments)]
+pub fn hermite_split(
+    e: &mut Engine,
+    start_value: f32,
+    start_time: f32,
+    start_tangent: Ptr,
+    end_value: f32,
+    end_time: f32,
+    end_tangent: Ptr,
+    time: f32,
+    _unused_7: u32,
+    first: Ptr,
+    second: Ptr,
+) {
+    if directed_rounding() {
+        hermite_split_in::<Main24>(
+            e,
+            start_value,
+            start_time,
+            start_tangent,
+            end_value,
+            end_time,
+            end_tangent,
+            time,
+            first,
+            second,
+        );
+    } else if float_precision() {
+        hermite_split_in::<f32>(
+            e,
+            start_value,
+            start_time,
+            start_tangent,
+            end_value,
+            end_time,
+            end_tangent,
+            time,
+            first,
+            second,
+        );
+    } else {
+        hermite_split_in::<f64>(
+            e,
+            start_value,
+            start_time,
+            start_tangent,
+            end_value,
+            end_time,
+            end_tangent,
+            time,
+            first,
+            second,
+        );
+    }
 }

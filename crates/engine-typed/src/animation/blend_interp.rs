@@ -30,8 +30,6 @@ const NI_INTERPOLATOR_DESTRUCTOR: u32 = 0x00a5_7010;
 /// `NiObject::ProcessClone` (`00a5d430`, `RET 4`).
 const NI_OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
 /// The clone map lookup (`00a53c30`, `thiscall (map, key, &value)`, answers whether the key was
-/// found).
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `NiBlendInterpolator::InterpArrayItem::LoadBinary` (`00a377b0`, `thiscall (item, stream)`).
 const ITEM_LOAD_BINARY: u32 = 0x00a3_77b0;
 /// `NiStream::ResolveLinkID` (`00a64620`, `thiscall`).
@@ -481,7 +479,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
     e.with_stack(4, |e, found| {
         e.mem.set_u32(found.addr(), 0);
         let map = e.mem.u32(cloning.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, found]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), this.addr(), found)
+        );
         let clone = e.mem.u32(found.addr());
         let mut i = 0u8;
         while i < byte(e, this, ARRAY_SIZE) {
@@ -496,7 +498,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
             return;
         }
         let map = e.mem.u32(cloning.addr());
-        let value = if e.call(CLONE_MAP_LOOKUP, &args![map, single, found]).bool() {
+        let value = if engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), single, found)
+        ) {
             e.mem.u32(found.addr())
         } else {
             e.mem.u32(this.addr() + SINGLE_INTERPOLATOR)

@@ -451,8 +451,7 @@ const DRIVE: u32 = 0x100;
 const EXT: u32 = 0x103;
 const FNAME: u32 = 0x203;
 const SUBDIR: u32 = 0x303;
-/// `00a574e0` (`cdecl`: destination, size, text), and `"\\"` and `"."` in `.rdata`.
-const APPEND_SEPARATOR: u32 = 0x00a5_74e0;
+/// `"\\"` and `"."` in `.rdata`.
 const BACKSLASH_TEXT: u32 = 0x0101_3444;
 const DOT_TEXT: u32 = 0x0104_4c28;
 
@@ -523,7 +522,11 @@ pub fn join_filename(e: &mut Engine, this: Ptr, out: Ptr, size: u32) -> bool {
             strcat_s(e, out, size, part);
             let length = text_length(e, out);
             if !is_separator(e.mem.u8(out.wrapping_add(length).wrapping_sub(1))) {
-                e.call(APPEND_SEPARATOR, &args![out, size, BACKSLASH_TEXT]);
+                engine_core::typed_call!(
+                    crate::animation::FAMILY,
+                    0x00a5_74e0,
+                    crate::animation::kfm_tool::strcat_wrapper(e, out, size, BACKSLASH_TEXT)
+                );
             }
         }
     }

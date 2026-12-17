@@ -110,7 +110,7 @@ fn release(e: &mut Engine, object: u32) {
 }
 
 /// The smart-pointer assignment of a counted object to the pointer at `slot`.
-fn assign_counted(e: &mut Engine, slot: u32, new: u32) {
+pub(crate) fn assign_counted(e: &mut Engine, slot: u32, new: u32) {
     let old = e.mem.u32(slot);
     if old == new {
         return;

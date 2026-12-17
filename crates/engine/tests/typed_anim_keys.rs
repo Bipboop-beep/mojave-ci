@@ -1917,9 +1917,15 @@ fn bd_animation_loaders() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
-        for address in [0x00a6_4900, 0x00a6_4920, 0x00a4_21c0] {
+        for address in [0x00a6_4900, 0x00a6_4920] {
             e.register(address, |_, _| Ret::default());
         }
+        e.map(0x0109_b000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec0, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec4, 0x0109_77ec);
+        e.register(0x00a5_b690, |_, a| (a[0] + 0x1000).into_ret());
+        e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
         if case.word(0) == 1 {
             e.mem.set_u8(0x011f_369d, 1);
         }
@@ -1938,9 +1944,15 @@ fn bd_animation_loaders() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
-        for address in [0x00a6_3520, 0x00a6_3540, 0x00a4_2230, 0x00a5_6df0] {
+        for address in [0x00a6_3520, 0x00a6_3540, 0x00a5_6df0] {
             e.register(address, |_, _| Ret::default());
         }
+        e.map(0x0109_b000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec0, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec4, 0);
+        e.register(0x00a5_b690, |_, _| 0x0109_b228u32.into_ret());
+        e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
         if case.word(0) == 1 {
             e.mem.set_u8(0x011f_369d, 1);
         }
@@ -3156,6 +3168,126 @@ fn anim_euler_create() {
         let script = [7u32, 1, 0, 5, 2, 0, 0, 0, 0, 0, 0, 0];
         let stream = euler_load_world(e, false, &script);
         vec![stream, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+#[test]
+fn hermite_split_00a420e0() {
+    const START_VALS: &[u32] = &[
+        0.0f32.to_bits(),
+        (-1.25f32).to_bits(),
+        3.333_333_3f32.to_bits(),
+    ];
+    const END_VALS: &[u32] = &[1.0f32.to_bits(), 2.7f32.to_bits()];
+    const TANGENTS: &[u32] = &[0.5f32.to_bits(), (-2.3f32).to_bits(), 3.0f32.to_bits()];
+    const FRACS: &[u32] = &[0.25f32.to_bits(), 0.7f32.to_bits()];
+    Diff::new(entry!(
+        0x00a4_20e0,
+        anim_keys::float_keys::hermite_split(f32, f32, Ptr, f32, f32, Ptr, f32, u32, Ptr, Ptr)
+    ))
+    .common()
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(START_VALS),
+        Input::Of(END_VALS),
+        Input::Of(TANGENTS),
+        Input::Of(FRACS),
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        constants(e);
+        let s = e.mem.alloc(4);
+        let t = e.mem.alloc(4);
+        let first = e.mem.alloc(4);
+        let second = if case.word(4) == 1 {
+            first
+        } else {
+            e.mem.alloc(4)
+        };
+        e.mem.set_u32(s, case.word(2));
+        e.mem.set_f32(t, 1.375);
+        let start_val = case.word(0);
+        let end_val = case.word(1);
+        let start_time = 0.125f32.to_bits();
+        let end_time = 2.425f32.to_bits();
+        let split_time =
+            (0.125f32 + f32::from_bits(case.word(3)) * (2.425f32 - 0.125f32)).to_bits();
+        vec![
+            start_val, start_time, s, end_val, end_time, t, split_time, 0, first, second,
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn init_and_shutdown_static_fixed_strings() {
+    Diff::new(entry!(
+        0x00a4_21c0,
+        run_00a2bde0::init_static_fixed_strings()
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.map(0x0109_b000, 0x1000);
+        e.map(0x011f_3000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        let counted_a = e.mem.alloc(0x10);
+        let counted_b = e.mem.alloc(0x10);
+        e.mem.set_u32(counted_a, 4);
+        e.mem.set_u32(counted_b, 3);
+        let pick = |mode: u32, literal: u32, counted: u32| match mode {
+            0 => literal,
+            1 => 0x0109_b228,
+            _ => counted + 8,
+        };
+        e.mem
+            .set_u32(0x011f_3ec0, pick(case.word(0), 0x0109_77f4, counted_a));
+        e.mem
+            .set_u32(0x011f_3ec4, pick(case.word(1), 0x0109_77ec, counted_b));
+        e.register(0x00a5_b690, |_, a| (a[0] + 0x2000).into_ret());
+        e.register(0x00fd_f1c4, |e, a| {
+            let v = e.mem.u32(a[0]).wrapping_sub(1);
+            e.mem.set_u32(a[0], v);
+            v.into_ret()
+        });
+        vec![]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a4_2230,
+        run_00a2bde0::shutdown_static_fixed_strings()
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.map(0x0109_b000, 0x1000);
+        e.map(0x011f_3000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        let counted_a = e.mem.alloc(0x10);
+        let counted_b = e.mem.alloc(0x10);
+        e.mem.set_u32(counted_a, 5);
+        e.mem.set_u32(counted_b, 2);
+        let pick = |mode: u32, counted: u32| match mode {
+            0 => 0,
+            1 => 0x0109_b228,
+            _ => counted + 8,
+        };
+        e.mem.set_u32(0x011f_3ec0, pick(case.word(0), counted_a));
+        e.mem.set_u32(0x011f_3ec4, pick(case.word(1), counted_b));
+        e.register(0x00a5_b690, |_, _| 0x0109_b228u32.into_ret());
+        e.register(0x00fd_f1c4, |e, a| {
+            let v = e.mem.u32(a[0]).wrapping_sub(1);
+            e.mem.set_u32(a[0], v);
+            v.into_ret()
+        });
+        vec![]
     })
     .run()
     .assert_same();

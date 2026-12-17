@@ -33,7 +33,6 @@ const EMITTER_ORDER: u32 = 0x3e8;
 /// stream's list) and the cloning process's map lookup (`00a53c30`).
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// The stream's `SaveLinkID` slot (+0x30).
 const SAVE_LINK_ID_SLOT: u32 = 0x30;
 /// The destructor body (`00c31750`) and the sized delete (`00aa1460`).
@@ -90,14 +89,22 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), this.addr(), slot)
+        );
         let clone: Ptr = Ptr::new(e.mem.u32(slot.addr()));
         let object = e.mem.u32(this.addr() + EMITTER_OBJECT);
         if object == 0 {
             return;
         }
         let map = e.mem.u32(process.addr());
-        if e.call(CLONE_MAP_LOOKUP, &args![map, object, slot]).bool() {
+        if engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), object, slot)
+        ) {
             let object_clone = e.mem.u32(slot.addr());
             e.mem.set_u32(clone.addr() + EMITTER_OBJECT, object_clone);
             return;

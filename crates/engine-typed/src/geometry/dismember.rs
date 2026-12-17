@@ -24,8 +24,6 @@ const OPERATOR_NEW: u32 = 0x00aa_13e0;
 const OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-/// The cloning process's map lookup (`thiscall` on the map: key, address of the result word).
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// The class's virtual table and size.
 const VTABLE: u32 = 0x0106_9a84;
 const SIZE: u32 = 0x40;
@@ -102,7 +100,11 @@ fn construct(e: &mut Engine, object: This) {
 /// The cloning process's lookup of `key` (its map at +0) into the word at `found`.
 fn clone_lookup(e: &mut Engine, cloning: Ptr, key: u32, found: Ptr) -> bool {
     let map = e.mem.u32(cloning.addr());
-    e.call(CLONE_MAP_LOOKUP, &args![map, key, found]).bool()
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a5_3c30,
+        crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), key, found)
+    )
 }
 
 /// One transfer through the binary stream at `binary` (its function at `slot`), the answer added to

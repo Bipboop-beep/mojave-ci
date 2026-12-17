@@ -545,10 +545,13 @@ pub fn delete_lock_9(e: &mut Engine) {
 pub fn destroy_block_1(e: &mut Engine) {
     const OBJECT: u32 = 0x011a_c040;
     const VTABLE: u32 = 0x010a_1458;
-    const RELEASE: u32 = 0x00a4_7600;
     let held = e.mem.u32(OBJECT + FIRST);
     e.mem.set_u32(OBJECT, VTABLE);
-    e.call(RELEASE, &args![held]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, Ptr::new(held))
+    );
 }
 
 // Typed from 00fdb2a0

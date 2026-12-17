@@ -1180,6 +1180,7 @@ fn update() {
             set(e, UPDATE_TASK_OWNER, 0x5150);
             vec![controller, update]
         })
+        .goes_by_address(&[0x00a5_6f90])
         .run()
         .assert_same();
 }

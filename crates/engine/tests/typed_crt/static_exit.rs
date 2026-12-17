@@ -441,7 +441,7 @@ fn global_from_00fda000() {
         .assert_same();
     Diff::new(entry!(0x00fd_b270, static_exit::destroy_block_1()))
         .with_global(0x011a_c040)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00aa_10f0, 0x00a4_7600])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c410, static_exit::delete_ints()))

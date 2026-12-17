@@ -56,7 +56,6 @@ const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const MAP_GET_AT: u32 = 0x00a5_3c30;
 const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const SET_REALLOC: u32 = 0x00a3_11e0;
@@ -441,10 +440,6 @@ fn bone_lod_process_clone() {
             e.mem.set_u32(map + 8, buckets);
             let cloning = e.mem.alloc(4);
             e.mem.set_u32(cloning, map);
-            e.register_double(MAP_GET_AT, move |e, a| {
-                e.mem.set_u32(a[2], clone);
-                word(1)
-            });
             vec![this, cloning]
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])

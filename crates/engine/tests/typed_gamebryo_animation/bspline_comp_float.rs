@@ -21,8 +21,6 @@ const RTTI: u32 = 0x011f_401c;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const DESTRUCTOR_BODY: u32 = 0x00a5_7f80;
-const CONSTRUCTOR: u32 = 0x00a5_09f0;
-const COPY_MEMBERS: u32 = 0x00a5_0aa0;
 const LOAD_BINARY: u32 = 0x00a5_0cd0;
 const IS_EQUAL: u32 = 0x00a5_0b30;
 const SAVE_BINARY: u32 = 0x00a5_0c70;
@@ -37,13 +35,14 @@ const COMP_HALF_RANGE: u32 = 0x28;
 /// The exe's data pages and the stand-ins every test shares.
 fn world(e: &mut Engine) {
     e.map(0x0109_9000, 0x1000);
+    e.map(0x0109_a000, 0x1000);
+    e.map(0x0101_5000, 0x1000);
     e.map(0x011f_4000, 0x1000);
     e.mem.set_u32(DEFAULT_SCALAR, 0x3f80_0000);
+    e.mem.set_u32(0x0109_ae80, f32::MAX.to_bits());
+    e.mem.set_u32(0x0101_5f5c, (-f32::MAX).to_bits());
     e.mem.set_u32(RTTI, 0x5151_0001);
     for addr in [
-        DESTRUCTOR_BODY,
-        CONSTRUCTOR,
-        COPY_MEMBERS,
         LOAD_BINARY,
         IS_EQUAL,
         SAVE_BINARY,
@@ -51,9 +50,14 @@ fn world(e: &mut Engine) {
         SIZED_DELETE,
         STRINGS_GROW,
         STRINGS_SET_AT,
+        0x00a5_d3a0,
+        0x00aa_1000,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
+    e.register(0x00a5_d3f0, |_, a| a[0].into_ret());
+    e.register(0x00fd_f1c0, |_, _| 1u32.into_ret());
+    e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
     e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
     e.register(NI_GET_VIEWER_STRING, |_, _| 0x7777_0001u32.into_ret());
 }
@@ -69,6 +73,7 @@ fn bspline_comp_float_scalar_deleting_destructor() {
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .setup(|e, case| {
         world(e);
+        e.register(DESTRUCTOR_BODY, |_, _| Ret::default());
         let this = e.mem.alloc(0x2c);
         vec![this, case.word(0)]
     })
@@ -175,6 +180,7 @@ fn bspline_comp_float_create_clone() {
         0x00a5_15c0,
         bspline_comp_float::create_clone(Ptr, Ptr) -> Ptr
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[
         Input::Flag,
         Input::F32,
@@ -183,9 +189,21 @@ fn bspline_comp_float_create_clone() {
     ])
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .setup(|e, case| {
-        world(e);
+        e.map(0x0109_9000, 0x1000);
+        e.map(0x0109_a000, 0x1000);
+        e.map(0x0101_5000, 0x1000);
+        e.mem.set_u32(DEFAULT_SCALAR, 0x3f80_0000);
+        e.mem.set_u32(0x0109_ae80, f32::MAX.to_bits());
+        e.mem.set_u32(0x0101_5f5c, (-f32::MAX).to_bits());
+        e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
+        e.register(0x00a5_d3f0, |_, a| a[0].into_ret());
+        e.register(0x00a5_d450, |_, _| Ret::default());
+        e.register(0x00fd_f1c0, |_, _| 1u32.into_ret());
+        e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
         if case.word(0) == 0 {
             e.register(ALLOCATE, |_, _| Ret::default());
+        } else {
+            e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
         }
         // A null clone is still written through.
         e.map(0, 0x1000);
@@ -206,13 +224,21 @@ fn bspline_comp_float_create_object() {
         0x00a5_1620,
         bspline_comp_float::create_object() -> Ptr
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[Input::Flag, Input::F32])
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .setup(|e, case| {
-        world(e);
+        e.map(0x0109_9000, 0x1000);
+        e.map(0x0109_a000, 0x1000);
+        e.map(0x0101_5000, 0x1000);
         e.mem.set_u32(DEFAULT_SCALAR, case.f32(1).to_bits());
+        e.mem.set_u32(0x0109_ae80, f32::MAX.to_bits());
+        e.mem.set_u32(0x0101_5f5c, (-f32::MAX).to_bits());
+        e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
         if case.word(0) == 0 {
             e.register(ALLOCATE, |_, _| Ret::default());
+        } else {
+            e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
         }
         vec![]
     })

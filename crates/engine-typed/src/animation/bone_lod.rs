@@ -73,7 +73,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_SAVE_LINK_SLOT: u32 = 0x30;
 /// `NiTPointerMap::GetAt` (`00a53c30`), the pointer array's `SetSize` (`00a90180`) and `SetAt`
 /// (`00ba3aa0`), and `NiTSet<NiNode*>::Realloc` (`00a311e0`).
-const MAP_GET_AT: u32 = 0x00a5_3c30;
 const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const SET_REALLOC: u32 = 0x00a3_11e0;
@@ -595,7 +594,16 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
         let clone_slot = frame.addr();
         let set_slot = clone_slot.wrapping_add(4);
         let map = e.mem.u32(cloning.addr());
-        e.call(MAP_GET_AT, &args![map, this, clone_slot]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(
+                e,
+                Ptr::new(map),
+                this.addr(),
+                Ptr::new(clone_slot)
+            )
+        );
         let clone = e.mem.u32(clone_slot);
         let clone_bones = clone.wrapping_add(BONE_ARRAY);
         let mut index = 0u32;

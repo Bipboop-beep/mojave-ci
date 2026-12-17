@@ -168,6 +168,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a2_6b40, float_keys::gen_interp(f32, Ptr, u32, u32, Ptr, u8) -> f64),
         entry!(0x00a4_2050, float_keys::lerp(f32, f32, f32) -> f64),
         entry!(0x00a4_2070, float_keys::hermite(f32, f32, f32, f32, f32) -> f64),
+        entry!(0x00a4_20e0, float_keys::hermite_split(f32, f32, Ptr, f32, f32, Ptr, f32, u32, Ptr, Ptr)),
         entry!(0x00a2_a560, float_keys::linear(f32, Ptr, Ptr, Ptr)),
         entry!(0x00a2_6fe0, float_keys::bezier(f32, Ptr, Ptr, Ptr)),
         entry!(0x00a2_c610, float_keys::tcb(f32, Ptr, Ptr, Ptr)),

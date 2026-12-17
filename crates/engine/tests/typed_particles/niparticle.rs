@@ -13,6 +13,7 @@ trait ParticleCase {
 impl ParticleCase for Diff {
     fn ni_particle(self) -> Diff {
         self.family(&particles::PARTICLES).goes_by_address(&[
+            0x00a5_3c30,
             0x0040_1050,
             0x0043_9180,
             0x0045_7990,

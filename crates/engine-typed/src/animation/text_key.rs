@@ -74,3 +74,89 @@ pub fn ni_text_key_load_binary(e: &mut Engine, this: Ptr<NiTextKey>, stream: Ptr
         e.call(STREAM_LOAD_FIXED_STRING, &args![stream, text]);
     }
 }
+
+fn stream_read_n(e: &mut Engine, object: Ptr, dest: u32, width: u32) {
+    let stream = Ptr::<NiBinaryStream>::new(object.addr());
+    let function = e.get(stream, NiBinaryStream::m_pfnRead);
+    let done = e.with_stack(4, |e, size| {
+        e.mem.set_u32(size.addr(), width);
+        e.call(function, &args![object, dest, width, size, 1u32])
+            .u32()
+    });
+    let position = e.get(stream, NiBinaryStream::m_uiAbsoluteCurrentPos);
+    e.set(
+        stream,
+        NiBinaryStream::m_uiAbsoluteCurrentPos,
+        position.wrapping_add(done),
+    );
+}
+
+// Typed from 00a57580
+/// Reads 1 byte from an `NiBinaryStream` into `dest` and advances its position.
+pub fn stream_read_byte(e: &mut Engine, object: Ptr, dest: u32) {
+    stream_read_n(e, object, dest, 1);
+}
+
+// Typed from 00a575b0
+/// Reads 4 bytes from an `NiBinaryStream` into `dest` and advances its position.
+pub fn stream_read_word(e: &mut Engine, object: Ptr, dest: u32) {
+    stream_read_n(e, object, dest, 4);
+}
+
+/// `InterlockedIncrement` / `InterlockedDecrement` and the pooled empty `NiFixedString` handle.
+const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
+const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
+const STREAM_OUTPUT: u32 = 0x250;
+const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
+
+// Typed from 00a57870
+/// Releases the `NiFixedString` handle at `this + 4` unless it is the empty-string handle.
+pub fn release_text(e: &mut Engine, this: Ptr) {
+    let handle = e.mem.u32(this.addr().wrapping_add(4));
+    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
+        e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
+    }
+}
+
+// Typed from 00a57890
+/// Assigns the `NiFixedString` handle at `source` to `this + 4`, retaining the new handle and
+/// releasing the old one when they differ (skipping the empty-string handle).
+pub fn assign_text(e: &mut Engine, this: Ptr, source: Ptr) {
+    let handle = e.mem.u32(source.addr());
+    let slot = this.addr().wrapping_add(4);
+    if e.mem.u32(slot) == handle {
+        return;
+    }
+    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
+        e.call(INTERLOCKED_INCREMENT, &args![handle.wrapping_sub(8)]);
+    }
+    let old = e.mem.u32(slot);
+    if old != e.global::<u32>(EMPTY_FIXED_STRING) {
+        e.call(INTERLOCKED_DECREMENT, &args![old.wrapping_sub(8)]);
+    }
+    e.mem.set_u32(slot, handle);
+}
+
+// Typed from 00a57930
+/// `NiTextKey::SaveBinary`: writes the 4-byte time at `this` through `NiStream`'s output binary
+/// stream, then saves the `NiFixedString` at `this + 4` via `NiStream::SaveFixedString`.
+pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    let output = Ptr::<NiBinaryStream>::new(e.mem.u32(stream.addr().wrapping_add(STREAM_OUTPUT)));
+    let function = e.get(output, NiBinaryStream::m_pfnWrite);
+    let done = e.with_stack(4, |e, count| {
+        e.mem.set_u32(count.addr(), 4);
+        e.call(function, &args![output, this, 4u32, count, 1u32])
+            .u32()
+    });
+    let position = e.get(output, NiBinaryStream::m_uiAbsoluteCurrentPos);
+    e.set(
+        output,
+        NiBinaryStream::m_uiAbsoluteCurrentPos,
+        position.wrapping_add(done),
+    );
+    e.call(
+        STREAM_SAVE_FIXED_STRING,
+        &args![stream, this.addr().wrapping_add(4)],
+    );
+}

@@ -10,9 +10,10 @@
 //! **Floats.** Nothing here computes with floats: the 4-byte time and the link ids the binary
 //! load reads go into memory as the stream writes them, word for word.
 
+use super::{frustum_fov, path_controller, FAMILY};
 use crate::image;
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 image! {
     /// `NiSequence` (Xbox PDB), 0x34 bytes: an `NiObject` with the name, the two arrays
@@ -111,10 +112,32 @@ const STREAM_READ: u32 = 0x08;
 const NAMES_SET_SIZE: u32 = 0x0096_ad30;
 const NAMES_SET_AT: u32 = 0x0096_ae90;
 const CONTROLLERS_SET_SIZE: u32 = 0x00a4_7770;
-const CONTROLLERS_GET_AT: u32 = 0x00a4_7540;
-const CONTROLLERS_DELETE: u32 = 0x00a4_7600;
 /// `DeleteThis`, the virtual slot a released object's last reference calls.
 const SLOT_DELETE_THIS: u32 = 0x04;
+/// `NiSequenceStreamHelper` base constructor (`00a5c200`), destructor (`00a5c240`), vtable, and size.
+const OBJECT_NET_CONSTRUCT: u32 = 0x00a5_c200;
+const OBJECT_NET_DESTRUCT: u32 = 0x00a5_c240;
+const SEQUENCE_STREAM_HELPER_VTABLE: u32 = 0x0109_83bc;
+const SEQUENCE_STREAM_HELPER_SIZE: u32 = 0x18;
+/// `NiObjectNET` extra-data removal helpers called when converting old stream helpers.
+const HELPER_DROP_AT: u32 = 0x00a5_bf50;
+const HELPER_DROP_ALL: u32 = 0x00a5_bfa0;
+/// `NiStream` lifecycle methods for loading a sequence from file (`00a48070`).
+const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
+const STREAM_LOAD: u32 = 0x00a6_3be0;
+const STREAM_DESTRUCT: u32 = 0x00a6_5300;
+/// `NiRTTI` records checked during `NiSequence` stream-helper conversion and lookup.
+const SEQUENCE_STREAM_HELPER_RTTI: u32 = 0x011f_3f38;
+const TEXT_KEY_EXTRA_DATA_RTTI: u32 = 0x011f_3f28;
+const STRING_EXTRA_DATA_RTTI: u32 = 0x011f_4a38;
+const TRANSFORM_CONTROLLER_RTTI: u32 = 0x011f_36ec;
+const SEQUENCE_RTTI: u32 = 0x011f_3f48;
+/// First NIF file version that stores `NiSequence` directly instead of `NiSequenceStreamHelper`.
+const SEQUENCE_VERSION: u32 = 0x0401_0003;
+const SEQUENCE_SIZE: u32 = 0x34;
+const STREAM_FILE_VERSION: u32 = 0xd8;
+const STREAM_TOP_OBJECTS: u32 = 0x220;
+const STREAM_TOP_COUNT: u32 = 0x228;
 
 /// The low 16 bits of a word (a count the exe stores as a `u16`).
 #[allow(clippy::cast_possible_truncation)]
@@ -300,12 +323,17 @@ pub fn fn_00a478f0(e: &mut Engine, this: Ptr<NiSequence>) -> u32 {
         e.mem.set_u32(local, t);
         let mut index = 0u32;
         while index < u32::from(e.mem.u16(t.wrapping_add(CONTROLLERS + ARRAY_SIZE))) {
-            let element = e
-                .call(
-                    CONTROLLERS_GET_AT,
-                    &args![t.wrapping_add(CONTROLLERS), local, index],
+            let element = typed_call!(
+                FAMILY,
+                0x00a4_7540,
+                controllers_remove_at(
+                    e,
+                    Ptr::new(t.wrapping_add(CONTROLLERS)),
+                    Ptr::new(local),
+                    index
                 )
-                .u32();
+            )
+            .addr();
             let object = e.mem.u32(element);
             if object != 0 {
                 release(e, object);
@@ -351,7 +379,11 @@ pub fn fn_00a478f0(e: &mut Engine, this: Ptr<NiSequence>) -> u32 {
     let controllers = e.mem.u32(t.wrapping_add(CONTROLLERS + ARRAY_BASE));
     e.mem
         .set_u32(t.wrapping_add(CONTROLLERS), CONTROLLERS_BASE_VTABLE);
-    e.call(CONTROLLERS_DELETE, &args![controllers]);
+    typed_call!(
+        FAMILY,
+        0x00a4_7600,
+        controllers_delete_storage(e, Ptr::new(controllers))
+    );
     let names = e.mem.u32(t.wrapping_add(NAMES + ARRAY_BASE));
     e.mem.set_u32(t.wrapping_add(NAMES), NAMES_BASE_VTABLE);
     engine_core::typed_call!(
@@ -458,7 +490,11 @@ pub fn ni_sequence_link_object(e: &mut Engine, this: Ptr<NiSequence>, stream: u3
 pub fn fn_00a47ba0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let pointers = e.mem.u32(this.addr().wrapping_add(ARRAY_BASE));
     e.mem.set_u32(this.addr(), CONTROLLERS_BASE_VTABLE);
-    e.call(CONTROLLERS_DELETE, &args![pointers]);
+    typed_call!(
+        FAMILY,
+        0x00a4_7600,
+        controllers_delete_storage(e, Ptr::new(pointers))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -539,4 +575,373 @@ pub fn ni_sequence_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
         );
     }
     this
+}
+
+fn release_and_clear(e: &mut Engine, slot: u32) {
+    let object = e.mem.u32(slot);
+    if object != 0 {
+        release(e, object);
+        e.mem.set_u32(slot, 0);
+    }
+}
+
+// Typed from 00a47380
+/// `NiSequenceStreamHelper::CreateObject`: allocates 0x18 bytes, runs `NiObjectNET::NiObjectNET`,
+/// installs the vtable, and returns the object (or null on allocation failure).
+pub fn stream_helper_create(e: &mut Engine) -> Ptr {
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, SEQUENCE_STREAM_HELPER_SIZE)
+    );
+    if object == 0 {
+        return Ptr::NULL;
+    }
+    e.call(OBJECT_NET_CONSTRUCT, &args![object]);
+    e.mem.set_u32(object, SEQUENCE_STREAM_HELPER_VTABLE);
+    Ptr::new(object)
+}
+
+// Typed from 00a473b0
+/// `NiSequenceStreamHelper::_scalar_deleting_destructor_`: runs `NiObjectNET`'s destructor body
+/// and frees 0x18 bytes when flag bit 0 is set.
+pub fn stream_helper_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    e.call(OBJECT_NET_DESTRUCT, &args![this]);
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, this.addr(), SEQUENCE_STREAM_HELPER_SIZE)
+        );
+    }
+    this
+}
+
+// Typed from 00a473d0
+/// `NiSequence::SetName`: frees and clears the C string at `+8`, then allocates and copies `text`
+/// when non-null.
+pub fn set_name(e: &mut Engine, this: Ptr, text: u32) {
+    let slot = this.addr().wrapping_add(8);
+    let old = e.mem.u32(slot);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, Ptr::new(old))
+    );
+    e.mem.set_u32(slot, 0);
+    if text == 0 {
+        return;
+    }
+    let size = string_length(e, text).wrapping_add(1);
+    let copy = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, size)
+    )
+    .addr();
+    e.mem.set_u32(slot, copy);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_65a6,
+        crate::crt::string_b::strcpy_s(e, Ptr::new(copy), size, Ptr::new(text))
+    );
+}
+
+// Typed from 00a47420
+/// `NiSequence::SetTextKeys`: smart-pointer store into `m_spTextKeys` (`+0x2c`).
+pub fn set_text_keys(e: &mut Engine, this: Ptr, object: u32) {
+    path_controller::assign_counted(e, this.addr().wrapping_add(0x2c), object);
+}
+
+// Typed from 00a47540
+/// `NiTArray<NiPointer<...>>::RemoveAt`: removes element `index`, updating `m_usESize` and
+/// `m_usSize`, and writes the returned `NiPointer` into `result`.
+pub fn controllers_remove_at(e: &mut Engine, this: Ptr, result: Ptr, index: u32) -> Ptr {
+    let base = this.addr();
+    let size = u32::from(e.mem.u16(base.wrapping_add(ARRAY_SIZE)));
+    if index >= size {
+        e.mem.set_u32(result.addr(), 0);
+        return result;
+    }
+    let offset = index.wrapping_mul(4);
+    let element = e.mem.u32(
+        e.mem
+            .u32(base.wrapping_add(ARRAY_BASE))
+            .wrapping_add(offset),
+    );
+    if element != 0 {
+        e.call(INTERLOCKED_INCREMENT, &args![element.wrapping_add(4)]);
+    }
+    let slot = e
+        .mem
+        .u32(base.wrapping_add(ARRAY_BASE))
+        .wrapping_add(offset);
+    let old = e.mem.u32(slot);
+    if old != 0 {
+        release(e, old);
+        e.mem.set_u32(slot, 0);
+    }
+    if element != 0 {
+        count_held(e, base, 0xffff);
+    }
+    let last = e.mem.u16(base.wrapping_add(ARRAY_SIZE)).wrapping_sub(1);
+    if index == u32::from(last) {
+        e.mem.set_u16(base.wrapping_add(ARRAY_SIZE), last);
+    }
+    e.mem.set_u32(result.addr(), element);
+    if element != 0 {
+        e.call(INTERLOCKED_INCREMENT, &args![element.wrapping_add(4)]);
+        release(e, element);
+    }
+    result
+}
+
+// Typed from 00a47600
+/// Vector-deleting storage free for an `NiPointer` array: releases each non-null pointer in
+/// reverse order using the prepended count word, then deallocates the block via `MemoryManager`.
+pub fn controllers_delete_storage(e: &mut Engine, elements: Ptr) {
+    if elements.is_null() {
+        return;
+    }
+    let count = e.mem.u32(elements.addr().wrapping_sub(4));
+    let mut cursor = elements.addr().wrapping_add(count.wrapping_mul(4));
+    let mut remaining = count.wrapping_sub(1) as i32;
+    while remaining >= 0 {
+        cursor = cursor.wrapping_sub(4);
+        let object = e.mem.u32(cursor);
+        if object != 0 {
+            release(e, object);
+        }
+        remaining = remaining.wrapping_sub(1);
+    }
+    e.call(
+        MEMORY_DEALLOCATE,
+        &args![MEMORY_MANAGER, elements.addr().wrapping_sub(4)],
+    );
+}
+
+// Typed from 00a47ce0
+/// Builds an `NiSequence` from an old NIF stream's `NiSequenceStreamHelper` top object.
+pub fn create_from_stream_helper(e: &mut Engine, stream: Ptr, index: u32, name: u32) -> Ptr {
+    let s = stream.addr();
+    if e.mem.u32(s.wrapping_add(STREAM_FILE_VERSION)) >= SEQUENCE_VERSION
+        || index >= e.mem.u32(s.wrapping_add(STREAM_TOP_COUNT))
+    {
+        return Ptr::NULL;
+    }
+    let top = e.mem.u32(
+        e.mem
+            .u32(s.wrapping_add(STREAM_TOP_OBJECTS))
+            .wrapping_add(index.wrapping_mul(4)),
+    );
+    if top == 0 {
+        return Ptr::NULL;
+    }
+    let helper = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0065_3290,
+        crate::dispatch::scene::cast(e, Ptr::new(top), SEQUENCE_STREAM_HELPER_RTTI)
+    )
+    .addr();
+    if helper == 0 {
+        return Ptr::NULL;
+    }
+    let name = if name == 0 {
+        e.mem.u32(helper.wrapping_add(8))
+    } else {
+        name
+    };
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, SEQUENCE_SIZE)
+    );
+    let sequence = if object != 0 {
+        typed_call!(
+            FAMILY,
+            0x00a4_7bd0,
+            fn_00a47bd0(e, Ptr::<NiSequence>::new(object), name, 0xcu32, 0xcu32)
+        )
+        .addr()
+    } else {
+        0
+    };
+    e.mem.set_u32(sequence.wrapping_add(0x30), 0);
+    let entry = |e: &Engine, i: u32| {
+        let entries = e.mem.u32(helper.wrapping_add(0x10));
+        e.mem.u32(entries.wrapping_add((i & 0xffff) * 4))
+    };
+    let mut i = 0u32;
+    while i < u32::from(e.mem.u16(helper.wrapping_add(0x14))) {
+        let extra = entry(e, i);
+        if extra != 0 {
+            let keys = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0065_3290,
+                crate::dispatch::scene::cast(e, Ptr::new(extra), TEXT_KEY_EXTRA_DATA_RTTI)
+            )
+            .addr();
+            if keys != 0 {
+                typed_call!(
+                    FAMILY,
+                    0x00a4_7420,
+                    set_text_keys(e, Ptr::new(sequence), keys)
+                );
+                e.call(HELPER_DROP_AT, &args![helper, i]);
+                break;
+            }
+        }
+        i += 1;
+    }
+    let mut controller = e.mem.u32(helper.wrapping_add(0xc));
+    if controller != 0 {
+        e.call(INTERLOCKED_INCREMENT, &args![controller.wrapping_add(4)]);
+    }
+    let mut j = 0u32;
+    while j < u32::from(e.mem.u16(helper.wrapping_add(0x14))) {
+        let extra = entry(e, j);
+        let text = if extra != 0 && frustum_fov::is_kind_of(e, extra, STRING_EXTRA_DATA_RTTI) {
+            extra
+        } else {
+            0
+        };
+        let transform = if controller != 0
+            && frustum_fov::is_kind_of(e, controller, TRANSFORM_CONTROLLER_RTTI)
+        {
+            controller
+        } else {
+            0
+        };
+        let text_name = e.mem.u32(text.wrapping_add(0xc));
+        typed_call!(
+            FAMILY,
+            0x00a4_7a20,
+            fn_00a47a20(e, Ptr::<NiSequence>::new(sequence), text_name, transform)
+        );
+        let next = e.mem.u32(controller.wrapping_add(0x30));
+        if next != 0 {
+            e.call(INTERLOCKED_INCREMENT, &args![next.wrapping_add(4)]);
+        }
+        release_and_clear(e, controller.wrapping_add(0x30));
+        if controller != next {
+            release(e, controller);
+            controller = next;
+            if next != 0 {
+                e.call(INTERLOCKED_INCREMENT, &args![next.wrapping_add(4)]);
+                release(e, next);
+            }
+        } else if next != 0 {
+            release(e, next);
+        }
+        j += 1;
+    }
+    e.call(HELPER_DROP_ALL, &args![helper]);
+    if controller != 0 {
+        release(e, controller);
+    }
+    Ptr::new(sequence)
+}
+
+// Typed from 00a47f20
+/// `NiSequence::CreateObject`: allocates 0x34 bytes and constructs an `NiSequence(0, 12, 12)`.
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, SEQUENCE_SIZE)
+    );
+    if object == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        FAMILY,
+        0x00a4_7bd0,
+        fn_00a47bd0(e, Ptr::<NiSequence>::new(object), 0u32, 0xcu32, 0xcu32)
+    )
+    .cast()
+}
+
+// Typed from 00a47f40
+/// Extracts or converts the `NiSequence` at `index` from a loaded `NiStream` into `result`.
+pub fn create_from_stream(e: &mut Engine, stream: Ptr, index: u32, result: Ptr, name: u32) {
+    let s = stream.addr();
+    e.with_stack(4, |e, local| {
+        let held_at = local.addr();
+        e.mem.set_u32(held_at, 0);
+        let held = if e.mem.u32(s.wrapping_add(STREAM_FILE_VERSION)) < SEQUENCE_VERSION {
+            let sequence = typed_call!(
+                FAMILY,
+                0x00a4_7ce0,
+                create_from_stream_helper(e, stream, index, name)
+            )
+            .addr();
+            if sequence != 0 {
+                e.mem.set_u32(held_at, sequence);
+                e.call(INTERLOCKED_INCREMENT, &args![sequence.wrapping_add(4)]);
+            }
+            sequence
+        } else {
+            if index >= e.mem.u32(s.wrapping_add(STREAM_TOP_COUNT)) {
+                release_and_clear(e, result.addr());
+                return;
+            }
+            let top = e.mem.u32(
+                e.mem
+                    .u32(s.wrapping_add(STREAM_TOP_OBJECTS))
+                    .wrapping_add(index.wrapping_mul(4)),
+            );
+            let sequence = if top == 0 {
+                0
+            } else {
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0065_3290,
+                    crate::dispatch::scene::cast(e, Ptr::new(top), SEQUENCE_RTTI)
+                )
+                .addr()
+            };
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a5_f860,
+                crate::dispatch::methods::interlocked_decrement_initialize(
+                    e,
+                    Ptr::new(held_at),
+                    Ptr::new(sequence)
+                )
+            );
+            e.mem.u32(held_at)
+        };
+        if held == 0 {
+            release_and_clear(e, result.addr());
+            return;
+        }
+        if name != 0 {
+            typed_call!(FAMILY, 0x00a4_73d0, set_name(e, Ptr::new(held), name));
+        }
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_63d0,
+            crate::havok::bodies::ref_assign(e, result, Ptr::new(held_at))
+        );
+        release(e, held);
+    });
+}
+
+// Typed from 00a48070
+/// Loads a NIF file into a stack-local `NiStream` and extracts its `index`-th `NiSequence` into
+/// `result` (the /GS stack cookie is omitted, matching the translation).
+pub fn create_from_file(e: &mut Engine, file_name: u32, index: u32, result: Ptr, name: u32) {
+    e.with_stack(0x5c4, |e, stream| {
+        e.call(STREAM_CONSTRUCT, &args![stream]);
+        if e.call(STREAM_LOAD, &args![stream, file_name]).bool() {
+            typed_call!(
+                FAMILY,
+                0x00a4_7f40,
+                create_from_stream(e, stream, index, result, name)
+            );
+        } else {
+            release_and_clear(e, result.addr());
+        }
+        e.call(STREAM_DESTRUCT, &args![stream]);
+    });
 }

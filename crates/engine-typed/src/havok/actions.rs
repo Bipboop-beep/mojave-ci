@@ -203,9 +203,6 @@ const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// answers the object.
 const STREAM_LOAD_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// Lookup in the cloning process's map (`00a53c30`, `this` = the map, `(key, out)`, answers a
-/// byte).
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `NiObject::RegisterStreamables` thunk (`00a81fe0`, a jump to `00a5d2f0`; `(this, stream)`).
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// The word the `bhkBinaryAction` class passes to `NiGetViewerString`.
@@ -290,13 +287,21 @@ pub fn bhk_binary_action_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, pro
     let map = e.mem.u32(process.addr());
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), process.addr());
-        if e.call(CLONE_MAP_LOOKUP, &args![map, owner_a, slot]).bool() {
+        if engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), owner_a, slot)
+        ) {
             let found = e.mem.u32(slot.addr());
             let body = if found == 0 { 0 } else { e.mem.u32(found + 8) };
             e.mem.set_u32(cinfo + 4, body);
         }
         if owner_b != 0 {
-            let object = if e.call(CLONE_MAP_LOOKUP, &args![map, owner_b, slot]).bool() {
+            let object = if engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x00a5_3c30,
+                crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), owner_b, slot)
+            ) {
                 e.mem.u32(slot.addr())
             } else {
                 e.vcall(owner_b, 0x48, &args![process]).u32()

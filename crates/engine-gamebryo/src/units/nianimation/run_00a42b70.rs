@@ -93,7 +93,7 @@ pub fn fn_00a42b70(e: &mut Engine, stream: Ptr, object: Ptr) {
         while index < u32::from(e.mem.u16(o + 0xa6)) {
             let children = e.mem.u32(o + 0xa0);
             let child = e.mem.u32(children.wrapping_add(index * 4));
-            fn_00a42b70(e, stream, Ptr::new(child));
+            e.call(0x00a4_2b70, &args![stream, child]);
             index += 1;
         }
     }

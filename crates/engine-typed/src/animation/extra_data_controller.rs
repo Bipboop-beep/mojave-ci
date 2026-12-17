@@ -42,8 +42,6 @@ const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 /// `NiObjectNET::GetExtraData` (`00a5bdd0`; `thiscall` on the target: address of the name).
 const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 /// The cloning process's map lookup (`00a53c30`; `thiscall` on the map: key, address of the
-/// result word; answers whether the key was found).
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `NiPointer` assignment (`0066b0d0`; `thiscall` on the pointer: the new object).
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// `00a62660` (`thiscall` on an extra data object): the address of its name handle.
@@ -129,7 +127,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), cloning.addr());
         let map = e.mem.u32(cloning.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), this.addr(), slot)
+        );
         if e.mem.u32(this.addr().wrapping_add(TARGET)) == 0 {
             return;
         }
@@ -140,7 +142,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
         }
         let extra = e.mem.u32(this.addr().wrapping_add(EXTRA_DATA));
         let map = e.mem.u32(cloning.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, extra, slot]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), extra, slot)
+        );
         let found = e.mem.u32(slot.addr());
         e.call(
             POINTER_ASSIGN,
