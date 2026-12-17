@@ -4970,14 +4970,16 @@ pub fn query_slot_2(
     const STEP_2: u32 = 0x10;
     let second = e.vcall(object, SLOT, &args![argument]).u32();
     let first = e.mem.u32(holder.wrapping_add(STEP));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e4_8830,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP_2)),
-            out,
-            first,
-            second
-        ],
+        crate::havok::geometry_support::group_filter::the_group_filter_answers_its_out_pointer(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP_2))),
+            crate::word_as(out),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
     );
     out
 }
@@ -4988,14 +4990,16 @@ pub fn query_step_3(e: &mut Engine, this: Ptr, out: u32, first: u32, second: u32
     const STEP_2: u32 = 8;
     let first_value = e.mem.u32(first.wrapping_add(STEP));
     let second_value = e.mem.u32(second.wrapping_add(STEP));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e4_8830,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP_2)),
-            out,
-            first_value,
-            second_value
-        ],
+        crate::havok::geometry_support::group_filter::the_group_filter_answers_its_out_pointer(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP_2))),
+            crate::word_as(out),
+            crate::word_as(first_value),
+            crate::word_as(second_value)
+        )
     );
     out
 }
@@ -5007,14 +5011,16 @@ pub fn query_step_4(e: &mut Engine, this: Ptr, out: u32, first: u32, second: u32
     const STEP_3: u32 = 0x14;
     let first_value = e.mem.u32(first.wrapping_add(STEP));
     let second_value = e.mem.u32(second.wrapping_add(STEP_2));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e4_8830,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP_3)),
-            out,
-            first_value,
-            second_value
-        ],
+        crate::havok::geometry_support::group_filter::the_group_filter_answers_its_out_pointer(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP_3))),
+            crate::word_as(out),
+            crate::word_as(first_value),
+            crate::word_as(second_value)
+        )
     );
     out
 }
@@ -5064,16 +5070,18 @@ pub fn query_in_order(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
 
 // Typed from 00e5c420
 pub fn invoke_13(e: &mut Engine, this: Ptr, allocator: u32, index: u32, items: u32, count: u32) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e5_c370,
-        &args![
-            this,
-            allocator,
-            i32::from_ne_bytes(index.to_ne_bytes()),
-            0i32,
-            items,
-            i32::from_ne_bytes(count.to_ne_bytes())
-        ],
+        crate::havok::geometry_support::block_insert::insert_shifts_the_tail_by_32_byte_elements(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(i32::from_ne_bytes(index.to_ne_bytes())),
+            crate::word_as(0i32),
+            crate::word_as(items),
+            crate::word_as(i32::from_ne_bytes(count.to_ne_bytes()))
+        )
     );
 }
 
@@ -5141,7 +5149,7 @@ pub fn hkx_mesh_section_copy_construct(e: &mut Engine, this: Ptr, source: Ptr) -
     e.mem.set_u32(t + FIELD_24, RECORD);
     e.mem.set_u32(t + FIELD_1C, 0);
     e.mem.set_u32(t + FIELD_20, 0);
-    e.call(0x00e6_1770, &args![this, source]).ptr::<()>()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_1770, crate::havok::geometry_support::referenced_arrays::assigns_pointers_and_arrays_with_reference_counts(e,crate::word_as(this),crate::word_as(source)); registers this, source).ptr::<()>()
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

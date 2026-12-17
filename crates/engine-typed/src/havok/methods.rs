@@ -12631,11 +12631,7 @@ pub fn clear_2(e: &mut Engine, this: Ptr, object: Ptr, arg: u32, out_a: Ptr, out
     e.mem.set_u32(this.addr(), first);
     let second = engine_core::x87::x87_quiet_bits(e.mem.u32(SECOND_LIMIT));
     e.mem.set_u32(this.addr() + FIELD_4, second);
-    let answer = e
-        .call(
-            0x00e6_3af0,
-            &args![object, arg, this, this.addr() + FIELD_4],
-        )
+    let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_3af0, crate::havok::geometry_support::plane_clip::clip_against_plane(e,crate::word_as(object),crate::word_as(arg),crate::word_as(this),crate::word_as(this.addr() + FIELD_4)); registers object, arg, this, this.addr() + FIELD_4)
         .u32();
     e.mem.set_u32(object.addr() + FIELD_44, answer);
     if answer == 1 {

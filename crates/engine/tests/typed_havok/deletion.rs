@@ -866,8 +866,7 @@ fn deletion_from_00dff840() {
     Diff::new(entry!(0x00e0_1010,deletion::hkplinearparametriccurveclass_deleting_destructor_3(Ptr,u8) -> Ptr)).with_delete(0,
         Base::Native).run().assert_same();
     Diff::new(entry!(0x00e0_12f0,deletion::deleting_destructor_45(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00e4_9f40))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(
@@ -1586,23 +1585,19 @@ fn adjustment_from_00dffb30() {
     Diff::new(entry!(0x00e0_1040,deletion::hkplinearparametriccurveclass_delete_from_secondary_base_2(Ptr,u32) -> u32)).with_delete(0x10,
         Base::Native).run().assert_same();
     Diff::new(entry!(0x00e0_12b0,deletion::delete_from_secondary_base_103(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x8, Base::Body(0x00e4_9f40))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_12c0,deletion::delete_from_secondary_base_104(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0xc, Base::Body(0x00e4_9f40))
+        .with_delete(0xc, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_12d0,deletion::delete_from_secondary_base_105(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x10, Base::Body(0x00e4_9f40))
+        .with_delete(0x10, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_12e0,deletion::delete_from_secondary_base_106(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x14, Base::Body(0x00e4_9f40))
+        .with_delete(0x14, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e3_dc40,deletion::delete_from_secondary_base_107(Ptr,u32) -> u32))

@@ -5269,6 +5269,7 @@ fn animation_decompress() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e5_1140])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_decompress_quantises_each_row_with_the_default_width(e),
         1 => prepare_decompress_takes_each_rows_width_from_the_width_array(e),

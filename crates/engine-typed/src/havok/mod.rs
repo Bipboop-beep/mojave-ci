@@ -151,6 +151,7 @@ pub mod entity_simulation;
 pub mod fields;
 pub mod filter;
 pub mod finish;
+pub mod geometry_support;
 pub mod geometry_vectors;
 pub mod gsk;
 pub mod gsk_contacts;
@@ -1644,6 +1645,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(geometry_support::funcs());
     all.extend(spline_fitting::funcs());
     all.extend(mopp_queries::funcs());
     all.extend(simple_contacts::funcs());

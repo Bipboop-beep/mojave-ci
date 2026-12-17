@@ -7656,11 +7656,7 @@ pub fn forward_splice_elements(
     items: u32,
     count: u32,
 ) {
-    const FORWARD_SPLICE_ELEMENTS_TARGET: u32 = 0x00e4_aaa0;
-    e.call(
-        FORWARD_SPLICE_ELEMENTS_TARGET,
-        &args![this, allocator, index, 0u32, items, count],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_aaa0, crate::havok::geometry_support::array_insert::insert_shifts_the_tail_and_copies_the_new_elements(e,crate::word_as(this),crate::word_as(allocator),crate::word_as(index),crate::word_as(0u32),crate::word_as(items),crate::word_as(count)));
 }
 
 // Typed from 00e4e3f0

@@ -1968,9 +1968,16 @@ pub fn hkpvehicleinstance_update_offset(e: &mut Engine, this: Ptr, step_info: u3
     e.with_stack(FRAME_BYTES, |e, local| {
         e.mem.set_u32(local.addr(), first);
         e.mem.set_u32(local.addr() + FIELD_4, second);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00e5_9a40,
-            &args![local.addr(), data + FIELD_A4, argument, t + FIELD_54],
+            crate::havok::geometry_support::paired_rows::solve(
+                e,
+                crate::word_as(local.addr()),
+                crate::word_as(data + FIELD_A4),
+                crate::word_as(argument),
+                crate::word_as(t + FIELD_54)
+            )
         );
     });
 }

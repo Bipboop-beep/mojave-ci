@@ -125,7 +125,6 @@ const RECOMPOSE_DYNAMIC_RANGE: u32 = 0x60;
 const RECOMPOSE_STATIC_RANGE: u32 = 0x5c;
 const REFERENCES: u32 = 0x140;
 const ROTATION_BIAS: u32 = 0x010c_71e0;
-const ROW_PASS: u32 = 0x00e5_1140;
 const SAMPLE_CHUNKS_FRAME_SIZE: u32 = 0x7c;
 const SAMPLE_TRACKS_FRAME_SIZE: u32 = 0x84;
 const SECOND_FLOAT_ARRAY: u32 = 0x3c;
@@ -2970,7 +2969,7 @@ pub fn decompress(
                 WAVELET_EXPAND_REAL,
                 &args![scratch, bytes, row_at, block_size],
             );
-            e.call(ROW_PASS, &args![row_at, block_size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1140, crate::havok::geometry_support::wavelet_analysis::forward_transform_of_eight_sums_the_rows(e,crate::word_as(row_at),crate::word_as(block_size)));
             row = row.wrapping_add(1);
             row_at = row_at.wrapping_add(block_size.wrapping_mul(4));
         }

@@ -383,13 +383,16 @@ pub fn fn_00e48ae0(
     if second == u32::MAX {
         second = chain_root_value(e, second_node);
     }
-    fn_00e48830(
-        e,
-        Ptr::new(this.addr().wrapping_sub(0xc)),
-        out,
-        first,
-        second,
-    );
+    e.call(
+        0x00e4_8830,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr().wrapping_sub(0xc)),
+            out,
+            first,
+            second
+        ],
+    )
+    .u32();
     out
 }
 
@@ -495,13 +498,16 @@ pub fn fn_00e48b90(
             e.mem.set_u8(out, 1);
         }
         ChainResult::Value(first) => {
-            fn_00e48830(
-                e,
-                Ptr::new(this.addr().wrapping_sub(0xc)),
-                out,
-                first,
-                second,
-            );
+            e.call(
+                0x00e4_8830,
+                &engine_core::args![
+                    Ptr::<()>::new(this.addr().wrapping_sub(0xc)),
+                    out,
+                    first,
+                    second
+                ],
+            )
+            .u32();
         }
     }
     out
