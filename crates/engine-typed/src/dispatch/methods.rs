@@ -1000,14 +1000,23 @@ pub fn ni_extra_data_destruct(e: &mut Engine, this: u32) -> u32 {
         crate::dispatch::object_callbacks::release(e, crate::word_as(values))
     );
     e.mem.set_u32(this + FIELD_10, 0);
-    e.call(0x00a7_b300, &args![this]).u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, crate::word_as(this))
+    );
+    0
 }
 
 // Typed from 00a99980
 pub fn ni_extra_data_construct(e: &mut Engine, this: u32, count: u32, values: u32) -> u32 {
     const INTEGERS_EXTRA_DATA_VTABLE: u32 = 0x010a_0c7c;
     const FIELD_10: u32 = 0x10;
-    e.call(0x00a7_b2e0, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this, INTEGERS_EXTRA_DATA_VTABLE);
     e.mem.set_u32(this + FIELD_10, 0);
     e.call(0x00a9_9800, &args![this, count, values]);
@@ -1028,7 +1037,11 @@ pub fn ni_integers_extra_data_install_table_and_call(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00a7_b2e0, &args![object]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, INTEGERS_EXTRA_DATA_VTABLE);
     e.mem.set_u32(object + WORD_10, 0);
     e.mem.set_u32(object + WORD_0C, 0);
@@ -1046,7 +1059,11 @@ pub fn ni_integer_extra_data_construct(e: &mut Engine) -> Ptr {
         crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
     ));
     if !object.is_null() {
-        e.call(0x00a7_b2e0, &args![object]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_b2e0,
+            crate::nimain::extra_data::construct(e, crate::word_as(object))
+        );
         e.mem.set_u32(object.addr(), VTABLE);
         e.mem.set_u32(object.addr() + FIELD_C, 0);
     }

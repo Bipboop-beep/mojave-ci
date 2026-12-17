@@ -111,17 +111,21 @@ const POINTER_LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 /// destructor body.
 const NI_AV_OBJECT_DESTRUCT: u32 = 0x00a5_a390;
 
+fn destruct_body(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), NI_DYNAMIC_EFFECT_VTABLE);
+    e.call(0x00a6_8e30, &args![this]);
+    e.call(POINTER_LIST_REMOVE_ALL, &args![this.addr() + 0xb8]);
+    e.call(POINTER_LIST_REMOVE_ALL, &args![this.addr() + 0xac]);
+    e.call(NI_AV_OBJECT_DESTRUCT, &args![this]);
+}
+
 // Translated from 00a69030 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map: the `NiDynamicEffect` destructor body
 /// (`thiscall`, no stack words): stores the vtable `0109c174`, empties the
 /// list at `+0xb8` (`00a68e30`), runs `RemoveAll` on the lists at `+0xb8` and
 /// `+0xac`, then jumps to the `NiAVObject` destructor body `00a5a390`.
 pub fn fn_00a69030(e: &mut Engine, this: Ptr) {
-    e.mem.set_u32(this.addr(), NI_DYNAMIC_EFFECT_VTABLE);
-    e.call(0x00a6_8e30, &args![this]);
-    e.call(POINTER_LIST_REMOVE_ALL, &args![this.addr() + 0xb8]);
-    e.call(POINTER_LIST_REMOVE_ALL, &args![this.addr() + 0xac]);
-    e.call(NI_AV_OBJECT_DESTRUCT, &args![this]);
+    destruct_body(e, this);
 }
 
 /// `NiAVObject::LoadBinary` (`00a5a510`, `thiscall`, the stream).
@@ -439,7 +443,7 @@ pub fn ni_dynamic_effect_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
 /// `NiAVObject` destructor) inlined, then the sized delete of 0xc4 bytes when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn ni_dynamic_effect_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00a69030(e, this);
+    destruct_body(e, this);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xc4u32]);
     }

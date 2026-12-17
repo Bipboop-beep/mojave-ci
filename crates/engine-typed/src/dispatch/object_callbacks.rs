@@ -1779,7 +1779,11 @@ pub fn bs_attach_points_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const STEP: u32 = 4;
     const FIELD_1: u32 = 1;
-    e.call(0x00a7_b2c0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2c0,
+        crate::nimain::extra_data::save_binary(e, this, stream)
+    );
     e.with_stack(FRAME_BYTES, |e, count| {
         let count = count.addr();
         let total = u32::from(e.mem.u16(this.addr() + FIELD_18));

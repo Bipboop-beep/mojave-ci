@@ -30,7 +30,6 @@ const NODE_COUNT: u32 = 0xa6;
 const WORD: u32 = 4;
 const BLOCK: i32 = 0x200;
 const BASE_LOAD_BINARY: u32 = 0x00c8_4d00;
-const BASE_SAVE_BINARY: u32 = 0x00a7_b2c0;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const FORMAT_BUFFER_SIZE: u32 = 0x2728;
 const FORMAT_FLOAT: u32 = 0x0109_4cf0;
@@ -717,7 +716,11 @@ pub fn insert_unsigned_long_long(e: &mut Engine, this: Ptr, value: u64) -> Ptr {
 
 // Typed from 00cc1ad0
 pub fn bhk_extra_data_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2c0,
+        crate::nimain::extra_data::save_binary(e, this, crate::word_as(stream))
+    );
     let count = e.mem.u32(this.addr() + 0x1c);
     let writer = e.mem.u32(stream + STREAM_OUTPUT);
     e.with_stack(4, |e, buffer| {

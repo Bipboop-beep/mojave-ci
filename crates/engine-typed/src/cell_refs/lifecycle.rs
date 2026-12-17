@@ -1206,7 +1206,11 @@ pub fn tesland_destruct(e: &mut Engine, this: Ptr) {
         crate::dispatch::object_callbacks::release(e, crate::word_as(data))
     );
     e.mem.set_u32(this.addr() + FIELD_C, 0);
-    e.call(0x00a7_b300, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 0053a070

@@ -4010,7 +4010,11 @@ pub fn imagespacemodifierinstance_destruct_3(e: &mut Engine, this: Ptr) {
 // Typed from 00539f50
 pub fn tesland_destruct(e: &mut Engine, this: Ptr, size: u32, data: u32) -> Ptr {
     const BINARY_EXTRA_DATA_VTABLE: u32 = 0x0102_e394;
-    e.call(0x00a7_b2e0, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, this)
+    );
     e.mem.set_u32(this.addr(), BINARY_EXTRA_DATA_VTABLE);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

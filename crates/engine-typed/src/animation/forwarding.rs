@@ -275,5 +275,9 @@ pub fn ni_single_interp_controller_link_object(e: &mut Engine, this: Ptr, stream
 
 // Typed from 00a9af00
 pub fn ni_text_key_extra_data_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a7_b3b0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b3b0,
+        crate::nimain::extra_data::link_object(e, this, stream)
+    );
 }

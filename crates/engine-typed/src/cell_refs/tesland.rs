@@ -123,13 +123,8 @@ const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const SWAP_WORD: u32 = 0x0050_3210;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
-const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
-const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
-const GEOMETRY_DATA_LOCK_COLORS: u32 = 0x00a6_7660;
-const GEOMETRY_DATA_END: u32 = 0x00a6_73d0;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
-const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
@@ -1095,12 +1090,34 @@ pub fn fn_00534390(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                     );
                     if owner != 0
                         && e.vcall(owner, OWNER_CAN_LOCK_SLOT, &[]).bool()
-                        && e.call(GEOMETRY_DATA_BEGIN, &args![geometry_data, 1u32])
-                            .bool()
+                        && typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_7360,
+                            crate::nimain::geometry_data::lock_vertex_buffers(
+                                e,
+                                crate::word_as(geometry_data),
+                                1
+                            )
+                        )
                     {
-                        e.call(GEOMETRY_DATA_LOCK_POSITIONS, &args![geometry_data, lock]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_75b0,
+                            crate::nimain::geometry_data::get_locked_normals(
+                                e,
+                                crate::word_as(geometry_data),
+                                crate::word_as(lock)
+                            )
+                        );
                         typed_call!(FAMILY, 0x0053_4570, fn_00534570(e, lock.addr(), index, out));
-                        e.call(GEOMETRY_DATA_END, &args![geometry_data]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_73d0,
+                            crate::nimain::geometry_data::unlock_vertex_buffers(
+                                e,
+                                crate::word_as(geometry_data)
+                            )
+                        );
                         true
                     } else {
                         false
@@ -1204,12 +1221,34 @@ pub fn fn_005345c0(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                     );
                     if owner != 0
                         && e.vcall(owner, OWNER_CAN_LOCK_SLOT, &[]).bool()
-                        && e.call(GEOMETRY_DATA_BEGIN, &args![geometry_data, 1u32])
-                            .bool()
+                        && typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_7360,
+                            crate::nimain::geometry_data::lock_vertex_buffers(
+                                e,
+                                crate::word_as(geometry_data),
+                                1
+                            )
+                        )
                     {
-                        e.call(GEOMETRY_DATA_LOCK_COLORS, &args![geometry_data, lock]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_7660,
+                            crate::nimain::geometry_data::get_locked_colors(
+                                e,
+                                crate::word_as(geometry_data),
+                                crate::word_as(lock)
+                            )
+                        );
                         typed_call!(FAMILY, 0x0053_4780, fn_00534780(e, lock.addr(), index, out));
-                        e.call(GEOMETRY_DATA_END, &args![geometry_data]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_73d0,
+                            crate::nimain::geometry_data::unlock_vertex_buffers(
+                                e,
+                                crate::word_as(geometry_data)
+                            )
+                        );
                         true
                     } else {
                         false
@@ -2927,9 +2966,14 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         )
                     )
                     .addr();
-                    e.call(
-                        GEOMETRY_DATA_SET_CONSISTENCY,
-                        &args![geometry_data, 0x4000u32],
+                    typed_call!(
+                        crate::nimain::FAMILY,
+                        0x00a6_7050,
+                        crate::nimain::geometry_data::set_consistency(
+                            e,
+                            crate::word_as(geometry_data),
+                            0x4000
+                        )
                     );
                     typed_call!(
                         crate::cell_refs::FAMILY,

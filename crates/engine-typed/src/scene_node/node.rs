@@ -90,7 +90,6 @@ pub fn remove_all_jump(e: &mut Engine, this: Ptr<NiTPointerList>) {
 /// `NiDirectionalLight`'s constructor (`00a75c20`, no stack words, 0xfc bytes) and the colour its
 /// ambient and diffuse colours (+0xc8, +0xd4) take (`011f4998`, three floats); an `NiLight`'s
 /// revision word (+0xa8).
-const DIRECTIONAL_LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
 const DIRECTIONAL_LIGHT_SIZE: u32 = 0xfc;
 const SUN_COLOUR: u32 = 0x011f_4998;
 const LIGHT_AMBIENT: u32 = 0xc8;
@@ -145,7 +144,12 @@ pub fn set_sun_light(e: &mut Engine, this: Ptr, light: u32) {
             crate::crt::ni_file::allocate(e, DIRECTIONAL_LIGHT_SIZE)
         );
         let directional = if memory != 0 {
-            e.call(DIRECTIONAL_LIGHT_CONSTRUCT, &args![memory]).u32()
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a7_5c20,
+                crate::nimain::directional_light::construct(e, crate::word_as(memory))
+            )
+            .addr()
         } else {
             0
         };

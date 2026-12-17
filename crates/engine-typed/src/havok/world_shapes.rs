@@ -3141,7 +3141,11 @@ pub fn ni_extra_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
     const STEP: u32 = 8;
     let object = this.addr();
-    e.call(0x00a7_b2e0, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, this)
+    );
     e.mem.set_u32(object, OBJECT_VTABLE);
     e.mem.set_u32(object + FIELD_14, 0);
     e.mem.set_u32(object + FIELD_20, 1);
@@ -3179,7 +3183,11 @@ pub fn ni_extra_data_destruct(e: &mut Engine, this: Ptr) {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(data))
     );
-    e.call(0x00a7_b300, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 00cc2080
@@ -3209,7 +3217,11 @@ pub fn bhkextradata_update_interlocked_increment(e: &mut Engine, this: Ptr, obje
 // Typed from 00cc21f0
 pub fn bhk_extra_data_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let (word, saved) = super::actions::enter_scope(e);
-    e.call(0x00a7_b3b0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b3b0,
+        crate::nimain::extra_data::link_object(e, this, crate::word_as(stream))
+    );
     let mut remaining = e.call(0x00a6_3460, &args![stream]).u32();
     if remaining > 0 {
         loop {

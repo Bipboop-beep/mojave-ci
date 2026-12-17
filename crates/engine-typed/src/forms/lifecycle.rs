@@ -1389,7 +1389,11 @@ pub fn bgs_addon_node_sound_handle_extra_construct(e: &mut Engine, this: Ptr) ->
         crate::forms::fields::read_sound_handle_extra_tag(e)
     ))
     .ptr::<()>();
-    e.call(0x00a7_b440, &args![this, tag]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(e, this, tag)
+    );
     e.mem.set_u32(this.addr(), SOUND_HANDLE_EXTRA_VTABLE);
     engine_core::typed_call!(
         crate::extra_data::FAMILY,
@@ -1416,7 +1420,11 @@ pub fn bgs_addon_node_sound_handle_extra_destruct(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr() + FIELD_C))
     );
-    e.call(0x00a7_b300, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 004f9570

@@ -604,7 +604,11 @@ pub fn bhkragdolltemplate_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_C: u32 = 0xc;
     const VTABLE_TEMPLATE_ARRAY: u32 = 0x010c_8d28;
     let me = this.addr();
-    e.call(0x00a7_b2e0, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, this)
+    );
     e.mem.set_u32(me, VTABLE_TEMPLATE);
     e.mem.set_u32(me + OFFSET_10, 0);
     e.mem.set_u32(me + OFFSET_14, 0);
@@ -785,7 +789,11 @@ pub fn construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00cc1970
 pub fn bhk_extra_data_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(0x00a7_b4a0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b4a0,
+        crate::nimain::extra_data::load_binary(e, this, crate::word_as(stream))
+    );
     e.call(0x00a6_4670, &args![stream]);
 }
 

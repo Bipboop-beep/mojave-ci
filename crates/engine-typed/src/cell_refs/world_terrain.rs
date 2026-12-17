@@ -377,7 +377,6 @@ const NEIGHBOUR_OFFSETS: [(i32, i32); 8] = [
     (1, -1),
 ];
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
-const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
@@ -3537,20 +3536,22 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         let lines = if memory == 0 {
             0
         } else {
-            e.call(
-                NI_LINES_CONSTRUCT,
-                &args![
-                    memory,
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a7_46e0,
+                crate::nimain::lines::construct(
+                    e,
+                    crate::word_as(memory),
                     BORDER_VERTICES,
                     positions,
                     colors,
-                    0u32,
-                    0u32,
-                    0u32,
+                    0,
+                    0,
+                    0,
                     flags
-                ],
+                )
             )
-            .u32()
+            .addr()
         };
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(lines)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

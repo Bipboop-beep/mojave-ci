@@ -295,7 +295,6 @@ const WHEEL_DELTA: u32 = 0x0070_ec70;
 const CELL_INTERIOR_TEST: u32 = 0x005f_36f0;
 const NODE_SET_SCALE: u32 = 0x0044_0490;
 const NODE_SET_TRANSLATE: u32 = 0x004b_c1f0;
-const GEOMETRY_SET_CONSISTENCY: u32 = 0x00a6_7050;
 /// `NiUpdateData`'s constructor (a float at +0, bytes at +4 and +5, +6 to +8 cleared): the update
 /// data the nodes' update takes.
 const UPDATE_DATA_NEW: u32 = 0x0043_d410;
@@ -2152,7 +2151,11 @@ fn zoom_cell_grid(e: &mut Engine, map: u32, magnification: u32) {
                 )
             )
             .addr();
-            e.call(GEOMETRY_SET_CONSISTENCY, &args![data, 0x4000u32]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7050,
+                crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), 0x4000)
+            );
         }
         index = index.wrapping_add(1);
     }

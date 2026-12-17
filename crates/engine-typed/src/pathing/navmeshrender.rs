@@ -108,7 +108,6 @@ const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const SHADER_PROPERTY_SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -1571,20 +1570,22 @@ fn new_lines(
     if memory == 0 {
         return 0;
     }
-    e.call(
-        NI_LINES_CONSTRUCT,
-        &args![
-            memory,
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_46e0,
+        crate::nimain::lines::construct(
+            e,
+            crate::word_as(memory),
             count & 0xffff,
             points,
             colours,
-            0u32,
-            0u32,
-            0u32,
+            0,
+            0,
+            0,
             flags
-        ],
+        )
     )
-    .u32()
+    .addr()
 }
 
 /// A shader property in the slot: new `BSShaderNoLightingProperty` (built into `construct` or

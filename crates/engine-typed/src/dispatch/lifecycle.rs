@@ -665,7 +665,11 @@ pub fn ni_extra_data_update_extra_data_copy_members(
     cloning: Ptr,
 ) {
     const FIELD_C: u32 = 0xc;
-    e.call(0x00a7_b330, &args![this, clone, cloning]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b330,
+        crate::nimain::extra_data::copy_members(e, this, clone, cloning.addr())
+    );
     let value = e.mem.u32(this.addr() + FIELD_C);
     e.mem.set_u32(clone.addr() + FIELD_C, value);
 }

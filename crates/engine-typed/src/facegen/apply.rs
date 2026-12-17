@@ -755,9 +755,6 @@ mod at {
     pub const CHILD_AT: u32 = 0x0043_b4a0;
     pub const MORPH_DATA: u32 = 0x0065_3230;
     pub const MORPH_BASE: u32 = 0x0065_3430;
-    pub const DATA_LOCK: u32 = 0x00a6_7360;
-    pub const DATA_BEGIN: u32 = 0x00a6_7410;
-    pub const DATA_UNLOCK: u32 = 0x00a6_73d0;
     pub const FAR_SETTING: u32 = 0x011d_5b28;
     pub const NEAR_SETTING: u32 = 0x011d_5b34;
     pub const CAMERA_HOLDER: u32 = 0x011d_59ec;
@@ -856,7 +853,11 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                 )
             )
             .addr();
-            if !e.call(at::DATA_LOCK, &args![data, 1u32]).bool() {
+            if !typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7360,
+                crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(data), 1)
+            ) {
                 continue;
             }
             let data = typed_call!(
@@ -868,7 +869,15 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                 )
             )
             .addr();
-            e.call(at::DATA_BEGIN, &args![data, context + 4]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7410,
+                crate::nimain::geometry_data::get_locked_vertices(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(context + 4)
+                )
+            );
             // The face's vertex count (`00456650`: the 16 bits at +8 of the data at +0xb8), read in place.
             let face_data = e.mem.u32(geometry.wrapping_add(0xb8));
             let vertices = u32::from(e.mem.u16(face_data.wrapping_add(8)));
@@ -1014,7 +1023,11 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                 )
             )
             .addr();
-            e.call(at::DATA_UNLOCK, &args![data]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_73d0,
+                crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+            );
         }
     });
     e.mem.set_u8(node + FORCE_MORPH_UPDATES, 0);

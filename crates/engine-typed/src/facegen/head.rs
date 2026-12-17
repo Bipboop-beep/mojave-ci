@@ -80,9 +80,6 @@ const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// data, its lock, vertex iterator, unlock, `MarkAsChanged` and keep flags; the geometry's
 /// `0049ec60`; the iterator's stride word; the geometry's vertex count.
 const MORPH_EXTRA_DATA: u32 = 0x0065_3430;
-const GEOMETRY_DATA_LOCK: u32 = 0x00a6_7360;
-const GEOMETRY_DATA_VERTICES: u32 = 0x00a6_7410;
-const GEOMETRY_DATA_UNLOCK: u32 = 0x00a6_73d0;
 const GEOMETRY_DATA_MARK_AS_CHANGED: u32 = 0x00a6_7090;
 const ITERATOR_STRIDE_WORD: u32 = 0x0071_7e50;
 /// `0.0` (`double`).
@@ -470,8 +467,22 @@ pub fn apply_coordinates(
             )
         )
         .addr();
-        if data != 0 && e.call(GEOMETRY_DATA_LOCK, &args![data, 1u32]).u8() != 0 {
-            e.call(GEOMETRY_DATA_VERTICES, &args![data, iterator]);
+        if data != 0
+            && typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7360,
+                crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(data), 1)
+            )
+        {
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7410,
+                crate::nimain::geometry_data::get_locked_vertices(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(iterator)
+                )
+            );
             // The word the iterator answers is kept in a local nothing reads.
             let word = e.call(ITERATOR_STRIDE_WORD, &args![iterator]).u32();
             let _stride = e.mem.u32(word);
@@ -566,7 +577,11 @@ pub fn apply_coordinates(
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
     )
     .addr();
-    e.call(GEOMETRY_DATA_UNLOCK, &args![data]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_73d0,
+        crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+    );
     e.call(FACE_GEN_UNLOCK, &args![]);
     e.mem.free(locals);
     true

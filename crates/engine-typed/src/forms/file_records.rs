@@ -2204,7 +2204,11 @@ pub fn bs_custom_splatter_extra_data_construct(e: &mut Engine, this: Ptr, data: 
         crate::forms::fields::read_splatter_tag(e)
     ))
     .ptr::<()>();
-    e.call(0x00a7_b440, &args![this, tag]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(e, this, tag)
+    );
     e.mem
         .set_u32(this.addr(), CUSTOM_SPLATTER_EXTRA_DATA_VTABLE);
     for word in 0..COUNT {

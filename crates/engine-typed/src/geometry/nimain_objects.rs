@@ -33,18 +33,14 @@ const STRIP_LISTS: u32 = 0x4c;
 const TRI_BASED_GEOM_DATA_DEFAULT: u32 = 0x00a8_a970;
 /// The `NiTriBasedGeom` vtable and its base's constructor and destructor.
 const TRI_BASED_GEOM_VTABLE: u32 = 0x0109_ed94;
-const GEOMETRY_CONSTRUCT: u32 = 0x00a8_0540;
-const GEOMETRY_DESTRUCT: u32 = 0x00a8_0580;
 /// The `NiTriBasedGeomData` vtable.
 const TRI_BASED_GEOM_DATA_VTABLE: u32 = 0x0109_f2f4;
 /// The `NiGeometryData` constructor taking the geometry's words.
-const GEOMETRY_DATA_CONSTRUCT: u32 = 0x00a6_7b20;
 /// The `NiScreenElements` vtable and its size.
 const SCREEN_ELEMENTS_VTABLE: u32 = 0x0109_e984;
 const SCREEN_ELEMENTS_SIZE: u32 = 0xc4;
 /// The `NiVectorExtraData` vtable, its base constructor and its size.
 const VECTOR_EXTRA_DATA_VTABLE: u32 = 0x0109_fb94;
-const VECTOR_EXTRA_DATA_BASE: u32 = 0x00a7_b2e0;
 const VECTOR_EXTRA_DATA_SIZE: u32 = 0x1c;
 /// The `NiCollisionObject` vtable, the `NiObject` constructor and destructor body.
 const COLLISION_OBJECT_VTABLE: u32 = 0x0109_e174;
@@ -254,7 +250,11 @@ pub fn screen_elements_create(e: &mut Engine) -> Ptr {
 /// `NiTriBasedGeom`'s default constructor: the `NiGeometry` constructor, then the vtable
 /// `0109ed94`. Answers `this`.
 pub fn tri_based_geom_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(GEOMETRY_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_0540,
+        crate::nimain::geometry::construct(e, this)
+    );
     e.mem.set_u32(this.addr(), TRI_BASED_GEOM_VTABLE);
     this
 }
@@ -264,7 +264,11 @@ pub fn tri_based_geom_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// `NiGeometry::~NiGeometry` (`00a80580`).
 pub fn tri_based_geom_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), TRI_BASED_GEOM_VTABLE);
-    e.call(GEOMETRY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_0580,
+        crate::nimain::geometry::destruct(e, this)
+    );
 }
 
 // Typed from 00a8a920
@@ -284,9 +288,10 @@ pub fn tri_based_geom_data_construct(
     a7: u32,
     triangles: u32,
 ) -> Ptr {
-    e.call(
-        GEOMETRY_DATA_CONSTRUCT,
-        &args![this, a1, a2, a3, a4, a5, a6, a7],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7b20,
+        crate::nimain::geometry_data::construct_with_data(e, this, a1, a2, a3, a4, a5, a6, a7)
     );
     e.mem.set_u32(this.addr(), TRI_BASED_GEOM_DATA_VTABLE);
     e.mem
@@ -330,7 +335,11 @@ pub fn vector_extra_data_create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(VECTOR_EXTRA_DATA_BASE, &args![object]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, crate::word_as(object))
+    );
     for offset in [0x18u32, 0x14, 0x10, 0x0c] {
         e.mem.set_f32(object.wrapping_add(offset), 0.0);
     }
@@ -372,7 +381,6 @@ pub fn light_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 }
 
 /// The `NiLight` constructor (`00a71f60`, thiscall), the `NiPointLight` vtable and size.
-const NI_LIGHT_CONSTRUCT: u32 = 0x00a7_1f60;
 const NI_POINT_LIGHT_VTABLE: u32 = 0x0109_dd0c;
 const NI_POINT_LIGHT_SIZE: u32 = 0xfc;
 /// The JIP seam that sizes the light (`0xA7D6E2`, asked while JIP is installed).
@@ -395,7 +403,11 @@ fn point_light_size(e: &mut Engine) -> u32 {
 /// vtable and 2 in the byte at +0x9D. Returns `this`.
 pub fn point_light_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
-    e.call(NI_LIGHT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_1f60,
+        crate::nimain::light::construct(e, this)
+    );
     e.mem.set_f32(t + 0xf0, 0.0);
     e.mem.set_u32(t, NI_POINT_LIGHT_VTABLE);
     e.mem.set_u8(t + 0x9d, 2);

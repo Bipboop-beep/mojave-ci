@@ -2273,7 +2273,11 @@ pub fn bs_attach_points_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const ARRAY_VTABLE: u32 = 0x010c_3960;
     let name = e.mem.u32(ATTACH_POINTS_STRING);
-    e.call(0x00a7_b440, &args![this, name]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(e, this, crate::word_as(name))
+    );
     e.mem.set_u32(this.addr(), ATTACH_POINTS_VTABLE);
     let array = this.addr() + ATTACH_POINTS_ARRAY;
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00c6_5760, crate::dispatch::methods::attach_point_array_ctor(e, crate::word_as(Ptr::<()>::new(array)), crate::word_as(0u16), crate::word_as(1u16)); words Ptr::<()>::new(array), 0u16, 1u16);

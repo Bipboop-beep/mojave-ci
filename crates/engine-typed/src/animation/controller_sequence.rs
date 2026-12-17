@@ -218,7 +218,6 @@ const TREAD_CONTROLLER_SET: u32 = 0x00a3_5f70;
 /// `NiTimeController::SetNext` (`00a67260`, `this` = a controller, `(next)`) and the `NiPointer`
 /// assignment that goes through the reference-counting helpers (`0066b0d0`, `this` = the slot,
 /// `(object)`).
-const CONTROLLER_SET_NEXT: u32 = 0x00a6_7260;
 const POINTER_SLOT_ASSIGN: u32 = 0x0066_b0d0;
 /// `NiObjectNET`'s `GetController` (`this` = the object, `(rtti)`) and `RemoveController`
 /// (`(controller)`).
@@ -2385,9 +2384,25 @@ fn attach_item(
             engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(found), crate::word_as(own)); registers found, own);
             let owner = e.get(this, NiControllerSequence::m_pkOwner).addr();
             let owner_next = e.mem.u32(owner.wrapping_add(0x30));
-            e.call(CONTROLLER_SET_NEXT, &args![own, owner_next]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7260,
+                crate::nimain::geometry_data::set_additional_data(
+                    e,
+                    crate::word_as(own),
+                    crate::word_as(owner_next)
+                )
+            );
             let owner = e.get(this, NiControllerSequence::m_pkOwner).addr();
-            e.call(CONTROLLER_SET_NEXT, &args![owner, own]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7260,
+                crate::nimain::geometry_data::set_additional_data(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(own)
+                )
+            );
         }
         matched = own;
     }

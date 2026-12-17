@@ -135,8 +135,6 @@ const OBJECT_LABEL: u32 = 0x0106_3e84;
 const VERTICES_FORMAT: u32 = 0x010c_37b4;
 const SPECIFIC_OBJECTS_FORMAT: u32 = 0x010c_379c;
 const NODES_FORMAT: u32 = 0x010c_378c;
-/// `NiExtraData`'s destructor body (`00a7b300`).
-const EXTRA_DATA_DESTRUCT: u32 = 0x00a7_b300;
 
 type Objects = Ptr<NiTArray>;
 
@@ -1042,7 +1040,11 @@ pub fn init_array(e: &mut Engine, this: Objects, max: u16, grow_by: u16) -> Obje
 // Typed from 00c632f0
 /// Run the extra data destructor and optionally free its twelve bytes.
 pub fn delete_extra(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(EXTRA_DATA_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

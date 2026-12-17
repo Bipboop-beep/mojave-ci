@@ -35,12 +35,6 @@ const SLOT_LOCKABLE: u32 = 0x8c;
 /// (`00a673d0`), and its stream locks, each filling a three-word block (the array, the stride, a
 /// byte) the caller zeroes first: the vertices (`00a67410`), the texture coordinates (`00a67720`,
 /// the set 0 and the block), the normals (`00a675b0`) and the colours (`00a67660`).
-const DATA_LOCK: u32 = 0x00a6_7360;
-const DATA_UNLOCK: u32 = 0x00a6_73d0;
-const LOCK_VERTICES: u32 = 0x00a6_7410;
-const LOCK_TEXTURES: u32 = 0x00a6_7720;
-const LOCK_NORMALS: u32 = 0x00a6_75b0;
-const LOCK_COLOURS: u32 = 0x00a6_7660;
 /// `NiTriStripsData::GetStripLists` (`00a75f10`; `NiTriShapeData::GetTriList`, `00a7b850`, is the
 /// scene family's [`scene::helpers::tri_list`]).
 const GET_STRIP_LISTS: u32 = 0x00a7_5f10;
@@ -413,8 +407,20 @@ fn lock_vertices(e: &mut Engine, data: u32, vertices: u32, lock: u32) -> bool {
         if additional != 0
             && super::low_byte(e.vcall(additional, SLOT_LOCKABLE, &args![]).u32()) != 0
         {
-            locked = super::low_byte(e.call(DATA_LOCK, &args![data, 1u32]).u32()) != 0;
-            e.call(LOCK_VERTICES, &args![data, lock]);
+            locked = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7360,
+                crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(data), 1)
+            );
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7410,
+                crate::nimain::geometry_data::get_locked_vertices(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(lock)
+                )
+            );
         }
     }
     locked
@@ -591,7 +597,14 @@ pub fn pick_strips(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, objec
                     if stops_at_first_hit(e, p) {
                         if locked {
                             let data = e.mem.u32(f + 0x38);
-                            e.call(DATA_UNLOCK, &args![data]);
+                            typed_call!(
+                                crate::nimain::FAMILY,
+                                0x00a6_73d0,
+                                crate::nimain::geometry_data::unlock_vertex_buffers(
+                                    e,
+                                    crate::word_as(data)
+                                )
+                            );
                         }
                         return true;
                     }
@@ -601,7 +614,11 @@ pub fn pick_strips(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, objec
         }
         if locked {
             let data = e.mem.u32(f + 0x38);
-            e.call(DATA_UNLOCK, &args![data]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_73d0,
+                crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+            );
         }
         e.mem.u8(f + 0x1b) != 0
     })
@@ -625,7 +642,16 @@ fn strips_record_texture(
     let lock = f + 0xb4;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x38);
-    e.call(LOCK_TEXTURES, &args![data, 0u32, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7720,
+        crate::nimain::geometry_data::get_locked_textures(
+            e,
+            crate::word_as(data),
+            0,
+            crate::word_as(lock)
+        )
+    );
     let base = e.mem.u32(lock);
     if base != 0 {
         let corners = corners_in(base, e.mem.u32(lock + 4), indices);
@@ -675,7 +701,15 @@ fn strips_record_normal(
     let lock = f + 0xd8;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x38);
-    e.call(LOCK_NORMALS, &args![data, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_75b0,
+        crate::nimain::geometry_data::get_locked_normals(
+            e,
+            crate::word_as(data),
+            crate::word_as(lock)
+        )
+    );
     let base = e.mem.u32(lock);
     let normal = if base != 0 {
         let corners = corners_in(base, e.mem.u32(lock + 4), indices);
@@ -732,7 +766,15 @@ fn strips_record_colour(
     let lock = f + 0x20;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x38);
-    e.call(LOCK_COLOURS, &args![data, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7660,
+        crate::nimain::geometry_data::get_locked_colors(
+            e,
+            crate::word_as(data),
+            crate::word_as(lock)
+        )
+    );
     if e.mem.u32(lock) != 0 {
         let slots = CallSlots {
             third: f + 0x27c,
@@ -845,7 +887,14 @@ pub fn pick_shape(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, object
                 if stops_at_first_hit(e, p) {
                     if locked {
                         let data = e.mem.u32(f + 0x34);
-                        e.call(DATA_UNLOCK, &args![data]);
+                        typed_call!(
+                            crate::nimain::FAMILY,
+                            0x00a6_73d0,
+                            crate::nimain::geometry_data::unlock_vertex_buffers(
+                                e,
+                                crate::word_as(data)
+                            )
+                        );
                     }
                     return true;
                 }
@@ -854,7 +903,11 @@ pub fn pick_shape(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, object
         }
         if locked {
             let data = e.mem.u32(f + 0x34);
-            e.call(DATA_UNLOCK, &args![data]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_73d0,
+                crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+            );
         }
         e.mem.u8(f + 0x13) != 0
     })
@@ -907,7 +960,16 @@ fn shape_record_texture(
     let lock = f + 0x18;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x34);
-    e.call(LOCK_TEXTURES, &args![data, 0u32, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7720,
+        crate::nimain::geometry_data::get_locked_textures(
+            e,
+            crate::word_as(data),
+            0,
+            crate::word_as(lock)
+        )
+    );
     let base = e.mem.u32(lock);
     let corners = if base != 0 {
         corners_in(base, e.mem.u32(lock + 4), indices)
@@ -941,7 +1003,15 @@ fn shape_record_normal(
     let lock = f + 0x148;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x34);
-    e.call(LOCK_NORMALS, &args![data, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_75b0,
+        crate::nimain::geometry_data::get_locked_normals(
+            e,
+            crate::word_as(data),
+            crate::word_as(lock)
+        )
+    );
     let base = e.mem.u32(lock);
     let corners = if base != 0 {
         Some(corners_in(base, e.mem.u32(lock + 4), indices))
@@ -994,7 +1064,15 @@ fn shape_record_colour(
     let lock = f + 0x13c;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x34);
-    e.call(LOCK_COLOURS, &args![data, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7660,
+        crate::nimain::geometry_data::get_locked_colors(
+            e,
+            crate::word_as(data),
+            crate::word_as(lock)
+        )
+    );
     if e.mem.u32(lock) != 0 {
         let zeroed = [f + 0x154, f + 0x174, f + 0x164];
         for colour in zeroed {
@@ -1251,7 +1329,14 @@ fn pick_triangles(e: &mut Engine, f: u32, o: u32, dir: u32, p: u32, obj: u32) ->
             if stops_at_first_hit(e, p) {
                 if locked {
                     let data = e.mem.u32(f + 0x2c);
-                    e.call(DATA_UNLOCK, &args![data]);
+                    typed_call!(
+                        crate::nimain::FAMILY,
+                        0x00a6_73d0,
+                        crate::nimain::geometry_data::unlock_vertex_buffers(
+                            e,
+                            crate::word_as(data)
+                        )
+                    );
                 }
                 return true;
             }
@@ -1260,7 +1345,11 @@ fn pick_triangles(e: &mut Engine, f: u32, o: u32, dir: u32, p: u32, obj: u32) ->
     }
     if locked {
         let data = e.mem.u32(f + 0x2c);
-        e.call(DATA_UNLOCK, &args![data]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_73d0,
+            crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+        );
     }
     e.mem.u8(f + 0x1f) != 0
 }
@@ -1283,7 +1372,16 @@ fn triangles_record_texture(
     let lock = f + 0x138;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x2c);
-    e.call(LOCK_TEXTURES, &args![data, 0u32, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7720,
+        crate::nimain::geometry_data::get_locked_textures(
+            e,
+            crate::word_as(data),
+            0,
+            crate::word_as(lock)
+        )
+    );
     let base = e.mem.u32(lock);
     if base != 0 {
         let corners = corners_in(base, e.mem.u32(lock + 4), indices);
@@ -1333,7 +1431,15 @@ fn triangles_record_normal(
     let lock = f + 0xdc;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x2c);
-    e.call(LOCK_NORMALS, &args![data, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_75b0,
+        crate::nimain::geometry_data::get_locked_normals(
+            e,
+            crate::word_as(data),
+            crate::word_as(lock)
+        )
+    );
     let base = e.mem.u32(lock);
     let normal = if base != 0 {
         let corners = corners_in(base, e.mem.u32(lock + 4), indices);
@@ -1391,7 +1497,15 @@ fn triangles_record_colour(
     let lock = f + 0xb8;
     clear_lock_block(e, lock);
     let data = e.mem.u32(f + 0x2c);
-    e.call(LOCK_COLOURS, &args![data, lock]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7660,
+        crate::nimain::geometry_data::get_locked_colors(
+            e,
+            crate::word_as(data),
+            crate::word_as(lock)
+        )
+    );
     if e.mem.u32(lock) != 0 {
         let slots = CallSlots {
             third: f + 0x274,

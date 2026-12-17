@@ -37,8 +37,6 @@ const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const NI_POINT3_INTERPOLATOR_RTTI: u32 = 0x011f_3f70;
 /// `NiFloatsExtraData::GetValue` (`00a89020`, the index; a float in ST0) and `SetValue`
 /// (`00a89000`, index and float).
-const FLOATS_GET_VALUE: u32 = 0x00a8_9020;
-const FLOATS_SET_VALUE: u32 = 0x00a8_9000;
 /// The animation family's point3 interpolator construction (from a point) and pose, and the time
 /// controller's skip test.
 /// The class cast (`00653290`: the object when it is of the class, else 0) and the base class's
@@ -105,7 +103,12 @@ fn floats(e: &mut Engine, this: u32) -> [u32; 3] {
     let data = e.mem.u32(this.wrapping_add(EXTRA_DATA));
     [0u32, 1, 2].map(|k| {
         let index = e.mem.u32(this.wrapping_add(FLOATS_INDEX)).wrapping_add(k);
-        x87_store32(e.call(FLOATS_GET_VALUE, &args![data, index]).f64())
+        let value = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a8_9020,
+            crate::nimain::floats_extra_data::get_value(e, crate::word_as(data), index)
+        );
+        x87_store32(f64::from(value))
     })
 }
 
@@ -333,7 +336,16 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
         for k in 0..3u32 {
             let value = x87_quiet_bits(e.mem.u32(point.wrapping_add(4 * k)));
             let index = e.mem.u32(object.wrapping_add(FLOATS_INDEX)).wrapping_add(k);
-            e.call(FLOATS_SET_VALUE, &args![data, index, value]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a8_9000,
+                crate::nimain::floats_extra_data::set_value(
+                    e,
+                    crate::word_as(data),
+                    index,
+                    f32::from_bits(value)
+                )
+            );
         }
     });
 }

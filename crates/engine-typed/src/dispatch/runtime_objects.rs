@@ -3681,7 +3681,11 @@ pub fn bs_attach_points_copy_members(e: &mut Engine, this: Ptr, destination: Ptr
     const FIELD_18: u32 = 0x18;
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const STEP: u32 = 4;
-    e.call(0x00a7_b330, &args![this, destination, process]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b330,
+        crate::nimain::extra_data::copy_members(e, this, destination, process.addr())
+    );
     let count = u32::from(e.mem.u16(this.addr() + FIELD_18));
     for index in 0..count {
         let pair = component_array_element(e, this.addr() + ATTACH_POINTS_ARRAY, index);
@@ -3703,7 +3707,11 @@ pub fn bs_attach_points_register_streamables(e: &mut Engine, this: Ptr, stream: 
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const SLOT: u32 = 0x20;
     const STEP: u32 = 4;
-    let registered = e.call(0x00a7_b290, &args![this, stream]).u8();
+    let registered = u8::from(engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b290,
+        crate::nimain::extra_data::register_streamables(e, this, stream)
+    ));
     if registered != 0 {
         let count = u32::from(e.mem.u16(this.addr() + FIELD_18));
         for index in 0..count {
@@ -3725,7 +3733,11 @@ pub fn bs_attach_points_get_viewer_strings(e: &mut Engine, this: Ptr, list: Ptr)
     const STEP: u32 = 4;
     const ARGUMENT: u32 = 0x104;
     const PAIR_FORMAT: u32 = 0x010c_3a0c;
-    e.call(0x00a7_b580, &args![this, list]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b580,
+        crate::nimain::extra_data::get_viewer_strings(e, this, list)
+    );
     e.with_stack(FRAME_BYTES, |e, locals| {
         let text = locals.addr();
         let buffer = text + FIELD_8;

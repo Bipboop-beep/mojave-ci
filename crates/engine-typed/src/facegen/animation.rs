@@ -124,7 +124,6 @@ const NI_FREE: u32 = 0x00aa_1460;
 /// The class's constructor (`00649680`), the lists' destructor (`004a1a30`), `NiExtraData`'s
 /// destructor (`00a7b300`).
 const CONSTRUCT: u32 = 0x0064_9680;
-const EXTRA_DATA_DESTRUCT: u32 = 0x00a7_b300;
 const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
@@ -427,7 +426,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
             typed_call!(FAMILY, 0x0064_ed00, keyframe::destroy(e, Ptr::new(member)));
         }
     }
-    e.call(EXTRA_DATA_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 00649e40

@@ -133,7 +133,6 @@ const ARRAY_CONSTRUCT: u32 = 0x0040_1050;
 /// The trivial element constructor it is given (the leaves' identity).
 const TRIVIAL_CONSTRUCT: u32 = 0x0068_15c0;
 /// `NiGeometryData::SetConsistency` (one word) and the geometry's data pointer (+0xb8).
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
 const GEOMETRY_DATA_POINTER: u32 = 0xb8;
 
 /// The tri data: its vertex vector's size (12-byte vertices) and vertex, the morph vector (+0xd8)
@@ -186,7 +185,6 @@ const MORPH_EXTRA_DATA_CONSTRUCT: u32 = 0x0066_24c0;
 /// `BSFaceGenModelExtraData` (0x10 bytes): `NiExtraData`'s constructor (one word: the name), the
 /// name `00607340` answers, the vtable and `spModel` (+0xc).
 const EXTRA_DATA_SIZE: u32 = 0x10;
-const EXTRA_DATA_CONSTRUCT: u32 = 0x00a7_b440;
 const MODEL_EXTRA_DATA_VTABLE: u32 = 0x0106_5bf4;
 const EXTRA_DATA_MODEL: u32 = 0xc;
 
@@ -916,7 +914,11 @@ pub fn num_model_vtx(e: &mut Engine, this: Ptr) -> u32 {
 /// `NiGeometryData::SetConsistency` on the data pointer at +0xb8.
 pub fn set_consistency(e: &mut Engine, geometry: u32, consistency: u32) {
     let data = pointer_get(e, geometry.wrapping_add(GEOMETRY_DATA_POINTER));
-    e.call(SET_CONSISTENCY, &args![data, consistency]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7050,
+        crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), consistency)
+    );
 }
 
 // Typed from 0065a650
@@ -1203,7 +1205,15 @@ pub fn extra_data_new(e: &mut Engine, this: Ptr, model: u32) -> Ptr {
         0x0060_7340,
         crate::forms::fields::tesnpc_read_global_u32_2(e)
     );
-    e.call(EXTRA_DATA_CONSTRUCT, &args![base, name]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(
+            e,
+            crate::word_as(base),
+            crate::word_as(name)
+        )
+    );
     e.mem.set_u32(base, MODEL_EXTRA_DATA_VTABLE);
     let slot = base.wrapping_add(EXTRA_DATA_MODEL);
     e.call(NI_POINTER_FROM_RAW, &args![slot, 0u32]);

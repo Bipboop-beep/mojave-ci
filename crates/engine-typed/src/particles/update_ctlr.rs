@@ -18,7 +18,6 @@ const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 const TIME_CONTROLLER_DESTRUCTOR: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
-const CONTROLLER_SET_NEXT: u32 = 0x00a6_7260;
 /// The imported reference-count decrement.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiObjectNET::m_spControllers` (+0xc) and `NiTimeController::m_spNext` (+0x30).
@@ -94,7 +93,15 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
     if last == t {
         return;
     }
-    e.call(CONTROLLER_SET_NEXT, &args![last, t]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7260,
+        crate::nimain::geometry_data::set_additional_data(
+            e,
+            crate::word_as(last),
+            crate::word_as(t)
+        )
+    );
     let next = e.mem.u32(t + CONTROLLER_NEXT);
     let owner = e.mem.u32(t + NiTimeController::m_pkTarget.off);
     engine_core::typed_call!(
