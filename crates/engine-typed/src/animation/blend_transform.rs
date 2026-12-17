@@ -46,7 +46,13 @@ pub fn construct(e: &mut Engine, this: Ptr, first: u32, second: f32, third: u32)
     typed_call!(
         FAMILY,
         0x00a3_70b0,
-        blend_interp::construct(e, this, first as u8, f32::from_bits(second_bits), third as u8);
+        blend_interp::construct(
+            e,
+            this,
+            crate::word_as(first),
+            crate::word_as(second_bits),
+            crate::word_as(third)
+        );
         words this, first, second_bits, third
     );
     e.mem.set_u32(this.addr(), VTABLE);

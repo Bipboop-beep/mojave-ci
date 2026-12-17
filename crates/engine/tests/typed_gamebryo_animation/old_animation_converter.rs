@@ -243,102 +243,115 @@ fn rtti_object(e: &mut Engine, get_rtti: u32, rtti: u32, slots: &[(u32, u32)]) -
 
 #[test]
 fn set_float_and_pos_keys_replace_and_allocate_data() {
-    for is_float in [true, false] {
-        let entry = if is_float {
-            entry!(
-                0x00a4_2290,
-                old_animation_converter::set_float_keys(Ptr, u32, u32, u32)
-            )
-        } else {
-            entry!(
-                0x00a4_2460,
-                old_animation_converter::set_pos_keys(Ptr, u32, u32, u32)
-            )
-        };
-        Diff::new(entry)
-            .family(&ANIMATION)
-            .family(&engine_typed::scene::SCENE)
-            .family(&engine_typed::dispatch::DISPATCH)
-            .goes_by_address(&[0x00aa_13e0])
-            .inputs(&[Input::Flag, Input::Of(&[0, 3]), Input::Flag])
-            .expect_stops(|case| case.word(0) == 0 && case.word(1) > 0 && case.word(2) == 0)
-            .setup(move |e, case| {
-                e.map(0x011f_3000, 0x1000);
-                setup_interlocked(e);
-                let has_data = case.word(0) == 1;
-                let count = case.word(1);
-                let alloc_ok = case.word(2) == 1;
-                e.register_double(0x00aa_13e0, move |e, a| {
-                    if alloc_ok {
-                        e.mem.alloc(a[0]).into_ret()
-                    } else {
-                        0u32.into_ret()
-                    }
-                });
-                e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
-                e.register(OBJECT_CONSTRUCT, |e, a| {
-                    e.mem.set_u32(a[0] + 4, 0);
-                    a[0].into_ret()
-                });
-                let this = e.mem.alloc(0x28);
-                let offset = if is_float { 0x10 } else { 0x18 };
-                e.mem.set_u32(this + offset + 4, 9);
-                if has_data {
-                    let data = e.mem.alloc(0x18);
-                    e.mem.set_u32(data + 4, 1);
-                    e.mem.set_u32(this + offset, data);
+    let setup = |offset: u32| {
+        move |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+            e.map(0x011f_3000, 0x1000);
+            setup_interlocked(e);
+            let has_data = case.word(0) == 1;
+            let count = case.word(1);
+            let alloc_ok = case.word(2) == 1;
+            e.register_double(0x00aa_13e0, move |e, a| {
+                if alloc_ok {
+                    e.mem.alloc(a[0]).into_ret()
+                } else {
+                    0u32.into_ret()
                 }
-                vec![this, 0x7000, count, 1]
-            })
-            .run()
-            .assert_same();
-    }
+            });
+            e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
+            e.register(OBJECT_CONSTRUCT, |e, a| {
+                e.mem.set_u32(a[0] + 4, 0);
+                a[0].into_ret()
+            });
+            let this = e.mem.alloc(0x28);
+            e.mem.set_u32(this + offset + 4, 9);
+            if has_data {
+                let data = e.mem.alloc(0x18);
+                e.mem.set_u32(data + 4, 1);
+                e.mem.set_u32(this + offset, data);
+            }
+            vec![this, 0x7000, count, 1]
+        }
+    };
+    Diff::new(entry!(
+        0x00a4_2290,
+        old_animation_converter::set_float_keys(Ptr, u32, u32, u32)
+    ))
+    .family(&ANIMATION)
+    .family(&engine_typed::scene::SCENE)
+    .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[0x00aa_13e0])
+    .inputs(&[Input::Flag, Input::Of(&[0, 3]), Input::Flag])
+    .expect_stops(|case| case.word(0) == 0 && case.word(1) > 0 && case.word(2) == 0)
+    .setup(setup(0x10))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_2460,
+        old_animation_converter::set_pos_keys(Ptr, u32, u32, u32)
+    ))
+    .family(&ANIMATION)
+    .family(&engine_typed::scene::SCENE)
+    .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[0x00aa_13e0])
+    .inputs(&[Input::Flag, Input::Of(&[0, 3]), Input::Flag])
+    .expect_stops(|case| case.word(0) == 0 && case.word(1) > 0 && case.word(2) == 0)
+    .setup(setup(0x18))
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn look_at_counted_interpolator_setters() {
-    for (idx, offset) in [(0usize, 0x38u32), (1, 0x3c), (2, 0x40)] {
-        let entry = match idx {
-            0 => entry!(
-                0x00a4_2310,
-                old_animation_converter::set_look_at_translate_interpolator(Ptr, u32)
-            ),
-            1 => entry!(
-                0x00a4_2380,
-                old_animation_converter::set_look_at_roll_interpolator(Ptr, u32)
-            ),
-            _ => entry!(
-                0x00a4_23f0,
-                old_animation_converter::set_look_at_scale_interpolator(Ptr, u32)
-            ),
-        };
-        Diff::new(entry)
-            .family(&ANIMATION)
-            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
-            .setup(move |e, case| {
-                e.map(0x011f_3000, 0x1000);
-                setup_interlocked(e);
-                e.register(0x00ff_2310, |_, _| Ret::default());
-                let vt = e.mem.alloc(8);
-                e.mem.set_u32(vt + 4, 0x00ff_2310);
-                let a = e.mem.alloc(8);
-                let b = e.mem.alloc(8);
-                e.mem.set_u32(a, vt);
-                e.mem.set_u32(a + 4, 1);
-                e.mem.set_u32(b, vt);
-                e.mem.set_u32(b + 4, 2);
-                let pick = |w: u32| match w {
-                    0 => 0,
-                    1 => a,
-                    _ => b,
-                };
-                let this = e.mem.alloc(0x48);
-                e.mem.set_u32(this + offset, pick(case.word(0)));
-                vec![this, pick(case.word(1))]
-            })
-            .run()
-            .assert_same();
-    }
+    let setup = |offset: u32| {
+        move |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+            e.map(0x011f_3000, 0x1000);
+            setup_interlocked(e);
+            e.register(0x00ff_2310, |_, _| Ret::default());
+            let vt = e.mem.alloc(8);
+            e.mem.set_u32(vt + 4, 0x00ff_2310);
+            let a = e.mem.alloc(8);
+            let b = e.mem.alloc(8);
+            e.mem.set_u32(a, vt);
+            e.mem.set_u32(a + 4, 1);
+            e.mem.set_u32(b, vt);
+            e.mem.set_u32(b + 4, 2);
+            let pick = |w: u32| match w {
+                0 => 0,
+                1 => a,
+                _ => b,
+            };
+            let this = e.mem.alloc(0x48);
+            e.mem.set_u32(this + offset, pick(case.word(0)));
+            vec![this, pick(case.word(1))]
+        }
+    };
+    Diff::new(entry!(
+        0x00a4_2310,
+        old_animation_converter::set_look_at_translate_interpolator(Ptr, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(setup(0x38))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_2380,
+        old_animation_converter::set_look_at_roll_interpolator(Ptr, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(setup(0x3c))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_23f0,
+        old_animation_converter::set_look_at_scale_interpolator(Ptr, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(setup(0x40))
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -614,7 +627,7 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
 
     Diff::new(entry!(
         0x00a4_2c80,
-        old_animation_converter::convert(Ptr, Ptr)
+        old_animation_converter::convert_controller(Ptr, Ptr)
     ))
     .family(&ANIMATION)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])

@@ -241,6 +241,7 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_load_binary(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (this, stream, _) = swap_setup(e, c.word(0) as u8);
@@ -257,6 +258,7 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_save_binary(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (this, stream, _) = swap_setup(e, c.word(0) as u8);

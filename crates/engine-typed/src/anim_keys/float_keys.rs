@@ -399,12 +399,12 @@ pub fn gen_interp_default(
             0x00a2_6b40,
             gen_interp(
                 e,
-                f32::from_bits(t_bits),
+                crate::word_as(t_bits),
                 keys,
                 kind,
                 count,
                 last_index,
-                size as u8
+                crate::word_as(size)
             );
             words t_bits, keys, kind, count, last_index, size
         )

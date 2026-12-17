@@ -482,30 +482,30 @@ fn kfm_string_wrappers_and_text_key_stream_helpers() {
     .run()
     .assert_same();
 
-    for is_byte in [true, false] {
-        let entry = if is_byte {
-            entry!(0x00a5_7580, text_key::stream_read_byte(Ptr, u32))
-        } else {
-            entry!(0x00a5_75b0, text_key::stream_read_word(Ptr, u32))
-        };
-        Diff::new(entry)
-            .family(&ANIMATION)
-            .inputs(&[Input::Of(&[1, 4])])
-            .setup(move |e, case| {
-                let obj = e.mem.alloc(0x10);
-                e.mem.set_u32(obj + 4, 10);
-                e.mem.set_u32(obj + 8, 0x00ff_7580);
-                let ret_bytes = case.word(0);
-                e.register_double(0x00ff_7580, move |e, a| {
-                    e.mem.set_u32(a[1], 0x1234_5678);
-                    ret_bytes.into_ret()
-                });
-                let dst = e.mem.alloc(4);
-                vec![obj, dst]
-            })
-            .run()
-            .assert_same();
-    }
+    let stream_read_setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+        let obj = e.mem.alloc(0x10);
+        e.mem.set_u32(obj + 4, 10);
+        e.mem.set_u32(obj + 8, 0x00ff_7580);
+        let ret_bytes = case.word(0);
+        e.register_double(0x00ff_7580, move |e, a| {
+            e.mem.set_u32(a[1], 0x1234_5678);
+            ret_bytes.into_ret()
+        });
+        let dst = e.mem.alloc(4);
+        vec![obj, dst]
+    };
+    Diff::new(entry!(0x00a5_7580, text_key::stream_read_byte(Ptr, u32)))
+        .family(&ANIMATION)
+        .inputs(&[Input::Of(&[1, 4])])
+        .setup(stream_read_setup)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a5_75b0, text_key::stream_read_word(Ptr, u32)))
+        .family(&ANIMATION)
+        .inputs(&[Input::Of(&[1, 4])])
+        .setup(stream_read_setup)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x00a5_7870, text_key::release_text(Ptr)))
         .family(&ANIMATION)

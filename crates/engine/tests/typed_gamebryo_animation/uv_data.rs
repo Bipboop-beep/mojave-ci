@@ -193,52 +193,51 @@ fn uv_data_is_equal_covers_all_mismatch_and_match_paths() {
 
 #[test]
 fn uv_data_replace_channel_keys_set_and_clear() {
-    for (addr, func) in [
-        (
-            0x00a4_5220u32,
-            entry!(
-                0x00a4_5220,
-                uv_data::set_u_offset_keys(Ptr<NiUVData>, u32, u32, u32)
-            ),
-        ),
-        (
-            0x00a4_5280u32,
-            entry!(
-                0x00a4_5280,
-                uv_data::set_v_offset_keys(Ptr<NiUVData>, u32, u32, u32)
-            ),
-        ),
-        (
-            0x00a4_52e0u32,
-            entry!(
-                0x00a4_52e0,
-                uv_data::set_u_tiling_keys(Ptr<NiUVData>, u32, u32, u32)
-            ),
-        ),
-        (
-            0x00a4_5340u32,
-            entry!(
-                0x00a4_5340,
-                uv_data::set_v_tiling_keys(Ptr<NiUVData>, u32, u32, u32)
-            ),
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&ANIMATION)
-            .inputs(&[Input::Of(&[0, 0x9000]), Input::Of(&[0, 5]), Input::Flag])
-            .setup(|e, case| {
-                map_key_tables(e);
-                let this = if case.word(2) == 1 {
-                    populated_uv_data(e)
-                } else {
-                    e.new_object::<NiUVData>()
-                };
-                vec![this.addr(), case.word(0), case.word(1), 3]
-            })
-            .run()
-            .assert_same();
-    }
+    let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+        map_key_tables(e);
+        let this = if case.word(2) == 1 {
+            populated_uv_data(e)
+        } else {
+            e.new_object::<NiUVData>()
+        };
+        vec![this.addr(), case.word(0), case.word(1), 3]
+    };
+    Diff::new(entry!(
+        0x00a4_5220,
+        uv_data::set_u_offset_keys(Ptr<NiUVData>, u32, u32, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 0x9000]), Input::Of(&[0, 5]), Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_5280,
+        uv_data::set_v_offset_keys(Ptr<NiUVData>, u32, u32, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 0x9000]), Input::Of(&[0, 5]), Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_52e0,
+        uv_data::set_u_tiling_keys(Ptr<NiUVData>, u32, u32, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 0x9000]), Input::Of(&[0, 5]), Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_5340,
+        uv_data::set_v_tiling_keys(Ptr<NiUVData>, u32, u32, u32)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 0x9000]), Input::Of(&[0, 5]), Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
 }
 
 #[test]

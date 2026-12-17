@@ -70,19 +70,19 @@ pub(crate) fn alloc_keys(e: &mut Engine, count: u32, size: u32, constructor: Opt
 
 /// The create functions' shared body: `count` keys of `size` bytes from the memory manager (the
 /// count in the word before them; null when the allocation fails), built by the array constructor
-/// iterator with `constructor` when there is one, then each read from the stream by `read`.
+/// iterator with `constructor` when there is one, then each read from the stream by `load_key`.
 pub(crate) fn create_keys(
     e: &mut Engine,
     stream: Ptr,
     count: u32,
     size: u32,
     constructor: Option<u32>,
-    mut read: impl FnMut(&mut Engine, Ptr, Ptr),
+    mut load_key: impl FnMut(&mut Engine, Ptr, Ptr),
 ) -> u32 {
     let keys = alloc_keys(e, count, size, constructor);
     let mut key = keys;
     for _ in 0..count {
-        read(e, Ptr::new(key), stream);
+        load_key(e, Ptr::new(key), stream);
         key = key.wrapping_add(size);
     }
     keys
@@ -533,6 +533,7 @@ pub fn times_equal(e: &mut Engine, first: Ptr, second: Ptr) -> u32 {
 // Typed from 00a3d5d0
 /// Finds the insertion index for `time` among `count` sorted keys of stride `size & 0xff`;
 /// returns `false` if a key already exists at `time` (or on NaN).
+#[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe.
 pub fn insert_position(
     e: &mut Engine,
     time: f32,

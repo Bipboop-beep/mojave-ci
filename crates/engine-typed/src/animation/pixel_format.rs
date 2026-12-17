@@ -101,7 +101,7 @@ pub fn get_shift(e: &mut Engine, this: Ptr, kind: u32) -> u8 {
     let Some((index, before)) = find_component(e, format, kind) else {
         return 0;
     };
-    let before = before as u8;
+    let before = before.to_le_bytes()[0];
     if e.mem.u8(format) & FLAG_LITTLE_ENDIAN != 0 {
         return before;
     }
@@ -110,7 +110,7 @@ pub fn get_shift(e: &mut Engine, this: Ptr, kind: u32) -> u8 {
         .wrapping_add(COMPONENT_BITS));
     let used = bits.wrapping_add(before);
     let bits_per_pixel = u32::from(e.mem.u8(format.wrapping_add(FORMAT_BITS_PER_PIXEL)));
-    bits_per_pixel.wrapping_sub(u32::from(used)) as u8
+    bits_per_pixel.wrapping_sub(u32::from(used)).to_le_bytes()[0]
 }
 
 // Typed from 00a62280
@@ -144,7 +144,8 @@ fn pack_colour_in<R: Real>(e: &mut Engine, format: Ptr, colour: u32) -> u32 {
         let shift = typed_call!(FAMILY, 0x00a6_2230, get_shift(e, format, kind));
         let channel = R::load(e.mem.u32(colour.wrapping_add(4 * kind)));
         let value = (channel * scale).wide();
-        let placed = (fistp_chop64(value) as u32).wrapping_shl(u32::from(shift));
+        let [b0, b1, b2, b3, ..] = fistp_chop64(value).to_le_bytes();
+        let placed = u32::from_le_bytes([b0, b1, b2, b3]).wrapping_shl(u32::from(shift));
         let mask = typed_call!(FAMILY, 0x00a6_2190, get_mask(e, format, kind));
         packed |= mask & placed;
     }

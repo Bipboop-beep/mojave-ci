@@ -703,7 +703,7 @@ pub fn recurse_scene(e: &mut Engine, stream: Ptr, object: Ptr) {
 // Typed from 00a42c80
 /// `NiOldAnimationConverter::Convert`: runs [`recurse_scene`] on files earlier than
 /// `0x0a010068` when `object` is an `NiObjectNET`.
-pub fn convert(e: &mut Engine, stream: Ptr, object: Ptr) {
+pub fn convert_controller(e: &mut Engine, stream: Ptr, object: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) >= CONVERSION_END_VERSION
         || object.is_null()
     {
