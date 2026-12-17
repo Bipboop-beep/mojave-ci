@@ -283,6 +283,7 @@ fn search_path_get_next_search_path() {
         entry!(0x00aa_2580, ni_path::search_path_get_next_search_path(Ptr, Ptr, u32) -> bool),
     )
     .family(&CRT)
+    .goes_by_address(&[0x00a5_74e0])
     .inputs(&[
         Input::Of(&[2, 8, 15]),
         Input::Flag,
