@@ -379,6 +379,7 @@ fn refresh_model() {
             e.mem.set_u32(this + 0x14, 0x5000);
             vec![this, 0x77]
         })
+        .goes_by_address(&[0x00a5_d680])
         .run()
         .assert_same();
 }

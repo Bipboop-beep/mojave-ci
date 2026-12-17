@@ -162,6 +162,7 @@ fn deleting_destructor_deletes_only_on_bit_0() {
         vec![this, c.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }

@@ -5745,6 +5745,7 @@ fn terrain_build_quadrant_materials() {
         4 => prepare_materials_need_loaded_meshes(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_bc40])
     .run()
     .assert_same();
 }

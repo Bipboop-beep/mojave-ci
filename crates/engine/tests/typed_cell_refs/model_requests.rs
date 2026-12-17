@@ -6489,6 +6489,7 @@ fn loader_queued_reference_use_distant_3d() {
         3 => prepare_use_distant_3d_without_a_model_only_releases_the_pointer(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -6568,6 +6569,7 @@ fn loader_queued_helmet_check_finished() {
         15 => prepare_helmet_check_finished_skips_what_cannot_be_cloned(e, 6),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -6998,6 +7000,7 @@ fn loader_model_init_model() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x004b_5bf0, 0x004b_5d10])
+    .goes_by_address(&[0x00a5_b230])
     .run()
     .assert_same();
 }

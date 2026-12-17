@@ -170,6 +170,7 @@ fn create_tree() {
         let source = SOURCES[case.word(0) as usize];
         create_world(e, source, case.word(1) != 0, case.f32(2))
     })
+    .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0, 0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -263,6 +264,7 @@ fn create_tree_of_a_form() {
             let tree = FORM_TREES[case.word(0) as usize];
             form_world(e, tree, case.word(1) != 0, case.word(2))
         })
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }

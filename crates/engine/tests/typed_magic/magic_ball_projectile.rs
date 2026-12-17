@@ -704,6 +704,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
         vec![this]
     })
     .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x00a5_9660])
     .run()
     .assert_same();
 }

@@ -17261,6 +17261,7 @@ fn havok_world_m_scalar_deleting_destructor() {
         e.mem.set_u8(this - 1, 5);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -17428,6 +17429,7 @@ fn havok_wheel_constraint_destruct() {
             let this = block(e, 0x10, &[0x5555_5555; 4]);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -17460,6 +17462,7 @@ fn havok_wheel_constraint_scalar_deleting_destructor() {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -17483,6 +17486,7 @@ fn havok_wheel_constraint_factory() {
             e.register_double(0x00a5_d3a0, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -17598,6 +17602,7 @@ fn havok_wheel_constraint_create_clone() {
         e.mem.set_f32(context + 0x10, 1.0);
         vec![this, context]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -17740,6 +17745,7 @@ fn havok_unary_action_destructor() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -17756,6 +17762,7 @@ fn havok_unary_action_load_binary() {
             e.register(0x00a5_d610, |_, _| Ret::default());
             vec![this, e.mem.alloc(0x100)]
         })
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -20382,6 +20389,7 @@ fn havok_triangle_shape_destructor() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -20406,6 +20414,7 @@ fn havok_triangle_shape_construct() {
             e.mem.set_u32(this + 0x10, 6);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -20431,6 +20440,7 @@ fn havok_triangle_shape_scalar_deleting_destructor() {
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -20504,6 +20514,7 @@ fn havok_triangle_shape_allocate_and_construct() {
         e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         vec![]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -20594,6 +20605,7 @@ fn havok_triangle_shape_create_clone() {
         e.register_double(TS_CLONE_UNLOCK, |_, _| Ret::default());
         vec![this, 0x4242]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -20839,6 +20851,7 @@ fn havok_hf_destructor() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -21086,6 +21099,7 @@ fn havok_hf_create_clone() {
         e.register_double(TS_CLONE_UNLOCK, |_, _| Ret::default());
         vec![this, 0x4242]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -21315,6 +21329,7 @@ fn havok_world_object_destruct() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -21482,6 +21497,7 @@ fn havok_world_object_link_object() {
             let this = object(e, 0x100, &[(0xb4, WO_SLOT_B4)], &[0; 8]);
             vec![this, 0x55]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -21666,6 +21682,7 @@ fn havok_world_object_create_display_geometry() {
         };
         vec![this, node]
     })
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -21726,6 +21743,7 @@ fn havok_world_object_load_binary() {
             e.mem.set_u32(stream + 4, c.word(1));
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -21914,6 +21932,7 @@ fn havok_transform_shape_destructor() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -22001,6 +22020,7 @@ fn havok_transform_shape_allocate_and_construct() {
         e.register_double(0x00a5_d3a0, |_, _| Ret::default());
         vec![]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -22194,6 +22214,7 @@ fn havok_transform_shape_create_clone() {
             }
             vec![this, 0x4242]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -22314,6 +22335,7 @@ fn havok_transform_shape_build_display_geometry() {
         }
         vec![this, parent, 0x77]
     })
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -24003,6 +24025,7 @@ fn havok_env_cell_mopp_create() {
         let objects = block(e, 8, &[0, 0x9000]);
         vec![this, objects, 2, c.f32(1).to_bits()]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -24076,6 +24099,7 @@ fn havok_env_cell_mopp_tri_sampled_shape_construct() {
         e.mem.set_u32(0x0126_82cc, 1);
         vec![this, cinfo]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -24092,6 +24116,7 @@ fn havok_env_cell_mopp_bv_tree_shape_construct() {
             e.mem.set_u32(0x0126_82cc, u32::MAX);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -24147,6 +24172,7 @@ fn havok_env_cell_mopp_bv_tree_shape_scalar_deleting_destructor() {
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -24187,7 +24213,7 @@ crate::serializable::destructor_calls(e);
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         vec![this, c.word(0)]
     })
-    .run()
+    .goes_by_address(&[0x00a5_d3d0]).run()
     .assert_same();
 }
 

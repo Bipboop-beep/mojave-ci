@@ -493,6 +493,7 @@ fn quat_interpolator_create_clone() {
         vec![this, case.word(2)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

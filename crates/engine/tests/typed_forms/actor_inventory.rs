@@ -6016,6 +6016,7 @@ fn inventory_tesnpc_linear_face_gen_head_load() {
         12 => prepare_head_load_logs_a_skin_it_cannot_remap(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_d2c0, 0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -6808,6 +6809,7 @@ fn inventory_swap_eyes() {
         3 => prepare_swap_eyes_attaches_a_new_texturing_property_to_unusable_shapes(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_b230])
     .run()
     .assert_same();
 }

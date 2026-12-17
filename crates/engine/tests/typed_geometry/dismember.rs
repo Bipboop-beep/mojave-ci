@@ -298,6 +298,7 @@ fn dismember_create_clone() {
         vec![this, cloning]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
     assert!(LOOKUPS.load(Ordering::Relaxed) > 0);
@@ -315,6 +316,7 @@ fn dismember_create_object() {
         clone_world(e, case.word(0));
         vec![]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

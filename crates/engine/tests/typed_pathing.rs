@@ -29487,6 +29487,7 @@ fn losm_debug_geometry() {
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0043_9410])
         .goes_by_address(&[0x004b_6e90])
+        .goes_by_address(&[0x00a7_5650])
         .run()
         .assert_same();
     }
@@ -36730,6 +36731,7 @@ fn prepare_obstacle() {
             vec![data]
         })
         .goes_by_address(&[0x004b_3800])
+        .goes_by_address(&[0x00a5_92c0])
         .run()
         .assert_same();
 }
@@ -37106,6 +37108,7 @@ fn draw_obstacles() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x00a7_5650])
         .run()
         .assert_same();
 }
@@ -62739,6 +62742,7 @@ fn navmeshrender_render_constructor() {
     })
     .goes_by_address(&[0x00aa_1070])
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x00a5_b230, 0x00a7_5650])
     .run()
     .assert_same();
 }
@@ -62777,6 +62781,7 @@ fn navmeshrender_init_sdm() {
         })
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0043_9410])
+        .goes_by_address(&[0x00a5_b230, 0x00a7_5650])
         .run()
         .assert_same();
 }
@@ -63303,6 +63308,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     })
     .goes_by_address(&[0x0043_9410, 0x009f_6540])
     .goes_by_address(&[0x004b_6e90])
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }

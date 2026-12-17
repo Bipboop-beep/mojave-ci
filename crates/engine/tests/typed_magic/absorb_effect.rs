@@ -513,6 +513,7 @@ fn start3d_builds_the_bolt_between_the_spines() {
             e.mem.set_u32(0x011d_1c64, 0x1c64);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_bc40])
         .run()
         .assert_same();
 }
@@ -682,6 +683,7 @@ fn update3d_aims_the_node_and_updates_the_bolt() {
         vec![this, case.f32(0).to_bits()]
     })
     .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x00a5_9780])
     .run()
     .assert_same();
 }

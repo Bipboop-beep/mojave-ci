@@ -120,6 +120,7 @@ fn clone_pool_make_clones() {
             vec![this, object, case.word(1)]
         })
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x00a5_d2c0])
         .run()
         .assert_same();
 }

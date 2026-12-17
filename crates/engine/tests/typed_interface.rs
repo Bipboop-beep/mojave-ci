@@ -3178,7 +3178,7 @@ fn interface_copy_or_deep_copy_node_diff() {
         .goes_by_address(&[0x0045_7ba0])
         .goes_by_address(&[0x004a_d050, 0x004a_d270])
         .goes_by_address(&[0x004b_5bf0])
-        .run()
+        .goes_by_address(&[0x00a5_d2c0]).run()
         .assert_same();
 }
 
@@ -16211,6 +16211,7 @@ fn roulette_prepare_3d_elements_diff() {
     .goes_by_address(&[0x0043_8170, 0x0050_4e00])
     .goes_by_address(&[0x0043_81b0, 0x0044_7080])
     .max_calls(4000)
+    .goes_by_address(&[0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -16245,6 +16246,7 @@ fn roulette_create_diff() {
     .goes_by_address(&[0x0043_8170, 0x0050_4e00])
     .goes_by_address(&[0x0043_81b0, 0x0044_7080])
     .max_calls(4000)
+    .goes_by_address(&[0x00a5_d680])
     .run()
     .assert_same();
 }

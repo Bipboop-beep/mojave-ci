@@ -1197,6 +1197,7 @@ fn tes_object_refr_load_3d() {
             0x0043_9680,
         ])
         .goes_by_address(&[0x0047_5400, 0x0047_7560, 0x004b_5b20, 0x004b_7660])
+        .goes_by_address(&[0x00a5_8550])
         .run()
         .assert_same();
 }

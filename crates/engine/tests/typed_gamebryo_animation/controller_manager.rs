@@ -139,6 +139,7 @@ fn av_object_palette_scalar_deleting_destructor_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -649,6 +650,7 @@ fn default_av_object_palette_scalar_deleting_destructor_clears_the_map() {
     .translation_calls_plainly(&[0x00aa_01f0])
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -939,6 +941,7 @@ fn default_av_object_palette_construct_builds_the_map() {
         e.mem.set_u32(this + 0x14, 0xdead);
         vec![this, 0x6600, case.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1039,6 +1042,7 @@ fn controller_manager_construct_with_target_sets_the_target_and_makes_a_palette(
     .translation_calls_plainly(&[0x00a2_ed80])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1328,6 +1332,7 @@ fn controller_manager_register_streamables_registers_sequences_and_palette() {
     .goes_by_address(&[0x00a2_ed80])
     .translation_calls_plainly(&[0x00a2_ed80])
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

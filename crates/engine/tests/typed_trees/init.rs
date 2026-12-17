@@ -316,6 +316,7 @@ fn init_as_instance() {
         };
         instance_world(e, INSTANCES[case.word(0) as usize], base)
     })
+    .goes_by_address(&[0x00a5_d2c0, 0x00a5_d680])
     .run()
     .assert_same();
 }

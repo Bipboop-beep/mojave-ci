@@ -27,6 +27,7 @@ fn is_equal_compares_gain_and_state() {
             e.register(0x00a5_d470, |e, a| e.mem.u32(a[0] + 4).into_ret());
             vec![a, b]
         })
+        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
 }
@@ -46,6 +47,7 @@ fn deleting_destructor_deletes_on_bit_0() {
         vec![note, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -71,6 +73,7 @@ fn factory_builds_the_note() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -100,6 +103,7 @@ fn clone_copies_the_note_members() {
         vec![original, 0x200]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -251,6 +255,7 @@ fn load_binary_reads_the_two_fields() {
             let this = e.mem.alloc(0x18);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -303,6 +308,7 @@ fn get_viewer_strings_falls_through_the_switch() {
         e.mem.set_u32(this + 0x14, case.word(0));
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }

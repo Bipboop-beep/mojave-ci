@@ -407,6 +407,7 @@ fn is_equal_checks_counts_flags_and_targets() {
         }
         vec![a, b]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -493,6 +494,7 @@ fn scalar_deleting_destructor_destroys_the_targets() {
         vec![this, flags]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -639,6 +641,7 @@ fn load_binary_loads_targets_from_new_and_old_files() {
         .setup(load_binary_setup)
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0052_ce40])
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -712,6 +715,7 @@ fn get_viewer_strings_lists_counts_and_names() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }

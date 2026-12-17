@@ -297,6 +297,7 @@ fn lights_set_up_fence() {
             vec![l]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }
@@ -782,6 +783,7 @@ fn lights_update_light() {
             vec![node, l]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }

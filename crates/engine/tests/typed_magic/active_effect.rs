@@ -1120,6 +1120,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
         vec![this_of(e), 0]
     })
     .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1507,6 +1508,7 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
         e.mem.set_u8(BUFFER + 0x29, kinds[c.word(0) as usize % 3]);
         vec![this.addr(), game]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

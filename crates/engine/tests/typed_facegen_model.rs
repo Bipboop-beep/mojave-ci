@@ -981,6 +981,7 @@ fn facegen_model_load_model_mesh() {
     ])
     .setup(load_model_mesh_case)
     .max_cases(200)
+    .goes_by_address(&[0x00a5_b230, 0x00a5_bfa0, 0x00a5_c050])
     .run()
     .assert_same();
 }
@@ -1166,6 +1167,7 @@ fn facegen_model_create_new_mesh() {
         let (this, target) = create_new_mesh_case(e, case);
         vec![this, target]
     })
+    .goes_by_address(&[0x00a5_bca0, 0x00a5_d510, 0x00a5_d680])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1191,6 +1193,7 @@ fn facegen_model_create_new_mesh() {
         let coordinates = if case.word(4) == 1 { block(e, 0x40) } else { 0 };
         vec![this, coordinates, target]
     })
+    .goes_by_address(&[0x00a5_bca0, 0x00a5_d510, 0x00a5_d680])
     .run()
     .assert_same();
 }

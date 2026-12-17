@@ -194,6 +194,7 @@ fn load_binary_reads_the_name_reference_and_object_names() {
         });
         vec![t, stream]
     })
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
@@ -266,6 +267,7 @@ fn destructor_releases_controllers_and_frees_names() {
         vec![t]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -410,6 +412,7 @@ fn constructor_sets_up_arrays_and_copies_the_name() {
         vec![t, name, case.word(1), case.word(2)]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

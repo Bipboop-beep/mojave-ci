@@ -196,14 +196,17 @@ fn leaves_collision_objects() {
 fn leaves_delete_shapes() {
     Diff::new(entry!(0x0066_d520, tree_collision::delete_multi_sphere(Ptr, u32) -> Ptr))
         .of_a_wrapper(&[])
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d620, tree_collision::delete_transform_shape(Ptr, u32) -> Ptr))
         .of_a_wrapper(&[])
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d740, tree_collision::delete_capsule(Ptr, u32) -> Ptr))
         .of_a_wrapper(&[])
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -216,6 +219,7 @@ fn leaves_construct_shapes() {
         .assert_same();
     Diff::new(entry!(0x0066_d590, tree_collision::construct_transform_shape(Ptr, u32) -> Ptr))
         .constructs_a_shape([0x00a5_d3a0, TRANSFORM_INIT, 0x0126_81b0])
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d6a0, tree_collision::construct_capsule(Ptr, u32) -> Ptr))
@@ -619,6 +623,7 @@ fn leaves_make_havok_leaves() {
     .float_sweep(FLOAT_SWEEP)
     .setup(leaves_setup)
     .goes_by_address(&[0x0056_ea40])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -694,6 +699,7 @@ fn leaves_make_havok_leaves_rounding() {
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)
     .setup(leaves_setup)
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

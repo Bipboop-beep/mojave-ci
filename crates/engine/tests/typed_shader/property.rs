@@ -206,6 +206,7 @@ fn property_destroy_and_copy() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
     // The deleting destructor: the flag word.
@@ -220,6 +221,7 @@ fn property_destroy_and_copy() {
         stand_ins(e);
         vec![property(e), case.word(0)]
     })
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
     // The copy: the target's reference none / the same / another, the source's none / set.
@@ -347,6 +349,7 @@ fn property_viewer_strings_1160() {
         set(e, strings + 4, STRINGS);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_db60])
     .run()
     .assert_same();
 }

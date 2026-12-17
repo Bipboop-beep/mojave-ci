@@ -7655,6 +7655,7 @@ fn scene_construct_modifier_base() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_base_constructor_stores_the_arguments_and_quiets_nans(e))
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -7895,7 +7896,7 @@ fn scene_transformed_node_position() {
 7=>prepare_transformed_node_position_a_single_child_gives_the_centre_and_trees_stop_at_the_first_hit(e, 3),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x00a5_8550]).run().assert_same();
 }
 
 #[test]
@@ -8051,6 +8052,7 @@ fn scene_play_reference_sound() {
         3 => prepare_play_reference_sound_stops_an_existing_handle_when_asked_to(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_bca0, 0x00a5_be90])
     .run()
     .assert_same();
 }
@@ -8214,6 +8216,7 @@ fn scene_tes_object_refr_trans_change_callback() {
         0x0054_abd0,
         0x0057_b0a0,
     ])
+    .goes_by_address(&[0x00a5_92c0])
     .run()
     .assert_same();
 }
@@ -8554,6 +8557,7 @@ fn scene_box_multibound_shape() {
             1 => prepare_box_multi_bound_shape_by_rotation(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a5_9540])
         .run()
         .assert_same();
 }
@@ -9014,6 +9018,7 @@ fn scene_bgs_primitive_sphere_build() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }

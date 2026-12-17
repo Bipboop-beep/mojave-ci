@@ -90,6 +90,7 @@ fn creators_base_jumps() {
         e.register(0x00a9_50c0, |_, _| ret(0x77));
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00a9_50c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -103,6 +104,7 @@ fn creators_base_jumps() {
         e.register(0x00a9_9e40, |_, a| ret(a[1] + 1));
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00a9_9e40])
     .run()
     .assert_same();
 }

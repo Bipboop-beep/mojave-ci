@@ -566,6 +566,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
         vec![this]
     })
     .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x00a5_9660, 0x00a5_bc40])
     .run()
     .assert_same();
 }
@@ -624,6 +625,7 @@ fn segment_update_follows_its_nodes() {
             vec![this, time.to_bits(), segment]
         })
         .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x00a5_9780])
         .run()
         .assert_same();
 }

@@ -121,6 +121,7 @@ fn is_equal_compares_counts_times_and_texts() {
         e.register_double(0x00a5_d470, move |_, _| base.into_ret());
         vec![a, b]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }

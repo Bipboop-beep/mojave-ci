@@ -222,6 +222,7 @@ fn manager_loads_settings_and_creates_only_the_missing_roots() {
         });
         vec![manager.addr(), world.addr()]
     })
+    .goes_by_address(&[0x00a5_c200])
     .run()
     .assert_same();
 }

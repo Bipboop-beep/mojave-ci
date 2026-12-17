@@ -3741,6 +3741,7 @@ fn inventory_inventory_changes_drop_item_into_world() {
         1 => prepare_dropping_into_the_world_builds_the_position_and_places_the_object(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }

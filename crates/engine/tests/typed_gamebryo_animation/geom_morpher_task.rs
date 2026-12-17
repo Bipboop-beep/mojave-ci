@@ -111,6 +111,7 @@ fn construct_fills_a_new_task() {
             e.mem.write(task, &[0xaa; 0x14]);
             vec![task]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -137,6 +138,7 @@ fn destructor_body_releases_target_then_controller() {
             }
             vec![task]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -266,6 +268,7 @@ fn vector_deleting_destructor_destroys_one_or_an_array() {
         }
     })
     .family(&engine_typed::crt::CRT)
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }

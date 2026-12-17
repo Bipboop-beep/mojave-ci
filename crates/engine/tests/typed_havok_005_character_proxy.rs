@@ -195,6 +195,7 @@ mod character_proxy {
             e.register_double(0x0900_0001, move |_, _| answer(info));
             vec![proxy, 0x5000]
         })
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
     }

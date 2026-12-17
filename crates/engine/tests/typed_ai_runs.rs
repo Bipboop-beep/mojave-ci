@@ -3288,6 +3288,7 @@ fn update_ages_fades_and_follows_the_state() {
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x0085_f750])
         .goes_by_address(&[0x004b_54c0])
+        .goes_by_address(&[0x00a5_9400, 0x00a5_9660])
         .run()
         .assert_same();
 }
@@ -3884,6 +3885,7 @@ fn load_3d_names_the_loaded_node() {
             e.register(0x0043_81b0, |_, _| Ret::default());
             vec![arrow_without_node(e, ARROW_SLOTS), case.word(1)]
         })
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }

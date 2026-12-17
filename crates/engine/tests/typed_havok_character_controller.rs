@@ -269,6 +269,7 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -369,6 +370,7 @@ mod controller_area {
                 e.mem.set_u32(this + 0xc, 0xffff_ffff);
                 vec![this]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -517,6 +519,7 @@ mod controller_area {
             let _ = c;
             vec![this, cinfo]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -562,6 +565,7 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x18), c.word(1)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -630,6 +634,7 @@ mod controller_area {
                 e.register(0x00a5_d3a0, nothing);
                 vec![e.mem.alloc(0x18)]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -664,6 +669,7 @@ mod controller_area {
             box_world::body(e, bx, 0);
             vec![bx, e.mem.alloc(INFO_SIZE), ctrl]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -712,6 +718,7 @@ mod controller_area {
             e.mem.set_u8(this - 1, 8);
             vec![this, c.word(1)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -796,6 +803,7 @@ mod controller_area {
                 }
                 vec![e.mem.alloc(0x14), info]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -828,6 +836,7 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -2026,6 +2035,7 @@ mod controller_area {
             e.mem.set_u32(shape, shape_table);
             vec![this, node]
         })
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
     }

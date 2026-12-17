@@ -467,6 +467,7 @@ fn fn_00537d40_stores_the_vtable_and_destructs() {
             e.register(0x00a7_3080, nothing);
             vec![e.mem.alloc(0x40)]
         })
+        .goes_by_address(&[0x00a7_3080])
         .run()
         .assert_same();
 }
@@ -1584,6 +1585,7 @@ fn ni_additional_geometry_data_ni_additional_geometry_data_constructs() {
         e.register(0x005e_03d0, nothing);
         vec![e.mem.alloc(0x40), case.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1604,6 +1606,7 @@ fn ni_additional_geometry_data_scalar_deleting_destructor_frees() {
         e.register(0x00aa_1460, nothing);
         vec![e.mem.alloc(0x40), case.word(0)]
     })
+    .goes_by_address(&[0x00a7_3080])
     .run()
     .assert_same();
 }
@@ -1624,6 +1627,7 @@ fn bs_packed_additional_geometry_data_scalar_deleting_destructor_frees() {
         e.register(0x00aa_1460, nothing);
         vec![e.mem.alloc(0x40), case.word(0)]
     })
+    .goes_by_address(&[0x00a7_3080])
     .run()
     .assert_same();
 }
@@ -2330,6 +2334,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -2535,6 +2540,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x0053_9f20,
             0x0040_4ee0,
         ])
+        .goes_by_address(&[0x00a5_b950, 0x00a5_bc40])
         .run()
         .assert_same();
 }

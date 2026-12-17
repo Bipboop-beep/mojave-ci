@@ -336,6 +336,7 @@ fn copy_two_fields() {
         e.mem.set_u16(clone + 0xae, 0xeeee);
         vec![this, clone, 0x33]
     })
+    .goes_by_address(&[0x00a5_dc80])
     .run()
     .assert_same();
 }
@@ -634,6 +635,7 @@ fn block_chains_and_shutdown() {
             vec![]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a5_cf60, 0x00a7_5a40])
         .run()
         .assert_same();
 }

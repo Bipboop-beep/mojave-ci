@@ -173,6 +173,7 @@ mod objects {
                 vec![]
             })
             .goes_by_address(&[0x00aa_1070])
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -409,6 +410,7 @@ mod objects {
             e.mem.set_u32(this, c.word(0));
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -489,6 +491,7 @@ mod objects {
             e.mem.set_u32(this + 8, 0xdead_beef);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -507,6 +510,7 @@ mod objects {
             e.mem.set_u32(this, 0x3333);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -656,6 +660,7 @@ mod objects_more {
             e.register(OBJECT_BASE_CONSTRUCTOR, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00a5_c200])
         .run()
         .assert_same();
         Diff::new(entry!(0x00a8_1520, nimain_objects::shade_property_build()))
@@ -692,6 +697,7 @@ mod objects_more {
                 });
                 vec![]
             })
+            .goes_by_address(&[0x00a5_c200])
             .run()
             .assert_same();
         Diff::new(entry!(
@@ -811,6 +817,7 @@ mod objects_more {
             }
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_9a90])
         .run()
         .assert_same();
         Diff::new(entry!(

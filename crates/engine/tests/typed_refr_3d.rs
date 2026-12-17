@@ -2155,6 +2155,7 @@ fn creature_model_attachments_walk_the_package_and_select_a_parent() {
         .goes_by_address(&[0x0043_81b0, 0x004a_d050, 0x004a_d270])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| vec![creature_models(e, case.word(0), case.word(1))])
+        .goes_by_address(&[0x00a5_d2c0])
         .run()
         .assert_same();
 }

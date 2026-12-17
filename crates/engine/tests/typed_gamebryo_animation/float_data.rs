@@ -135,6 +135,7 @@ fn float_data_destruct() {
             e.mem.set_u32(this + 0x10, case.word(1));
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -186,6 +187,7 @@ fn float_data_create_object() {
         vec![]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -243,6 +245,7 @@ fn float_data_is_equal() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -370,6 +373,7 @@ fn float_data_get_sequence_data() {
         e.register_double(0x00ee_0400, |_, _| ret(0));
         vec![this, case.word(4), case.word(5), result]
     })
+    .goes_by_address(&[0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -420,6 +424,7 @@ fn float_data_load_binary() {
         });
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
@@ -488,6 +493,7 @@ fn float_data_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 3);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }

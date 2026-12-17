@@ -494,6 +494,7 @@ fn bool_interp_create_clone() {
     // A failed allocation leaves the clone null, and the member copy writes through it.
     .expect_stops(|case| case.word(0) == 0)
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

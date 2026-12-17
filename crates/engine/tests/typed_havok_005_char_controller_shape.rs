@@ -226,6 +226,7 @@ mod char_controller_shape {
             let cinfo = cinfo(e);
             vec![this, cinfo]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }

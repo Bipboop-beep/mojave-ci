@@ -61,6 +61,7 @@ mod collision_box {
             serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }

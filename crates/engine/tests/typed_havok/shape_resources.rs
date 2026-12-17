@@ -4157,6 +4157,7 @@ fn shape_bhk_ni_collision_object_set_debug_display() {
         6 => prepare_set_debug_display_shows_a_scaled_node_with_the_display_geometry_variant_1(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -4520,6 +4521,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_build_display_geometry() {
         2 => prepare_display_geometry_starts_a_new_run_when_a_triangle_does_not_continue(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_b950, 0x00a7_5650])
     .run()
     .assert_same();
 }
@@ -4987,6 +4989,7 @@ fn shape_bhk_ni_tri_strips_shape_build_display_geometry() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c8_11f0])
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -5145,6 +5148,7 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
         5 => prepare_load_binary_of_a_new_stream_appends_the_entries_variant_1(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }

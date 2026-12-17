@@ -1876,6 +1876,7 @@ fn allocate_static_data_for_tree_type_matches_translation() {
         tree_block::allocate_static_data_for_tree_type(Ptr<TreeType>)
     ))
     .with_fixture(|diff| billboards_fixture(diff, false, seen))
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
     assert!(built.get() > 0);
@@ -1892,6 +1893,7 @@ fn append_and_allocate_tree_type_matches_translation() {
     .with_fixture(|diff| billboards_fixture(diff, true, seen))
     .family(&extra_data::EXTRA_DATA)
     .ignore_calls(&[0x0040_1020])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
     assert!(built.get() > 0);
@@ -2057,6 +2059,7 @@ fn reads_zero_one_or_several_tree_types_and_builds_their_data() {
             let file = file_fixture(e, data, seen.0.clone());
             vec![file]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     assert!(completed.get() > 0 && built.get() > 0);
@@ -2294,6 +2297,7 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
             let inputs = std::array::from_fn(|i| case.word(i));
             vec![fixture.install(e, inputs)]
         })
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d3a0])
         .run()
         .assert_same();
     assert!(seen.builds.get() > 0 && seen.completions.get() > 0);

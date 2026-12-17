@@ -646,6 +646,7 @@ fn update_task_destructor_releases_the_system_and_destroys() {
             }
             vec![task]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -757,6 +758,7 @@ fn update_task_vector_deleting_destructor_destroys_one_or_an_array() {
         }
         vec![task, case.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -862,6 +864,7 @@ fn update_task_constructor_clears_the_fields() {
         task_stand_ins(e);
         vec![e.mem.alloc(0x14)]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -2450,6 +2453,7 @@ fn collider_deleting_destructor_releases_the_next() {
         }
         vec![this, case.word(2)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }

@@ -714,6 +714,7 @@ fn controller_sequence_construct() {
             case.word(2),
         ]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1182,6 +1183,7 @@ fn controller_sequence_is_equal() {
         vec![this, other]
     })
     .goes_by_address(&[0x00aa_1360])
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -1312,6 +1314,7 @@ fn controller_sequence_copy_members() {
         set_float(e, this.wrapping_add(0x30), 4.5);
         vec![this, dest, 0x1111]
     })
+    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -1361,6 +1364,7 @@ fn controller_sequence_copy_over() {
         vec![this, dest, 0x1111]
     })
     .goes_by_address(&[0x00a3_0640])
+    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -1396,6 +1400,7 @@ fn controller_sequence_create_clone() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a3_16a0])
+    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -1438,6 +1443,7 @@ fn controller_sequence_destructor() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -1470,6 +1476,7 @@ fn controller_sequence_scalar_deleting_destructor() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -1591,6 +1598,7 @@ fn controller_sequence_process_clone() {
         }
         vec![this, process]
     })
+    .goes_by_address(&[0x00a5_d430])
     .run()
     .assert_same();
 }
@@ -1875,6 +1883,7 @@ fn controller_sequence_make_controllers() {
         }
         vec![this, target, palette, 0]
     })
+    .goes_by_address(&[0x00a5_c480])
     .run()
     .assert_same();
 }
@@ -2177,6 +2186,7 @@ fn controller_sequence_from_source_object() {
         vec![source, out]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -2232,6 +2242,7 @@ fn controller_sequence_load_binary() {
         let this = e.mem.alloc(0x74);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
@@ -2292,6 +2303,7 @@ fn controller_sequence_get_viewer_strings() {
         e.mem.set_u16(strings.wrapping_add(0xe), 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }

@@ -5824,6 +5824,7 @@ fn world_bhk_util_functions_prepare_debug_geom() {
         1 => prepare_debug_geometry_colour_goes_through_the_hook_and_the_callback(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_5650])
     .run()
     .assert_same();
 }

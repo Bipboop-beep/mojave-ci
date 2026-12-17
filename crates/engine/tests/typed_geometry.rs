@@ -1662,6 +1662,7 @@ fn load_binary() {
         .max_cases(700)
         .setup(load_world)
         .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -1690,6 +1691,7 @@ fn load_binary_short_reads() {
             args
         })
         .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -1951,6 +1953,7 @@ fn destruct() {
         })
         .goes_by_address(&[0x00aa_1460])
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -2152,6 +2155,7 @@ fn create_tangent_space() {
             vec![geometry]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_be90])
         .run()
         .assert_same();
 }
@@ -2270,6 +2274,7 @@ fn create_tangent_space_second_shape() {
             vec![geometry]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_be90])
         .run()
         .assert_same();
 }

@@ -394,6 +394,7 @@ fn node_construct() {
     .setup(construct_setup)
     .expect_stops(construct_stops)
     .local_at(0x004b_0310, 2, 4)
+    .goes_by_address(&[0x00a5_bca0, 0x00a5_c200])
     .run()
     .assert_same();
 }
@@ -760,6 +761,7 @@ fn node_set_billboard_property() {
         });
         vec![node, property]
     })
+    .goes_by_address(&[0x00a5_b230])
     .run()
     .assert_same();
 }
@@ -824,6 +826,7 @@ fn node_viewer_strings() {
         .local_at(0x0047_0000, 2, 4)
         .local_at(SET_STRING, 2, 4)
         .goes_by_address(&[SET_STRING])
+        .goes_by_address(&[0x00a5_ea70])
         .run()
         .assert_same();
 }

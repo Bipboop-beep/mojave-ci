@@ -1075,6 +1075,7 @@ fn facegen_ninode_clone() {
             };
             vec![n, clone, 0x0300_0040]
         })
+        .goes_by_address(&[0x00a5_dc80])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1090,6 +1091,7 @@ fn facegen_ninode_clone() {
         e.mem.set_u32(n + 0xdc, 0x7f80_0001);
         vec![n, 0x0300_0040]
     })
+    .goes_by_address(&[0x00a5_dc80])
     .run()
     .assert_same();
 }
@@ -1133,6 +1135,7 @@ fn facegen_ninode_viewer_strings() {
         // Every float on the first pattern with data and an actor, every pattern, data and actor
         // on 0.5 (12 cases), and some mixed: the float's text does not depend on the rest.
         .max_cases(24)
+        .goes_by_address(&[0x00a5_ea70])
         .run()
         .assert_same();
 }

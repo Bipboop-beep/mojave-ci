@@ -5312,6 +5312,7 @@ fn character_race_sex_menu_rotate_player() {
         4 => prepare_rotate_player_returns_zero_when_nothing_changes(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_92c0])
     .run()
     .assert_same();
 }
@@ -5592,6 +5593,7 @@ fn character_create_slot_camera() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 0))
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }
@@ -5651,6 +5653,7 @@ fn character_special_book_menu_init_camera() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_init_camera_sets_the_frustum(e))
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
 }

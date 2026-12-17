@@ -7908,6 +7908,7 @@ fn xf_save_list() {
         ])
         .inputs(&[Input::Of(XF_LIST_SEEDS)])
         .setup(|e, case| vec![xf_list_world(e, case.word(0))[0]])
+        .goes_by_address(&[0x00a5_8550])
         .run()
         .assert_same();
 }

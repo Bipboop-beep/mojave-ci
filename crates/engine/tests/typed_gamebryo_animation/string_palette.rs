@@ -67,6 +67,7 @@ fn string_palette_is_equal() {
         let b = palette(e, size_b, end_b, text_b);
         vec![a, b]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -95,6 +96,7 @@ fn string_palette_create() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -136,6 +138,7 @@ fn string_palette_scalar_deleting_destructor() {
     })
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -212,6 +215,7 @@ fn string_palette_load_binary() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
