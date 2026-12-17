@@ -45,6 +45,10 @@ mod misc;
 mod particle_property;
 #[path = "typed_shader/pp_lighting.rs"]
 mod pp_lighting;
+#[path = "typed_shader/program_creator_hlsl.rs"]
+mod program_creator_hlsl;
+#[path = "typed_shader/program_factory.rs"]
+mod program_factory;
 #[path = "typed_shader/property.rs"]
 mod property;
 #[path = "typed_shader/sky.rs"]
@@ -475,6 +479,8 @@ fn world_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) -> W {
     set(e, renderer + 0x8ac, manager);
     set(e, renderer + 0x8b0, group_obj);
     set(e, renderer + 0x8b8, cache);
+    let vertex_manager = obj(e, 0x40, vt);
+    set(e, renderer + 0x8bc, vertex_manager);
     for (i, w) in [ONE, HALF, TWO, 0x3eaa_aaab, ONE, 0xbf80_0000]
         .iter()
         .enumerate()
@@ -3303,7 +3309,6 @@ fn render_stand_ins(e: &mut Engine) {
         0x004b_3ab0,
         0x00e6_d760,
         0x00e6_d780,
-        0x00e8_bf90,
         0x00e8_ef10,
         0x00e8_c1e0,
         0x00e8_f200,

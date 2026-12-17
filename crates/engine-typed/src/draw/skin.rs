@@ -86,8 +86,6 @@ pub fn bone_setup(
     0
 }
 
-/// `NiD3DHLSLVertexShader::GetEntryPoint` (engine map; `thiscall` on the renderer's +0x8bc).
-const ENTRY_POINT: u32 = 0x00e8_bf90;
 /// The point every bone row's translation is taken from (three floats at `011f474c`).
 const ORIGIN: u32 = 0x011f_474c;
 /// The lower scale bound (a double) and the upper one (a float).
@@ -196,12 +194,26 @@ pub fn bone_matrices(
     let skin = skin.addr();
     let shader = e.mem.u32(renderer.wrapping_add(0x8bc));
     let current = e.mem.u32(skin.wrapping_add(0x18));
-    let entry_point = e.call(ENTRY_POINT, &args![shader]).u32();
+    let entry_point = typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_bf90,
+        crate::shader::program_creator_hlsl::hlsl_vertex_shader_get_entry_point(
+            e,
+            Ptr::new(shader)
+        )
+    );
     if current == entry_point && registers == e.mem.u32(skin.wrapping_add(0x20)) {
         return;
     }
     let shader = e.mem.u32(renderer.wrapping_add(0x8bc));
-    let entry_point = e.call(ENTRY_POINT, &args![shader]).u32();
+    let entry_point = typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_bf90,
+        crate::shader::program_creator_hlsl::hlsl_vertex_shader_get_entry_point(
+            e,
+            Ptr::new(shader)
+        )
+    );
     let capacity = e.mem.u32(skin.wrapping_add(0x24));
     e.mem.set_u32(skin.wrapping_add(0x18), entry_point);
     let data = e.mem.u32(skin.wrapping_add(8));

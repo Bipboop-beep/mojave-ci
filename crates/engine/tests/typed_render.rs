@@ -53,6 +53,7 @@ const SHADER_CALLEES: &[u32] = &[
     0x00e8_8930,
     0x00e9_10a0,
     0x00e8_8a20,
+    0x00e8_bf90,
 ];
 
 /// The globals.
@@ -731,7 +732,6 @@ fn pass_stand_ins(e: &mut Engine) {
         0x00b7_0390,
         0x00e6_d760,
         0x00e6_d780,
-        0x00e8_bf90,
         0x00e8_ef10,
         0x00e8_f200,
         0x00e8_eee0,
@@ -954,7 +954,7 @@ fn stream_world(e: &mut Engine, real_declaration: bool) -> (u32, u32, u32, u32, 
     let device = obj(e, 0x10, vt);
     set(e, shader + 0x14, device);
     let renderer = obj(e, 0x900, vt);
-    let group = obj(e, 0x10, vt);
+    let group = obj(e, 0x40, vt);
     set(e, renderer + 0x8bc, group);
     let manager = obj(e, 0x10, vt);
     set(e, renderer + 0x8c0, manager);
@@ -1075,6 +1075,8 @@ fn pack_geometry_buffer() {
         set(e, RETS + 0x610, c.word(5));
         set(e, RETS + 0x614, c.word(5));
         set(e, RETS + 0x600, c.word(5));
+        let group = e.mem.u32(renderer + 0x8bc);
+        set(e, group + 0x3c, c.word(5));
         set(e, RETS + 0x618, 1);
         let vt = e.mem.u32(renderer);
         let source = if c.word(4) != 0 {

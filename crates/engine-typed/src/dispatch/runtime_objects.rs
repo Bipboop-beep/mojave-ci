@@ -3438,7 +3438,11 @@ pub fn remove_pos_update_remove_head(e: &mut Engine, this: Ptr, position: Ptr) -
     if node == e.mem.u32(list) {
         let next = e.mem.u32(node);
         e.mem.set_u32(at, next);
-        return e.call(0x00ae_7f90, &args![this]).u32();
+        return engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ae_7f90,
+            crate::shader::program_factory::pointer_list_remove_head(e, crate::word_as(this))
+        );
     }
     if node == e.mem.u32(list + FIELD_4) {
         e.mem.set_u32(at, 0);

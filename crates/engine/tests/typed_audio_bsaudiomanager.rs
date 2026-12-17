@@ -819,6 +819,7 @@ impl ManagerWorld for Diff {
             0x00a0_c6c0,
             0x00a1_e380,
             0x00aa_2740,
+            0x00ae_7f90,
             0x00ec_5fce,
             0x00ec_61c0,
             0x00ec_62c0,

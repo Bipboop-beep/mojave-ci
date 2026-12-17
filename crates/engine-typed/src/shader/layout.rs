@@ -471,4 +471,92 @@ image! {
         /// objects.
         0x1e0 pBSPortalGraph: u32,
     }
+
+    /// `NiTPointerListBase` (Xbox PDB): doubly linked list head, tail and item count.
+    pub struct PointerList / PointerListImage: 0xc {
+        0x0 m_pkHead: u32,
+        0x4 m_pkTail: u32,
+        0x8 m_uiCount: u32,
+    }
+
+    /// `NiTMapItem` (Xbox PDB): hash-chain link, key and value.
+    pub struct MapItem / MapItemImage: 0xc {
+        0x0 m_pkNext: u32,
+        0x4 m_key: u32,
+        0x8 m_val: u32,
+    }
+
+    /// `NiTStringTemplateMap` (Xbox PDB): hash table with a copy-keys flag at +0x10.
+    pub struct StringMap / StringMapImage: 0x14 {
+        0x00 vtable: u32,
+        0x04 m_uiHashSize: u32,
+        0x08 m_ppkHashTable: u32,
+        0x0c m_uiCount: u32,
+        0x10 m_bCopy: u8,
+        0x11 padding_11: [u8; 3],
+    }
+
+    /// `NiD3DShaderProgramFactory` (Xbox PDB), 0x1c bytes.
+    pub struct NiD3DShaderProgramFactory / NiD3DShaderProgramFactoryImage: 0x1c {
+        0x00 vtable: u32,
+        0x04 m_uiRefCount: u32,
+        0x08 m_kProgramDirectories: Inline<PointerList> = PointerListImage,
+        0x14 m_kVertexShaderMap: Ptr<StringMap>,
+        0x18 m_kPixelShaderMap: Ptr<StringMap>,
+    }
+
+    /// `NiD3DShaderProgram` (Xbox PDB), as far as read.
+    pub struct NiD3DShaderProgram / NiD3DShaderProgramImage: 0x20 {
+        0x00 vtable: u32,
+        0x04 unknown_04: [u32; 2],
+        0x0c m_pszName: u32,
+        0x10 m_pszShaderProgramName: u32,
+        0x14 m_uiCodeSize: u32,
+        0x18 m_pvCode: u32,
+        0x1c m_pkCreator: u32,
+    }
+
+    /// `NiD3DPixelShader` (Xbox PDB), 0x30 bytes.
+    pub struct NiD3DPixelShader / NiD3DPixelShaderImage: 0x30 {
+        0x00 unknown_00: [u32; 11],
+        0x2c m_hShader: u32,
+    }
+
+    /// `NiD3DVertexShader` (Xbox PDB), 0x3c bytes.
+    pub struct NiD3DVertexShader / NiD3DVertexShaderImage: 0x3c {
+        0x00 unknown_00: [u32; 11],
+        0x2c m_bSoftwareVP: u8,
+        0x2d padding_2d: [u8; 3],
+        0x30 m_uiUsage: u32,
+        0x34 m_hShader: u32,
+        0x38 m_hDecl: u32,
+    }
+
+    /// `NiD3DHLSLPixelShader` (Xbox PDB), 0x3c bytes.
+    pub struct NiD3DHLSLPixelShader / NiD3DHLSLPixelShaderImage: 0x3c {
+        0x00 unknown_00: [u32; 11],
+        0x2c m_hShader: u32,
+        0x30 m_pcEntryPoint: u32,
+        0x34 m_pcShaderTarget: u32,
+        0x38 m_pkConstantTable: u32,
+    }
+
+    /// `NiD3DHLSLVertexShader` (Xbox PDB), 0x48 bytes.
+    pub struct NiD3DHLSLVertexShader / NiD3DHLSLVertexShaderImage: 0x48 {
+        0x00 unknown_00: [u32; 11],
+        0x2c m_bSoftwareVP: u8,
+        0x2d padding_2d: [u8; 3],
+        0x30 m_uiUsage: u32,
+        0x34 m_hShader: u32,
+        0x38 m_hDecl: u32,
+        0x3c m_pcEntryPoint: u32,
+        0x40 m_pcShaderTarget: u32,
+        0x44 m_pkConstantTable: u32,
+    }
+
+    /// `NiD3DShaderProgramCreatorHLSL` (Xbox PDB), as far as read.
+    pub struct NiD3DShaderProgramCreatorHLSL / NiD3DShaderProgramCreatorHLSLImage: 0x8 {
+        0x00 vtable: u32,
+        0x04 m_uiShaderCreationFlags: u32,
+    }
 }
