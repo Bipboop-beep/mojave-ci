@@ -7,7 +7,7 @@ use engine_core::typed::diff::Diff;
 use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
 use engine_typed::{
     animation, cell_refs, collision, crt, dispatch, draw_f, forms, geometry, nimain, pathing,
-    process, scene,
+    process, scene, shader,
 };
 
 /// Control word flag to simulate allocation failure in both `NiAllocator` and `MemoryManager`.
@@ -55,6 +55,7 @@ impl BvDiffExt for Diff {
             .family(&animation::ANIMATION)
             .family(&cell_refs::CELL_REFS)
             .family(&draw_f::DRAW_F)
+            .family(&shader::SHADER)
             .ignore_calls(&[0x00ed_2808, 0x00ed_27c5, 0x00ec_605d])
             .translation_calls_plainly(&[0x0040_19d0])
     }
@@ -592,7 +593,6 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.register(0x00a8_1100, logged::<0x29>);
     e.register(0x00a8_1160, logged::<0x2b>);
     e.register(0x00a5_d450, logged::<0x2c>);
-    e.register(0x00be_0aa0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
     e.register(0x00ff_5020, logged::<0x2a>);
     e.mem.set_u32(0x011a_a050, 0x00ff_5020);
     for s in (0..super::VT_SLOTS).step_by(4) {
