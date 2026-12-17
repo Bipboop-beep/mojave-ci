@@ -731,15 +731,19 @@ mod controller_area {
                 // constructor (00cf5640) answers the list, whose slots +8 and +0xc (at its +0x10)
                 // give and advance the key while both shapes go in (00cf50a0); then this
                 // bhkListShape's slots 0x8c and 0xbc and the list's release.
-                const LIST_CONSTRUCT: u32 = 0x00cf_5640;
                 const LIST_ADD_SHAPE: u32 = 0x00cf_50a0;
-                const LIST_KEYS: u32 = 0x7003_1000;
+                const LIST_KEYS: u32 = 0x010c_c3b8;
                 const FIRST_KEY: u32 = 0x7003_1008;
                 const NEXT_KEY: u32 = 0x7003_100c;
                 const SET_SHAPE: u32 = 0x7003_108c;
                 const SET_INFO: u32 = 0x7003_10bc;
                 let allocator = e.mem.alloc(0x40);
                 let table = e.mem.alloc(0x40);
+                e.mem.set_u32(table + 0xc, 0x7003_1020);
+                e.register_double(0x7003_1020, |e, a| {
+                    let bytes = e.mem.u32(a[1]);
+                    answer(e.mem.alloc(bytes))
+                });
                 e.mem.set_u32(table + 4, ALLOC_SLOT);
                 e.mem.set_u32(allocator, table);
                 let router = e.mem.alloc(0x20);
@@ -747,10 +751,7 @@ mod controller_area {
                 route_memory(e, router);
                 let block = e.mem.alloc(0x70);
                 e.register_double(ALLOC_SLOT, move |_, _| answer(block));
-                let list = e.mem.alloc(0x40);
-                e.register_double(LIST_CONSTRUCT, move |_, _| answer(list));
                 put_vtable_at(e, LIST_KEYS, &[(8, FIRST_KEY), (0xc, NEXT_KEY)]);
-                e.mem.set_u32(list + 0x10, LIST_KEYS);
                 e.register(FIRST_KEY, |_, _| answer(0x11));
                 for address in [
                     NEXT_KEY,
@@ -763,11 +764,34 @@ mod controller_area {
                 }
                 put_vtable_at(e, LIST_SHAPE_TABLE, &[(0x8c, SET_SHAPE), (0xbc, SET_INFO)]);
                 let shapes = e.mem.alloc(8);
-                e.mem.set_u32(shapes, 0x5151_0001);
-                e.mem.set_u32(shapes + 4, 0x5151_0002);
+                let lock = e.mem.alloc(16);
+                e.map(0x0126_81d4, 4);
+                e.mem.set_u32(0x0126_81d4, lock);
+                e.map(0x010c_71d0, 16);
+                let child_table = e.mem.alloc(0x20);
+                e.mem.set_u32(child_table + 0x1c, 0x7003_1030);
+                for i in 0..4 {
+                    e.mem.set_f32(0x010c_71d0 + 4 * i, 0.5);
+                }
+                for i in 0..2 {
+                    let child = e.mem.alloc(0x20);
+                    e.mem.set_u32(shapes + 4 * i, child);
+                    e.mem.set_u32(child, child_table);
+                    e.mem.set_u16(child + 4, 0x20);
+                    e.mem.set_u16(child + 6, 1);
+                    e.mem.set_f32(child + 0x10, i as f32);
+                }
+                e.register_double(0x7003_1030, |e, a| {
+                    let x = e.mem.f32(a[0] + 0x10);
+                    for i in 0..4 {
+                        e.mem.set_f32(a[3] + 4 * i, x - 1.);
+                        e.mem.set_f32(a[3] + 16 + 4 * i, x + 1.);
+                    }
+                    Ret::default()
+                });
                 // Two children, two wanted, the shapes at +0x10 and their count at +0x14.
                 let info = e.mem.alloc(0x18);
-                for (offset, word) in [(4, 2), (8, 2), (0x10, shapes), (0x14, 2)] {
+                for (offset, word) in [(4, shapes), (8, 2), (0x10, shapes), (0x14, 2)] {
                     e.mem.set_u32(info + offset, word);
                 }
                 vec![e.mem.alloc(0x14), info]

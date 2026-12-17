@@ -1958,10 +1958,7 @@ pub fn hkp_mopp_cached_shape_mediator_set_splitting_plane_directions(
                 let source = e.mem.u32(me + FIELD_14);
                 let shape = e.vcall(source, SLOT_3, &args![key, buffer]).u32();
                 if e.vcall(shape, SLOT_3, &args![]).bool() {
-                    e.call(
-                        0x00dd_5b00,
-                        &args![this, shape, key, directions, direction_count],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_5b00, crate::havok::mesh_agents::hkpmoppcachedshapemediator_scene::hkp_mopp_cached_shape_mediator_add_convex_shape(e,crate::word_as(this),crate::word_as(shape),crate::word_as(key),crate::word_as(directions),crate::word_as(direction_count)));
                 }
                 let source = e.mem.u32(me + FIELD_14);
                 key = e.vcall(source, SLOT_4, &args![key]).u32();

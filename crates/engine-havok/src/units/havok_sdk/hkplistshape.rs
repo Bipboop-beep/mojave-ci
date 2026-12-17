@@ -353,7 +353,10 @@ pub fn hkp_list_shape_constructor(
         let wanted = doubled.max(4);
         e.call(ARRAY_RESERVE, &args![allocator, array, wanted, 0x10u32]);
     }
-    hkp_list_shape_set_shapes(e, this, shapes, count, Ptr::NULL, flag);
+    e.call(
+        0x00cf54d0,
+        &engine_core::args![this, shapes, count, Ptr::<()>::NULL, flag],
+    );
     for word in 0..8 {
         e.mem.set_u32(me + 0x50 + 4 * word, 0xffff_ffff);
     }

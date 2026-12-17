@@ -139,7 +139,10 @@ fn update_best(e: &mut Engine, me: u32, query: u32, ray: u32) {
 /// Makes `query` the local record at `local` (copying it) unless it is already.
 fn own_query(e: &mut Engine, query: u32, local: u32) -> u32 {
     if query != local {
-        fn_00da7180(e, Ptr::new(local), Ptr::new(query));
+        e.call(
+            0x00da_7180,
+            &engine_core::args![Ptr::<()>::new(local), Ptr::<()>::new(query)],
+        );
     }
     local
 }
@@ -563,13 +566,15 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 set_vec4(e, copy, start);
                 set_vec4(e, copy + 0x10, clipped);
                 let other = pc.wrapping_add(far).wrapping_sub(near);
-                hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-                    e,
-                    this,
-                    Ptr::new(query),
-                    Ptr::new(other),
-                    Ptr::new(copy),
-                    bits,
+                e.call(
+                    0x00da_71c0,
+                    &engine_core::args![
+                        this,
+                        Ptr::<()>::new(query),
+                        Ptr::<()>::new(other),
+                        Ptr::<()>::new(copy),
+                        bits
+                    ],
                 );
                 if f64::from(c1) * f64::from(c0) < 0.0 {
                     let t = (f64::from(c0) / (f64::from(c0) - f64::from(c1))) as f32;
@@ -591,13 +596,15 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 }
                 set_vec4(e, copy, start);
                 set_vec4(e, copy + 0x10, clipped);
-                hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-                    e,
-                    this,
-                    Ptr::new(query),
-                    Ptr::new(pc),
-                    Ptr::new(copy),
-                    bits,
+                e.call(
+                    0x00da_71c0,
+                    &engine_core::args![
+                        this,
+                        Ptr::<()>::new(query),
+                        Ptr::<()>::new(pc),
+                        Ptr::<()>::new(copy),
+                        bits
+                    ],
                 );
                 if f64::from(d1) * f64::from(d0) < 0.0 {
                     let t = (f64::from(d0) / (f64::from(d0) - f64::from(d1))) as f32;
@@ -689,13 +696,15 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_aabb_cast(
             0xffff_ffffu32
         };
         e.mem.set_u32(me + 0x30, mask);
-        hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-            e,
-            this,
-            Ptr::new(query),
-            Ptr::new(code_bytes),
-            Ptr::new(ray),
-            0,
+        e.call(
+            0x00da_71c0,
+            &engine_core::args![
+                this,
+                Ptr::<()>::new(query),
+                Ptr::<()>::new(code_bytes),
+                Ptr::<()>::new(ray),
+                0
+            ],
         );
     });
 }

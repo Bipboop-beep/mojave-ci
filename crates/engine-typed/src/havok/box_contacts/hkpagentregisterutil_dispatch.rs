@@ -6,8 +6,6 @@ const REGISTER_TREE_PAIR: u32 = 0x00d2_dc70;
 
 const REGISTER_STREAM_TREE: u32 = 0x00d2_e6d0;
 
-const REGISTER_MOPP: u32 = 0x00d2_f2c0;
-
 const REGISTER_STREAM_TREE_PAIR: u32 = 0x00d2_e760;
 
 const REGISTER_MULTI_RAY_CONVEX: u32 = 0x00d3_77d0;
@@ -30,7 +28,15 @@ pub fn first_group_clears_the_flag_around_the_registrations(e: &mut Engine, disp
         0x00d3_14e0,
         crate::havok::bv_tree_agent::register_agent(e, crate::word_as(dispatcher))
     );
-    for group in [REGISTER_MOPP, REGISTER_STREAM_TREE, REGISTER_TREE_PAIR] {
+    typed_call!(
+        FAMILY,
+        0x00d2_f2c0,
+        crate::havok::mesh_agents::hkpmoppagent_sdk::three_entries_are_registered_with_their_types(
+            e,
+            Ptr::new(dispatcher)
+        )
+    );
+    for group in [REGISTER_STREAM_TREE, REGISTER_TREE_PAIR] {
         e.call(group, &args![dispatcher]);
     }
     engine_core::typed_call!(

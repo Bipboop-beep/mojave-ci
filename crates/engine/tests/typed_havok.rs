@@ -20280,36 +20280,68 @@ fn havok_bv_tree_agent_process_collision() {
         Input::F32Swept(0x3f00_0000),
     ])
     .max_cases(16)
-    .setup(|e, c| {
-        world(e);
-        let null_agent = null_agent_at_static_address(e);
-        let real_agent = logging_agent(e);
-        let entries = [
-            (
-                1u32,
-                0u32,
-                if c.word(0) == 1 {
-                    real_agent
-                } else {
-                    null_agent
-                },
-            ),
-            (5, 0, real_agent),
-        ];
-        let (first, second, input, output, agent) = agent_world_for(e, c, &entries);
-        e.register(0x0900_001c, |e, a| {
-            log(e, 0x1c, a[1]);
-            for k in 0..8u32 {
-                e.mem
-                    .set_f32(a[3] + 4 * k, if k < 4 { k as f32 } else { 10.0 + k as f32 });
+    .setup(bv_collision_case)
+    .run()
+    .assert_same();
+}
+
+fn bv_collision_case(e: &mut Engine, c: &Case) -> Vec<u32> {
+    world(e);
+    let null_agent = null_agent_at_static_address(e);
+    let real_agent = logging_agent(e);
+    let table = e.mem.u32(real_agent);
+    e.mem.set_u32(table + 0x18, 0x0900_0318);
+    e.register(0x0900_0318, words_slot);
+    let entries = [
+        (
+            1u32,
+            0u32,
+            if c.word(0) == 1 {
+                real_agent
+            } else {
+                null_agent
+            },
+        ),
+        (5, 0, real_agent),
+    ];
+    let (first, second, input, output, agent) = agent_world_for(e, c, &entries);
+    e.register(0x0900_001c, |e, a| {
+        log(e, 0x1c, a[1]);
+        for k in 0..8u32 {
+            e.mem
+                .set_f32(a[3] + 4 * k, if k < 4 { k as f32 } else { 10.0 + k as f32 });
+        }
+        ret(0)
+    });
+    e.mem.set_u32(LOG + 0x3f98, c.word(2));
+    words(e, agent + 0x20, &[0, 0, 0, 0]);
+    words(e, agent + 0x30, &[0x4200_0000; 4]);
+    e.mem.set_f32(input + 0x58, c.f32(3));
+    vec![agent, first, second, input, output]
+}
+
+#[test]
+fn hkp_symmetric_agent_linear_cast_mopp_agent_process_collision() {
+    Diff::new(entry!(0x00d3_1610,engine_typed::havok::mesh_agents::hkpmoppagent_state::hkp_symmetric_agent_linear_cast_mopp_agent_process_collision(u32,u32,u32,u32,Ptr)))
+    .hk()
+    .inputs(&[Input::Of(&[0,1]),Input::Of(&[0,1]),Input::Of(&[0,1]),Input::F32Swept(0x3f00_0000)])
+    .max_cases(16)
+    .setup(|e,c|{
+        let mut args=bv_collision_case(e,c);
+        args.swap(1,2);
+        let output=args[4];
+        e.mem.set_f32(output+0x3030,0.25);
+        e.map(0x010c_4c00,16);
+        words(e,0x010c_4c00,&[SIGN,SIGN,SIGN,0]);
+        e.register(0x0900_0318, |e,a|{
+            let cursor=e.mem.u32(a[4]);
+            for (lane,v) in [1.0f32,2.0,3.0,4.0,0.5,0.0,0.0,2.0].into_iter().enumerate(){
+                e.mem.set_f32(cursor+4*lane as u32,v);
             }
+            e.mem.set_u32(a[4],cursor+0x30);
             ret(0)
         });
-        e.mem.set_u32(LOG + 0x3f98, c.word(2));
-        words(e, agent + 0x20, &[0, 0, 0, 0]);
-        words(e, agent + 0x30, &[0x4200_0000; 4]);
-        e.mem.set_f32(input + 0x58, c.f32(3));
-        vec![agent, first, second, input, output]
+        args
     })
     .run()
     .assert_same();

@@ -566,8 +566,7 @@ fn deletion_from_00d67930() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a8b0,deletion::hkpmidphaseviewer_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d6_a750))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_ada0,deletion::hkpbroadphaseviewer_deleting_destructor(Ptr,u8) -> Ptr))
@@ -1410,15 +1409,15 @@ fn adjustment_from_00d691b0() {
         .with_delete(0x20, Base::Native)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d6_a880,deletion::hkpmidphaseviewer_delete_from_secondary_base_1(Ptr,u32) -> u32)).family(&HAVOK)
+    Diff::new(entry!(0x00d6_a880,deletion::hkpmidphaseviewer_delete_from_secondary_base_1(Ptr,u32) -> u32))
 .with_delete(0x20,
-        Base::Body(0x00d6_a750)).run().assert_same();
-    Diff::new(entry!(0x00d6_a890,deletion::hkpmidphaseviewer_delete_from_secondary_base_2(Ptr,u32) -> u32)).family(&HAVOK)
+        Base::Native).run().assert_same();
+    Diff::new(entry!(0x00d6_a890,deletion::hkpmidphaseviewer_delete_from_secondary_base_2(Ptr,u32) -> u32))
 .with_delete(0x8,
-        Base::Body(0x00d6_a750)).run().assert_same();
-    Diff::new(entry!(0x00d6_a8a0,deletion::hkpmidphaseviewer_delete_from_secondary_base_3(Ptr,u32) -> u32)).family(&HAVOK)
+        Base::Native).run().assert_same();
+    Diff::new(entry!(0x00d6_a8a0,deletion::hkpmidphaseviewer_delete_from_secondary_base_3(Ptr,u32) -> u32))
 .with_delete(0x28,
-        Base::Body(0x00d6_a750)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00d6_ad70,deletion::hkpbroadphaseviewer_delete_from_secondary_base_1(Ptr,u32) -> u32)).goes_by_address(&[0x00d6_ada0])
 .with_delete(0x20,
         Base::Body(0x00d6_ac40)).run().assert_same();
