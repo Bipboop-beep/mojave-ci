@@ -230,6 +230,7 @@ fn stand_ins(e: &mut Engine) {
     e.map(0x0106_4000, 0x2000);
     e.mem.set_f64(0x0106_4f50, std::f64::consts::FRAC_PI_2);
     e.mem.set_f64(0x0106_4f58, -std::f64::consts::FRAC_PI_2);
+    e.map(0x0109_b000, 0x1000);
     e.map(0x011a_9000, 0x1000);
     e.mem.set_f32(0x011a_9eb0, 1.0);
     e.map(0x011d_5000, 0x1000);
@@ -329,7 +330,6 @@ fn stand_ins(e: &mut Engine) {
         ret(a[0])
     });
     e.register(0x004a_1a30, |_, _| Ret::default());
-    e.register(0x00a7_b300, |_, _| Ret::default());
     e.register(0x0043_8170, |_, a| ret(a[0] ^ 0x10));
     e.register(0x004b_9900, |_, _| Ret::default());
     // A setting's float; `RandomFloat` (three quarters of the way); the chance test (every other
@@ -357,6 +357,11 @@ fn stand_ins(e: &mut Engine) {
         ret(old)
     });
     e.register(0x00fd_f1d0, |_, _| ret(0x1234));
+    e.register(0x00fd_f1c4, |e, a| {
+        let next = e.mem.u32(a[0]).wrapping_sub(1);
+        e.mem.set_u32(a[0], next);
+        ret(next)
+    });
     // The list's node helpers: the head's element address, remove-head, add-to-tail.
     e.register(0x007b_5370, head_element);
     e.register(0x007b_5390, |e, a| {
@@ -621,6 +626,7 @@ fn animation_destructors() {
         animation::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .faces()
+    .family(&engine_typed::nimain::NIMAIN)
     .goes_by_address(&[0x004a_1a30])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(move |e, case: &Case| {
@@ -631,6 +637,7 @@ fn animation_destructors() {
     .assert_same();
     Diff::new(entry!(0x0064_9ce0, animation::destructor(Ptr<_>)))
         .faces()
+        .family(&engine_typed::nimain::NIMAIN)
         .goes_by_address(&[0x004a_1a30])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(move |e, case: &Case| vec![setup(e, case)])
