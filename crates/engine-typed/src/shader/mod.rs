@@ -49,6 +49,7 @@ pub mod loaders;
 pub mod misc;
 pub mod particle_property;
 pub mod pp_lighting;
+pub mod program_factory;
 pub mod property;
 mod shader_inline;
 pub mod shadow_maps;
@@ -124,7 +125,7 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 
 /// The family's functions, by exe address.
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         // The render state setters.
         entry!(0x00b9_7de0, state::set_z_enable(u8, u32)),
         entry!(0x00b9_7e30, state::set_z_write_enable(u8, u32)),
@@ -550,7 +551,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b6_3680, tasks::occlusion_result(Ptr, u32, u32) -> u8),
         entry!(0x00b6_d3f0, shadow_maps::take_map(Ptr) -> u32),
         entry!(0x00b6_d4c0, shadow_maps::give_back_map(Ptr, u32)),
-    ]
+    ];
+    all.extend(program_factory::funcs());
+    all
 }
 
 #[cfg(test)]

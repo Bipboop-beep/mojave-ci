@@ -118,8 +118,6 @@ const DEBUG_SOUND_INFO_DESTRUCTOR: u32 = 0x00ae_8830;
 const DEBUG_SOUND_INFO_ASSIGN: u32 = 0x00ae_88c0;
 /// The append of a pointer, passed by address, to a message list.
 const LIST_APPEND_POINTER: u32 = 0x00ae_8bf0;
-/// `NiTPointerListBase<..>::RemoveHead`.
-const LIST_REMOVE_HEAD: u32 = 0x00ae_7f90;
 /// Removes every node of a pointer map.
 const MAP_CLEAR: u32 = 0x00ae_91f0;
 /// A list clear.
@@ -1077,7 +1075,11 @@ pub fn bs_audio_manager_shutdown(e: &mut Engine, this: Ptr<BSAudioManager>) {
     }
     for list in [this.addr() + 0x0c, this.addr() + 0x18] {
         while e.mem.u32(list + 8) != 0 {
-            let message = e.call(LIST_REMOVE_HEAD, &args![list]).u32();
+            let message = typed_call!(
+                crate::shader::FAMILY,
+                0x00ae_7f90,
+                crate::shader::program_factory::pointer_list_remove_head(e, Ptr::new(list))
+            );
             destroy_object(e, MESSAGE_DESTRUCTOR, message);
         }
     }
@@ -2059,7 +2061,11 @@ pub fn fn_00adcd80(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32) {
     let cache_enabled = e.mem.u8(CACHE_ENABLED_SETTING) != 0;
     if !cache_enabled && (e.mem.u32(list + 8) as i32) > 0 {
         while e.mem.u32(list + 8) != 0 {
-            let removed = e.call(LIST_REMOVE_HEAD, &args![list]).u32();
+            let removed = typed_call!(
+                crate::shader::FAMILY,
+                0x00ae_7f90,
+                crate::shader::program_factory::pointer_list_remove_head(e, Ptr::new(list))
+            );
             if removed != 0 {
                 e.vcall(removed, SOUND_SLOT_DESTRUCTOR, &args![1]);
             }
@@ -2461,7 +2467,11 @@ pub fn bs_audio_manager_process_messages(e: &mut Engine, this: Ptr<BSAudioManage
     let index = e.get(this, BSAudioManager::iMessageProcessingListIndex);
     let list = this.addr() + 0x0c + index.wrapping_mul(0x0c);
     while e.mem.u32(list + 8) != 0 && e.mem.u32(list) != 0 && e.mem.u32(list + 4) != 0 {
-        let message = e.call(LIST_REMOVE_HEAD, &args![list]).u32();
+        let message = typed_call!(
+            crate::shader::FAMILY,
+            0x00ae_7f90,
+            crate::shader::program_factory::pointer_list_remove_head(e, Ptr::new(list))
+        );
         if e.call(0x00ad_f080, &args![this.addr(), message]).bool() {
             return;
         }
@@ -2663,7 +2673,11 @@ fn replay_queued_messages(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32)
         let list = local.addr();
         e.call(MESSAGE_LIST_CONSTRUCTOR, &args![list]);
         while e.mem.u32(queue + 8) != 0 {
-            let message = e.call(LIST_REMOVE_HEAD, &args![queue]).u32();
+            let message = typed_call!(
+                crate::shader::FAMILY,
+                0x00ae_7f90,
+                crate::shader::program_factory::pointer_list_remove_head(e, Ptr::new(queue))
+            );
             let node = typed_call!(
                 crate::draw_f::FAMILY,
                 0x0043_a010,
@@ -2682,7 +2696,11 @@ fn replay_queued_messages(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32)
             }
         }
         while e.mem.u32(list + 8) != 0 {
-            let message = e.call(LIST_REMOVE_HEAD, &args![list]).u32();
+            let message = typed_call!(
+                crate::shader::FAMILY,
+                0x00ae_7f90,
+                crate::shader::program_factory::pointer_list_remove_head(e, Ptr::new(list))
+            );
             e.call(0x00ad_f080, &args![this.addr(), message]);
             typed_call!(
                 FAMILY,
@@ -2729,7 +2747,11 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
     if e.mem.u32(sound + SOUND_QUEUED_MESSAGES + 8) != 0 {
         let queue = sound + SOUND_QUEUED_MESSAGES;
         while e.mem.u32(queue + 8) != 0 {
-            let message = e.call(LIST_REMOVE_HEAD, &args![queue]).u32();
+            let message = typed_call!(
+                crate::shader::FAMILY,
+                0x00ae_7f90,
+                crate::shader::program_factory::pointer_list_remove_head(e, Ptr::new(queue))
+            );
             typed_call!(
                 FAMILY,
                 0x00ad_afa0,

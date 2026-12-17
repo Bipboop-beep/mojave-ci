@@ -1358,7 +1358,6 @@ const HUNDREDTH: u32 = 0x0103_1148;
 const THREE: u32 = 0x0102_1928;
 const POINTER_LOCAL: u32 = 0x0063_3c90;
 const FIRST_LIGHT: u32 = 0x00b7_0490;
-const NEXT_LIGHT: u32 = 0x00e9_3000;
 const EXTRA_LIGHT_DATA: u32 = 0x0057_25f0;
 
 /// A double constant of the exe.
@@ -1587,7 +1586,11 @@ fn lit_scene(
             );
             total = to_float(f64::from(amount) + f64::from(total));
             // 00922de0: `00e93000` takes the iterator alone (`RET 4`); the property is not read.
-            light = e.call(NEXT_LIGHT, &args![state]).u32();
+            light = typed_call!(
+                crate::shader::FAMILY,
+                0x00e9_3000,
+                crate::shader::program_factory::get_next_program_directory(e, state)
+            );
             let seen = e.mem.u32(counter);
             e.mem.set_u32(counter, seen.wrapping_add(1));
         }

@@ -378,4 +378,37 @@ image! {
         /// objects.
         0x1e0 pBSPortalGraph: u32,
     }
+
+    /// `NiTPointerListBase` (Xbox PDB): doubly linked list head, tail and item count.
+    pub struct PointerList / PointerListImage: 0xc {
+        0x0 m_pkHead: u32,
+        0x4 m_pkTail: u32,
+        0x8 m_uiCount: u32,
+    }
+
+    /// `NiTMapItem` (Xbox PDB): hash-chain link, key and value.
+    pub struct MapItem / MapItemImage: 0xc {
+        0x0 m_pkNext: u32,
+        0x4 m_key: u32,
+        0x8 m_val: u32,
+    }
+
+    /// `NiTStringTemplateMap` (Xbox PDB): hash table with a copy-keys flag at +0x10.
+    pub struct StringMap / StringMapImage: 0x14 {
+        0x00 vtable: u32,
+        0x04 m_uiHashSize: u32,
+        0x08 m_ppkHashTable: u32,
+        0x0c m_uiCount: u32,
+        0x10 m_bCopy: u8,
+        0x11 padding_11: [u8; 3],
+    }
+
+    /// `NiD3DShaderProgramFactory` (Xbox PDB), 0x1c bytes.
+    pub struct NiD3DShaderProgramFactory / NiD3DShaderProgramFactoryImage: 0x1c {
+        0x00 vtable: u32,
+        0x04 m_uiRefCount: u32,
+        0x08 m_kProgramDirectories: Inline<PointerList> = PointerListImage,
+        0x14 m_kVertexShaderMap: Ptr<StringMap>,
+        0x18 m_kPixelShaderMap: Ptr<StringMap>,
+    }
 }

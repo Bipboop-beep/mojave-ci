@@ -55,7 +55,7 @@ pub fn ni_d3d_shader_program_factory_create_shader_creator_map(e: &mut Engine) {
 /// creator map `0126fa14` is null, makes it with `00e93d80` (a jump in the exe).
 pub fn fn_00e93df0(e: &mut Engine) {
     if e.mem.u32(CREATOR_MAP_SLOT) == 0 {
-        ni_d3d_shader_program_factory_create_shader_creator_map(e);
+        e.call(0x00e9_3d80, &args![]);
     }
 }
 
@@ -97,7 +97,7 @@ pub fn ni_d3d_shader_program_factory_register_shader_creator(
             }
         }
         if e.mem.u32(CREATOR_MAP_SLOT) == 0 {
-            ni_d3d_shader_program_factory_create_shader_creator_map(e);
+            e.call(0x00e9_3d80, &args![]);
         }
         let map = e.mem.u32(CREATOR_MAP_SLOT);
         e.call(MAP_SET_AT, &args![map, buffer, creator]);
@@ -381,7 +381,7 @@ fn free_if_flagged(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor` (engine map): `00e93400`, then the object freed with bit 0
 /// of `flags`. Returns `this`.
 pub fn fn_00e93650(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e93400(e, this);
+    e.call(0x00e9_3400, &args![this]);
     free_if_flagged(e, this, flags)
 }
 
@@ -390,7 +390,7 @@ pub fn fn_00e93650(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor` (engine map): `00e934d0`, then the object freed with bit 0
 /// of `flags`. Returns `this`.
 pub fn fn_00e936f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e934d0(e, this);
+    e.call(0x00e9_34d0, &args![this]);
     free_if_flagged(e, this, flags)
 }
 
@@ -431,7 +431,7 @@ pub fn fn_00e937c0(e: &mut Engine, shader: u32) {
 /// destructor` (engine map): `00e93540`, then the object freed with bit 0
 /// of `flags`. Returns `this`.
 pub fn fn_00e93ab0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e93540(e, this);
+    e.call(0x00e9_3540, &args![this]);
     free_if_flagged(e, this, flags)
 }
 
@@ -514,8 +514,8 @@ pub fn ni_d3d_shader_program_factory_destruct(e: &mut Engine, this: Ptr) {
             e.vcall(map, 0, &args![1u32]);
         }
     }
-    ni_d3d_shader_program_factory_remove_all_program_directories(e, this);
-    ni_t_pointer_list_base_remove_all(e, Ptr::new(base + 8));
+    e.call(0x00e9_3cc0, &args![this]);
+    e.call(0x00b7_1300, &args![base + 8]);
     e.mem.set_u32(base, NI_REF_OBJECT_VTABLE);
     e.call(INTERLOCKED_DECREMENT, &args![OBJECT_COUNT_011F4400]);
 }
@@ -529,7 +529,7 @@ pub fn ni_d3d_shader_program_factory_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_d3d_shader_program_factory_destruct(e, this);
+    e.call(0x00e9_3e00, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED, &args![this, 0x1cu32]);
     }
@@ -1012,11 +1012,11 @@ pub fn ni_d3d_shader_program_factory_create_vertex_shader_from_buffer(
     if instance == 0 || code == 0 || size == 0 {
         return 0;
     }
-    let held = ni_d3d_shader_program_factory_get_vertex_shader(e, Ptr::new(instance), name);
+    let held = e.call(0x00e9_3020, &args![instance, name]).u32();
     if held != 0 {
         return held;
     }
-    let creator = ni_d3d_shader_program_factory_get_shader_creator(e, kind);
+    let creator = e.call(0x00e9_32f0, &args![kind]).u32();
     if creator == 0 {
         return 0;
     }
@@ -1038,7 +1038,7 @@ pub fn ni_d3d_shader_program_factory_create_vertex_shader_from_buffer(
         )
         .u32();
     let instance = e.global::<u32>(FACTORY_INSTANCE);
-    ni_d3d_shader_program_factory_insert_vertex_shader_into_map(e, Ptr::new(instance), shader);
+    e.call(0x00e9_37f0, &args![instance, shader]);
     shader
 }
 
@@ -1061,11 +1061,11 @@ pub fn ni_d3d_shader_program_factory_create_pixel_shader_from_buffer(
     if instance == 0 || code == 0 || size == 0 {
         return 0;
     }
-    let held = ni_d3d_shader_program_factory_get_pixel_shader(e, Ptr::new(instance), name);
+    let held = e.call(0x00e9_3060, &args![instance, name]).u32();
     if held != 0 {
         return held;
     }
-    let creator = ni_d3d_shader_program_factory_get_shader_creator(e, kind);
+    let creator = e.call(0x00e9_32f0, &args![kind]).u32();
     if creator == 0 {
         return 0;
     }
@@ -1077,7 +1077,7 @@ pub fn ni_d3d_shader_program_factory_create_pixel_shader_from_buffer(
         )
         .u32();
     let instance = e.global::<u32>(FACTORY_INSTANCE);
-    ni_d3d_shader_program_factory_insert_pixel_shader_into_map(e, Ptr::new(instance), shader);
+    e.call(0x00e9_3820, &args![instance, shader]);
     shader
 }
 

@@ -835,6 +835,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests (stand-ins or their translations).
 const BY_ADDRESS: &[u32] = &[
+    // Shader program factory list iterator (`GetNextProgramDirectory`, shared across NiTPointerLists).
+    0x00e9_3000,
     // Scripted 3D queries and updates. `typed_refr_3d` runs each against the translation.
     0x0057_10c0,
     0x0057_15d0,
