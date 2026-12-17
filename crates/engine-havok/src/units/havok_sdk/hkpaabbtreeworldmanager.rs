@@ -491,14 +491,18 @@ fn record_island_collidables(
 /// Island listener (`this` is the sub-object at `+0x1c`): see [`record_island_collidables`],
 /// recording with the value -1 (`00d08980`).
 pub fn fn_00d089f0(e: &mut Engine, this: Ptr, island: u32) {
-    record_island_collidables(e, this, island, fn_00d08980);
+    record_island_collidables(e, this, island, |e, manager, key| {
+        e.call(0x00d0_8980, &args![manager, key]);
+    });
 }
 
 // Translated from 00d08a40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Island listener (`this` is the sub-object at `+0x1c`): see [`record_island_collidables`],
 /// recording with the value 1 (`00d08940`).
 pub fn fn_00d08a40(e: &mut Engine, this: Ptr, island: u32) {
-    record_island_collidables(e, this, island, fn_00d08940);
+    record_island_collidables(e, this, island, |e, manager, key| {
+        e.call(0x00d0_8940, &args![manager, key]);
+    });
 }
 
 // Translated from 00d08a90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1422,7 +1426,7 @@ pub fn incremental_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
             profile_pair(e, LABEL_INCREMENTAL_BUILD, LABEL_CLEAR_TREE);
             profile_record(e, LABEL_FIND_INACTIVATED);
             if e.mem.u8(base + 0x69) != 0 {
-                let all_scanned = scan_active_list_and_get_inactivated(e, this, b + 0x20);
+                let all_scanned = e.call(0x00d0_8800, &args![this, b + 0x20]).u32() != 0;
                 profile_record(e, LABEL_UPDATE_INACTIVE_TREE);
                 e.mem.set_u8(b + 0x17, u8::from(all_scanned));
                 let tree = e.mem.u32(base + 0xc);
@@ -1474,14 +1478,16 @@ pub fn incremental_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
             profile_record(e, LABEL_CLEAR);
             profile_record(e, LABEL_REBUILD);
             let world = e.mem.u32(base + 0x28);
-            build_kd_tree(
-                e,
-                this,
-                base + 0x10,
-                base + 0x44,
-                world,
-                job_queue,
-                thread_pool,
+            e.call(
+                0x00d0_94a0,
+                &args![
+                    this,
+                    base + 0x10,
+                    base + 0x44,
+                    world,
+                    job_queue,
+                    thread_pool
+                ],
             );
             profile_record(e, LABEL_SPLIT_END);
         }
@@ -1519,10 +1525,10 @@ pub fn full_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool: u32) {
         profile_pair(e, LABEL_ACTIVE_TREE, LABEL_GATHER);
         let world = e.mem.u32(base + 0x28);
         e.mem.set_u32(base + 0x48, 0);
-        fn_00d08ac0(e, base + 0x44, world);
+        e.call(0x00d0_8ac0, &args![base + 0x44, world]);
         if e.mem.u8(base + 0x24) == 0 {
             let world = e.mem.u32(base + 0x28);
-            fn_00d08b90(e, base + 0x44, world);
+            e.call(0x00d0_8b90, &args![base + 0x44, world]);
         }
         let mut index = 0i32;
         while index < e.mem.i32(base + 0x48) {
@@ -1542,12 +1548,12 @@ pub fn full_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool: u32) {
             profile_pair(e, LABEL_INACTIVE_TREE, LABEL_GATHER);
             let world = e.mem.u32(base + 0x28);
             e.mem.set_u32(array + 4, 0);
-            fn_00d08b90(e, array, world);
+            e.call(0x00d0_8b90, &args![array, world]);
             profile_record(e, LABEL_CLEAR);
             let inactive_tree = e.mem.u32(base + 0xc);
             e.call(AABB_TREE_CALL, &args![inactive_tree]);
             profile_record(e, LABEL_REBUILD);
-            build_inactive_tree(e, this, array, job_queue, thread_pool);
+            e.call(0x00d0_9020, &args![this, array, job_queue, thread_pool]);
             profile_record(e, LABEL_SPLIT_END);
         }
         e.call(0x00d0_8550, &engine_core::args![this]);
@@ -1570,10 +1576,10 @@ pub fn update_from_world(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
     let built = e.mem.u8(base + 0x2c) != 0;
     e.mem.set_u8(base + 0x68, 1);
     if !built {
-        full_build(e, this, job_queue, thread_pool);
+        e.call(0x00d0_9df0, &args![this, job_queue, thread_pool]);
         e.mem.set_u8(base + 0x2c, 1);
     } else {
-        incremental_build(e, this, job_queue, thread_pool);
+        e.call(0x00d0_99d0, &args![this, job_queue, thread_pool]);
     }
     profile_record(e, LABEL_END);
 }

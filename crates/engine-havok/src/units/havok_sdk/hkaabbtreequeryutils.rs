@@ -244,7 +244,7 @@ pub fn hk_aabb_tree_query_utils_pair_collector_add_hit(
 /// Casts one ray through a tree: nodes whose box the ray enters before the limit are
 /// descended; each leaf entered calls the collector's function at +4 with the leaf and the
 /// result becomes the new limit. `limit` starts as `max_fraction`.
-fn cast_ray(
+fn cast_one_ray(
     e: &mut Engine,
     kind: Kind,
     tree: u32,
@@ -292,7 +292,7 @@ pub fn fn_00d1bd00(
     collector: Ptr,
     max_fraction: f32,
 ) {
-    cast_ray(
+    cast_one_ray(
         e,
         Kind::Narrow,
         tree.addr(),
@@ -564,7 +564,7 @@ pub fn fn_00d1d0b0(
     collector: Ptr,
     max_fraction: f32,
 ) {
-    cast_ray(
+    cast_one_ray(
         e,
         Kind::Wide,
         tree.addr(),

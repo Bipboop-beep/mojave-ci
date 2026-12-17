@@ -1348,27 +1348,42 @@ pub fn hk_statistics_collector_add_string_ptr(
 // Typed from 00d089c0
 pub fn hkpaabbtreeworldmanager_invoke_step(e: &mut Engine, this: Ptr, object: u32) {
     const STEP: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_8570,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), object],
+        crate::havok::hkpaabbtreeworldmanager::removes_a_listed_collidable_by_moving_the_last_one_in(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP)),
+            object
+        )
     );
 }
 
 // Typed from 00d089d0
 pub fn hkpaabbtreeworldmanager_invoke_step_2(e: &mut Engine, this: Ptr, object: u32) {
     const STEP: u32 = 0x14;
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_8570,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), object],
+        crate::havok::hkpaabbtreeworldmanager::removes_a_listed_collidable_by_moving_the_last_one_in(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP)),
+            object
+        )
     );
 }
 
 // Typed from 00d089e0
 pub fn hkpaabbtreeworldmanager_invoke_step_3(e: &mut Engine, this: Ptr, object: u32) {
     const STEP: u32 = 0x18;
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_8570,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), object],
+        crate::havok::hkpaabbtreeworldmanager::removes_a_listed_collidable_by_moving_the_last_one_in(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP)),
+            object
+        )
     );
 }
 
@@ -1385,12 +1400,14 @@ pub fn hkpaabbtreeworldmanager_update_offset(e: &mut Engine, this: Ptr, entity: 
     }
     e.mem.set_u8(base + FIELD_49, 1);
     e.mem.set_u8(base + FIELD_48, 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_8940,
-        &args![
-            Ptr::<()>::new(base.wrapping_sub(STEP)),
+        crate::havok::hkpaabbtreeworldmanager::inserts_an_absent_key_with_the_value_one(
+            e,
+            Ptr::new(base.wrapping_sub(STEP)),
             entity.wrapping_add(STEP_2)
-        ],
+        )
     );
 }
 
@@ -1438,8 +1455,20 @@ pub fn hkpaabbtreeworldmanager_update_offset_3(e: &mut Engine, this: Ptr, object
 pub fn hkpaabbtreeworldmanager_update_offset_4(e: &mut Engine, array: u32, world: u32) {
     const FIELD_4: u32 = 4;
     e.mem.set_u32(array + FIELD_4, 0);
-    e.call(0x00d0_8ac0, &args![array, world]);
-    e.call(0x00d0_8b90, &args![array, world]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_8ac0,
+        crate::havok::hkpaabbtreeworldmanager::gathers_the_active_islands_and_the_world_entities(
+            e, array, world
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_8b90,
+        crate::havok::hkpaabbtreeworldmanager::gathers_the_inactive_islands_and_the_fixed_island(
+            e, array, world
+        )
+    );
 }
 
 // Typed from 00d099a0
@@ -1458,9 +1487,18 @@ pub fn hkpaabbtreeworldmanager_invoke_offset(
         return;
     }
     let world = e.mem.u32(base + FIELD_28);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_94a0,
-        &args![this, base + FIELD_10, array, world, job_queue, thread_pool],
+        crate::havok::hkpaabbtreeworldmanager::build_kd_tree(
+            e,
+            this,
+            base + FIELD_10,
+            array,
+            world,
+            job_queue,
+            thread_pool
+        )
     );
 }
 
@@ -1532,7 +1570,11 @@ pub fn get_aabb(e: &mut Engine, this: Ptr, index: u32, out: u32) {
     const SHIFT: u32 = 4;
     let nodes = e.mem.u32(this.byte_add(NODES).addr());
     let node = nodes.wrapping_add(e.mem.u32(index) << SHIFT);
-    e.call(0x00d1_1650, &args![this, Ptr::<()>::new(node), out]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_1650,
+        crate::havok::hkp3axissweep::get_aabb_from_node(e, this.cast(), Ptr::new(node), out)
+    );
 }
 
 // Typed from 00d182a0
@@ -1555,11 +1597,18 @@ pub fn hkp3axissweep_initialize(
     let heap = e.mem.u32(router + FIELD_10);
     let object = e.vcall(heap, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(object + FIELD_4, VALUE);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d1_3bd0,
-        &args![Ptr::<()>::new(object), world_min, world_max, marker_request],
+        crate::havok::hkp3axissweep::hkp_3_axis_sweep(
+            e,
+            Ptr::new(object),
+            world_min,
+            world_max,
+            marker_request
+        )
     )
-    .ptr::<()>()
+    .cast()
 }
 
 // Typed from 00d1a2d0
@@ -1567,7 +1616,11 @@ pub fn hkp_3_axis_sweep_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
     const FIELD_4: u32 = 4;
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 8;
-    e.call(0x00d1_82e0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_82e0,
+        crate::havok::hkp3axissweep::hkp_3_axis_sweep_destructor(e, this.cast())
+    );
     if (flags & 1) != 0 {
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
