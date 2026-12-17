@@ -901,7 +901,7 @@ fn anim_keys_squad() {
 /// The memory manager's `Allocate` (an engine heap allocator that fails a 4-byte request, so the
 /// zero-element arrays' failure branch runs) and `Deallocate`, the array constructor iterator,
 /// the insert position search and `_memcpy`: stand-ins for the key array plumbing's callees.
-fn bd_allocator(e: &mut Engine) {
+fn bd_heap_allocator(e: &mut Engine) {
     e.register(0x00aa_3e40, |e, a| {
         if a[1] == 4 {
             0u32.into_ret()
@@ -910,6 +910,10 @@ fn bd_allocator(e: &mut Engine) {
         }
     });
     e.register(0x00aa_4060, |_, _| Ret::default());
+}
+
+fn bd_allocator(e: &mut Engine) {
+    bd_heap_allocator(e);
     e.register(0x0040_1050, |_, _| Ret::default());
 }
 
@@ -932,6 +936,10 @@ fn bd_input_stream(e: &mut Engine) -> u32 {
 
 /// An output stream: its write function answers the size, the stream's position advancing by it.
 fn bd_output_stream(e: &mut Engine) -> u32 {
+    if !e.mem.is_mapped(0x0109_afc4) {
+        e.map(0x0109_a000, 0x1000);
+        e.mem.set_f32(0x0109_afc4, 1e-6);
+    }
     let stream = e.mem.alloc(0x300);
     let output = e.mem.alloc(0x10);
     e.mem.set_u32(stream + 0x250, output);
@@ -1024,11 +1032,13 @@ impl BdRegistration for Diff {
     }
 }
 
-/// A key array's create test: the allocator and the key loader, a stream, the count.
+/// A key array's create test: the allocator and optional key loader, a stream, the count.
 fn bd_read_setup(loader: u32) -> impl Fn(&mut Engine, &Case) -> Vec<u32> {
     move |e, case| {
         bd_allocator(e);
-        e.register(loader, |_, _| Ret::default());
+        if loader != 0 {
+            e.register(loader, |_, _| Ret::default());
+        }
         let stream = bd_input_stream(e);
         vec![stream, case.word(0)]
     }
@@ -1040,10 +1050,12 @@ fn bd_array_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     vec![case.word(0)]
 }
 
-/// The array save functions' test: the single-key save, an output stream, `count` keys.
+/// The array save functions' test: optional single-key save, an output stream, `count` keys.
 fn bd_save_setup(size: u32, save: u32) -> impl Fn(&mut Engine, &Case) -> Vec<u32> {
     move |e, case| {
-        e.register(save, |_, _| Ret::default());
+        if save != 0 {
+            e.register(save, |_, _| Ret::default());
+        }
         let stream = bd_output_stream(e);
         let count = case.word(0);
         let keys = bd_keys(e, count, size, &[0x1111_2222]);
@@ -1137,8 +1149,8 @@ fn bd_key_array_create_and_load() {
     // The float key's load.
     Diff::new(entry!(0x00a2_c9d0, run_00a2bde0::float_key_load(u32, u32)))
         .common()
+        .goes_by_address(&[0x00a3_da20])
         .setup(|e, _| {
-            e.register(0x00a2_6eb0, |_, _| Ret::default());
             let stream = bd_input_stream(e);
             let key = e.mem.alloc(0x1c);
             vec![key, stream]
@@ -1165,8 +1177,9 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::tcb_float_keys_create(u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
-    .setup(bd_read_setup(0x00a2_6eb0))
+    .setup(bd_read_setup(0))
     .run()
     .assert_same();
 
@@ -1250,14 +1263,15 @@ fn bd_key_array_create_and_load() {
 
 #[test]
 fn bd_key_saves() {
+    use engine_typed::nimain::NIMAIN;
     // A single TCB rotation key: the base save, then tension, continuity and bias written.
     Diff::new(entry!(
         0x00a2_c390,
         run_00a2bde0::tcb_rot_key_save(u32, u32)
     ))
     .common()
+    .family(&NIMAIN)
     .setup(|e, _| {
-        e.register(0x00a2_8720, |_, _| Ret::default());
         let stream = bd_output_stream(e);
         let key = bd_keys(e, 1, 0x40, &[0x1111_2222, 0x3333_4444]);
         vec![stream, key]
@@ -1272,7 +1286,6 @@ fn bd_key_saves() {
     ))
     .common()
     .setup(|e, _| {
-        e.register(0x00a2_6ef0, |_, _| Ret::default());
         let stream = bd_output_stream(e);
         let key = bd_keys(e, 1, 0x1c, &[0x1111_2222]);
         vec![stream, key]
@@ -1286,8 +1299,9 @@ fn bd_key_saves() {
         run_00a2bde0::tcb_rot_keys_save(u32, u32, u32)
     ))
     .common()
+    .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(0x40, 0x00a2_8720))
+    .setup(bd_save_setup(0x40, 0))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1296,7 +1310,7 @@ fn bd_key_saves() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(0x1c, 0x00a2_6ef0))
+    .setup(bd_save_setup(0x1c, 0))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1323,7 +1337,7 @@ fn bd_key_saves() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(8, 0x00a2_6ef0))
+    .setup(bd_save_setup(8, 0))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1332,7 +1346,7 @@ fn bd_key_saves() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(0x10, 0x00a2_7450))
+    .setup(bd_save_setup(0x10, 0))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1340,29 +1354,43 @@ fn bd_key_saves() {
         run_00a2bde0::rotation_keys_save(u32, u32, u32)
     ))
     .common()
+    .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(bd_save_setup(0x14, 0x00a2_8720))
+    .setup(bd_save_setup(0x14, 0))
     .run()
     .assert_same();
 }
 
 #[test]
 fn bd_key_equal_and_copy() {
-    // The TCB rotation keys' equal: the base answer (its low byte the test), the TCB floats, the
+    // The TCB rotation keys' equal: the base answer (time + quat), the TCB floats, the
     // two derived quaternions.
     Diff::new(entry!(
         0x00a2_bde0,
         run_00a2bde0::tcb_rot_key_equal(u32, u32) -> u32
     ))
     .common()
-    .inputs(&[Input::Of(&[0, 1, 0x200]), Input::Flag, Input::Flag])
+    .goes_by_address(&[0x00a9_2660])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, case| {
-        let equal = case.word(0);
-        e.register_double(0x00a2_8a80, move |_, _| equal.into_ret());
         let four = case.word(2);
         e.register_double(0x00a9_2660, move |_, _| four.into_ret());
         let first = e.mem.alloc(0x40);
         let second = e.mem.alloc(0x40);
+        match case.word(0) {
+            0 => {
+                e.mem.set_f32(first, 1.0);
+                e.mem.set_f32(second, 2.0);
+            }
+            1 => {
+                e.mem.set_f32(first, 1.0);
+                e.mem.set_f32(second, 1.0);
+            }
+            _ => {
+                e.mem.set_u32(first, 0x7fc0_0000);
+                e.mem.set_f32(second, 1.0);
+            }
+        }
         if case.word(1) == 1 {
             e.mem.set_u32(first + 0x14, 0x3f80_0000);
             e.mem.set_u32(second + 0x14, 0x4000_0000);
@@ -1496,8 +1524,18 @@ fn bd_key_equal_and_copy() {
     // The jump thunks: each hands its two words to its target and answers what it answers.
     Diff::new(entry!(0x00a2_cc30, run_00a2bde0::byte_key_equal(u32, u32) -> u32))
         .common()
-        .inputs(&[Input::Word, Input::Word])
-        .setup(bd_thunk_setup(0x00a2_91a0))
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, case| {
+            let first = e.mem.alloc(8);
+            let second = e.mem.alloc(8);
+            e.mem.set_f32(first, 1.0);
+            e.mem
+                .set_f32(second, if case.word(0) == 1 { 2.0 } else { 1.0 });
+            e.mem.set_u8(first + 4, 1);
+            e.mem
+                .set_u8(second + 4, if case.word(0) == 2 { 0 } else { 1 });
+            vec![first, second]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_d1d0, run_00a2bde0::float_key_equal(u32, u32) -> u32))
@@ -1509,8 +1547,18 @@ fn bd_key_equal_and_copy() {
         .assert_same();
     Diff::new(entry!(0x00a2_d680, run_00a2bde0::rot_key_equal(u32, u32) -> u32))
         .common()
-        .inputs(&[Input::Word, Input::Word])
-        .setup(bd_thunk_setup(0x00a2_8a80))
+        .goes_by_address(&[0x00a9_2660])
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, case| {
+            let four = case.word(1);
+            e.register_double(0x00a9_2660, move |_, _| four.into_ret());
+            let first = e.mem.alloc(0x14);
+            let second = e.mem.alloc(0x14);
+            e.mem.set_f32(first, 1.0);
+            e.mem
+                .set_f32(second, if case.word(0) == 1 { 1.0 } else { 2.0 });
+            vec![first, second]
+        })
         .run()
         .assert_same();
 
@@ -1744,6 +1792,7 @@ const BD_INSERT_TIMES: &[u32] = &[
 fn bd_insert_setup(size: u32, value: u32, words: u32) -> impl Fn(&mut Engine, &Case) -> Vec<u32> {
     move |e, case| {
         bd_allocator(e);
+        tables(e);
         bd_constants(e);
         bd_quaternion_doubles(e);
         e.mem.set_u32(0x011f_3680, 0x1111_2222);
@@ -1751,10 +1800,6 @@ fn bd_insert_setup(size: u32, value: u32, words: u32) -> impl Fn(&mut Engine, &C
         e.mem.set_u32(0x011f_3688, 0x5555_6666);
         e.mem.set_u32(0x011f_368c, 0x7777_8888);
         match value {
-            0x00a2_6d70 => e.register_double(value, |_, _| Ret {
-                st0: 4.0,
-                ..Ret::default()
-            }),
             0x00a2_9470 => e.register_double(value, |_, _| Ret {
                 eax: 1,
                 ..Ret::default()
@@ -1792,9 +1837,10 @@ fn bd_key_inserts() {
     ))
     .inserting_keys()
     .with_tangents()
+    .ignore_calls(&ROTATION_IN_PLACE)
     .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x40, 0x00a2_89b0, 7))
+    .setup(bd_insert_setup(0x40, 0, 7))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1802,8 +1848,9 @@ fn bd_key_inserts() {
         run_00a2bde0::tcb_float_key_insert(f32, u32, u32) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&FLOAT_IN_PLACE)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x1c, 0x00a2_6d70, 4))
+    .setup(bd_insert_setup(0x1c, 0, 4))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1831,8 +1878,9 @@ fn bd_key_inserts() {
         run_00a2bde0::float_key_insert(f32, u32, u32) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&FLOAT_IN_PLACE)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
+    .setup(bd_insert_setup(8, 0, 4))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1840,8 +1888,9 @@ fn bd_key_inserts() {
         run_00a2bde0::position_key_insert(f32, u32, u32) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&POINT_IN_PLACE)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x10, 0x00a2_76a0, 3))
+    .setup(bd_insert_setup(0x10, 0, 3))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1849,9 +1898,10 @@ fn bd_key_inserts() {
         run_00a2bde0::rot_key_insert(f32, u32, u32) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&ROTATION_IN_PLACE)
     .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x14, 0x00a2_89b0, 4))
+    .setup(bd_insert_setup(0x14, 0, 4))
     .run()
     .assert_same();
 }
@@ -1917,9 +1967,15 @@ fn bd_animation_loaders() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
-        for address in [0x00a6_4900, 0x00a6_4920, 0x00a4_21c0] {
+        for address in [0x00a6_4900, 0x00a6_4920] {
             e.register(address, |_, _| Ret::default());
         }
+        e.map(0x0109_b000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec0, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec4, 0x0109_77ec);
+        e.register(0x00a5_b690, |_, a| (a[0] + 0x1000).into_ret());
+        e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
         if case.word(0) == 1 {
             e.mem.set_u8(0x011f_369d, 1);
         }
@@ -1938,9 +1994,15 @@ fn bd_animation_loaders() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
-        for address in [0x00a6_3520, 0x00a6_3540, 0x00a4_2230, 0x00a5_6df0] {
+        for address in [0x00a6_3520, 0x00a6_3540, 0x00a5_6df0] {
             e.register(address, |_, _| Ret::default());
         }
+        e.map(0x0109_b000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec0, 0x0109_b228);
+        e.mem.set_u32(0x011f_3ec4, 0);
+        e.register(0x00a5_b690, |_, _| 0x0109_b228u32.into_ret());
+        e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
         if case.word(0) == 1 {
             e.mem.set_u8(0x011f_369d, 1);
         }
@@ -2169,14 +2231,30 @@ fn anim_colour_key_value() {
     .assert_same();
 }
 
-/// The two 20-byte keys and the doubles of the callees of the 20-byte equal functions.
+/// The two 20-byte keys and the four-float comparison double for 20-byte equal functions.
 fn colour_equal_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
-    let same_time = case.word(0);
-    e.register_double(0x00a3_d520, move |_, _| same_time.into_ret());
     let four = case.word(1);
     e.register_double(0x004a_4cc0, move |_, _| four.into_ret());
     let first = e.mem.alloc(0x14);
     let second = e.mem.alloc(0x14);
+    match case.word(0) {
+        0 => {
+            e.mem.set_f32(first, 1.0);
+            e.mem.set_f32(second, 2.0);
+        }
+        1 => {
+            e.mem.set_f32(first, 1.0);
+            e.mem.set_f32(second, 1.0);
+        }
+        2 => {
+            e.mem.set_u32(first, 0x7fc0_0000);
+            e.mem.set_f32(second, 1.0);
+        }
+        _ => {
+            e.mem.set_f32(first, 0.0);
+            e.mem.set_f32(second, -0.0);
+        }
+    }
     e.mem.set_u32(first + 4, 0x1111_1111);
     e.mem.set_u32(second + 4, 0x2222_2222);
     vec![first, second]
@@ -2233,7 +2311,7 @@ fn anim_colour_key_arrays() {
         anim_keys::colour_keys::create(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
+    .goes_by_address(&[0x0040_1050, 0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2356,11 +2434,12 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_float_keys(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
-        e.register(0x00a2_6eb0, |_, _| Ret::default());
-        vec![0x60, case.word(0)]
+        let stream = bd_input_stream(e);
+        vec![stream, case.word(0)]
     })
     .run()
     .assert_same();
@@ -2381,11 +2460,12 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_position_keys(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
-        e.register(0x00a2_7430, |_, _| Ret::default());
-        vec![0x60, case.word(0)]
+        let stream = bd_input_stream(e);
+        vec![stream, case.word(0)]
     })
     .run()
     .assert_same();
@@ -2406,7 +2486,7 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_rotation_keys(Ptr, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0040_1050])
+    .goes_by_address(&[0x0040_1050, 0x00a2_9640])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2431,10 +2511,10 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_tcb_position_keys(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
-        e.register(0x00a2_7430, |_, _| Ret::default());
         let stream = bd_input_stream(e);
         vec![stream, case.word(0)]
     })
@@ -2451,8 +2531,9 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_float_key(f32, Ptr, Ptr) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&FLOAT_IN_PLACE)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
+    .setup(bd_insert_setup(8, 0, 4))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2460,8 +2541,9 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_position_key(f32, Ptr, Ptr) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&POINT_IN_PLACE)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x10, 0x00a2_76a0, 3))
+    .setup(bd_insert_setup(0x10, 0, 3))
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2469,9 +2551,10 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_rotation_key(f32, Ptr, Ptr) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&ROTATION_IN_PLACE)
     .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x14, 0x00a2_89b0, 4))
+    .setup(bd_insert_setup(0x14, 0, 4))
     .run()
     .assert_same();
 }
@@ -2502,11 +2585,27 @@ fn anim_key_ops_copy_and_equal() {
         anim_keys::key_ops::equal_position_keys(Ptr, Ptr) -> u32
     ))
     .common()
-    .inputs(&[Input::Of(&[0, 1, 0xff, 0x1234_5678])])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
-        let answer = case.word(0);
-        e.register_double(0x00a2_7760, move |_, _| answer.into_ret());
-        vec![0x10, 0x20]
+        let three = case.word(1);
+        e.register_double(0x0043_90c0, move |_, _| three.into_ret());
+        let first = e.mem.alloc(0x10);
+        let second = e.mem.alloc(0x10);
+        match case.word(0) {
+            0 => {
+                e.mem.set_f32(first, 1.0);
+                e.mem.set_f32(second, 2.0);
+            }
+            1 => {
+                e.mem.set_f32(first, 1.0);
+                e.mem.set_f32(second, 1.0);
+            }
+            _ => {
+                e.mem.set_u32(first, 0x7fc0_0000);
+                e.mem.set_f32(second, 1.0);
+            }
+        }
+        vec![first, second]
     })
     .run()
     .assert_same();
@@ -2570,14 +2669,26 @@ fn anim_key_ops_copy_and_equal() {
         anim_keys::key_ops::equal_tcb_position_keys(Ptr, Ptr) -> u32
     ))
     .common()
-    .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Flag, Input::Flag])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, case| {
-        let base = case.word(0);
-        e.register_double(0x00a2_7760, move |_, _| base.into_ret());
         let three = case.word(2);
         e.register_double(0x0043_90c0, move |_, _| three.into_ret());
         let first = e.mem.alloc(0x4c);
         let second = e.mem.alloc(0x4c);
+        match case.word(0) {
+            0 => {
+                e.mem.set_f32(first, 1.0);
+                e.mem.set_f32(second, 2.0);
+            }
+            1 => {
+                e.mem.set_f32(first, 1.0);
+                e.mem.set_f32(second, 1.0);
+            }
+            _ => {
+                e.mem.set_u32(first, 0x7fc0_0000);
+                e.mem.set_f32(second, 1.0);
+            }
+        }
         if case.word(1) == 1 {
             e.mem.set_u32(first + 0x10, 0x3f80_0000);
             e.mem.set_u32(second + 0x10, 0x4000_0000);
@@ -2596,8 +2707,8 @@ fn anim_key_ops_tcb_load_and_save() {
         anim_keys::key_ops::load_tcb_position_key(Ptr, Ptr)
     ))
     .common()
+    .goes_by_address(&[0x00a3_da20])
     .setup(|e, _| {
-        e.register(0x00a2_7430, |_, _| Ret::default());
         let stream = bd_input_stream(e);
         let key = e.mem.alloc(0x4c);
         vec![key, stream]
@@ -2611,7 +2722,6 @@ fn anim_key_ops_tcb_load_and_save() {
     ))
     .common()
     .setup(|e, _| {
-        e.register(0x00a2_7450, |_, _| Ret::default());
         let stream = bd_output_stream(e);
         let key = bd_keys(e, 1, 0x4c, &[0x1111_2222]);
         vec![stream, key]
@@ -2626,7 +2736,6 @@ fn anim_key_ops_tcb_load_and_save() {
     .common()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00a2_7450, |_, _| Ret::default());
         let stream = bd_output_stream(e);
         let count = case.word(0);
         let keys = bd_keys(e, count.max(1), 0x4c, &[0x1111_2222]);
@@ -2789,8 +2898,9 @@ fn anim_tcb_keys_insert() {
         anim_keys::tcb_keys::insert(f32, Ptr, Ptr) -> bool
     ))
     .inserting_keys()
+    .ignore_calls(&POINT_IN_PLACE)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
-    .setup(bd_insert_setup(0x4c, 0x00a2_76a0, 3))
+    .setup(bd_insert_setup(0x4c, 0, 3))
     .run()
     .assert_same();
 }
@@ -3156,6 +3266,1066 @@ fn anim_euler_create() {
         let script = [7u32, 1, 0, 5, 2, 0, 0, 0, 0, 0, 0, 0];
         let stream = euler_load_world(e, false, &script);
         vec![stream, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+#[test]
+fn hermite_split_00a420e0() {
+    const START_VALS: &[u32] = &[
+        0.0f32.to_bits(),
+        (-1.25f32).to_bits(),
+        3.333_333_3f32.to_bits(),
+    ];
+    const END_VALS: &[u32] = &[1.0f32.to_bits(), 2.7f32.to_bits()];
+    const TANGENTS: &[u32] = &[0.5f32.to_bits(), (-2.3f32).to_bits(), 3.0f32.to_bits()];
+    const FRACS: &[u32] = &[0.25f32.to_bits(), 0.7f32.to_bits()];
+    Diff::new(entry!(
+        0x00a4_20e0,
+        anim_keys::float_keys::hermite_split(f32, f32, Ptr, f32, f32, Ptr, f32, u32, Ptr, Ptr)
+    ))
+    .common()
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(START_VALS),
+        Input::Of(END_VALS),
+        Input::Of(TANGENTS),
+        Input::Of(FRACS),
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        constants(e);
+        let s = e.mem.alloc(4);
+        let t = e.mem.alloc(4);
+        let first = e.mem.alloc(4);
+        let second = if case.word(4) == 1 {
+            first
+        } else {
+            e.mem.alloc(4)
+        };
+        e.mem.set_u32(s, case.word(2));
+        e.mem.set_f32(t, 1.375);
+        let start_val = case.word(0);
+        let end_val = case.word(1);
+        let start_time = 0.125f32.to_bits();
+        let end_time = 2.425f32.to_bits();
+        let split_time =
+            (0.125f32 + f32::from_bits(case.word(3)) * (2.425f32 - 0.125f32)).to_bits();
+        vec![
+            start_val, start_time, s, end_val, end_time, t, split_time, 0, first, second,
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn init_and_shutdown_static_fixed_strings() {
+    Diff::new(entry!(
+        0x00a4_21c0,
+        run_00a2bde0::init_static_fixed_strings()
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.map(0x0109_b000, 0x1000);
+        e.map(0x011f_3000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        let counted_a = e.mem.alloc(0x10);
+        let counted_b = e.mem.alloc(0x10);
+        e.mem.set_u32(counted_a, 4);
+        e.mem.set_u32(counted_b, 3);
+        let pick = |mode: u32, literal: u32, counted: u32| match mode {
+            0 => literal,
+            1 => 0x0109_b228,
+            _ => counted + 8,
+        };
+        e.mem
+            .set_u32(0x011f_3ec0, pick(case.word(0), 0x0109_77f4, counted_a));
+        e.mem
+            .set_u32(0x011f_3ec4, pick(case.word(1), 0x0109_77ec, counted_b));
+        e.register(0x00a5_b690, |_, a| (a[0] + 0x2000).into_ret());
+        e.register(0x00fd_f1c4, |e, a| {
+            let v = e.mem.u32(a[0]).wrapping_sub(1);
+            e.mem.set_u32(a[0], v);
+            v.into_ret()
+        });
+        vec![]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a4_2230,
+        run_00a2bde0::shutdown_static_fixed_strings()
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.map(0x0109_b000, 0x1000);
+        e.map(0x011f_3000, 0x1000);
+        e.mem.set_u32(0x0109_b220, 0x0109_b228);
+        let counted_a = e.mem.alloc(0x10);
+        let counted_b = e.mem.alloc(0x10);
+        e.mem.set_u32(counted_a, 5);
+        e.mem.set_u32(counted_b, 2);
+        let pick = |mode: u32, counted: u32| match mode {
+            0 => 0,
+            1 => 0x0109_b228,
+            _ => counted + 8,
+        };
+        e.mem.set_u32(0x011f_3ec0, pick(case.word(0), counted_a));
+        e.mem.set_u32(0x011f_3ec4, pick(case.word(1), counted_b));
+        e.register(0x00a5_b690, |_, _| 0x0109_b228u32.into_ret());
+        e.register(0x00fd_f1c4, |e, a| {
+            let v = e.mem.u32(a[0]).wrapping_sub(1);
+            e.mem.set_u32(a[0], v);
+            v.into_ret()
+        });
+        vec![]
+    })
+    .run()
+    .assert_same();
+}
+
+// ---- gamebryo-016 tests (48 anim_keys functions) ----
+
+#[test]
+fn anim_keys_016_table_registrations() {
+    use anim_keys::key_tables;
+    for (guard, func) in [
+        (
+            0x011f_3654u32,
+            entry!(0x00a2_6e20, key_tables::register_base_float_key_tables() -> u32),
+        ),
+        (
+            0x011f_3655,
+            entry!(0x00a2_73a0, key_tables::register_bez_float_key_tables() -> u32),
+        ),
+        (
+            0x011f_3656,
+            entry!(0x00a2_7b00, key_tables::register_base_pos_key_tables() -> u32),
+        ),
+        (
+            0x011f_3668,
+            entry!(0x00a2_8680, key_tables::register_bez_pos_key_tables() -> u32),
+        ),
+        (
+            0x011f_3669,
+            entry!(0x00a2_8cb0, key_tables::register_base_rot_key_tables() -> u32),
+        ),
+        (
+            0x011f_367c,
+            entry!(0x00a2_9110, key_tables::register_bez_rot_key_tables() -> u32),
+        ),
+    ] {
+        Diff::new(func)
+            .common()
+            .inputs(&[Input::Flag])
+            .setup(move |e, case| {
+                e.map(0x011f_3000, 0x1000);
+                e.mem.set_u8(guard, case.word(0) as u8);
+                vec![]
+            })
+            .run()
+            .assert_same();
+    }
+    for func in [
+        entry!(0x00a2_7aa0, key_tables::store_base_pos_key_row(u32, u32)),
+        entry!(0x00a2_8620, key_tables::store_bez_pos_key_row(u32, u32)),
+        entry!(0x00a2_91f0, key_tables::store_bool_key_row(u32, u32)),
+    ] {
+        Diff::new(func)
+            .common()
+            .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 2, 5])])
+            .setup(|e, case| {
+                e.map(0x011f_3000, 0x1000);
+                vec![case.word(0), case.word(1)]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
+#[test]
+fn anim_keys_016_times_and_insert_position() {
+    use anim_keys::key_ops;
+    const TIMES: &[u32] = &[
+        0.0f32.to_bits(),
+        (-0.0f32).to_bits(),
+        1.0f32.to_bits(),
+        2.5f32.to_bits(),
+        f32::NAN.to_bits(),
+    ];
+    Diff::new(entry!(0x00a3_d520, key_ops::times_equal(Ptr, Ptr) -> u32))
+        .common()
+        .inputs(&[Input::Of(TIMES), Input::Of(TIMES)])
+        .setup(|e, case| {
+            let a = e.mem.alloc(4);
+            let b = e.mem.alloc(4);
+            e.mem.set_u32(a, case.word(0));
+            e.mem.set_u32(b, case.word(1));
+            vec![a, b]
+        })
+        .run()
+        .assert_same();
+
+    const PROBES: &[u32] = &[
+        0.5f32.to_bits(),
+        2.0f32.to_bits(),
+        2.5f32.to_bits(),
+        9.0f32.to_bits(),
+        f32::NAN.to_bits(),
+    ];
+    Diff::new(entry!(
+        0x00a3_d5d0,
+        key_ops::insert_position(f32, Ptr, u32, Ptr, u32) -> bool
+    ))
+    .common()
+    .inputs(&[Input::Of(PROBES), Input::Of(&[0, 1, 3])])
+    .setup(|e, case| {
+        let keys = e.mem.alloc(0x18);
+        for (i, t) in [1.0f32, 2.0, 3.0].iter().enumerate() {
+            e.mem.set_f32(keys + 8 * i as u32, *t);
+        }
+        let idx = e.mem.alloc(4);
+        vec![case.word(0), keys, case.word(1), idx, 0x108]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn anim_keys_016_stream_io_and_arrays() {
+    use anim_keys::key_ops;
+    use engine_typed::dispatch::DISPATCH;
+    use engine_typed::nimain::NIMAIN;
+
+    Diff::new(entry!(0x00a2_6df0, key_ops::stream_read_u32(Ptr, Ptr)))
+        .common()
+        .setup(|e, _| {
+            let stream = bd_input_stream(e);
+            let dst = e.mem.alloc(4);
+            vec![stream, dst]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00a2_6eb0, key_ops::load_float_key(Ptr, Ptr)))
+        .common()
+        .family(&DISPATCH)
+        .setup(|e, _| {
+            let stream = bd_input_stream(e);
+            let key = e.mem.alloc(8);
+            vec![key, stream]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00a2_6ef0, key_ops::save_float_key(Ptr, Ptr)))
+        .common()
+        .setup(|e, _| {
+            e.register(0x00a3_da50, |_, _| Ret::default());
+            let stream = bd_output_stream(e);
+            let key = e.mem.alloc(8);
+            e.mem.set_f32(key, 1.0);
+            e.mem.set_f32(key + 4, 2.5);
+            vec![stream, key]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_6fa0,
+        key_ops::vector_destruct_iterator(u32, u32, i32, u32) -> u32
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 3, 0xffff_ffff])])
+    .setup(|e, case| {
+        const DTOR: u32 = 0x00ff_d400;
+        e.register(DTOR, |_, a| (a[0] + 1).into_ret());
+        vec![0x4000, 0x10, case.word(0), DTOR]
+    })
+    .run()
+    .assert_same();
+
+    for func in [
+        entry!(0x00a2_7040, key_ops::array_bez_float_keys(u32) -> u32),
+        entry!(0x00a2_7c40, key_ops::array_bez_pos_keys(u32) -> u32),
+    ] {
+        Diff::new(func)
+            .common()
+            .inputs(&[Input::Of(&[0, 1, 3, 0xffff_ffff])])
+            .setup(|e, case| {
+                let fails = case.word(0) == 0xffff_ffff;
+                e.register_double(0x00aa_3e40, move |e, a| {
+                    if fails {
+                        0u32.into_ret()
+                    } else {
+                        e.mem.alloc(a[1]).into_ret()
+                    }
+                });
+                vec![case.word(0)]
+            })
+            .run()
+            .assert_same();
+    }
+
+    Diff::new(entry!(0x00a2_8f00, key_ops::array_bez_rot_keys(u32) -> u32))
+        .common()
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
+        .setup(|e, case| {
+            let fails = case.word(0) == 0xffff_ffff;
+            e.register_double(0x00aa_3e40, move |e, a| {
+                if fails {
+                    0u32.into_ret()
+                } else {
+                    e.mem.alloc(a[1]).into_ret()
+                }
+            });
+            vec![case.word(0)]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_7250,
+        key_ops::create_bez_float_keys(Ptr, u32) -> u32
+    ))
+    .common()
+    .family(&DISPATCH)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        bd_heap_allocator(e);
+        let stream = bd_input_stream(e);
+        vec![stream, case.word(0)]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_7320,
+        key_ops::save_bez_float_keys(Ptr, Ptr, u32)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.register(0x00a3_da50, |_, _| Ret::default());
+        let stream = bd_output_stream(e);
+        let keys = key_array(e, case.word(0).max(1), 0x10, 0x3f80_0000);
+        vec![stream, keys, case.word(0)]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(0x00a2_7430, key_ops::load_pos_key(Ptr, Ptr)))
+        .common()
+        .family(&DISPATCH)
+        .setup(|e, _| {
+            e.register(0x00a5_9be0, |e, a| {
+                e.mem.set_f32(a[0], 1.0);
+                Ret::default()
+            });
+            let stream = bd_input_stream(e);
+            let key = e.mem.alloc(0x10);
+            vec![key, stream]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00a2_7450, key_ops::save_pos_key(Ptr, Ptr)))
+        .common()
+        .setup(|e, _| {
+            e.register(0x00a3_da50, |_, _| Ret::default());
+            e.register(0x00a6_9780, |_, _| Ret::default());
+            let stream = bd_output_stream(e);
+            let key = e.mem.alloc(0x10);
+            vec![stream, key]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_81e0,
+        key_ops::create_bez_pos_keys(Ptr, u32) -> u32
+    ))
+    .common()
+    .family(&DISPATCH)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        bd_heap_allocator(e);
+        e.register(0x00a5_9be0, |_, _| Ret::default());
+        let stream = bd_input_stream(e);
+        vec![stream, case.word(0)]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_8260,
+        key_ops::save_bez_pos_keys(Ptr, Ptr, u32)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.register(0x00a3_da50, |_, _| Ret::default());
+        e.register(0x00a6_9780, |_, _| Ret::default());
+        let stream = bd_output_stream(e);
+        let keys = key_array(e, case.word(0).max(1), 0x40, 0x3f80_0000);
+        vec![stream, keys, case.word(0)]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(0x00a2_8720, key_ops::save_rot_key(Ptr, Ptr)))
+        .common()
+        .family(&NIMAIN)
+        .setup(|e, _| {
+            e.register(0x00a3_da50, |_, _| Ret::default());
+            let stream = bd_output_stream(e);
+            let key = e.mem.alloc(0x14);
+            vec![stream, key]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_8ed0,
+        key_ops::save_bez_rot_keys(Ptr, Ptr, u32)
+    ))
+    .common()
+    .family(&NIMAIN)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.register(0x00a3_da50, |_, _| Ret::default());
+        let stream = bd_output_stream(e);
+        let keys = key_array(e, case.word(0).max(1), 0x24, 0x3f80_0000);
+        vec![stream, keys, case.word(0)]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_90a0,
+        key_ops::create_bez_rot_keys(Ptr, u32) -> u32
+    ))
+    .common()
+    .family(&DISPATCH)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        bd_heap_allocator(e);
+        let stream = bd_input_stream(e);
+        vec![stream, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn anim_keys_016_copies_equals_and_defaults() {
+    use anim_keys::key_ops;
+    use engine_typed::culling::CULLING;
+    use engine_typed::dispatch::DISPATCH;
+
+    for (size, func) in [
+        (
+            0x10u32,
+            entry!(0x00a2_6f80, key_ops::copy_bez_float_key(Ptr, Ptr)),
+        ),
+        (
+            0x40,
+            entry!(0x00a2_7b60, key_ops::copy_bez_pos_key(Ptr, Ptr)),
+        ),
+        (
+            0x24,
+            entry!(0x00a2_8d40, key_ops::copy_bez_rot_key(Ptr, Ptr)),
+        ),
+    ] {
+        Diff::new(func)
+            .common()
+            .setup(move |e, _| {
+                let src = e.mem.alloc(size);
+                for i in 0..size / 4 {
+                    e.mem.set_u32(src + 4 * i, 0x7f80_0001 + i);
+                }
+                let dst = e.mem.alloc(size);
+                vec![dst, src]
+            })
+            .run()
+            .assert_same();
+    }
+
+    Diff::new(entry!(
+        0x00a2_6f30,
+        key_ops::equal_bez_float_keys(Ptr, Ptr) -> bool
+    ))
+    .common()
+    .family(&DISPATCH)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .setup(|e, case| {
+        let a = e.mem.alloc(0x10);
+        let b = e.mem.alloc(0x10);
+        for (i, v) in [1.0f32, 2.0, 3.0, 4.0].iter().enumerate() {
+            e.mem.set_f32(a + 4 * i as u32, *v);
+            e.mem.set_f32(b + 4 * i as u32, *v);
+        }
+        match case.word(0) {
+            1 => e.mem.set_f32(b, 9.0),
+            2 => e.mem.set_f32(b + 8, 9.0),
+            3 => e.mem.set_f32(b + 0xc, 9.0),
+            4 => {
+                e.mem.set_f32(a + 8, f32::NAN);
+                e.mem.set_f32(b + 8, f32::NAN);
+            }
+            _ => {}
+        }
+        vec![a, b]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_7760,
+        key_ops::equal_pos_keys(Ptr, Ptr) -> bool
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        let a = e.mem.alloc(0x10);
+        let b = e.mem.alloc(0x10);
+        for (i, v) in [1.0f32, 2.0, 3.0, 4.0].iter().enumerate() {
+            e.mem.set_f32(a + 4 * i as u32, *v);
+            e.mem.set_f32(b + 4 * i as u32, *v);
+        }
+        match case.word(0) {
+            1 => e.mem.set_f32(b, 9.0),
+            2 => e.mem.set_f32(b + 8, 9.0),
+            3 => {
+                e.mem.set_f32(a + 4, f32::NAN);
+                e.mem.set_f32(b + 4, f32::NAN);
+            }
+            _ => {}
+        }
+        vec![a, b]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_7bd0,
+        key_ops::equal_bez_pos_keys(Ptr, Ptr) -> bool
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        let mode = case.word(0);
+        e.register_double(0x0043_90c0, move |_, _| (mode != 3).into_ret());
+        let a = e.mem.alloc(0x40);
+        let b = e.mem.alloc(0x40);
+        for i in 0..10u32 {
+            e.mem.set_f32(a + 4 * i, i as f32);
+            e.mem.set_f32(b + 4 * i, i as f32);
+        }
+        match mode {
+            1 => e.mem.set_f32(b, 9.0),
+            2 => e.mem.set_f32(b + 0x14, 9.0),
+            _ => {}
+        }
+        vec![a, b]
+    })
+    .run()
+    .assert_same();
+
+    for func in [
+        entry!(0x00a2_8a80, key_ops::equal_rot_keys(Ptr, Ptr) -> bool),
+        entry!(0x00a2_8ea0, key_ops::equal_bez_rot_keys(Ptr, Ptr) -> bool),
+    ] {
+        Diff::new(func)
+            .common()
+            .family(&CULLING)
+            .inputs(&[Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
+                let a = e.mem.alloc(0x24);
+                let b = e.mem.alloc(0x24);
+                for i in 0..9u32 {
+                    e.mem.set_f32(a + 4 * i, i as f32);
+                    e.mem.set_f32(b + 4 * i, i as f32);
+                }
+                match case.word(0) {
+                    1 => e.mem.set_f32(b, 9.0),
+                    2 => e.mem.set_f32(b + 8, 9.0),
+                    3 => e.mem.set_f32(b + 0x18, 9.0),
+                    _ => {}
+                }
+                vec![a, b]
+            })
+            .run()
+            .assert_same();
+    }
+
+    Diff::new(entry!(
+        0x00a2_91a0,
+        key_ops::equal_bool_keys(Ptr, Ptr) -> bool
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        let a = e.mem.alloc(8);
+        let b = e.mem.alloc(8);
+        e.mem.set_f32(a, 1.0);
+        e.mem.set_f32(b, if case.word(0) == 1 { 2.0 } else { 1.0 });
+        e.mem.set_u8(a + 4, 1);
+        e.mem.set_u8(b + 4, if case.word(0) == 2 { 0 } else { 1 });
+        vec![a, b]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_91d0,
+        key_ops::bool_step_default(u32, u32, u32, Ptr)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 0x7a])])
+    .setup(|e, case| {
+        e.map(0x011f_3600, 0x100);
+        e.mem.set_u8(0x011f_367d, case.word(0) as u8);
+        let out = e.mem.alloc(4);
+        vec![0, 0, 0, out]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(0x00a2_91e0, key_ops::zero_curvature(u32, u32) -> f32))
+        .common()
+        .setup(|_, _| vec![0x1000, 3])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn anim_keys_016_gen_interp_defaults() {
+    const PROBE_TIMES: &[u32] = &[
+        0.5f32.to_bits(),
+        1.5f32.to_bits(),
+        4.0f32.to_bits(),
+        f32::NAN.to_bits(),
+    ];
+
+    Diff::new(entry!(
+        0x00a2_6d70,
+        anim_keys::float_keys::gen_interp_default(f32, Ptr, u32, u32, u32) -> f64
+    ))
+    .common()
+    .ignore_calls(&FLOAT_IN_PLACE)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(PROBE_TIMES), Input::Of(&[0, 2])])
+    .setup(|e, case| {
+        constants(e);
+        e.map(0x0109_5a00, 0x10);
+        e.mem.set_f32(0x0109_5a00, -f32::MAX);
+        e.mem.set_f32(0x011f_3650, 7.5);
+        e.mem.set_u32(0x011f_3c90 + 4, 0x00a2_a560);
+        let keys = e.mem.alloc(0x18);
+        e.mem.set_f32(keys, 1.0);
+        e.mem.set_f32(keys + 4, 10.0);
+        e.mem.set_f32(keys + 8, 3.0);
+        e.mem.set_f32(keys + 12, 30.0);
+        vec![case.word(0), keys, 1, case.word(1), 0x108]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_76a0,
+        anim_keys::pos_keys::gen_interp_default(Ptr, f32, Ptr, u32, u32, u32) -> Ptr
+    ))
+    .common()
+    .ignore_calls(&POINT_IN_PLACE)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(PROBE_TIMES), Input::Of(&[0, 2])])
+    .setup(|e, case| {
+        constants(e);
+        e.map(0x0109_5a00, 0x10);
+        e.mem.set_f32(0x0109_5a00, -f32::MAX);
+        for i in 0..3u32 {
+            e.mem.set_f32(0x011f_365c + 4 * i, (i + 1) as f32);
+        }
+        e.mem.set_u32(0x011f_3ca8 + 4, 0x00a2_a7f0);
+        let keys = e.mem.alloc(0x20);
+        for (i, v) in [1.0f32, 1.0, 2.0, 3.0, 3.0, 4.0, 5.0, 6.0]
+            .iter()
+            .enumerate()
+        {
+            e.mem.set_f32(keys + 4 * i as u32, *v);
+        }
+        let out = e.mem.alloc(12);
+        vec![out, case.word(0), keys, 1, case.word(1), 0x110]
+    })
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a2_89b0,
+        anim_keys::rot_keys::gen_interp_default(Ptr, f32, Ptr, u32, u32, u32) -> Ptr
+    ))
+    .common()
+    .ignore_calls(&ROTATION_IN_PLACE)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(PROBE_TIMES), Input::Of(&[0, 2])])
+    .setup(|e, case| {
+        constants(e);
+        e.map(0x0109_5a00, 0x10);
+        e.mem.set_f32(0x0109_5a00, -f32::MAX);
+        for (i, v) in [1.0f32, 0.0, 0.0, 0.0].iter().enumerate() {
+            e.mem.set_f32(0x011f_366c + 4 * i as u32, *v);
+        }
+        e.mem.set_u32(0x011f_3cc0 + 20, 0x00a2_cf20); // step
+        let keys = e.mem.alloc(0x40);
+        for (i, v) in [1.0f32, 1.0, 0.0, 0.0, 0.0].iter().enumerate() {
+            e.mem.set_f32(keys + 4 * i as u32, *v);
+        }
+        for (i, v) in [3.0f32, 0.0, 1.0, 0.0, 0.0].iter().enumerate() {
+            e.mem.set_f32(keys + 0x14 + 4 * i as u32, *v);
+        }
+        let out = e.mem.alloc(16);
+        vec![out, case.word(0), keys, 5, case.word(1), 0x114]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn anim_keys_016_bez_math_frame_fill_and_curvature() {
+    // 00a277c0: NiPosKey::CoordinateFrame under all 5 rounding modes (curved, flat xy, flat z).
+    Diff::new(entry!(
+        0x00a2_77c0,
+        anim_keys::pos_keys::curve_frame(f32, Ptr, Ptr, u32, Ptr, Ptr, Ptr, Ptr)
+    ))
+    .common()
+    .goes_by_address(&[0x00ec_6040, 0x004a_0c10])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        const D1_CB: u32 = 0x00ff_d410;
+        const D2_CB: u32 = 0x00ff_d414;
+        e.map(0x0109_5900, 0x100);
+        e.mem.set_f32(0x0109_59f4, 1e-6);
+        e.map(0x011f_3b00, 0x200);
+        e.mem.set_u32(0x011f_3c18 + 8, D1_CB);
+        e.mem.set_u32(0x011f_3b88 + 8, D2_CB);
+        e.register_double(0x00ec_6040, |_, a| Ret {
+            st0: f64::from_bits((a[0] as u64) | ((a[1] as u64) << 32)).sqrt(),
+            ..Ret::default()
+        });
+        e.register(0x004a_0c10, |_, _| Ret::default());
+        let mode = case.word(0);
+        e.register_double(D1_CB, move |e, a| {
+            let v = match mode {
+                0 => [1.2f32, 0.7, -0.3],
+                1 => [1.0, 0.5, 0.0],
+                _ => [0.0, 0.0, 2.0],
+            };
+            for i in 0..3u32 {
+                e.mem.set_f32(a[3] + 4 * i, v[i as usize]);
+            }
+            Ret::default()
+        });
+        e.register_double(D2_CB, move |e, a| {
+            let v = if mode == 0 {
+                [-0.4f32, 1.3, 0.9]
+            } else {
+                [0.0, 0.0, 0.0]
+            };
+            for i in 0..3u32 {
+                e.mem.set_f32(a[3] + 4 * i, v[i as usize]);
+            }
+            Ret::default()
+        });
+        let tan = e.mem.alloc(12);
+        let norm = e.mem.alloc(12);
+        let binorm = e.mem.alloc(12);
+        let curv = e.mem.alloc(4);
+        vec![
+            0.35f32.to_bits(),
+            0x5000,
+            0x5040,
+            2,
+            tan,
+            norm,
+            binorm,
+            curv,
+        ]
+    })
+    .run()
+    .assert_same();
+
+    // 00a27ee0: NiBezPosKey::FillDerivedVals under all 5 rounding modes.
+    Diff::new(entry!(
+        0x00a2_7ee0,
+        anim_keys::pos_keys::bez_fill(Ptr, u32, u32)
+    ))
+    .common()
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[1, 3])])
+    .setup(|e, case| {
+        constants(e);
+        let keys = e.mem.alloc(0x40 * 3);
+        for k in 0..3u32 {
+            let base = keys + k * 0x40;
+            e.mem.set_f32(base, k as f32);
+            for i in 0..3u32 {
+                e.mem
+                    .set_f32(base + 4 + 4 * i, 0.3 * (k + 1) as f32 + 0.1 * i as f32);
+                e.mem.set_f32(base + 0x10 + 4 * i, -0.2 * (i + 1) as f32);
+                e.mem.set_f32(base + 0x1c + 4 * i, 0.7 * (k + 1) as f32);
+            }
+        }
+        vec![keys, case.word(0), 0x40]
+    })
+    .run()
+    .assert_same();
+
+    // 00a28060: NiBezPosKey::ComputeMaxCurvature under all 5 rounding modes.
+    Diff::new(entry!(
+        0x00a2_8060,
+        anim_keys::pos_keys::bez_curve_measure(Ptr, u32) -> f32
+    ))
+    .common()
+    .goes_by_address(&[0x00ec_6040])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0xffff_ffff, 3])])
+    .setup(|e, case| {
+        constants(e);
+        e.map(0x0103_4000, 0x1000);
+        e.mem.set_f64(0x0103_4208, 6.0);
+        e.map(0x011a_7e00, 0x100);
+        e.mem.set_u32(0x011a_7ed4, case.word(1));
+        e.mem.set_f32(0x011f_3658, 0.25);
+        e.register_double(0x00ec_6040, |_, a| Ret {
+            st0: f64::from_bits((a[0] as u64) | ((a[1] as u64) << 32)).sqrt(),
+            ..Ret::default()
+        });
+        let keys = e.mem.alloc(0x80);
+        for (off, val) in [
+            (0x1cu32, 1.0f32),
+            (0x20, 0.3),
+            (0x24, -0.2),
+            (0x28, -0.5),
+            (0x2c, 1.1),
+            (0x30, 0.4),
+            (0x34, 0.2),
+            (0x38, -0.7),
+            (0x3c, 0.6),
+        ] {
+            e.mem.set_f32(keys + off, val);
+        }
+        vec![keys, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn anim_keys_016_bez_inserts_and_rot_fill() {
+    use engine_typed::crt::CRT;
+    use engine_typed::dispatch::DISPATCH;
+
+    const INSERT_T: &[u32] = &[
+        0.5f32.to_bits(), // before first
+        1.0f32.to_bits(), // duplicate
+        1.7f32.to_bits(), // middle (triggers hermite_split / intermediate)
+        5.0f32.to_bits(), // after last
+    ];
+
+    // 00a27080: Bezier float insert.
+    Diff::new(entry!(
+        0x00a2_7080,
+        anim_keys::float_keys::insert_bez(f32, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .family(&CRT)
+    .ignore_calls(&FLOAT_IN_PLACE)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 2]), Input::Of(INSERT_T)])
+    .setup(|e, case| {
+        constants(e);
+        bd_allocator(e);
+        e.map(0x0109_5a00, 0x10);
+        e.mem.set_f32(0x0109_5a00, -f32::MAX);
+        e.mem.set_f32(0x011f_3650, 0.0);
+        e.mem.set_u32(0x011f_3c90 + 8, 0x00a2_6fe0);
+        let count = case.word(0);
+        let old = if count > 0 {
+            let blk = e.mem.alloc(4 + 0x10 * count);
+            e.mem.set_u32(blk, count);
+            let k = blk + 4;
+            for (i, vals) in [[1.0f32, 2.0, 0.5, 0.7], [3.0, 5.0, -0.3, 0.4]]
+                .iter()
+                .enumerate()
+            {
+                for j in 0..4u32 {
+                    e.mem.set_f32(k + 0x10 * i as u32 + 4 * j, vals[j as usize]);
+                }
+            }
+            k
+        } else {
+            0
+        };
+        let keys_at = e.mem.alloc(4);
+        let count_at = e.mem.alloc(4);
+        e.mem.set_u32(keys_at, old);
+        e.mem.set_u32(count_at, count);
+        vec![case.word(1), keys_at, count_at]
+    })
+    .run()
+    .assert_same();
+
+    // 00a282a0: Bezier position insert.
+    Diff::new(entry!(
+        0x00a2_82a0,
+        anim_keys::pos_keys::insert_bez(f32, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .family(&CRT)
+    .ignore_calls(&POINT_IN_PLACE)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 2]), Input::Of(INSERT_T)])
+    .setup(|e, case| {
+        constants(e);
+        bd_allocator(e);
+        e.map(0x0109_5a00, 0x10);
+        e.mem.set_f32(0x0109_5a00, -f32::MAX);
+        e.mem.set_u32(0x011f_3ca8 + 8, 0x00a2_7c80);
+        let count = case.word(0);
+        let old = if count > 0 {
+            let blk = e.mem.alloc(4 + 0x40 * count);
+            e.mem.set_u32(blk, count);
+            let k = blk + 4;
+            for i in 0..2u32 {
+                let p = k + i * 0x40;
+                e.mem.set_f32(p, 1.0 + 2.0 * i as f32);
+                for j in 0..3u32 {
+                    e.mem.set_f32(p + 4 + 4 * j, (i + j + 1) as f32 * 0.4);
+                    e.mem.set_f32(p + 0x10 + 4 * j, 0.2);
+                    e.mem.set_f32(p + 0x1c + 4 * j, 0.3);
+                }
+            }
+            k
+        } else {
+            0
+        };
+        let keys_at = e.mem.alloc(4);
+        let count_at = e.mem.alloc(4);
+        e.mem.set_u32(keys_at, old);
+        e.mem.set_u32(count_at, count);
+        vec![case.word(1), keys_at, count_at]
+    })
+    .run()
+    .assert_same();
+
+    // 00a28dc0: Bezier rotation fill (1, 2, 3 keys) under all 5 rounding modes, including
+    // opposite-hemisphere quaternions (negative dot -> prepare negates) and W clamping.
+    Diff::new(entry!(
+        0x00a2_8dc0,
+        anim_keys::rot_keys::bez_fill(Ptr, u32, u32)
+    ))
+    .common()
+    .goes_by_address(&[0x00a6_dd50])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[1, 2, 3])])
+    .setup(|e, case| {
+        constants(e);
+        e.register(0x00a6_dd50, |e, a| {
+            for i in 0..4u32 {
+                let w = e.mem.u32(a[2] + 4 * i);
+                e.mem.set_u32(a[0] + 4 * i, w ^ (0x0001_0000 * (i + 1)));
+            }
+            a[0].into_ret()
+        });
+        let keys = e.mem.alloc(0x24 * 3);
+        for (i, q) in [
+            [0.6f32, 0.8, 0.0, 0.0],
+            [-0.8, -0.6, 0.1, 0.0],
+            [1.2, 0.0, -0.5, 0.3],
+        ]
+        .iter()
+        .enumerate()
+        {
+            let p = keys + 0x24 * i as u32;
+            e.mem.set_f32(p, i as f32);
+            for j in 0..4u32 {
+                e.mem.set_f32(p + 4 + 4 * j, q[j as usize]);
+            }
+        }
+        vec![keys, case.word(0), 0x24]
+    })
+    .run()
+    .assert_same();
+
+    // 00a28f50: Bezier rotation insert under all 5 rounding modes with non-identical,
+    // opposite-hemisphere quaternions so interpolation and prepare both exercise rounding.
+    Diff::new(entry!(
+        0x00a2_8f50,
+        anim_keys::rot_keys::insert_bez(f32, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .family(&CRT)
+    .family(&DISPATCH)
+    .goes_by_address(&[0x00a6_dd50])
+    .ignore_calls(&ROTATION_IN_PLACE)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 2]), Input::Of(INSERT_T)])
+    .setup(|e, case| {
+        constants(e);
+        bd_heap_allocator(e);
+        e.map(0x0109_5a00, 0x10);
+        e.mem.set_f32(0x0109_5a00, -f32::MAX);
+        e.mem.set_f32(0x011f_366c, 1.0);
+        e.mem.set_u32(0x011f_3cc0 + 8, 0x00a2_8d90);
+        e.register(0x00a6_dd50, |e, a| {
+            for i in 0..4u32 {
+                let w = e.mem.u32(a[2] + 4 * i);
+                e.mem.set_u32(a[0] + 4 * i, w ^ (0x0001_0000 * (i + 1)));
+            }
+            a[0].into_ret()
+        });
+        let count = case.word(0);
+        let old = if count > 0 {
+            let blk = e.mem.alloc(4 + 0x24 * count);
+            e.mem.set_u32(blk, count);
+            let k = blk + 4;
+            for (i, (t, q, inter)) in [
+                (1.0f32, [0.7f32, 0.5, 0.4, 0.3], [0.8f32, 0.4, 0.3, 0.3]),
+                (
+                    3.0f32,
+                    [-0.6f32, -0.5, 0.4, -0.4],
+                    [-0.7f32, -0.4, 0.5, -0.3],
+                ),
+            ]
+            .iter()
+            .enumerate()
+            {
+                let p = k + 0x24 * i as u32;
+                e.mem.set_f32(p, *t);
+                for j in 0..4u32 {
+                    e.mem.set_f32(p + 4 + 4 * j, q[j as usize]);
+                    e.mem.set_f32(p + 0x14 + 4 * j, inter[j as usize]);
+                }
+            }
+            k
+        } else {
+            0
+        };
+        let keys_at = e.mem.alloc(4);
+        let count_at = e.mem.alloc(4);
+        e.mem.set_u32(keys_at, old);
+        e.mem.set_u32(count_at, count);
+        vec![case.word(1), keys_at, count_at]
     })
     .run()
     .assert_same();

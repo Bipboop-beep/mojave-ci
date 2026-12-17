@@ -188,6 +188,7 @@ const WARNING_MIDDLE: u32 = 0x010c_7854;
 const WRAPPER_RELEASE_DELETE: u32 = 0x0900_0204;
 const X87_EXP: u32 = 0x00ec_ae6c;
 const SHAPE_CALLS: &[u32] = &[
+    0x00a5_3c30,
     0x0043_9410,
     0x004a_3970,
     0x0096_ae90,

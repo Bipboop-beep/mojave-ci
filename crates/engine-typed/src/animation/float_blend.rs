@@ -25,7 +25,6 @@ const FLOAT_VALUE_NAME: u32 = 0x0109_703c;
 /// `SaveBinary` (`00a37ec0`) and `GetViewerStrings` (`00a38080`); the Gamebryo allocator
 /// (`00aa13e0`).
 const BASE_CONSTRUCT: u32 = 0x00a3_70b0;
-const BASE_CONSTRUCT_DEFAULT: u32 = 0x00a3_6890;
 const BASE_COPY_MEMBERS: u32 = 0x00a3_7510;
 const BASE_LOAD_BINARY: u32 = 0x00a3_7980;
 const BASE_IS_EQUAL: u32 = 0x00a3_6fd0;
@@ -59,7 +58,11 @@ fn allocate(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(BASE_CONSTRUCT_DEFAULT, &args![object]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, Ptr::new(object))
+    );
     finish(e, object);
     Ptr::new(object)
 }

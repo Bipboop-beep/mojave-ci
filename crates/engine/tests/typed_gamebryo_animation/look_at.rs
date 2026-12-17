@@ -252,6 +252,7 @@ fn look_at_set_up_dependencies() {
 fn look_at_process_clone() {
     // The look-at object (none when 0) and whether the map has its clone.
     Diff::new(entry!(0x00a4_bb80, look_at::process_clone(Ptr, Ptr)))
+        .family(&engine_typed::animation::ANIMATION)
         .inputs(&[Input::Of(&[0, 0x7000]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x00a5_d430, |_, _| Ret::default());
@@ -259,20 +260,13 @@ fn look_at_process_clone() {
             let look_at = case.word(0);
             e.mem.set_u32(this + 0x10, look_at);
             let clone = e.mem.alloc(0x44);
-            let found = case.word(1);
-            e.register_double(0x00a5_3c30, move |e, a| {
-                if a[1] == this {
-                    e.mem.set_u32(a[2], clone);
-                    ret(1)
-                } else if found != 0 {
-                    e.mem.set_u32(a[2], 0x7100);
-                    ret(1)
-                } else {
-                    ret(0)
-                }
-            });
+            let mut entries = vec![(this, clone)];
+            if case.word(1) != 0 {
+                entries.push((0x7000, 0x7100));
+            }
+            let map = super::pointer_map(e, &entries);
             let cloning = e.mem.alloc(8);
-            e.mem.set_u32(cloning, 0x8000);
+            e.mem.set_u32(cloning, map);
             vec![this, cloning]
         })
         .run()

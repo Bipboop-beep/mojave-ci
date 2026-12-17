@@ -344,3 +344,26 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiRotData>, strings: u32) {
         add_viewer_string(e, strings, slot, text);
     });
 }
+
+// Typed from 00a48110
+/// `NiRotData::CreateObject`: allocates `0x18` bytes, runs `NiObject::NiObject`, zeroes key
+/// fields, installs `NiRotData`'s vtable, and returns the object (or null on failure).
+pub fn create_object(e: &mut Engine) -> Ptr {
+    const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
+    const OBJECT_SIZE: u32 = 0x18;
+    let object = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, OBJECT_SIZE)
+    );
+    if object == 0 {
+        return Ptr::NULL;
+    }
+    e.call(OBJECT_CONSTRUCT, &args![object]);
+    e.mem.set_u32(object.wrapping_add(8), 0);
+    e.mem.set_u32(object.wrapping_add(0xc), 0);
+    e.mem.set_u32(object.wrapping_add(0x10), 0);
+    e.mem.set_u8(object.wrapping_add(0x14), 0);
+    e.mem.set_u32(object, VTABLE);
+    Ptr::new(object)
+}

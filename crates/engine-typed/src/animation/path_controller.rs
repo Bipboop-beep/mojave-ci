@@ -110,7 +110,7 @@ fn release(e: &mut Engine, object: u32) {
 }
 
 /// The smart-pointer assignment of a counted object to the pointer at `slot`.
-fn assign_counted(e: &mut Engine, slot: u32, new: u32) {
+pub(crate) fn assign_counted(e: &mut Engine, slot: u32, new: u32) {
     let old = e.mem.u32(slot);
     if old == new {
         return;
@@ -1009,7 +1009,6 @@ const FOUR_OVER_PI: u32 = 0x0109_7304;
 /// `00a277c0` (unnamed in the map; `cdecl`, (ratio, key, next key, key type, &tangent, &second
 /// vector, &third vector, &curvature)): the path's frame vectors and curvature between two
 /// position keys.
-const POS_KEY_FRAME: u32 = 0x00a2_77c0;
 /// `NiPoint3::UnitCross` (`0053d1a0`, `thiscall` on a point, (result, other)).
 /// Unnamed in the map, by their bodies: a point times a float (`004a3760`, `cdecl`, (result,
 /// factor, &point)), the sum of two points (`00439e90`, `thiscall`, (result, &other)), the cross
@@ -1028,6 +1027,36 @@ const CI_ATAN: u32 = 0x00ec_9050;
 /// `011f3e40` and `011f3e44`).
 const BANK_SCALE: u32 = 0x011f_3f78;
 const BANK_SCALE_GUARD: u32 = 0x011f_3f7c;
+
+/// Invokes `NiPosKey::CoordinateFrame` (`00a277c0`) via `typed_call!`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn call_pos_key_frame(
+    e: &mut Engine,
+    time_bits: u32,
+    key: u32,
+    next: u32,
+    key_type: u32,
+    tangent: u32,
+    normal: u32,
+    binormal: u32,
+    curvature: u32,
+) {
+    typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_77c0,
+        crate::anim_keys::pos_keys::curve_frame(
+            e,
+            f32::from_bits(time_bits),
+            Ptr::new(key),
+            Ptr::new(next),
+            key_type,
+            Ptr::new(tangent),
+            Ptr::new(normal),
+            Ptr::new(binormal),
+            Ptr::new(curvature)
+        )
+    );
+}
 
 // Typed from 00a49e70
 /// `NiPathController::CalcRefFrame` (Xbox PDB; `thiscall`, (first key, second key, ratio,
@@ -1100,18 +1129,16 @@ fn build_frame(
         let key2 = key(second);
         e.mem.set_u32(l(0x88), key2);
         e.mem.set_u32(l(0x20), key1);
-        e.call(
-            POS_KEY_FRAME,
-            &args![
-                x87_store32(r),
-                key1,
-                key2,
-                key_type,
-                l(0x70),
-                l(0x40),
-                l(0x7c),
-                l(0x24)
-            ],
+        call_pos_key_frame(
+            e,
+            x87_store32(r),
+            key1,
+            key2,
+            key_type,
+            l(0x70),
+            l(0x40),
+            l(0x7c),
+            l(0x24),
         );
         let s = x87_load32(e.mem.u32(this + SMOOTHING));
         if !(0.0 == x87_m32(e.mem.u32(this + SMOOTHING))) {
@@ -1138,33 +1165,29 @@ fn build_frame(
                     set_float(e, 0x30, other);
                     let start = x87_sub(1.0, x87_m32(e.mem.u32(this + SMOOTHING)));
                     set_float(e, 0x20, start);
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            quiet(e, 0x20),
-                            key1,
-                            key2,
-                            key_type,
-                            l(0x34),
-                            l(0x40),
-                            l(0x7c),
-                            l(0x24)
-                        ],
+                    call_pos_key_frame(
+                        e,
+                        quiet(e, 0x20),
+                        key1,
+                        key2,
+                        key_type,
+                        l(0x34),
+                        l(0x40),
+                        l(0x7c),
+                        l(0x24),
                     );
                     let smoothing = x87_quiet_bits(e.mem.u32(this + SMOOTHING));
                     let index = e.mem.u32(l(0x2c));
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            smoothing,
-                            key(index),
-                            key(index.wrapping_add(1)),
-                            key_type,
-                            l(0x34),
-                            l(0x10),
-                            l(0x7c),
-                            l(0x28)
-                        ],
+                    call_pos_key_frame(
+                        e,
+                        smoothing,
+                        key(index),
+                        key(index.wrapping_add(1)),
+                        key_type,
+                        l(0x34),
+                        l(0x10),
+                        l(0x7c),
+                        l(0x28),
                     );
                     let part = e
                         .call(POINT_SCALE, &args![l(0xa4), quiet(e, 0x30), l(0x10)])
@@ -1195,34 +1218,30 @@ fn build_frame(
                     let other = x87_sub(1.0, x87_m32(e.mem.u32(l(0x30))));
                     set_float(e, 0x1c, other);
                     let smoothing = x87_quiet_bits(e.mem.u32(this + SMOOTHING));
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            smoothing,
-                            key1,
-                            key2,
-                            key_type,
-                            l(0x34),
-                            l(0x40),
-                            l(0x7c),
-                            l(0x24)
-                        ],
+                    call_pos_key_frame(
+                        e,
+                        smoothing,
+                        key1,
+                        key2,
+                        key_type,
+                        l(0x34),
+                        l(0x40),
+                        l(0x7c),
+                        l(0x24),
                     );
                     let end = x87_sub(1.0, x87_load32(e.mem.u32(this + SMOOTHING)));
                     set_float(e, 0x20, end);
                     let index = e.mem.u32(l(0x2c));
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            quiet(e, 0x20),
-                            key(index.wrapping_sub(1)),
-                            key(index),
-                            key_type,
-                            l(0x34),
-                            l(0x10),
-                            l(0x7c),
-                            l(0x28)
-                        ],
+                    call_pos_key_frame(
+                        e,
+                        quiet(e, 0x20),
+                        key(index.wrapping_sub(1)),
+                        key(index),
+                        key_type,
+                        l(0x34),
+                        l(0x10),
+                        l(0x7c),
+                        l(0x28),
                     );
                     let part = e
                         .call(POINT_SCALE, &args![l(0x8c), quiet(e, 0x30), l(0x10)])
@@ -1252,18 +1271,16 @@ fn build_frame(
             copy(e, column, 0x10 + 4 * row);
         }
     } else {
-        e.call(
-            POS_KEY_FRAME,
-            &args![
-                x87_store32(r),
-                key(first),
-                key(second),
-                key_type,
-                l(0x70),
-                l(0x40),
-                l(0x7c),
-                l(0x24)
-            ],
+        call_pos_key_frame(
+            e,
+            x87_store32(r),
+            key(first),
+            key(second),
+            key_type,
+            l(0x70),
+            l(0x40),
+            l(0x7c),
+            l(0x24),
         );
         for (row, from) in (0u32..3).zip([0x70u32, 0x74, 0x78]) {
             copy(e, COLUMN_0[row as usize], from);

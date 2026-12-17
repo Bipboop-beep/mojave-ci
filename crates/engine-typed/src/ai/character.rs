@@ -1380,7 +1380,12 @@ pub fn update(e: &mut Engine, this: Ptr, delta: f32) {
             0x0050_8100,
             crate::forms::fields::read_f32_at_30(e, crate::word_as(element))
         );
-        let name_source = e.call(0x00a4_1590, &args![entry]).u32();
+        let name_source = engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a4_1590,
+            crate::animation::morph_data::target_name(e, entry)
+        )
+        .addr();
         e.with_stack(4, |e, name| {
             let name = name.addr();
             typed_call!(

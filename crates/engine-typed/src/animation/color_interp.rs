@@ -632,3 +632,22 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     }
     this
 }
+
+// Typed from 00a48990
+/// `NiColorInterpolator::LoadBinary`: loads the `NiKeyBasedInterpolator` base, reads `NiColorA`
+/// at `+0xc`, and resolves the `NiColorData` link into `+0x1c`.
+pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
+    const COLOR_LOAD: u32 = 0x00a6_9800;
+    const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
+    typed_call!(
+        FAMILY,
+        0x00aa_0ac0,
+        super::forwarding::ni_key_based_interpolator_load_binary(e, this, stream)
+    );
+    e.call(
+        COLOR_LOAD,
+        &args![this.addr().wrapping_add(COLOR_VALUE), stream],
+    );
+    let object = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
+    super::path_controller::assign_counted(e, this.addr().wrapping_add(COLOR_DATA), object);
+}

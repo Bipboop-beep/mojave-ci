@@ -9,8 +9,12 @@
 //! integer work; the key maths keeps the exact x87 helpers, as [`super`]'s docs say for the code
 //! that runs at load time rather than every frame.
 
-use super::key_ops::key_array_bytes;
-use super::FAMILY;
+use super::key_ops::{
+    equal_bool_keys, equal_rot_keys, insert_position, key_array_bytes, load_float_key,
+    save_float_key, save_pos_key, save_rot_key,
+};
+use super::{float_keys, pos_keys, rot_keys, FAMILY};
+use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
@@ -21,9 +25,6 @@ use engine_core::{args, entry, typed_call, Engine};
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-/// `00a3d5d0` (`cdecl`, (time, keys, count, &index, key size)): the index a new key goes at, false
-/// when one with that time exists.
-const INSERT_POSITION: u32 = 0x00a3_d5d0;
 
 /// The 4-byte stream reads and writes of the key load and save functions: a `NiStream`'s input
 /// (+0x24c) and output (+0x250) `NiBinaryStream`, whose position is +4, whose read function is
@@ -37,7 +38,6 @@ const STREAM_WRITE: u32 = 0xc;
 /// The key loaders the array builders and loaders run first (`thiscall`, the stream):
 /// `00a29640` for the rotation keys, `00a26eb0` for the float keys, `00a29580` for the 8-byte
 /// keys.
-const FLOAT_KEY_LOAD_BASE: u32 = 0x00a2_6eb0;
 const SMALL_KEY_LOAD: u32 = 0x00a2_9580;
 
 const QUATERNION_UNIT_INVERSE: u32 = 0x00a6_dc00;
@@ -52,23 +52,9 @@ const HALF_FLOAT: u32 = 0x0101_6248;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const TWO_DOUBLE: u32 = 0x0101_1590;
 
-/// The value functions of the key types (`cdecl`, (time, keys, type, count, size); the float
-/// keys' in ST0, the one-byte keys' in `AL`) and the ones of position (`00a276a0`) and rotation
-/// (`00a289b0`, (result, ...)) keys.
-const FLOAT_KEY_VALUE: u32 = 0x00a2_6d70;
-const POS_KEY_VALUE: u32 = 0x00a2_76a0;
-const ROT_KEY_VALUE: u32 = 0x00a2_89b0;
 const BYTE_KEY_VALUE: u32 = 0x00a2_9470;
-/// The single-key save functions (`cdecl`, (stream, key)) of the float (`00a26ef0`), position
-/// (`00a27450`), rotation (`00a28720`), one-byte (`00a295f0`) and colour (`00a29660`) keys.
-const FLOAT_KEY_SAVE: u32 = 0x00a2_6ef0;
-const POS_KEY_SAVE: u32 = 0x00a2_7450;
-const ROT_KEY_SAVE: u32 = 0x00a2_8720;
 const BYTE_KEY_SAVE: u32 = 0x00a2_95f0;
 const COLOR_KEY_SAVE: u32 = 0x00a2_9660;
-const ROT_KEYS_EQUAL: u32 = 0x00a2_8a80;
-const BYTE_KEYS_EQUAL: u32 = 0x00a2_91a0;
-const FOUR_FLOATS_EQUAL: u32 = 0x00a9_2660;
 
 /// `InterlockedDecrement` (KERNEL32.DLL import slot) and the empty `NiFixedString`'s data pointer
 /// (`0109b220`).
@@ -87,12 +73,14 @@ const LIST_COUNT: u32 = 0x011f_3e80;
 /// function (`00a63520`, `00a63540`, then `00a42230` and `00a56df0`).
 const REGISTER_LOADER: u32 = 0x00a6_4900;
 const REGISTER_POST_PROCESS: u32 = 0x00a6_4920;
-const LOADER_NEXT_STEP: u32 = 0x00a4_21c0;
 const LOADERS_REGISTERED: u32 = 0x011f_369d;
 const UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const UNREGISTER_POST_PROCESS: u32 = 0x00a6_3540;
-const LOADER_EXIT_STEP: u32 = 0x00a4_2230;
 const START_UP_COUNT: u32 = 0x011f_36a0;
+/// `00a5b690` (`cdecl`, C string): returns the pooled `NiFixedString` handle (overridable by JG/JIP).
+const GET_FIXED_STRING: u32 = 0x00a5_b690;
+/// Static fixed-string slots initialized by `00a421c0` and cleared by `00a42230`.
+const STATIC_STRINGS: [(u32, u32); 2] = [(0x011f_3ec0, 0x0109_77f4), (0x011f_3ec4, 0x0109_77ec)];
 
 /// The class registrations `00a2d8a0` makes, in order: (class name string, creation function).
 const ANIMATION_LOADERS: [(u32, u32); 71] = [
@@ -221,13 +209,18 @@ fn insert_key(
         let index_at = local.addr();
         let value_at = index_at + 4;
         let count = e.mem.u32(count_at);
-        if !e
-            .call(
-                INSERT_POSITION,
-                &args![time_bits, old, count, index_at, size],
+        if !typed_call!(
+            FAMILY,
+            0x00a3_d5d0,
+            insert_position(
+                e,
+                f32::from_bits(time_bits),
+                Ptr::new(old),
+                count,
+                Ptr::new(index_at),
+                size
             )
-            .bool()
-        {
+        ) {
             return false;
         }
         let grown = e.mem.u32(count_at).wrapping_add(1);
@@ -608,21 +601,26 @@ pub fn tcb_rot_key_construct(e: &mut Engine, this: u32) -> u32 {
 /// equal function (`00a28a80`; its answer when false), then tension, continuity and bias
 /// (+0x14..+0x1c) as floats and the quaternions at +0x20 and +0x30 (`00a92660`). Answers 1 or 0.
 pub fn tcb_rot_key_equal(e: &mut Engine, first: u32, second: u32) -> u32 {
-    let equal = e.call(ROT_KEYS_EQUAL, &args![first, second]).u32();
-    if equal & 0xff == 0 {
-        return equal;
+    if !typed_call!(
+        FAMILY,
+        0x00a2_8a80,
+        equal_rot_keys(e, Ptr::new(first), Ptr::new(second))
+    ) {
+        return 0;
     }
     if !floats_equal(e, first, second, &[0x14, 0x18, 0x1c]) {
         return 0;
     }
     for offset in [0x20u32, 0x30] {
-        if !e
-            .call(
-                FOUR_FLOATS_EQUAL,
-                &args![first.wrapping_add(offset), second.wrapping_add(offset)],
+        if !typed_call!(
+            crate::culling::FAMILY,
+            0x00a9_2660,
+            crate::culling::update::bound_equal(
+                e,
+                Ptr::new(first.wrapping_add(offset)),
+                Ptr::new(second.wrapping_add(offset))
             )
-            .bool()
-        {
+        ) {
             return 0;
         }
     }
@@ -640,7 +638,11 @@ pub fn tcb_rot_keys_array(e: &mut Engine, count: u32) -> u32 {
 /// The TCB rotation key's save function (`cdecl`, (stream, key)): the time and quaternion
 /// (`00a28720`), then the 4-byte tension (+0x14), continuity (+0x18) and bias (+0x1c).
 pub fn tcb_rot_key_save(e: &mut Engine, stream: u32, key: u32) {
-    e.call(ROT_KEY_SAVE, &args![stream, key]);
+    typed_call!(
+        FAMILY,
+        0x00a2_8720,
+        save_rot_key(e, Ptr::new(stream), Ptr::new(key))
+    );
     write_words(e, stream, key, [0x14, 0x18, 0x1c]);
 }
 
@@ -699,7 +701,11 @@ pub fn tcb_float_keys_array(e: &mut Engine, count: u32) -> u32 {
 /// The float key's load function (`thiscall`, the stream, `RET 4`): the base part
 /// (`00a26eb0`), then three 4-byte values into +8, +0xc and +0x10.
 pub fn float_key_load(e: &mut Engine, this: u32, stream: u32) {
-    e.call(FLOAT_KEY_LOAD_BASE, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00a2_6eb0,
+        load_float_key(e, Ptr::new(this), Ptr::new(stream))
+    );
     e.with_stack(4, |e, count| {
         for offset in [0x8, 0xc, 0x10] {
             read_word(e, stream, this.wrapping_add(offset), count.addr());
@@ -786,7 +792,11 @@ pub fn small_keys_create(e: &mut Engine, stream: u32, count: u32) -> u32 {
 /// The TCB float key's save function (`cdecl`, (stream, key)): the time and value
 /// (`00a26ef0`), then the 4-byte tension (+8), continuity (+0xc) and bias (+0x10).
 pub fn tcb_float_key_save(e: &mut Engine, stream: u32, key: u32) {
-    e.call(FLOAT_KEY_SAVE, &args![stream, key]);
+    typed_call!(
+        FAMILY,
+        0x00a2_6ef0,
+        save_float_key(e, Ptr::new(stream), Ptr::new(key))
+    );
     write_words(e, stream, key, [0x8, 0xc, 0x10]);
 }
 
@@ -814,7 +824,11 @@ pub fn byte_key_copy(e: &mut Engine, dest: u32, source: u32) {
 // Typed from 00a2cc30
 /// A jump to `00a291a0`, the one-byte keys' equal function (`cdecl`, two keys).
 pub fn byte_key_equal(e: &mut Engine, first: u32, second: u32) -> u32 {
-    e.call(BYTE_KEYS_EQUAL, &args![first, second]).u32()
+    u32::from(typed_call!(
+        FAMILY,
+        0x00a2_91a0,
+        equal_bool_keys(e, Ptr::new(first), Ptr::new(second))
+    ))
 }
 
 // Typed from 00a2cc60
@@ -902,7 +916,15 @@ pub fn float_key_copy(e: &mut Engine, dest: u32, source: u32) {
 /// The 8-byte float keys' save function (`cdecl`, (stream, keys, count)): `00a26ef0` on each
 /// key.
 pub fn float_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
-    save_keys(e, FLOAT_KEY_SAVE, stream, keys, count, 8);
+    let mut key = keys;
+    for _ in 0..count {
+        typed_call!(
+            FAMILY,
+            0x00a2_6ef0,
+            save_float_key(e, Ptr::new(stream), Ptr::new(key))
+        );
+        key = key.wrapping_add(8);
+    }
 }
 
 // Typed from 00a2d420
@@ -927,20 +949,40 @@ pub fn position_difference(e: &mut Engine, _unused_0: u32, first: u32, second: u
 /// The 16-byte position keys' save function (`cdecl`, (stream, keys, count)): `00a27450` on
 /// each key.
 pub fn position_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
-    save_keys(e, POS_KEY_SAVE, stream, keys, count, 0x10);
+    let mut key = keys;
+    for _ in 0..count {
+        typed_call!(
+            FAMILY,
+            0x00a2_7450,
+            save_pos_key(e, Ptr::new(stream), Ptr::new(key))
+        );
+        key = key.wrapping_add(0x10);
+    }
 }
 
 // Typed from 00a2d680
 /// A jump to `00a28a80`, the rotation keys' equal function (`cdecl`, two keys).
 pub fn rot_key_equal(e: &mut Engine, first: u32, second: u32) -> u32 {
-    e.call(ROT_KEYS_EQUAL, &args![first, second]).u32()
+    u32::from(typed_call!(
+        FAMILY,
+        0x00a2_8a80,
+        equal_rot_keys(e, Ptr::new(first), Ptr::new(second))
+    ))
 }
 
 // Typed from 00a2d690
 /// The 20-byte rotation keys' save function (`cdecl`, (stream, keys, count)): `00a28720` on
 /// each key.
 pub fn rotation_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
-    save_keys(e, ROT_KEY_SAVE, stream, keys, count, 0x14);
+    let mut key = keys;
+    for _ in 0..count {
+        typed_call!(
+            FAMILY,
+            0x00a2_8720,
+            save_rot_key(e, Ptr::new(stream), Ptr::new(key))
+        );
+        key = key.wrapping_add(0x14);
+    }
 }
 
 // Typed from 00a2d670
@@ -1444,9 +1486,18 @@ pub fn tcb_rot_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u32
         Some(0x00a2_bdb0),
         28,
         &mut |e, time, old, count, value| {
-            e.call(
-                ROT_KEY_VALUE,
-                &args![value, time, old, 3u32, count, 0x40u32],
+            typed_call!(
+                FAMILY,
+                0x00a2_89b0,
+                rot_keys::gen_interp_default(
+                    e,
+                    Ptr::new(value),
+                    f32::from_bits(time),
+                    Ptr::new(old),
+                    3,
+                    count,
+                    0x40
+                )
             );
             let zero = x87_store32(0.0);
             for word in 4..7 {
@@ -1477,9 +1528,18 @@ pub fn tcb_float_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u
         None,
         16,
         &mut |e, time, old, count, value| {
-            let v = e
-                .call(FLOAT_KEY_VALUE, &args![time, old, 3u32, count, 0x1cu32])
-                .f64();
+            let v = typed_call!(
+                FAMILY,
+                0x00a2_6d70,
+                float_keys::gen_interp_default(
+                    e,
+                    f32::from_bits(time),
+                    Ptr::new(old),
+                    3,
+                    count,
+                    0x1c
+                )
+            );
             e.mem.set_u32(value, x87_store32(v));
             let zero = x87_store32(0.0);
             for word in 1..4 {
@@ -1561,9 +1621,11 @@ pub fn float_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u32) 
         None,
         4,
         &mut |e, time, old, count, value| {
-            let v = e
-                .call(FLOAT_KEY_VALUE, &args![time, old, 5u32, count, 8u32])
-                .f64();
+            let v = typed_call!(
+                FAMILY,
+                0x00a2_6d70,
+                float_keys::gen_interp_default(e, f32::from_bits(time), Ptr::new(old), 5, count, 8)
+            );
             e.mem.set_u32(value, x87_store32(v));
         },
     )
@@ -1582,9 +1644,18 @@ pub fn position_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u3
         None,
         12,
         &mut |e, time, old, count, value| {
-            e.call(
-                POS_KEY_VALUE,
-                &args![value, time, old, 5u32, count, 0x10u32],
+            typed_call!(
+                FAMILY,
+                0x00a2_76a0,
+                pos_keys::gen_interp_default(
+                    e,
+                    Ptr::new(value),
+                    f32::from_bits(time),
+                    Ptr::new(old),
+                    5,
+                    count,
+                    0x10
+                )
             );
         },
     )
@@ -1604,9 +1675,18 @@ pub fn rot_key_insert(e: &mut Engine, time: f32, keys_at: u32, count_at: u32) ->
         Some(0x00a2_bdb0),
         16,
         &mut |e, time, old, count, value| {
-            e.call(
-                ROT_KEY_VALUE,
-                &args![value, time, old, 5u32, count, 0x14u32],
+            typed_call!(
+                FAMILY,
+                0x00a2_89b0,
+                rot_keys::gen_interp_default(
+                    e,
+                    Ptr::new(value),
+                    f32::from_bits(time),
+                    Ptr::new(old),
+                    5,
+                    count,
+                    0x14
+                )
             );
         },
     ) {
@@ -1643,7 +1723,7 @@ pub fn animation_loaders_register(e: &mut Engine) {
         e.call(REGISTER_LOADER, &args![name, creator]);
     }
     e.call(REGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
-    e.call(LOADER_NEXT_STEP, &args![]);
+    typed_call!(FAMILY, 0x00a4_21c0, init_static_fixed_strings(e));
 }
 
 // Typed from 00a2de70
@@ -1661,12 +1741,44 @@ pub fn animation_loaders_unregister(e: &mut Engine) {
     }
     e.call(UNREGISTER_POST_PROCESS, &args![0x00a4_2c80u32]);
     typed_call!(FAMILY, 0x00a2_de40, animation_list_destroy(e));
-    e.call(LOADER_EXIT_STEP, &args![]);
+    typed_call!(FAMILY, 0x00a4_2230, shutdown_static_fixed_strings(e));
     typed_call!(
         crate::animation::FAMILY,
         0x00a5_6df0,
         crate::animation::geom_morpher_task::destroy_task_block(e)
     );
+}
+
+// Typed from 00a421c0
+/// Initializes the two static fixed-string slots at `011f3ec0` and `011f3ec4` from the literals at
+/// `010977f4` and `010977ec`, releasing each replaced handle unless it is the empty-string handle.
+pub fn init_static_fixed_strings(e: &mut Engine) {
+    for (slot, literal) in STATIC_STRINGS {
+        let old = e.mem.u32(slot);
+        if old != literal {
+            let handle = e.call(GET_FIXED_STRING, &args![literal]).u32();
+            e.mem.set_u32(slot, handle);
+            if old != e.mem.u32(EMPTY_FIXED_STRING) {
+                e.call(INTERLOCKED_DECREMENT, &args![old.wrapping_sub(8)]);
+            }
+        }
+    }
+}
+
+// Typed from 00a42230
+/// Replaces each non-null static fixed-string slot at `011f3ec0` and `011f3ec4` with the handle
+/// `00a5b690(0)` returns and releases the old handle unless it is the empty-string handle.
+pub fn shutdown_static_fixed_strings(e: &mut Engine) {
+    for (slot, _) in STATIC_STRINGS {
+        let old = e.mem.u32(slot);
+        if old != 0 {
+            let handle = e.call(GET_FIXED_STRING, &args![0u32]).u32();
+            e.mem.set_u32(slot, handle);
+            if old != e.mem.u32(EMPTY_FIXED_STRING) {
+                e.call(INTERLOCKED_DECREMENT, &args![old.wrapping_sub(8)]);
+            }
+        }
+    }
 }
 
 // Typed from 00a2de40
@@ -1801,5 +1913,7 @@ pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
         entry!(0x00a2_de70, animation_loaders_unregister()),
         entry!(0x00a2_e180, animation_start_up(u32) -> u32),
         entry!(0x00a2_e1b0, sequence_morph(u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00a4_21c0, init_static_fixed_strings()),
+        entry!(0x00a4_2230, shutdown_static_fixed_strings()),
     ]
 }

@@ -78,7 +78,6 @@ const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 const BASE_SAVE_BINARY: u32 = 0x00a7_24d0;
 const NI_OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const QUAT_TRANSFORM_EQUALS: u32 = 0x00a3_91c0;
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 const QUAT_TRANSFORM_SAVE_BINARY: u32 = 0x00a3_8b60;
@@ -360,11 +359,19 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         e.mem.set_u32(slot, 0);
-        e.call(CLONE_MAP_GET_AT, &args![map, this, slot]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), this.addr(), Ptr::new(slot))
+        );
         let look_at = e.mem.u32(this.addr().wrapping_add(LOOK_AT));
         let clone = e.mem.u32(slot);
         let map = e.mem.u32(cloning.addr());
-        let found = e.call(CLONE_MAP_GET_AT, &args![map, look_at, slot]).bool();
+        let found = engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), look_at, Ptr::new(slot))
+        );
         let value = if found {
             e.mem.u32(slot)
         } else {

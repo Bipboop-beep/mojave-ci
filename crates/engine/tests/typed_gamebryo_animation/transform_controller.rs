@@ -43,7 +43,6 @@ const SINGLE_LOAD_BINARY: u32 = 0x00a3_8f80;
 const STREAM_READ_LINK: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK: u32 = 0x00a6_3430;
 const BLEND_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_70b0;
-const BLEND_TRANSFORM_CONSTRUCT: u32 = 0x00a4_0980;
 const SINGLE_INTERP_CONSTRUCT: u32 = 0x00a3_8e00;
 const COPY_MEMBERS: u32 = 0x00a3_8ef0;
 const SINGLE_IS_EQUAL: u32 = 0x00a3_9030;
@@ -481,10 +480,9 @@ fn create_blend_interpolator_makes_the_right_kind() {
                 0u32.into_ret()
             }
         });
-        e.register(BLEND_TRANSFORM_CONSTRUCT, |_, a| a[0].into_ret());
-        // The real blend interpolator constructor runs in the accumulate branch: its base
-        // interpolator constructor runs too, needing the NiObject constructor and the float it
-        // starts the last time from.
+        // The real blend interpolator constructor runs in both branches: its base interpolator
+        // constructor runs too, needing the NiObject constructor and the float it starts the last
+        // time from.
         e.register(0x00a5_d3a0, |_, _| Ret::default());
         e.map(0x0101_5000, 0x1000);
         e.mem.set_u32(0x0101_5f5c, LOWEST);

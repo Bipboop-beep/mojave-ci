@@ -136,6 +136,54 @@ fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     });
 }
 
+// Typed from 00a3c340
+/// `NiFloatInterpolator::NiFloatInterpolator(NiFloatData*)`: runs `NiKeyBasedInterpolator` ctor,
+/// stores vtable, `INVALID_FLOAT` (via x87), holds `data` (incrementing refcount when non-null),
+/// and zeroes `m_uiLastIdx`.
+pub fn construct_with_data(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
+    let base = this.addr();
+    typed_call!(
+        FAMILY,
+        0x00a3_ca10,
+        super::key_based_interp::construct(e, this)
+    );
+    e.mem.set_u32(base, VTABLE);
+    let value = e.global::<u32>(INVALID_FLOAT);
+    e.mem
+        .set_u32(base.wrapping_add(VALUE), x87_quiet_bits(value));
+    e.mem.set_u32(base.wrapping_add(FLOAT_DATA), data.addr());
+    if !data.is_null() {
+        e.call(INTERLOCKED_INCREMENT, &args![data.addr().wrapping_add(4)]);
+    }
+    e.mem.set_u32(base.wrapping_add(LAST_INDEX), 0);
+    this
+}
+
+// Typed from 00a3c570
+/// `NiFloatInterpolator::CreateObject`: allocates `0x18` bytes and initializes an empty
+/// `NiFloatInterpolator`, or returns null.
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, OBJECT_SIZE)
+    );
+    if object == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        FAMILY,
+        0x00a3_ca10,
+        super::key_based_interp::construct(e, Ptr::new(object))
+    );
+    e.mem.set_u32(object, VTABLE);
+    let value = e.global::<u32>(INVALID_FLOAT);
+    e.mem.set_u32(object + VALUE, x87_quiet_bits(value));
+    e.mem.set_u32(object + FLOAT_DATA, 0);
+    e.mem.set_u32(object + LAST_INDEX, 0);
+    Ptr::new(object)
+}
+
 // Typed from 00a3c390
 /// `NiFloatInterpolator::NiFloatInterpolator` (Xbox PDB; `thiscall`, the pose value, `RET 4`): the
 /// `NiKeyBasedInterpolator` constructor, then the value (an x87 copy: a signalling NaN is quiet),

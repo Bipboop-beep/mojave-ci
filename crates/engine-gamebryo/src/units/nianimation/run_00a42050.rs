@@ -424,7 +424,7 @@ pub fn fn_00a42570(e: &mut Engine, old: Ptr) {
             } else {
                 0
             };
-            fn_00a424e0(e, old, Ptr::new(controller));
+            e.call(0x00a4_24e0, &args![old, controller]);
         }
         let object = e.call(NI_ALLOCATE, &args![0x44u32]).u32();
         let look_at = if object != 0 {
@@ -465,10 +465,10 @@ pub fn fn_00a42570(e: &mut Engine, old: Ptr) {
                         .call(POSITION_KEYS, &args![interpolator, word_c, word_8, size_at])
                         .u32();
                     let (count, kind) = (e.mem.u32(word_c), e.mem.u32(word_8));
-                    fn_00a42460(e, Ptr::new(point), keys, count, kind);
+                    e.call(0x00a4_2460, &args![point, keys, count, kind]);
                     let data = e.mem.u32(interpolator + 0x2c);
                     e.call(CLEAR_POSITION_KEYS, &args![data, 0u32, 0u32, 0u32]);
-                    fn_00a42310(e, Ptr::new(look_at), point);
+                    e.call(0x00a4_2310, &args![look_at, point]);
                 }
                 let data = e.mem.u32(interpolator + 0x2c);
                 if data != 0 && e.mem.u16(data + 0xc) != 0 {
@@ -483,10 +483,10 @@ pub fn fn_00a42570(e: &mut Engine, old: Ptr) {
                         .call(SCALE_KEYS, &args![interpolator, word_8, word_c, size_at])
                         .u32();
                     let (count, kind) = (e.mem.u32(word_8), e.mem.u32(word_c));
-                    fn_00a42290(e, Ptr::new(float), keys, count, kind);
+                    e.call(0x00a4_2290, &args![float, keys, count, kind]);
                     let data = e.mem.u32(interpolator + 0x2c);
                     e.call(CLEAR_SCALE_KEYS, &args![data, 0u32, 0u32, 0u32]);
-                    fn_00a423f0(e, Ptr::new(look_at), float);
+                    e.call(0x00a4_23f0, &args![look_at, float]);
                 }
             }
         }
@@ -535,8 +535,8 @@ pub fn fn_00a427e0(e: &mut Engine, old: Ptr) {
                 } else {
                     0
                 };
-                fn_00a42380(e, Ptr::new(interpolator), float);
-                fn_00a424e0(e, old, Ptr::new(controller));
+                e.call(0x00a4_2380, &args![interpolator, float]);
+                e.call(0x00a4_24e0, &args![old, controller]);
                 e.with_stack(8, |e, local| {
                     let begin_at = local.addr();
                     let end_at = begin_at + 4;

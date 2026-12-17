@@ -98,7 +98,7 @@ pub fn fn_00a414f0(e: &mut Engine, this: Ptr<NiTArray>) -> Ptr<NiTArray> {
 /// size plus its grow step (`00a90180`) when full, and the record is stored at the used size
 /// (`00ba3aa0`). Answers 0 (`AL`) either way.
 pub fn fn_00a41520(e: &mut Engine, this: Ptr<NiTArray>, first: u32, second: u32) -> bool {
-    if fn_00a413d0(e, this, first, second) != -1 {
+    if e.call(0x00a4_13d0, &args![this, first, second]).i32() != -1 {
         return false;
     }
     let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 8u32]).u32();

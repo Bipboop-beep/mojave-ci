@@ -96,6 +96,7 @@ impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family(&engine_typed::havok::HAVOK)
             .goes_by_address(&[
+                0x00a5_3c30,
                 0x00aa_0ad0,
                 0x00ba_87d0,
                 0x00c6_57f0,

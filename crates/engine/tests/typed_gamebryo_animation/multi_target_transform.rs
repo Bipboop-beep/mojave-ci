@@ -18,7 +18,6 @@ const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
 const BLEND_INTERPOLATOR_COPY_MEMBERS: u32 = 0x00a4_0aa0;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 const TRANSFORM_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_fae0;
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_OV6: u32 = 0x00a7_d490;
@@ -478,21 +477,9 @@ fn process_clone_stores_the_clones_of_the_targets() {
         for i in 0..3 {
             e.mem.set_u32(clone_table + 4 * i, 0xdead_0000);
         }
-        let controller_addr = this;
-        let clone_addr = clone;
-        e.register_double(CLONE_MAP_GET_AT, move |e, a| {
-            if a[1] == controller_addr {
-                e.mem.set_u32(a[2], clone_addr);
-                true.into_ret()
-            } else if a[1] == found_target {
-                e.mem.set_u32(a[2], 0xc1);
-                true.into_ret()
-            } else {
-                false.into_ret()
-            }
-        });
+        let map = super::pointer_map(e, &[(this, clone), (found_target, 0xc1)]);
         let process = e.mem.alloc(8);
-        e.mem.set_u32(process, 0x7777);
+        e.mem.set_u32(process, map);
         vec![this, process]
     })
     .run()

@@ -1268,7 +1268,11 @@ pub fn query_return_zero(e: &mut Engine, this: Ptr, value: u32) -> u32 {
     const ARGUMENT: u32 = 0xa0;
     const STATUS_80040266: u32 = 0x8004_0266;
     if e.mem.u32(this.addr().wrapping_add(ARGUMENT)) != 0 {
-        return e.call(0x00a3_8de0, &args![this, value]).u32();
+        return engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a3_8de0,
+            crate::animation::forwarding::return_zero(e, this, value)
+        );
     }
     STATUS_80040266
 }

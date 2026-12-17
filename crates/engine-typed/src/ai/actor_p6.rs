@@ -2024,7 +2024,11 @@ pub fn register_karma_callback(e: &mut Engine, this: Ptr) {
             0x0070_ec90,
             multibound::getters::word_at_64(e, Ptr::new(entry))
         );
-        e.call(0x00a4_1520, &args![target, 1u32, value]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a4_1520,
+            crate::animation::anim_note_listener::add_receiver(e, Ptr::new(target), 1, value)
+        );
     }
 }
 

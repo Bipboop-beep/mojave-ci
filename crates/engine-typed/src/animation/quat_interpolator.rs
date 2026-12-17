@@ -456,3 +456,32 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         push_viewer_string(e, strings.addr(), slot, text);
     });
 }
+
+// Typed from 00a48d70
+/// `NiQuaternionInterpolator::CreateObject`: allocates `0x24` bytes, runs
+/// `NiKeyBasedInterpolator::NiKeyBasedInterpolator`, installs the vtable, copies the default
+/// quaternion from `011f4208`, and zeroes `+0x1c` and `+0x20`.
+pub fn create_object(e: &mut Engine) -> u32 {
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, OBJECT_SIZE)
+    );
+    if object == 0 {
+        return 0;
+    }
+    typed_call!(
+        FAMILY,
+        0x00a3_ca10,
+        super::key_based_interp::construct(e, Ptr::new(object))
+    );
+    e.mem.set_u32(object, VTABLE);
+    for word in 0..4u32 {
+        let value = e.mem.u32(DEFAULT_QUATERNION.wrapping_add(word * 4));
+        e.mem
+            .set_u32(object.wrapping_add(QUATERNION_VALUE + word * 4), value);
+    }
+    e.mem.set_u32(object.wrapping_add(DATA), 0);
+    e.mem.set_u32(object.wrapping_add(LAST_INDEX), 0);
+    object
+}

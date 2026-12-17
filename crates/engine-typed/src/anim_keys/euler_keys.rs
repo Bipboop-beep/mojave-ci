@@ -320,5 +320,14 @@ pub fn save_keys(e: &mut Engine, stream: Ptr, keys: Ptr, count: u32) {
 /// The Euler rotation keys' create function (a function Ghidra did not create; `cdecl`, (stream,
 /// count)): `count` keys of 0x48 bytes built by `00a29a70` and read by `00a29f00`. Answers the keys.
 pub fn create(e: &mut Engine, stream: Ptr, count: u32) -> u32 {
-    create_keys(e, stream, count, 0x48, Some(0x00a2_9a70), 0x00a2_9f00)
+    create_keys(
+        e,
+        stream,
+        count,
+        0x48,
+        Some(0x00a2_9a70),
+        |e, key, stream| {
+            typed_call!(FAMILY, 0x00a2_9f00, load(e, key, stream));
+        },
+    )
 }

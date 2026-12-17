@@ -625,7 +625,7 @@ pub fn fn_00a27b60(e: &mut Engine, destination: Ptr, source: Ptr) {
 /// equal: time and value (`00a27760`), the three floats at +0x10 (`==`, a NaN unequal),
 /// then the points at +0x1c (`004390c0`).
 pub fn fn_00a27bd0(e: &mut Engine, first: Ptr, second: Ptr) -> bool {
-    if !fn_00a27760(e, first, second) {
+    if !e.call(0x00a2_7760, &args![first, second]).bool() {
         return false;
     }
     let same = [0x10u32, 0x14, 0x18]
@@ -711,7 +711,18 @@ pub fn fn_00a282a0(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
             return false;
         }
         let grown = e.mem.u32(count.addr()).wrapping_add(1);
-        let new = fn_00a27c40(e, grown);
+        let bytes = grown
+            .checked_mul(KEY_SIZE)
+            .unwrap_or(u32::MAX)
+            .checked_add(4)
+            .unwrap_or(u32::MAX);
+        let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, bytes]).u32();
+        let new = if block != 0 {
+            e.mem.set_u32(block, grown);
+            block + 4
+        } else {
+            0
+        };
         let index = e.mem.u32(index_word);
         e.call(MEMCPY, &args![new, old, index << 6]);
         let n = e.mem.u32(count.addr());
@@ -727,14 +738,9 @@ pub fn fn_00a282a0(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
             );
         }
         let n = e.mem.u32(count.addr());
-        fn_00a276a0(
-            e,
-            Ptr::new(at_time),
-            f32::from_bits(time_word),
-            Ptr::new(old),
-            2,
-            n,
-            KEY_SIZE,
+        e.call(
+            0x00a2_76a0,
+            &args![at_time, time_word, old, 2u32, n, KEY_SIZE],
         );
         let key = (e.mem.u32(index_word) << 6).wrapping_add(new);
         let time_st = x87_load32(time.to_bits());
@@ -798,7 +804,7 @@ fn finish_position_insert(e: &mut Engine, keys: Ptr, count: Ptr, old: u32, new: 
     }
     e.mem.set_u32(keys.addr(), new);
     let n = e.mem.u32(count.addr());
-    fn_00a27ee0(e, Ptr::new(new), n, 0x40);
+    e.call(0x00a2_7ee0, &args![new, n, 0x40u32]);
     true
 }
 

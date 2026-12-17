@@ -694,3 +694,28 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     }
     this
 }
+
+// Typed from 00a36070
+/// `BSMultiTargetTreadTransfController::BSMultiTargetTreadTransfController(interps, links)`:
+/// constructs the `NiInterpController` base, zeroes counts/arrays, installs the vtable, and runs
+/// `create_interps_and_links`.
+pub fn construct_with_counts(e: &mut Engine, this: Ptr, interpolators: u32, links: u32) -> Ptr {
+    let object = this.addr();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8c0,
+        crate::dispatch::methods::ni_interp_controller_construct(e, this)
+    );
+    e.mem.set_u32(object + BLEND_INTERPS, 0);
+    e.mem.set_u32(object + LINKS, 0);
+    e.mem.set_u16(object + NUM_INTERPS, 0);
+    e.mem.set_u32(object, MULTI_TARGET_VTABLE);
+    e.mem.set_u16(object + NUM_LINKS, 0);
+    typed_call!(
+        FAMILY,
+        0x00a3_5a80,
+        create_interps_and_links(e, this, interpolators as u16, links as u16);
+        words this, interpolators, links
+    );
+    this
+}

@@ -47,3 +47,25 @@ pub fn standardize_file_path(e: &mut Engine, string: Ptr) {
         }
     });
 }
+
+// Typed from 00a574b0
+/// Calls `_strncpy_s(dest, size, source, count)` and returns `dest`.
+pub fn strncpy_wrapper(e: &mut Engine, dest: u32, size: u32, source: u32, count: u32) -> u32 {
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_8d5f,
+        crate::crt::string::strncpy_s(e, dest, size, source, count)
+    );
+    dest
+}
+
+// Typed from 00a574e0
+/// Calls `_strcat_s(dest, size, source)` and returns `dest`.
+pub fn strcat_wrapper(e: &mut Engine, dest: u32, size: u32, source: u32) -> u32 {
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6bd2,
+        crate::crt::string::strcat_s(e, dest, size, source)
+    );
+    dest
+}

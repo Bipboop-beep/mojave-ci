@@ -311,3 +311,18 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         .u32();
     push_viewer_string(e, strings, text);
 }
+
+// Typed from 00a506c0
+/// `NiBSplinePoint3Interpolator::NiBSplinePoint3Interpolator`: runs the base constructor with
+/// `(data, basis_data)`, installs the vtable, stores `handle` at `+0x28`, and returns `this`.
+pub fn construct(e: &mut Engine, this: Ptr, data: u32, handle: u32, basis_data: u32) -> Ptr {
+    typed_call!(
+        super::FAMILY,
+        0x00a5_7f20,
+        super::bspline_interpolator::constructor(e, this.cast(), data, basis_data)
+    );
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.mem
+        .set_u32(this.addr().wrapping_add(POINT3_HANDLE), handle);
+    this
+}

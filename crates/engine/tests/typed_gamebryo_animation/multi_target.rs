@@ -410,7 +410,7 @@ fn array_set_up_builds_interpolators_and_links() {
             }
             Ret::default()
         });
-        e.register(0x00a4_2f60, |_, _| Ret::default());
+        super::interp_ctor_env(e);
         vec![e.mem.alloc(0x44), case.word(0), case.word(1)]
     })
     .goes_by_address(&[0x00aa_1420])

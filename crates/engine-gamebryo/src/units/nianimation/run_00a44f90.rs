@@ -103,7 +103,7 @@ pub fn fn_00a44ff0(e: &mut Engine) -> Ptr<NiUVData> {
     if object == 0 {
         return Ptr::new(0);
     }
-    ni_uv_data_constructor(e, Ptr::new(object))
+    e.call(0x00a4_4f90, &args![object]).ptr()
 }
 
 /// This unit's translated functions, by exe address.

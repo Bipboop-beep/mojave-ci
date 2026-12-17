@@ -165,10 +165,10 @@ fn pack_colour(e: &mut Engine, format: Ptr, colour: u32) -> u32 {
     let scale = e.mem.f64(COMPONENT_SCALE);
     let mut packed = 0u32;
     for kind in 0..COMPONENT_COUNT {
-        let shift = fn_00a62230(e, format, kind);
+        let shift = e.call(0x00a6_2230, &args![format, kind]).u32() as u8;
         let value = x87_mul(x87_load32(e.mem.u32(colour + 4 * kind)), scale);
         let placed = fistp_chop_low(value).wrapping_shl(u32::from(shift));
-        let mask = fn_00a62190(e, format, kind);
+        let mask = e.call(0x00a6_2190, &args![format, kind]).u32();
         packed |= mask & placed;
     }
     packed

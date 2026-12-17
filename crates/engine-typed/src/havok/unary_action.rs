@@ -17,8 +17,6 @@ const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// The map lookup `CopyMembers` finds the copy of the target with (`00a53c30`, `ECX` = the
-/// map, `(key, out)` with the found value stored at `out`; answers whether it was found).
-const MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `bhkWorld::Add_ov3` (Xbox PDB, `00c6b3c0`, `ECX` = the world, one word).
 const ERROR_HANDLER: u32 = 0x0126_8360;
 /// The message text, the source file name and the error id of the warning `ProcessEntity` logs
@@ -111,7 +109,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
         let map = e.mem.u32(process);
         let found = e.with_stack(4, |e, out| {
             e.mem.set_u32(out.addr(), process);
-            let hit = e.call(MAP_LOOKUP, &args![map, object, out]).bool();
+            let hit = engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x00a5_3c30,
+                crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), object, out)
+            );
             (hit, e.mem.u32(out.addr()))
         });
         if found.0 {

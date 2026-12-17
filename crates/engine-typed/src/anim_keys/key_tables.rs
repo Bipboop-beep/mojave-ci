@@ -258,3 +258,215 @@ pub fn store_tcb_position_key_row(e: &mut Engine, row: u32, column: u32) {
         e.mem.set_u32(at.wrapping_add(table), value);
     }
 }
+
+// Typed from 00a26e20
+/// One-shot registration of base float key tables (guard `011f3654`).
+pub fn register_base_float_key_tables(e: &mut Engine) -> u32 {
+    if !guarded(e, 0x011f_3654) {
+        return 0;
+    }
+    for at in [0x011f_3d20u32, 0x011f_3c00, 0x011f_3b70, 0x011f_3810] {
+        e.mem.set_u32(at, 0);
+    }
+    e.mem.set_u8(0x011f_3654, 1);
+    for (at, value) in [
+        (0x011f_3db0u32, 0xe7cd40u32),
+        (0x011f_3a50, 0xa29680),
+        (0x011f_39c0, 0xa29680),
+        (0x011f_3930, 0xe7cd40),
+        (0x011f_38a0, 0xa29680),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    e.mem.set_u8(0x011f_3758, 0x8);
+    for (at, value) in [
+        (0x011f_3c90u32, 0xa29680u32),
+        (0x011f_3ae0, 0xa26b00),
+        (0x011f_3780, 0xa29680),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    1
+}
+
+// Typed from 00a273a0
+/// One-shot registration of Bezier float key tables (guard `011f3655`).
+pub fn register_bez_float_key_tables(e: &mut Engine) -> u32 {
+    if !guarded(e, 0x011f_3655) {
+        return 0;
+    }
+    for at in [0x011f_3d28u32, 0x011f_3c08, 0x011f_3b78] {
+        e.mem.set_u32(at, 0);
+    }
+    e.mem.set_u8(0x011f_3655, 1);
+    for (at, value) in [
+        (0x011f_3db8u32, 0xa27250u32),
+        (0x011f_3a58, 0xa27320),
+        (0x011f_39c8, 0xa26f80),
+        (0x011f_3938, 0xa27040),
+        (0x011f_38a8, 0xa2a600),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    e.mem.set_u8(0x011f_375a, 0x10);
+    for (at, value) in [
+        (0x011f_3c98u32, 0xa26fe0u32),
+        (0x011f_3ae8, 0xa26f30),
+        (0x011f_3788, 0xa29680),
+        (0x011f_3818, 0xa27080),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    1
+}
+
+// Typed from 00a27aa0
+pub fn store_base_pos_key_row(e: &mut Engine, row: u32, column: u32) {
+    let at = row_offset(row, column);
+    for (table, value) in [
+        (0x011f_3d20u32, 0xa291e0u32),
+        (0x011f_3c90, 0xa27470),
+        (0x011f_3c00, 0xa27470),
+        (0x011f_3b70, 0xa27470),
+        (0x011f_3ae0, 0xa27760),
+        (0x011f_3780, 0xa29680),
+        (0x011f_3810, 0x0),
+    ] {
+        e.mem.set_u32(at.wrapping_add(table), value);
+    }
+}
+
+// Typed from 00a27b00
+/// One-shot registration of base position key tables (guard `011f3656`).
+pub fn register_base_pos_key_tables(e: &mut Engine) -> u32 {
+    if !guarded(e, 0x011f_3656) {
+        return 0;
+    }
+    e.mem.set_u8(0x011f_3656, 1);
+    for (at, value) in [
+        (0x011f_3dc8u32, 0xe7cd40u32),
+        (0x011f_3a68, 0xa29680),
+        (0x011f_39d8, 0xa29680),
+        (0x011f_3948, 0xe7cd40),
+        (0x011f_38b8, 0xa29680),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    e.mem.set_u8(0x011f_375e, 0x10);
+    typed_call!(FAMILY, 0x00a2_7aa0, store_base_pos_key_row(e, 1, 0));
+    1
+}
+
+// Typed from 00a28620
+pub fn store_bez_pos_key_row(e: &mut Engine, row: u32, column: u32) {
+    let at = row_offset(row, column);
+    for (table, value) in [
+        (0x011f_3d20u32, 0xa28060u32),
+        (0x011f_3c90, 0xa27c80),
+        (0x011f_3c00, 0xa27d60),
+        (0x011f_3b70, 0xa27e40),
+        (0x011f_3ae0, 0xa27bd0),
+        (0x011f_3780, 0xa27ee0),
+        (0x011f_3810, 0xa282a0),
+    ] {
+        e.mem.set_u32(at.wrapping_add(table), value);
+    }
+}
+
+// Typed from 00a28680
+/// One-shot registration of Bezier position key tables (guard `011f3668`).
+pub fn register_bez_pos_key_tables(e: &mut Engine) -> u32 {
+    if !guarded(e, 0x011f_3668) {
+        return 0;
+    }
+    e.mem.set_u8(0x011f_3668, 1);
+    for (at, value) in [
+        (0x011f_3dd0u32, 0xa281e0u32),
+        (0x011f_3a70, 0xa28260),
+        (0x011f_39e0, 0xa27b60),
+        (0x011f_3950, 0xa27c40),
+        (0x011f_38c0, 0xa2a600),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    e.mem.set_u8(0x011f_3760, 0x40);
+    typed_call!(FAMILY, 0x00a2_8620, store_bez_pos_key_row(e, 1, 2));
+    1
+}
+
+// Typed from 00a28cb0
+/// One-shot registration of base rotation key tables (guard `011f3669`).
+pub fn register_base_rot_key_tables(e: &mut Engine) -> u32 {
+    if !guarded(e, 0x011f_3669) {
+        return 0;
+    }
+    for at in [0x011f_3d50u32, 0x011f_3c30, 0x011f_3ba0, 0x011f_3840] {
+        e.mem.set_u32(at, 0);
+    }
+    e.mem.set_u8(0x011f_3669, 1);
+    for (at, value) in [
+        (0x011f_3de0u32, 0xe7cd40u32),
+        (0x011f_3a80, 0xa29680),
+        (0x011f_39f0, 0xa29680),
+        (0x011f_3960, 0xe7cd40),
+        (0x011f_38d0, 0xa29680),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    e.mem.set_u8(0x011f_3764, 0x14);
+    for (at, value) in [
+        (0x011f_3cc0u32, 0xa286e0u32),
+        (0x011f_3b10, 0xa28a80),
+        (0x011f_37b0, 0xa28ab0),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    1
+}
+
+// Typed from 00a29110
+/// One-shot registration of Bezier rotation key tables (guard `011f367c`).
+pub fn register_bez_rot_key_tables(e: &mut Engine) -> u32 {
+    if !guarded(e, 0x011f_367c) {
+        return 0;
+    }
+    for at in [0x011f_3d58u32, 0x011f_3c38, 0x011f_3ba8] {
+        e.mem.set_u32(at, 0);
+    }
+    e.mem.set_u8(0x011f_367c, 1);
+    for (at, value) in [
+        (0x011f_3de8u32, 0xa290a0u32),
+        (0x011f_3a88, 0xa28ed0),
+        (0x011f_39f8, 0xa28d40),
+        (0x011f_3968, 0xa28f00),
+        (0x011f_38d8, 0xa2a600),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    e.mem.set_u8(0x011f_3766, 0x24);
+    for (at, value) in [
+        (0x011f_3cc8u32, 0xa28d90u32),
+        (0x011f_3b18, 0xa28ea0),
+        (0x011f_37b8, 0xa28dc0),
+        (0x011f_3848, 0xa28f50),
+    ] {
+        e.mem.set_u32(at, value);
+    }
+    1
+}
+
+// Typed from 00a291f0
+pub fn store_bool_key_row(e: &mut Engine, row: u32, column: u32) {
+    let at = row_offset(row, column);
+    for (table, value) in [
+        (0x011f_3d20u32, 0xa291e0u32),
+        (0x011f_3c90, 0xa291d0),
+        (0x011f_3c00, 0xa291d0),
+        (0x011f_3b70, 0xa291d0),
+        (0x011f_3ae0, 0xa291a0),
+        (0x011f_3780, 0xa29680),
+        (0x011f_3810, 0x0),
+    ] {
+        e.mem.set_u32(at.wrapping_add(table), value);
+    }
+}

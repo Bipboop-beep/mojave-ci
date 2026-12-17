@@ -258,26 +258,20 @@ fn look_at_controller_process_clone() {
         0x00a4_ccd0,
         look_at_controller::process_clone(Ptr, Ptr)
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[Input::Of(&[0, 0x7000]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(0x00a6_d0c0, |_, _| Ret::default());
         let this = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x38, case.word(0));
         let clone = e.mem.alloc(0x3c);
-        let found = case.word(1);
-        e.register_double(0x00a5_3c30, move |e, a| {
-            if a[1] == this {
-                e.mem.set_u32(a[2], clone);
-                ret(1)
-            } else if found != 0 {
-                e.mem.set_u32(a[2], 0x7100);
-                ret(1)
-            } else {
-                ret(0)
-            }
-        });
+        let mut entries = vec![(this, clone)];
+        if case.word(1) != 0 {
+            entries.push((0x7000, 0x7100));
+        }
+        let map = super::pointer_map(e, &entries);
         let cloning = e.mem.alloc(8);
-        e.mem.set_u32(cloning, 0x8000);
+        e.mem.set_u32(cloning, map);
         vec![this, cloning]
     })
     .run()

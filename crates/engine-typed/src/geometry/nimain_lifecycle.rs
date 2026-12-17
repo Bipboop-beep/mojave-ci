@@ -590,7 +590,11 @@ pub fn shutdown_module(e: &mut Engine) {
     e.call(0x00a6_32b0, &[]);
     e.call(0x00a6_2ae0, &[]);
     e.call(0x00a9_1930, &[]);
-    e.call(0x00a6_2280, &[]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a6_2280,
+        crate::animation::pixel_format::release_replacement_data(e)
+    );
     typed_call!(
         crate::geometry::FAMILY,
         0x00a7_e940,

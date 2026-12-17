@@ -140,10 +140,7 @@ fn accum_blend_default_constructor() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
-        e.register(0x00a3_6890, |e, a| {
-            e.mem.set_u32(a[0] + 0x10, 0x1234_5678);
-            Ret::default()
-        });
+        super::interp_ctor_env(e);
         if case.word(0) == 1 {
             // A signalling NaN as the fresh scale: stored quiet.
             e.mem.set_u32(0x0109_6b8c, 0x7f80_0001);
@@ -302,7 +299,7 @@ fn accum_blend_create() {
             } else {
                 e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
             }
-            e.register(0x00a3_6890, |_, _| Ret::default());
+            super::interp_ctor_env(e);
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
@@ -463,7 +460,7 @@ fn accum_blend_create_clone() {
         } else {
             e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
         }
-        e.register(0x00a3_6890, |_, _| Ret::default());
+        super::interp_ctor_env(e);
         e.register(0x00a3_7510, |_, _| Ret::default());
         e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
         e.register(0x0040_1050, |_, _| Ret::default());
@@ -472,7 +469,7 @@ fn accum_blend_create_clone() {
         words(e, this + ACCUMULATED, &SET);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }

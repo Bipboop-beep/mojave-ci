@@ -88,8 +88,6 @@ const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
 const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
 const MODIFIER_DESTRUCT: u32 = 0x00c3_1750;
 /// The cloning process's object map lookup (`00a53c30`, `thiscall` on the map, `(key,
-/// &value)`, answers a byte); the map is the cloning process's first word.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// The global memory manager (`011f6238`), its `Allocate` (`00aa3e40`, `(size)`) and
 /// `Deallocate` (`00aa4060`, `(block)`).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -280,7 +278,16 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
         let held = clone_slot.wrapping_add(8);
         let removed = clone_slot.wrapping_add(0xc);
         let map = e.mem.u32(cloning);
-        if e.call(CLONE_MAP_LOOKUP, &args![map, this, clone_slot]).u8() == 0 {
+        if !engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(
+                e,
+                Ptr::new(map),
+                this.addr(),
+                Ptr::new(clone_slot)
+            )
+        ) {
             return;
         }
         let clone = Ptr::new(e.mem.u32(clone_slot));
@@ -295,10 +302,16 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
             }
             let object = e.mem.u32(slot(e, array, count));
             let map = e.mem.u32(cloning);
-            if e.call(CLONE_MAP_LOOKUP, &args![map, object, object_clone])
-                .u8()
-                != 0
-            {
+            if engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x00a5_3c30,
+                crate::animation::sequence_map::pointer_map_get_at(
+                    e,
+                    Ptr::new(map),
+                    object,
+                    Ptr::new(object_clone)
+                )
+            ) {
                 cloned = cloned.wrapping_add(1);
                 let replacement = e.mem.u32(object_clone);
                 e.mem.set_u32(held, replacement);

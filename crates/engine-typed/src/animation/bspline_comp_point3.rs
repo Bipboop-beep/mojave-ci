@@ -29,7 +29,6 @@ const DEFAULT_SCALAR: u32 = 0x0109_9a1c;
 /// `NiBSplinePoint3Interpolator`'s constructor (`00a506c0`), member copy (`00a50680`),
 /// `LoadBinary` (`00a50910`), `IsEqual` (`00a508d0`), `SaveBinary` (`00a50880`) and
 /// `GetViewerStrings` (`00a50960`).
-const POINT3_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a5_06c0;
 const POINT3_INTERPOLATOR_COPY_MEMBERS: u32 = 0x00a5_0680;
 const POINT3_INTERPOLATOR_LOAD_BINARY: u32 = 0x00a5_0910;
 const POINT3_INTERPOLATOR_IS_EQUAL: u32 = 0x00a5_08d0;
@@ -75,9 +74,10 @@ fn new_comp_point3(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(
-        POINT3_INTERPOLATOR_CONSTRUCTOR,
-        &args![object, 0u32, INVALID_HANDLE, 0u32],
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a5_06c0,
+        super::bspline_point3::construct(e, Ptr::new(object), 0, INVALID_HANDLE, 0)
     );
     let default = x87_quiet_bits(e.global::<u32>(DEFAULT_SCALAR));
     e.mem.set_u32(object, VTABLE);

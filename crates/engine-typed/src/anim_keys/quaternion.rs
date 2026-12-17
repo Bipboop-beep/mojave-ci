@@ -8,7 +8,7 @@
 
 use super::search::round;
 use super::{NiQuaternion, FAMILY};
-use crate::native::{float_precision, Real};
+use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::{Field, Ptr};
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{typed_call, Engine};
@@ -96,7 +96,11 @@ fn counter_warp_value<R: Real>(t: R, cos: R) -> R {
 /// back as floats); this keeps them in locals, as the translation does, and leaves the argument
 /// words as they came (`cdecl`: the caller drops them).
 pub fn counter_warp(_e: &mut Engine, t: f32, cos: f32) -> f64 {
-    if float_precision() {
+    if directed_rounding() {
+        f64::from(f32::from_bits(
+            counter_warp_value(Main24::load(t.to_bits()), Main24::load(cos.to_bits())).store(),
+        ))
+    } else if float_precision() {
         f64::from(counter_warp_value(t, cos))
     } else {
         counter_warp_value(f64::from(t), f64::from(cos))
@@ -154,7 +158,9 @@ pub(crate) fn set_words(e: &mut Engine, at: u32, q: [u32; 4]) {
 /// operation at the running thread's precision.
 pub fn fast_normalize(e: &mut Engine, this: Ptr) {
     let q = words(e, this.addr());
-    let normalized = if float_precision() {
+    let normalized = if directed_rounding() {
+        fast_normalized::<Main24>(e, q)
+    } else if float_precision() {
         fast_normalized::<f32>(e, q)
     } else {
         fast_normalized::<f64>(e, q)
@@ -185,7 +191,9 @@ pub(crate) fn slerp_value<R: Real>(e: &Engine, t: f32, p: [u32; 4], q: [u32; 4])
 /// [`slerp`] of the quaternions at `p` and `q` into `this`, at the running thread's precision.
 pub(crate) fn slerp_at(e: &mut Engine, this: u32, t: f32, p: u32, q: u32) {
     let (p, q) = (words(e, p), words(e, q));
-    let result = if float_precision() {
+    let result = if directed_rounding() {
+        slerp_value::<Main24>(e, t, p, q)
+    } else if float_precision() {
         slerp_value::<f32>(e, t, p, q)
     } else {
         slerp_value::<f64>(e, t, p, q)
@@ -207,7 +215,9 @@ pub(crate) fn squad_value<R: Real>(e: &Engine, t: f32, quads: [[u32; 4]; 4]) -> 
 /// [`squad`] of the quaternions at `p`, `a`, `b`, `q` at the running thread's precision.
 pub(crate) fn squad_of(e: &Engine, t: f32, p: u32, a: u32, b: u32, q: u32) -> [u32; 4] {
     let quads = [p, a, b, q].map(|at| words(e, at));
-    if float_precision() {
+    if directed_rounding() {
+        squad_value::<Main24>(e, t, quads)
+    } else if float_precision() {
         squad_value::<f32>(e, t, quads)
     } else {
         squad_value::<f64>(e, t, quads)
@@ -293,7 +303,9 @@ pub fn product(
     other: Ptr<NiQuaternion>,
 ) -> Ptr<NiQuaternion> {
     let (a, b) = (this.addr(), other.addr());
-    let [w, x, y, z] = if float_precision() {
+    let [w, x, y, z] = if directed_rounding() {
+        product_words::<Main24>(e, a, b)
+    } else if float_precision() {
         product_words::<f32>(e, a, b)
     } else {
         product_words::<f64>(e, a, b)
@@ -329,7 +341,9 @@ pub fn scaled(
     scale: f32,
 ) -> Ptr<NiQuaternion> {
     let q = this.addr();
-    let [first, second, third, last] = if float_precision() {
+    let [first, second, third, last] = if directed_rounding() {
+        scaled_words::<Main24>(e, q, scale.to_bits())
+    } else if float_precision() {
         scaled_words::<f32>(e, q, scale.to_bits())
     } else {
         scaled_words::<f64>(e, q, scale.to_bits())

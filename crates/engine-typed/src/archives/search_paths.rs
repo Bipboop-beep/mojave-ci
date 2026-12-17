@@ -9,8 +9,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `00a62150` (cdecl: words, count), the byte swap of `count` words in place.
-const SWAP_WORDS: u32 = 0x00a6_2150;
 /// The memory manager (`011f6238`), its `Allocate` (`00aa3e40`) and `Deallocate` (`00aa4060`),
 /// thiscall, one word.
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -105,7 +103,12 @@ pub fn archive_swap_word(e: &mut Engine, this: u32) {
 /// `thiscall`, no stack words: the word at +4 byte-swapped (`00a62150` with a count of 1), EAX
 /// after it passed on.
 pub fn archive_swap_word_4(e: &mut Engine, this: u32) -> u32 {
-    e.call(SWAP_WORDS, &args![this.wrapping_add(4), 1u32]).u32()
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a6_2150,
+        crate::animation::pixel_format::swap_words(e, Ptr::new(this.wrapping_add(4)), 1)
+    );
+    0
 }
 
 // Typed from 00afd980

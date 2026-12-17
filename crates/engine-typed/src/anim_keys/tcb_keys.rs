@@ -439,9 +439,18 @@ pub fn insert(e: &mut Engine, time: f32, keys_at: Ptr, count_at: Ptr) -> bool {
         None,
         24,
         &mut |e, time, old, count, value| {
-            e.call(
-                super::key_ops::POS_KEY_VALUE,
-                &args![value, time, old, 3u32, count, 0x4cu32],
+            typed_call!(
+                FAMILY,
+                0x00a2_76a0,
+                super::pos_keys::gen_interp_default(
+                    e,
+                    Ptr::new(value),
+                    f32::from_bits(time),
+                    Ptr::new(old),
+                    3,
+                    count,
+                    0x4c
+                )
             );
             let zero = 0u32;
             for word in 3..6 {

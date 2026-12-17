@@ -70,7 +70,11 @@ fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
 /// The construction both the factory and the clone inline: the `NiBlendInterpolator` constructor
 /// (`00a36890`), the class's vtable and the default quaternion (copied as words).
 fn construct_in(e: &mut Engine, object: u32) {
-    e.call(0x00a3_6890, &args![object]);
+    typed_call!(
+        FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, Ptr::new(object))
+    );
     e.mem.set_u32(object, VTABLE);
     copy_quaternion(e, object.wrapping_add(QUATERNION_VALUE), DEFAULT_QUATERNION);
 }

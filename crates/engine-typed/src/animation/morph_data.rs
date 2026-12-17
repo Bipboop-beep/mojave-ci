@@ -60,7 +60,6 @@ const FLOAT_KEY_AFTER_LOAD_TABLE: u32 = 0x011f_3780;
 /// The Ni allocator, the `NiFloatInterpolator` constructor taking float data, its
 /// `ReplaceKeys`, `NiSprintf` and its `"MT %d"` format, the fixed-string handle for a C string
 /// and `NiColor::LoadBinary`.
-const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const TARGET_NAME_FORMAT: u32 = 0x0109_7788;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
@@ -572,8 +571,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     let interpolator = if made == 0 {
                         0
                     } else {
-                        e.call(FLOAT_INTERPOLATOR_CONSTRUCT, &args![made, 0u32])
-                            .u32()
+                        engine_core::typed_call!(
+                            super::FAMILY,
+                            0x00a3_c340,
+                            super::float_interpolator::construct_with_data(
+                                e,
+                                Ptr::new(made),
+                                Ptr::NULL
+                            )
+                        )
+                        .addr()
                     };
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
@@ -761,4 +768,32 @@ pub fn morph_target_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr)
     let name = this.addr().wrapping_add(TARGET_NAME);
     e.vcall(stream.addr(), SLOT_REGISTER_FIXED_STRING, &args![name])
         .bool()
+}
+
+// Typed from 00a41590
+/// `NiMorphData::MorphTarget::GetName`: returns the address of the name field (`this + 4`).
+pub fn target_name(_e: &mut Engine, this: Ptr) -> Ptr {
+    Ptr::new(this.addr().wrapping_add(TARGET_NAME))
+}
+
+// Typed from 00a415a0
+/// `NiMorphData::CreateObject`: allocates `0x18` bytes, constructs `NiObject`, zeroes target
+/// fields, installs `NiMorphData`'s vtable, and returns the object (or null on failure).
+pub fn create_object(e: &mut Engine) -> Ptr {
+    const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, NI_MORPH_DATA_SIZE)
+    );
+    if block == 0 {
+        return Ptr::NULL;
+    }
+    e.call(NI_OBJECT_CONSTRUCT, &args![block]);
+    e.mem.set_u32(block.wrapping_add(NUM_TARGETS), 0);
+    e.mem.set_u32(block.wrapping_add(NUM_VERTS_PER_TARGET), 0);
+    e.mem.set_u32(block.wrapping_add(MORPH_TARGETS), 0);
+    e.mem.set_u8(block.wrapping_add(RELATIVE_TARGETS), 0);
+    e.mem.set_u32(block, NI_MORPH_DATA_VTABLE);
+    Ptr::new(block)
 }

@@ -3056,7 +3056,11 @@ pub fn invoke_ftol2(e: &mut Engine, this: u32, value: f32) {
 // Typed from 00a26b00
 pub fn query_offset(e: &mut Engine, first: u32, second: u32) -> u32 {
     const FIELD_4: u32 = 4;
-    let base = e.call(0x00a3_d520, &args![first, second]).u32();
+    let base = engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a3_d520,
+        crate::anim_keys::key_ops::times_equal(e, Ptr::new(first), Ptr::new(second))
+    );
     if (base.to_le_bytes()[0]) == 0 {
         return base;
     }

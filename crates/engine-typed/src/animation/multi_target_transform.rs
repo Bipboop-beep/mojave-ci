@@ -69,8 +69,6 @@ const BLEND_INTERPOLATOR_COPY_MEMBERS: u32 = 0x00a4_0aa0;
 /// `NiTransformInterpolator`'s constructor and `NiQuaternion::FromRotation`.
 const TRANSFORM_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_fae0;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
-/// The cloning process's map lookup (`this` = map, `(key, &out)`, answers whether found).
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 /// `NiStream::ResolveLinkID` (`this` = the stream).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiGetViewerString` and `NiGetViewerString_ov6`, the viewer-string array's growth and store,
@@ -583,7 +581,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     e.call(TIME_CONTROLLER_PROCESS_CLONE, &args![this, process]);
     e.with_stack(4, |e, found| {
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_GET_AT, &args![map, this, found]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a5_3c30,
+            super::sequence_map::pointer_map_get_at(e, Ptr::new(map), this.addr(), found)
+        );
         let clone = e.mem.u32(found.addr());
         let mut index = 0u16;
         if 0 < e.mem.u16(this.addr().wrapping_add(COUNT)) {
@@ -600,7 +602,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
                     .u32(targets.wrapping_add(u32::from(index).wrapping_mul(4)));
                 if target != 0 {
                     let map = e.mem.u32(process.addr());
-                    let has_clone = e.call(CLONE_MAP_GET_AT, &args![map, target, found]).bool();
+                    let has_clone = engine_core::typed_call!(
+                        super::FAMILY,
+                        0x00a5_3c30,
+                        super::sequence_map::pointer_map_get_at(e, Ptr::new(map), target, found)
+                    );
                     let clone_targets = e.mem.u32(clone.wrapping_add(TARGETS));
                     let value = if has_clone {
                         e.mem.u32(found.addr())

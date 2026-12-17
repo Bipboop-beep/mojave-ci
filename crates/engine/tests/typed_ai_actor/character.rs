@@ -95,6 +95,7 @@ const TYPE_CLOTHING: u32 = 0x0118_6fcc;
 /// `Actor`'s reach the package flags, the data handler's clearing test, the sound handle and its
 /// end).
 const BY_ADDRESS: &[u32] = &[
+    0x00a4_1590,
     0x0040_1030,
     0x0040_1000,
     0x0045_6610,

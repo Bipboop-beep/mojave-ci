@@ -3493,6 +3493,7 @@ fn invoke_ftol2_paths() {
 fn query_offset_paths() {
     Diff::new(entry!(0x00a2_6b00, runtime_objects::query_offset(u32, u32) -> u32))
         .family(&DISPATCH)
+        .goes_by_address(&[0x00a3_d520])
         .with_paths(
             &[
                 &[Arguments(&[Zero, Zero]), Answer(0x00a3_d520, &[Zero])],

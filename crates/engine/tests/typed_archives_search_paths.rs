@@ -255,11 +255,9 @@ fn the_record_swap_makes_nine_calls() {
 fn call_on_second_word() {
     Diff::new(entry!(0x00af_d960, search_paths::archive_swap_word_4(u32) -> u32))
         .family(&archives::ARCHIVES)
+        .family(&engine_typed::animation::ANIMATION)
         .inputs(&[Input::Of(SEEDS)])
-        .setup(|e, case| {
-            stand_ins(e, case.word(0));
-            vec![filled(e, 0x10)]
-        })
+        .setup(|e, case| vec![record(e, 0x10, case.word(0))])
         .run()
         .assert_same();
 }

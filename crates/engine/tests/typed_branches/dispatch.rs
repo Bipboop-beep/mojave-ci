@@ -247,6 +247,7 @@ fn conditions_from_00800700() {
         .assert_same();
     Diff::new(entry!(0x00a2_94f0, methods::initialize_globals_3() -> u32))
         .family(&DISPATCH)
+        .goes_by_address(&[0x00a2_91f0])
         .with_paths(
             &[
                 &[Arguments(&[]), Set8(Global(0x011f_367e), Bits(1))],

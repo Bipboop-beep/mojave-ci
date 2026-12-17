@@ -85,6 +85,7 @@ pub mod accum_blend;
 pub mod alpha_controller;
 pub mod anim_group;
 pub mod anim_group_sequence;
+pub mod anim_note_listener;
 pub mod anim_note_receiver;
 pub mod anim_object;
 pub mod animation_key;
@@ -164,6 +165,7 @@ pub mod old_animation_converter;
 pub mod path;
 pub mod path_controller;
 pub mod path_interp;
+pub mod pixel_format;
 pub mod play_sounds;
 pub mod point3_blend;
 pub mod point3_interp;
@@ -194,6 +196,9 @@ pub mod transform_data;
 pub mod transform_interp;
 pub mod tread;
 pub mod tread_transf;
+pub mod uv_controller;
+pub mod uv_data;
+pub mod vis_controller;
 pub mod weights;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -1590,5 +1595,111 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0049_5740, anim_object::pick_best_animation(Ptr, u16, u8) -> u16),
         entry!(0x0049_0330, anim_object::add_special_animations(Ptr, Ptr, u32)),
         entry!(0x0049_0400, anim_object::add_animations_from_list(Ptr, Ptr)),
+        // gamebryo-017
+        entry!(0x00a4_13d0, anim_note_listener::find_receiver(Ptr<engine_core::types::NiTArray>, u32, u32) -> i32),
+        entry!(0x00a4_1450, anim_note_listener::destruct_receivers(Ptr<engine_core::types::NiTArray>)),
+        entry!(0x00a4_14c0, anim_note_listener::array_scalar_deleting_destructor(Ptr<engine_core::types::NiTArray>, u32) -> Ptr<engine_core::types::NiTArray>),
+        entry!(0x00a4_14f0, anim_note_listener::construct_receivers(Ptr<engine_core::types::NiTArray>) -> Ptr<engine_core::types::NiTArray>),
+        entry!(0x00a4_1520, anim_note_listener::add_receiver(Ptr<engine_core::types::NiTArray>, u32, u32) -> bool),
+        entry!(0x00a4_1590, morph_data::target_name(Ptr) -> Ptr),
+        entry!(0x00a4_15a0, morph_data::create_object() -> Ptr),
+        entry!(0x00a4_2290, old_animation_converter::set_float_keys(Ptr, u32, u32, u32)),
+        entry!(0x00a4_2310, old_animation_converter::set_look_at_translate_interpolator(Ptr, u32)),
+        entry!(0x00a4_2380, old_animation_converter::set_look_at_roll_interpolator(Ptr, u32)),
+        entry!(0x00a4_23f0, old_animation_converter::set_look_at_scale_interpolator(Ptr, u32)),
+        entry!(0x00a4_2460, old_animation_converter::set_pos_keys(Ptr, u32, u32, u32)),
+        entry!(0x00a4_24e0, old_animation_converter::copy_controller_settings(Ptr, Ptr)),
+        entry!(0x00a4_2570, old_animation_converter::convert_look_at_controller(Ptr)),
+        entry!(0x00a4_27e0, old_animation_converter::convert_roll_controller(Ptr)),
+        entry!(0x00a4_2b70, old_animation_converter::recurse_scene(Ptr, Ptr)),
+        entry!(0x00a4_2c80, old_animation_converter::convert(Ptr, Ptr)),
+        entry!(0x00a4_2f60, tread::construct(Ptr) -> Ptr),
+        entry!(0x00a4_4f90, uv_data::construct(Ptr<uv_data::NiUVData>) -> Ptr<uv_data::NiUVData>),
+        entry!(0x00a4_4ff0, uv_data::create_object() -> Ptr<uv_data::NiUVData>),
+        entry!(0x00a4_7380, sequence_native::stream_helper_create() -> Ptr),
+        entry!(0x00a4_73b0, sequence_native::stream_helper_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00a4_73d0, sequence_native::set_name(Ptr, u32)),
+        entry!(0x00a4_7420, sequence_native::set_text_keys(Ptr, u32)),
+        entry!(0x00a4_7540, sequence_native::controllers_remove_at(Ptr, Ptr, u32) -> Ptr),
+        entry!(0x00a4_7600, sequence_native::controllers_delete_storage(Ptr)),
+        entry!(0x00a4_7ce0, sequence_native::create_from_stream_helper(Ptr, u32, u32) -> Ptr),
+        entry!(0x00a4_7f20, sequence_native::create_object() -> Ptr),
+        entry!(0x00a4_7f40, sequence_native::create_from_stream(Ptr, u32, Ptr, u32)),
+        entry!(0x00a4_8070, sequence_native::create_from_file(u32, u32, Ptr, u32)),
+        entry!(0x00a4_8110, rot_data::create_object() -> Ptr),
+        entry!(0x00a4_8990, color_interp::load_binary(Ptr, Ptr)),
+        entry!(0x00a4_8d70, quat_interpolator::create_object() -> u32),
+        entry!(0x00a4_eaa0, point3_interp_controller::create_blend_interpolator(Ptr, u32, u32, u32, f32, u32) -> Ptr),
+        entry!(0x00a5_06c0, bspline_point3::construct(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x00a5_09f0, bspline_float::construct(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x00a5_0aa0, bspline_float::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00a5_0ad0, bspline_float::create_object() -> Ptr),
+        entry!(0x00a5_1e10, bspline_data::create_object() -> Ptr<bspline_data::NiBSplineData>),
+        entry!(0x00a5_3c30, sequence_map::pointer_map_get_at(Ptr<engine_core::types::NiTPointerMap>, u32, Ptr) -> bool),
+        entry!(0x00a5_3c90, sequence_map::byte_map_get_next(Ptr<engine_core::types::NiTPointerMap>, Ptr, Ptr, Ptr)),
+        entry!(0x00a5_5a10, point3_blend::construct(Ptr, u32, f32, u32) -> Ptr),
+        entry!(0x00a5_6f90, geom_morpher_task::pool_take() -> u32),
+        entry!(0x00a5_74b0, kfm_tool::strncpy_wrapper(u32, u32, u32, u32) -> u32),
+        entry!(0x00a5_74e0, kfm_tool::strcat_wrapper(u32, u32, u32) -> u32),
+        entry!(0x00a5_7580, text_key::stream_read_byte(Ptr, u32)),
+        entry!(0x00a5_75b0, text_key::stream_read_word(Ptr, u32)),
+        entry!(0x00a5_7870, text_key::release_text(Ptr)),
+        entry!(0x00a5_7890, text_key::assign_text(Ptr, Ptr)),
+        entry!(0x00a5_7930, text_key::save_binary(Ptr, Ptr)),
+        entry!(0x00a6_2150, pixel_format::swap_words(Ptr, u32)),
+        entry!(0x00a6_2190, pixel_format::get_mask(Ptr, u32) -> u32),
+        entry!(0x00a6_2230, pixel_format::get_shift(Ptr, u32) -> u8),
+        entry!(0x00a6_2280, pixel_format::release_replacement_data()),
+        entry!(0x00a6_22d0, pixel_format::set_replacement_format(Ptr)),
+        entry!(0x00a6_2330, pixel_format::create_checkerboard(Ptr, Ptr, Ptr, u32) -> Ptr),
+        // gamebryo-016
+        entry!(0x00a3_5860, forwarding::bs_multi_target_tread_transf_controller_register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00a3_6070, multi_target::construct_with_counts(Ptr, u32, u32) -> Ptr),
+        entry!(0x00a3_6890, blend_interp::construct_default(Ptr) -> Ptr),
+        entry!(0x00a3_8de0, forwarding::return_zero(Ptr, u32) -> u32),
+        entry!(0x00a3_c340, float_interpolator::construct_with_data(Ptr, Ptr) -> Ptr),
+        entry!(0x00a3_c570, float_interpolator::create_object() -> Ptr),
+        entry!(0x00a4_0980, blend_transform::construct(Ptr, u32, f32, u32) -> Ptr),
+        entry!(0x00a4_09b0, blend_transform::construct_default(Ptr) -> Ptr),
+        entry!(0x00a4_09d0, blend_transform::create_object() -> Ptr),
+        entry!(0x00a4_0a00, blend_transform::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00a4_4d00, vis_controller::get_target_bool_value(Ptr, Ptr)),
+        entry!(0x00a4_4d20, vis_controller::load_binary(Ptr, Ptr)),
+        entry!(0x00a4_4d50, vis_controller::link_object(Ptr, Ptr)),
+        entry!(0x00a4_4eb0, vis_controller::get_rtti() -> Ptr),
+        entry!(0x00a4_4ec0, vis_controller::create_clone(Ptr, u32) -> Ptr),
+        entry!(0x00a4_4f10, vis_controller::create_object() -> Ptr),
+        entry!(0x00a4_4f40, vis_controller::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00a4_5010, uv_data::get_rtti() -> Ptr),
+        entry!(0x00a4_5020, uv_data::destruct(Ptr<uv_data::NiUVData>)),
+        entry!(0x00a4_5090, uv_data::is_equal(Ptr<uv_data::NiUVData>, Ptr<uv_data::NiUVData>) -> bool),
+        entry!(0x00a4_5200, uv_data::scalar_deleting_destructor(Ptr<uv_data::NiUVData>, u32) -> Ptr<uv_data::NiUVData>),
+        entry!(0x00a4_5220, uv_data::set_u_offset_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_5280, uv_data::set_v_offset_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_52e0, uv_data::set_u_tiling_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_5340, uv_data::set_v_tiling_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_53a0, uv_data::load_binary(Ptr<uv_data::NiUVData>, Ptr)),
+        entry!(0x00a4_5610, uv_data::save_binary(Ptr<uv_data::NiUVData>, Ptr)),
+        entry!(0x00a4_57d0, uv_data::get_viewer_strings(Ptr<uv_data::NiUVData>, u32)),
+        entry!(0x00a4_5910, uv_controller::link_object(Ptr<uv_controller::NiUVController>, u32)),
+        entry!(0x00a4_5970, uv_controller::register_streamables(Ptr<uv_controller::NiUVController>, u32) -> bool),
+        entry!(0x00a4_59a0, uv_controller::is_equal(Ptr<uv_controller::NiUVController>, Ptr<uv_controller::NiUVController>) -> bool),
+        entry!(0x00a4_59f0, uv_controller::u_offset_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5a40, uv_controller::v_offset_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5a90, uv_controller::u_tiling_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5ae0, uv_controller::v_tiling_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5b30, uv_controller::get_rtti() -> Ptr),
+        entry!(0x00a4_5b40, uv_controller::set_target(Ptr<uv_controller::NiUVController>, u32)),
+        entry!(0x00a4_5b60, uv_controller::destruct(Ptr<uv_controller::NiUVController>)),
+        entry!(0x00a4_5bc0, uv_controller::reset_time_extrema(Ptr<uv_controller::NiUVController>)),
+        entry!(0x00a4_5cf0, uv_controller::update(Ptr<uv_controller::NiUVController>, Ptr)),
+        entry!(0x00a4_5d10, uv_controller::on_pre_display(Ptr<uv_controller::NiUVController>)),
+        entry!(0x00a4_5f50, uv_controller::create_object() -> u32),
+        entry!(0x00a4_5fa0, uv_controller::set_uv_data(Ptr<uv_controller::NiUVController>, u32)),
+        entry!(0x00a4_6000, uv_controller::scalar_deleting_destructor(Ptr<uv_controller::NiUVController>, u32) -> Ptr<uv_controller::NiUVController>),
+        entry!(0x00a4_6020, uv_controller::load_binary(Ptr<uv_controller::NiUVController>, Ptr)),
+        entry!(0x00a4_6070, uv_controller::save_binary(Ptr<uv_controller::NiUVController>, Ptr)),
+        entry!(0x00a4_60c0, uv_controller::create_clone(Ptr<uv_controller::NiUVController>, u32) -> u32),
+        entry!(0x00a4_6150, uv_controller::get_viewer_strings(Ptr<uv_controller::NiUVController>, u32)),
     ]
 }

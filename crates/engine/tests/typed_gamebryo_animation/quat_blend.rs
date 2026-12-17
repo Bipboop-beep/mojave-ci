@@ -230,16 +230,10 @@ fn quat_blend_create() {
                 }
                 ret(e.mem.alloc(a[0]))
             });
-            // The constructor writes junk the default quaternion must replace.
-            e.register(0x00a3_6890, |e, a| {
-                for i in 0..4 {
-                    e.mem.set_u32(a[0] + 0x30 + 4 * i, 0xdead_beef);
-                }
-                Ret::default()
-            });
+            super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -343,7 +337,7 @@ fn quat_blend_create_clone() {
             }
             ret(e.mem.alloc(a[0]))
         });
-        e.register(0x00a3_6890, |_, _| Ret::default());
+        super::interp_ctor_env(e);
         e.register(0x00a3_7510, |e, a| {
             e.mem.set_u32(a[1] + 0x10, 0xabcdef);
             Ret::default()
@@ -361,7 +355,7 @@ fn quat_blend_create_clone() {
         );
         vec![this, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }

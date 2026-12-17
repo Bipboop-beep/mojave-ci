@@ -19,7 +19,6 @@ use engine_typed::animation::bspline_comp_point3;
 const DEFAULT_SCALAR: u32 = 0x0109_9a1c;
 const RTTI: u32 = 0x011f_4014;
 const ALLOCATE: u32 = 0x00aa_13e0;
-const CONSTRUCTOR: u32 = 0x00a5_06c0;
 const COPY_MEMBERS: u32 = 0x00a5_0680;
 const LOAD_BINARY: u32 = 0x00a5_0910;
 const IS_EQUAL: u32 = 0x00a5_08d0;
@@ -35,11 +34,14 @@ const COMP_HALF_RANGE: u32 = 0x30;
 /// The exe's data pages and the stand-ins every test shares.
 fn world(e: &mut Engine) {
     e.map(0x0109_9000, 0x1000);
+    e.map(0x0109_a000, 0x1000);
+    e.map(0x0101_5000, 0x1000);
     e.map(0x011f_4000, 0x1000);
     e.mem.set_u32(DEFAULT_SCALAR, 0x3f80_0000);
+    e.mem.set_u32(0x0109_ae80, f32::MAX.to_bits());
+    e.mem.set_u32(0x0101_5f5c, (-f32::MAX).to_bits());
     e.mem.set_u32(RTTI, 0x5151_0001);
     for addr in [
-        CONSTRUCTOR,
         COPY_MEMBERS,
         LOAD_BINARY,
         IS_EQUAL,
@@ -47,6 +49,7 @@ fn world(e: &mut Engine) {
         GET_VIEWER_STRINGS,
         STRINGS_GROW,
         STRINGS_SET_AT,
+        0x00a5_d3a0,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
@@ -158,6 +161,7 @@ fn bspline_comp_point3_create_clone() {
         0x00a5_1360,
         bspline_comp_point3::create_clone(Ptr, Ptr) -> Ptr
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[
         Input::Flag,
         Input::F32,
@@ -166,9 +170,21 @@ fn bspline_comp_point3_create_clone() {
     ])
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .setup(|e, case| {
-        world(e);
+        e.map(0x0109_9000, 0x1000);
+        e.map(0x0109_a000, 0x1000);
+        e.map(0x0101_5000, 0x1000);
+        e.mem.set_u32(DEFAULT_SCALAR, 0x3f80_0000);
+        e.mem.set_u32(0x0109_ae80, f32::MAX.to_bits());
+        e.mem.set_u32(0x0101_5f5c, (-f32::MAX).to_bits());
+        e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
+        e.register(0x00a5_d3f0, |_, a| a[0].into_ret());
+        e.register(0x00a5_d450, |_, _| Ret::default());
+        e.register(0x00fd_f1c0, |_, _| 1u32.into_ret());
+        e.register(0x00fd_f1c4, |_, _| 1u32.into_ret());
         if case.word(0) == 0 {
             e.register(ALLOCATE, |_, _| Ret::default());
+        } else {
+            e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
         }
         // A null clone is still written through.
         e.map(0, 0x1000);
@@ -186,13 +202,21 @@ fn bspline_comp_point3_create_clone() {
 fn bspline_comp_point3_create_object() {
     // Whether the allocation succeeds; the default scalar (a NaN too, read through the x87).
     Diff::new(entry!(0x00a5_13c0, bspline_comp_point3::create_object() -> Ptr))
+        .family(&engine_typed::animation::ANIMATION)
         .inputs(&[Input::Flag, Input::F32])
         .control_words(&[MAIN_THREAD, OTHER_THREADS])
         .setup(|e, case| {
-            world(e);
+            e.map(0x0109_9000, 0x1000);
+            e.map(0x0109_a000, 0x1000);
+            e.map(0x0101_5000, 0x1000);
             e.mem.set_u32(DEFAULT_SCALAR, case.f32(1).to_bits());
+            e.mem.set_u32(0x0109_ae80, f32::MAX.to_bits());
+            e.mem.set_u32(0x0101_5f5c, (-f32::MAX).to_bits());
+            e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
             if case.word(0) == 0 {
                 e.register(ALLOCATE, |_, _| Ret::default());
+            } else {
+                e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
             }
             vec![]
         })

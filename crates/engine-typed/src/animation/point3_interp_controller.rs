@@ -108,3 +108,32 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     push_viewer_string(e, strings.addr(), text);
 }
+
+// Typed from 00a4eaa0
+/// `NiPoint3InterpController::CreateBlendInterpolator`: allocates `0x40` bytes and constructs an
+/// `NiBlendPoint3Interpolator` from the second, fourth (`f32`), and fifth stack arguments.
+pub fn create_blend_interpolator(
+    e: &mut Engine,
+    _this: Ptr,
+    _unused_1: u32,
+    second: u32,
+    _unused_3: u32,
+    float_argument: f32,
+    fifth: u32,
+) -> Ptr {
+    const BLEND_POINT3_SIZE: u32 = 0x40;
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, BLEND_POINT3_SIZE)
+    );
+    if block == 0 {
+        return Ptr::NULL;
+    }
+    let float_argument = f32::from_bits(engine_core::x87::x87_quiet_bits(float_argument.to_bits()));
+    typed_call!(
+        FAMILY,
+        0x00a5_5a10,
+        super::point3_blend::construct(e, Ptr::new(block), second, float_argument, fifth)
+    )
+}

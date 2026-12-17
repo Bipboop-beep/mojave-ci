@@ -266,3 +266,69 @@ pub fn transform_get(e: &mut Engine, this: Ptr, out_a: Ptr, out_b: Ptr, out_c: P
     e.mem.set_u8(out_c.addr(), third);
     e.mem.u32(a + 0x20)
 }
+
+// Typed from 00a53c30
+/// `NiTMapBase::GetAt` (32-bit key and 32-bit value): hashes `key` via slot `+4`, walks the
+/// bucket chain comparing via slot `+8`, and writes the matched value to `value`.
+pub fn pointer_map_get_at(e: &mut Engine, this: Ptr<NiTPointerMap>, key: u32, value: Ptr) -> bool {
+    const SLOT_HASH: u32 = 0x04;
+    const SLOT_IS_KEY_EQUAL: u32 = 0x08;
+    let bucket = e.vcall(this.addr(), SLOT_HASH, &args![key]).u32();
+    let table = e.get(this, NiTPointerMap::m_ppkHashTable);
+    let mut item = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
+    while item != 0 {
+        let item_key = e.mem.u32(item.wrapping_add(4));
+        if e.vcall(this.addr(), SLOT_IS_KEY_EQUAL, &args![key, item_key])
+            .bool()
+        {
+            let found = e.mem.u32(item.wrapping_add(8));
+            e.mem.set_u32(value.addr(), found);
+            return true;
+        }
+        item = e.mem.u32(item);
+    }
+    false
+}
+
+// Typed from 00a53c90
+/// `NiTMapBase::GetNext` (32-bit key and 8-bit value): outputs the current item's key and byte
+/// value, then advances `position` along the bucket chain or to the next non-empty bucket.
+pub fn byte_map_get_next(
+    e: &mut Engine,
+    this: Ptr<NiTPointerMap>,
+    position: Ptr,
+    key: Ptr,
+    value: Ptr,
+) {
+    const SLOT_HASH: u32 = 0x04;
+    let item = e.mem.u32(position.addr());
+    let item_key = e.mem.u32(item.wrapping_add(4));
+    e.mem.set_u32(key.addr(), item_key);
+    let item_value = e.mem.u8(item.wrapping_add(8));
+    e.mem.set_u8(value.addr(), item_value);
+    let next = e.mem.u32(item);
+    if next != 0 {
+        e.mem.set_u32(position.addr(), next);
+        return;
+    }
+    let item_key = e.mem.u32(item.wrapping_add(4));
+    let mut bucket = e
+        .vcall(this.addr(), SLOT_HASH, &args![item_key])
+        .u32()
+        .wrapping_add(1);
+    let size = e.get(this, NiTPointerMap::m_uiHashSize);
+    if bucket < size {
+        let table = e.get(this, NiTPointerMap::m_ppkHashTable);
+        let mut slot = table.wrapping_add(bucket.wrapping_mul(4));
+        while bucket < size {
+            let first = e.mem.u32(slot);
+            if first != 0 {
+                e.mem.set_u32(position.addr(), first);
+                return;
+            }
+            bucket += 1;
+            slot = slot.wrapping_add(4);
+        }
+    }
+    e.mem.set_u32(position.addr(), 0);
+}

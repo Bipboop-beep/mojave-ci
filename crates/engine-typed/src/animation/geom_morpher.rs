@@ -89,7 +89,6 @@ const MARK_AS_CHANGED: u32 = 0x00a6_7090;
 const BOUND_COMPUTE_FROM_DATA: u32 = 0x00a7_ee30;
 const BOUND_MERGE: u32 = 0x00a7_f3f0;
 const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
-const MORPH_TARGET_NAME: u32 = 0x00a4_1590;
 const MORPH_TARGET_INTERPOLATOR: u32 = 0x00cc_0760;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
@@ -509,7 +508,12 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 pub fn get_interpolator_id(e: &mut Engine, this: Ptr, index: u16) -> u32 {
     let data = e.mem.u32(this.addr().wrapping_add(MORPH_DATA));
     let target = morph_target(e, data, u32::from(index));
-    let name = e.call(MORPH_TARGET_NAME, &args![target]).u32();
+    let name = engine_core::typed_call!(
+        super::FAMILY,
+        0x00a4_1590,
+        super::morph_data::target_name(e, Ptr::new(target))
+    )
+    .addr();
     e.mem.u32(name)
 }
 
@@ -794,7 +798,12 @@ pub fn get_interpolator_index(e: &mut Engine, this: Ptr, name: u32) -> u16 {
             loop {
                 let data = e.mem.u32(this.wrapping_add(MORPH_DATA));
                 let target = morph_target(e, data, index);
-                let target_name = e.call(MORPH_TARGET_NAME, &args![target]).u32();
+                let target_name = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x00a4_1590,
+                    super::morph_data::target_name(e, Ptr::new(target))
+                )
+                .addr();
                 let text = e.mem.u32(target_name);
                 if engine_core::typed_call!(
                     crate::crt::FAMILY,
@@ -848,7 +857,12 @@ pub fn get_interpolator_index_fx(e: &mut Engine, this: Ptr, name: Ptr) -> u16 {
         loop {
             let data = e.mem.u32(this.wrapping_add(MORPH_DATA));
             let target = morph_target(e, data, index);
-            let target_name = e.call(MORPH_TARGET_NAME, &args![target]).u32();
+            let target_name = engine_core::typed_call!(
+                super::FAMILY,
+                0x00a4_1590,
+                super::morph_data::target_name(e, Ptr::new(target))
+            )
+            .addr();
             if e.mem.u32(target_name) == e.mem.u32(name.addr()) {
                 return low_half(counter);
             }
@@ -1192,7 +1206,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             if let Some(value_at) = value_at {
                 let value = x87_quiet_bits(e.mem.u32(value_at));
                 e.mem.set_u32(value_word, value);
-                let name = e.call(MORPH_TARGET_NAME, &args![target]).u32();
+                let name = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x00a4_1590,
+                    super::morph_data::target_name(e, Ptr::new(target))
+                )
+                .addr();
                 let name = e.mem.u32(name);
                 let double = x87_load32(e.mem.u32(value_word)).to_bits();
                 e.call(
@@ -1207,7 +1226,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                     ],
                 );
             } else {
-                let name = e.call(MORPH_TARGET_NAME, &args![target]).u32();
+                let name = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x00a4_1590,
+                    super::morph_data::target_name(e, Ptr::new(target))
+                )
+                .addr();
                 let name = e.mem.u32(name);
                 e.call(SPRINTF, &args![buffer, FORMAT_INDEX_NAME, index, name]);
             }

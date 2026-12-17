@@ -616,6 +616,7 @@ fn block_chains_and_shutdown() {
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a6_2280])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             shutdown_globals(e);
@@ -626,7 +627,7 @@ fn block_chains_and_shutdown() {
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00a5_b660])
+        .goes_by_address(&[0x00a5_b660, 0x00a6_2280])
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             shutdown_globals(e);

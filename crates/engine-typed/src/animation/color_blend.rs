@@ -103,7 +103,11 @@ pub fn create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00a3_6890, &args![object]);
+    typed_call!(
+        FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, Ptr::new(object))
+    );
     init_members(e, object);
     Ptr::new(object)
 }

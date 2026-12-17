@@ -333,3 +333,29 @@ pub fn clear(e: &mut Engine, this: Ptr) -> bool {
     e.call(LEAVE_CRITICAL_SECTION, &args![POOL_CRITICAL_SECTION]);
     true
 }
+
+// Typed from 00a56f90
+/// Takes a free `NiGeomMorpherUpdateTask` from the pool under its critical section, refilling
+/// and doubling the growth size when empty.
+pub fn pool_take(e: &mut Engine) -> u32 {
+    e.call(ENTER_CRITICAL_SECTION, &args![POOL_CRITICAL_SECTION]);
+    if e.mem.u32(CLEARED_WORD) == 0 {
+        let growth = e.mem.u32(COPY_DESTINATION);
+        typed_call!(
+            FAMILY,
+            0x00a5_6e60,
+            pool_add_block(e, Ptr::new(TASK_POOL), growth)
+        );
+        let growth = e.mem.u32(COPY_DESTINATION);
+        e.mem.set_u32(COPY_DESTINATION, growth.wrapping_add(growth));
+    }
+    let free = e.mem.u32(CLEARED_WORD);
+    let entries = e.mem.u32(TASK_POOL);
+    let entry = e.mem.u32(entries);
+    let free = free.wrapping_sub(1);
+    e.mem.set_u32(CLEARED_WORD, free);
+    let last = e.mem.u32(entries.wrapping_add(free.wrapping_mul(4)));
+    e.mem.set_u32(entries, last);
+    e.call(LEAVE_CRITICAL_SECTION, &args![POOL_CRITICAL_SECTION]);
+    entry
+}

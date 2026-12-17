@@ -327,7 +327,8 @@ pub fn ni_uv_data_load_binary(e: &mut Engine, this: Ptr<NiUVData>, stream: Ptr<N
             }
             e.call(fill, &args![keys, count, size]);
             let count = e.mem.u32(argument);
-            set_channel_keys(e, this, channel, keys, count, kind);
+            let replace = [0x00a4_5220u32, 0x00a4_5280, 0x00a4_52e0, 0x00a4_5340][channel as usize];
+            e.call(replace, &args![this, keys, count, kind]);
         }
     });
 }

@@ -607,6 +607,7 @@ const FILENAME_SIZES: &[u32] = &[0, 1, 3, 4, 7, 8, 12, 13, 20, 21, 0x40];
 fn join_filename() {
     Diff::new(entry!(0x00aa_2820, ni_system::join_filename(Ptr, Ptr, u32) -> bool))
         .family(&CRT)
+        .goes_by_address(&[0x00a5_74e0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,
@@ -621,6 +622,7 @@ fn join_filename() {
 fn join_filename_jump() {
     Diff::new(entry!(0x00aa_29d0, ni_system::join_filename_jump(Ptr, Ptr, u32) -> bool))
         .family(&CRT)
+        .goes_by_address(&[0x00a5_74e0])
         .inputs(&[
             Input::Of(&[0, 2]),
             Input::Flag,

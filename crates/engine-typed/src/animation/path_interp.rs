@@ -74,7 +74,6 @@ const POS_KEY_CURVATURES: u32 = 0x011f_3d38;
 /// (`004a3760`), the sum of two points (`00439e90`), a point's unitizing (`004a0c10`), the cross
 /// product (`004b3800`), the rotation about an axis (`004168a0`), `NiMatrix3::operator*`
 /// (`0043f8d0`) and `_CIatan` (`00ec9050`).
-const POS_KEY_FRAME: u32 = 0x00a2_77c0;
 const POINT_SCALE: u32 = 0x004a_3760;
 const POINT_ADD: u32 = 0x0043_9e90;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
@@ -495,18 +494,16 @@ fn build_frame<R: Real>(
         let key2 = key(second);
         e.mem.set_u32(l(0x88), key2);
         e.mem.set_u32(l(0x20), key1);
-        e.call(
-            POS_KEY_FRAME,
-            &args![
-                r.store(),
-                key1,
-                key2,
-                key_type,
-                l(0x70),
-                l(0x40),
-                l(0x7c),
-                l(0x24)
-            ],
+        super::path_controller::call_pos_key_frame(
+            e,
+            r.store(),
+            key1,
+            key2,
+            key_type,
+            l(0x70),
+            l(0x40),
+            l(0x7c),
+            l(0x24),
         );
         let s = load::<R>(e, this.wrapping_add(SMOOTHING));
         if R::ZERO != load::<R>(e, this.wrapping_add(SMOOTHING)) {
@@ -533,33 +530,29 @@ fn build_frame<R: Real>(
                     store::<R>(e, l(0x30), other);
                     let start = R::ONE - load::<R>(e, this.wrapping_add(SMOOTHING));
                     store::<R>(e, l(0x20), start);
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            quiet(e, 0x20),
-                            key1,
-                            key2,
-                            key_type,
-                            l(0x34),
-                            l(0x40),
-                            l(0x7c),
-                            l(0x24)
-                        ],
+                    super::path_controller::call_pos_key_frame(
+                        e,
+                        quiet(e, 0x20),
+                        key1,
+                        key2,
+                        key_type,
+                        l(0x34),
+                        l(0x40),
+                        l(0x7c),
+                        l(0x24),
                     );
                     let smoothing = x87_quiet_bits(e.mem.u32(this.wrapping_add(SMOOTHING)));
                     let index = e.mem.u32(l(0x2c));
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            smoothing,
-                            key(index),
-                            key(index.wrapping_add(1)),
-                            key_type,
-                            l(0x34),
-                            l(0x10),
-                            l(0x7c),
-                            l(0x28)
-                        ],
+                    super::path_controller::call_pos_key_frame(
+                        e,
+                        smoothing,
+                        key(index),
+                        key(index.wrapping_add(1)),
+                        key_type,
+                        l(0x34),
+                        l(0x10),
+                        l(0x7c),
+                        l(0x28),
                     );
                     let part = e
                         .call(POINT_SCALE, &args![l(0xa4), quiet(e, 0x30), l(0x10)])
@@ -590,34 +583,30 @@ fn build_frame<R: Real>(
                     let other = R::ONE - load::<R>(e, l(0x30));
                     store::<R>(e, l(0x1c), other);
                     let smoothing = x87_quiet_bits(e.mem.u32(this.wrapping_add(SMOOTHING)));
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            smoothing,
-                            key1,
-                            key2,
-                            key_type,
-                            l(0x34),
-                            l(0x40),
-                            l(0x7c),
-                            l(0x24)
-                        ],
+                    super::path_controller::call_pos_key_frame(
+                        e,
+                        smoothing,
+                        key1,
+                        key2,
+                        key_type,
+                        l(0x34),
+                        l(0x40),
+                        l(0x7c),
+                        l(0x24),
                     );
                     let end = R::ONE - load::<R>(e, this.wrapping_add(SMOOTHING));
                     store::<R>(e, l(0x20), end);
                     let index = e.mem.u32(l(0x2c));
-                    e.call(
-                        POS_KEY_FRAME,
-                        &args![
-                            quiet(e, 0x20),
-                            key(index.wrapping_sub(1)),
-                            key(index),
-                            key_type,
-                            l(0x34),
-                            l(0x10),
-                            l(0x7c),
-                            l(0x28)
-                        ],
+                    super::path_controller::call_pos_key_frame(
+                        e,
+                        quiet(e, 0x20),
+                        key(index.wrapping_sub(1)),
+                        key(index),
+                        key_type,
+                        l(0x34),
+                        l(0x10),
+                        l(0x7c),
+                        l(0x28),
                     );
                     let part = e
                         .call(POINT_SCALE, &args![l(0x8c), quiet(e, 0x30), l(0x10)])
@@ -647,18 +636,16 @@ fn build_frame<R: Real>(
             copy(e, to, from);
         }
     } else {
-        e.call(
-            POS_KEY_FRAME,
-            &args![
-                r.store(),
-                key(first),
-                key(second),
-                key_type,
-                l(0x70),
-                l(0x40),
-                l(0x7c),
-                l(0x24)
-            ],
+        super::path_controller::call_pos_key_frame(
+            e,
+            r.store(),
+            key(first),
+            key(second),
+            key_type,
+            l(0x70),
+            l(0x40),
+            l(0x7c),
+            l(0x24),
         );
         for (to, from) in COLUMN_0.into_iter().zip([0x70u32, 0x74, 0x78]) {
             copy(e, to, from);

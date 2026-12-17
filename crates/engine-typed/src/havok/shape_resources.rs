@@ -79,7 +79,6 @@ const CINFO_VECTOR_CONSTANT: u32 = 0x0101_2068;
 const CLAMP_HIGH_DOUBLE: u32 = 0x0101_2070;
 const CLAMP_LOW_DOUBLE: u32 = 0x0101_1598;
 const CLASS_RTTI: u32 = 0x0126_82dc;
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const COLLISION_BASE_LOAD_BINARY: u32 = 0x00a8_0fd0;
 const COLLISION_BASE_SAVE_BINARY: u32 = 0x00a8_1040;
 const COLLISION_CLASS_RTTI: u32 = 0x0126_7b70;
@@ -822,7 +821,11 @@ fn load_old_mesh_shape(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, stream: u
 fn map_get(e: &mut Engine, key: u32) -> u32 {
     e.with_stack(4, |e, out| {
         e.mem.set_u32(out.addr(), 0);
-        e.call(CLONE_MAP_GET_AT, &args![TARGET_MAP, key, out]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(TARGET_MAP), key, out)
+        );
         e.mem.u32(out.addr())
     })
 }
@@ -1832,7 +1835,11 @@ pub fn copy_collision_members(
 
         let clone = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), destination.addr());
-            if e.call(CLONE_MAP_GET_AT, &args![map, body, slot]).bool() {
+            if engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x00a5_3c30,
+                crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), body, slot)
+            ) {
                 e.mem.u32(slot.addr())
             } else {
                 e.vcall(body, 0x48, &args![process]).u32()

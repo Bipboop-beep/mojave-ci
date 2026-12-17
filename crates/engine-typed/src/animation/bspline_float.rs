@@ -329,3 +329,58 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         .u32();
     push_viewer_string(e, strings, text);
 }
+
+// Typed from 00a509f0
+/// `NiBSplineFloatInterpolator::NiBSplineFloatInterpolator`: runs the base constructor with
+/// `(data, basis_data)`, installs the vtable, stores `handle` at `+0x20`, and returns `this`.
+pub fn construct(e: &mut Engine, this: Ptr, data: u32, handle: u32, basis_data: u32) -> Ptr {
+    typed_call!(
+        FAMILY,
+        0x00a5_7f20,
+        bspline_interpolator::constructor(e, this.cast(), data, basis_data)
+    );
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.mem
+        .set_u32(this.addr().wrapping_add(FLOAT_HANDLE), handle);
+    this
+}
+
+// Typed from 00a50aa0
+/// `NiBSplineFloatInterpolator::CopyMembers`: copies base members, then the float at `+0x1c`
+/// (quieted via x87) and the control-point handle at `+0x20` to `dest`.
+pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, cloning: Ptr) {
+    typed_call!(
+        FAMILY,
+        0x00a5_7fd0,
+        bspline_interpolator::copy_members(e, this.cast(), dest.cast(), cloning)
+    );
+    let value = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(FLOAT_VALUE)));
+    e.mem.set_u32(dest.addr().wrapping_add(FLOAT_VALUE), value);
+    let handle = e.mem.u32(this.addr().wrapping_add(FLOAT_HANDLE));
+    e.mem
+        .set_u32(dest.addr().wrapping_add(FLOAT_HANDLE), handle);
+}
+
+// Typed from 00a50ad0
+/// `NiBSplineFloatInterpolator::CreateObject`: allocates `0x24` bytes, constructs the base
+/// interpolator with `(0, 0)`, installs the vtable, and sets `+0x20` to `0xffff`.
+pub fn create_object(e: &mut Engine) -> Ptr {
+    const FLOAT_INTERPOLATOR_SIZE: u32 = 0x24;
+    let object = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, FLOAT_INTERPOLATOR_SIZE)
+    );
+    if object == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        FAMILY,
+        0x00a5_7f20,
+        bspline_interpolator::constructor(e, Ptr::<NiBSplineInterpolator>::new(object), 0u32, 0u32)
+    );
+    e.mem.set_u32(object, VTABLE);
+    e.mem
+        .set_u32(object.wrapping_add(FLOAT_HANDLE), INVALID_HANDLE);
+    Ptr::new(object)
+}

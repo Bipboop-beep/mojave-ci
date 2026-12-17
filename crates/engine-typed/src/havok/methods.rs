@@ -3485,11 +3485,19 @@ pub fn bhk_stream_swap_hk_array(e: &mut Engine, data: u32, byte_count: i32, arra
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     let n = (byte_count.wrapping_add((byte_count >> SHIFT) & MASK)) >> SHIFT_2;
-    e.call(0x00a6_2150, &args![data, n]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a6_2150,
+        crate::animation::pixel_format::swap_words(e, Ptr::new(data), crate::word_as(n))
+    );
     let size = e.mem.u32(array.addr() + FIELD_4);
     let capacity = e.mem.u32(array.addr() + FIELD_8);
     let first = e.mem.u32(array.addr());
-    e.call(0x00a6_2150, &args![data, n]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a6_2150,
+        crate::animation::pixel_format::swap_words(e, Ptr::new(data), crate::word_as(n))
+    );
     e.mem.set_u32(array.addr(), first);
     e.mem.set_u32(array.addr() + FIELD_4, size);
     e.mem.set_u32(array.addr() + FIELD_8, capacity);
