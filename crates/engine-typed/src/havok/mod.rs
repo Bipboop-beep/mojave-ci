@@ -197,6 +197,7 @@ pub mod lifecycle;
 pub mod linear_casting;
 pub mod listeners;
 pub mod maths;
+pub mod matrix_four;
 pub mod mesh_agents;
 pub mod mesh_geometry;
 pub mod mesh_pools;
@@ -1685,6 +1686,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(constraint_context::funcs());
     all.extend(convex_hulls::funcs());
     all.extend(records::funcs());
+    all.extend(matrix_four::funcs());
     all.extend(serialized_blocks::funcs());
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());

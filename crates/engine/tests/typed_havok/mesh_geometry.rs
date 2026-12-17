@@ -7108,6 +7108,7 @@ fn mesh_fit_grid() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00de_8da0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_fit_grid_fits_the_points_into_the_grid(e, 0),
         1 => prepare_fit_grid_fits_the_points_into_the_grid(e, 1),

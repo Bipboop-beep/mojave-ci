@@ -293,7 +293,6 @@ const LINE_SHAPE_VTABLE: u32 = 0x010e_ad94;
 const MARGIN_SEED: u32 = 0x011b_153c;
 const MASS: u32 = 4;
 const MATRIX_ADD: u32 = 0x00cd_5140;
-const MATRIX_SET_PRODUCT: u32 = 0x00de_8da0;
 const MATRIX_SCALE: u32 = 0x00cd_4c70;
 const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
 const MATRIX_SUB: u32 = 0x00cd_5180;
@@ -12043,7 +12042,16 @@ pub fn fit_grid(e: &mut Engine, this: Ptr, points: Ptr, matrix: Ptr, flag: u8, s
                 x87_mul(second, x87_m32(minimum[1].to_bits())),
             )),
         );
-        e.call(MATRIX_SET_PRODUCT, &args![t + 0x6a0, out, matrix]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_8da0,
+            crate::havok::matrix_four::product_four(
+                e,
+                crate::word_as(t + 0x6a0),
+                crate::word_as(out),
+                crate::word_as(matrix)
+            )
+        );
     });
     engine_core::typed_call!(
         crate::havok::FAMILY,
