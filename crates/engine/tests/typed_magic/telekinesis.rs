@@ -112,6 +112,7 @@ fn telekinesis_listener_constructs() {
         0x006c_1da0,
         0x006c_1dd0,
         0x008c_71b0,
+        0x00c9_c540,
     ])
     .inputs(&[
         Input::Flag,
@@ -136,7 +137,7 @@ fn listener_proxy_add() {
         0x0080_78b0,
         telekinesis::listener_proxy_add(Ptr, u32)
     ))
-    .goes_by_address(&[0x004a_e750])
+    .goes_by_address(&[0x004a_e750, 0x00c9_c540])
     .inputs(&[Input::Flag, Input::Word, Input::Flag])
     .setup(|e, c| {
         listener_world(e, c.word(2) != 0);
@@ -267,6 +268,7 @@ fn two_array_headers_init() {
 #[test]
 fn entity_steps() {
     Diff::new(entry!(0x0080_7cb0, telekinesis::entity_steps(u32, u32)))
+        .goes_by_address(&[0x00c9_c0f0, 0x00c9_c140, 0x00c9_c670])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
@@ -948,6 +950,7 @@ fn create_spring_with_and_without_an_object() {
             0x0096_a350,
             0x0097_3fd0,
             0x00aa_13e0,
+            0x00c9_c540,
         ])
         .goes_by_address(&[0x0096_1280])
         .goes_by_address(&[0x0096_1280])
