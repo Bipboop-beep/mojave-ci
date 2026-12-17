@@ -2533,10 +2533,7 @@ pub fn hkp_aabb_phantom_ensure_deterministic_order(e: &mut Engine, this: Ptr) {
         let size = e.mem.i32(this.addr() + FIELD_D4);
         if size > 1 {
             let data = e.mem.u32(this.addr() + FIELD_D0);
-            e.call(
-                0x00cf_2ed0,
-                &args![data, 0u32, size - 1, this.addr() & MASK],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_2ed0, crate::havok::simple_contacts::hkpsimpleshapephantom_dispatch::hk_algorithm_quick_sort_recursive_collision_detail_order_by_uid(e,crate::word_as(data),crate::word_as(0u32),crate::word_as(size - 1),crate::word_as(this.addr() & MASK)));
         }
         e.mem.set_u8(this.addr() + FIELD_DC, 0);
     }

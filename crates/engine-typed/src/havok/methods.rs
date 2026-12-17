@@ -4127,10 +4127,7 @@ pub fn hkp_simulation_reset_collision_information_for_entities(
     const MASK_2: u8 = 4;
     if (flags & MASK) != 0 {
         let collision_input = e.mem.u32(world + FIELD_78);
-        e.call(
-            0x00cf_9480,
-            &args![this, entities, count, collision_input, ARGUMENT, 0u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_9480, crate::havok::simple_contacts::hkpsimulation_vector::collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(e,crate::word_as(this),crate::word_as(entities),crate::word_as(count),crate::word_as(collision_input),crate::word_as(ARGUMENT),crate::word_as(0u32)));
     }
     if (flags & MASK_2) != 0 {
         engine_core::typed_call!(

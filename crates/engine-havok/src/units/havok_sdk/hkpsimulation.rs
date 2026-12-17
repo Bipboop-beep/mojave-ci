@@ -269,7 +269,7 @@ pub fn hkp_simulation_snap_simulate_time_and_get_time_to_advance_to(
 /// the stage word and answers `0`.
 pub fn hkp_simulation_advance_time(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    let advanced = hkp_simulation_snap_simulate_time_and_get_time_to_advance_to(e, this);
+    let advanced = e.call(0x00cf_89c0, &engine_core::args![this]).f32();
     let advanced = x87_quiet(advanced);
     e.mem.set_f32(base + 0x14, advanced);
     let limit = x87_quiet(e.mem.f32(base + 0x20));
@@ -916,7 +916,7 @@ pub fn hkp_simulation_collide(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
     profile_record(e, PROFILE_INTEGRATE);
     if e.mem.u32(base + 0x28) != 0 {
-        let result = hkp_simulation_re_collide_after_step_failure(e, this);
+        let result = e.call(0x00cf_8820, &engine_core::args![this]).u32();
         profile_record(e, PROFILE_END);
         return result;
     }
@@ -1338,7 +1338,7 @@ pub fn hkp_simulation_integrate_internal(e: &mut Engine, this: Ptr, step_info: P
         add_to_word(e, world_of(e) + 0x94, 1);
         add_to_word(e, world_of(e) + 0x98, -1);
         profile_record(e, PROFILE_ACTIONS);
-        fn_00cf8b00(e, this);
+        e.call(0x00cf_8b00, &engine_core::args![this]);
         add_to_word(e, world_of(e) + 0x98, 1);
         release_world_lock(e, world_of(e));
         add_to_word(e, world_of(e) + 0x94, 1);
@@ -1360,7 +1360,15 @@ pub fn hkp_simulation_integrate_internal(e: &mut Engine, this: Ptr, step_info: P
         }
         let world = world_of(e);
         let word = e.mem.u32(world + 0x1b8);
-        hkp_constraint_query_in_set(e, Ptr::new(query), Ptr::new(world + 0x1e0), step_info, word);
+        e.call(
+            0x00cf_a6e0,
+            &engine_core::args![
+                Ptr::<()>::new(query),
+                Ptr::<()>::new(world + 0x1e0),
+                step_info,
+                word
+            ],
+        );
         profile_record(e, PROFILE_INTEGRATE_ISLANDS);
         let islands = world_of(e) + 0x28;
         let mut index = e.mem.i32(islands + 4).wrapping_sub(1);

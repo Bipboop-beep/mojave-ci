@@ -1156,10 +1156,7 @@ pub fn hkp_simple_constraint_contact_mgr_get_all_contact_point_ids(
     out: Ptr,
 ) {
     const FIELD_20: u32 = 0x20;
-    e.call(
-        0x00cf_d9f0,
-        &args![Ptr::<()>::new(this.addr() + FIELD_20), out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_d9f0, crate::havok::simple_contacts::hkpsimpleconstraintcontactmgr_contact_event::hkp_dynamics_cp_id_mgr_get_all_used_ids(e,crate::word_as(Ptr::<()>::new(this.addr() + FIELD_20)),crate::word_as(out)));
 }
 
 // Typed from 00cfd720

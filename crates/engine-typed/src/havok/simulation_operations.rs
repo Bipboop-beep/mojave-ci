@@ -503,7 +503,7 @@ pub fn hkp_continuous_simulation_advance_time_internal(e: &mut Engine, this: Ptr
     super::sdk::monitor_record(e, PROFILE_TT_PHYSICS);
     if e.mem.u32(this.byte_add(WORD_28).addr()) != 0 {
         super::sdk::monitor_record(e, PROFILE_TT_RECOLLIDE_AFTER_STEP_FAILURE);
-        let result = e.call(0x00cf_8820, &args![this]).u32();
+        let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_8820, crate::havok::simple_contacts::hkpsimulation_dispatch::hkp_simulation_re_collide_after_step_failure(e,crate::word_as(this)); registers this).u32();
         if result != 0 {
             super::sdk::monitor_record(e, PROFILE_END);
             super::sdk::monitor_record(e, PROFILE_END);
@@ -511,7 +511,7 @@ pub fn hkp_continuous_simulation_advance_time_internal(e: &mut Engine, this: Ptr
         }
         super::sdk::monitor_record(e, PROFILE_END);
     }
-    let target = engine_core::x87::x87_quiet(e.call(0x00cf_89c0, &args![this]).f32());
+    let target = engine_core::x87::x87_quiet(engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_89c0, crate::havok::simple_contacts::hkpsimulation_callback::hkp_simulation_snap_simulate_time_and_get_time_to_advance_to(e,crate::word_as(this)); registers this).f32());
     if e.mem.i32(this.byte_add(EVENT_COUNT).addr()) != 0 {
         super::sdk::monitor_record(e, PROFILE_TT_TOIS);
         let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_e9c0, crate::havok::world_simulation::handle_all_tois_till(e, crate::word_as(this), crate::word_as(target)); inline)).u32();

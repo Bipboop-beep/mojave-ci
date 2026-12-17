@@ -6510,11 +6510,7 @@ pub fn hkpsimulation_forward(
     word: u32,
 ) {
     const ARGUMENT_5: u32 = 0x00cf_92c0;
-    const HKPSIMULATION_FORWARD_TARGET: u32 = 0x00cf_9480;
-    e.call(
-        HKPSIMULATION_FORWARD_TARGET,
-        &args![this, entities, count, collision_input, ARGUMENT_5, word],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_9480, crate::havok::simple_contacts::hkpsimulation_vector::collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(e,crate::word_as(this),crate::word_as(entities),crate::word_as(count),crate::word_as(collision_input),crate::word_as(ARGUMENT_5),crate::word_as(word)));
 }
 
 // Typed from 00d043b0
@@ -6554,11 +6550,12 @@ pub fn hkpcontinuoussimulation_forward_base_simulation_callback_function(
     third: u32,
 ) {
     const ARGUMENT_5: u32 = 0x00d0_daa0;
-    const HKPCONTINUOUSSIMULATION_FORWARD_BASE_SIMULATION_CALLBACK_FUNCTION_TARGET: u32 =
-        0x00cf_9480;
-    e.call(
-        HKPCONTINUOUSSIMULATION_FORWARD_BASE_SIMULATION_CALLBACK_FUNCTION_TARGET,
-        &args![this, first, second, third, ARGUMENT_5, 0u32],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_9480,
+        crate::havok::simple_contacts::hkpsimulation_vector::collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(
+            e, this, first, crate::word_as(second), third, ARGUMENT_5, 0
+        )
     );
 }
 

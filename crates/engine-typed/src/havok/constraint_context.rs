@@ -4255,7 +4255,7 @@ pub fn build_jacobian_from_viscous_surface_modifier(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2090, crate::havok::lifecycle::hk_simple_contact_constraint_data_add_a_little_surface_viscosity(e, crate::word_as(node + FIELD_10)));
         let next = e.mem.u32(atom.addr() + FIELD_14);
         if e.mem.u16(next) == LIMIT_2 {
-            e.call(0x00d7_2190, &args![next, copy, 1u32, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(copy),crate::word_as(1u32),crate::word_as(cursor)));
         } else {
             engine_core::typed_call!(crate::havok::FAMILY,0x00d6_f460,crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e,crate::word_as(next),crate::word_as(id),crate::word_as(copy),crate::word_as(cursor)));
         }

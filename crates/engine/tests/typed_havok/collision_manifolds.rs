@@ -3795,6 +3795,7 @@ fn collision_construct_contact_manager() {
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
+       .goes_by_address(&[0x00d9_2f20])
        .setup(|e,_| prepare_the_contact_manager_constructor_sets_its_fields(e))
        .run().assert_same();
 }
@@ -3897,6 +3898,7 @@ fn collision_hkp_collision_dispatcher_internal_register_collision_agent() {
     .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_64f0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_register_collision_agent_fills_the_pair(e),
         1 => prepare_register_collision_agent_wildcard_covers_every_type(e),

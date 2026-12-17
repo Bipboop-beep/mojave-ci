@@ -175,7 +175,6 @@ const COLLISION_QUALITY_PAIRS: [(u32, u8); 81] = [
     (88, 3),
 ];
 const COLLISION_QUALITY_TABLE: u32 = 0x1bb0;
-const CONTACT_CONSTRAINT_DATA_CONSTRUCT: u32 = 0x00d9_2f20;
 const CONTACT_MGR_FACTORY_COUNT: u32 = 64;
 const CONTACT_MGR_FACTORY_NAME: u32 = 0x010c_c790;
 const DEFAULT_AGENT2_FUNCS: [u32; 4] = [0x00d1_0790, 0x00d1_0770, 0x00d1_0760, 0x00d1_0780];
@@ -190,7 +189,6 @@ const FLIPPED_CAST_VTABLE: u32 = 0x010c_e80c;
 const FRAME_SIZE: u32 = 0x100;
 const FUNCTIONS: u32 = 0x9a0;
 const GET_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
-const GET_SHAPE_TYPE_NAME: u32 = 0x00d4_64f0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const HAS_ALTERNATE_TYPE: u32 = 0x110;
 const KEEP_CONTACT_FLOAT_A: u32 = 0x010c_c78c;
@@ -657,10 +655,10 @@ pub(crate) fn flip_contacts(e: &mut Engine, result: u32, first_point: u32, saved
 fn format_override_warning(e: &mut Engine, entry: u32, type_a: i32, type_b: i32) {
     let registered_a = e.mem.i8(entry) as i32;
     let registered_b = e.mem.i8(entry + 1) as i32;
-    let name_registered_a = e.call(GET_SHAPE_TYPE_NAME, &args![registered_a]).u32();
-    let name_registered_b = e.call(GET_SHAPE_TYPE_NAME, &args![registered_b]).u32();
-    let name_a = e.call(GET_SHAPE_TYPE_NAME, &args![type_a]).u32();
-    let name_b = e.call(GET_SHAPE_TYPE_NAME, &args![type_b]).u32();
+    let name_registered_a = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(registered_a)); registers registered_a).u32();
+    let name_registered_b = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(registered_b)); registers registered_b).u32();
+    let name_a = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(type_a)); registers type_a).u32();
+    let name_b = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(type_b)); registers type_b).u32();
     e.with_stack(0x400, |e, buffer| {
         e.call(
             STRING_SNPRINTF,
@@ -1961,10 +1959,7 @@ pub fn construct_contact_manager(
     e.mem.set_u16(base + 6, 1);
     e.mem.set_u32(base + 8, 0);
     e.mem.set_u32(base, 0x010c_c984);
-    e.call(
-        CONTACT_CONSTRAINT_DATA_CONSTRUCT,
-        &args![base + 0x14, base + 0x44, body_a, body_b],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2f20, crate::havok::simple_contacts::hkpsimplecontactconstraintdata_sdk::the_constructor_allocates_the_atom_and_sizes_it_from_the_bodies(e,crate::word_as(base + 0x14),crate::word_as(base + 0x44),crate::word_as(body_a),crate::word_as(body_b)));
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_3f40, crate::havok::lifecycle::construct_empty_instance(e, crate::word_as(base + 0x44), 1u8); words base + 0x44, 1u32);
     e.mem.set_u32(base + 0x58, body_a);
     e.mem.set_u16(base + 0x12, 0);

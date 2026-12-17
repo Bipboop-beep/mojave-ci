@@ -382,15 +382,7 @@ pub fn step_begin_st(e: &mut Engine, this: Ptr, queue: u32, delta_time: u32) -> 
             )
         );
         let query = e.mem.u32(world + 0x1b8);
-        e.call(
-            0x00cf_a6e0,
-            &args![
-                Ptr::<()>::new(state + 0x10),
-                Ptr::<()>::new(world + 0x1e0),
-                Ptr::<()>::new(world + 0x1d0),
-                query
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_a6e0, crate::havok::simple_contacts::hkpsimulation_link::hkp_constraint_query_in_set(e,crate::word_as(Ptr::<()>::new(state + 0x10)),crate::word_as(Ptr::<()>::new(world + 0x1e0)),crate::word_as(Ptr::<()>::new(world + 0x1d0)),crate::word_as(query)));
         e.mem.set_u32(state + 0x110, me);
         let world = e.mem.u32(me + SIM_WORLD);
         let integrator = e.mem.u32(world + 0x78);
@@ -406,7 +398,7 @@ pub fn step_begin_st(e: &mut Engine, this: Ptr, queue: u32, delta_time: u32) -> 
                 profile_record(e, 0x010c_c5b0);
                 let world = e.mem.u32(me + SIM_WORLD);
                 add_to_word(e, world + 0x98, -1);
-                e.call(0x00cf_8b00, &args![Ptr::<()>::new(me)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_8b00, crate::havok::simple_contacts::hkpsimulation_dispatch::island_entities_are_each_asked_with_the_world_step_info(e,crate::word_as(Ptr::<()>::new(me))));
                 let world = e.mem.u32(me + SIM_WORLD);
                 add_to_word(e, world + 0x98, 1);
             }

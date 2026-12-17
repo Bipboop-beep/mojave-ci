@@ -5180,6 +5180,7 @@ fn simulation_set_rigid_body_motion_type() {
     .max_calls(4096)
     .goes_by_address(&[0x00c9_c860])
     .goes_by_address(&[0x00d0_8210, 0x00d0_8260])
+    .goes_by_address(&[0x00cf_9c60])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 0),
         1 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 1),
@@ -5205,6 +5206,7 @@ fn simulation_simulate_toi() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00cf_a6e0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_d100a0_does_nothing_more_when_the_manager_answers_1(e),
         1 => prepare_d100a0_sets_up_the_solver_and_runs_the_localized_solve(e),

@@ -222,6 +222,7 @@ pub mod run_0061fba0;
 pub(crate) mod sdk;
 pub mod shape_resources;
 pub mod shapes;
+pub mod simple_contacts;
 pub mod simulation_jobs;
 pub mod simulation_operations;
 pub mod solver;
@@ -1639,6 +1640,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(simple_contacts::funcs());
     all.extend(contact_storage::funcs());
     all.extend(physics_context::funcs());
     all.extend(multi_shape::funcs());

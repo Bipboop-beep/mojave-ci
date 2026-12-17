@@ -7066,6 +7066,9 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
         // ITR can replace the character proxy listener notification and manifold update.
         ("havok", 0x00ca_d480),
         ("havok", 0x00ca_f4d0),
+        // ITR can replace simple shape phantom overlap removal and addition.
+        ("havok", 0x00d1_f5a0),
+        ("havok", 0x00d1_f690),
         ("havok", 0x0062_3cb0),
         ("pathing", 0x0068_f320),
         ("havok", 0x00d4_cca0),

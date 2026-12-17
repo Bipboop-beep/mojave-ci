@@ -982,15 +982,7 @@ fn atom_moving_surface(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     e.mem.set_u8(fp + 0x258, 0);
     let contact_flag = e.mem.u32(fp + 0x258);
     store_vec(e, body_copy + 0x10, moved);
-    e.call(
-        0x00d7_2190,
-        &args![
-            Ptr::<()>::new(node),
-            Ptr::<()>::new(copy),
-            contact_flag.to_le_bytes()[0],
-            Ptr::<()>::new(cursor.addr())
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(node)),crate::word_as(Ptr::<()>::new(copy)),crate::word_as(contact_flag.to_le_bytes()[0]),crate::word_as(Ptr::<()>::new(cursor.addr()))));
     let flag_word = e.mem.u32(fp + 0x38);
     let opposite = negate(e, load_vec(e, fp + 0xf0));
     store_vec(e, fp + 0xf0, opposite);
@@ -1199,15 +1191,7 @@ fn child_jacobian(
     if e.mem.u16(next) == 0x16 {
         e.mem.set_u8(flag_at, flag);
         let word = e.mem.u32(flag_at);
-        e.call(
-            0x00d7_2190,
-            &args![
-                Ptr::<()>::new(next),
-                Ptr::<()>::new(copy),
-                word.to_le_bytes()[0],
-                Ptr::<()>::new(cursor.addr())
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(next)),crate::word_as(Ptr::<()>::new(copy)),crate::word_as(word.to_le_bytes()[0]),crate::word_as(Ptr::<()>::new(cursor.addr()))));
     } else {
         typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(next), id, Ptr::new(copy), Ptr::new(cursor.addr())));
     }

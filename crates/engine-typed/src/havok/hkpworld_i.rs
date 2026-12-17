@@ -41,7 +41,6 @@ const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
 /// The plain ray cast's stacked caster object and its cast.
 const SIMPLE_RAY_CASTER_VTABLE: u32 = 0x010c_647c;
-const SIMPLE_RAY_CASTER_CAST_RAY: u32 = 0x00cf_ab30;
 /// The profiling labels of the plain cast and the end of a section.
 const PROFILE_CAST_RAY: u32 = 0x010c_64a8;
 const PROFILE_END: u32 = 0x010c_41f8;
@@ -242,10 +241,7 @@ pub fn cast_ray_ov2(e: &mut Engine, this: Ptr, input: u32, output: u32) {
             e.mem.set_u32(at, SIMPLE_RAY_CASTER_VTABLE);
             e.mem.set_u32(at.wrapping_add(0x30), 0);
             e.mem.set_u32(at.wrapping_add(0x34), 0);
-            e.call(
-                SIMPLE_RAY_CASTER_CAST_RAY,
-                &args![at, broad_phase, input, filter, 0u32, output],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_ab30, crate::havok::simple_contacts::hkpsimpleworldraycaster_dispatch::hkp_simple_world_ray_caster_cast_ray_ov2(e,crate::word_as(at),crate::word_as(broad_phase),crate::word_as(input),crate::word_as(filter),crate::word_as(0u32),crate::word_as(output)));
         });
     }
     agents::profile_record(e, PROFILE_END);

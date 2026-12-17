@@ -11582,7 +11582,6 @@ fn havok_hkp_world_cast_ray_ov2() {
     // The kd-tree manager (none, not in use, in use); the input and output.
     Diff::new(entry!(0x00c9_2040, hkpworld_i::cast_ray_ov2(Ptr, u32, u32)))
         .hk()
-        .local_at(0x00cf_ab30, 0, 4)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0x1111_1111, 0x2222_2222]),
@@ -11594,7 +11593,7 @@ fn havok_hkp_world_cast_ray_ov2() {
             let world = hw_world(e);
             let filter = block(e, 0x20, &[0x5555_5555; 8]);
             e.mem.set_u32(world.wrapping_add(0x7c), filter);
-            let broad = object(e, 0x20, &[], &[]);
+            let broad = object(e, 0x20, &[(0x5c, HW_TREE_SLOT)], &[]);
             e.mem.set_u32(world.wrapping_add(0x58), broad);
             let tree = match c.word(0) {
                 0 => 0,
@@ -11603,8 +11602,11 @@ fn havok_hkp_world_cast_ray_ov2() {
             };
             e.mem.set_u32(world.wrapping_add(0x5c), tree);
             e.register(HW_TREE_SLOT, hw_slot);
-            e.register(0x00cf_ab30, hw_slot);
-            vec![world, c.word(1), c.word(2)]
+            let stream = block(e, 0x20, &[0; 8]);
+            e.register_double(0x00fd_f044, move |_, _| ret(stream));
+            let input = block(e, 0x30, &[c.word(1); 12]);
+            e.mem.set_u8(input + 0x20, (c.word(1) & 1) as u8);
+            vec![world, input, c.word(2)]
         })
         .run()
         .assert_same();
@@ -27273,7 +27275,7 @@ fn warped_world(e: &mut Engine, locked: u32) -> u32 {
     let island = block(e, 0x40, &[0; 0x10]);
     e.mem.set_u8(island + 0x26, 4);
     e.mem.set_u32(this + 0xcc, island);
-    for address in [0x00cf_9c60, 0x00fd_f04c, 0x00fd_f05c, 0x00fd_f100] {
+    for address in [0x00fd_f04c, 0x00fd_f05c, 0x00fd_f100] {
         e.register_double(address, |_, _| Ret::default());
     }
     // The thread's memory router (a TLS read) with an allocator that grants what it is asked.
@@ -27286,6 +27288,13 @@ fn warped_world(e: &mut Engine, locked: u32) -> u32 {
     let allocator = e.mem.alloc(0x10);
     e.mem.set_u32(allocator, allocator_table);
     let router = e.mem.alloc(0x20);
+    e.mem.set_u32(0x0126_835c, 9);
+    let stack = e.mem.alloc(0x400);
+    e.mem.set_u32(router, stack);
+    let broad_phase = object(e, 0x20, &[(0x2c, 0x0077_002c)], &[]);
+    e.mem.set_u32(world + 0x58, broad_phase);
+    e.mem.set_u32(world + 0x33c, 4);
+    e.register_double(0x0077_002c, |_, _| Ret::default());
     e.mem.set_u32(router + 0x10, allocator);
     e.mem.set_u32(LOG + 0x3f00, router);
     e.register_double(0x00fd_f044, move |e, a| {

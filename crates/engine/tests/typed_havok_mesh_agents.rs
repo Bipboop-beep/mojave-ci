@@ -2112,6 +2112,7 @@ mod hkpmalleableconstraintdata_sdk {
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .goes_by_address(&[0x00d7_2190])
         .setup(|e, case| {
             let log: Log = Rc::default();
             for (addr, tag) in [(BUILD_JACOBIAN_ATOM_0X16, 1u32), (BUILD_JACOBIAN_ATOMS, 2)] {

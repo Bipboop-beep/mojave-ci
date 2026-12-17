@@ -2848,6 +2848,7 @@ mod hkpconstraintsolversetup_sdk {
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .goes_by_address(&[0x00d6_f460])
+        .goes_by_address(&[0x00d9_2900])
         .setup(|e, case| {
             let rig = schema_rig(
                 e,

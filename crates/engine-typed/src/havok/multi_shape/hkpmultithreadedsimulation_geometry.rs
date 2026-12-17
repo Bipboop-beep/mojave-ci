@@ -21,14 +21,16 @@ fn run_post_collide_job(e: &mut Engine, simulation: u32, state: u32, job: u32) {
         )
     );
     let query = e.mem.u32(world + 0x1b8);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00cf_a6e0,
-        &args![
-            Ptr::<()>::new(state + 0x10),
-            Ptr::<()>::new(world + 0x1e0),
-            Ptr::<()>::new(world + 0x1d0),
-            query
-        ],
+        crate::havok::simple_contacts::hkpsimulation_link::hkp_constraint_query_in_set(
+            e,
+            crate::word_as(Ptr::<()>::new(state + 0x10)),
+            crate::word_as(Ptr::<()>::new(world + 0x1e0)),
+            crate::word_as(Ptr::<()>::new(world + 0x1d0)),
+            crate::word_as(query)
+        )
     );
     e.mem.set_u32(state + 0x110, simulation);
     let world = e.mem.u32(simulation + SIM_WORLD);

@@ -43,7 +43,6 @@ const COMPARE_CONSTRAINTS: u32 = 0x00d0_bc80;
 const COMPARE_ENTITIES: u32 = 0x00d0_bc60;
 const TOI_SOLVER_FIRST_FACTOR: u32 = 0x0101_6248;
 const TOI_SOLVER_SECOND_FACTOR: u32 = 0x0104_f498;
-const CONSTRAINT_QUERY_IN_SET: u32 = 0x00cf_a6e0;
 const CONSTRAINT_RECORD_BYTES: u32 = 0x30;
 const CONTINUOUS_ADD_REFERENCE: u32 = 0x00c9_0510;
 const CONTINUOUS_ENTITY_COLLIDABLE: u32 = 0x10;
@@ -181,7 +180,6 @@ const PROFILE_TT_WAIT_FOR_EXPORT: u32 = 0x010c_d3d8;
 const REMOVE_REFERENCES: u32 = 0x00c9_0740;
 const REMOVE_DUPLICATES: u32 = 0x00cf_7130;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const SIMULATION_COLLIDE_ENTITIES_BROAD_PHASE_DISCRETE: u32 = 0x00cf_9c60;
 const SIMULATION_VTABLE: u32 = 0x010c_d45c;
 const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SIM_EVENT_ARRAY: u32 = 0x30;
@@ -2649,10 +2647,7 @@ pub fn set_rigid_body_motion_type(
             e.mem.set_u32(frame + 0xd0, entity_addr);
             let simulation = e.mem.u32(world + WORLD_SIMULATION);
             e.vcall(simulation, 0x20, &args![frame + 0xd0, 1u32, world, 7u32]);
-            e.call(
-                SIMULATION_COLLIDE_ENTITIES_BROAD_PHASE_DISCRETE,
-                &args![frame + 0xd0, 1u32, world],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_9c60, crate::havok::simple_contacts::hkpsimulation_simulation_steps::hkp_simulation_collide_entities_broad_phase_discrete(e,crate::word_as(frame + 0xd0),crate::word_as(1u32),crate::word_as(world)));
             let entity_world = e.mem.u32(entity_addr + ENTITY_WORLD);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -5002,10 +4997,7 @@ pub fn simulate_toi(
         let second_float = x87_quiet(e.global::<f32>(TOI_SOLVER_SECOND_FACTOR));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0e60, crate::havok::hkpworld_d::solver_info(e, crate::word_as(solver_block), crate::word_as(first_float), crate::word_as(second_float)));
         let violated = e.mem.u32(world + WORLD_VIOLATED_CONSTRAINT_ARRAY);
-        e.call(
-            CONSTRAINT_QUERY_IN_SET,
-            &args![query_in, solver_block, event_time_slot, violated],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_a6e0, crate::havok::simple_contacts::hkpsimulation_link::hkp_constraint_query_in_set(e,crate::word_as(query_in),crate::word_as(solver_block),crate::word_as(event_time_slot),crate::word_as(violated)));
         let zero_a = e.mem.u32(b + 0x48);
         let zero_b = e.mem.u32(b + 0x4c);
         e.call(
