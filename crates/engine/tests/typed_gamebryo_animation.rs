@@ -246,7 +246,7 @@ pub(crate) fn pointer_map(e: &mut engine_core::prelude::Engine, entries: &[(u32,
 /// `NiFloatInterpolator` constructors can run natively in tests.
 pub(crate) fn interp_ctor_env(e: &mut engine_core::prelude::Engine) {
     use engine_core::prelude::*;
-    const LOWEST: u32 = (-f32::MAX).to_bits();
+    let lowest = (-f32::MAX).to_bits();
     for (page, addr) in [
         (0x0101_5000u32, 0x0101_5f5cu32),
         (0x0109_6000, 0x0109_696c),
@@ -256,7 +256,7 @@ pub(crate) fn interp_ctor_env(e: &mut engine_core::prelude::Engine) {
             e.map(page, 0x1000);
         }
         if e.mem.u32(addr) == 0 {
-            e.mem.set_u32(addr, LOWEST);
+            e.mem.set_u32(addr, lowest);
         }
     }
     e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
