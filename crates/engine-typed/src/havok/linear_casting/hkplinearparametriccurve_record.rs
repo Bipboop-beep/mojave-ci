@@ -1,75 +1,15 @@
+use super::hkplinearparametriccurve_computation::count;
+use super::hkplinearparametriccurve_computation::load;
+use super::hkplinearparametriccurve_computation::store;
+use super::hkplinearparametriccurve_geometry::float_to_int;
+use super::hkplinearparametriccurve_geometry::point;
+use super::hkplinearparametriccurve_link::lerp;
 use super::HkpLinearParametricCurve;
 use crate::havok::box_contacts::HkArrayBase;
-use crate::havok::FAMILY;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use engine_core::prelude::*;
-use engine_core::typed_call;
-fn count(e: &Engine, this: Ptr<HkpLinearParametricCurve>) -> i32 {
-    e.mem.i32(this.addr() + 0x24)
-}
-
-fn float_to_int(e: &mut Engine, value: f32) -> i32 {
-    e.call(FLOAT_TO_INT, &args![x87_quiet(value)]).i32()
-}
-
-fn lerp(e: &Engine, from: Lanes, to: Lanes, t: f32) -> Lanes {
-    let ones = load(e, ONES);
-    add_lanes(mul(sub(ones, splat(t)), from), mul(to, splat(t)))
-}
-
-fn point(e: &Engine, this: Ptr<HkpLinearParametricCurve>, index: i32) -> Lanes {
-    load(e, point_address(e, this, index))
-}
-
-fn store(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
-
-const FLOAT_TO_INT: u32 = 0x00cb_fef0;
-
-type Lanes = [f32; 4];
-
-const ONES: u32 = 0x010e_c7f0;
-
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn load(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
-
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn point_address(e: &Engine, this: Ptr<HkpLinearParametricCurve>, index: i32) -> u32 {
-    e.mem
-        .u32(this.addr() + 0x20)
-        .wrapping_add((index as u32).wrapping_shl(4))
-}
-
-fn splat(value: f32) -> Lanes {
-    [value; 4]
-}
-
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00e47440
 pub fn hkp_linear_parametric_curve_get_point(

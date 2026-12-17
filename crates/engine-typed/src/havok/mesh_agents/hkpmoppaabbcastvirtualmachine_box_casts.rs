@@ -74,7 +74,7 @@ fn report_corrupted(e: &mut Engine, stream: u32, buffer: u32) {
     );
 }
 
-fn set_vec4(e: &mut Engine, at: u32, v: [f32; 4]) {
+pub(super) fn set_vec4(e: &mut Engine, at: u32, v: [f32; 4]) {
     for (i, lane) in v.iter().enumerate() {
         e.mem.set_f32(
             at + 4 * u32::try_from(i).expect("index fits in a game word"),

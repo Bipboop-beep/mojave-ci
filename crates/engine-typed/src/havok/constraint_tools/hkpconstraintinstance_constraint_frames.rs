@@ -1,3 +1,4 @@
+use super::hkpconstraintdrawer_link::copy_vector;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -243,13 +244,6 @@ fn set_body_space_wheel(e: &mut Engine, data: u32, transform: Ptr) {
             ],
         );
     });
-}
-
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for word in 0..4 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
 }
 
 // Typed from 00cf30f0

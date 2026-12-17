@@ -1,3 +1,5 @@
+use crate::havok::sdk::monitor_record;
+use crate::havok::sdk::monitor_start_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -15,46 +17,7 @@ fn far_distance_bits(e: &Engine) -> u32 {
     x87_quiet_bits(e.mem.u32(FAR_DISTANCE))
 }
 
-fn monitor_record(e: &mut Engine, label: u32) {
-    let stream = monitor_stream(e);
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0xc);
-    }
-}
-
-fn monitor_start_record(e: &mut Engine, first: u32, second: u32) {
-    let stream = monitor_stream(e);
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
-
 const FAR_DISTANCE: u32 = 0x0104_da48;
-
-fn monitor_stream(e: &mut Engine) -> u32 {
-    let index: u32 = e.global(MONITOR_SLOT);
-    e.call(TLS_GET_VALUE, &args![index]).u32()
-}
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
 const CAST_COLLECTOR_VTABLE: u32 = 0x010c_e80c;
 

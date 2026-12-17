@@ -1,5 +1,10 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_shape::inverse_length;
+use crate::havok::hkp_capsule_shape::interpolate;
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 const PROFILE_BEGIN_CYLINDER: u32 = 0x010d_0f70;
 
 const PROFILE_END: u32 = 0x010c_41f8;
@@ -226,17 +231,6 @@ fn cast_ray_against_cylinder(
     true
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 const CONVEX_RADIUS: u32 = 0x10;
 
 const CYLINDER_RADIUS: u32 = 0x14;
@@ -261,35 +255,13 @@ const OUT_SHAPE_KEYS: u32 = 0x20;
 
 const OUT_SHAPE_KEY_INDEX: u32 = 0x40;
 
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
 const RAY_FROM: u32 = 0x00;
 
 const RAY_TO: u32 = 0x10;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
 const VERTEX_A: u32 = 0x20;
 
 const VERTEX_B: u32 = 0x30;
-
-fn interpolate(ones: Vec4, start: Vec4, end: Vec4, fraction: f32) -> Vec4 {
-    std::array::from_fn(|lane| (ones[lane] - fraction) * start[lane] + end[lane] * fraction)
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
 
 fn shuffle_yzx(v: Vec4) -> Vec4 {
     [v[1], v[2], v[0], v[3]]
@@ -299,26 +271,11 @@ fn shuffle_zxy(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
 }
 
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
+pub(super) fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
     crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
 }
 
-const HALF: u32 = 0x0101_6248;
-
-const THREE: u32 = 0x0101_7718;
-
 type Vec4 = [f32; 4];
-
-const ZERO: u32 = 0x0101_1d78;
 
 // Typed from 00d57d50
 pub fn hkp_cylinder_shape_cast_ray_impl(
@@ -337,24 +294,6 @@ pub fn hkp_cylinder_shape_cast_ray_impl(
     result
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

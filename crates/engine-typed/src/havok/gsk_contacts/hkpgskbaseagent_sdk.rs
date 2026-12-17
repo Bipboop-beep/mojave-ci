@@ -1,16 +1,8 @@
+use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const MINUS_ONE: u32 = 0x0101_2054;
-
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
-}
 
 const GSK_INIT_OTHER: u32 = 0x00da_fcd0;
 

@@ -57,15 +57,15 @@ const SLOT_CENTRE_WORLD: u32 = 0xf0;
 const SLOT_MOTION_LINEAR: u32 = 0x40;
 const SLOT_MOTION_ANGULAR: u32 = 0x44;
 
-fn mul(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn mul(a: Vec4, b: Vec4) -> Vec4 {
     [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
 }
 
-fn add(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn add(a: Vec4, b: Vec4) -> Vec4 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
 }
 
-fn sub(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn sub(a: Vec4, b: Vec4) -> Vec4 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 

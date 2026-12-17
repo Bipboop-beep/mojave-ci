@@ -1,7 +1,12 @@
+use super::hkpballsocketchaindata_chain_jacobian::load_vec;
+use super::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::animation_tracks::cross;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::contacts::shufps;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 fn check_intersection_frame(e: &mut Engine, f: u32, t: u32, tolerance: u32) -> u32 {
     let abs = load_vec(e, ABS_MASK);
     let mut x0 = movss(e, LENGTH_LIMIT);
@@ -346,23 +351,23 @@ fn andnps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(!a[lane] & b[lane]))
 }
 
-fn andps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn andps(a: Vec4, b: Vec4) -> Vec4 {
     let (a, b) = (lane_bits(a), lane_bits(b));
     std::array::from_fn(|lane| f32::from_bits(a[lane] & b[lane]))
 }
 
-fn cmpltps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn cmpltps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(if a[lane] < b[lane] { u32::MAX } else { 0 }))
 }
 
-fn movmskps(v: Vec4) -> u32 {
+pub(super) fn movmskps(v: Vec4) -> u32 {
     lane_bits(v)
         .iter()
         .enumerate()
         .fold(0, |mask, (lane, bits)| mask | (bits >> 31) << lane)
 }
 
-fn movss(e: &Engine, addr: u32) -> Vec4 {
+pub(super) fn movss(e: &Engine, addr: u32) -> Vec4 {
     [f32::from_bits(e.mem.u32(addr)), 0.0, 0.0, 0.0]
 }
 
@@ -411,13 +416,6 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
 
 fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
@@ -426,20 +424,6 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 
 fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
@@ -451,10 +435,6 @@ fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
 }
 
 const ZERO_F32: u32 = 0x0101_1d78;
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 fn is_valid_edge_edge_frame(e: &mut Engine, f: u32, t: u32, info: u32) -> bool {
     let word_a = e.mem.u32(info + 0x38);
@@ -623,28 +603,10 @@ const NEARLY_ONE: u32 = 0x010d_5370;
 
 const SIGN_ROWS: u32 = 0x010d_52d0;
 
-fn xorps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn xorps(a: Vec4, b: Vec4) -> Vec4 {
     let (a, b) = (lane_bits(a), lane_bits(b));
     std::array::from_fn(|lane| f32::from_bits(a[lane] ^ b[lane]))
 }
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -652,13 +614,13 @@ fn sum3(v: Vec4) -> f32 {
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-struct Compare {
-    c0: bool,
-    c2: bool,
-    c3: bool,
+pub(super) struct Compare {
+    pub(super) c0: bool,
+    pub(super) c2: bool,
+    pub(super) c3: bool,
 }
 
-fn compare(a: f64, b: f64) -> Compare {
+pub(super) fn compare(a: f64, b: f64) -> Compare {
     if a.is_nan() || b.is_nan() {
         Compare {
             c0: true,
@@ -882,13 +844,13 @@ fn add_additional_edge_helper_frame(
 
 const THRESHOLD_SCALE: u32 = 0x0109_8bf8;
 
-fn transform_direction(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
+pub(super) fn transform_direction(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
     let row = |index: u32| load_vec(e, matrix + 0x10 * index);
     let low = add_lanes(mul(splat(v, 1), row(1)), mul(splat(v, 0), row(0)));
     add_lanes(low, mul(splat(v, 2), row(2)))
 }
 
-fn transform_point(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
+pub(super) fn transform_point(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
     let row = |index: u32| load_vec(e, matrix + 0x10 * index);
     let low = add_lanes(mul(splat(v, 1), row(1)), mul(splat(v, 0), row(0)));
     add_lanes(low, add_lanes(mul(splat(v, 2), row(2)), row(3)))
@@ -1104,11 +1066,11 @@ const SMALL_NEGATIVE: u32 = 0x010d_5368;
 
 const SMALL_POSITIVE: u32 = 0x0107_18c0;
 
-fn feature_byte(mask: u32, flags: u32) -> u8 {
+pub(super) fn feature_byte(mask: u32, flags: u32) -> u8 {
     (((mask & 7) << 4) | ((flags >> 0x1c) & 8)).to_le_bytes()[0]
 }
 
-fn has_entry(e: &Engine, manifold: u32, first: u8, second: u8) -> bool {
+pub(super) fn has_entry(e: &Engine, manifold: u32, first: u8, second: u8) -> bool {
     let mut index = i32::from(e.mem.u8(manifold + 0x21)) - 1;
     while index >= 0 {
         let entry = manifold + index as u32 * 4;
@@ -1120,7 +1082,7 @@ fn has_entry(e: &Engine, manifold: u32, first: u8, second: u8) -> bool {
     false
 }
 
-fn rows_times_columns(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
+pub(super) fn rows_times_columns(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
     let (r0, r1, r2) = (
         load_vec(e, matrix),
         load_vec(e, matrix + 0x10),
@@ -1135,12 +1097,6 @@ fn rows_times_columns(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
     let part_x = mul(splat(v, 0), column_x);
     let part_z = mul(column_z, splat(v, 2));
     add_lanes(add_lanes(part_y, part_x), part_z)
-}
-
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
 }
 
 // Typed from 00db0ec0

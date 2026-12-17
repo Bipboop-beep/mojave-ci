@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
+use crate::havok::mesh_pools::mul_ps as mulps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,18 +9,9 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
 
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 const MINUS_THOUSAND: u32 = 0x0101_b31c;
 
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn release_vector_array(e: &mut Engine, array: u32) {
+pub(super) fn release_vector_array(e: &mut Engine, array: u32) {
     let allocator = memory_allocator(e);
     let capacity = e.mem.u32(array + 8);
     e.mem.set_u32(array + 4, 0);
@@ -46,7 +41,7 @@ const ONE: u32 = 0x0101_2068;
 
 const ZERO: u32 = 0x0101_1d78;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
     let allocator = memory_allocator(e);
     e.vcall(allocator, 4, &args![size]).u32()
 }
@@ -196,18 +191,4 @@ pub fn create_convex_display_from_planes(e: &mut Engine, planes: Ptr, transform:
         release_vector_array(e, vertices);
         display
     })
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

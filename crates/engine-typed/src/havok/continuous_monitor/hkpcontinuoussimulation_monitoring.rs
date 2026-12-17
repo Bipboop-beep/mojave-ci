@@ -1,3 +1,4 @@
+use crate::havok::world_simulation::continuous_push_word as push_word;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -24,12 +25,6 @@ const SIMPLE_RESPONSE_TOLERANCE: u32 = 0x0101_e2bc;
 fn is_fixed_or_keyframed(e: &Engine, body: u32) -> bool {
     let kind = e.mem.u8(body + ENTITY_MOTION_TYPE);
     kind == 5 || kind == 4
-}
-
-fn push_word(e: &mut Engine, array: u32, value: u32) {
-    let size = e.mem.u32(array + 4);
-    e.mem.set_u32(e.mem.u32(array) + 4 * size, value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
 }
 
 const ENTITY_MOTION_TYPE: u32 = 0xe8;

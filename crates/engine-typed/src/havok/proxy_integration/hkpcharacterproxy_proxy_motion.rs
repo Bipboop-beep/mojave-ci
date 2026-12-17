@@ -1,22 +1,24 @@
+use super::hkpcharacterproxy_movement::copy_bytes;
+use super::hkpcharacterproxy_movement::find_pointer;
+use super::hkpcharacterproxy_movement::memory_router;
+use super::hkpcharacterproxy_movement::push_pointer;
+use super::hkpcharacterproxy_movement::reserve_more_if_full;
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
+use crate::havok::convex_list::hkpconvexlistagent_agent::monitor_stream;
+use crate::havok::world_queries::collidable_owner;
+use crate::havok::world_queries::copy_points;
+use crate::havok::world_queries::copy_quiet;
+use crate::havok::world_queries::dot3;
+use crate::havok::world_queries::normalizing_scale;
+use crate::havok::world_queries::stack_allocate;
 use crate::havok::world_queries::HkpCharacterProxy;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const TOLERANCE: u32 = 0x0101_7d00;
 
 fn add4(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
-
-fn copy_quiet(e: &mut Engine, dst: u32, src: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(src));
-    e.mem.set_u32(dst, bits);
-}
-
-fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
-    let product = |i: usize| a[i] * b[i];
-    product(2) + (product(1) + product(0))
 }
 
 fn lanes_within_tolerance(e: &Engine, a: [f32; 4], b: [f32; 4]) -> bool {
@@ -34,19 +36,6 @@ fn lanes_within_tolerance(e: &Engine, a: [f32; 4], b: [f32; 4]) -> bool {
 
 fn load4(e: &Engine, addr: u32) -> [f32; 4] {
     [0, 4, 8, 12].map(|o| e.mem.f32(addr.wrapping_add(o)))
-}
-
-fn normalizing_scale(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(FLOAT_ZERO);
-    let three: f32 = e.global(FLOAT_THREE);
-    let half: f32 = e.global(FLOAT_HALF);
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
 }
 
 fn profile_record(e: &mut Engine, label: u32) {
@@ -72,51 +61,13 @@ const ABS_MASK: u32 = 0x0101_7d10;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-const FLOAT_HALF: u32 = 0x0101_6248;
-
-const FLOAT_THREE: u32 = 0x0101_7718;
-
-const FLOAT_ZERO: u32 = 0x0101_1d78;
-
 const NO_STORAGE: u32 = 0x8000_0000;
 
 const ROOT_CD_POINT_SIZE: u32 = 0x70;
 
-fn memory_router(e: &mut Engine) -> u32 {
-    typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
-}
-
-fn monitor_stream(e: &mut Engine) -> u32 {
-    let index: u32 = e.global(MONITOR_SLOT);
-    e.call(TLS_GET_VALUE, &args![index]).u32()
-}
-
-fn stack_allocate(e: &mut Engine, bytes: u32) -> u32 {
-    let router = memory_router(e);
-    let top = e.mem.u32(router);
-    e.mem.set_u32(
-        router,
-        top.wrapping_add(bytes.wrapping_add(0x7f) & 0xffff_ff80),
-    );
-    top
-}
-
 fn sub4(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
 const ONE_HUNDREDTH: u32 = 0x0101_3ea4;
 
@@ -542,11 +493,6 @@ fn adopt_first_hit(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32,
     }
 }
 
-fn copy_bytes(e: &mut Engine, dst: u32, src: u32, n: u32) {
-    let bytes = e.mem.bytes(src, n);
-    e.mem.write(dst, &bytes);
-}
-
 fn drop_known_hits(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32, f: u32) {
     let hits = e.mem.u32(collector + 0x10);
     let mut index = typed_call!(
@@ -589,58 +535,6 @@ fn profile_record_wide(e: &mut Engine) {
 const LABEL_START_FIRST: u32 = 0x010c_8508;
 
 const LABEL_START_SECOND: u32 = 0x010c_8500;
-
-fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
-    if e.mem.u8(collidable + 0x18) == kind {
-        collidable.wrapping_add(e.mem.i8(collidable + 0x10) as i32 as u32)
-    } else {
-        0
-    }
-}
-
-fn copy_points(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
-    let mut done = 0;
-    while done < bytes {
-        let chunk = e.mem.u64(src.wrapping_add(done));
-        e.mem.set_u64(dst.wrapping_add(done), chunk);
-        done += 8;
-    }
-}
-
-fn find_pointer(e: &Engine, array: u32, value: u32) -> i32 {
-    let size = e.mem.i32(array + 4);
-    let data = e.mem.u32(array);
-    (0..size)
-        .find(|i| e.mem.u32(data.wrapping_add(4 * *i as u32)) == value)
-        .unwrap_or(-1)
-}
-
-fn push_pointer(e: &mut Engine, array: u32, value: u32) {
-    reserve_more_if_full(e, array, 4);
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-}
-
-fn reserve_more_if_full(e: &mut Engine, array: u32, element_size: u32) {
-    let router = memory_router(e);
-    let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                element_size as i32
-            )
-        );
-    }
-}
 
 // Typed from 00cade20
 #[allow(clippy::too_many_arguments)] // The registered ABI takes seven arguments.

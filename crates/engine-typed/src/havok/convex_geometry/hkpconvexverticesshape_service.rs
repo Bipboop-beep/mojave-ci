@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as allocator_of_router;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -16,18 +20,6 @@ const ROTATED_VERTICES: u32 = 0x40;
 const ROTATED_VERTICES_SIZE: u32 = 0x44;
 
 const SHAPE_VTABLE: u32 = 0x010d_0fc4;
-
-fn allocator_of_router(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
@@ -181,18 +173,4 @@ pub fn hkp_convex_vertices_shape_transform_vertices_and_plane_equations(
             );
         }
     });
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

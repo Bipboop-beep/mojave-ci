@@ -1,3 +1,8 @@
+use super::hkpcylindershape_geometry::x87_sqrt;
+use super::hkpcylindershape_sdk::vertex_from_id;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
 fn supporting_vertex_id(e: &mut Engine, this: u32, direction: Vec4) -> u32 {
     let a = load_vec(e, this + VERTEX_A);
@@ -41,43 +46,9 @@ fn supporting_vertex_id(e: &mut Engine, this: u32, direction: Vec4) -> u32 {
     (high << 4).wrapping_add(u32::from_ne_bytes(step.to_ne_bytes()))
 }
 
-fn vertex_from_id(e: &mut Engine, this: u32, id: u32) -> Vec4 {
-    let bits = id & 0xffff;
-    let half: f64 = e.global(HALF_DOUBLE);
-    let scale: f32 = e.global(ID_ANGLE_SCALE);
-    let step = crate::native::to_float((bits & 0xf) as f64 + half);
-    let first = crate::native::to_float(f64::from(step) * f64::from(scale));
-    let remainder = crate::native::to_float(1.0 - f64::from(first) * f64::from(first));
-    let second = x87_sqrt(e, remainder);
-    let (mut factor_u, mut factor_v) = if bits & 0x10 != 0 {
-        (second, first)
-    } else {
-        (first, second)
-    };
-    if bits & 0x40 == 0 {
-        factor_v = -factor_v;
-    }
-    if bits & 0x20 == 0 {
-        factor_u = -factor_u;
-    }
-    let direction_u = load_vec(e, this + DIRECTION_U);
-    let direction_v = load_vec(e, this + DIRECTION_V);
-    let radius = e.mem.f32(this + CYLINDER_RADIUS);
-    let end = load_vec(e, this + 0x10 * (3 - ((bits >> 7) & 1)));
-    std::array::from_fn(|lane| {
-        ((factor_v * direction_v[lane]) + (factor_u * direction_u[lane])) * radius + end[lane]
-    })
-}
-
-const CYLINDER_RADIUS: u32 = 0x14;
-
 const DIRECTION_U: u32 = 0x40;
 
 const DIRECTION_V: u32 = 0x50;
-
-const HALF_DOUBLE: u32 = 0x0101_1588;
-
-const ID_ANGLE_SCALE: u32 = 0x011b_5be4;
 
 const INDEX_BIAS: u32 = 0x0103_c7c8;
 
@@ -101,10 +72,6 @@ fn fistp(value: f32) -> i32 {
     engine_core::x87::fistp(f64::from(value))
 }
 
-fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
-    crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
-}
-
 // Typed from 00d57400
 pub fn hkp_cylinder_shape_get_supporting_vertex_impl(
     e: &mut Engine,
@@ -117,24 +84,6 @@ pub fn hkp_cylinder_shape_get_supporting_vertex_impl(
     let vertex = vertex_from_id(e, this.addr(), id);
     store_vec(e, out.addr(), vertex);
     e.mem.set_u32(out.addr() + 0xc, id | 0x3f00_0000);
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn sum3(v: Vec4) -> f32 {

@@ -1,16 +1,5 @@
-use crate::havok::FAMILY;
+use super::hkpconstraintchainutil_conversion::allocate_sized as allocate_block;
 use engine_core::prelude::*;
-use engine_core::typed_call;
-fn allocate_block(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
 
 // Typed from 00d858f0
 pub fn hkp_constraint_data_cloning_util_clone_if_can_have_motors(e: &mut Engine, data: Ptr) -> Ptr {

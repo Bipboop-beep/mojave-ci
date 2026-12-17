@@ -1,7 +1,15 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_capsule_agent::transform_point;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::reset_stack_top as stack_reset;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::take_from_stack as stack_take;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn rotate(rows: &[Vec4; 4], v: Vec4) -> Vec4 {
+pub(super) fn rotate(rows: &[Vec4; 4], v: Vec4) -> Vec4 {
     let by_y = mul(splat(v, 1), rows[1]);
     let by_x = mul(splat(v, 0), rows[0]);
     let by_z = mul(splat(v, 2), rows[2]);
@@ -22,30 +30,13 @@ fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {
 
 type Vec4 = [f32; 4];
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 const LABEL_PROCESS: u32 = 0x010c_eae0;
 
-fn sphere_buffer_size(count: i32) -> u32 {
+pub(super) fn sphere_buffer_size(count: i32) -> u32 {
     ((count as u32) << 4).wrapping_add(0x7f) & 0xffff_ff80
 }
 
-fn stack_reset(e: &mut Engine, top: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.set_u32(router, top);
-}
-
-fn stack_take(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let top = e.mem.u32(router);
-    e.mem.set_u32(router, top.wrapping_add(size));
-    top
-}
-
-fn transform_spheres(e: &mut Engine, rows: &[Vec4; 4], from: u32, to: u32, count: i32) {
+pub(super) fn transform_spheres(e: &mut Engine, rows: &[Vec4; 4], from: u32, to: u32, count: i32) {
     let mut index = count.wrapping_sub(1);
     loop {
         let offset = (index as u32) << 4;
@@ -58,39 +49,6 @@ fn transform_spheres(e: &mut Engine, rows: &[Vec4; 4], from: u32, to: u32, count
             break;
         }
     }
-}
-
-fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
-    let by_y = zip_with([point[1]; 4], rows[1], |a, b| a * b);
-    let by_x = zip_with([point[0]; 4], rows[0], |a, b| a * b);
-    let by_z = zip_with([point[2]; 4], rows[2], |a, b| a * b);
-    let moved = zip_with(by_z, rows[3], |a, b| a + b);
-    let first = zip_with(by_y, by_x, |a, b| a + b);
-    zip_with(first, moved, |a, b| a + b)
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 const PROFILE_END: u32 = 0x010c_41f8;
@@ -270,24 +228,6 @@ pub fn hkp_height_field_agent_process_collision(
     profile_record(e, PROFILE_END);
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

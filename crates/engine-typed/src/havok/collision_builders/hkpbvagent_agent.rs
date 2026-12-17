@@ -1,5 +1,14 @@
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
+use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
-fn set_cd_body(e: &mut Engine, body: u32, shape: u32, key: u32, motion: u32, parent: u32) {
+pub(super) fn set_cd_body(
+    e: &mut Engine,
+    body: u32,
+    shape: u32,
+    key: u32,
+    motion: u32,
+    parent: u32,
+) {
     e.mem.set_u32(body, shape);
     e.mem.set_u32(body + 4, key);
     e.mem.set_u32(body + 8, motion);
@@ -8,7 +17,7 @@ fn set_cd_body(e: &mut Engine, body: u32, shape: u32, key: u32, motion: u32, par
 
 const BV_AGENT_VTABLE: u32 = 0x010c_f3cc;
 
-fn create_function(e: &Engine, input: u32, type_a: u32, type_b: u32) -> u32 {
+pub(super) fn create_function(e: &Engine, input: u32, type_a: u32, type_b: u32) -> u32 {
     let dispatcher = e.mem.u32(input);
     let row = if e.mem.u32(input + 0x14) == 0 {
         0x1a0
@@ -43,12 +52,12 @@ fn flag_hit(e: &Engine, collector: u32) -> bool {
     e.mem.u8(collector + 4) != 0
 }
 
-fn init_flag_collector(e: &mut Engine, collector: u32) {
+pub(super) fn init_flag_collector(e: &mut Engine, collector: u32) {
     e.mem.set_u32(collector, FLAG_COLLECTOR_VTABLE);
     e.mem.set_u8(collector + 4, 0);
 }
 
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
+pub(in crate::havok) fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
     let slot: u32 = e.global(PROFILE_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream + 4);
@@ -62,29 +71,9 @@ fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
 
 const FLAG_COLLECTOR_VTABLE: u32 = 0x010c_ebd0;
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 const PROFILE_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 fn init_closest_contact_collector(e: &mut Engine, collector: u32) {
     let large = x87_quiet_bits(e.global::<u32>(LARGE_FLOAT));
@@ -98,7 +87,7 @@ const CLOSEST_CONTACT_COLLECTOR_VTABLE: u32 = 0x010c_ebe0;
 
 const LARGE_FLOAT: u32 = 0x0104_da48;
 
-fn static_function(e: &Engine, input: u32, type_a: u32, type_b: u32, slot: u32) -> u32 {
+pub(super) fn static_function(e: &Engine, input: u32, type_a: u32, type_b: u32, slot: u32) -> u32 {
     let dispatcher = e.mem.u32(input);
     let index = u32::from(
         e.mem.u8((type_a.wrapping_add(0xd) << 5)

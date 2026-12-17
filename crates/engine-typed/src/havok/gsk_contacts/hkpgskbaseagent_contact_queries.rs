@@ -1,8 +1,9 @@
 use super::surface_gap;
+use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn convert_vertex_ids(
+pub(super) fn convert_vertex_ids(
     e: &mut Engine,
     shapes: (u32, u32),
     cache: u32,
@@ -20,7 +21,13 @@ fn convert_vertex_ids(
     );
 }
 
-fn init_gsk_object(e: &mut Engine, object: u32, counts: (u32, u32), flags: u32, third: u32) {
+pub(super) fn init_gsk_object(
+    e: &mut Engine,
+    object: u32,
+    counts: (u32, u32),
+    flags: u32,
+    third: u32,
+) {
     e.mem.set_u32(object, counts.0);
     e.mem.set_u32(object + 4, counts.1);
     e.mem.set_u32(object + 8, flags & 0xf);
@@ -55,15 +62,6 @@ fn rotate_by_columns(v: [f32; 4], rows: [[f32; 4]; 3]) -> [f32; 4] {
 
 fn rotate_by_rows(v: [f32; 4], rows: [[f32; 4]; 3]) -> [f32; 4] {
     [0usize, 1, 2, 3].map(|i| (v[1] * rows[1][i] + v[0] * rows[0][i]) + v[2] * rows[2][i])
-}
-
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 fn movhlps(dst: [f32; 4], src: [f32; 4]) -> [f32; 4] {

@@ -1,3 +1,8 @@
+use super::hkpgsk_callback::st;
+use super::hkpgsk_dispatch::copy16;
+use super::hkpgsk_dispatch::ld;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::dot3;
 use engine_core::prelude::*;
 const NO_HIT: u32 = 0x0104_da48;
 
@@ -5,33 +10,8 @@ const RECORD_VTABLE: u32 = 0x010c_ebe0;
 
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
-fn copy16(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..4 {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    let p = [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
-    p[2] + (p[1] + p[0])
-}
-
-fn ld(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
-
 fn load_float(e: &Engine, at: u32) -> f32 {
     engine_core::x87::x87_quiet(e.mem.f32(at))
-}
-
-fn st(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 type Vec4 = [f32; 4];
@@ -372,14 +352,6 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
         // 00dafc2f / 00dafc4b
         e.vcall(out4, 4, &args![hit]);
     });
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

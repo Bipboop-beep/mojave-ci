@@ -1,3 +1,4 @@
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -316,30 +317,6 @@ const INPUT_CLEARED_WORD: u32 = 0x3100;
 const INPUT_OUTPUT_BUFFER: u32 = 0x90;
 
 const INPUT_OUTPUT_CURSOR: u32 = 0x80;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00d93380
 pub fn hk_cpu_agent_sector_job(e: &mut Engine, owner: Ptr, second: u32, job: Ptr) -> u32 {

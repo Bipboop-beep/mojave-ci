@@ -1,3 +1,6 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -52,7 +55,7 @@ fn pad_with_end_markers(e: &mut Engine, buffer: u32, count: i32) {
     }
 }
 
-fn profile_number(e: &mut Engine, label: u32, value: i32) {
+pub(in crate::havok) fn profile_number(e: &mut Engine, label: u32, value: i32) {
     let slot: u32 = e.global(PROFILE_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream + 4);
@@ -84,7 +87,7 @@ fn query_second_when_unflagged(e: &mut Engine, first: u32, second: u32) -> bool 
     }
 }
 
-fn reset_stack_top(e: &mut Engine, top: u32) {
+pub(in crate::havok) fn reset_stack_top(e: &mut Engine, top: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.set_u32(router, top);
 }
@@ -96,7 +99,7 @@ fn sort_boxes(e: &mut Engine, out: u32, count: u32) -> u32 {
     count
 }
 
-fn take_from_stack(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn take_from_stack(e: &mut Engine, size: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let top = e.mem.u32(router);
     e.mem.set_u32(router, top.wrapping_add(size));
@@ -119,18 +122,6 @@ fn leaf_cost(e: &Engine, leaf: u32) -> Option<i32> {
     }
 }
 
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
-
 const LABEL_END: u32 = 0x0107_6f38;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
@@ -140,38 +131,9 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 const PROFILE_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00d35770
 pub fn hkp_collection_collection_agent3_process(

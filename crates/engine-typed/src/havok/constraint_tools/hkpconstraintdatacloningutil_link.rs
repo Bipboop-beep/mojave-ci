@@ -1,18 +1,8 @@
+use super::hkpconstraintchainutil_conversion::allocate_sized as allocate_block;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
-fn allocate_block(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
 
 // Typed from 00d85700
 pub fn a_point_to_path_copy_takes_the_original_path_and_releases_the_answer(

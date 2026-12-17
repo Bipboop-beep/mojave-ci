@@ -1,3 +1,5 @@
+use super::hkpmeshweldingutility_convex_pairs::load;
+use super::hkpmeshweldingutility_convex_pairs::sum3;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -7,15 +9,8 @@ const ANGLE_STEP: u32 = 0x010c_d5a8;
 
 const VERTEX_TOLERANCE: u32 = 0x0101_7d00;
 
-fn close3(a: Lanes, b: Lanes, tolerance: f32) -> bool {
+pub(super) fn close3(a: Lanes, b: Lanes, tolerance: f32) -> bool {
     (0..3).all(|lane| (a[lane] - b[lane]).abs() <= tolerance)
-}
-
-fn load(e: &Engine, at: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
 }
 
 type Lanes = [f32; 4];
@@ -28,10 +23,6 @@ fn dot3(a: Lanes, b: Lanes) -> f32 {
 
 fn mul(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::mulps(a, b)
-}
-
-fn sum3(v: Lanes) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 
 const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;

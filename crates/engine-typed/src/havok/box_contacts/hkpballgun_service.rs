@@ -1,3 +1,5 @@
+use super::hkpballgun_geometry::notify_listeners_backwards;
+use super::hkpballgun_geometry::queue_pop_front;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -14,34 +16,6 @@ fn deallocate(e: &mut Engine, block: u32, size: u32) {
     let allocator = e.mem.u32(router + 0x10);
     e.vcall(allocator, 8, &args![block, size]);
 }
-
-fn notify_listeners_backwards(e: &mut Engine, this: u32, slot: u32, body: u32) {
-    let mut index = e.mem.i32(this + LISTENER_COUNT).wrapping_sub(1);
-    while index >= 0 {
-        let array = e.mem.u32(this + LISTENERS);
-        let listener = e.mem.u32(array + (index as u32).wrapping_mul(4));
-        e.vcall(listener, slot, &args![body]);
-        index = index.wrapping_sub(1);
-    }
-}
-
-fn queue_pop_front(e: &mut Engine, queue: u32) -> u32 {
-    let head = e.mem.u32(queue + 8);
-    let data = e.mem.u32(queue);
-    let body = e.mem.u32(data + head * 4);
-    let head = head.wrapping_add(1);
-    e.mem.set_u32(queue + 8, head);
-    if head == e.mem.u32(queue + 4) {
-        e.mem.set_u32(queue + 8, 0);
-    }
-    let count = e.mem.u32(queue + 0x10).wrapping_sub(1);
-    e.mem.set_u32(queue + 0x10, count);
-    body
-}
-
-const LISTENERS: u32 = 0x14;
-
-const LISTENER_COUNT: u32 = 0x18;
 
 // Typed from 00e47020
 pub fn hkp_ball_gun_destruct(e: &mut Engine, this: Ptr) {

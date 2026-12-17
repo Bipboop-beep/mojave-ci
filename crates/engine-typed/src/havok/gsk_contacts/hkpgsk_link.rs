@@ -1,42 +1,15 @@
+use super::hkpgsk_callback::st;
+use super::hkpgsk_dispatch::copy16;
+use super::hkpgsk_dispatch::ld;
+use super::hkpgsk_dispatch::shufps;
+use super::hkpgsk_geometry::refined_rsqrt;
+use super::hkpgsk_geometry::segment_segment_contact;
+use super::hkpgsk_geometry::triangle_normal;
+use super::hkpgsk_geometry::with_sign_of;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
-fn ld(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
-
-fn refined_rsqrt(e: &Engine, length_squared: f32) -> f32 {
-    let estimate = rsqrt_estimate(length_squared);
-    let half = e.mem.f32(HALF);
-    let three = e.mem.f32(THREE);
-    if length_squared == e.mem.f32(ZERO) {
-        0.0
-    } else {
-        (half * estimate) * (three - (length_squared * estimate) * estimate)
-    }
-}
-
-fn st(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
-}
-
-fn triangle_normal(e: &Engine, triangle: u32) -> Vec4 {
-    let p2 = ld(e, triangle + 0x20);
-    let p1 = ld(e, triangle + 0x10);
-    let p0 = ld(e, triangle);
-    let side = vsub(p2, p1);
-    let back = vsub(p0, p2);
-    vsub(
-        vmul(shufps(back, back, 0xd2), shufps(side, side, 0xc9)),
-        vmul(shufps(back, back, 0xc9), shufps(side, side, 0xd2)),
-    )
-}
 
 fn vmul(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
@@ -46,104 +19,7 @@ fn vsub(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
 }
 
-fn with_sign_of(e: &Engine, v: Vec4, reference: f32) -> Vec4 {
-    let sign = andps([reference; 4], mask_at(e, SIGN_MASK));
-    xorps(v, sign.map(f32::to_bits))
-}
-
-const HALF: u32 = 0x0101_6248;
-
-const SIGN_MASK: u32 = 0x010c_44d0;
-
-const THREE: u32 = 0x0101_7718;
-
 type Vec4 = [f32; 4];
-
-const ZERO: u32 = 0x0101_1d78;
-
-fn andps(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() & mask[i]))
-}
-
-fn mask_at(e: &Engine, at: u32) -> [u32; 4] {
-    [0, 4, 8, 12].map(|o| e.mem.u32(at + o))
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |v: Vec4, shift: u8| v[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn xorps(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() ^ mask[i]))
-}
-
-fn segment_segment_contact(
-    e: &mut Engine,
-    segment_a: u32,
-    segment_b: u32,
-    reference: u32,
-    normal_out: u32,
-    closest_out: u32,
-) {
-    e.with_stack(0x50, |e, frame| {
-        let x = frame.addr();
-        let (direction_b, direction_a, closest) = (x, x + 0x10, x + 0x20);
-        let a0 = ld(e, segment_a);
-        let direction = vsub(ld(e, segment_a + 0x10), a0);
-        st(e, direction_a, direction);
-        let b0 = ld(e, segment_b);
-        let direction = vsub(ld(e, segment_b + 0x10), b0);
-        st(e, direction_b, direction);
-        typed_call!(
-            FAMILY,
-            0x00d2_2e40,
-            crate::havok::gsk::closest_segments(
-                e,
-                Ptr::new(segment_a),
-                Ptr::new(direction_a),
-                Ptr::new(segment_b),
-                Ptr::new(direction_b),
-                Ptr::new(closest)
-            )
-        );
-        let dir_b = ld(e, direction_b);
-        let dir_a = ld(e, direction_a);
-        let squares = vadd(vmul(dir_b, dir_b), vmul(dir_a, dir_a));
-        let normal = vsub(
-            vmul(shufps(dir_b, dir_b, 0xd2), shufps(dir_a, dir_a, 0xc9)),
-            vmul(shufps(dir_b, dir_b, 0xc9), shufps(dir_a, dir_a, 0xd2)),
-        );
-        let direction_squares = sum3(squares);
-        let normal_squares = sum3(vmul(normal, normal));
-        st(e, normal_out, normal);
-        let limit = f64::from(direction_squares) * f64::from(direction_squares);
-        if f64::from(normal_squares) * e.mem.f64(EDGE_TOLERANCE) > limit {
-            let dot = sum3(vmul(ld(e, reference), normal));
-            let signed = with_sign_of(e, normal, dot);
-            let scale = refined_rsqrt(e, sum3(vmul(signed, signed)));
-            st(e, normal_out, vmul([scale; 4], signed));
-        } else {
-            copy16(e, reference, normal_out);
-        }
-        let distance = sum3(vmul(
-            vsub(ld(e, segment_a), ld(e, segment_b)),
-            ld(e, normal_out),
-        ));
-        copy16(e, closest, closest_out);
-        let normal = ld(e, normal_out);
-        st(e, normal_out, [normal[0], normal[1], normal[2], distance]);
-    });
-}
-
-const EDGE_TOLERANCE: u32 = 0x0101_6978;
-
-fn copy16(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..4 {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
 
 fn vadd(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])

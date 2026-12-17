@@ -1,4 +1,7 @@
-use super::hkpcpuintegratejob_solver_tasks::profile_record;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -27,28 +30,6 @@ const ONES_VECTOR: u32 = 0x010e_c7f0;
 const SWEEP: u32 = 0x60;
 
 const SWEEP_COPY: u32 = 0x140;
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 const HALF_F32: u32 = 0x0101_6248;
 

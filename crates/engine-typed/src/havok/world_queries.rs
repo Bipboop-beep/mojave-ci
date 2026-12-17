@@ -60,7 +60,6 @@ layout! {
         0x8c fOriginalDamping: f32,
     }
 
-
     pub struct HkQuaternion: 0x10 {
         0x00 x: f32,
         0x04 y: f32,
@@ -68,14 +67,11 @@ layout! {
         0x0c w: f32,
     }
 
-
     pub struct BhkPickData: 0xb0 {
         0x80 rootCollidable: Ptr,
     }
 }
 layout! {
-
-
 
     pub struct HkpCharacterProxy: 0xC0 {
 
@@ -441,7 +437,7 @@ fn clear_pointers(e: &mut Engine, array: u32, count: u32) {
     );
 }
 
-fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
+pub(super) fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
     if e.mem.u8(collidable + 0x18) == kind {
         collidable.wrapping_add(e.mem.i8(collidable + 0x10) as i32 as u32)
     } else {
@@ -537,7 +533,7 @@ fn construct_collector(e: &mut Engine, base: u32, inline: u32) {
     e.mem.set_u32(base + 0x18, INLINE_EIGHT);
 }
 
-fn copy_points(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
+pub(super) fn copy_points(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
     let mut done = 0;
     while done < bytes {
         let chunk = e.mem.u64(src.wrapping_add(done));
@@ -546,7 +542,7 @@ fn copy_points(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
     }
 }
 
-fn copy_quiet(e: &mut Engine, dst: u32, src: u32) {
+pub(super) fn copy_quiet(e: &mut Engine, dst: u32, src: u32) {
     let bits = x87_quiet_bits(e.mem.u32(src));
     e.mem.set_u32(dst, bits);
 }
@@ -569,7 +565,7 @@ fn destruct_collector(e: &mut Engine, base: u32, reset: bool) {
     }
 }
 
-fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
+pub(super) fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
     let product = |i: usize| a[i] * b[i];
     product(2) + (product(1) + product(0))
 }
@@ -880,7 +876,7 @@ fn normalized(e: &Engine, v: [f32; 4]) -> [f32; 4] {
     v.map(|lane| scale * lane)
 }
 
-fn normalizing_scale(e: &Engine, sum: f32) -> f32 {
+pub(super) fn normalizing_scale(e: &Engine, sum: f32) -> f32 {
     let zero: f32 = e.global(FLOAT_ZERO);
     let three: f32 = e.global(FLOAT_THREE);
     let half: f32 = e.global(FLOAT_HALF);
@@ -1364,7 +1360,7 @@ fn sqrtss(bits: u32) -> u32 {
     }
 }
 
-fn stack_allocate(e: &mut Engine, bytes: u32) -> u32 {
+pub(super) fn stack_allocate(e: &mut Engine, bytes: u32) -> u32 {
     let router = memory_router(e);
     let top = e.mem.u32(router);
     e.mem.set_u32(

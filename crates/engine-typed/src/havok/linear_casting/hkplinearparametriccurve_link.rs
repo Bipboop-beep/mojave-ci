@@ -1,9 +1,16 @@
+use super::hkplinearparametriccurve_computation::count;
+use super::hkplinearparametriccurve_computation::load;
+use super::hkplinearparametriccurve_computation::store;
+use super::hkplinearparametriccurve_geometry::float_to_int;
+use super::hkplinearparametriccurve_geometry::point;
 use super::HkpLinearParametricCurve;
 use crate::havok::box_contacts::HkArrayBase;
-use crate::havok::FAMILY;
+use crate::havok::capsule_shape::inverse_length;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::sdk::add4 as add_lanes;
+use crate::havok::sdk::mul4 as mul;
+use crate::havok::sdk::sub4 as sub;
 use engine_core::prelude::*;
-use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const JUST_BEFORE: u32 = 0x0106_682c;
 
 const JUST_PAST: u32 = 0x0101_3ea4;
@@ -12,90 +19,24 @@ const QUARTER: u32 = 0x0101_622c;
 
 const QUARTER_DOUBLE: u32 = 0x0102_90b0;
 
-fn count(e: &Engine, this: Ptr<HkpLinearParametricCurve>) -> i32 {
-    e.mem.i32(this.addr() + 0x24)
-}
-
-fn float_to_int(e: &mut Engine, value: f32) -> i32 {
-    e.call(FLOAT_TO_INT, &args![x87_quiet(value)]).i32()
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn lerp(e: &Engine, from: Lanes, to: Lanes, t: f32) -> Lanes {
+pub(super) fn lerp(e: &Engine, from: Lanes, to: Lanes, t: f32) -> Lanes {
     let ones = load(e, ONES);
     add_lanes(mul(sub(ones, splat(t)), from), mul(to, splat(t)))
-}
-
-fn load(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
-
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn point(e: &Engine, this: Ptr<HkpLinearParametricCurve>, index: i32) -> Lanes {
-    load(e, point_address(e, this, index))
 }
 
 fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-fn store(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
-
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
 fn sum_xyz(v: Lanes) -> f32 {
     v[2] + (v[1] + v[0])
 }
-
-const FLOAT_TO_INT: u32 = 0x00cb_fef0;
-
-const HALF: u32 = 0x0101_6248;
 
 type Lanes = [f32; 4];
 
 const ONES: u32 = 0x010e_c7f0;
 
-const THREE: u32 = 0x0101_7718;
-
 const ZERO: u32 = 0x0101_1d78;
-
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn point_address(e: &Engine, this: Ptr<HkpLinearParametricCurve>, index: i32) -> u32 {
-    e.mem
-        .u32(this.addr() + 0x20)
-        .wrapping_add((index as u32).wrapping_shl(4))
-}
 
 const BINORMAL_WEIGHTS: u32 = 0x0126_8380;
 
@@ -104,11 +45,6 @@ const PARALLEL_LIMIT: u32 = 0x010d_5378;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const CURVE_SIZE: u32 = 0x40;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00e474e0
 pub fn hkp_linear_parametric_curve_get_nearest_point(

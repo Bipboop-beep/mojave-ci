@@ -1,14 +1,6 @@
+use super::hkpagent1nmachineprocess_agent_tracks::store_flipped;
 use engine_core::prelude::*;
 const SWEPT_LERP2: u32 = 0x00cf_1510;
-
-fn store_flipped(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane) ^ e.mem.u32(SIGN_MASK + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-const SIGN_MASK: u32 = 0x010c_4c00;
 
 // Typed from 00da4920
 pub fn hk_agent1n_machine_flip_input(e: &mut Engine, destination: Ptr, source: Ptr) {

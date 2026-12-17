@@ -1,4 +1,6 @@
 use super::HkpBoxShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use engine_core::prelude::*;
 const HALF_EXTENTS: u32 = 0x20;
 
@@ -45,20 +47,4 @@ pub fn hkp_box_shape_get_collision_spheres_impl(
         store_vec(e, out.addr() + 0x10 * corner, sphere);
     }
     out
-}
-
-type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

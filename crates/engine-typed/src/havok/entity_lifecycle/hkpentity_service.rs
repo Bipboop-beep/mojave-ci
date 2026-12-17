@@ -1,3 +1,5 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::world_simulation::word_at as array_slot;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,15 +8,6 @@ const ENTITY_MOTION_TYPE: u32 = 0xe8;
 const ENTITY_SLAVES_DATA: u32 = 0xb4;
 
 const ENTITY_SLAVES_SIZE: u32 = 0xb8;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn array_slot(array: u32, index: i32) -> u32 {
-    array.wrapping_add((index as u32).wrapping_mul(4))
-}
 
 const ENTITY_EXTENDED_LISTENERS: u32 = 0x214;
 

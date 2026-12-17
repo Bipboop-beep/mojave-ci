@@ -1,3 +1,7 @@
+use crate::havok::data_objects::lane_sum;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
+use crate::havok::data_objects::sse;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -39,21 +43,6 @@ const STEP_BOUND: u32 = 0x0101_8a90;
 
 const TIME_END: u32 = 0x0101_2070;
 
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
-
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
 fn add(a: f32, b: f32) -> f32 {
     a + b
 }
@@ -66,17 +55,8 @@ fn mul(a: f32, b: f32) -> f32 {
     a * b
 }
 
-fn lane_sum(lanes: Lanes) -> u32 {
-    let low = sse(lanes[1], lanes[0], add);
-    sse(lanes[2], low, add)
-}
-
-fn shuffle(lanes: Lanes, order: [usize; 4]) -> Lanes {
+pub(super) fn shuffle(lanes: Lanes, order: [usize; 4]) -> Lanes {
     order.map(|lane| lanes[lane])
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
 }
 
 fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
@@ -86,7 +66,7 @@ fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
     }
 }
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     let lanes = load_lanes(e, from);
     store_lanes(e, to, lanes);
 }
@@ -118,7 +98,7 @@ fn blended_position(e: &Engine, motion: u32, fraction: u32) -> Lanes {
     lanes_op(from, to, add)
 }
 
-fn cross(axis: Lanes, offset: Lanes) -> Lanes {
+pub(super) fn cross(axis: Lanes, offset: Lanes) -> Lanes {
     let forward = lanes_op(
         shuffle(axis, [1, 2, 0, 3]),
         shuffle(offset, [2, 0, 1, 3]),

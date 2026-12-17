@@ -1,3 +1,4 @@
+use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -8,13 +9,6 @@ const CONJUGATE_MASK: u32 = 0x010c_4c00;
 const NEGATE_MASK: u32 = 0x010c_44d0;
 
 const TIME_SCALE: u32 = 0x0101_79e0;
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 fn flip_signs(e: &mut Engine, addr: u32, mask: u32) {
     for lane in 0..4 {

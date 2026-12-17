@@ -1,47 +1,15 @@
+use super::hkpcollidecapsuleutil_callback::cross;
+use super::hkpcollidecapsuleutil_callback::load;
+use super::hkpcollidecapsuleutil_callback::store;
+use crate::havok::keyframe::mul;
+use crate::havok::keyframe::sub;
 use engine_core::prelude::*;
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
-    sub(mul(zxy(b), yzx(a)), mul(yzx(b), zxy(a)))
-}
-
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [
-        e.mem.f32(at),
-        e.mem.f32(at + 4),
-        e.mem.f32(at + 8),
-        e.mem.f32(at + 12),
-    ]
-}
-
-fn mul(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
-}
 
 fn splat(value: f32) -> Vec4 {
     [value; 4]
 }
 
-fn store(e: &mut Engine, at: u32, value: Vec4) {
-    for (lane, component) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            component,
-        );
-    }
-}
-
-fn sub(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
-}
-
 type Vec4 = [f32; 4];
-
-fn yzx(v: Vec4) -> Vec4 {
-    [v[1], v[2], v[0], v[3]]
-}
-
-fn zxy(v: Vec4) -> Vec4 {
-    [v[2], v[0], v[1], v[3]]
-}
 
 // Typed from 00cd6120
 pub fn the_triangle_helper_makes_the_normal_and_the_transposed_matrix(

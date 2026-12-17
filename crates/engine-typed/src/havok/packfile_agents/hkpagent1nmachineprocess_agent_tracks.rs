@@ -1,3 +1,13 @@
+use super::hkpagent1nmachine_contact::copy_units;
+use super::hkpagent1nmachine_contact::take_sector;
+use crate::havok::agents::copy_float;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::capsule_shape::copy_words;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::collision_manifolds::dispatcher_function;
+use crate::havok::collision_manifolds::router_free;
+use crate::havok::constraint_tools::hkpconstraintsolversetup_constraint_frames::zero_vector as clear_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -35,12 +45,7 @@ struct Rebuild {
     temp_limit: u32,
     count: u32,
 }
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
+
 struct Many {
     s: u32,
     provider_b: u32,
@@ -185,42 +190,7 @@ pub fn hk_agent_nm_machine_process(
         }
     });
 }
-fn dispatcher_function(e: &Engine, entry: u32, dispatcher: u32, table: u32) -> u32 {
-    let record = u32::from(e.mem.u8(entry + 1)) * 0x50;
-    e.mem
-        .u32(dispatcher.wrapping_add(record).wrapping_add(table))
-}
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-fn router_free(e: &mut Engine, block: u32, size: u32) {
-    let allocator = router_allocator(e);
-    e.vcall(allocator, 8, &args![block, size]);
-}
-fn take_sector(e: &mut Engine) -> u32 {
-    let allocator = router_allocator(e);
-    let block = e.vcall(allocator, 4, &args![SECTOR_SIZE]).u32();
-    if block != 0 {
-        e.mem.set_u32(block, 0);
-    }
-    block
-}
-fn copy_units(e: &mut Engine, from: u32, to: u32, units: i32) {
-    let mut done = 0u32;
-    let mut left = units;
-    loop {
-        for word in 0..4 {
-            let value = e.mem.u32(from + 16 * done + 4 * word);
-            e.mem.set_u32(to + 16 * done + 4 * word, value);
-        }
-        done += 1;
-        left -= 1;
-        if left <= 0 {
-            break;
-        }
-    }
-}
+
 const MONITOR_SLOT: u32 = 0x0126_835c;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const WARP_MISMATCH_TIME: u32 = 0x0101_2054;
@@ -233,35 +203,42 @@ pub(super) const SKIP_CREATE: u32 = 0x0126_9200;
 
 type Vec4 = [f32; 4];
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn store_flipped(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn store_flipped(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from + 4 * lane) ^ e.mem.u32(SIGN_MASK + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);
     }
 }
 
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
 impl Rebuild {
+    /// Records where the agent function that returned `end` left off in the entry's size byte.
+    fn set_size(&mut self, e: &mut Engine, entry: u32, end: u32) {
+        self.write = end;
+        e.mem.set_u8(
+            entry + 3,
+            (end).to_le_bytes()[0].wrapping_sub((entry).to_le_bytes()[0]),
+        );
+    }
+
+    /// The entry is complete: it is passed over when its byte `+2` is 0, otherwise the agent
+    /// function at `+0x16b8` is called with the entry, its data (`+0x20`), `fourth` and the
+    /// state's word `+4`.
+    fn pass_entry(&mut self, e: &mut Engine, fourth: u32, dispatcher: u32, state: u32) {
+        let entry = self.write;
+        if e.mem.u8(entry + 2) == 0 {
+            self.write = entry + u32::from(e.mem.u8(entry + 3));
+            self.count += 1;
+        } else {
+            let state_word = e.mem.u32(state + 4);
+            let function = dispatcher_function(e, entry, dispatcher, 0x16b8);
+            let end = e
+                .call(function, &args![entry, entry + 0x20, fourth, state_word])
+                .u32();
+            self.count += 1;
+            self.set_size(e, entry, end);
+        }
+    }
+
     /// The set-up: the first input sector is read, an output sector is taken (the collision
     /// input's cached sector when there is one).
     fn start(
@@ -574,15 +551,6 @@ impl One {
         e.mem.set_u32(self.s + 0x48, self.key);
     }
 
-    /// Records where the agent function that returned `end` left off in the entry's size byte.
-    fn set_size(&mut self, e: &mut Engine, entry: u32, end: u32) {
-        self.rb.write = end;
-        e.mem.set_u8(
-            entry + 3,
-            (end).to_le_bytes()[0].wrapping_sub((entry).to_le_bytes()[0]),
-        );
-    }
-
     /// Type 2: the agent function at `+0x16dc` is called with the context, the entry, its data
     /// (`+0x10`), 0 and the state.
     fn type2(&mut self, e: &mut Engine) {
@@ -595,7 +563,7 @@ impl One {
                 &args![self.ctx(), entry, entry + 0x10, 0u32, self.state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
     }
 
     /// Type 3: like type 2 with the mirrored context (at `s + 0x420`), after which the sweep
@@ -623,29 +591,10 @@ impl One {
                 &args![s + 0x420, entry, entry + 0x10, 0u32, state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
         advance_records(e, cursor, state);
         let saved = e.mem.u32(s + 0x1c);
         toggle_state(e, state, saved);
-    }
-
-    /// The entry is complete: it is passed over when its byte `+2` is 0, otherwise the agent
-    /// function at `+0x16b8` is called with the entry, its data (`+0x20`), `fourth` and the
-    /// state's word `+4`.
-    fn pass_entry(&mut self, e: &mut Engine, fourth: u32) {
-        let entry = self.rb.write;
-        if e.mem.u8(entry + 2) == 0 {
-            self.rb.write = entry + u32::from(e.mem.u8(entry + 3));
-            self.rb.count += 1;
-        } else {
-            let state_word = e.mem.u32(self.state + 4);
-            let function = dispatcher_function(e, entry, self.dispatcher, 0x16b8);
-            let end = e
-                .call(function, &args![entry, entry + 0x20, fourth, state_word])
-                .u32();
-            self.rb.count += 1;
-            self.set_size(e, entry, end);
-        }
     }
 
     /// Type 4 (agent data at `+0x20`): the entry's time (float at `+0xc`) is compared with the
@@ -708,7 +657,7 @@ impl One {
                 e.mem.set_f32(entry + 0x1c, remaining);
                 // The contact manager word of the input (00da5670 `MOV ECX,[ESP+0x84]`).
                 let fourth = e.mem.u32(ctx + 0x10);
-                self.pass_entry(e, fourth);
+                self.rb.pass_entry(e, fourth, self.dispatcher, self.state);
                 return;
             }
             pending = Some(remaining);
@@ -723,7 +672,7 @@ impl One {
                 &args![ctx, entry, entry + 0x20, entry + 0x10, self.state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
     }
 
     /// Type 5 (agent data at `+0x20`): type 4 for the mirrored context (at `s + 0x180`), with the
@@ -787,7 +736,7 @@ impl One {
             if e.mem.f32(collision_input + 8) <= remaining {
                 e.mem.set_f32(entry + 0x1c, remaining);
                 let fourth = e.mem.u32(s + 0x190);
-                self.pass_entry(e, fourth);
+                self.rb.pass_entry(e, fourth, self.dispatcher, self.state);
                 return;
             }
             pending = Some(remaining);
@@ -804,7 +753,7 @@ impl One {
                 &args![s + 0x180, entry, entry + 0x20, entry + 0x10, state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
         advance_records(e, cursor, state);
         let saved = e.mem.u32(s + 0x10);
         toggle_state(e, state, saved);
@@ -1052,11 +1001,6 @@ impl One {
     }
 }
 
-fn clear_vec(e: &mut Engine, at: u32) {
-    for word in 0..4 {
-        e.mem.set_u32(at + 4 * word, 0);
-    }
-}
 impl Many {
     /// The context copy at `s + 0x90`.
     fn ctx(&self) -> u32 {
@@ -1085,15 +1029,6 @@ impl Many {
         }
     }
 
-    /// Records where the agent function that returned `end` left off in the entry's size byte.
-    fn set_size(&mut self, e: &mut Engine, entry: u32, end: u32) {
-        self.rb.write = end;
-        e.mem.set_u8(
-            entry + 3,
-            (end).to_le_bytes()[0].wrapping_sub((entry).to_le_bytes()[0]),
-        );
-    }
-
     /// Type 2: see [`One::type2`].
     fn type2(&mut self, e: &mut Engine) {
         let entry = self.rb.write;
@@ -1105,7 +1040,7 @@ impl Many {
                 &args![self.ctx(), entry, entry + 0x10, 0u32, self.state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
     }
 
     /// Type 3: see [`One::type3`] (the mirrored context is at `s + 0x4a0`).
@@ -1131,27 +1066,10 @@ impl Many {
                 &args![s + 0x4a0, entry, entry + 0x10, 0u32, state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
         advance_records(e, cursor, state);
         let saved = e.mem.u32(s + 0x14);
         toggle_state(e, state, saved);
-    }
-
-    /// The entry is complete: see [`One::pass_entry`].
-    fn pass_entry(&mut self, e: &mut Engine, fourth: u32) {
-        let entry = self.rb.write;
-        if e.mem.u8(entry + 2) == 0 {
-            self.rb.write = entry + u32::from(e.mem.u8(entry + 3));
-            self.rb.count += 1;
-        } else {
-            let state_word = e.mem.u32(self.state + 4);
-            let function = dispatcher_function(e, entry, self.dispatcher, 0x16b8);
-            let end = e
-                .call(function, &args![entry, entry + 0x20, fourth, state_word])
-                .u32();
-            self.rb.count += 1;
-            self.set_size(e, entry, end);
-        }
     }
 
     /// Type 4: see [`One::type4`].
@@ -1213,7 +1131,7 @@ impl Many {
                 e.mem.set_f32(entry + 0x1c, remaining);
                 // The contact manager word of the input (00da5670 `MOV ECX,[ESP+0x84]`).
                 let fourth = e.mem.u32(ctx + 0x10);
-                self.pass_entry(e, fourth);
+                self.rb.pass_entry(e, fourth, self.dispatcher, self.state);
                 return;
             }
             pending = Some(remaining);
@@ -1228,7 +1146,7 @@ impl Many {
                 &args![ctx, entry, entry + 0x20, entry + 0x10, self.state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
     }
 
     /// Type 5: see [`One::type5`] (the mirrored context is at `s + 0x120`).
@@ -1292,7 +1210,7 @@ impl Many {
             if e.mem.f32(collision_input + 8) <= remaining {
                 e.mem.set_f32(entry + 0x1c, remaining);
                 let fourth = e.mem.u32(s + 0x130);
-                self.pass_entry(e, fourth);
+                self.rb.pass_entry(e, fourth, self.dispatcher, self.state);
                 return;
             }
             pending = Some(remaining);
@@ -1309,7 +1227,7 @@ impl Many {
                 &args![s + 0x120, entry, entry + 0x20, entry + 0x10, state],
             )
             .u32();
-        self.set_size(e, entry, end);
+        self.rb.set_size(e, entry, end);
         advance_records(e, cursor, state);
         let saved = e.mem.u32(s + 0x18);
         toggle_state(e, state, saved);

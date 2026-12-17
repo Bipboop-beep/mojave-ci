@@ -1,4 +1,9 @@
+use super::hkpgsk_callback::monitor_record;
+use super::hkpgskbaseagent_contact_queries::convert_vertex_ids;
+use super::hkpgskbaseagent_contact_queries::init_gsk_object;
 use super::surface_gap;
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
+use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -19,56 +24,9 @@ fn rotate_by_rows(v: [f32; 4], rows: [[f32; 4]; 3]) -> [f32; 4] {
     [0usize, 1, 2, 3].map(|i| (v[1] * rows[1][i] + v[0] * rows[0][i]) + v[2] * rows[2][i])
 }
 
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
-}
-
 const LABEL_PENETRATIONS_END: u32 = 0x0107_6f38;
 
 const LABEL_ST_SEP_NORMAL: u32 = 0x010d_5204;
-
-fn convert_vertex_ids(
-    e: &mut Engine,
-    shapes: (u32, u32),
-    cache: u32,
-    object: u32,
-    outputs: (u32, u32),
-) {
-    let first_count = e.mem.u32(object);
-    e.vcall(shapes.0, 0x3c, &args![cache, first_count, outputs.0]);
-    let count_b = e.mem.u32(object + 4);
-    let count_a = e.mem.u32(object);
-    e.vcall(
-        shapes.1,
-        0x3c,
-        &args![cache + count_a * 2, count_b, outputs.1],
-    );
-}
-
-fn init_gsk_object(e: &mut Engine, object: u32, counts: (u32, u32), flags: u32, third: u32) {
-    e.mem.set_u32(object, counts.0);
-    e.mem.set_u32(object + 4, counts.1);
-    e.mem.set_u32(object + 8, flags & 0xf);
-    e.mem.set_u32(object + 0xc, flags >> 4);
-    e.mem.set_u32(object + 0x10, third);
-    e.mem.set_u32(object + 0x14, 0);
-}
-
-fn monitor_record(e: &mut Engine, label: u32) {
-    let index: u32 = e.global(MONITOR_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0xc);
-    }
-}
 
 fn monitor_record_pair(e: &mut Engine) {
     let index: u32 = e.global(MONITOR_SLOT);
@@ -89,15 +47,6 @@ const LABEL_STTIM: u32 = 0x010d_5210;
 const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const GSK_INIT_OTHER: u32 = 0x00da_fcd0;
 

@@ -103,7 +103,7 @@ fn store_vec(e: &mut Engine, address: u32, lanes: Vec4) {
 }
 
 /// A bit-for-bit copy of `words` dwords.
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
+pub(super) fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
     for word in 0..words {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);

@@ -1,7 +1,15 @@
+use super::hkpconvexradiusbuilder_agent::allocate;
+use super::hkpconvexradiusbuilder_agent::release_vector_array;
+use crate::havok::animation_tracks::normalising_scale;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
+use crate::havok::mesh_pools::add_ps as addps;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const BUILDER_TOLERANCE: u32 = 0x08;
 
 const SHAPE_RADIUS: u32 = 0x10;
@@ -336,15 +344,6 @@ const TRIANGLE_EPSILON: u32 = 0x0101_7d00;
 
 const ZERO: u32 = 0x0101_1d78;
 
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    let allocator = memory_allocator(e);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
-
 fn cross(left: Vec4, right: Vec4) -> Vec4 {
     subps(
         mulps(shufps(left, left, 0xc9), shufps(right, right, 0xd2)),
@@ -392,26 +391,7 @@ fn make_eight_plane_array(e: &mut Engine, array: u32) {
     e.mem.set_u32(array + 4, 8);
 }
 
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn push_back_pointer(e: &mut Engine, array: u32, value: u32) {
+pub(super) fn push_back_pointer(e: &mut Engine, array: u32, value: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if e.mem.u32(array + 4) == capacity {
@@ -426,20 +406,6 @@ fn push_back_pointer(e: &mut Engine, array: u32, value: u32) {
     let data = e.mem.u32(array);
     e.mem.set_u32(data + size * 4, value);
     e.mem.set_u32(array + 4, size + 1);
-}
-
-fn release_vector_array(e: &mut Engine, array: u32) {
-    let allocator = memory_allocator(e);
-    let capacity = e.mem.u32(array + 8);
-    e.mem.set_u32(array + 4, 0);
-    if capacity & 0x8000_0000 == 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            allocator,
-            0x10,
-            &args![data, (capacity & CAPACITY_MASK) << 4],
-        );
-    }
 }
 
 fn set_bisector_plane(
@@ -476,10 +442,6 @@ fn splat(value: f32) -> Vec4 {
     [value; 4]
 }
 
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
 fn sum_of_three(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
@@ -491,23 +453,7 @@ fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00de3520
 pub fn hkp_convex_radius_builder_build_shape_display(

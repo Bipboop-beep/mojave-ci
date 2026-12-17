@@ -1,3 +1,7 @@
+use super::hkpgsk_callback::st;
+use super::hkpgsk_dispatch::ld;
+use super::hkpgsk_dispatch::shufps;
+use super::hkpgsk_geometry::andps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -8,14 +12,6 @@ const BIG_FLOAT: u32 = 0x0104_da48;
 const NEAR_ZERO: u32 = 0x010c_6090;
 
 const TIE_FACTOR: u32 = 0x0102_90f8;
-
-fn andps(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() & mask[i]))
-}
-
-fn ld(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
 
 fn load_float(e: &Engine, at: u32) -> f32 {
     x87_quiet(e.mem.f32(at))
@@ -31,20 +27,6 @@ fn movhlps(dst: Vec4, src: Vec4) -> Vec4 {
 
 fn movlhps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[0], dst[1], src[0], src[1]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |v: Vec4, shift: u8| v[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn st(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 fn sum3(v: Vec4) -> f32 {

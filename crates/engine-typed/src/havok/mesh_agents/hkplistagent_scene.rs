@@ -1,55 +1,20 @@
+use super::hkplistagent_link::xor_mask;
+use crate::havok::linear_casting::hkplinearparametriccurve_computation::load;
+use crate::havok::linear_casting::hkplinearparametriccurve_computation::store;
+use crate::havok::sdk::add4 as add_lanes;
+use crate::havok::sdk::mul4 as mul;
+use crate::havok::sdk::sub4 as sub;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn load(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
-
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
 
 fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-fn store(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
-
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
 type Lanes = [f32; 4];
 
 const NORMAL_SIGN_MASK: u32 = 0x010c_4c00;
-
-fn xor_mask(e: &mut Engine, from: u32, mask: u32, to: u32) {
-    let bits: [u32; 4] = std::array::from_fn(|lane| {
-        let offset = 4 * u32::try_from(lane).expect("index fits in a game word");
-        e.mem.u32(from.wrapping_add(offset)) ^ e.mem.u32(mask.wrapping_add(offset))
-    });
-    for (lane, value) in bits.iter().enumerate() {
-        e.mem.set_u32(
-            to.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
 
 // Typed from 00d369a0
 pub fn hkp_list_agent_process_collision(

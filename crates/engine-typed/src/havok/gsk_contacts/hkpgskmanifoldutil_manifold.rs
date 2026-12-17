@@ -1,5 +1,8 @@
+use super::hkpgskagentutil_contact_queries::load_vec;
+use super::hkpgskagentutil_contact_queries::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_shape::inverse_length;
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 fn vertex_vertex(e: &mut Engine, simplex: u32, base: u32, out: u32) -> u32 {
     let a = vertex(e, simplex, base, 0);
     let b = vertex(e, simplex, base, 1);
@@ -26,15 +29,6 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-    for (lane, value) in vector.into_iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
@@ -50,17 +44,6 @@ fn vertex(e: &Engine, simplex: u32, base: u32, index: u32) -> Vec4 {
 const DIRECTION_OFFSET: u32 = 0x100;
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 fn vertex_edge(e: &mut Engine, simplex: u32, base: u32, out: u32) -> u32 {
     let a = vertex(e, simplex, base, 0);
@@ -235,26 +218,6 @@ fn unit_normal(e: &Engine, n: Vec4) -> Vec4 {
 }
 
 const SIGN_MASK: u32 = 0x010c_44d0;
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF: u32 = 0x0101_6248;
-
-const THREE: u32 = 0x0101_7718;
-
-const ZERO: u32 = 0x0101_1d78;
 
 // Typed from 00dad640
 pub fn hkgsk_manifold_cleanup(e: &mut Engine, manifold: Ptr, owner: Ptr, flag: u32) {

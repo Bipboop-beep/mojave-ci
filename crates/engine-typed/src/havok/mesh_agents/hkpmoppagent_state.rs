@@ -1,24 +1,10 @@
+use super::hkpmidphaseviewer_agent::load_lanes;
+use super::hkpmidphaseviewer_agent::store_lanes;
 use engine_core::prelude::*;
 
 type Lanes = [f32; 4];
 
 const NORMAL_SIGN_MASK: u32 = 0x010c_4c00;
-
-fn load_lanes(e: &Engine, at: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn store_lanes(e: &mut Engine, at: u32, v: Lanes) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00d31610
 pub fn hkp_symmetric_agent_linear_cast_mopp_agent_process_collision(

@@ -1,3 +1,19 @@
+use super::hkpballsocketchaindata_chain_jacobian::load_vec;
+use super::hkpballsocketchaindata_chain_jacobian::store_vec;
+use super::hkpboxboxcollisiondetection_box_axes::andps;
+use super::hkpboxboxcollisiondetection_box_axes::cmpltps;
+use super::hkpboxboxcollisiondetection_box_axes::compare;
+use super::hkpboxboxcollisiondetection_box_axes::feature_byte;
+use super::hkpboxboxcollisiondetection_box_axes::has_entry;
+use super::hkpboxboxcollisiondetection_box_axes::movmskps;
+use super::hkpboxboxcollisiondetection_box_axes::movss;
+use super::hkpboxboxcollisiondetection_box_axes::rows_times_columns;
+use super::hkpboxboxcollisiondetection_box_axes::transform_direction;
+use super::hkpboxboxcollisiondetection_box_axes::transform_point;
+use super::hkpboxboxcollisiondetection_box_axes::xorps;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::contacts::shufps;
+use crate::havok::hkpworld_h::copy_float as copy_quieted;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -636,15 +652,6 @@ fn add_second_neighbour(e: &mut Engine, c: Calc, word: u32) {
     complete_point(e, c, point);
 }
 
-fn andps(a: Vec4, b: Vec4) -> Vec4 {
-    let (a, b) = (lane_bits(a), lane_bits(b));
-    std::array::from_fn(|lane| f32::from_bits(a[lane] & b[lane]))
-}
-
-fn cmpltps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(if a[lane] < b[lane] { u32::MAX } else { 0 }))
-}
-
 fn complete_point(e: &mut Engine, c: Calc, p: NewPoint) -> bool {
     let Calc { f, t, m } = c;
     if e.mem.u8(m + 0x21) > 1 {
@@ -713,21 +720,6 @@ fn divide_by_48(value: u32) -> i32 {
     let product = i64::from(value as i32) * 0x2aaa_aaab;
     let high = ((product >> 32) as i32) >> 3;
     high + ((high as u32) >> 31) as i32
-}
-
-fn feature_byte(mask: u32, flags: u32) -> u8 {
-    (((mask & 7) << 4) | ((flags >> 0x1c) & 8)).to_le_bytes()[0]
-}
-
-fn movmskps(v: Vec4) -> u32 {
-    lane_bits(v)
-        .iter()
-        .enumerate()
-        .fold(0, |mask, (lane, bits)| mask | (bits >> 31) << lane)
-}
-
-fn movss(e: &Engine, addr: u32) -> Vec4 {
-    [f32::from_bits(e.mem.u32(addr)), 0.0, 0.0, 0.0]
 }
 
 fn near_existing(e: &mut Engine, epsilon: f64, c: Calc, point: Vec4, slots: (u32, u32)) -> bool {
@@ -852,35 +844,6 @@ fn recheck_entry(e: &mut Engine, c: Calc, entry: u32, code: u32) -> bool {
     }
 }
 
-fn rows_times_columns(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
-    let (r0, r1, r2) = (
-        load_vec(e, matrix),
-        load_vec(e, matrix + 0x10),
-        load_vec(e, matrix + 0x20),
-    );
-    let low = unpcklps(r0, r1);
-    let high = unpckhps(r0, r1);
-    let column_x = movlhps(low, r2);
-    let column_y = shufps(movhlps(column_x, low), r2, 0xd4);
-    let column_z = shufps(high, r2, 0xe4);
-    let part_y = mul(splat(v, 1), column_y);
-    let part_x = mul(splat(v, 0), column_x);
-    let part_z = mul(column_z, splat(v, 2));
-    add_lanes(add_lanes(part_y, part_x), part_z)
-}
-
-fn transform_direction(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
-    let row = |index: u32| load_vec(e, matrix + 0x10 * index);
-    let low = add_lanes(mul(splat(v, 1), row(1)), mul(splat(v, 0), row(0)));
-    add_lanes(low, mul(splat(v, 2), row(2)))
-}
-
-fn transform_point(e: &Engine, matrix: u32, v: Vec4) -> Vec4 {
-    let row = |index: u32| load_vec(e, matrix + 0x10 * index);
-    let low = add_lanes(mul(splat(v, 1), row(1)), mul(splat(v, 0), row(0)));
-    add_lanes(low, add_lanes(mul(splat(v, 2), row(2)), row(3)))
-}
-
 fn update_direction(e: &mut Engine, c: Calc) {
     let Calc { f, t, m } = c;
     let matrix = e.mem.u32(t + 0x14);
@@ -996,36 +959,10 @@ fn write_record(
     copy_quieted(e, f + 0x94, record + 0x1c);
 }
 
-fn xorps(a: Vec4, b: Vec4) -> Vec4 {
-    let (a, b) = (lane_bits(a), lane_bits(b));
-    std::array::from_fn(|lane| f32::from_bits(a[lane] ^ b[lane]))
-}
-
 const SIGN_ROWS: u32 = 0x010d_52d0;
-
-fn copy_quieted(e: &mut Engine, from: u32, to: u32) {
-    let value = x87_quiet(e.mem.f32(from));
-    e.mem.set_f32(to, value);
-}
-
-fn has_entry(e: &Engine, manifold: u32, first: u8, second: u8) -> bool {
-    let mut index = i32::from(e.mem.u8(manifold + 0x21)) - 1;
-    while index >= 0 {
-        let entry = manifold + index as u32 * 4;
-        if e.mem.u8(entry) == first && e.mem.u8(entry + 1) == second {
-            return true;
-        }
-        index -= 1;
-    }
-    false
-}
 
 fn inside(e: &Engine, v: Vec4, limit: u32) -> bool {
     movmskps(cmpltps(andps(v, load_vec(e, ABS_MASK)), load_vec(e, limit))) & 7 == 7
-}
-
-fn lane_bits(v: Vec4) -> [u32; 4] {
-    v.map(f32::to_bits)
 }
 
 fn sign_bits(code: u32) -> u32 {
@@ -1037,10 +974,6 @@ fn take_record(e: &mut Engine, t: u32) -> u32 {
     let record = e.mem.u32(cell);
     e.mem.set_u32(cell, record.wrapping_add(0x30));
     record
-}
-
-fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x + y)
 }
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
@@ -1055,76 +988,13 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
-    [b[2], b[3], a[2], a[3]]
-}
-
-fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0], a[1], b[0], b[1]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[2], b[2], a[3], b[3]]
-}
-
-fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0], b[0], a[1], b[1]]
-}
-
 const SIGN_MASK: u32 = 0x010c_44d0;
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-struct Compare {
-    c0: bool,
-    c2: bool,
-    c3: bool,
-}
-
-fn compare(a: f64, b: f64) -> Compare {
-    if a.is_nan() || b.is_nan() {
-        Compare {
-            c0: true,
-            c2: true,
-            c3: true,
-        }
-    } else {
-        Compare {
-            c0: a < b,
-            c2: false,
-            c3: a == b,
-        }
-    }
-}
 
 // Typed from 00db2960
 pub fn calc_manifold(e: &mut Engine, this: Ptr, manifold: Ptr) {

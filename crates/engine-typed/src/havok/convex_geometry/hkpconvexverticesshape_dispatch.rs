@@ -1,3 +1,6 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as allocator_of_router;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -25,7 +28,7 @@ fn reserve_array(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
     }
 }
 
-fn vertex_slot(e: &Engine, this: u32, index: u32) -> (u32, u32) {
+pub(super) fn vertex_slot(e: &Engine, this: u32, index: u32) -> (u32, u32) {
     let data = e.mem.u32(this + ROTATED_VERTICES);
     (
         data.wrapping_add((index >> 2).wrapping_mul(FOUR_VECTORS)),
@@ -38,11 +41,6 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const FOUR_VECTORS: u32 = 0x30;
 
 const ROTATED_VERTICES: u32 = 0x40;
-
-fn allocator_of_router(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 const AABB_CENTRE: u32 = 0x30;
 
@@ -119,20 +117,4 @@ pub fn hkp_convex_vertices_shape_copy_vertex_data(
     store_vec(e, me + 0x20, extents);
     let centre = std::array::from_fn(|lane| (minimum[lane] + maximum[lane]) * scale[lane]);
     store_vec(e, me + AABB_CENTRE, centre);
-}
-
-type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

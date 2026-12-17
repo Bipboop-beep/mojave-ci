@@ -13,7 +13,7 @@ const VTABLE_PROCESS: u32 = 0x010d_2394;
 
 const VTABLE_VIEWER: u32 = 0x010d_23b4;
 
-fn allocator(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router + 0x10)
 }

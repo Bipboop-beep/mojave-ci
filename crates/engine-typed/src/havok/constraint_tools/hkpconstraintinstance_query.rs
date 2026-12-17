@@ -1,3 +1,4 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -10,11 +11,6 @@ fn allocate_instance(e: &mut Engine) -> Ptr {
     let block = e.vcall(allocator, 4, &args![0x38u32]).u32();
     e.mem.set_u16(block + 4, 0x38);
     Ptr::new(block)
-}
-
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 // Typed from 00cf3fa0

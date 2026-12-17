@@ -1,3 +1,6 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 const CELL_BIAS: u32 = 0x011b_1bd0;
@@ -96,15 +99,6 @@ const SLOT_HEIGHT: u32 = 0x34;
 
 type Vec4 = [f32; 4];
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
 // Typed from 00e49530
 pub fn collide_points_outside_the_grid_keep_the_default_vector(
     e: &mut Engine,
@@ -188,17 +182,6 @@ pub fn collide_points_outside_the_grid_keep_the_default_vector(
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

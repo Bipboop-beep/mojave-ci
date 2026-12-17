@@ -1,6 +1,5 @@
-use crate::havok::FAMILY;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 const ENTITY_ISLAND: u32 = 0xcc;
 
 const DEACTIVATION_COUNTER_LIMIT: u32 = 0x0104_da48;
@@ -9,7 +8,7 @@ const ENTITY_WORLD: u32 = 0x08;
 
 const ENTITY_EXTENDED_LISTENERS: u32 = 0x214;
 
-fn small_array_add(e: &mut Engine, array: u32, value: u32) {
+pub(super) fn small_array_add(e: &mut Engine, array: u32, value: u32) {
     let size = u32::from(e.mem.u16(array + 4));
     if size != 0 {
         let data = e.mem.u32(array);
@@ -38,7 +37,7 @@ fn small_array_add(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u16(array + 4, size.wrapping_add(1));
 }
 
-fn extended_listeners(e: &mut Engine, entity: u32) -> u32 {
+pub(super) fn extended_listeners(e: &mut Engine, entity: u32) -> u32 {
     if e.mem.u32(entity + ENTITY_EXTENDED_LISTENERS) == 0 {
         let allocator = router_allocator(e);
         let block = e.vcall(allocator, 4, &args![0x10u32]).u32();
@@ -53,11 +52,6 @@ fn extended_listeners(e: &mut Engine, entity: u32) -> u32 {
         e.mem.set_u32(entity + ENTITY_EXTENDED_LISTENERS, block);
     }
     e.mem.u32(entity + ENTITY_EXTENDED_LISTENERS)
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 // Typed from 00c9bff0

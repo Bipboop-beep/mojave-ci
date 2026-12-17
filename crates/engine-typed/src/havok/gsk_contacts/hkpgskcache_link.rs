@@ -1,4 +1,6 @@
 use super::HkpGskCache;
+use crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::load;
+use crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::store;
 use engine_core::prelude::*;
 const SLOT_CONVERT_VERTEX_IDS: u32 = 0x3c;
 
@@ -6,27 +8,9 @@ const SLOT_DIMENSIONS: u32 = 0x2c;
 
 const SLOT_SUPPORTING_VERTEX: u32 = 0x38;
 
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [
-        e.mem.f32(at),
-        e.mem.f32(at + 4),
-        e.mem.f32(at + 8),
-        e.mem.f32(at + 12),
-    ]
-}
-
 fn pack_max_dims(dim_a: i32, dim_b: i32) -> u8 {
     let clamp = |dim: i32| if dim > 3 { 0xf } else { dim };
     ((clamp(dim_a)).to_le_bytes()[0] & 0xf) | ((clamp(dim_b)).to_le_bytes()[0] << 4)
-}
-
-fn store(e: &mut Engine, at: u32, value: Vec4) {
-    for (lane, component) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            component,
-        );
-    }
 }
 
 fn transform_point(vertex: Vec4, rows: [Vec4; 3], translation: Vec4) -> Vec4 {

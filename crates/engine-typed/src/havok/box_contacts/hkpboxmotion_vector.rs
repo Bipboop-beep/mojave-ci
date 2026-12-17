@@ -1,16 +1,13 @@
+use super::hkpballgun_geometry::load_vec;
+use super::hkpballgun_geometry::store_vec;
+use super::hkpboxmotion_contact::rotation;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::contacts::shufps;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
 fn reciprocal(x: f32) -> f32 {
     crate::native::to_float(1.0f64 / f64::from(x87_quiet(x)))
-}
-
-fn rotation(e: &Engine, motion: u32) -> (Vec4, Vec4, Vec4) {
-    (
-        load_vec(e, motion + ROTATION),
-        load_vec(e, motion + ROTATION + 0x10),
-        load_vec(e, motion + ROTATION + 0x20),
-    )
 }
 
 const ROTATION: u32 = 0x10;
@@ -140,29 +137,6 @@ pub fn hkp_box_motion_apply_torque(e: &mut Engine, this: Ptr, delta_time: f32, t
     });
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }

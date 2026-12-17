@@ -1,3 +1,4 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -9,16 +10,17 @@ const PACKFILE_DATA_VTABLE: u32 = 0x010e_a51c;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn free_owned(e: &mut Engine, allocator: u32, data: u32, capacity_word: u32, element: u32) {
+pub(super) fn free_owned(
+    e: &mut Engine,
+    allocator: u32,
+    data: u32,
+    capacity_word: u32,
+    element: u32,
+) {
     if capacity_word & NOT_OWNED == 0 {
         let bytes = (capacity_word & CAPACITY_MASK).wrapping_mul(element);
         e.vcall(allocator, 0x10, &args![data, bytes]);
     }
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;

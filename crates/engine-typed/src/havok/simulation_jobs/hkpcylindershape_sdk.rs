@@ -1,16 +1,10 @@
+use super::hkpcylindershape_geometry::x87_sqrt;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 use engine_core::prelude::*;
 const CYLINDER_RADIUS: u32 = 0x14;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn vertex_from_id(e: &mut Engine, this: u32, id: u32) -> Vec4 {
+pub(super) fn vertex_from_id(e: &mut Engine, this: u32, id: u32) -> Vec4 {
     let bits = id & 0xffff;
     let half: f64 = e.global(HALF_DOUBLE);
     let scale: f32 = e.global(ID_ANGLE_SCALE);
@@ -47,17 +41,6 @@ const HALF_DOUBLE: u32 = 0x0101_1588;
 const ID_ANGLE_SCALE: u32 = 0x011b_5be4;
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
-    crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
-}
 
 // Typed from 00d576d0
 pub fn hkp_cylinder_shape_convert_vertex_ids_to_vertices_impl(

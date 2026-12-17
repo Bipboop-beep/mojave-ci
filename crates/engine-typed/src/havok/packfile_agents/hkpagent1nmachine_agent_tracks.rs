@@ -1,4 +1,5 @@
-use super::hkpaabbphantom_sdk::profile_record;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_manifolds::dispatcher_function;
 use engine_core::prelude::*;
 use std::cmp::Ordering;
 fn weld(e: &mut Engine, frame: u32, ctx: u32, bodies: u32, state: u32) {
@@ -201,7 +202,14 @@ const LABEL_END: u32 = 0x010c_41f8;
 
 const WELD_ADDEND: u32 = 0x0101_2060;
 
-fn contact_relation(e: &Engine, this: u32, other: u32, a: f32, sum: f32, limit: u32) -> u32 {
+pub(super) fn contact_relation(
+    e: &Engine,
+    this: u32,
+    other: u32,
+    a: f32,
+    sum: f32,
+    limit: u32,
+) -> u32 {
     let load = |base: u32, lane: u32| e.mem.f32(base + 4 * lane);
     let difference: [f32; 3] = std::array::from_fn(|i| {
         load(this, u32::try_from(i).expect("index fits in a game word"))
@@ -255,12 +263,6 @@ fn contact_relation(e: &Engine, this: u32, other: u32, a: f32, sum: f32, limit: 
 
     let remaining = (distance_this - f64::from(tolerance)).partial_cmp(&distance_other);
     u32::from(matches!(remaining, Some(Ordering::Less) | None))
-}
-
-fn dispatcher_function(e: &Engine, entry: u32, dispatcher: u32, table: u32) -> u32 {
-    let record = u32::from(e.mem.u8(entry + 1)) * 0x50;
-    e.mem
-        .u32(dispatcher.wrapping_add(record).wrapping_add(table))
 }
 
 fn list_record(list: u32, index: u32) -> u32 {

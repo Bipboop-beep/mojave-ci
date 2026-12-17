@@ -1,3 +1,6 @@
+use super::hkpballgun_geometry::load_vec;
+use super::hkpboxboxagent_collection::rounded;
+use crate::havok::contacts::shufps;
 use engine_core::prelude::*;
 const ANGULAR_VELOCITY: u32 = 0xe0;
 
@@ -14,7 +17,7 @@ fn cross_sse(r: Vec4, v: Vec4) -> Vec4 {
     subps(plus, minus)
 }
 
-fn rotation(e: &Engine, motion: u32) -> (Vec4, Vec4, Vec4) {
+pub(super) fn rotation(e: &Engine, motion: u32) -> (Vec4, Vec4, Vec4) {
     (
         load_vec(e, motion + ROTATION),
         load_vec(e, motion + ROTATION + 0x10),
@@ -53,11 +56,6 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 
 fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
@@ -103,21 +101,6 @@ pub fn hkp_box_motion_get_projected_point_velocity(
     e.mem.set_u32(mass_factor.addr(), store_float(mass));
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

@@ -1,10 +1,7 @@
+use super::continuous_impact_havok::copy_vector;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    let lanes = load_lanes(e, from);
-    store_lanes(e, to, lanes);
-}
 
 fn report(e: &mut Engine, message: u32, id: u32, line: u32) {
     e.with_stack(0x20c, |e, block| {
@@ -38,11 +35,7 @@ const REPORT_FILE: u32 = 0x010e_ca10;
 
 const REPORT_SINK: u32 = 0x0126_8360;
 
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
+pub(in crate::havok) fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
     for (lane, value) in lanes.into_iter().enumerate() {
         e.mem.set_u32(
             addr + 4 * u32::try_from(lane).expect("index fits in a game word"),

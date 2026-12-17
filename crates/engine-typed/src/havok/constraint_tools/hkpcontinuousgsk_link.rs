@@ -1,3 +1,8 @@
+use super::continuous_impact_havok::copy_vector;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
+use crate::havok::data_objects::sse;
 use engine_core::prelude::*;
 const LOWER_FRACTION: u32 = 0x0101_ffa0;
 
@@ -13,47 +18,12 @@ fn add_lanes(a: f32, b: f32) -> f32 {
     a + b
 }
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    let lanes = load_lanes(e, from);
-    store_lanes(e, to, lanes);
-}
-
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
 fn mul(a: f32, b: f32) -> f32 {
     a * b
 }
 
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
-
 fn sub(a: f32, b: f32) -> f32 {
     a - b
-}
-
-type Lanes = [u32; 4];
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 // Typed from 00db4ca0
@@ -145,14 +115,6 @@ pub fn collide_point_with_plane_final(
         f32::from_bits(replaced)
     } else {
         f32::from_bits(store_float(current))
-    }
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
     }
 }
 

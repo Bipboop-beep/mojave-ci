@@ -1,12 +1,19 @@
+use crate::havok::animation_tracks::cross;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::contacts::shufps;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 const ATOM_SCALE_TABLE: u32 = 0x010c_7948;
 
-fn add_epsilon(e: &mut Engine, record: u32) {
+pub(super) fn add_epsilon(e: &mut Engine, record: u32) {
     let epsilon: f64 = e.global(EPSILON);
     let old = x87_quiet(e.mem.f32(record));
     e.mem
@@ -1145,7 +1152,7 @@ const THIRD_AXIS_TABLE: u32 = 0x010d_33c2;
 
 const TINY: u32 = 0x010d_33d0;
 
-fn angular_pair(e: &mut Engine, info: u32, vector: u32, record: u32) -> f32 {
+pub(super) fn angular_pair(e: &mut Engine, info: u32, vector: u32, record: u32) -> f32 {
     let body_a = e.mem.u32(info + 0x30);
     let body_b = e.mem.u32(info + 0x34);
     let v = load_vec(e, vector);
@@ -1323,7 +1330,7 @@ fn motor_commit_record(e: &mut Engine, fp: u32, cursor: Ptr, tau_first: bool) {
     }
 }
 
-fn negate(e: &Engine, v: Vec4) -> Vec4 {
+pub(super) fn negate(e: &Engine, v: Vec4) -> Vec4 {
     let mask = load_bits(e, SIGN_MASK);
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
 }
@@ -1414,7 +1421,7 @@ fn ragdoll_motor_axis(e: &mut Engine, fp: u32, cursor: Ptr, motor: u32) {
     }
 }
 
-fn rotate_rows(c: Vec4, rows: [Vec4; 3]) -> Vec4 {
+pub(super) fn rotate_rows(c: Vec4, rows: [Vec4; 3]) -> Vec4 {
     add_lanes(
         add_lanes(mul(splat(c, 0), rows[0]), mul(splat(c, 1), rows[1])),
         mul(splat(c, 2), rows[2]),
@@ -1520,42 +1527,9 @@ fn ragdoll_axis(
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
-}
-
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 fn splat(v: Vec4, lane: u8) -> Vec4 {
     shufps(v, v, 0x55 * lane)
@@ -1661,43 +1635,12 @@ pub fn hk_solver_build_jacobian_from_atoms_not_contact(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
@@ -1707,7 +1650,7 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
+pub(in crate::havok) fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem
             .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);

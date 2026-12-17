@@ -1,12 +1,5 @@
+use super::hkpmoppaabbcastvirtualmachine_box_casts::set_vec4;
 use engine_core::prelude::*;
-fn set_vec4(e: &mut Engine, at: u32, v: [f32; 4]) {
-    for (i, lane) in v.iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            *lane,
-        );
-    }
-}
 
 fn vec4(e: &Engine, at: u32) -> [f32; 4] {
     [

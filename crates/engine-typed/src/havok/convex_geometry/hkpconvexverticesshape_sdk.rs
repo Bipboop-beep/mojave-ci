@@ -1,16 +1,10 @@
+use super::hkpconvexverticesshape_dispatch::vertex_slot;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 use engine_core::prelude::*;
 const AABB_CENTRE: u32 = 0x30;
 
 const PLANE_EQUATIONS: u32 = 0x54;
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 fn vertex_through_x87(e: &Engine, this: u32, index: u32) -> [f32; 3] {
     let (block, lane) = vertex_slot(e, this, index);
@@ -22,18 +16,6 @@ fn vertex_through_x87(e: &Engine, this: u32, index: u32) -> [f32; 3] {
         )
     })
 }
-
-type Vec4 = [f32; 4];
-
-fn vertex_slot(e: &Engine, this: u32, index: u32) -> (u32, u32) {
-    let data = e.mem.u32(this + ROTATED_VERTICES);
-    (
-        data.wrapping_add((index >> 2).wrapping_mul(FOUR_VECTORS)),
-        index & 3,
-    )
-}
-
-const FOUR_VECTORS: u32 = 0x30;
 
 const ROTATED_VERTICES: u32 = 0x40;
 
@@ -50,13 +32,6 @@ const ROTATED_VERTICES_SIZE: u32 = 0x44;
 const SHAPE_VTABLE: u32 = 0x010d_0fc4;
 
 const HALF: u32 = 0x0101_6248;
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
 
 // Typed from 00d58d60
 pub fn hkp_convex_vertices_shape_get_first_vertex(e: &mut Engine, this: Ptr, out: Ptr) {

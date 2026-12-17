@@ -1,3 +1,4 @@
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -98,7 +99,7 @@ const ONES: u32 = 0x010c_7170;
 
 const ZERO: u32 = 0x0101_1d78;
 
-fn load_lanes(e: &Engine, at: u32) -> Lanes {
+pub(super) fn load_lanes(e: &Engine, at: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .f32(at + 4 * u32::try_from(lane).expect("index fits in a game word"))
@@ -109,7 +110,7 @@ fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
 }
 
-fn store_lanes(e: &mut Engine, at: u32, v: Lanes) {
+pub(super) fn store_lanes(e: &mut Engine, at: u32, v: Lanes) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem.set_f32(
             at + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -127,30 +128,6 @@ fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
 }
 
 const UNSIGNED_BIAS: u32 = 0x0109_9378;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00d6a2f0
 pub fn hkp_midphase_viewer_post_simulation_callback(e: &mut Engine, this: Ptr, world: Ptr) {

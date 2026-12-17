@@ -1,10 +1,5 @@
+use super::hkpconstraintdrawer_link::copy_vector;
 use engine_core::prelude::*;
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for word in 0..4 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
 
 // Typed from 00de47e0
 pub fn update_common_parameters(

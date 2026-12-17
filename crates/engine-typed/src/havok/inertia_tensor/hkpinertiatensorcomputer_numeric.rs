@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::capsule_triangle_agent::copy_vec;
 use engine_core::prelude::*;
 const INERTIA: u32 = 0x20;
 
@@ -5,15 +7,6 @@ const MASS: u32 = 4;
 
 fn store(e: &mut Engine, addr: u32, value: f64) {
     e.mem.set_f32(addr, crate::native::to_float(value));
-}
-
-type Vec4 = [f32; 4];
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
 }
 
 fn load(e: &Engine, addr: u32) -> f64 {
@@ -58,11 +51,4 @@ pub fn a_record_is_given_a_new_mass_and_its_rows(e: &mut Engine, this: Ptr, mass
     let scale = crate::native::to_float(f64::from(quiet) / load(e, t + MASS));
     e.mem.set_f32(t + MASS, quiet);
     scale_rows(e, t + INERTIA, scale);
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

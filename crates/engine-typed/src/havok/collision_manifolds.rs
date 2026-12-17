@@ -12,7 +12,6 @@ use engine_core::x87::{
 };
 layout! {
 
-
     pub struct HkpCollisionDispatcher: 0x1e50 {
 
         0x00 vtable: u32,
@@ -23,17 +22,9 @@ layout! {
 
         0x08 m_defaultCollisionAgent: u32,
 
-
-
         0x190 m_numAgent2Types: i32,
 
-
-
         0xEA0 m_numAgent3Types: i32,
-
-
-
-
 
         0x1E20 m_collisionAgentRegistered: bool,
 
@@ -43,11 +34,9 @@ layout! {
 
         0x1E23 m_checkEnabled: bool,
 
-
         0x1E24 m_shapeInheritanceData: u32,
 
         0x1E28 m_shapeInheritanceSize: i32,
-
 
         0x1E2C m_shapeInheritanceCapacityAndFlags: u32,
 
@@ -72,7 +61,6 @@ layout! {
 
         0x18 m_childShape: u32,
 
-
     }
 }
 layout! {
@@ -82,7 +70,6 @@ layout! {
         0x00 vtable: u32,
 
         0x18 m_childShape: u32,
-
 
     }
 }
@@ -398,7 +385,7 @@ fn dispatcher_address(this: Ptr<HkpCollisionDispatcher>, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
 }
 
-fn dispatcher_function(e: &Engine, entry: u32, dispatcher: u32, table: u32) -> u32 {
+pub(super) fn dispatcher_function(e: &Engine, entry: u32, dispatcher: u32, table: u32) -> u32 {
     let record = u32::from(e.mem.u8(entry + 1)) * 0x50;
     e.mem
         .u32(dispatcher.wrapping_add(record).wrapping_add(table))
@@ -901,7 +888,7 @@ fn rounded_capacity(size: i32) -> i32 {
     ((value >> 1) | value).wrapping_add(1) as i32
 }
 
-fn router_free(e: &mut Engine, block: u32, size: u32) {
+pub(super) fn router_free(e: &mut Engine, block: u32, size: u32) {
     let allocator = router_allocator(e);
     e.vcall(allocator, 8, &args![block, size]);
 }

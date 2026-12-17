@@ -11,6 +11,9 @@
 //! precision through [`crate::native::to_float`].
 
 use super::FAMILY;
+use crate::havok::constraint_tools::hkpconstraintdrawer_link::copy_vector as copy_node;
+use crate::havok::gsk_contacts::hkpgsk_dispatch::copy16 as copy_vec4;
+use crate::havok::gsk_contacts::hkpgsk_dispatch::xorps as xor4;
 use crate::image;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -111,10 +114,6 @@ fn store_vec4(e: &mut Engine, addr: u32, v: Vec4) {
     }
 }
 
-fn xor4(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() ^ mask[i]))
-}
-
 const ONES: u32 = 0x010c_7170;
 
 type Vec4 = [f32; 4];
@@ -142,13 +141,6 @@ const WORLD_MAX: u32 = 0x30;
 const WORLD_MIN: u32 = 0x20;
 
 const ZERO_FLOAT: u32 = 0x0101_1d78;
-
-fn copy_vec4(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..4 {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
 
 fn x87_inverse(divisor: f32) -> f32 {
     crate::native::to_float(1.0f64 / divisor as f64)
@@ -317,11 +309,11 @@ const TEN_FLOAT: u32 = 0x0101_7b78;
 
 const UNIT_FLOAT: u32 = 0x0101_2068;
 
-fn maxps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn maxps(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| if a[i] > b[i] { a[i] } else { b[i] })
 }
 
-fn minps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn minps(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| if a[i] < b[i] { a[i] } else { b[i] })
 }
 
@@ -1720,13 +1712,6 @@ fn release_array(e: &mut Engine, heap: u32, array: u32, shift: u32) {
 const RUNNING_MAX_START: u32 = 0x0104_e148;
 
 const RUNNING_MIN_START: u32 = 0x0104_da48;
-
-fn copy_node(e: &mut Engine, from: u32, to: u32) {
-    for word in 0..4 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
 
 fn release_stack_array(e: &mut Engine, array: u32, shift: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));

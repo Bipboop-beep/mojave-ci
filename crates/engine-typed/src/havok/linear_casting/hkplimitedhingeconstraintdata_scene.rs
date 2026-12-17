@@ -1,86 +1,14 @@
-use crate::havok::FAMILY;
+use crate::havok::animation_tracks::cross;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::contacts::shufps;
+use crate::havok::gsk_contacts::hkphingeconstraintdata_scene::beside;
+use crate::havok::gsk_contacts::hkphingeconstraintdata_utility::rotate_rows;
+use crate::havok::mesh_geometry::normalised;
+use crate::havok::ragdoll::inverse_length;
 use engine_core::prelude::*;
-use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
-}
-
-fn sub(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x - y)
-}
-
-fn beside(axis: Vec4) -> Vec4 {
-    let [x, y, z] = [0, 1, 2].map(|lane| x87_quiet(axis[lane]).abs());
-    let (index_a, index_b, smaller) = if x > y { (0, 1, y) } else { (1, 0, x) };
-    let index_c = if smaller > z { index_b } else { 2 };
-    let mut v = [0.0f32; 4];
-    v[index_a] = x87_quiet(axis[index_c]);
-    v[index_c] = -x87_quiet(axis[index_a]);
-    v
-}
-
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
-    let squares = zip_with(v, v, |a, b| a * b);
-    scaled(v, inverse_length(e, sum3(squares)))
-}
-
-fn scaled(v: Vec4, scale: f32) -> Vec4 {
-    zip_with([scale; 4], v, |s, c| s * c)
-}
-
-fn rotate_rows(e: &mut Engine, this: u32, transforms: [Ptr; 2], pivot: Ptr, rows: [u32; 3]) {
-    for (offset, transform) in [(0x20, transforms[0]), (0x60, transforms[1])] {
-        for (n, row) in rows.into_iter().enumerate() {
-            let target =
-                this + offset + 0x10 * u32::try_from(n).expect("index fits in a game word");
-            typed_call!(
-                FAMILY,
-                0x004b_4ab0,
-                crate::havok::maths::rows_times_vector(
-                    e,
-                    Ptr::new(target),
-                    transform,
-                    Ptr::new(row)
-                )
-            );
-        }
-        typed_call!(
-            FAMILY,
-            0x00c7_f690,
-            crate::havok::vector_geometry::set_transformed_inverse_pos(
-                e,
-                Ptr::new(this + offset + 0x30),
-                transform,
-                pivot
-            )
-        );
-    }
-}
 
 type Vec4 = [f32; 4];
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 fn normalised_sse(e: &Engine, v: Vec4) -> Vec4 {
     use engine_core::sse::{add, mulps};
@@ -147,35 +75,4 @@ pub fn hkp_limited_hinge_constraint_data_set_in_body_space(
         let point = load_vec(e, pivot.addr());
         store_vec(e, me + pivot_at, point);
     }
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn mul(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x * y)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
 }

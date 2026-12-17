@@ -1,3 +1,9 @@
+use super::hkpconstraintutils_dispatch::store_lanes;
+use super::hkpconstraintutils_link::lane_sum;
+use super::hkpconstraintviewer_link::profile_record;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
+use crate::havok::data_objects::sse;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -26,52 +32,8 @@ fn add_lanes(a: f32, b: f32) -> f32 {
     a + b
 }
 
-fn lane_sum(lanes: Lanes) -> u32 {
-    let low = sse(lanes[1], lanes[0], add_lanes);
-    sse(lanes[2], low, add_lanes)
-}
-
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
 fn mul(a: f32, b: f32) -> f32 {
     a * b
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0xc);
-    }
-}
-
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 fn sub(a: f32, b: f32) -> f32 {
@@ -80,21 +42,6 @@ fn sub(a: f32, b: f32) -> f32 {
 
 fn x87_constant(e: &Engine, address: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(address))
-}
-
-type Lanes = [u32; 4];
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 const LABEL_DRAW_ALL: u32 = 0x010d_81b8;

@@ -76,7 +76,7 @@ fn add_located_distance(e: &mut Engine, this: Ptr, point: Vec4, sum_bits: &mut u
     });
 }
 
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] + b[lane])
 }
 
@@ -720,7 +720,7 @@ pub(crate) fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
     })
 }
 
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] * b[lane])
 }
 
@@ -745,7 +745,6 @@ fn new_vertex_with_position(e: &mut Engine, this: Ptr, position: Ptr) -> u32 {
     e.with_stack(0x48, |e, source| {
         e.mem.set_u32(source.addr() + 0x40, 0xffff_ffff);
         e.mem.set_u32(source.addr() + 0x44, 0xffff_ffff);
-
 
         let vertex = typed_call!(crate::havok::FAMILY, 0x00e2_4140, crate::havok::mesh_pools::add_vertex_copy(e, Ptr::new(this.addr() + MESH_VERTEX_POOL), source); inline);
         super::ragdoll::copy_vec(e,ZERO_VECTOR,vertex + 0x30);
@@ -942,7 +941,7 @@ pub(crate) fn static_zero_pair(e: &mut Engine) -> (u32, u32) {
     (e.mem.u32(0x0126_ebe8), e.mem.u32(0x0126_ebec))
 }
 
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] - b[lane])
 }
 

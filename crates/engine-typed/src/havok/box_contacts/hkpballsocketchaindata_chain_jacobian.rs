@@ -8,7 +8,7 @@ fn transform_point(e: &Engine, v: Vec4, matrix: u32) -> Vec4 {
     std::array::from_fn(|lane| (v[1] * r1[lane] + v[0] * r0[lane]) + (v[2] * r2[lane] + r3[lane]))
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         e.mem
             .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
@@ -17,7 +17,7 @@ fn load_vec(e: &Engine, addr: u32) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem.set_f32(
             addr + 4 * u32::try_from(lane).expect("index fits in a game word"),

@@ -7,25 +7,15 @@
 //! tree at +0x10, the inactive AABB tree at +0xc and a semaphore at +0x6c. Fields and vtable
 //! addresses are read from the code, not the PDB.
 
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent3_vector::time_stamp_low;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
 
 const AABB_TREE_CAST_RAY: u32 = 0x00d1_bd00;
 
@@ -158,15 +148,6 @@ fn monitor_cursor(e: &mut Engine) -> (u32, Option<u32>) {
     (stream, room.then_some(cursor))
 }
 
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
 fn is_inactivated(e: &mut Engine, collidable: u32) -> bool {
     if e.mem.u8(collidable.wrapping_add(0x18)) != 1 {
         return false;
@@ -234,11 +215,6 @@ fn release_array(e: &mut Engine, allocator: u32, data: u32, capacity_word: u32, 
         let bytes = (capacity_word & 0x3fff_ffff).wrapping_mul(element);
         e.vcall(allocator, 0x10, &args![data, bytes]);
     }
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 fn integer_box_corner(e: &Engine, at: u32, w: f32) -> Vec4 {

@@ -1,3 +1,7 @@
+use super::hkpcollidecapsuleutil_callback::dot3;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -26,11 +30,6 @@ fn cross(a: Vec4, b: Vec4) -> Vec4 {
     let by_a = [b[2] * a[1], b[0] * a[2], b[1] * a[0], b[3] * a[3]];
     let by_b = [b[1] * a[2], b[2] * a[0], b[0] * a[1], b[3] * a[3]];
     zip_with(by_a, by_b, |x, y| x - y)
-}
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    let p = [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
-    p[2] + (p[1] + p[0])
 }
 
 fn inverse_length(e: &Engine, sum: f32) -> f32 {
@@ -79,27 +78,7 @@ fn set_feature(e: &mut Engine, feature: u32, count: u8, indices: [u16; 2]) {
     }
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 // Typed from 00cd7850
 pub fn hkp_collide_triangle_util_closest_point_triangle(

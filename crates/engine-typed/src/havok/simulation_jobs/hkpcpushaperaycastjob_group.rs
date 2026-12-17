@@ -1,3 +1,7 @@
+use super::hkpcpukdtreeraycastjob_agent::into_transform_frame;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -110,20 +114,6 @@ fn cast_shape(e: &mut Engine, request: u32, entry: u32, b: u32) {
     e.mem.set_u32(slot + 0x50, entry);
 }
 
-fn into_transform_frame(e: &Engine, matrix: u32, point: Vec4) -> Vec4 {
-    let rows = [
-        load_vec(e, matrix),
-        load_vec(e, matrix + 0x10),
-        load_vec(e, matrix + 0x20),
-    ];
-    let translation = load_vec(e, matrix + 0x30);
-    let v: Vec4 = std::array::from_fn(|lane| point[lane] - translation[lane]);
-    let by_y = [rows[0][1], rows[1][1], rows[2][1], rows[2][3]];
-    let by_x = [rows[0][0], rows[1][0], rows[2][0], rows[2][1]];
-    let by_z = [rows[0][2], rows[1][2], rows[2][2], rows[2][3]];
-    std::array::from_fn(|lane| (by_y[lane] * v[1] + by_x[lane] * v[0]) + by_z[lane] * v[2])
-}
-
 const ADD_RAY_HIT_HOOK: u32 = 0x0126_ec04;
 
 const ADD_RAY_HIT_TARGET: u32 = 0x00e2_b9b0;
@@ -131,32 +121,6 @@ const ADD_RAY_HIT_TARGET: u32 = 0x00e2_b9b0;
 const COLLECTOR_VTABLE: u32 = 0x010d_bb04;
 
 const ONE: u32 = 0x3f80_0000;
-
-type Vec4 = [f32; 4];
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
@@ -186,18 +150,4 @@ pub fn hk_cpu_shape_ray_cast_job(e: &mut Engine, second: u32, job: Ptr) -> u32 {
         0x00d0_4e80,
         crate::havok::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0u32)
     )
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

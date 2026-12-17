@@ -1,21 +1,10 @@
+use super::hkpcpukdtreeraycastjob_agent::into_transform_frame;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use engine_core::prelude::*;
 const ONE: u32 = 0x3f80_0000;
 
-fn into_transform_frame(e: &Engine, matrix: u32, point: Vec4) -> Vec4 {
-    let rows = [
-        load_vec(e, matrix),
-        load_vec(e, matrix + 0x10),
-        load_vec(e, matrix + 0x20),
-    ];
-    let translation = load_vec(e, matrix + 0x30);
-    let v: Vec4 = std::array::from_fn(|lane| point[lane] - translation[lane]);
-    let by_y = [rows[0][1], rows[1][1], rows[2][1], rows[2][3]];
-    let by_x = [rows[0][0], rows[1][0], rows[2][0], rows[2][1]];
-    let by_z = [rows[0][2], rows[1][2], rows[2][2], rows[2][3]];
-    std::array::from_fn(|lane| (by_y[lane] * v[1] + by_x[lane] * v[0]) + by_z[lane] * v[2])
-}
-
-fn store_words(e: &mut Engine, addr: u32, words: [u32; 4]) {
+pub(super) fn store_words(e: &mut Engine, addr: u32, words: [u32; 4]) {
     for (lane, word) in words.into_iter().enumerate() {
         e.mem.set_u32(
             addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -135,18 +124,4 @@ pub fn a_null_object_only_clears_the_output_byte(
         store_words(e, this + 0x70, [limit; 4]);
     });
     out
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

@@ -1,7 +1,11 @@
+use super::hkpconvexverticesshape_dispatch::vertex_slot;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_shape::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const PROFILE_BEGIN_CONVEX: u32 = 0x010d_0fb0;
 
 const PROFILE_END: u32 = 0x010c_41f8;
@@ -85,17 +89,6 @@ fn cast_ray_against_hull(e: &mut Engine, me: u32, input: u32, out: u32) -> bool 
     true
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 const CONVEX_PIECE: u32 = 0x50;
 
 const MINUS_ONE: u32 = 0x0101_2054;
@@ -110,13 +103,9 @@ const OUT_SHAPE_KEY_INDEX: u32 = 0x40;
 
 const PLANE_EQUATIONS: u32 = 0x54;
 
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
 const RAY_FROM: u32 = 0x00;
 
 const RAY_TO: u32 = 0x10;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
 type Vec4 = [f32; 4];
 
@@ -170,15 +159,6 @@ fn build_plane_equations(e: &mut Engine, this: u32, piece: u32) {
     }
 }
 
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
 const PIECE_FACE_OFFSETS: u32 = 0x28;
 
 const PIECE_FACE_OFFSETS_SIZE: u32 = 0x2c;
@@ -186,20 +166,6 @@ const PIECE_FACE_OFFSETS_SIZE: u32 = 0x2c;
 const PIECE_FACE_VERTICES: u32 = 0x1c;
 
 const ZEROS: u32 = 0x010c_7160;
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
 
 fn vertex_through_x87(e: &Engine, this: u32, index: u32) -> [f32; 3] {
     let (block, lane) = vertex_slot(e, this, index);
@@ -211,24 +177,6 @@ fn vertex_through_x87(e: &Engine, this: u32, index: u32) -> [f32; 3] {
         )
     })
 }
-
-const HALF: u32 = 0x0101_6248;
-
-const THREE: u32 = 0x0101_7718;
-
-const ZERO: u32 = 0x0101_1d78;
-
-fn vertex_slot(e: &Engine, this: u32, index: u32) -> (u32, u32) {
-    let data = e.mem.u32(this + ROTATED_VERTICES);
-    (
-        data.wrapping_add((index >> 2).wrapping_mul(FOUR_VECTORS)),
-        index & 3,
-    )
-}
-
-const FOUR_VECTORS: u32 = 0x30;
-
-const ROTATED_VERTICES: u32 = 0x40;
 
 // Typed from 00d592a0
 pub fn hkp_convex_vertices_shape_cast_ray_impl(
@@ -243,18 +191,4 @@ pub fn hkp_convex_vertices_shape_cast_ray_impl(
     profile_record(e, PROFILE_END);
     e.mem.set_u8(result.addr(), u8::from(hit));
     result
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

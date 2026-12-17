@@ -1,7 +1,8 @@
+use crate::havok::character_controller::inverse_length;
+use crate::havok::character_listener::length_squared as sum_of_squares;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const EPSILON: u32 = 0x0104_da4c;
 
 const HALF: u32 = 0x0101_6248;
@@ -18,33 +19,17 @@ fn cross(p: [f32; 4], q: [f32; 4]) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| a[i] * b[i] - c[i] * d[i])
 }
 
-fn inverse_length(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
 }
 
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
+pub(in crate::havok) fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
     for (i, lane) in value.into_iter().enumerate() {
         e.mem.set_f32(
             at + 4 * u32::try_from(i).expect("index fits in a game word"),
             lane,
         );
     }
-}
-
-fn sum_of_squares(v: [f32; 4]) -> f32 {
-    let squares = v.map(|lane| lane * lane);
-    squares[2] + (squares[1] + squares[0])
 }
 
 fn shufps(dst: [f32; 4], src: [f32; 4], imm: u32) -> [f32; 4] {

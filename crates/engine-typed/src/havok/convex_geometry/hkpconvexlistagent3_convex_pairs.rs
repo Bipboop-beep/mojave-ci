@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -38,15 +39,6 @@ fn profile_stream(e: &mut Engine) -> u32 {
 const PROFILE_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00d32cd0
 pub fn process(e: &mut Engine, pair: Ptr, input: u32, agent: Ptr, query: Ptr, context: Ptr) -> u32 {

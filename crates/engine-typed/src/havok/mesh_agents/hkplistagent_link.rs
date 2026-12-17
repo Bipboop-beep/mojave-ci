@@ -7,7 +7,7 @@ const SIGN_MASK: u32 = 0x010c_44d0;
 
 const WRAPPER_FLOAT: u32 = 0x0104_da48;
 
-fn xor_mask(e: &mut Engine, from: u32, mask: u32, to: u32) {
+pub(super) fn xor_mask(e: &mut Engine, from: u32, mask: u32, to: u32) {
     let bits: [u32; 4] = std::array::from_fn(|lane| {
         let offset = 4 * u32::try_from(lane).expect("index fits in a game word");
         e.mem.u32(from.wrapping_add(offset)) ^ e.mem.u32(mask.wrapping_add(offset))

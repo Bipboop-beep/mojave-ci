@@ -1,4 +1,4 @@
-use super::hkpcpuintegratejob_solver_tasks::profile_record;
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;

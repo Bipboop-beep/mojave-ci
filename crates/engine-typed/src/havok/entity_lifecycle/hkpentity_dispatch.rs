@@ -1,5 +1,6 @@
+use crate::havok::world_simulation::word_at as array_slot;
 use engine_core::prelude::*;
-fn small_array_remove(e: &mut Engine, array: u32, listener: u32) {
+pub(super) fn small_array_remove(e: &mut Engine, array: u32, listener: u32) {
     let count = u32::from(e.mem.u16(array + 4));
     let data = e.mem.u32(array);
     if count != 0 {
@@ -11,10 +12,6 @@ fn small_array_remove(e: &mut Engine, array: u32, listener: u32) {
         }
     }
     e.mem.set_u32(data.wrapping_sub(4), 0);
-}
-
-fn array_slot(array: u32, index: i32) -> u32 {
-    array.wrapping_add((index as u32).wrapping_mul(4))
 }
 
 fn constraint_less(e: &mut Engine, a: u32, b: u32, owner: u32) -> bool {

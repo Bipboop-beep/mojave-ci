@@ -1,27 +1,7 @@
+use super::hkpballsocketchaindata_chain_jacobian::load_vec;
+use super::hkpboxboxcollisiondetection_box_axes::cmpltps;
+use super::hkpboxboxcollisiondetection_box_axes::movmskps;
 use engine_core::prelude::*;
-fn cmpltps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(if a[lane] < b[lane] { u32::MAX } else { 0 }))
-}
-
-fn movmskps(v: Vec4) -> u32 {
-    lane_bits(v)
-        .iter()
-        .enumerate()
-        .fold(0, |mask, (lane, bits)| mask | (bits >> 31) << lane)
-}
-
-fn lane_bits(v: Vec4) -> [u32; 4] {
-    v.map(f32::to_bits)
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-type Vec4 = [f32; 4];
 
 // Typed from 00db1d90
 #[allow(clippy::too_many_arguments)] // The registered ABI takes nine arguments.

@@ -1,3 +1,6 @@
+use crate::havok::keyframe::add as add_lanes;
+use crate::havok::keyframe::mul;
+use crate::havok::keyframe::sub;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -12,11 +15,11 @@ const EPSILON: f32 = 1.192_092_9e-7;
 
 const SEGMENTS: u32 = 0x38;
 
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
+pub(super) fn cross(a: Vec4, b: Vec4) -> Vec4 {
     sub(mul(zxy(b), yzx(a)), mul(yzx(b), zxy(a)))
 }
 
-fn dot3(a: Vec4, b: Vec4) -> f32 {
+pub(in crate::havok) fn dot3(a: Vec4, b: Vec4) -> f32 {
     let p = [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
     p[2] + (p[1] + p[0])
 }
@@ -26,7 +29,7 @@ fn flip(e: &Engine, v: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() ^ mask[i].to_bits()))
 }
 
-fn load(e: &Engine, at: u32) -> Vec4 {
+pub(in crate::havok) fn load(e: &Engine, at: u32) -> Vec4 {
     [
         e.mem.f32(at),
         e.mem.f32(at + 4),
@@ -46,7 +49,7 @@ fn normalize(e: &Engine, v: Vec4) -> Vec4 {
     v.map(|lane| factor * lane)
 }
 
-fn scaled_add(scale: f32, direction: Vec4, base: Vec4) -> Vec4 {
+pub(super) fn scaled_add(scale: f32, direction: Vec4, base: Vec4) -> Vec4 {
     [
         scale * direction[0] + base[0],
         scale * direction[1] + base[1],
@@ -55,17 +58,13 @@ fn scaled_add(scale: f32, direction: Vec4, base: Vec4) -> Vec4 {
     ]
 }
 
-fn store(e: &mut Engine, at: u32, value: Vec4) {
+pub(in crate::havok) fn store(e: &mut Engine, at: u32, value: Vec4) {
     for (lane, component) in value.into_iter().enumerate() {
         e.mem.set_f32(
             at + 4 * u32::try_from(lane).expect("index fits in a game word"),
             component,
         );
     }
-}
-
-fn sub(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
 const HALF: u32 = 0x0101_6248;
@@ -77,10 +76,6 @@ const THREE: u32 = 0x0101_7718;
 type Vec4 = [f32; 4];
 
 const ZERO: u32 = 0x0101_1d78;
-
-fn mul(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
-}
 
 fn yzx(v: Vec4) -> Vec4 {
     [v[1], v[2], v[0], v[3]]
@@ -117,10 +112,6 @@ const LARGE_GAP: u32 = 0x0104_da48;
 const ONES: u32 = 0x010e_c7f0;
 
 const ZERO_VECTOR: u32 = 0x0126_7e30;
-
-fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
 
 fn edge_contacts(
     e: &mut Engine,

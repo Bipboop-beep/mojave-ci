@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::constraint_tools::hkpconstraintutils_link::lane_sum;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
 use engine_core::prelude::*;
 const FACTOR_HALF: u32 = 0x0101_1588;
 
@@ -21,34 +25,8 @@ fn floor_to_int_argument(value: f64) -> u32 {
     crate::native::to_float(value).to_bits()
 }
 
-fn lane_sum(lanes: Lanes) -> u32 {
-    let low = sse(lanes[1], lanes[0], add_lanes);
-    sse(lanes[2], low, add_lanes)
-}
-
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
 fn mul(a: f32, b: f32) -> f32 {
     a * b
-}
-
-type Lanes = [u32; 4];
-
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
 }
 
 // Typed from 00e07880
@@ -141,12 +119,4 @@ pub fn hkp_mopp_default_assembler_find_planes(
         .wrapping_add(1);
     e.mem.set_i32(first_out.addr(), low.clamp(0, 0xff));
     e.mem.set_i32(second_out.addr(), high.clamp(0, 0xff));
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }

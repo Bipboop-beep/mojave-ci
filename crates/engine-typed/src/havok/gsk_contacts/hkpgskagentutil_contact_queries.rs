@@ -1,12 +1,8 @@
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec as copy_words;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn copy_words(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 fn negate_xyz(e: &mut Engine, address: u32) {
     for lane in 0..4 {
@@ -45,11 +41,7 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
+pub(super) fn load_vec(e: &Engine, address: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         e.mem
             .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
@@ -60,7 +52,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
+pub(super) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
     for (lane, value) in vector.into_iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),

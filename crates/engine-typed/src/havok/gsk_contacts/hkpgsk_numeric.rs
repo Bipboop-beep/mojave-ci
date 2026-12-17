@@ -1,3 +1,8 @@
+use super::hkpgsk_callback::st;
+use super::hkpgsk_dispatch::copy16;
+use super::hkpgsk_dispatch::ld;
+use super::hkpgsk_dispatch::shufps;
+use super::hkpgsk_dispatch::xorps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -51,13 +56,6 @@ const SIGN_MASK: u32 = 0x010c_44d0;
 const THREE: u32 = 0x0101_7718;
 
 const ZERO: u32 = 0x0101_1d78;
-
-fn copy16(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..4 {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
 
 fn extend_first_list(e: &mut Engine, t: u32, shape: u32, dir_at: u32, threshold: f32) -> bool {
     let normal = ld(e, t + 0x120);
@@ -132,10 +130,6 @@ fn extend_second_list(
     false
 }
 
-fn ld(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
-
 fn load_float(e: &Engine, at: u32) -> f32 {
     x87_quiet(e.mem.f32(at))
 }
@@ -148,22 +142,8 @@ fn negative(value: f32) -> bool {
     value.to_bits() >> 31 != 0
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |v: Vec4, shift: u8| v[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 fn signed_byte(e: &Engine, at: u32) -> i32 {
     i32::from(e.mem.u8(at) as i8)
-}
-
-fn st(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 fn sum3(v: Vec4) -> f32 {
@@ -182,10 +162,6 @@ fn vmul(a: Vec4, b: Vec4) -> Vec4 {
 
 fn vsub(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
-}
-
-fn xorps(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() ^ mask[i]))
 }
 
 type Vec4 = [f32; 4];

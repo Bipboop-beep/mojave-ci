@@ -1,4 +1,11 @@
 //! BV tree stream agent collision processing, filter updates and registration in FalloutNV.exe 1.4.0.525.
+use super::animation_tracks::cross;
+use super::bv_tree_agent3::zip_with;
+use super::caching_shape_phantom::profile_record;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
+use crate::havok::gsk_contacts::hkpheightfieldagent_conversion::rows_times;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -34,42 +41,14 @@ fn hit_storage_ready(e: &mut Engine, agent: u32, array: u32) -> bool {
 fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
-}
+
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
-fn rows_times(v: Vec4, r0: Vec4, r1: Vec4, r2: Vec4) -> Vec4 {
-    let low = unpcklps(r0, r1);
-    let high = unpckhps(r0, r1);
-    let column_x = movlhps(low, r2);
-    let column_y = shufps(movhlps(column_x, low), r2, 0xd4);
-    let column_z = shufps(high, r2, 0xe4);
-    let part_y = mul(splat(v, 1), column_y);
-    let part_x = mul(splat(v, 0), column_x);
-    let part_z = mul(column_z, splat(v, 2));
-    add_lanes(add_lanes(part_y, part_x), part_z)
-}
-fn splat(v: Vec4, lane: u8) -> Vec4 {
-    shufps(v, v, 0x55 * lane)
-}
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
+
 const LABEL_END: u32 = 0x0107_6f38;
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
@@ -77,12 +56,7 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
             .u32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
 }
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+
 type Vec4 = [f32; 4];
 fn maxps(dst: f32, src: f32) -> f32 {
     if dst > src {
@@ -98,54 +72,9 @@ fn minps(dst: f32, src: f32) -> f32 {
         src
     }
 }
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-const PROFILE_SLOT: u32 = 0x0126_835c;
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+
 const SIGN_MASK: u32 = 0x010c_44d0;
-fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
-    [b[2], b[3], a[2], a[3]]
-}
-fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0], a[1], b[0], b[1]]
-}
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[2], b[2], a[3], b[3]]
-}
-fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0], b[0], a[1], b[1]]
-}
+
 // Typed from 00d2df90
 pub fn hkp_bv_tree_stream_agent_process_collision(
     e: &mut Engine,

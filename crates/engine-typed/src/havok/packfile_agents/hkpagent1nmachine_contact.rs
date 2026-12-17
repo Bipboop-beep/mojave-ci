@@ -1,3 +1,6 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::collision_manifolds::dispatcher_function;
+use crate::havok::collision_manifolds::router_free;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -8,11 +11,7 @@ struct Walk {
     limit: u32,
     next_cell: u32,
 }
-fn dispatcher_function(e: &Engine, entry: u32, dispatcher: u32, table: u32) -> u32 {
-    let record = u32::from(e.mem.u8(entry + 1)) * 0x50;
-    e.mem
-        .u32(dispatcher.wrapping_add(record).wrapping_add(table))
-}
+
 fn entry_size(e: &Engine, entry: u32) -> u32 {
     u32::from(e.mem.u8(entry + 3))
 }
@@ -20,15 +19,8 @@ const WARP_TIME_FUNCTION: u32 = 0x16d4;
 const DESTROY_FUNCTION: u32 = 0x16b4;
 const UPDATE_FILTER_FUNCTION: u32 = 0x16c8;
 const SECTOR_SIZE: u32 = 0x200;
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-fn router_free(e: &mut Engine, block: u32, size: u32) {
-    let allocator = router_allocator(e);
-    e.vcall(allocator, 8, &args![block, size]);
-}
-fn take_sector(e: &mut Engine) -> u32 {
+
+pub(super) fn take_sector(e: &mut Engine) -> u32 {
     let allocator = router_allocator(e);
     let block = e.vcall(allocator, 4, &args![SECTOR_SIZE]).u32();
     if block != 0 {
@@ -36,7 +28,7 @@ fn take_sector(e: &mut Engine) -> u32 {
     }
     block
 }
-fn copy_units(e: &mut Engine, from: u32, to: u32, units: i32) {
+pub(super) fn copy_units(e: &mut Engine, from: u32, to: u32, units: i32) {
     let mut done = 0u32;
     let mut left = units;
     loop {

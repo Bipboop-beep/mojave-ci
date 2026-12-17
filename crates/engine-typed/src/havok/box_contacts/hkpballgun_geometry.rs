@@ -1,3 +1,4 @@
+use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -40,7 +41,7 @@ fn copy_float_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(addr))
 }
 
-fn notify_listeners_backwards(e: &mut Engine, this: u32, slot: u32, body: u32) {
+pub(super) fn notify_listeners_backwards(e: &mut Engine, this: u32, slot: u32, body: u32) {
     let mut index = e.mem.i32(this + LISTENER_COUNT).wrapping_sub(1);
     while index >= 0 {
         let array = e.mem.u32(this + LISTENERS);
@@ -50,7 +51,7 @@ fn notify_listeners_backwards(e: &mut Engine, this: u32, slot: u32, body: u32) {
     }
 }
 
-fn queue_pop_front(e: &mut Engine, queue: u32) -> u32 {
+pub(super) fn queue_pop_front(e: &mut Engine, queue: u32) -> u32 {
     let head = e.mem.u32(queue + 8);
     let data = e.mem.u32(queue);
     let body = e.mem.u32(data + head * 4);
@@ -71,13 +72,6 @@ fn remove_and_release(e: &mut Engine, world: u32, body: u32, out: u32) {
         crate::havok::hkpworld_i::remove_entity(e, Ptr::new(world), Ptr::new(out), Ptr::new(body))
     );
     e.call(RELEASE_REFERENCE, &args![body]);
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
 }
 
 type Vec4 = [f32; 4];
@@ -230,14 +224,14 @@ pub fn hkp_ball_gun_fire_gun(e: &mut Engine, this: Ptr, world: u32, matrix: Ptr)
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         e.mem
             .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem
             .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);

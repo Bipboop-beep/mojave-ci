@@ -1,12 +1,6 @@
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes;
 use engine_core::prelude::*;
 type Lanes = [f32; 4];
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
 
 const GETAABB_TRANSFORM: u32 = 0x0126_8370;
 

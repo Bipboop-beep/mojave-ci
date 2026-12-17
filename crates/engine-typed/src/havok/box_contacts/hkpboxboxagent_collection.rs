@@ -50,7 +50,7 @@ pub fn builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(
     block
 }
 
-fn rounded(v: f64) -> f64 {
+pub(in crate::havok) fn rounded(v: f64) -> f64 {
     if crate::native::float_precision() {
         crate::native::round_to_24_bits(v)
     } else {

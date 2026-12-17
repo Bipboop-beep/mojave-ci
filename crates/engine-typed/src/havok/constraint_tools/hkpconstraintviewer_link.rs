@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,7 +6,7 @@ const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_POST_SIMULATION: u32 = 0x010d_2168;
 
-fn profile_record(e: &mut Engine, label: u32) {
+pub(super) fn profile_record(e: &mut Engine, label: u32) {
     let slot: u32 = e.global(PROFILE_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream + 4);
@@ -19,15 +20,6 @@ fn profile_record(e: &mut Engine, label: u32) {
 const PROFILE_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00d69730
 pub fn post_simulation_callback(e: &mut Engine, this: Ptr, world: Ptr) {

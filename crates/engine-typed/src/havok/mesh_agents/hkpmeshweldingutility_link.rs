@@ -1,28 +1,15 @@
+use super::hkpmeshweldingutility_convex_pairs::cross;
+use super::hkpmeshweldingutility_convex_pairs::load;
+use super::hkpmeshweldingutility_convex_pairs::normalizing_scale;
+use super::hkpmeshweldingutility_convex_pairs::store;
+use super::hkpmeshweldingutility_convex_pairs::sum3;
+use super::hkpmeshweldingutility_dispatch::close3;
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 const VERTEX_TOLERANCE: u32 = 0x0101_7d00;
-
-fn close3(a: Lanes, b: Lanes, tolerance: f32) -> bool {
-    (0..3).all(|lane| (a[lane] - b[lane]).abs() <= tolerance)
-}
-
-fn load(e: &Engine, at: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
 
 type Lanes = [f32; 4];
 
 const NORMAL_SIGN_MASK: u32 = 0x010c_4c00;
-
-fn cross(a: Lanes, b: Lanes) -> Lanes {
-    sub(
-        mul(rotate_down(a), rotate_up(b)),
-        mul(rotate_up(a), rotate_down(b)),
-    )
-}
 
 fn dot3(a: Lanes, b: Lanes) -> f32 {
     sum3(mul(a, b))
@@ -32,52 +19,12 @@ fn mul(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::mulps(a, b)
 }
 
-fn normalizing_scale(e: &Engine, squared: f32) -> f32 {
-    let r = rsqrt_estimate(squared);
-    let zero = e.global::<f32>(ZERO);
-    let three = e.global::<f32>(THREE);
-    let half = e.global::<f32>(HALF);
-    let value = (half * r) * (three - (squared * r) * r);
-    if squared == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
 fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-fn store(e: &mut Engine, at: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
-
 fn sub(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::subps(a, b)
-}
-
-fn sum3(v: Lanes) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
-}
-
-const HALF: u32 = 0x0101_6248;
-
-const THREE: u32 = 0x0101_7718;
-
-const ZERO: u32 = 0x0101_1d78;
-
-fn rotate_down(v: Lanes) -> Lanes {
-    [v[1], v[2], v[0], v[3]]
-}
-
-fn rotate_up(v: Lanes) -> Lanes {
-    [v[2], v[0], v[1], v[3]]
 }
 
 // Typed from 00ddcf60

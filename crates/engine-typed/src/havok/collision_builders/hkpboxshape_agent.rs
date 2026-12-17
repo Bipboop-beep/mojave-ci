@@ -4,7 +4,7 @@ const HALF_EXTENTS: u32 = 0x20;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn move_mask(a: Vec4, b: Vec4, test: impl Fn(f32, f32) -> bool) -> u32 {
+pub(super) fn move_mask(a: Vec4, b: Vec4, test: impl Fn(f32, f32) -> bool) -> u32 {
     (0..4).fold(0, |mask, lane| {
         mask | (u32::from(test(a[lane], b[lane])) << lane)
     })

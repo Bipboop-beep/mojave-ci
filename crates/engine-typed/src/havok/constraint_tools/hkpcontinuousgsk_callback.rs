@@ -1,3 +1,9 @@
+use super::continuous_impact_havok::cross;
+use super::hkpconstraintutils_dispatch::store_lanes;
+use super::hkpconstraintutils_link::lane_sum;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -17,19 +23,6 @@ fn blended_position(e: &Engine, motion: u32, fraction: u32) -> Lanes {
 
 fn cross_dot(axis: Lanes, offset: Lanes, direction: Lanes) -> u32 {
     lane_sum(lanes_op(cross(axis, offset), direction, mul))
-}
-
-fn lane_sum(lanes: Lanes) -> u32 {
-    let low = sse(lanes[1], lanes[0], add_lanes);
-    sse(lanes[2], low, add_lanes)
-}
-
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
 }
 
 fn motion_fraction(e: &Engine, motion: u32, time: f64) -> u32 {
@@ -64,44 +57,6 @@ const VELOCITY_DIVISOR: u32 = 0x0102_90f0;
 
 fn add_lanes(a: f32, b: f32) -> f32 {
     a + b
-}
-
-fn cross(axis: Lanes, offset: Lanes) -> Lanes {
-    let forward = lanes_op(
-        shuffle(axis, [1, 2, 0, 3]),
-        shuffle(offset, [2, 0, 1, 3]),
-        mul,
-    );
-    let backward = lanes_op(
-        shuffle(axis, [2, 0, 1, 3]),
-        shuffle(offset, [1, 2, 0, 3]),
-        mul,
-    );
-    lanes_op(forward, backward, sub)
-}
-
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
-
-fn shuffle(lanes: Lanes, order: [usize; 4]) -> Lanes {
-    order.map(|lane| lanes[lane])
-}
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 fn transpose_rows(rows: [Lanes; 3]) -> [Lanes; 3] {
@@ -223,14 +178,6 @@ pub fn calc_separating_normal(
         let gap = rounded(gap - x87_load32(e.mem.u32(shape_b.addr() + 0x10)));
         e.mem.set_u32(out_normal.addr() + 0xc, store_float(gap));
     });
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

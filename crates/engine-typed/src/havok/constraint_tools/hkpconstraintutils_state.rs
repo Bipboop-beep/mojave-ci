@@ -1,20 +1,11 @@
+use super::continuous_impact_havok::copy_vector;
+use super::hkpconstraintchainutil_conversion::allocate_sized;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
-fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
 
 fn copy_atom_vectors(e: &mut Engine, data: u32, limits: u32) {
     for (from, to) in [
@@ -35,26 +26,6 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
         e.mem.set_u32(to + 4 * word, value);
     }
 }
-
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    let lanes = load_lanes(e, from);
-    store_lanes(e, to, lanes);
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-type Lanes = [u32; 4];
 
 // Typed from 00e5aac0
 pub fn convert_to_limits(e: &mut Engine, constraint: Ptr) -> Ptr {

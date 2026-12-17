@@ -1,3 +1,5 @@
+use super::hkpmeshweldingutility_convex_pairs::load;
+use super::hkpmeshweldingutility_convex_pairs::sum3;
 use engine_core::prelude::*;
 const ONES: u32 = 0x010e_c7f0;
 
@@ -7,13 +9,6 @@ fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
 
 fn dot3(a: Lanes, b: Lanes) -> f32 {
     sum3(mul(a, b))
-}
-
-fn load(e: &Engine, at: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
 }
 
 fn mul(a: Lanes, b: Lanes) -> Lanes {
@@ -26,10 +21,6 @@ fn splat(value: f32) -> Lanes {
 
 fn sub(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::subps(a, b)
-}
-
-fn sum3(v: Lanes) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 
 type Lanes = [f32; 4];

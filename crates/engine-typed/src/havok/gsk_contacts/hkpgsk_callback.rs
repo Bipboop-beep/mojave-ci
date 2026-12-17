@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use engine_core::prelude::*;
 
 const LABEL_CAST_RAY_END: u32 = 0x010c_41f8;
@@ -6,7 +7,7 @@ const LABEL_CAST_RAY_START: u32 = 0x010d_51b4;
 
 type Vec4 = [f32; 4];
 
-fn monitor_record(e: &mut Engine, label: u32) {
+pub(super) fn monitor_record(e: &mut Engine, label: u32) {
     let index: u32 = e.global(MONITOR_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
     let cursor = e.mem.u32(stream + 4);
@@ -17,7 +18,7 @@ fn monitor_record(e: &mut Engine, label: u32) {
     }
 }
 
-fn st(e: &mut Engine, at: u32, v: Vec4) {
+pub(super) fn st(e: &mut Engine, at: u32, v: Vec4) {
     for (i, lane) in v.into_iter().enumerate() {
         e.mem.set_f32(
             at + 4 * u32::try_from(i).expect("index fits in a game word"),
@@ -29,15 +30,6 @@ fn st(e: &mut Engine, at: u32, v: Vec4) {
 const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00daac40
 pub fn hkp_gsk_cast_ray(

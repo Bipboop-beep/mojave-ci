@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::profile_number as profile_value_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -62,18 +64,7 @@ fn build_record_jacobian(e: &mut Engine, stream: &mut SchemaStream, record: u32)
     }
 }
 
-fn profile_value_record(e: &mut Engine, label: u32, value: i32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_f32(cursor + 4, value as f32);
-        e.mem.set_u32(stream + 4, cursor + 8);
-    }
-}
-
-fn write_empty_accumulator(e: &mut Engine, at: u32) {
+pub(super) fn write_empty_accumulator(e: &mut Engine, at: u32) {
     e.mem.set_u32(at + 8, 0);
     e.mem.set_u8(at, 1);
     for offset in [0x30, 0x10, 0x20, 0x40, 0x50, 0x60, 0x70] {
@@ -83,15 +74,11 @@ fn write_empty_accumulator(e: &mut Engine, at: u32) {
 
 const CHAIN_EPSILON: u32 = 0x010c_9300;
 
-fn zero_vector(e: &mut Engine, at: u32) {
+pub(in crate::havok) fn zero_vector(e: &mut Engine, at: u32) {
     for word in 0..4 {
         e.mem.set_u32(at + 4 * word, 0);
     }
 }
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
 // Typed from 00d88b50
 #[allow(clippy::too_many_arguments)]
@@ -397,14 +384,6 @@ pub fn hkp_constraint_solver_setup_solve(
         e.vcall(allocator, 0x10, &args![main_block, main_size]);
     }
     result
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

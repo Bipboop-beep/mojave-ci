@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::hkp3axissweep::maxps as max4;
+use crate::havok::hkp3axissweep::minps as min4;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -301,14 +305,6 @@ fn carve(e: &mut Engine, size: u32) -> u32 {
     top
 }
 
-fn max4(a: Vec4, b: Vec4) -> Vec4 {
-    [0, 1, 2, 3].map(|i| if a[i] > b[i] { a[i] } else { b[i] })
-}
-
-fn min4(a: Vec4, b: Vec4) -> Vec4 {
-    [0, 1, 2, 3].map(|i| if a[i] < b[i] { a[i] } else { b[i] })
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
@@ -435,23 +431,8 @@ pub fn hkp_entity_aabb_util_entity_batch_recalc_aabb(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }
 
 fn splat(value: f32) -> Vec4 {

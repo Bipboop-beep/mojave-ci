@@ -1,8 +1,10 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-fn into_transform_frame(e: &Engine, matrix: u32, point: Vec4) -> Vec4 {
+pub(super) fn into_transform_frame(e: &Engine, matrix: u32, point: Vec4) -> Vec4 {
     let rows = [
         load_vec(e, matrix),
         load_vec(e, matrix + 0x10),
@@ -128,18 +130,4 @@ pub fn hkp_kd_tree_cpu_broadphase_bundle_cast_collector_add_mid_phase_hit(
             e.mem.set_u32(flag, 1);
         }
     });
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

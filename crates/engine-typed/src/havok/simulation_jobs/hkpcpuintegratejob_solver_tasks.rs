@@ -1,3 +1,6 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::profile_number;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -361,17 +364,6 @@ const NO_ENTITY_CELL: u32 = 0x48;
 
 const PAIR_RECORD: u32 = 0x50;
 
-fn profile_number(e: &mut Engine, label: u32, value: i32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_f32(cursor + 4, value as f32);
-        e.mem.set_u32(stream + 4, cursor + 8);
-    }
-}
-
 fn reserve_pairs(e: &mut Engine, array: u32, wanted: i32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0xc);
@@ -401,29 +393,7 @@ fn table_slot(table: u32, none: u32, index: u16) -> u32 {
     }
 }
 
-pub(crate) fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
@@ -904,18 +874,6 @@ fn set_block_header(e: &mut Engine, block: u32, kind: u8, flag: u8) {
     e.mem.set_u8(block + 1, 0);
     e.mem.set_u8(block + 2, flag);
     e.mem.set_u16(block + 6, 0xffff);
-}
-
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
 }
 
 const LABEL_JOB_END: u32 = 0x0107_6f38;

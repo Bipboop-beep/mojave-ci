@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::constraint_tools::hkpconstraintutils_dispatch::store_lanes;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -21,36 +25,8 @@ fn broadcast(lanes: Lanes, lane: usize) -> Lanes {
     [lanes[lane]; 4]
 }
 
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
 fn mul(a: f32, b: f32) -> f32 {
     a * b
-}
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
 }
 
 // Typed from 00dfaba0
@@ -266,12 +242,4 @@ pub fn hk_calc_multi_penetration_depth(
         restore(e);
         0
     })
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }

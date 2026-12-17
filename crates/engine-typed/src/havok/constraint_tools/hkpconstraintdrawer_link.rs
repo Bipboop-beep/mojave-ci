@@ -1,9 +1,10 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const ARROW_FACTOR: u32 = 0x0101_8a90;
 
 const ORANGE_GREEN: u32 = 0x0101_6248;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     for word in 0..4 {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);
@@ -84,14 +85,6 @@ pub fn draw_body_frames(e: &mut Engine, this: Ptr, first_word: u32, second_word:
             );
         }
     });
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

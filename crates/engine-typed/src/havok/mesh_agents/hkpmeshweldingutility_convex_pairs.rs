@@ -66,14 +66,14 @@ fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::addps(a, b)
 }
 
-fn cross(a: Lanes, b: Lanes) -> Lanes {
+pub(super) fn cross(a: Lanes, b: Lanes) -> Lanes {
     sub(
         mul(rotate_down(a), rotate_up(b)),
         mul(rotate_up(a), rotate_down(b)),
     )
 }
 
-fn load(e: &Engine, at: u32) -> Lanes {
+pub(super) fn load(e: &Engine, at: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
@@ -104,7 +104,7 @@ fn mul(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::mulps(a, b)
 }
 
-fn normalizing_scale(e: &Engine, squared: f32) -> f32 {
+pub(super) fn normalizing_scale(e: &Engine, squared: f32) -> f32 {
     let r = rsqrt_estimate(squared);
     let zero = e.global::<f32>(ZERO);
     let three = e.global::<f32>(THREE);
@@ -121,7 +121,7 @@ fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-fn store(e: &mut Engine, at: u32, v: Lanes) {
+pub(super) fn store(e: &mut Engine, at: u32, v: Lanes) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_f32(
             at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
@@ -134,7 +134,7 @@ fn sub(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::subps(a, b)
 }
 
-fn sum3(v: Lanes) -> f32 {
+pub(super) fn sum3(v: Lanes) -> f32 {
     engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 

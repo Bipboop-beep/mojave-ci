@@ -1,3 +1,7 @@
+use super::hkpcpuworldraycastjob_agent::store_words;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -334,15 +338,6 @@ fn load_words(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn store_words(e: &mut Engine, addr: u32, words: [u32; 4]) {
-    for (lane, word) in words.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            word,
-        );
-    }
-}
-
 const REPLACEMENT_DIRECTION: u32 = 0x010c_7170;
 
 const ZERO_DIRECTION: u32 = 0x0126_7e30;
@@ -353,38 +348,7 @@ fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 type Vec4 = [f32; 4];
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
@@ -406,11 +370,4 @@ pub fn hk_cpu_world_ray_cast_job(e: &mut Engine, second: u32, job: Ptr) -> u32 {
         0x00d0_4e80,
         crate::havok::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0u32)
     )
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

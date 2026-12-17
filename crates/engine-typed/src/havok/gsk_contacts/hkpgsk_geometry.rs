@@ -1,19 +1,13 @@
+use super::hkpgsk_callback::st;
+use super::hkpgsk_dispatch::copy16;
+use super::hkpgsk_dispatch::ld;
+use super::hkpgsk_dispatch::shufps;
+use super::hkpgsk_dispatch::xorps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
 const ZERO_VECTOR: u32 = 0x010c_7160;
-
-fn copy16(e: &mut Engine, from: u32, to: u32) {
-    for i in 0..4 {
-        let word = e.mem.u32(from + 4 * i);
-        e.mem.set_u32(to + 4 * i, word);
-    }
-}
-
-fn ld(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
 
 fn recalc_point_point(e: &mut Engine, a: u32, b: u32, reference: u32, out: (u32, u32)) {
     let (out_point, out_normal) = out;
@@ -62,7 +56,7 @@ fn recalc_triangle(
     e.mem.set_f32(out_normal + 0xc, x87_quiet(negated));
 }
 
-fn segment_segment_contact(
+pub(super) fn segment_segment_contact(
     e: &mut Engine,
     segment_a: u32,
     segment_b: u32,
@@ -120,15 +114,6 @@ fn segment_segment_contact(
     });
 }
 
-fn st(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
-}
-
 fn vmul(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
@@ -143,7 +128,7 @@ const POINT_TOLERANCE: u32 = 0x0101_7b70;
 
 type Vec4 = [f32; 4];
 
-fn refined_rsqrt(e: &Engine, length_squared: f32) -> f32 {
+pub(super) fn refined_rsqrt(e: &Engine, length_squared: f32) -> f32 {
     let estimate = rsqrt_estimate(length_squared);
     let half = e.mem.f32(HALF);
     let three = e.mem.f32(THREE);
@@ -154,12 +139,7 @@ fn refined_rsqrt(e: &Engine, length_squared: f32) -> f32 {
     }
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |v: Vec4, shift: u8| v[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn triangle_normal(e: &Engine, triangle: u32) -> Vec4 {
+pub(super) fn triangle_normal(e: &Engine, triangle: u32) -> Vec4 {
     let p2 = ld(e, triangle + 0x20);
     let p1 = ld(e, triangle + 0x10);
     let p0 = ld(e, triangle);
@@ -175,7 +155,7 @@ fn vadd(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])
 }
 
-fn with_sign_of(e: &Engine, v: Vec4, reference: f32) -> Vec4 {
+pub(super) fn with_sign_of(e: &Engine, v: Vec4, reference: f32) -> Vec4 {
     let sign = andps([reference; 4], mask_at(e, SIGN_MASK));
     xorps(v, sign.map(f32::to_bits))
 }
@@ -188,16 +168,12 @@ const THREE: u32 = 0x0101_7718;
 
 const ZERO: u32 = 0x0101_1d78;
 
-fn andps(v: Vec4, mask: [u32; 4]) -> Vec4 {
+pub(super) fn andps(v: Vec4, mask: [u32; 4]) -> Vec4 {
     [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() & mask[i]))
 }
 
 fn mask_at(e: &Engine, at: u32) -> [u32; 4] {
     [0, 4, 8, 12].map(|o| e.mem.u32(at + o))
-}
-
-fn xorps(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() ^ mask[i]))
 }
 
 const EDGE_TABLE_FIRST: u32 = 0x010c_b440;

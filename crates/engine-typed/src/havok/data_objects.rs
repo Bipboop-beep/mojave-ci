@@ -30,8 +30,6 @@ pub mod multi_map {
 }
 layout! {
 
-
-
     pub struct ArrayOfTuplesView: 0x14 {
 
         0x0c tuples: Ptr<ArrayOfTuplesImplementation>,
@@ -531,7 +529,7 @@ fn ftol(e: &mut Engine, value: f64) -> i32 {
     .u32() as i32
 }
 
-fn generator_push(e: &mut Engine, generator: u32, byte: u8) {
+pub(super) fn generator_push(e: &mut Engine, generator: u32, byte: u8) {
     let at = e
         .mem
         .u32(generator + 0x10)
@@ -603,16 +601,16 @@ pub fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
     interned
 }
 
-fn lane_sum(lanes: Lanes) -> u32 {
+pub(super) fn lane_sum(lanes: Lanes) -> u32 {
     let low = sse(lanes[1], lanes[0], add);
     sse(lanes[2], low, add)
 }
 
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
+pub(super) fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
     [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
 }
 
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
+pub(super) fn load_lanes(e: &Engine, addr: u32) -> Lanes {
     [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
 }
 
@@ -856,7 +854,7 @@ fn snap_up(value: i32, shift: u32) -> i32 {
         .wrapping_shl(shift)
 }
 
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
+pub(super) fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
     let quiet = 0x0040_0000;
     if f32::from_bits(dest).is_nan() {
         dest | quiet
@@ -6636,7 +6634,6 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
             }
         }
         if e.mem.u8(layout + 0x20) != 0 {
-
 
             let table = e.mem.u32(map);
             let last = e.mem.i32(map + 8);

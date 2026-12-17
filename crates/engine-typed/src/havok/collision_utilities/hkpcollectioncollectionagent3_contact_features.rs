@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_capsule_agent::transform_point;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -22,7 +26,7 @@ fn decode_compact_box(e: &mut Engine, src: u32, dst: u32) {
     }
 }
 
-fn init_offset_input(e: &mut Engine, body: u32, offset_input: u32) {
+pub(super) fn init_offset_input(e: &mut Engine, body: u32, offset_input: u32) {
     let mut root = body;
     loop {
         let parent = e.mem.u32(root + 0xc);
@@ -45,7 +49,7 @@ fn sort_boxes(e: &mut Engine, out: u32, count: u32) -> u32 {
     count
 }
 
-fn widen_box(e: &mut Engine, offset_input: u32, aabb: u32) {
+pub(super) fn widen_box(e: &mut Engine, offset_input: u32, aabb: u32) {
     let motion = e.mem.u32(offset_input);
     let first = load_matrix(e, offset_input + 0x120);
     let inverse = load_matrix(e, offset_input + 0x160);
@@ -84,7 +88,7 @@ fn widen_box(e: &mut Engine, offset_input: u32, aabb: u32) {
     store_vec(e, aabb + 0x10, zip_with(upper, radius, |a, b| a + b));
 }
 
-fn write_int_box(e: &mut Engine, input: u32, aabb: u32, dst: u32, key: u32) {
+pub(super) fn write_int_box(e: &mut Engine, input: u32, aabb: u32, dst: u32, key: u32) {
     let scale = load_vec(e, input + 0x40);
     let upper = load_vec(e, BOX_UPPER);
     let zeros = load_vec(e, ZEROS);
@@ -122,22 +126,6 @@ fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {
     [0, 0x10, 0x20, 0x30].map(|offset| load_vec(e, motion + offset))
 }
 
-fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
-    let by_y = zip_with([point[1]; 4], rows[1], |a, b| a * b);
-    let by_x = zip_with([point[0]; 4], rows[0], |a, b| a * b);
-    let by_z = zip_with([point[2]; 4], rows[2], |a, b| a * b);
-    let moved = zip_with(by_z, rows[3], |a, b| a + b);
-    let first = zip_with(by_y, by_x, |a, b| a + b);
-    zip_with(first, moved, |a, b| a + b)
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
 
 fn maxps(dst: f32, src: f32) -> f32 {
@@ -154,19 +142,6 @@ fn minps(dst: f32, src: f32) -> f32 {
     } else {
         src
     }
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 // Typed from 00d351c0

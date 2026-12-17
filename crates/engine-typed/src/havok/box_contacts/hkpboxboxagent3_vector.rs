@@ -1,3 +1,6 @@
+use super::hkpballgun_geometry::load_vec;
+use super::hkpballgun_geometry::store_vec;
+use crate::havok::capsule_triangle_agent::copy_vec;
 use engine_core::prelude::*;
 
 const END_LABEL: u32 = 0x010c_41f8;
@@ -8,14 +11,7 @@ const START_LABEL: u32 = 0x010c_f1b4;
 
 type Vec4 = [f32; 4];
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
+pub(in crate::havok) fn profile_record(e: &mut Engine, label: u32) {
     let index: u32 = e.global(MONITOR_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
     let cursor = e.mem.u32(stream + 4);
@@ -30,7 +26,7 @@ const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-fn time_stamp_low() -> u32 {
+pub(in crate::havok) fn time_stamp_low() -> u32 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|elapsed| {
@@ -106,18 +102,4 @@ pub fn hk_box_box_agent3_process(
     e.mem.set_u8(entry + 2, flag);
     profile_record(e, END_LABEL);
     Ptr::new(output + 0x40)
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

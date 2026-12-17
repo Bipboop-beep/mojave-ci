@@ -1,17 +1,5 @@
+use super::hkpconstraintsolversetup_constraint_frames::write_empty_accumulator;
 use engine_core::prelude::*;
-fn write_empty_accumulator(e: &mut Engine, at: u32) {
-    e.mem.set_u32(at + 8, 0);
-    e.mem.set_u8(at, 1);
-    for offset in [0x30, 0x10, 0x20, 0x40, 0x50, 0x60, 0x70] {
-        zero_vector(e, at + offset);
-    }
-}
-
-fn zero_vector(e: &mut Engine, at: u32) {
-    for word in 0..4 {
-        e.mem.set_u32(at + 4 * word, 0);
-    }
-}
 
 // Typed from 00d883c0
 pub fn calc_buffer_offsets_for_solve(

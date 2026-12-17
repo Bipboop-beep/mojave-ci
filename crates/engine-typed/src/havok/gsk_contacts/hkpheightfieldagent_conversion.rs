@@ -1,3 +1,15 @@
+use super::hkpheightfieldagent_agent::rotate;
+use super::hkpheightfieldagent_agent::sphere_buffer_size;
+use super::hkpheightfieldagent_agent::transform_spheres;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_capsule_agent::transform_point;
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::reset_stack_top as stack_reset;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::take_from_stack as stack_take;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -9,109 +21,13 @@ const LABEL_GET_SPHERES: u32 = 0x010c_ea28;
 
 const LABEL_HEIGHT_FIELD: u32 = 0x010c_ea38;
 
-fn sphere_buffer_size(count: i32) -> u32 {
-    ((count as u32) << 4).wrapping_add(0x7f) & 0xffff_ff80
-}
-
-fn stack_reset(e: &mut Engine, top: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.set_u32(router, top);
-}
-
-fn stack_take(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let top = e.mem.u32(router);
-    e.mem.set_u32(router, top.wrapping_add(size));
-    top
-}
-
-fn transform_spheres(e: &mut Engine, rows: &[Vec4; 4], from: u32, to: u32, count: i32) {
-    let mut index = count.wrapping_sub(1);
-    loop {
-        let offset = (index as u32) << 4;
-        let sphere = load_vec(e, from.wrapping_add(offset));
-        let mut moved = transform_point(rows, sphere);
-        moved[3] = sphere[3];
-        store_vec(e, to.wrapping_add(offset), moved);
-        index = index.wrapping_sub(1);
-        if index < 0 {
-            break;
-        }
-    }
-}
-
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
-
 const LABEL_END: u32 = 0x0107_6f38;
 
 fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {
     [0, 0x10, 0x20, 0x30].map(|offset| load_vec(e, motion + offset))
 }
 
-fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
-    let by_y = zip_with([point[1]; 4], rows[1], |a, b| a * b);
-    let by_x = zip_with([point[0]; 4], rows[0], |a, b| a * b);
-    let by_z = zip_with([point[2]; 4], rows[2], |a, b| a * b);
-    let moved = zip_with(by_z, rows[3], |a, b| a + b);
-    let first = zip_with(by_y, by_x, |a, b| a + b);
-    zip_with(first, moved, |a, b| a + b)
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 const LABEL_CLOSEST_COLLIDE: u32 = 0x010c_ea54;
 
@@ -122,13 +38,6 @@ const LABEL_CLOSEST_GET_SPHERES: u32 = 0x010c_ea6c;
 const LABEL_CLOSEST_START: u32 = 0x010c_ea7c;
 
 const LABEL_CLOSEST_TRANSFORM: u32 = 0x010c_ea60;
-
-fn rotate(rows: &[Vec4; 4], v: Vec4) -> Vec4 {
-    let by_y = mul(splat(v, 1), rows[1]);
-    let by_x = mul(splat(v, 0), rows[0]);
-    let by_z = mul(splat(v, 2), rows[2]);
-    add_lanes(add_lanes(by_y, by_x), by_z)
-}
 
 fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
@@ -142,18 +51,13 @@ fn splat(v: Vec4, lane: u8) -> Vec4 {
     shufps(v, v, 0x55 * lane)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 const LABEL_CAST_CLOSEST_POINTS: u32 = 0x010c_ea94;
 
 const LABEL_CAST_SPHERES: u32 = 0x010c_ea84;
 
 const RAY_COLLECTOR_VTABLE: u32 = 0x010c_ea14;
 
-fn rows_times(v: Vec4, r0: Vec4, r1: Vec4, r2: Vec4) -> Vec4 {
+pub(in crate::havok) fn rows_times(v: Vec4, r0: Vec4, r1: Vec4, r2: Vec4) -> Vec4 {
     let low = unpcklps(r0, r1);
     let high = unpckhps(r0, r1);
     let column_x = movlhps(low, r2);

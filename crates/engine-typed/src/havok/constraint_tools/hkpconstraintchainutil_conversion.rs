@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![size]).u32();
@@ -21,7 +21,7 @@ fn last_entity(e: &Engine, chain: u32) -> u32 {
         .u32(entities.wrapping_add(count.wrapping_mul(4)).wrapping_sub(4))
 }
 
-fn report(e: &mut Engine, message: u32, id: u32, line: u32) {
+pub(super) fn report(e: &mut Engine, message: u32, id: u32, file: u32, line: u32) {
     e.with_stack(0x20c, |e, block| {
         let builder = block.addr();
         let buffer = builder + 0xc;
@@ -40,7 +40,7 @@ fn report(e: &mut Engine, message: u32, id: u32, line: u32) {
             )
         );
         let sink = e.global::<u32>(REPORT_SINK);
-        e.vcall(sink, 0xc, &args![1u32, id, buffer, REPORT_FILE, line]);
+        e.vcall(sink, 0xc, &args![1u32, id, buffer, file, line]);
         typed_call!(
             FAMILY,
             0x00cc_00e0,
@@ -159,7 +159,7 @@ pub fn build_powered_chain(e: &mut Engine, constraints: Ptr, copy_motors: u8) ->
                 ChainFault::NotOrdered => (0x010e_cbd8, 0xabba_d88d, 0xc2),
                 ChainFault::NoMotors => (0x010e_cba0, 0xabba_88d3, 0xcf),
             };
-            report(e, message, id, line);
+            report(e, message, id, REPORT_FILE, line);
             e.call(REMOVE_REFERENCE, &args![data]);
             e.call(REMOVE_REFERENCE, &args![chain]);
             return Ptr::NULL;

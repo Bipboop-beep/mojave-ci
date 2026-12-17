@@ -1,3 +1,4 @@
+use super::hkpgsk_callback::st;
 use engine_core::prelude::*;
 const EDGE_TABLE_FIRST: u32 = 0x010c_b440;
 
@@ -5,7 +6,7 @@ const EDGE_TABLE_SECOND: u32 = 0x010c_b442;
 
 const MINUS_ONE: u32 = 0x0101_2054;
 
-fn ld(e: &Engine, at: u32) -> Vec4 {
+pub(super) fn ld(e: &Engine, at: u32) -> Vec4 {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
 }
 
@@ -29,7 +30,7 @@ type Vec4 = [f32; 4];
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn copy16(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy16(e: &mut Engine, from: u32, to: u32) {
     for i in 0..4 {
         let word = e.mem.u32(from + 4 * i);
         e.mem.set_u32(to + 4 * i, word);
@@ -48,18 +49,9 @@ fn movlhps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[0], dst[1], src[0], src[1]]
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(super) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let pick = |v: Vec4, shift: u8| v[usize::from((imm >> shift) & 3)];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn st(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
@@ -74,7 +66,7 @@ fn vadd(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])
 }
 
-fn xorps(v: Vec4, mask: [u32; 4]) -> Vec4 {
+pub(in crate::havok) fn xorps(v: Vec4, mask: [u32; 4]) -> Vec4 {
     [0, 1, 2, 3].map(|i| f32::from_bits(v[i].to_bits() ^ mask[i]))
 }
 

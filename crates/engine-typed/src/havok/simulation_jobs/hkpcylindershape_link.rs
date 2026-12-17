@@ -1,3 +1,9 @@
+use super::hkpcylindershape_geometry::x87_sqrt;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_shape::inverse_length;
+use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -10,20 +16,6 @@ const VERTEX_A: u32 = 0x20;
 
 const VERTEX_B: u32 = 0x30;
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
 fn shuffle_yzx(v: Vec4) -> Vec4 {
     [v[1], v[2], v[0], v[3]]
 }
@@ -32,13 +24,7 @@ fn shuffle_zxy(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
 }
 
-const HALF: u32 = 0x0101_6248;
-
-const THREE: u32 = 0x0101_7718;
-
 type Vec4 = [f32; 4];
-
-const ZERO: u32 = 0x0101_1d78;
 
 const CONVEX_RADIUS: u32 = 0x10;
 
@@ -58,14 +44,7 @@ const DEFAULT_RADIUS_FACTOR: u32 = 0x0103_0ff0;
 
 const TYPE_FINAL: u32 = 2;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn settle_index_offset(e: &mut Engine) {
+pub(super) fn settle_index_offset(e: &mut Engine) {
     let current: f32 = e.global(INDEX_OFFSET);
     if 0.0 > current {
         let found = typed_call!(FAMILY,0x00d5_71d0, crate::havok::simulation_jobs::hkpcylindershape_dispatch::the_search_stops_at_the_first_step_that_rounds_to_one(e));
@@ -94,10 +73,6 @@ fn minps(dst: f32, src: f32) -> f32 {
     } else {
         src
     }
-}
-
-fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
-    crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
 }
 
 // Typed from 00d57220
@@ -295,24 +270,6 @@ pub fn hkp_cylinder_shape_get_aabb_impl(
     let lowest = zip_with(transformed_a, transformed_b, minps);
     store_vec(e, out.addr(), zip_with(lowest, widen, |p, q| p - q));
     store_vec(e, out.addr() + 0x10, zip_with(highest, widen, |p, q| p + q));
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn sum3(v: Vec4) -> f32 {

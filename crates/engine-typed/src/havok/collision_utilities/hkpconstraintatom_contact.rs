@@ -6,14 +6,14 @@ const SAVED_VECTORS_A: u32 = 0x0126_89a0;
 
 const SAVED_VECTORS_B: u32 = 0x0126_89c0;
 
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
+pub(in crate::havok) fn load_lanes(e: &Engine, addr: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
 }
 
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
+pub(super) fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
     for (lane, value) in lanes.into_iter().enumerate() {
         e.mem.set_f32(
             addr + 4 * u32::try_from(lane).expect("index fits in a game word"),

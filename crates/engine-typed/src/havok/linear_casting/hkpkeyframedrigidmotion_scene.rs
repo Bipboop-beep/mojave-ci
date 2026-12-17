@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use engine_core::prelude::*;
 fn zero_matrix(e: &mut Engine, out: Ptr) {
     for row in [0, 0x10, 0x20] {
@@ -23,13 +24,4 @@ pub fn hkp_keyframed_rigid_motion_get_inertia_inv_local(e: &mut Engine, _this: P
 // Typed from 00d1e070
 pub fn hkp_keyframed_rigid_motion_get_inertia_inv_world(e: &mut Engine, _this: Ptr, out: Ptr) {
     zero_matrix(e, out);
-}
-
-type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

@@ -74,7 +74,7 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
 
 /// `(1 - fraction) * start + end * fraction` in every lane, the `SUBPS`, `MULPS`, `ADDPS`
 /// sequence the interpolations use.
-fn interpolate(ones: Vec4, start: Vec4, end: Vec4, fraction: f32) -> Vec4 {
+pub(super) fn interpolate(ones: Vec4, start: Vec4, end: Vec4, fraction: f32) -> Vec4 {
     std::array::from_fn(|lane| (ones[lane] - fraction) * start[lane] + end[lane] * fraction)
 }
 

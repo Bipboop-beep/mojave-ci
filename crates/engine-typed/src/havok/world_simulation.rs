@@ -4,8 +4,6 @@ use super::components::{component_add_word as add_word, component_allocator as h
 use engine_core::prelude::*;
 layout! {
 
-
-
     pub struct HkpContinuousSimulation: 0x50 {
 
         0x00 vtable: u32,
@@ -296,7 +294,7 @@ fn collision_filter_interface(e: &Engine, world: u32) -> u32 {
     }
 }
 
-fn continuous_push_word(e: &mut Engine, array: u32, value: u32) {
+pub(super) fn continuous_push_word(e: &mut Engine, array: u32, value: u32) {
     let size = e.mem.u32(array + 4);
     e.mem.set_u32(e.mem.u32(array) + 4 * size, value);
     e.mem.set_u32(array + 4, size.wrapping_add(1));
@@ -893,7 +891,7 @@ fn with_aligned_stack<R>(e: &mut Engine, size: u32, f: impl FnOnce(&mut Engine, 
     e.with_stack(size + 0x10, |e, raw| f(e, (raw.addr() + 0xf) & !0xf))
 }
 
-fn word_at(array: u32, index: i32) -> u32 {
+pub(super) fn word_at(array: u32, index: i32) -> u32 {
     array.wrapping_add((index as u32).wrapping_mul(4))
 }
 
@@ -4545,9 +4543,6 @@ pub fn hk_ls_localized_solve_toi(
         e.mem.set_u32(manager_bodies + 4, 0);
         e.mem.set_u32(manager_bodies + 8, 0x8000_0040);
 
-
-
-
         let contact_manager = e.mem.u32(event + EVENT_CONTACT_MANAGER);
         e.vcall(
             contact_manager,
@@ -4576,7 +4571,6 @@ pub fn hk_ls_localized_solve_toi(
             release_solve_arrays(e, manager_bodies, solve_bodies, records, saved_top_slot);
             return 1;
         }
-
 
         let manager_data = e.mem.u32(manager_bodies);
         let first = e.mem.u32(manager_data);
@@ -4780,7 +4774,6 @@ pub fn hk_ls_localized_solve_toi(
             }
         }
 
-
         'checked: {
             if e.mem.u32(solver + 0x30) == e.mem.u32(solver + 0x38) {
                 break 'checked;
@@ -4832,7 +4825,6 @@ pub fn hk_ls_localized_solve_toi(
                 );
             }
         }
-
 
         if e.mem.u32(bodies + 4) == 0 {
             let allocator = heap_allocator(e);

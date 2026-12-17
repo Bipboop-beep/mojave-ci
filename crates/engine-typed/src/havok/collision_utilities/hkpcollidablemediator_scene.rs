@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
 
 const MEDIATOR_VTABLE: u32 = 0x010d_40b4;
@@ -137,15 +139,4 @@ pub fn hkp_collidable_mediator_project_primitive(
             value,
         );
     }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

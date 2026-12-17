@@ -1,4 +1,8 @@
+use super::hkpboxshape_agent::move_mask;
 use super::HkpBoxShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
 const PROFILE_BEGIN_BOX: u32 = 0x010c_70fc;
 
@@ -86,17 +90,6 @@ fn cast_ray_against_box(e: &mut Engine, this: Ptr<HkpBoxShape>, input: Ptr, outp
     true
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 const HALF_EXTENTS: u32 = 0x20;
 
 const MINUS_ONE: u32 = 0x0101_2054;
@@ -109,32 +102,13 @@ const OUT_SHAPE_KEYS: u32 = 0x20;
 
 const OUT_SHAPE_KEY_INDEX: u32 = 0x40;
 
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
 const RAY_FROM: u32 = 0x00;
 
 const RAY_TO: u32 = 0x10;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
 type Vec4 = [f32; 4];
-
-fn move_mask(a: Vec4, b: Vec4, test: impl Fn(f32, f32) -> bool) -> u32 {
-    (0..4).fold(0, |mask, lane| {
-        mask | (u32::from(test(a[lane], b[lane])) << lane)
-    })
-}
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00c9de40
 pub fn hkp_box_shape_cast_ray_impl(
@@ -149,18 +123,4 @@ pub fn hkp_box_shape_cast_ray_impl(
     profile_record(e, PROFILE_END);
     e.mem.set_u8(result.addr(), u8::from(hit));
     result
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

@@ -7,7 +7,7 @@ const HEADER_ADDEND: u32 = 0x010c_9300;
 
 const ONES: u32 = 0x010e_c7f0;
 
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
+pub(super) fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] + b[lane])
 }
 
@@ -15,7 +15,7 @@ fn bodies_of(e: &Engine, data: u32) -> [u32; 2] {
     [e.mem.u32(data + 0x30), e.mem.u32(data + 0x34)]
 }
 
-fn cross(a: Lanes, b: Lanes) -> Lanes {
+pub(super) fn cross(a: Lanes, b: Lanes) -> Lanes {
     sub(
         mul(shuffle(a, a, 0xc9), shuffle(b, b, 0xd2)),
         mul(shuffle(a, a, 0xd2), shuffle(b, b, 0xc9)),
@@ -26,11 +26,11 @@ fn lane_sum(lanes: Lanes) -> f32 {
     lanes[2] + (lanes[1] + lanes[0])
 }
 
-fn load(e: &Engine, address: u32) -> Lanes {
+pub(super) fn load(e: &Engine, address: u32) -> Lanes {
     [0, 1, 2, 3].map(|lane| e.mem.f32(address + 4 * lane))
 }
 
-fn mass_term(e: &Engine, body_a: u32, body_b: u32, first: Lanes, second: Lanes) -> f32 {
+pub(super) fn mass_term(e: &Engine, body_a: u32, body_b: u32, first: Lanes, second: Lanes) -> f32 {
     let mass_a = load(e, body_a + 0x30);
     let mass_b = load(e, body_b + 0x30);
     let weighted = add_lanes(
@@ -44,11 +44,11 @@ fn mass_term(e: &Engine, body_a: u32, body_b: u32, first: Lanes, second: Lanes) 
     add_lanes(shuffle(folded, folded, 0xb1), folded)[0]
 }
 
-fn mul(a: Lanes, b: Lanes) -> Lanes {
+pub(super) fn mul(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] * b[lane])
 }
 
-fn rotate(e: &Engine, body: u32, vector: Lanes) -> Lanes {
+pub(super) fn rotate(e: &Engine, body: u32, vector: Lanes) -> Lanes {
     let rows = [0x50, 0x60, 0x70].map(|offset| load(e, body + offset));
     add_lanes(
         add_lanes(
@@ -63,7 +63,7 @@ fn rounded(value: f64) -> f32 {
     crate::native::to_float(value)
 }
 
-fn store(e: &mut Engine, address: u32, lanes: Lanes) {
+pub(super) fn store(e: &mut Engine, address: u32, lanes: Lanes) {
     for (lane, value) in lanes.iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -72,14 +72,14 @@ fn store(e: &mut Engine, address: u32, lanes: Lanes) {
     }
 }
 
-fn store_quotient(e: &mut Engine, record: u32, numerator: f32, divisor: f32) {
+pub(super) fn store_quotient(e: &mut Engine, record: u32, numerator: f32, divisor: f32) {
     e.mem.set_f32(
         record + 0x1c,
         rounded(f64::from(numerator) / f64::from(divisor)),
     );
 }
 
-fn sub(a: Lanes, b: Lanes) -> Lanes {
+pub(super) fn sub(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] - b[lane])
 }
 
@@ -89,7 +89,7 @@ fn x87_float(e: &Engine, address: u32) -> f32 {
 
 type Lanes = [f32; 4];
 
-fn shuffle(a: Lanes, b: Lanes, control: u8) -> Lanes {
+pub(super) fn shuffle(a: Lanes, b: Lanes, control: u8) -> Lanes {
     let pick = |source: Lanes, shift: u8| source[usize::from((control >> shift) & 3)];
     [pick(a, 0), pick(a, 2), pick(b, 4), pick(b, 6)]
 }

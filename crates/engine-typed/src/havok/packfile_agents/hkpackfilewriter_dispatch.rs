@@ -1,7 +1,9 @@
+use super::hkpackfiledata_service::free_owned;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
+pub(super) fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
     e.with_stack(4, |e, out| {
         let result = e
             .call(0x00d4_70f0, &args![Ptr::<()>::new(class), out])
@@ -39,21 +41,7 @@ fn map_destruct(e: &mut Engine, map: u32) {
     engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words map);
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 const NOT_OWNED: u32 = 0x8000_0000;
-
-fn free_owned(e: &mut Engine, allocator: u32, data: u32, capacity_word: u32, element: u32) {
-    if capacity_word & NOT_OWNED == 0 {
-        let bytes = (capacity_word & CAPACITY_MASK).wrapping_mul(element);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-}
-
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 // Typed from 00dbd9f0
 pub fn get_exact_class(e: &mut Engine, class: u32, registry: u32, instance: u32) -> u32 {

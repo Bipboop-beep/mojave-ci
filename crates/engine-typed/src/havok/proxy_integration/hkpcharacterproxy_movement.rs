@@ -1,23 +1,18 @@
+use crate::havok::world_queries::collidable_owner;
+use crate::havok::world_queries::copy_points;
+use crate::havok::world_queries::stack_allocate;
 use crate::havok::world_queries::HkpCharacterProxy;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const ROOT_CD_POINT_SIZE: u32 = 0x70;
 
-fn copy_bytes(e: &mut Engine, dst: u32, src: u32, n: u32) {
+pub(super) fn copy_bytes(e: &mut Engine, dst: u32, src: u32, n: u32) {
     let bytes = e.mem.bytes(src, n);
     e.mem.write(dst, &bytes);
 }
 
-fn collidable_owner(e: &Engine, collidable: u32, kind: u8) -> u32 {
-    if e.mem.u8(collidable + 0x18) == kind {
-        collidable.wrapping_add(e.mem.i8(collidable + 0x10) as i32 as u32)
-    } else {
-        0
-    }
-}
-
-fn find_pointer(e: &Engine, array: u32, value: u32) -> i32 {
+pub(super) fn find_pointer(e: &Engine, array: u32, value: u32) -> i32 {
     let size = e.mem.i32(array + 4);
     let data = e.mem.u32(array);
     (0..size)
@@ -25,20 +20,11 @@ fn find_pointer(e: &Engine, array: u32, value: u32) -> i32 {
         .unwrap_or(-1)
 }
 
-fn copy_points(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
-    let mut done = 0;
-    while done < bytes {
-        let chunk = e.mem.u64(src.wrapping_add(done));
-        e.mem.set_u64(dst.wrapping_add(done), chunk);
-        done += 8;
-    }
-}
-
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const NO_STORAGE: u32 = 0x8000_0000;
 
-fn push_pointer(e: &mut Engine, array: u32, value: u32) {
+pub(super) fn push_pointer(e: &mut Engine, array: u32, value: u32) {
     reserve_more_if_full(e, array, 4);
     let size = e.mem.u32(array + 4);
     let data = e.mem.u32(array);
@@ -47,7 +33,7 @@ fn push_pointer(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + 4, size.wrapping_add(1));
 }
 
-fn reserve_more_if_full(e: &mut Engine, array: u32, element_size: u32) {
+pub(super) fn reserve_more_if_full(e: &mut Engine, array: u32, element_size: u32) {
     let router = memory_router(e);
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if e.mem.u32(array + 4) == capacity {
@@ -65,7 +51,7 @@ fn reserve_more_if_full(e: &mut Engine, array: u32, element_size: u32) {
     }
 }
 
-fn memory_router(e: &mut Engine) -> u32 {
+pub(super) fn memory_router(e: &mut Engine) -> u32 {
     typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
 }
 
@@ -165,16 +151,6 @@ fn rebuild_owner_lists(e: &mut Engine, this: Ptr<HkpCharacterProxy>, keep: bool)
             break;
         }
     }
-}
-
-fn stack_allocate(e: &mut Engine, bytes: u32) -> u32 {
-    let router = memory_router(e);
-    let top = e.mem.u32(router);
-    e.mem.set_u32(
-        router,
-        top.wrapping_add(bytes.wrapping_add(0x7f) & 0xffff_ff80),
-    );
-    top
 }
 
 const DOUBLE_TENTH: u32 = 0x0101_ffa0;

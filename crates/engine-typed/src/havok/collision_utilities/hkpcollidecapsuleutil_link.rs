@@ -1,3 +1,8 @@
+use super::hkpcollidecapsuleutil_callback::dot3;
+use super::hkpcollidecapsuleutil_callback::load;
+use super::hkpcollidecapsuleutil_callback::scaled_add;
+use super::hkpcollidecapsuleutil_callback::store;
+use crate::havok::keyframe::sub;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 const EPSILON: f32 = 1.192_092_9e-7;
@@ -5,20 +10,6 @@ const EPSILON: f32 = 1.192_092_9e-7;
 const FIFTH: f64 = 0.200_000_002_980_232_24;
 
 const TWO_POW_MINUS_20: f64 = 9.536_743_164_062_5e-7;
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    let p = [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
-    p[2] + (p[1] + p[0])
-}
-
-fn load(e: &Engine, at: u32) -> Vec4 {
-    [
-        e.mem.f32(at),
-        e.mem.f32(at + 4),
-        e.mem.f32(at + 8),
-        e.mem.f32(at + 12),
-    ]
-}
 
 fn negate(v: Vec4) -> Vec4 {
     v.map(|lane| f32::from_bits(lane.to_bits() ^ 0x8000_0000))
@@ -33,28 +24,6 @@ fn normalize_estimate(v: Vec4) -> Vec4 {
         (0.5 * estimate) * (3.0 - (sum * estimate) * estimate)
     };
     v.map(|lane| factor * lane)
-}
-
-fn scaled_add(scale: f32, direction: Vec4, base: Vec4) -> Vec4 {
-    [
-        scale * direction[0] + base[0],
-        scale * direction[1] + base[1],
-        scale * direction[2] + base[2],
-        scale * direction[3] + base[3],
-    ]
-}
-
-fn store(e: &mut Engine, at: u32, value: Vec4) {
-    for (lane, component) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            component,
-        );
-    }
-}
-
-fn sub(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
 type Vec4 = [f32; 4];

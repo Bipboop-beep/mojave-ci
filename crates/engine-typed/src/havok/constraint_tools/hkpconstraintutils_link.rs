@@ -1,3 +1,9 @@
+use super::continuous_impact_havok::copy_vector;
+use super::hkpconstraintutils_dispatch::store_lanes;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::data_objects::lanes_op;
+use crate::havok::data_objects::load_lanes;
+use crate::havok::data_objects::sse;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -39,30 +45,13 @@ fn body_inertia_sum(e: &mut Engine, body: u32, source_basis: u32, matrices: u32)
     sum
 }
 
-fn lane_sum(lanes: Lanes) -> u32 {
+pub(in crate::havok) fn lane_sum(lanes: Lanes) -> u32 {
     let low = sse(lanes[1], lanes[0], add_lanes);
     sse(lanes[2], low, add_lanes)
 }
 
-fn lanes_op(dest: Lanes, source: Lanes, op: fn(f32, f32) -> f32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| sse(dest[lane], source[lane], op))
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    [0, 1, 2, 3].map(|lane| e.mem.u32(addr + 4 * lane))
-}
-
 fn mul(a: f32, b: f32) -> f32 {
     a * b
-}
-
-fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 fn sub(a: f32, b: f32) -> f32 {
@@ -72,22 +61,6 @@ fn sub(a: f32, b: f32) -> f32 {
 const FLOAT_EPSILON: u32 = 0x0104_da4c;
 
 type Lanes = [u32; 4];
-
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    let lanes = load_lanes(e, from);
-    store_lanes(e, to, lanes);
-}
-
-fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
 
 // Typed from 00e5a800
 pub fn set_hinge_pivot_to_optimal_position(e: &mut Engine, constraint: Ptr) {
@@ -134,14 +107,6 @@ pub fn set_hinge_pivot_to_optimal_position(e: &mut Engine, constraint: Ptr) {
     let position_b = load_lanes(e, body_b + 0x170);
     let moved = lanes_op(moved, position_b, add_lanes);
     store_lanes(e, data + 0x90, moved);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

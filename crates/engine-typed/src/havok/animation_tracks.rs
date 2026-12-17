@@ -1100,7 +1100,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
+pub(super) fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
     let estimate = rsqrt_estimate(sum);
     let value = (half * estimate) * (three - (sum * estimate) * estimate);
     if sum == zero {
@@ -3276,7 +3276,6 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             count = sum.wrapping_add(e.mem.u32(stats + 0x1c));
         }
         profile_record(e, WAVELET_LABEL_DECOMPRESS);
-
 
         let (frame_slot, delta_slot, holder) = (locals + 0x6c, locals + 0x18, locals + 0x80);
         typed_call!(crate::havok::FAMILY, 0x00e2_f7c0, crate::havok::animation_tracks::hka_animation_get_frame_and_delta(e, this, x87_quiet(time), frame_slot, delta_slot); inline);

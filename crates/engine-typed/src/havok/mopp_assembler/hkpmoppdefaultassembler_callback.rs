@@ -1,28 +1,10 @@
+use crate::havok::data_objects::generator_push;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const SPLIT_THRESHOLD: u32 = 0x0101_ffa0;
 
 const SPLIT_THRESHOLD_NEGATIVE: u32 = 0x0106_b170;
-
-fn generator_push(e: &mut Engine, generator: u32, byte: u8) {
-    let at = e
-        .mem
-        .u32(generator + 0x10)
-        .wrapping_sub(e.mem.u32(generator + 0xc))
-        .wrapping_add(e.mem.u32(generator + 8))
-        .wrapping_sub(1);
-    e.mem.set_u8(at, byte);
-    let used = e.mem.u32(generator + 0xc).wrapping_add(1);
-    e.mem.set_u32(generator + 0xc, used);
-    if used as i32 >= e.mem.i32(generator + 8) {
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00e0_6490,
-            crate::havok::methods::hkp_mopp_code_generator_resize(e, crate::word_as(generator))
-        );
-    }
-}
 
 // Typed from 00e06f20
 pub fn hkp_mopp_default_assembler_get_split_code(e: &mut Engine, _this: Ptr, vector: Ptr) -> u32 {

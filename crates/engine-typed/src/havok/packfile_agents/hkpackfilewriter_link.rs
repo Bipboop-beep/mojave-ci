@@ -1,3 +1,4 @@
+use super::hkpackfilewriter_dispatch::class_has_vtable;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,15 +7,6 @@ const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const DATA_TAG_POINTER: u32 = 0x011b_7ae8;
 
 const SOURCE_OBJECT_GLOBAL: u32 = 0x0126_8b08;
-
-fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
-    e.with_stack(4, |e, out| {
-        let result = e
-            .call(0x00d4_70f0, &args![Ptr::<()>::new(class), out])
-            .u32();
-        e.mem.u8(result) != 0
-    })
-}
 
 // Typed from 00dbddc0
 pub fn hkp_packfile_writer_find_section_for(
