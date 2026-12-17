@@ -2,24 +2,15 @@
 //! viewer strings.
 
 use super::helpers::{append_viewer_class_name, ni_new, ni_sized_delete};
+use super::light;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiAmbientLight` RTTI, vtable and size.
 const NI_AMBIENT_LIGHT_RTTI: u32 = 0x011f_5f6c;
 const NI_AMBIENT_LIGHT_VTABLE: u32 = 0x010a_12cc;
 const NI_AMBIENT_LIGHT_SIZE: u32 = 0xf0;
 const AMBIENT_FLAG_OFFSET: u32 = 0x9d;
-
-/// `NiLight` callees not yet native.
-const LIGHT_LINK_OBJECT: u32 = 0x00a7_1f50;
-const LIGHT_CONSTRUCT: u32 = 0x00a7_1f60;
-const LIGHT_DESTRUCT: u32 = 0x00a7_2010;
-const LIGHT_LOAD_BINARY: u32 = 0x00a7_2080;
-const LIGHT_SAVE_BINARY: u32 = 0x00a7_20f0;
-const LIGHT_IS_EQUAL: u32 = 0x00a7_2160;
-const LIGHT_GET_VIEWER_STRINGS: u32 = 0x00a7_21e0;
-const LIGHT_REGISTER_STREAMABLES: u32 = 0x00a9_0010;
 
 // Typed from 00a9b390
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
@@ -28,33 +19,48 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 
 // Typed from 00a75c00
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(LIGHT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_2080,
+        light::load_binary(e, this, stream)
+    );
 }
 
 // Typed from 00a75c10
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(LIGHT_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a9_0010,
+        light::register_streamables(e, this, stream)
+    )
 }
 
 // Typed from 00a9b360
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(LIGHT_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_1f50,
+        light::link_object(e, this, stream)
+    );
 }
 
 // Typed from 00a9b370
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(LIGHT_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_20f0,
+        light::save_binary(e, this, stream)
+    );
 }
 
 // Typed from 00a9b380
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(LIGHT_IS_EQUAL, &args![this, other]).bool()
+    typed_call!(super::FAMILY, 0x00a7_2160, light::is_equal(e, this, other))
 }
 
 // Typed from 00a9b3a0
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(LIGHT_DESTRUCT, &args![this]);
+    typed_call!(super::FAMILY, 0x00a7_2010, light::destruct(e, this));
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), NI_AMBIENT_LIGHT_SIZE);
     }
@@ -65,7 +71,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let clone = ni_new(e, NI_AMBIENT_LIGHT_SIZE);
     if clone != 0 {
-        e.call(LIGHT_CONSTRUCT, &args![clone]);
+        typed_call!(
+            super::FAMILY,
+            0x00a7_1f60,
+            light::construct(e, Ptr::new(clone))
+        );
         e.mem.set_u32(clone, NI_AMBIENT_LIGHT_VTABLE);
         e.mem.set_u8(clone + AMBIENT_FLAG_OFFSET, 0);
     }
@@ -79,7 +89,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 
 // Typed from 00a9b430
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(LIGHT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_21e0,
+        light::get_viewer_strings(e, this, strings)
+    );
     append_viewer_class_name(e, NI_AMBIENT_LIGHT_RTTI, strings);
 }
 

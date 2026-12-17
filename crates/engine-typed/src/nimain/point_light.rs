@@ -1,10 +1,11 @@
 //! `NiPointLight`: equality, RTTI, clone, binary load and save, and viewer strings.
 
+use super::light;
 use super::particles_data::append_viewer_string;
 use engine_core::extend::jip_patches;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, AbiFn, Engine};
+use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `NiPointLight::ms_RTTI` (the class's `NiRTTI` record).
 const NI_POINT_LIGHT_RTTI: u32 = 0x011f_4a98;
@@ -25,22 +26,12 @@ layout! {
     }
 }
 
-/// `NiLight::LoadBinary` (`00a72080`, thiscall, stream).
-const NI_LIGHT_LOAD_BINARY: u32 = 0x00a7_2080;
 /// `NiStream`'s input (+0x24C): read function at +8, position at +4.
 const STREAM_INPUT: u32 = 0x24c;
-/// `NiLight::IsEqual` (Xbox PDB, `thiscall`, the other object).
-const NI_LIGHT_IS_EQUAL: u32 = 0x00a7_2160;
-/// `00a71f60` (`thiscall`, the light unit): the light base constructor.
-const NI_LIGHT_CONSTRUCTOR: u32 = 0x00a7_1f60;
 /// `NiPointLight`'s vtable (its RTTI names `NiPointLight`).
 const NI_POINT_LIGHT_VTABLE: u32 = 0x0109_dd0c;
-/// `NiLight::SaveBinary` (Xbox PDB, `thiscall`, stream).
-const NI_LIGHT_SAVE_BINARY: u32 = 0x00a7_20f0;
 /// `NiStream`'s output file (+0x250): write function at +0xc, position at +4.
 const STREAM_OUTPUT: u32 = 0x250;
-/// `NiLight::GetViewerStrings` (Xbox PDB, `thiscall`, the string array).
-const NI_LIGHT_GET_VIEWER_STRINGS: u32 = 0x00a7_21e0;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its `float` overload
 /// `NiGetViewerString_ov9` (`cdecl`, name and the float's bits).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -52,7 +43,11 @@ const NAME_ATTEN2: u32 = 0x0109_dde8;
 
 // Typed from 00a7d730
 pub fn is_equal(e: &mut Engine, this: Ptr<NiPointLight>, other: Ptr<NiPointLight>) -> bool {
-    if !e.call(NI_LIGHT_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a7_2160,
+        light::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     for offset in [0xf0u32, 0xf4, 0xf8] {
@@ -96,7 +91,11 @@ pub fn create_clone(
     let clone = if block == 0 {
         0
     } else {
-        e.call(NI_LIGHT_CONSTRUCTOR, &args![block]);
+        typed_call!(
+            super::FAMILY,
+            0x00a7_1f60,
+            light::construct(e, Ptr::new(block))
+        );
         e.mem.set_u32(block + 0xf0, 0.0f32.to_bits());
         e.mem.set_u32(block, NI_POINT_LIGHT_VTABLE);
         e.mem.set_u8(block + 0x9d, 2);
@@ -123,7 +122,11 @@ pub fn create_clone(
 
 // Typed from 00a7d840
 pub fn load_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
-    e.call(NI_LIGHT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_2080,
+        light::load_binary(e, this.cast(), stream)
+    );
     e.with_stack(4, |e, count| {
         for offset in [0xf0u32, 0xf4, 0xf8] {
             let input = e.mem.u32(stream.addr().wrapping_add(STREAM_INPUT));
@@ -141,7 +144,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
 
 // Typed from 00a7d8d0
 pub fn save_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
-    e.call(NI_LIGHT_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_20f0,
+        light::save_binary(e, this.cast(), stream)
+    );
     e.with_stack(4, |e, count| {
         for offset in [0xf0u32, 0xf4, 0xf8] {
             let output = e.mem.u32(stream.addr().wrapping_add(STREAM_OUTPUT));
@@ -159,7 +166,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPointLight>, stream: Ptr) {
 
 // Typed from 00a7d960
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPointLight>, strings: Ptr) {
-    e.call(NI_LIGHT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_21e0,
+        light::get_viewer_strings(e, this.cast(), strings)
+    );
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_POINT_LIGHT_RTTI);

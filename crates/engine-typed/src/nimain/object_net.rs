@@ -1,6 +1,7 @@
 //! `NiObjectNET`: extra data array management, name handling, controller chain management,
 //! cloning, binary load/save, linking, equality and viewer strings.
 
+use super::geometry_data;
 use super::helpers::{
     add_ref, append_viewer_text, empty_fixed_string, name_add_ref, name_release, ni_alloc, ni_free,
     ni_sized_delete, release_ref, write_u32_stream, ENTER_CRITICAL_SECTION, LEAVE_CRITICAL_SECTION,
@@ -43,7 +44,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const CONTROLLER_CHAIN_LENGTH: u32 = 0x00a6_cd00;
-const CONTROLLER_NEXT_ASSIGN: u32 = 0x00a6_7260;
 const NI_GET_VIEWER_STRING_PAIR: u32 = 0x00a7_d5e0;
 
 /// Stream field offset and version thresholds.
@@ -737,7 +737,11 @@ pub fn remove_controller(e: &mut Engine, this: Ptr<NiObjectNET>, controller: Ptr
     }
     add_ref(e, controller.addr());
     let next = e.mem.u32(next_slot);
-    e.call(CONTROLLER_NEXT_ASSIGN, &args![before, next]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7260,
+        geometry_data::set_additional_data(e, Ptr::new(before), Ptr::new(next))
+    );
     let next = e.mem.u32(next_slot);
     if next != 0 {
         release_ref(e, next);

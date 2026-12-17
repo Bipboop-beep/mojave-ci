@@ -27,7 +27,6 @@ const AV_SET_SELECTIVE: u32 = 0x00a5_a450;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const SHADER_GET_NAME: u32 = 0x00a6_2660;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const BOUND_COMPUTE: u32 = 0x00a7_ee30;
 const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
 const STATE_DESTRUCT: u32 = 0x00a8_9890;
@@ -457,9 +456,9 @@ fn geometry_copy_properties_model_data_selective_consistency_and_purge() {
     .setup(|e, c| {
         object_world(e);
         let vt = make_stub_vtable(e);
-        e.register(GEOMETRY_DATA_SET_CONSISTENCY, |_, _| Ret::default());
         let this = e.mem.alloc(0xc4);
-        e.mem.set_u32(this + 0xb8, 0x5000);
+        let data = e.mem.alloc(0x40);
+        e.mem.set_u32(this + 0xb8, data);
         let mode = c.word(0);
         if mode == 1 || mode == 2 {
             let ctrl = e.mem.alloc(0x40);

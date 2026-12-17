@@ -1,0 +1,85 @@
+//! Differential tests for `NiMainSDM` (`00a89cc0`, `00a8a5f0`).
+
+use super::math_world::object_world;
+use engine_core::prelude::*;
+use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::MAIN_THREAD;
+use engine_typed::nimain::{main_sdm, NIMAIN};
+
+const INITIALIZED: u32 = 0x011f_5b80;
+const CONSTRUCTED_COUNT: u32 = 0x011f_5b84;
+const SHARED_POINT: u32 = 0x011f_426c;
+const REGISTER_LOADER: u32 = 0x00a6_4900;
+const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
+const SET_START_HOOK: u32 = 0x00aa_2060;
+const NI_NEW: u32 = 0x00aa_13e0;
+
+const EXTERNAL_STEPS: &[u32] = &[
+    0x00a5_b630,
+    0x00a8_13c0,
+    0x00a9_c2a0,
+    0x00a9_27e0,
+    0x00a2_9680,
+    0x00a8_1520,
+    0x00a9_ba80,
+    0x00a6_f450,
+    0x00a6_b410,
+    0x00a8_f5b0,
+    0x00a6_60a0,
+    0x00a9_1290,
+    0x00a6_2110,
+    0x00a7_e930,
+    0x00a8_fd80,
+    0x00a8_fa50,
+    0x00a7_4da0,
+];
+
+#[test]
+fn main_sdm_init_and_construct() {
+    Diff::new(entry!(0x00a8_9cc0, main_sdm::init()))
+        .family(&NIMAIN)
+        .goes_by_address(&[
+            NI_NEW,
+            0x00a2_9680,
+            0x00a8_1520,
+            0x00a6_2110,
+            0x00a7_e930,
+            0x00a8_fd80,
+            0x00a8_fa50,
+            0x00a7_4da0,
+        ])
+        .control_words(&[MAIN_THREAD])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            object_world(e);
+            e.map(0x0101_e000, 0x1000);
+            e.map(0x011a_a000, 0x1000);
+            e.mem.set_u8(INITIALIZED, c.word(0) as u8);
+            e.mem.set_u32(SHARED_POINT, 0x3f80_0000);
+            e.mem.set_u32(SHARED_POINT + 4, 0x4000_0000);
+            e.mem.set_u32(SHARED_POINT + 8, 0x4040_0000);
+            e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
+            e.register(STREAM_CONSTRUCT, |_, a| a[0].into_ret());
+            e.register(REGISTER_LOADER, |_, _| Ret::default());
+            for &step in EXTERNAL_STEPS {
+                e.register(step, |_, _| Ret::default());
+            }
+            vec![]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00a8_a5f0, main_sdm::construct(Ptr) -> Ptr))
+        .family(&NIMAIN)
+        .goes_by_address(&[SET_START_HOOK])
+        .control_words(&[MAIN_THREAD])
+        .inputs(&[Input::Of(&[0, 1, 5])])
+        .setup(|e, c| {
+            e.map(0x011f_5000, 0x1000);
+            e.mem.set_u32(CONSTRUCTED_COUNT, c.word(0));
+            e.register(SET_START_HOOK, |_, _| 0u32.into_ret());
+            vec![e.mem.alloc(4)]
+        })
+        .run()
+        .assert_same();
+}

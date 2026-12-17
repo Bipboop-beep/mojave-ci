@@ -41,6 +41,28 @@ mod fog_property;
 mod frustum;
 #[path = "typed_nimain/geometry.rs"]
 mod geometry;
+#[path = "typed_nimain/geometry_data.rs"]
+mod geometry_data;
+#[path = "typed_nimain/geometry_group_manager.rs"]
+mod geometry_group_manager;
+#[path = "typed_nimain/image_converter.rs"]
+mod image_converter;
+#[path = "typed_nimain/integer_extra_data.rs"]
+mod integer_extra_data;
+#[path = "typed_nimain/integers_extra_data.rs"]
+mod integers_extra_data;
+#[path = "typed_nimain/light.rs"]
+mod light;
+#[path = "typed_nimain/lines.rs"]
+mod lines;
+#[path = "typed_nimain/lines_data.rs"]
+mod lines_data;
+#[path = "typed_nimain/lod_data.rs"]
+mod lod_data;
+#[path = "typed_nimain/lod_node.rs"]
+mod lod_node;
+#[path = "typed_nimain/main_sdm.rs"]
+mod main_sdm;
 #[path = "typed_nimain/material.rs"]
 mod material;
 #[path = "typed_nimain/material_library.rs"]

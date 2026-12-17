@@ -39,7 +39,6 @@ const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const STREAM_SAVE_FIXED: u32 = 0x00a6_41f0;
 const CONTROLLER_CHAIN_LEN: u32 = 0x00a6_cd00;
 const CONTROLLER_HEAD_ASSIGN: u32 = 0x00a5_f860;
-const CONTROLLER_NEXT_ASSIGN: u32 = 0x00a6_7260;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
@@ -546,10 +545,6 @@ fn object_net_removals_and_controllers() {
         e.register(CONTROLLER_HEAD_ASSIGN, |e, a| {
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
-        });
-        e.register(CONTROLLER_NEXT_ASSIGN, |e, a| {
-            e.mem.set_u32(a[0] + 0x30, a[1]);
-            Ret::default()
         });
         e.register(NI_POINTER_DESTRUCT, |_, _| Ret::default());
         let obj = e.mem.alloc(0x18);

@@ -1,15 +1,11 @@
 //! `NiParticles`: its RTTI, consistency, clone and viewer strings.
 
-use super::geometry;
+use super::{geometry, geometry_data, lines};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `NiParticles::ms_RTTI` (the class's `NiRTTI` record).
 const NI_PARTICLES_RTTI: u32 = 0x011f_5f64;
-/// `NiGeometryData::SetConsistency` (Xbox PDB, `thiscall`, `RET 4`: the consistency).
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
-/// `NiLines::CopyMembers` (engine map, `00a80400`; `thiscall`, (clone, cloning process)).
-const LINES_COPY_MEMBERS: u32 = 0x00a8_0400;
 /// `NiParticles`'s vtable (its RTTI names `NiParticles`).
 const NI_PARTICLES_VTABLE: u32 = 0x010a_11d4;
 /// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`).
@@ -25,7 +21,12 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 // Typed from 00a9b230
 pub fn calculate_consistency(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
     let data = e.mem.u32(this.addr() + 0xb8);
-    e.call(SET_CONSISTENCY, &args![data, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7050,
+        geometry_data::set_consistency(e, Ptr::new(data), 0u32)
+    );
+    0
 }
 
 // Typed from 00a9b250
@@ -42,10 +43,18 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
             geometry::construct(e, Ptr::new(clone))
         );
         e.mem.set_u32(clone, NI_PARTICLES_VTABLE);
-        e.call(LINES_COPY_MEMBERS, &args![this, clone, cloning_process]);
+        typed_call!(
+            super::FAMILY,
+            0x00a8_0400,
+            lines::copy_members(e, this, Ptr::new(clone), cloning_process)
+        );
         return Ptr::new(clone);
     }
-    e.call(LINES_COPY_MEMBERS, &args![this, 0u32, cloning_process]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0400,
+        lines::copy_members(e, this, Ptr::NULL, cloning_process)
+    );
     Ptr::new(0)
 }
 

@@ -1,17 +1,17 @@
 //! `NiParticles`'s natives against their translations: RTTI, consistency, clone and viewer
 //! strings.
 
-use super::math_world::{all_viewer_doubles, object_world};
+use super::math_world::{all_viewer_doubles, make_pointer_map, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{particles, NIMAIN};
 
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const AV_OBJECT_CONSTRUCT: u32 = 0x00a5_aa20;
 const PROPERTY_STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
-const LINES_COPY_MEMBERS: u32 = 0x00a8_0400;
+const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
+const FAKE_SET_MODEL: u32 = 0x00ff_2c00;
 const RTTI: u32 = 0x011f_5f64;
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
@@ -35,9 +35,10 @@ fn particles_calculate_consistency() {
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Word])
     .setup(|e, c| {
-        e.register(SET_CONSISTENCY, |_, a| (a[1] ^ 0x55).into_ret());
         let this = e.mem.alloc(0xc4);
-        e.mem.set_u32(this + 0xb8, 0x7000);
+        let data = e.mem.alloc(0x40);
+        e.mem.set_u16(data + 0x0e, 0xf123);
+        e.mem.set_u32(this + 0xb8, data);
         vec![this, c.word(0)]
     })
     .run()
@@ -48,10 +49,17 @@ fn particles_calculate_consistency() {
 fn particles_create_clone() {
     Diff::new(entry!(0x00a9_b250, particles::create_clone(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[ALLOCATE, AV_OBJECT_CONSTRUCT, PROPERTY_STATE_CONSTRUCT])
+        .goes_by_address(&[
+            ALLOCATE,
+            AV_OBJECT_CONSTRUCT,
+            PROPERTY_STATE_CONSTRUCT,
+            CLONE_MAP_SET_AT,
+        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
+        .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
+            object_world(e);
             if c.word(0) == 1 {
                 e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
             } else {
@@ -59,8 +67,16 @@ fn particles_create_clone() {
             }
             e.register(AV_OBJECT_CONSTRUCT, |_, a| a[0].into_ret());
             e.register(PROPERTY_STATE_CONSTRUCT, |_, a| a[0].into_ret());
-            e.register(LINES_COPY_MEMBERS, |_, _| Ret::default());
-            vec![0x7000, 0x4444]
+            e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+            e.register(FAKE_SET_MODEL, |_, _| Ret::default());
+            let mut slots = vec![0u32; 0x40];
+            slots[0xe4 / 4] = FAKE_SET_MODEL;
+            e.put_vtable(0x010a_11d4, &slots);
+            let this = e.mem.alloc(0xc4);
+            let cloning = e.mem.alloc(0x10);
+            let map = make_pointer_map(e, &[]);
+            e.mem.set_u32(cloning, map);
+            vec![this, cloning]
         })
         .run()
         .assert_same();

@@ -1,7 +1,7 @@
 //! `NiParticleMeshes`: its thunks to the lines class, creation, clone, the downward update and
 //! world data, selective update flags, properties, visibility, purge, viewer strings and RTTI.
 
-use crate::nimain::{geometry, particles};
+use crate::nimain::{geometry, lines, particles};
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -26,17 +26,6 @@ layout! {
         0xc8 m_ucUpdateFlag: u8,
     }
 }
-
-/// `NiLines::SaveBinary` (`00a9b1a0`), `NiLines::RegisterStreamables` (`00a9b190`),
-/// `NiLines::LoadBinary` (`00a9b180`), `NiLines::LinkObject` (`00a74780`),
-/// `NiLines::IsEqual` (`00a89770`) and `NiLines::CopyMembers` (`00a80400`): what the
-/// meshes' own functions jump to.
-const LINES_SAVE_BINARY: u32 = 0x00a9_b1a0;
-const LINES_REGISTER_STREAMABLES: u32 = 0x00a9_b190;
-const LINES_LOAD_BINARY: u32 = 0x00a9_b180;
-const LINES_LINK_OBJECT: u32 = 0x00a7_4780;
-const LINES_IS_EQUAL: u32 = 0x00a8_9770;
-const LINES_COPY_MEMBERS: u32 = 0x00a8_0400;
 
 /// `NiParticleMeshes`'s vtable (`010a0a6c`, RTTI `.?AVNiParticleMeshes@@`).
 const NI_PARTICLE_MESHES_VTABLE: u32 = 0x010a_0a6c;
@@ -68,7 +57,11 @@ fn mesh_data(e: &Engine, this: Ptr<NiParticleMeshes>) -> u32 {
 /// `NiParticleMeshes::SaveBinary` (Xbox PDB): a 5-byte jump to `00a9b1a0` (engine map:
 /// `NiLines::SaveBinary`), passing on `this` and its one argument.
 pub fn save_binary(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
-    e.call(LINES_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b1a0,
+        lines::save_binary(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00a74500
@@ -76,15 +69,22 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
 /// map: `NiLines::RegisterStreamables`), passing on `this` and its one argument; returns the
 /// target result.
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) -> bool {
-    e.call(LINES_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b190,
+        lines::register_streamables(e, this.cast(), stream)
+    )
 }
 
 // Typed from 00a74510
 /// `NiParticleMeshes::IsEqual` (Xbox PDB): a 5-byte jump to `00a89770` (engine map:
 /// `NiLines::IsEqual`), passing on `this` and its one argument; returns the target result.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiParticleMeshes>, other: Ptr) -> bool {
-    e.call(LINES_IS_EQUAL, &args![this, other]).bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a8_9770,
+        lines::is_equal(e, this.cast(), other)
+    )
 }
 
 // Typed from 00a98e30
@@ -326,21 +326,33 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 /// `NiParticleMeshes::LoadBinary` (Xbox PDB): a 5-byte jump to `00a9b180` (engine map:
 /// `NiLines::LoadBinary`), passing on `this` and its one argument.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
-    e.call(LINES_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b180,
+        lines::load_binary(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00a98eb0
 /// `NiParticleMeshes::LinkObject` (Xbox PDB): a 5-byte jump to `00a74780` (engine map:
 /// `NiLines::LinkObject`), passing on `this` and its one argument.
 pub fn link_object(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
-    e.call(LINES_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_4780,
+        lines::link_object(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00a9b140
 /// `NiParticleMeshes::CopyMembers` (Xbox PDB): a 5-byte jump to `00a80400` (engine map:
 /// `NiLines::CopyMembers`), passing on `this` and its two arguments.
 pub fn copy_members(e: &mut Engine, this: Ptr<NiParticleMeshes>, first: Ptr, second: Ptr) {
-    e.call(LINES_COPY_MEMBERS, &args![this, first, second]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0400,
+        lines::copy_members(e, this.cast(), first, second)
+    );
 }
 
 /// This unit's functions, by exe address.

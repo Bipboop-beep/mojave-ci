@@ -5,18 +5,26 @@
 //! The world: a meshes object whose model data (+0xb8) holds an object at +0x70 with a vtable
 //! whose slots hold registered test functions; every callee the functions reach is a double.
 
-use super::math_world::{all_viewer_doubles, object_world};
+use super::math_world::{
+    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, object_world,
+    register_stream_doubles, FAKE_STREAM_REG_OBJ,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{particle_meshes, NIMAIN};
 
-const LINES_SAVE: u32 = 0x00a9_b1a0;
-const LINES_REGISTER: u32 = 0x00a9_b190;
-const LINES_IS_EQUAL: u32 = 0x00a8_9770;
-const LINES_LOAD: u32 = 0x00a9_b180;
-const LINES_LINK: u32 = 0x00a7_4780;
-const LINES_COPY: u32 = 0x00a8_0400;
+const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
+const POINTER_ASSIGN: u32 = 0x0066_b0d0;
+const NOTHING_STUB: u32 = 0x00a8_9af0;
+const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
+const STREAM_GET_COUNT: u32 = 0x00a6_3460;
+const FAKE_READ: u32 = 0x0330_0200;
+const FAKE_WRITE: u32 = 0x0330_0204;
+const FAKE_SAVE_LINK: u32 = 0x0330_0208;
+const FAKE_RTTI: u32 = 0x0330_020c;
+const FAKE_SET_MODEL: u32 = 0x0330_0210;
 const NI_NEW: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const BASE_CONSTRUCT: u32 = 0x00a9_b120;
@@ -63,22 +71,6 @@ fn particle_meshes_get_rtti() {
         .assert_same();
 }
 
-/// The setup shared by the thunk Diffs: every lines target a double, and a meshes object.
-fn thunk_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
-    for target in [
-        LINES_SAVE,
-        LINES_REGISTER,
-        LINES_IS_EQUAL,
-        LINES_LOAD,
-        LINES_LINK,
-        LINES_COPY,
-    ] {
-        e.register(target, |_, a| (a[0] ^ 0x1234).into_ret());
-    }
-    let this = e.mem.alloc(0xcc);
-    vec![this, c.word(0)]
-}
-
 #[test]
 fn particle_meshes_save_binary() {
     Diff::new(entry!(
@@ -86,9 +78,16 @@ fn particle_meshes_save_binary() {
         particle_meshes::save_binary(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[NOTHING_STUB])
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Word])
-    .setup(thunk_setup)
+    .setup(|e, _| {
+        object_world(e);
+        register_stream_doubles(e);
+        e.register(FAKE_WRITE, |_, a| a[2].into_ret());
+        e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        vec![e.mem.alloc(0xcc), stream]
+    })
     .run()
     .assert_same();
 }
@@ -101,8 +100,22 @@ fn particle_meshes_register_streamables() {
     ))
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Word])
-    .setup(thunk_setup)
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
+        object_world(e);
+        let ok = c.word(0);
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        e.register_double(FAKE_STREAM_REG_OBJ, move |_, _| ok.into_ret());
+        let reg_fn = 0x0330_0214;
+        e.register(reg_fn, |_, _| 1u32.into_ret());
+        let vt = e.mem.alloc(0x80);
+        e.mem.set_u32(vt + 0x54, reg_fn);
+        let this = e.mem.alloc(0xcc);
+        let data = e.mem.alloc(0x20);
+        e.mem.set_u32(data, vt);
+        e.mem.set_u32(this + 0xb8, data);
+        vec![this, stream]
+    })
     .run()
     .assert_same();
 }
@@ -114,9 +127,32 @@ fn particle_meshes_is_equal() {
         particle_meshes::is_equal(Ptr<particle_meshes::NiParticleMeshes>, Ptr) -> bool
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Word])
-    .setup(thunk_setup)
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
+        object_world(e);
+        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        let rtti = make_rtti(e, b"NiParticleMeshes", 0);
+        e.register_double(FAKE_RTTI, move |_, _| rtti.into_ret());
+        let eq_fn = 0x0330_0218;
+        let same = c.word(0);
+        e.register_double(eq_fn, move |_, _| same.into_ret());
+        let vt = e.mem.alloc(0x80);
+        e.mem.set_u32(vt + 8, FAKE_RTTI);
+        e.mem.set_u32(vt + 0x5c, eq_fn);
+        let a = e.mem.alloc(0xcc);
+        let b = e.mem.alloc(0xcc);
+        e.mem.set_u32(a, vt);
+        e.mem.set_u32(b, vt);
+        let da = e.mem.alloc(0x20);
+        let db = e.mem.alloc(0x20);
+        e.mem.set_u32(da, vt);
+        e.mem.set_u32(db, vt);
+        e.mem.set_u32(a + 0xb8, da);
+        e.mem.set_u32(b + 0xb8, db);
+        vec![a, b]
+    })
     .run()
     .assert_same();
 }
@@ -129,8 +165,13 @@ fn particle_meshes_load_binary() {
     ))
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Word])
-    .setup(thunk_setup)
+    .setup(|e, _| {
+        object_world(e);
+        register_stream_doubles(e);
+        e.register(FAKE_READ, |_, a| a[2].into_ret());
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        vec![e.mem.alloc(0xcc), stream]
+    })
     .run()
     .assert_same();
 }
@@ -142,9 +183,15 @@ fn particle_meshes_link_object() {
         particle_meshes::link_object(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[NOTHING_STUB, POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Word])
-    .setup(thunk_setup)
+    .setup(|e, _| {
+        object_world(e);
+        e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
+        e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        vec![e.mem.alloc(0xcc), stream]
+    })
     .run()
     .assert_same();
 }
@@ -156,12 +203,21 @@ fn particle_meshes_copy_members() {
         particle_meshes::copy_members(Ptr<particle_meshes::NiParticleMeshes>, Ptr, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
-    .inputs(&[Input::Word])
-    .setup(|e, c| {
-        e.register(LINES_COPY, |_, a| (a[0] ^ 0x1234).into_ret());
+    .setup(|e, _| {
+        object_world(e);
+        e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+        e.register(FAKE_SET_MODEL, |_, _| Ret::default());
+        let vt = e.mem.alloc(0x100);
+        e.mem.set_u32(vt + 0xe4, FAKE_SET_MODEL);
         let this = e.mem.alloc(0xcc);
-        vec![this, c.word(0), 0x7000]
+        let clone = e.mem.alloc(0xcc);
+        e.mem.set_u32(clone, vt);
+        let cloning = e.mem.alloc(0x10);
+        let map = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, map);
+        vec![this, clone, cloning]
     })
     .run()
     .assert_same();
@@ -267,18 +323,28 @@ fn particle_meshes_create_clone() {
         ) -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
+        object_world(e);
         if c.word(0) == 1 {
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
         } else {
             e.register(NI_NEW, |_, _| 0u32.into_ret());
         }
         e.register(BASE_CONSTRUCT, |_, _| Ret::default());
-        e.register(LINES_COPY, |_, _| Ret::default());
-        vec![0x7000, 0x55]
+        e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+        e.register(FAKE_SET_MODEL, |_, _| Ret::default());
+        let mut slots = vec![0u32; 0x40];
+        slots[0xe4 / 4] = FAKE_SET_MODEL;
+        e.put_vtable(0x010a_0a6c, &slots);
+        let this = e.mem.alloc(0xcc);
+        let cloning = e.mem.alloc(0x10);
+        let map = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, map);
+        vec![this, cloning]
     })
     .run()
     .assert_same();

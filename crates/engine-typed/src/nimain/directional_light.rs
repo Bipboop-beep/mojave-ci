@@ -2,9 +2,10 @@
 //! viewer strings (`UpdateWorldData` at `00a75cb0` lives in `scene::classes`).
 
 use super::helpers::{append_viewer_class_name, ni_new, ni_sized_delete};
+use super::light;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_store32;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiDirectionalLight` vtable, size, RTTI record and field offsets.
 const DIRECTIONAL_LIGHT_VTABLE: u32 = 0x0109_d7b4;
@@ -13,11 +14,6 @@ const DIRECTIONAL_LIGHT_RTTI: u32 = 0x011f_4a68;
 const FIELD_EFFECT_TYPE: u32 = 0x9d;
 const EFFECT_TYPE_DIRECTIONAL_LIGHT: u8 = 3;
 const FIELD_WORLD_DIR: u32 = 0xf0;
-
-/// `NiLight` callees not yet native (converted in `gamebryo-027`).
-const LIGHT_CONSTRUCT: u32 = 0x00a7_1f60;
-const LIGHT_DESTRUCT: u32 = 0x00a7_2010;
-const LIGHT_GET_VIEWER_STRINGS: u32 = 0x00a7_21e0;
 
 /// Allocates and constructs an `NiDirectionalLight`, or null on OOM.
 fn new_directional_light(e: &mut Engine) -> u32 {
@@ -30,7 +26,7 @@ fn new_directional_light(e: &mut Engine) -> u32 {
 
 // Typed from 00a75c20
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(LIGHT_CONSTRUCT, &args![this]);
+    typed_call!(super::FAMILY, 0x00a7_1f60, light::construct(e, this));
     let base = this.addr();
     e.mem.set_u32(base, DIRECTIONAL_LIGHT_VTABLE);
     e.mem
@@ -53,7 +49,7 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 
 // Typed from 00a75c80
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(LIGHT_DESTRUCT, &args![this]);
+    typed_call!(super::FAMILY, 0x00a7_2010, light::destruct(e, this));
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), DIRECTIONAL_LIGHT_SIZE);
     }
@@ -87,7 +83,11 @@ pub fn create_object(e: &mut Engine) -> Ptr {
 
 // Typed from 00a75d70
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(LIGHT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_21e0,
+        light::get_viewer_strings(e, this, strings)
+    );
     append_viewer_class_name(e, DIRECTIONAL_LIGHT_RTTI, strings);
 }
 

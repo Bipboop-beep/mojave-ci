@@ -8,7 +8,7 @@ use super::helpers::{
     stream_io_one, VIEWER_STRING_POINTER, VIEWER_STRING_TEXT, VIEWER_STRING_UNSIGNED,
 };
 use super::quaternion::{fst, ld};
-use super::{av_object, matrix3, object, object_net};
+use super::{av_object, geometry_data, matrix3, object, object_net};
 use crate::native::{float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -95,7 +95,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
-const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const SHADER_PROGRAM_GET_NAME: u32 = 0x00cc_0760;
 const TEXT_GEOM_DATA: u32 = 0x0109_e154;
 const TEXT_SHADER: u32 = 0x0109_e14c;
@@ -653,7 +652,11 @@ pub fn calculate_consistency(e: &mut Engine, this: Ptr, force: u32) {
         }
     }
     let data = e.mem.u32(base + FIELD_MODEL_DATA);
-    e.call(GEOMETRY_DATA_SET_CONSISTENCY, &args![data, consistency]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7050,
+        geometry_data::set_consistency(e, Ptr::new(data), consistency)
+    );
 }
 
 // Typed from 00a809b0
