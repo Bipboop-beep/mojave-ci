@@ -182,7 +182,8 @@ pub fn sort_objects_by_depth(
         loop {
             loop {
                 high = high.wrapping_sub(1);
-                if !(depth(e, this, high) > pivot) {
+                let value = depth(e, this, high);
+                if value <= pivot || value.is_nan() {
                     break;
                 }
             }

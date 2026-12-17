@@ -64,6 +64,7 @@ pub fn can_read_file(e: &mut Engine, _this: Ptr, extension: Ptr) -> bool {
 }
 
 // Typed from 00a8add0
+#[allow(clippy::too_many_arguments)]
 pub fn read_header(
     e: &mut Engine,
     this: Ptr,
