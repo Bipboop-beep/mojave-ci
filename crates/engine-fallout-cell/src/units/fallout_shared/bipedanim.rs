@@ -2819,31 +2819,13 @@ pub fn fn_004ae780(e: &mut Engine) -> Ptr {
 }
 
 // Translated from 004ae790 (decompiled, FalloutNV.exe 1.4.0.525)
-/// `BipedAnim::LoadFaceGenModel` (Xbox PDB): with the part lock held, for a
-/// slot with a model: builds `Meshes\<model path>`, asks the FaceGen manager
-/// for the matching `.egm` file and loads it. Returns the loaded FaceGen
-/// model, or 0 (no model in the slot).
+/// `BipedAnim::LoadFaceGenModel` (Xbox PDB): copy the slot's model path under the part lock.
+/// The exe keeps the lock while loading the `.egm`. The fix releases it after the copy so the
+/// FaceGen manager cannot close the part → face-gen → model map → part lock cycle.
 pub fn biped_anim_load_face_gen_model(e: &mut Engine, this: Ptr<BipedAnim>, slot: u32) -> Ptr {
-    load_face_gen_model(e, this, slot, false)
-}
-
-/// [`biped_anim_load_face_gen_model`] that leaves the part lock once the `Meshes\<model path>`
-/// name is built, before the FaceGen manager is asked for the `.egm` file and the model: the
-/// fixes preset's part lock row (`crates/host`, #1474). The exe asks with the part lock held, so
-/// main (part lock, then the face-gen lock `011d5a9c` in `00652140`) closes a cycle with an IO
-/// thread building a head (face-gen lock, then the model loader's map lock) and a thread in
-/// `RemoveAllParts` (map lock, then part lock). Nothing after that point reads the slot or its
-/// model: the name is in this call's own buffer. The same calls in the same order; a slot
-/// without a model leaves the lock as the exe does.
-pub fn biped_anim_load_face_gen_model_leaving_the_part_lock_early(
-    e: &mut Engine,
-    this: Ptr<BipedAnim>,
-    slot: u32,
-) -> Ptr {
-    load_face_gen_model(e, this, slot, true)
-}
-
-fn load_face_gen_model(e: &mut Engine, this: Ptr<BipedAnim>, slot: u32, leave_early: bool) -> Ptr {
+    let leave_early = e
+        .ext_get::<engine_core::extend::PartLockBeforeFaceGen>()
+        .is_some();
     e.call(LOCK_ENTER, &args![PART_LOCK, 0u32]);
     let part = e.get(object(this, slot), BipedObject::pPart);
     let mut result = Ptr::NULL;
@@ -7427,11 +7409,10 @@ mod tests {
             returns(&mut e, GET_EGM_FILE, 0x6161);
             returns(&mut e, FACE_GEN_LOAD, 0x7272);
             log(&mut e);
-            let result = if row {
-                biped_anim_load_face_gen_model_leaving_the_part_lock_early(&mut e, this, 4)
-            } else {
-                biped_anim_load_face_gen_model(&mut e, this, 4)
-            };
+            if row {
+                e.ext_free::<engine_core::extend::PartLockBeforeFaceGen>();
+            }
+            let result = biped_anim_load_face_gen_model(&mut e, this, 4);
             assert_eq!(result, Ptr::new(0x7272));
             let calls = log(&mut e);
             let order = addresses(&calls);
@@ -7462,10 +7443,8 @@ mod tests {
         let mut e = engine();
         let this = biped(&mut e);
         log(&mut e);
-        assert_eq!(
-            biped_anim_load_face_gen_model_leaving_the_part_lock_early(&mut e, this, 4),
-            Ptr::NULL
-        );
+        e.ext_free::<engine_core::extend::PartLockBeforeFaceGen>();
+        assert_eq!(biped_anim_load_face_gen_model(&mut e, this, 4), Ptr::NULL);
         assert_eq!(
             log(&mut e),
             vec![

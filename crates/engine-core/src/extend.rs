@@ -1442,6 +1442,11 @@ impl Default for ScriptTables {
     }
 }
 
+/// The host installs this lock-free slot before starting game threads. Both versions of
+/// LoadFaceGenModel must release the part lock early only with the matching model-map fix.
+#[derive(Default)]
+pub struct PartLockBeforeFaceGen;
+
 /// The pad sticks' dead zones as FalloutNV.exe's code reads them.
 ///
 /// JIP LN NVSE's `SetDeadZoneLS` and `SetDeadZoneRS` (`functions_ln/ln_fn_gamepad.h` (JIP LN

@@ -3,8 +3,8 @@
 //! A player who changes nothing gets the `fixes` set; `vanilla` is the original's behaviour, and every
 //! comparison, gate and recording pins it (the maintainer, 2026-11-02). [`Choice`] is read once at
 //! start-up and [`install`] binds it before the first frame: a fix that is on is registered over the
-//! translation at its exe address, a fix that is off registers nothing, so the translation runs as
-//! it is and no call tests a flag. The translations themselves are never edited for a fix.
+//! translation at its exe address or sets per-game state shared by the translation and native code.
+//! A fix that is off installs nothing.
 //!
 //! [`crate::Host::start`] installs nothing: tests and tools run the original. The viewer reads the
 //! choice ([`Choice::read`]) and calls [`crate::Host::start_with`].
@@ -273,9 +273,8 @@ fn install_texture_read_first(e: &mut Engine) {
 /// (`ModelLoader::LoadFile`); a thread in `RemoveAllParts` (`004aae70`, the background clone
 /// thread's character animation) holds the map lock and waits for the part lock: part, face-gen,
 /// map, part. With the row `004ae790` leaves the part lock once the `Meshes\<model path>` name is
-/// built, before the FaceGen manager is asked
-/// (`engine::units::fallout_shared::bipedanim::biped_anim_load_face_gen_model_leaving_the_part_lock_early`):
-/// nothing then waits for anything while holding the part lock, so no cycle runs through it.
+/// built, before the FaceGen manager is asked. The native and translated loaders read the same
+/// per-game slot. Registering over the loader would disable direct calls in its whole family.
 /// `RemoveAllParts` keeps the exe's map-then-part order: the garbage collector holds the map lock
 /// (tried, `00868250`) while it destroys bipeds through `RemoveAllParts`
 /// (`GarbageCollector::Update` `00868850` every frame on main, `Add` `00868560`, `ClearAll`
@@ -296,21 +295,14 @@ fn install_texture_read_first(e: &mut Engine) {
 pub const PART_LOCK_BEFORE_FACE_GEN: Fix = Fix {
     name: "part lock left before face-gen loads",
     env: "NV_PART_LOCK_FACE_GEN",
-    addresses: &[0x004a_e790, 0x0065_1b50],
+    addresses: &[0x0065_1b50],
     summary: "a character's face is loaded without the biped part lock held, so a load can no longer hang three game threads on each other",
     install: install_part_lock_before_face_gen,
 };
 
 fn install_part_lock_before_face_gen(e: &mut Engine) {
-    use engine::units::fallout_shared::bipedanim::{
-        biped_anim_load_face_gen_model_leaving_the_part_lock_early, BipedAnim,
-    };
     use engine::units::fallout_shared_facegen::bsfacegenmanager::fn_00651b50_rechecking_before_insert;
-    let (at, f) = engine::entry!(
-        0x004a_e790,
-        biped_anim_load_face_gen_model_leaving_the_part_lock_early(Ptr<BipedAnim>, u32) -> Ptr
-    );
-    e.register(at, f);
+    e.ext_free::<engine_core::extend::PartLockBeforeFaceGen>();
     let (at, f) = engine::entry!(
         0x0065_1b50,
         fn_00651b50_rechecking_before_insert(u32, u32, u32, u32, u8, u32, u8) -> u32
@@ -2153,6 +2145,87 @@ mod tests {
         assert!(!nvse::args::game_inline(&mut e));
         (XNVSE_EXTRACT_ARGS.install)(&mut e);
         assert!(nvse::args::game_inline(&mut e));
+    }
+
+    /// Freeze the three owners at their second lock. Try rather than block so the vanilla
+    /// cycle is observable without leaving three deadlocked threads in the test process.
+    #[test]
+    fn the_native_face_load_lets_the_clone_thread_break_the_lock_cycle() {
+        use engine::engine_typed::cell_refs::{CELL_REFS, FAMILY};
+        use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+        use std::sync::{Arc, Barrier, Mutex};
+
+        const LOAD_FACE: u32 = 0x004a_e790;
+        const PART_LOCK: u32 = 0x011c_5cf0;
+        const SLOT_ONE_PART: u32 = 0x40;
+        const MODEL_PATH: u32 = 0x14;
+        const GET_PATH: u32 = 0x1234_5678;
+        const ENTER: u32 = 0x0045_38a0;
+        const LEAVE: u32 = 0x0045_38c0;
+        const STRING_CALLS: [u32; 4] = [0x0040_37b0, 0x0040_6d30, 0x0040_6d50, 0x0040_37d0];
+        const GET_EGM: u32 = 0x0065_3520;
+        const LOAD_MODEL: u32 = 0x0065_1b50;
+        const MODEL: u32 = 0x7272;
+
+        for fixed in [false, true] {
+            let mut e = Engine::new_untyped_for_test();
+            e.typed_apply_for_test(&[&CELL_REFS], "cell_refs");
+            if fixed {
+                (PART_LOCK_BEFORE_FACE_GEN.install)(&mut e);
+            }
+            assert!(e.typed_family_direct(FAMILY));
+            let biped = e.mem.alloc(SLOT_ONE_PART + 4);
+            let model = e.mem.alloc(4);
+            let table = e.mem.alloc(MODEL_PATH + 4);
+            e.mem.set_u32(biped + SLOT_ONE_PART, model);
+            e.mem.set_u32(model, table);
+            e.mem.set_u32(table + MODEL_PATH, GET_PATH);
+            let part = Arc::new(AtomicBool::new(false));
+            for (address, enter) in [(ENTER, true), (LEAVE, false)] {
+                let part = part.clone();
+                e.register_double(address, move |_, args| {
+                    assert_eq!(args[0], PART_LOCK);
+                    assert_ne!(part.swap(enter, SeqCst), enter);
+                    Ret::default()
+                });
+            }
+            for call in STRING_CALLS.into_iter().chain([GET_PATH, GET_EGM]) {
+                e.register_double(call, |_, _| Ret::default());
+            }
+            let clone_part = part.clone();
+            e.register_double(LOAD_MODEL, move |_, _| {
+                let face = Mutex::new(());
+                let map = Mutex::new(());
+                let owners = Barrier::new(3);
+                std::thread::scope(|threads| {
+                    let io = threads.spawn(|| {
+                        let _face = face.lock().unwrap();
+                        owners.wait();
+                        let blocked = map.try_lock().is_err();
+                        owners.wait();
+                        blocked
+                    });
+                    let clone = threads.spawn(|| {
+                        let _map = map.lock().unwrap();
+                        owners.wait();
+                        let blocked = clone_part.swap(true, SeqCst);
+                        owners.wait();
+                        if !blocked {
+                            clone_part.store(false, SeqCst);
+                        }
+                        blocked
+                    });
+                    owners.wait();
+                    let main = face.try_lock().is_err();
+                    owners.wait();
+                    assert!(main && io.join().unwrap());
+                    assert_eq!(clone.join().unwrap(), !fixed);
+                });
+                MODEL.into_ret()
+            });
+            assert_eq!(e.call(LOAD_FACE, &[biped, 1]).u32(), MODEL);
+            assert!(!part.load(SeqCst));
+        }
     }
 
     /// EXTENDER-HOOKS R2 and docs/ENGINE_CRATE.md, "Typed code": what a fix overrides is listed, so
