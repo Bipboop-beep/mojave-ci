@@ -1,11 +1,10 @@
 //! `NiNode`: the remaining streaming, cloning, equality, viewer strings, child insertion,
 //! renderer purge and `ApplyTransform` functions.
 
-use super::av_object;
 use super::helpers::{add_ref, ni_new, release_ref, write_u32_stream, VIEWER_STRING_NAME};
-use super::matrix3;
 use super::particles_data::append_viewer_string;
 use super::quaternion::{fst, ld, spill};
+use super::{av_object, geometry, matrix3};
 use crate::geometry::low_byte;
 use crate::native::{float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
@@ -47,7 +46,6 @@ const SLOT_SET_AT: u32 = 0xf8;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
 /// Callees not yet native.
-const AV_COPY_MEMBERS: u32 = 0x00a5_ac90;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
@@ -170,7 +168,11 @@ pub fn purge_renderer_data(e: &mut Engine, this: Ptr, renderer: u32) {
 // Typed from 00a5dc80
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
     let t = this.addr();
-    e.call(AV_COPY_MEMBERS, &args![this, clone, cloning]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_ac90,
+        geometry::av_object_copy_members(e, this, Ptr::new(clone), Ptr::new(cloning))
+    );
     let mut index = 0;
     while index < child_count(e, t) {
         let child = child_at(e, t, index);

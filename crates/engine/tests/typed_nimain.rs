@@ -23,6 +23,24 @@ mod back_to_front_accumulator;
 mod billboard_node;
 #[path = "typed_nimain/binary_extra_data.rs"]
 mod binary_extra_data;
+#[path = "typed_nimain/directional_light.rs"]
+mod directional_light;
+#[path = "typed_nimain/dither_property.rs"]
+mod dither_property;
+#[path = "typed_nimain/dynamic_effect.rs"]
+mod dynamic_effect;
+#[path = "typed_nimain/extra_data.rs"]
+mod extra_data;
+#[path = "typed_nimain/float_extra_data.rs"]
+mod float_extra_data;
+#[path = "typed_nimain/floats_extra_data.rs"]
+mod floats_extra_data;
+#[path = "typed_nimain/fog_property.rs"]
+mod fog_property;
+#[path = "typed_nimain/frustum.rs"]
+mod frustum;
+#[path = "typed_nimain/geometry.rs"]
+mod geometry;
 #[path = "typed_nimain/material.rs"]
 mod material;
 #[path = "typed_nimain/material_library.rs"]

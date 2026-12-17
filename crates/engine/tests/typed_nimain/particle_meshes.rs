@@ -5,6 +5,7 @@
 //! The world: a meshes object whose model data (+0xb8) holds an object at +0x70 with a vtable
 //! whose slots hold registered test functions; every callee the functions reach is a double.
 
+use super::math_world::{all_viewer_doubles, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -24,10 +25,12 @@ const AV_00A59FD0: u32 = 0x00a5_9fd0;
 const AV_UPDATE_WORLD: u32 = 0x00a6_8c60;
 const AV_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const FN_00A29680: u32 = 0x00a2_9680;
-const GEOMETRY_DESTRUCT: u32 = 0x00a8_0580;
-const GEOMETRY_SET_SELECTIVE: u32 = 0x00a8_08f0;
-const GEOMETRY_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a8_0820;
-const GEOMETRY_PURGE: u32 = 0x00a8_09b0;
+const AV_DESTRUCT: u32 = 0x00a5_a390;
+const AV_SET_SELECTIVE: u32 = 0x00a5_a450;
+const AV_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a5_a140;
+const STATE_DESTRUCT: u32 = 0x00a8_9890;
+const STATE_COPY: u32 = 0x00a8_9900;
+const SPIN_LOCK_ENTER: u32 = 0x0040_fbf0;
 const VIEWER_NAME: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
@@ -239,11 +242,13 @@ fn particle_meshes_scalar_deleting_destructor() {
             -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[SIZED_DELETE, STATE_DESTRUCT, AV_DESTRUCT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
-        e.register(GEOMETRY_DESTRUCT, |_, _| Ret::default());
+        object_world(e);
+        e.register(STATE_DESTRUCT, |_, _| Ret::default());
+        e.register(AV_DESTRUCT, |_, _| Ret::default());
         e.register(SIZED_DELETE, |_, _| Ret::default());
         let this = e.mem.alloc(0xcc);
         vec![this, c.word(0)]
@@ -320,10 +325,11 @@ fn particle_meshes_selective_update_flags() {
         )
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[AV_SET_SELECTIVE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, c| {
-        e.register(GEOMETRY_SET_SELECTIVE, |_, _| Ret::default());
+        e.register(AV_SET_SELECTIVE, |_, _| Ret::default());
         let (meshes, _, target) = world(e);
         e.mem.set_u32(target + 0x30, 0xff);
         let rigid = e.mem.alloc(4);
@@ -341,11 +347,22 @@ fn particle_meshes_update_properties_downward() {
         particle_meshes::update_properties_downward(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[AV_UPDATE_PROPERTIES_DOWNWARD, STATE_COPY, SPIN_LOCK_ENTER])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Word])
     .setup(|e, c| {
-        e.register(GEOMETRY_UPDATE_PROPERTIES_DOWNWARD, |_, _| Ret::default());
-        let (meshes, _, _) = world(e);
+        object_world(e);
+        e.register(AV_UPDATE_PROPERTIES_DOWNWARD, |_, _| Ret::default());
+        e.register(STATE_COPY, |_, _| Ret::default());
+        e.register(SPIN_LOCK_ENTER, |e, a| {
+            e.mem.set_u32(a[0], 1);
+            let cnt = e.mem.u32(a[0] + 4).wrapping_add(1);
+            e.mem.set_u32(a[0] + 4, cnt);
+            Ret::default()
+        });
+        let (meshes, _, target) = world(e);
+        let vt = e.mem.u32(target);
+        e.mem.set_u32(meshes, vt);
         e.mem.set_u32(meshes + 0x9c, 0x1234);
         vec![meshes, c.word(0)]
     })
@@ -377,17 +394,20 @@ fn particle_meshes_purge_renderer_data() {
         particle_meshes::purge_renderer_data(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a5_9d30])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
-        e.register(GEOMETRY_PURGE, |_, _| Ret::default());
-        let (meshes, model, _) = world(e);
+        let (meshes, model, target) = world(e);
+        let vt = e.mem.u32(target);
+        let renderer = e.mem.alloc(0x10);
+        e.mem.set_u32(renderer, vt);
         match c.word(0) {
             1 => e.mem.set_u32(model + 0x70, 0),
             2 => e.mem.set_u32(meshes + 0xb8, 0),
             _ => (),
         }
-        vec![meshes, 0x22]
+        vec![meshes, renderer]
     })
     .run()
     .assert_same();
@@ -400,13 +420,16 @@ fn particle_meshes_get_viewer_strings() {
         particle_meshes::get_viewer_strings(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
-        e.map(0x011f_4000, 0x3000);
+        object_world(e);
+        all_viewer_doubles(e);
+        e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+        e.register(0x00a3_05b0, |_, _| Ret::default());
+        e.register(0x00a7_fb20, |_, _| 0x7777_0002u32.into_ret());
         e.mem.set_u32(MESH_RTTI, 0x0abc_0000);
-        e.register(0x00a8_0e70, |_, _| Ret::default());
         e.register(VIEWER_NAME, |_, _| 0x61u32.into_ret());
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());

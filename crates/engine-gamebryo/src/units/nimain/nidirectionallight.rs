@@ -100,7 +100,7 @@ fn new_directional_light(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    ni_directional_light_ni_directional_light(e, Ptr::new(block)).addr()
+    e.call(0x00a7_5c20, &args![block]).u32()
 }
 
 // Translated from 00a75cf0 (decompiled, FalloutNV.exe 1.4.0.525)

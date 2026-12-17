@@ -1,7 +1,7 @@
 //! `NiParticleMeshes`: its thunks to the lines class, creation, clone, the downward update and
 //! world data, selective update flags, properties, visibility, purge, viewer strings and RTTI.
 
-use crate::nimain::particles;
+use crate::nimain::{geometry, particles};
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -44,11 +44,6 @@ const NI_PARTICLE_MESHES_VTABLE: u32 = 0x010a_0a6c;
 const BASE_CONSTRUCT: u32 = 0x00a9_b120;
 /// The model data's object at +0x70.
 const MESH_DATA: u32 = 0x70;
-
-const GEOMETRY_DESTRUCT: u32 = 0x00a8_0580;
-const GEOMETRY_SET_SELECTIVE_UPDATE_FLAGS: u32 = 0x00a8_08f0;
-const GEOMETRY_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a8_0820;
-const GEOMETRY_PURGE_RENDERER_DATA: u32 = 0x00a8_09b0;
 /// The slots of the object at model data +0x70 the meshes call: +0xa0 (selective update flags),
 /// +0xa4 (world data), +0xb0 (properties downward), +0xd4 (on visible), +0xd8 (purge).
 const SLOT_SELECTIVE_UPDATE_FLAGS: u32 = 0xa0;
@@ -151,7 +146,11 @@ pub fn scalar_deleting_destructor(
     this: Ptr<NiParticleMeshes>,
     flags: u32,
 ) -> Ptr<NiParticleMeshes> {
-    e.call(GEOMETRY_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0580,
+        geometry::destruct(e, this.cast())
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -234,9 +233,10 @@ pub fn set_selective_update_flags(
     _unused_2: u32,
     rigid: Ptr,
 ) {
-    e.call(
-        GEOMETRY_SET_SELECTIVE_UPDATE_FLAGS,
-        &args![this, selective, 1u32, rigid],
+    typed_call!(
+        super::FAMILY,
+        0x00a8_08f0,
+        geometry::set_selective_update_flags(e, this.cast(), Ptr::new(selective), 1u32, rigid)
     );
     let target = mesh_data(e, this);
     e.vcall(
@@ -251,7 +251,11 @@ pub fn set_selective_update_flags(
 
 // Typed from 00a99040
 pub fn update_properties_downward(e: &mut Engine, this: Ptr<NiParticleMeshes>, state: Ptr) {
-    e.call(GEOMETRY_UPDATE_PROPERTIES_DOWNWARD, &args![this, state]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0820,
+        geometry::update_properties_downward(e, this.cast(), state)
+    );
     let target = mesh_data(e, this);
     e.vcall(
         target,
@@ -268,7 +272,11 @@ pub fn on_visible(e: &mut Engine, this: Ptr<NiParticleMeshes>, culler: Ptr) {
 
 // Typed from 00a99090
 pub fn purge_renderer_data(e: &mut Engine, this: Ptr<NiParticleMeshes>, renderer: Ptr) {
-    e.call(GEOMETRY_PURGE_RENDERER_DATA, &args![this, renderer]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_09b0,
+        geometry::purge_renderer_data(e, this.cast(), renderer)
+    );
     let model = e.mem.u32(this.addr() + 0xb8);
     if model == 0 {
         return;

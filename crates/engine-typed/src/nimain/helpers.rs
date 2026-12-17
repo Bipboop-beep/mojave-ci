@@ -69,6 +69,40 @@ pub(super) fn release_ref(e: &mut Engine, object: u32) {
     release(e, object);
 }
 
+/// Assigns `new` into the ref-counted `NiPointer` slot at `slot`: releases the old object
+/// (calling its vtable `+4` at zero), stores `new`, and increments `new` when non-null.
+pub(super) fn assign_ref_counted(e: &mut Engine, slot: u32, new: u32) {
+    let old = e.mem.u32(slot);
+    if old == new {
+        return;
+    }
+    if old != 0 {
+        release_ref(e, old);
+    }
+    e.mem.set_u32(slot, new);
+    if new != 0 {
+        add_ref(e, new);
+    }
+}
+
+/// Enters a Gamebryo spin lock (`0040fbf0` with spin limit 0).
+pub(super) fn enter_spin_lock(e: &mut Engine, lock: u32) {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_fbf0,
+        crate::dispatch::refs::lock(e, Ptr::new(lock), 0)
+    );
+}
+
+/// Leaves a Gamebryo spin lock: decrements its recursion count and clears the owner at zero.
+pub(super) fn leave_spin_lock(e: &mut Engine, lock: u32, count_addr: u32) {
+    let count = e.mem.u32(count_addr).wrapping_sub(1);
+    e.mem.set_u32(count_addr, count);
+    if count == 0 {
+        e.mem.set_u32_release(lock, 0);
+    }
+}
+
 /// Allocates `bytes` through the Ni allocator (`00aa1070`).
 pub(super) fn ni_alloc(e: &mut Engine, bytes: u32) -> u32 {
     typed_call!(
@@ -177,16 +211,26 @@ pub(super) fn store_viewer_string_inline(e: &mut Engine, strings: u32, text: u32
     e.mem.set_u32(at, text);
 }
 
-/// Allocates `strlen(name) + 0x16` bytes and formats `format` with `name` via `NiSprintf`.
-pub(super) fn enum_viewer_string(e: &mut Engine, name: Ptr, format: Option<u32>) -> Ptr {
+/// Allocates `strlen(name) + extra_bytes` bytes and formats `format` with `name` via `NiSprintf`.
+pub(super) fn format_viewer_string(
+    e: &mut Engine,
+    name: Ptr,
+    extra_bytes: u32,
+    format: Option<u32>,
+) -> Ptr {
     let size = u32::try_from(e.mem.cstr(name.addr()).len())
         .unwrap_or(u32::MAX)
-        .wrapping_add(0x16);
+        .wrapping_add(extra_bytes);
     let text = ni_alloc(e, size);
     if let Some(format) = format {
         e.call(NI_SPRINTF, &args![text, size, format, name]);
     }
     Ptr::new(text)
+}
+
+/// Allocates `strlen(name) + 0x16` bytes and formats `format` with `name` via `NiSprintf`.
+pub(super) fn enum_viewer_string(e: &mut Engine, name: Ptr, format: Option<u32>) -> Ptr {
+    format_viewer_string(e, name, 0x16, format)
 }
 
 /// Byte-wise C string equality.

@@ -287,7 +287,7 @@ pub fn fn_00a5ac90(e: &mut Engine, this: Ptr, copy: Ptr, cloning: Ptr) {
         e.mem.set_u32(dest + 0x34 + 4 * index, word);
     }
     if e.mem.u32(base + 0x2c) != 0 {
-        fn_00a5abe0(e, this, copy, Ptr::new(base + 0x24), cloning);
+        e.call(0x00a5_abe0, &args![this, copy, base + 0x24, cloning]);
     }
     let collision = e.mem.u32(base + 0x1c);
     if collision != 0 {
@@ -1097,7 +1097,7 @@ pub fn ni_geometry_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 /// `NiGeometry::_scalar_deleting_destructor_` (Xbox PDB): the destructor (`00a80580`),
 /// then the sized delete of 0xc4 bytes when bit 0 of `flags` is set. Answers `this`.
 pub fn ni_geometry_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    ni_geometry_destructor(e, this);
+    e.call(0x00a8_0580, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xc4u32]);
     }

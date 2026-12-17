@@ -2,8 +2,8 @@
 //! `00a93c40`, `00a9a730`).
 
 use super::math_world::{
-    all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, FAKE_STREAM_REG_OBJ,
+    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -15,7 +15,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const AV_COPY_MEMBERS: u32 = 0x00a5_ac90;
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
@@ -56,20 +55,24 @@ fn billboard_node_factory_clone_and_equality() {
         billboard_node::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NODE_CONSTRUCT])
+    .goes_by_address(&[NI_NEW, NODE_CONSTRUCT, 0x00b5_7ea0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
+        object_world(e);
         let ok = c.word(0) != 0;
         e.register_double(NI_NEW, move |e, a| {
             if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
         });
         e.register(NODE_CONSTRUCT, |_, a| a[0].into_ret());
-        e.register(AV_COPY_MEMBERS, |_, _| Ret::default());
         let this = e.mem.alloc(0xb4);
         e.mem.set_u16(this + 0xac, 0x0013);
-        vec![this, 0x6000]
+        let cloning = e.mem.alloc(0x10);
+        let pmap = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, pmap);
+        e.mem.set_u32(cloning + 4, pmap);
+        vec![this, cloning]
     })
     .run()
     .assert_same();

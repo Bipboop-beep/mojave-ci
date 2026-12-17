@@ -1,6 +1,7 @@
 //! `NiBinaryExtraData`: factory, cloning, equality, binary load/save, streamables thunk
 //! and viewer strings.
 
+use super::extra_data;
 use super::helpers::{
     append_slot_viewer_text, ni_alloc, ni_new, stream_io_one, VIEWER_STRING_NAME,
     VIEWER_STRING_UNSIGNED,
@@ -16,18 +17,13 @@ const NAME_SIZE: u32 = 0x0109_df4c;
 const DATA_PTR: u32 = 0x0c;
 const DATA_SIZE: u32 = 0x10;
 
-/// `NiExtraData` callees not yet native.
-const EXTRA_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
-const EXTRA_DATA_SAVE_BINARY: u32 = 0x00a7_b2c0;
-const EXTRA_DATA_CONSTRUCT: u32 = 0x00a7_b2e0;
-const EXTRA_DATA_COPY_MEMBERS: u32 = 0x00a7_b330;
-const EXTRA_DATA_LOAD_BINARY: u32 = 0x00a7_b4a0;
-const EXTRA_DATA_GET_VIEWER_STRINGS: u32 = 0x00a7_b580;
-
 // Typed from 00a89ae0
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(EXTRA_DATA_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a7_b290,
+        extra_data::register_streamables(e, this, stream)
+    )
 }
 
 // Typed from 00a7f870
@@ -63,7 +59,11 @@ pub fn create_object(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(EXTRA_DATA_CONSTRUCT, &args![block]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_b2e0,
+        extra_data::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, BINARY_EXTRA_DATA_VTABLE);
     e.mem.set_u32(block + DATA_SIZE, 0);
     e.mem.set_u32(block + DATA_PTR, 0);
@@ -73,9 +73,10 @@ pub fn create_object(e: &mut Engine) -> Ptr {
 // Typed from 00a7f920
 pub fn create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
     let clone = typed_call!(super::FAMILY, 0x00a7_f8e0, create_object(e)).addr();
-    e.call(
-        EXTRA_DATA_COPY_MEMBERS,
-        &args![this, clone, cloning_process],
+    typed_call!(
+        super::FAMILY,
+        0x00a7_b330,
+        extra_data::copy_members(e, this, Ptr::new(clone), cloning_process.addr())
     );
     let size = e.mem.u32(this.addr() + DATA_SIZE);
     if size == 0 {
@@ -99,7 +100,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
 
 // Typed from 00a7f9a0
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(EXTRA_DATA_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_b4a0,
+        extra_data::load_binary(e, this, stream)
+    );
     e.with_stack(4, |e, count| {
         let size_at = this.addr() + DATA_SIZE;
         stream_io_one(e, stream, false, size_at, 4, count.addr(), 4);
@@ -116,7 +121,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a7fa20
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(EXTRA_DATA_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_b2c0,
+        extra_data::save_binary(e, this, stream)
+    );
     e.with_stack(4, |e, count| {
         let size_at = this.addr() + DATA_SIZE;
         stream_io_one(e, stream, true, size_at, 4, count.addr(), 4);
@@ -131,7 +140,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a7fa90
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(EXTRA_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_b580,
+        extra_data::get_viewer_strings(e, this, strings)
+    );
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(BINARY_EXTRA_DATA_RTTI_NAME);
         let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();

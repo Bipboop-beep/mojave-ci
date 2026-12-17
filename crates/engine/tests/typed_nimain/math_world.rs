@@ -58,7 +58,7 @@ pub(super) fn object_world(e: &mut Engine) {
     sync_doubles(e);
     e.map(0x0109_a000, 0x2000);
     e.mem.set_u32(SNAP_EPSILON, 0x322b_cc77);
-    e.map(0x011f_4000, 0x2000);
+    e.map(0x011f_4000, 0x3000);
     e.mem.set_u32(0x0109_b220, 0);
     e.mem.set_u32(0x011f_4400, 10);
     e.mem.set_u32(0x011f_4418, 0x5151_0000);
@@ -66,12 +66,21 @@ pub(super) fn object_world(e: &mut Engine) {
     e.mem.set_u32(0x011f_4420, 0x5151_0002);
     e.mem.set_u32(0x011f_4424, 0x5151_0003);
     e.mem.set_u32(0x011f_4428, 0x5151_0004);
+    e.mem.set_u32(0x011f_4988, 0x5151_000b);
     e.mem.set_u32(0x011f_4a30, 0x5151_0005);
+    e.mem.set_u32(0x011f_4a68, 0x5151_000c);
+    e.mem.set_u32(0x011f_4a80, 0x5151_000d);
     e.mem.set_u32(0x011f_4a98, 0x5151_0006);
     e.mem.set_u32(0x011f_4aa0, 0x5151_0007);
     e.mem.set_u32(0x011f_4ab0, 0x5151_0008);
+    e.mem.set_u32(0x011f_4acc, 0x5151_000e);
     e.mem.set_u32(0x011f_4b54, 0x5151_0009);
     e.mem.set_u32(0x011f_5a38, 0x5151_000a);
+    e.mem.set_u32(0x011f_5b60, 0x5151_000f);
+    e.mem.set_u32(0x011f_5f34, 0x5151_0010);
+    e.mem.set_u32(0x011f_5f40, 0x5151_0011);
+    e.mem.set_u32(0x011f_5f48, 0x5151_0012);
+    e.mem.set_u32(0x011f_5f64, 0x5151_0013);
 }
 
 /// Registers the viewer-string formatting doubles that `NiObject`/`NiObjectNET::GetViewerStrings` call.
@@ -104,6 +113,9 @@ pub(super) fn all_viewer_doubles(e: &mut Engine) {
         e.mem.set_u16(a[0] + 0xa, idx.wrapping_add(1));
         u32::from(idx).into_ret()
     });
+    e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+    e.register(0x00a3_05b0, |_, _| Ret::default());
+    e.register(0x00a7_fb20, |_, a| (0x6b00_0000 ^ a[0] ^ a[1]).into_ret());
 }
 
 /// Allocates a minimal `NiTPrimitiveArray<char*>` header suitable for `GetViewerStrings`.

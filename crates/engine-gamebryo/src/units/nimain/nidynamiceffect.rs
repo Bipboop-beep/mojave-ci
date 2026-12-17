@@ -118,7 +118,7 @@ const NI_AV_OBJECT_DESTRUCT: u32 = 0x00a5_a390;
 /// `+0xac`, then jumps to the `NiAVObject` destructor body `00a5a390`.
 pub fn fn_00a69030(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_DYNAMIC_EFFECT_VTABLE);
-    fn_00a68e30(e, this);
+    e.call(0x00a6_8e30, &args![this]);
     e.call(POINTER_LIST_REMOVE_ALL, &args![this.addr() + 0xb8]);
     e.call(POINTER_LIST_REMOVE_ALL, &args![this.addr() + 0xac]);
     e.call(NI_AV_OBJECT_DESTRUCT, &args![this]);
@@ -565,6 +565,7 @@ mod tests_b008 {
         assert_eq!(
             log[1..].to_vec(),
             vec![
+                (0x00a6_8e30, vec![this]),
                 (POINTER_LIST_REMOVE_ALL, vec![this + 0xb8]),
                 (POINTER_LIST_REMOVE_ALL, vec![this + 0xac]),
                 (NI_AV_OBJECT_DESTRUCT, vec![this]),

@@ -451,7 +451,6 @@ fn particle_meshes_data_get_viewer_strings() {
         e.map(0x011f_4000, 0x3000);
         e.mem.set_u32(RTTI, 0x0109_d000);
         e.mem.set_u32(0x011f_5f64, 0x0109_d100);
-        e.register(0x00a8_0e70, |_, _| Ret::default());
         e.register(0x00a6_88b0, |_, _| Ret::default());
         for helper in [0x00a7_d5a0, 0x00a7_d490, 0x00a7_d410] {
             e.register(helper, |_, a| (a[1] ^ 0x5000).into_ret());

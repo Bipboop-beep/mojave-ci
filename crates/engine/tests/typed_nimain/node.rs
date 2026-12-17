@@ -16,7 +16,6 @@ use engine_typed::scene::SCENE;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_TRANSPOSE_TIMES: u32 = 0x00a5_88a0;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
-const AV_COPY_MEMBERS: u32 = 0x00a5_ac90;
 const AV_ATTACH_PARENT: u32 = 0x00a5_9d00;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
@@ -198,11 +197,12 @@ fn node_purge_cloning_and_streaming() {
 
     Diff::new(entry!(0x00a5_dc80, node::copy_members(Ptr, u32, u32)))
         .family(&NIMAIN)
+        .goes_by_address(&[0x00b5_7ea0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            object_world(e);
             let vt = make_child_vtable(e);
-            e.register(AV_COPY_MEMBERS, |_, _| Ret::default());
             let this = e.mem.alloc(0xac);
             let clone = e.mem.alloc(0xac);
             e.mem.set_u32(clone, vt);
@@ -211,7 +211,11 @@ fn node_purge_cloning_and_streaming() {
             if c.word(0) != 0 {
                 attach_children(e, this, &[ch, 0]);
             }
-            vec![this, clone, 0x6000]
+            let cloning = e.mem.alloc(0x10);
+            let pmap = make_pointer_map(e, &[]);
+            e.mem.set_u32(cloning, pmap);
+            e.mem.set_u32(cloning + 4, pmap);
+            vec![this, clone, cloning]
         })
         .run()
         .assert_same();
@@ -523,26 +527,30 @@ fn node_link_viewer_insert_and_create_clone() {
 
     Diff::new(entry!(0x00a5_efa0, node::create_clone(Ptr, u32) -> u32))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_ALLOCATE, AV_CONSTRUCT, AV_COPY_MEMBERS])
+        .goes_by_address(&[NI_ALLOCATE, AV_CONSTRUCT, 0x00b5_7ea0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
+        .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
+            object_world(e);
             let vt = make_child_vtable(e);
-            e.map(0x0109_b000, 0x1000);
             e.mem.set_u32(0x0109_b5ac + 0xf8, FAKE_NODE_SET_AT);
             let ok = c.word(0) != 0;
             e.register_double(NI_ALLOCATE, move |e, a| {
                 if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
             });
             e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
-            e.register(AV_COPY_MEMBERS, |_, _| Ret::default());
             let this = e.mem.alloc(0xac);
             if ok {
                 let ch = e.mem.alloc(8);
                 e.mem.set_u32(ch, vt);
                 attach_children(e, this, &[ch]);
             }
-            vec![this, 0x9000]
+            let cloning = e.mem.alloc(0x10);
+            let pmap = make_pointer_map(e, &[]);
+            e.mem.set_u32(cloning, pmap);
+            e.mem.set_u32(cloning + 4, pmap);
+            vec![this, cloning]
         })
         .run()
         .assert_same();
