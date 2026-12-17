@@ -5,8 +5,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const ENTRY_COMPARISON: u32 = 0x00d0_81f0;
 
-const QUICK_SORT: u32 = 0x00d0_4200;
-
 const MOTION_FIXED: u8 = 5;
 
 const OWNER_MOTION_TYPE: u32 = 0xe8;
@@ -17,7 +15,7 @@ pub fn hkp_linked_collidable_sort_entries(e: &mut Engine, this: Ptr<HkpLinkedCol
     let size = e.get(entries, HkArrayBase::m_size);
     if size > 1 {
         let data = e.get(entries, HkArrayBase::m_data);
-        e.call(QUICK_SORT, &args![data, 0i32, size - 1, ENTRY_COMPARISON]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_4200, crate::havok::multi_shape::hkpmultithreadedsimulation_scene::hk_algorithm_quick_sort_recursive_hkp_typed_broad_phase_handle_pair(e,crate::word_as(data),crate::word_as(0i32),crate::word_as(size - 1),crate::word_as(ENTRY_COMPARISON)));
     }
     let mut index = 0i32;
     while index < e.get(entries, HkArrayBase::m_size) {
@@ -85,6 +83,6 @@ pub fn hkp_linked_collidable_get_collision_entries_sorted(
     let owner = this.addr().wrapping_add(owner_offset as i32 as u32);
     if e.mem.u8(owner + OWNER_MOTION_TYPE) == MOTION_FIXED && count > 1 {
         let data = e.get(out, HkArrayBase::m_data);
-        e.call(QUICK_SORT, &args![data, 0i32, count - 1, ENTRY_COMPARISON]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_4200, crate::havok::multi_shape::hkpmultithreadedsimulation_scene::hk_algorithm_quick_sort_recursive_hkp_typed_broad_phase_handle_pair(e,crate::word_as(data),crate::word_as(0i32),crate::word_as(count - 1),crate::word_as(ENTRY_COMPARISON)));
     }
 }

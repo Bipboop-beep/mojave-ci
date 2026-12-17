@@ -393,18 +393,12 @@ pub fn hkp_multi_sphere_shape_cast_ray_impl(
         let indices = block;
         let fractions = Ptr::<()>::new(block.addr() + FIELD_20);
         let hits = i32::from_ne_bytes(
-            e.call(
-                0x00d2_a960,
-                &args![indices, input, spheres, count, fractions],
-            )
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_a960, crate::havok::multi_shape::hkpmultisphereshape_geometry::internal_records_the_hit_spheres_with_their_fractions(e,crate::word_as(indices),crate::word_as(input),crate::word_as(spheres),crate::word_as(count),crate::word_as(fractions)); registers indices, input, spheres, count, fractions)
             .u32()
             .to_ne_bytes(),
         );
         i32::from_ne_bytes(
-            e.call(
-                0x00d2_a610,
-                &args![output, spheres, fractions, indices, hits, input],
-            )
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_a610, crate::havok::multi_shape::hkpmultisphereshape_callback::best_hit_picks_the_smallest_fraction_below_the_output(e,crate::word_as(output),crate::word_as(spheres),crate::word_as(fractions),crate::word_as(indices),crate::word_as(hits),crate::word_as(input)); registers output, spheres, fractions, indices, hits, input)
             .u32()
             .to_ne_bytes(),
         )

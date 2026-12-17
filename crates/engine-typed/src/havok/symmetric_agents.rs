@@ -586,8 +586,7 @@ pub fn multi_sphere_triangle_penetrations(
     collector: u32,
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
-        e.inline_helper()
-            .call(0x00d3_7ed0, &args![this, body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_7ed0, crate::havok::multi_shape::hkpmultispheretriangleagent_scene::hkp_multi_sphere_triangle_agent_get_penetrations(e, this, body_b, body_a, input, record));
     });
 }
 
@@ -600,8 +599,7 @@ pub fn multi_sphere_triangle_static_penetrations(
     collector: u32,
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
-        e.inline_helper()
-            .call(0x00d3_8130, &args![body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_8130, crate::havok::multi_shape::hkpmultispheretriangleagent_scene::static_get_penetrations_builds_its_own_cache(e, body_b, body_a, input, record));
     });
 }
 
@@ -615,8 +613,7 @@ pub fn multi_sphere_triangle_closest_points(
     collector: u32,
 ) {
     with_flipped_record(e, POINT_TABLE, true, collector, |e, record| {
-        e.inline_helper()
-            .call(0x00d3_8390, &args![this, body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_8390, crate::havok::multi_shape::hkpmultispheretriangleagent_traversal::hkp_multi_sphere_triangle_agent_get_closest_points(e, this, body_b, body_a, input, record));
     });
 }
 
@@ -629,8 +626,7 @@ pub fn multi_sphere_triangle_static_closest_points(
     collector: u32,
 ) {
     with_flipped_record(e, POINT_TABLE, true, collector, |e, record| {
-        e.inline_helper()
-            .call(0x00d3_86c0, &args![body_b, body_a, input, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_86c0, crate::havok::multi_shape::hkpmultispheretriangleagent_traversal::static_get_closest_points_does_the_same_with_its_own_cache(e, body_b, body_a, input, record));
     });
 }
 

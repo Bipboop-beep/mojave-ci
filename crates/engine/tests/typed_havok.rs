@@ -9375,22 +9375,6 @@ fn hk_island(e: &mut Engine, count: u32) -> u32 {
     island
 }
 
-/// A callee that logs its words and answers the word at `KNOBS`.
-fn knob_slot(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xfff0, *w);
-    }
-    ret(e.mem.u32(KNOBS))
-}
-
-/// A callee that logs its words and answers the word at `KNOBS + 4`.
-fn knob_slot_second(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xfff1, *w);
-    }
-    ret(e.mem.u32(KNOBS + 4))
-}
-
 /// A broad phase's box query (slot 0x44, `(aabb, &found)`): fills `found` with the table at
 /// `KNOBS + 0x100` and the count at `KNOBS`.
 fn overlaps_slot(e: &mut Engine, a: &[u32]) -> Ret {
@@ -9520,6 +9504,33 @@ fn havok_step_delta_time() {
     .assert_same();
 }
 
+fn step_simulation(e: &mut Engine, world: u32) -> u32 {
+    e.map(0x0126_9000, 0x1000);
+    e.mem.set_u32(OUT_OF_MEMORY_FLAG, 1);
+    let router = hk_router(e);
+    for at in [0x00fd_f05c, 0x00fd_f100, 0x00fd_f04c] {
+        e.register(at, answer_zero);
+    }
+    let heap = object(e, 0x20, &[], &[1]);
+    e.mem.set_u32(router + 0x10, heap);
+    let guard = object(e, 0x20, &[(0x20, VT_FN + 0x90)], &[0]);
+    e.register(VT_FN + 0x90, |_, _| ret(1));
+    let lock = e.mem.alloc(0x40);
+    e.mem.set_u32(0x0126_81d4, lock);
+    e.mem.set_u32(router + 0x18, guard);
+    let integrator = e.mem.alloc(0x100);
+    let state = e.mem.alloc(0x200);
+    e.mem.set_u32(world + 0x74, state);
+    let violations = e.mem.alloc(8);
+    let owner = object(e, 0x40, &[], &[0]);
+    e.mem.set_u32(world + 0x78, integrator);
+    e.mem.set_u32(world + 0x4c, owner);
+    e.mem.set_u32(world + 0x1b8, violations);
+    let simulation = e.mem.alloc(0x300);
+    e.mem.set_u32(simulation + 0xc, world);
+    simulation
+}
+
 #[test]
 fn havok_finish_mt_step() {
     // The simulation's result (none, some); the kd-tree manager (none, in use, not in use); the
@@ -9532,15 +9543,14 @@ fn havok_finish_mt_step() {
     .inputs(&[
         Input::Of(&[0, 0x1234]),
         Input::Of(&[0, 1, 2]),
-        Input::Word,
-        Input::Word,
+        Input::Of(&[0, 1]),
+        Input::Of(&[0, 1]),
     ])
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
         e.mem.set_u32(KNOBS, c.word(0));
-        e.register(0x00d0_3290, knob_slot);
-        let world = hk_world(e);
+        let world = e.mem.alloc(0x500);
         let tree = match c.word(1) {
             0 => 0,
             k => object(e, 0x40, &[], &[k - 1]),
@@ -9548,9 +9558,23 @@ fn havok_finish_mt_step() {
         e.mem.set_u32(world + W_KD_TREE, tree);
         e.mem
             .set_u8(world + W_AUTO_UPDATE, u8::from(c.word(1) == 1));
-        let simulation = object(e, 0x40, &[], &[0x66]);
+        let simulation = step_simulation(e, world);
         e.mem.set_u32(world + W_SIMULATION, simulation);
-        vec![world, c.word(2), c.word(3)]
+        let queue = e.mem.alloc(0x1b0);
+        let shared = e.mem.alloc(0x170);
+        e.mem.set_u32(queue + 0x18, shared);
+        e.mem.set_u8(queue + 0x90, 0xff);
+        let pool = object(e, 0x40, &[], &[0x88]);
+        e.mem.set_u32(simulation + 0x28, c.word(0));
+        vec![
+            world,
+            if c.word(2) == 0 && c.word(3) == 0 {
+                0
+            } else {
+                queue
+            },
+            if c.word(3) == 0 { 0 } else { pool },
+        ]
     })
     .run()
     .assert_same();
@@ -9823,8 +9847,6 @@ fn havok_step_multithreaded() {
         batch_world(e);
         e.mem.set_u32(KNOBS, c.word(0));
         e.mem.set_u32(KNOBS + 4, c.word(2));
-        e.register(0x00d0_22b0, knob_slot);
-        e.register(0x00d0_3290, knob_slot_second);
         e.register(ENTER_CRITICAL_SECTION, answer_zero);
         e.register(LEAVE_CRITICAL_SECTION, answer_zero);
         let queue = e.mem.alloc(0x1b0);
@@ -9832,7 +9854,7 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(queue + 0x18, shared);
         e.mem.set_u8(queue + 0x90, 0xff);
         e.mem.set_u32(0x0126_87c8, 0);
-        let world = hk_world(e);
+        let world = e.mem.alloc(0x500);
         e.mem.set_u32(world + 0x50, 0);
         let tree = match c.word(1) {
             0 => 0,
@@ -9841,7 +9863,7 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(world + W_KD_TREE, tree);
         e.mem
             .set_u8(world + W_AUTO_UPDATE, u8::from(c.word(1) == 1));
-        let simulation = object(e, 0x40, &[], &[0x66]);
+        let simulation = step_simulation(e, world);
         e.mem.set_u32(world + W_SIMULATION, simulation);
         let listener = object(e, 0x40, &[], &[0x88]);
         vec![world, queue, listener, eight(c, 3, 0)]
@@ -11120,14 +11142,8 @@ fn havok_hkpworld_init_mt_step() {
             e.register(0x00fd_f05c, |_, _| ret(0));
             e.register(0x00fd_f100, |_, _| ret(0));
             e.register(0x00fd_f04c, |_, _| ret(0));
-            // The step's beginning answers a word of its own, which `initMtStep` returns.
-            e.register(0x00d0_22b0, |e, a| {
-                let _ = words_slot(e, a);
-                ret(0x22b0_0001)
-            });
             let world_block = e.mem.alloc(0x350);
-            let simulation = e.mem.alloc(0x100);
-            e.mem.set_u32(simulation + 0xc, world_block);
+            let simulation = step_simulation(e, world_block);
             let watchdog = object(e, 0x20, &[], &[0]);
             e.mem.set_u32(
                 world_block + W_WATCHDOG,

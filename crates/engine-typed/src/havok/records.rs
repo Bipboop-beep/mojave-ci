@@ -13,7 +13,7 @@ engine_core::layout! {
     struct HkgpConvexHull: 0x14 {
         0x8 implementation: Ptr,
     }
-    struct HkpMultiSphereShape: 0xa0 {
+    pub struct HkpMultiSphereShape: 0xa0 {
         0x10 m_numSpheres: i32,
     }
 }

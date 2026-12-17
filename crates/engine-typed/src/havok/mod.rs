@@ -203,6 +203,7 @@ pub mod methods;
 pub mod mopp;
 pub mod mopp_assembler;
 pub mod motion;
+pub mod multi_shape;
 pub mod object_patches;
 pub mod objects;
 pub mod operations;
@@ -1636,6 +1637,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(multi_shape::funcs());
     all.extend(mesh_agents::funcs());
     all.extend(gsk_contacts::funcs());
     all.extend(linear_casting::funcs());

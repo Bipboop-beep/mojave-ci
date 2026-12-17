@@ -2260,7 +2260,7 @@ pub fn hkp_multi_ray_convex_agent_get_penetrations(
     input: u32,
     collector: Ptr,
 ) {
-    e.call(0x00d3_74f0, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_74f0, crate::havok::multi_shape::hkpmultirayconvexagent_scene::hkp_multi_ray_convex_agent_static_get_penetrations(e,crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(collector)));
 }
 
 // Typed from 00d39130

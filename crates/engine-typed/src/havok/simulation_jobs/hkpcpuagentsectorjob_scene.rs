@@ -235,15 +235,7 @@ fn process_entry(e: &mut Engine, owner: u32, input: u32, entry: u32, early: bool
     }
     let min_toi = f64::from(x87_quiet(e.mem.f32(input + INPUT_MIN_TOI)));
     if min_toi != e.global::<f64>(DOUBLE_MAX) {
-        e.call(
-            0x00d0_2e70,
-            &args![
-                Ptr::<()>::new(world),
-                input + INPUT_OUTPUT_CURSOR,
-                entry,
-                world + 0x100
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_2e70, crate::havok::multi_shape::hkpmultithreadedsimulation_scene::add_toi_event_with_critical_section_lock(e,crate::word_as(Ptr::<()>::new(world)),crate::word_as(input + INPUT_OUTPUT_CURSOR),crate::word_as(entry),crate::word_as(world + 0x100)));
     }
     let deferred = at(input, OWNER_AT);
     let buffer = at(input, BUFFER_AT);

@@ -28,7 +28,6 @@ use engine_core::{args, typed_call, Engine};
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The simulation's finish.
-const SIMULATION_FINISH_MT_STEP: u32 = 0x00d0_3290;
 /// The kd-tree manager's two calls the world makes around a step.
 const KD_TREE_NOTIFY_TWO: u32 = 0x00c9_1270;
 const KD_TREE_NOTIFY_NONE: u32 = 0x00c9_1250;
@@ -274,8 +273,7 @@ pub fn step_delta_time(e: &mut Engine, this: Ptr, delta_time: f32) -> u32 {
 /// auto-update byte is set, else `00c91250`) and 0 is returned.
 pub fn finish_mt_step(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     let simulation = e.mem.u32(this.addr() + SIMULATION);
-    let result = e
-        .call(SIMULATION_FINISH_MT_STEP, &args![simulation, first, second])
+    let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_3290, crate::havok::multi_shape::hkpmultithreadedsimulation_threaded_steps::finish_mt_step(e,crate::word_as(simulation),crate::word_as(first),crate::word_as(second)); registers simulation, first, second)
         .u32();
     if result != 0 {
         return result;
