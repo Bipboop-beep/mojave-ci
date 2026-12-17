@@ -667,7 +667,10 @@ pub fn x87_sqrt(value: f64) -> f64 {
     if value.is_nan() {
         return f64::from_bits(value.to_bits() | F64_QUIET);
     }
-    let s = invalid_is_indefinite(value.sqrt());
+    if value < 0.0 {
+        return f64::from_bits(X87_INDEFINITE64);
+    }
+    let s = value.sqrt();
     match single_precision() {
         Some(rounding) if s != 0.0 && s.is_finite() => {
             if let Some(r) = single_fast(s, rounding) {
