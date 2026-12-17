@@ -209,6 +209,7 @@ pub mod objects;
 pub mod operations;
 pub mod packfile_agents;
 pub mod phantom;
+pub mod physics_context;
 pub mod proxy_integration;
 pub mod ragdoll;
 pub mod ragdoll_motion;
@@ -1637,6 +1638,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(physics_context::funcs());
     all.extend(multi_shape::funcs());
     all.extend(mesh_agents::funcs());
     all.extend(gsk_contacts::funcs());

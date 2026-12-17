@@ -5210,6 +5210,7 @@ fn world_hkp_character_proxy_phantom_removed_callback() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_proxy_phantom_removed_forgets_the_phantom(e))
+    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -6178,6 +6179,7 @@ fn world_destroy_proxy() {
     .max_calls(4096)
     .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_destroys_the_proxy(e))
+    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -6503,6 +6505,7 @@ fn world_bhk_world_set_visual_debugger() {
         3 => prepare_set_visual_debugger_creates_and_releases_the_debugger(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[PHYSICS_REGISTER_PROCESSES, PHYSICS_CONTEXT_ADD_WORLD])
     .run()
     .assert_same();
 }
@@ -6624,6 +6627,7 @@ fn world_initialize_proxy() {
     .max_calls(4096)
     .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_sets_the_proxy_up_from_the_cinfo(e))
+    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }

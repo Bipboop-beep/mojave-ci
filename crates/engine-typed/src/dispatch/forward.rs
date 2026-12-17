@@ -6363,11 +6363,7 @@ pub fn bhk_mopp_bv_tree_shape_is_equal(e: &mut Engine, this: Ptr, other: u32) ->
 // Typed from 00cd2460
 pub fn hkpphysicscontext_adjust_and_forward(e: &mut Engine, this: Ptr, world: u32) {
     const BASE_ADJUSTMENT: u32 = 0x58;
-    const HKPPHYSICSCONTEXT_ADJUST_AND_FORWARD_TARGET: u32 = 0x00cd_2260;
-    e.call(
-        HKPPHYSICSCONTEXT_ADJUST_AND_FORWARD_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2260, crate::havok::physics_context::hkpphysicscontext_listener::removing_a_world_tells_the_listeners_and_unhooks_it(e,crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),crate::word_as(world)));
 }
 
 // Typed from 00cd8040

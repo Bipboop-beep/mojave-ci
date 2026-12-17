@@ -23,7 +23,6 @@ use super::FAMILY;
 /// Sets the cinfo on the Havok proxy (`00cac9a0`, one stack argument).
 /// `hkpEntity` / `hkpPhantom` listener removal (`00c9c670`, `00d07c10`): the listener
 /// is the single stack argument.
-const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
@@ -287,7 +286,15 @@ pub fn fn_00cac150(e: &mut Engine, this: Ptr<AhkpCharacterProxy>) {
     while index < e.get(this, AhkpCharacterProxy::m_phantomsSize) {
         let phantoms = e.get(this, AhkpCharacterProxy::m_phantoms).addr();
         let phantom = e.mem.u32(phantoms + 4 * index as u32);
-        e.call(PHANTOM_REMOVE_LISTENER, &args![phantom, this.addr() + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7c10,
+            crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(this.addr() + 0xc)
+            )
+        );
         index += 1;
     }
     e.set(this, AhkpCharacterProxy::m_phantomsSize, 0);

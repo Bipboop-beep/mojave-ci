@@ -201,7 +201,15 @@ pub fn set_position_and_linear_cast(
         put(e, b + 0xa0, delta);
         put(e, b + 0x10, low);
         put(e, b + 0x20, high);
-        e.call(0x00d0_7ec0, &args![this, b + 0x10]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7ec0,
+            crate::havok::physics_context::hkpphantom_service::hkp_phantom_update_broad_phase(
+                e,
+                crate::word_as(this),
+                crate::word_as(b + 0x10)
+            )
+        );
         let small = x87_quiet_bits(e.mem.u32(SMALL_FLOAT));
         e.mem.set_u32(b + 0x90, small);
         e.mem.set_u32(b + 0x34, 0);

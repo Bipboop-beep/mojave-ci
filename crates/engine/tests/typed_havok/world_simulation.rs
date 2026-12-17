@@ -4468,6 +4468,7 @@ fn simulation_add_phantom_bp() {
         1 => prepare_add_phantom_bp_stores_the_bounding_volume(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d0_7950])
     .run()
     .assert_same();
 }

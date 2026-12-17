@@ -12086,7 +12086,7 @@ pub fn hkpworldviewerbase_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(me + FIELD_8, VIEWER_VTABLE_SECONDARY);
     e.mem.set_u32(me + FIELD_20, VIEWER_VTABLE_LISTENER);
     if context != 0 {
-        e.call(0x00cd_2210, &args![context, me + FIELD_20]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2210, crate::havok::physics_context::hkpphysicscontext_query::a_listener_is_removed_by_moving_the_last_one_into_its_place(e,crate::word_as(context),crate::word_as(me + FIELD_20)));
         let context = e.mem.u32(me + FIELD_24);
         e.call(0x00c9_05b0, &args![context]);
         e.mem.set_u32(me + FIELD_24, 0);

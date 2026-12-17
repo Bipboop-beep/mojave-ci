@@ -2140,7 +2140,7 @@ pub fn hkp_havok_snapshot_save(
             )
             .ptr::<()>();
         let status = e.mem.u8(status.addr());
-        e.call(0x00d4_c250, &args![data]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_c250, crate::havok::physics_context::hkpphysicsdata_scene::hkp_physics_data_destruct(e,crate::word_as(data)));
         e.mem.set_u8(out.addr(), status);
     });
     out

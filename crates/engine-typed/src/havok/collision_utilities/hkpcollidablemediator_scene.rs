@@ -64,7 +64,7 @@ pub fn hkp_collidable_mediator_ctor(
                 } else {
                     e.with_stack(0x2c, |e, aabb| {
                         e.vcall(owner, 0x18, &args![aabb]);
-                        e.call(0x00d0_7950, &args![Ptr::<()>::new(owner), aabb]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7950, crate::havok::physics_context::hkpphantom_dispatch::hkp_phantom_set_bounding_volume_data(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(aabb)));
                     });
                 }
             }

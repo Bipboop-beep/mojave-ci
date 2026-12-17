@@ -3658,7 +3658,14 @@ pub fn physics_system_destruct(e: &mut Engine, this: Ptr) {
     const BODIES: u32 = 8;
     const BASE_VTABLE: u32 = 0x0102_e388;
     e.mem.set_u32(this.addr(), PHYSICS_SYSTEM_VTABLE);
-    e.call(0x00d0_6090, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_6090,
+        crate::havok::physics_context::hkpphysicssystem_dispatch::physics_system_remove_all(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cb_0c00,
@@ -3819,7 +3826,7 @@ pub fn hkp_phantom_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_8C: u32 = 0x8c;
     let me = this.addr();
     e.mem.set_u32(me, PHANTOM_VTABLE);
-    e.call(0x00d0_7910, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7910, crate::havok::physics_context::hkpphantom_dispatch::the_unnamed_listener_call_does_not_sweep_nulls(e,crate::word_as(this)));
     component_release_pointer_array(e, me + FIELD_98);
     component_release_pointer_array(e, me + FIELD_8C);
     engine_core::typed_call!(

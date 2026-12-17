@@ -29,7 +29,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 const QUEUE_OPERATION: u32 = 0x00c9_1160;
 const FLUSH_PENDING_OPERATIONS: u32 = 0x00c9_1120;
 const FLUSH_PENDING_BODY_OPERATIONS: u32 = 0x00c9_1140;
-const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
 /// The profiling stream: its TLS index global and the `TlsGetValue` import.
@@ -340,7 +339,14 @@ pub fn add_phantom(e: &mut Engine, this: Ptr, phantom: u32) -> u32 {
         0x00d0_0780,
         super::listeners::world_phantom_added(e, this, phantom)
     );
-    e.call(PHANTOM_AFTER_ADD, &args![phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7b90,
+        crate::havok::physics_context::hkpphantom_service::hkp_phantom_fire_phantom_added(
+            e,
+            crate::word_as(phantom)
+        )
+    );
     end_critical_section(e, this);
     phantom
 }

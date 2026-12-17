@@ -287,9 +287,6 @@ const NO_STORAGE: u32 = 0x8000_0000;
 const ONES_VECTOR: u32 = 0x010e_c7f0;
 const ONE_HUNDREDTH: u32 = 0x0101_3ea4;
 const PHANTOM_LISTENER_VTABLE: u32 = 0x010c_8470;
-const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
-const PHYSICS_CONTEXT_ADD_WORLD: u32 = 0x00cd_2530;
-const PHYSICS_REGISTER_PROCESSES: u32 = 0x00cd_1ed0;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
 const POOL_OBJECT: u32 = 0x011f_6238;
@@ -3474,7 +3471,11 @@ pub fn bhk_world_set_visual_debugger(e: &mut Engine, this: Ptr<BhkWorld>, enable
             e.mem.set_u32(base, 0);
             e.mem.set_u32(base + 4, 0);
             e.mem.set_u32(base + 8, 0x8000_0000);
-            e.call(PHYSICS_REGISTER_PROCESSES, &[]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_1ed0,
+                crate::havok::physics_context::hkpphysicscontext_listener::hkp_physics_context_register_all_physics_processes(e)
+            );
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00c8_5750,
@@ -3493,7 +3494,7 @@ pub fn bhk_world_set_visual_debugger(e: &mut Engine, this: Ptr<BhkWorld>, enable
             ))
             .u32();
             let world = hk_world(e, this.cast());
-            e.call(PHYSICS_CONTEXT_ADD_WORLD, &args![context, world]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2530, crate::havok::physics_context::hkpphysicscontext_listener::adding_a_world_hooks_the_deletion_listener_and_tells_the_listeners(e,crate::word_as(context),crate::word_as(world)));
             let entry = if context != 0 { context + 8 } else { 0 };
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -5471,7 +5472,15 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     while e.mem.i32(me + 0x9c) > index {
         let phantoms = e.mem.u32(me + 0x98);
         let other = e.mem.u32(phantoms.wrapping_add(4 * index as u32));
-        e.call(PHANTOM_REMOVE_LISTENER, &args![other, me + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7c10,
+            crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                e,
+                crate::word_as(other),
+                crate::word_as(me + 0xc)
+            )
+        );
         index += 1;
     }
     e.mem.set_u32(me + 0x9c, 0);
@@ -5507,7 +5516,15 @@ pub fn hkp_character_proxy_entity_removed_callback(e: &mut Engine, this: Ptr, en
 // Typed from 00cad820
 pub fn hkp_character_proxy_phantom_removed_callback(e: &mut Engine, this: Ptr, phantom: Ptr) {
     let listener = if this.addr() != 0xc { this.addr() } else { 0 };
-    e.call(PHANTOM_REMOVE_LISTENER, &args![phantom, listener]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7c10,
+        crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+            e,
+            crate::word_as(phantom),
+            crate::word_as(listener)
+        )
+    );
     let proxy = this.addr().wrapping_sub(0xc);
     forget_owner(e, proxy, 2, phantom.addr(), 0x98);
 }
@@ -5566,7 +5583,15 @@ pub fn destroy_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
     while e.mem.i32(me + 0x9c) > index {
         let phantoms = e.mem.u32(me + 0x98);
         let other = e.mem.u32(phantoms.wrapping_add(4 * index as u32));
-        e.call(PHANTOM_REMOVE_LISTENER, &args![other, me + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7c10,
+            crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                e,
+                crate::word_as(other),
+                crate::word_as(me + 0xc)
+            )
+        );
         index += 1;
     }
     let phantom = e.mem.u32(me + 0x30);

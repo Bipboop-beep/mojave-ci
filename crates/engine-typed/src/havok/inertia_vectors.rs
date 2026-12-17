@@ -2778,7 +2778,15 @@ pub fn hkp_aabb_phantom_set_aabb(e: &mut Engine, this: Ptr, aabb: Ptr) {
     let own = this.addr() + FIELD_B0;
     super::capsule_triangle_agent::copy_vec(e, aabb.addr(), own);
     super::capsule_triangle_agent::copy_vec(e, aabb.addr() + FIELD_10, own + FIELD_10);
-    e.call(0x00d0_7ec0, &args![this, own]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7ec0,
+        crate::havok::physics_context::hkpphantom_service::hkp_phantom_update_broad_phase(
+            e,
+            crate::word_as(this),
+            crate::word_as(own)
+        )
+    );
 }
 
 // Typed from 00cf2cb0

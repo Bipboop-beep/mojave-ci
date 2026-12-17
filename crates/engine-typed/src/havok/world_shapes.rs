@@ -1629,7 +1629,15 @@ pub fn hkp_shape_phantom_set_transform(e: &mut Engine, this: Ptr, transform: Ptr
         let shape = e.mem.u32(this.addr() + FIELD_10);
         e.with_stack(FRAME_BYTES, |e, aabb| {
             e.vcall(shape, SLOT, &args![transform, tolerance, aabb]);
-            e.call(0x00d0_7ec0, &args![this, aabb]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_7ec0,
+                crate::havok::physics_context::hkpphantom_service::hkp_phantom_update_broad_phase(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(aabb)
+                )
+            );
         });
     }
 }
@@ -1658,7 +1666,15 @@ pub fn hkp_shape_phantom_set_position(e: &mut Engine, this: Ptr, position: Ptr, 
         let motion_state = this.addr() + FIELD_B0;
         e.with_stack(FRAME_BYTES, |e, aabb| {
             e.vcall(shape, SLOT, &args![motion_state, total, aabb]);
-            e.call(0x00d0_7ec0, &args![this, aabb]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_7ec0,
+                crate::havok::physics_context::hkpphantom_service::hkp_phantom_update_broad_phase(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(aabb)
+                )
+            );
         });
     }
 }

@@ -10280,7 +10280,6 @@ fn havok_add_phantom() {
             agent_world(e);
             e.register(HP_MADE, words_slot);
             e.register(0x00c9_0510, words_slot);
-            e.register(0x00d0_7b90, words_slot);
             e.register(0x00cf_7690, words_slot);
             e.register(0x00cf_7c10, words_slot);
             e.register(0x00cf_7ae0, words_slot);
@@ -11673,6 +11672,8 @@ fn havok_hkp_world_add_physics_system() {
     ])
     .max_cases(64)
     .setup(|e, c| {
+        e.map(0x011b_6000, 0x1000);
+        words(e, 0x011b_6d70, &[0x4eff_fc00; 4]);
         batch_world(e);
         e.map(HW_ENTITIES, 0x1000);
         e.register(HW_ENTITIES_SLOT, hw_entities_slot);
@@ -11712,10 +11713,10 @@ fn havok_hkp_world_add_physics_system() {
         e.mem
             .set_i32(system.wrapping_add(0xc), entities.len() as i32);
         let phantom_data = block(e, 0x20, &[0; 8]);
-        let phantom_a = object(e, 0x40, &[], &[0x4444_4444; 0xf]);
+        let phantom_a = object(e, 0xb0, &[], &[0x4444_4444; 0xf]);
         let made_a = e.mem.alloc(0x10);
         e.mem.set_u32(phantom_a.wrapping_add(0x18), made_a);
-        let phantom_b = object(e, 0x40, &[], &[0x5555_5555; 0xf]);
+        let phantom_b = object(e, 0xb0, &[], &[0x5555_5555; 0xf]);
         let made_b = e.mem.alloc(0x10);
         e.mem.set_u32(phantom_b.wrapping_add(0x18), made_b);
         let phantoms: Vec<u32> = match c.word(1) {
@@ -11791,11 +11792,9 @@ fn havok_hkp_world_add_physics_system() {
         for addr in [
             0x00c9_4bd0,
             0x00c9_0510,
-            0x00d0_7b90,
             0x00cf_7690,
             0x00cf_7c10,
             0x00cf_7ae0,
-            0x00d0_7950,
         ] {
             e.register(addr, hw_slot);
         }
@@ -11906,6 +11905,8 @@ fn havok_world_add_phantom_batch() {
         Input::Of(&[0, 1]),
     ])
     .setup(|e, c| {
+        e.map(0x011b_6000, 0x1000);
+        words(e, 0x011b_6d70, &[0x4eff_fc00; 4]);
         batch_world(e);
         let w = book_world(e, c.word(0) as i32, 0);
         // The bump cursor points into mapped memory (the knobs' page).
@@ -11924,7 +11925,7 @@ fn havok_world_add_phantom_batch() {
         let count = c.word(1);
         let mut phantoms = Vec::new();
         for k in 0..count.max(1) {
-            let p = object(e, 0x40, &[], &[0x4444_4444; 0xf]);
+            let p = object(e, 0xb0, &[], &[0x4444_4444; 0xf]);
             if c.word(2) == 1 || k != 0 {
                 let made = e.mem.alloc(0x10);
                 e.mem.set_u32(p + 0x18, made);
@@ -11932,7 +11933,7 @@ fn havok_world_add_phantom_batch() {
             phantoms.push(p);
         }
         let data = block(e, 0x10, &phantoms);
-        for at in [0x00d0_7950, 0x00c9_0510, 0x00d0_7b90, 0x00cf_7690] {
+        for at in [0x00c9_0510, 0x00cf_7690] {
             e.register(at, words_slot);
         }
         vec![w, data, count]
@@ -12038,7 +12039,7 @@ fn havok_world_remove_all() {
             let phantom_data = block(e, 0x10, &[phantom, 0, 0, 0]);
             e.mem.set_u32(w + 0x110, phantom_data);
             e.mem.set_i32(w + 0x114, c.word(2) as i32);
-            for at in [0x00c9_0510, 0x00c9_05b0, 0x00d0_7b50] {
+            for at in [0x00c9_0510, 0x00c9_05b0] {
                 e.register(at, words_slot);
             }
             vec![w]
@@ -19137,13 +19138,6 @@ fn phantom_world(e: &mut Engine) {
     e.map(0x0104_d000, 0x1000);
     e.mem.set_f64(0x0101_1588, 0.5);
     e.mem.set_f32(0x0104_da4c, f32::from_bits(0x3400_0000));
-    e.register(0x00d0_7ec0, |e, a| {
-        log(e, 0x7ec0, a[0]);
-        for k in 0..8u32 {
-            log(e, 0x7ec1, e.mem.u32(a[1] + 4 * k));
-        }
-        ret(0)
-    });
 }
 
 /// A phantom ready for the linear casts: the owner record, the shape owner and the two
@@ -19154,7 +19148,11 @@ fn cast_phantom(e: &mut Engine, agents: &[u32]) -> u32 {
         e.mem.set_u32(record + 4 * word, 0x6000 + word);
     }
     e.mem.set_f32(record + 8, 1.5);
-    let shape_owner = e.mem.alloc(0x80);
+    let shape_owner = e.mem.alloc(0x400);
+    e.register(QUEUE_ENQUEUE, words_slot);
+    let queue = e.mem.alloc(0x40);
+    e.mem.set_u32(shape_owner + 0x88, queue);
+    e.mem.set_u32(shape_owner + 0x94, 1);
     e.mem.set_u32(shape_owner + 0x78, record);
     let entries: Vec<(u32, u32)> = agents
         .iter()

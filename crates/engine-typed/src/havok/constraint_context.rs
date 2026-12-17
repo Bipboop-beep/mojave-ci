@@ -1868,7 +1868,7 @@ pub fn hkp_broad_phase_border_deactivate(e: &mut Engine, this: Ptr) {
     for slot in 0..COUNT {
         let at = (border + PHANTOMS) + VALUE * slot;
         let phantom = e.mem.u32(at);
-        e.call(0x00d0_7c80, &args![phantom, border + FIELD_C]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7c80, crate::havok::physics_context::hkpphantom_sdk::hkp_phantom_remove_phantom_overlap_listener(e,crate::word_as(phantom),crate::word_as(border + FIELD_C)));
         let phantom = e.mem.u32(at);
         e.call(0x00c9_05b0, &args![phantom]);
         e.mem.set_u32(at, 0);

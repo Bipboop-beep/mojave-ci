@@ -158,7 +158,6 @@ const OUTPUT_EXTRA: u32 = 0x3080;
 const OUTPUT_PROPERTIES: u32 = 0x3050;
 const OUTPUT_SEPARATING_VELOCITY: u32 = 0x3034;
 const OUTPUT_TOI_TIME: u32 = 0x3030;
-const PHANTOM_SET_BOUNDING_VOLUME_DATA: u32 = 0x00d0_7950;
 const PROFILE_END: u32 = 0x010c_41f8;
 const PROFILE_LT: u32 = 0x0107_6f38;
 const PROFILE_LT_BROAD_PHASE: u32 = 0x010c_c624;
@@ -2183,7 +2182,7 @@ pub fn add_phantom_bp(e: &mut Engine, world: Ptr, phantom: Ptr) {
         e.vcall(phantom_addr, 0x18, &args![aabb]);
         let broad_phase = e.mem.u32(world_addr + WORLD_BROAD_PHASE);
         e.vcall(broad_phase, 0x10, &args![phantom_addr + 0x24, aabb, array]);
-        e.call(PHANTOM_SET_BOUNDING_VOLUME_DATA, &args![phantom_addr, aabb]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7950, crate::havok::physics_context::hkpphantom_dispatch::hkp_phantom_set_bounding_volume_data(e,crate::word_as(phantom_addr),crate::word_as(aabb)));
         let count = e.mem.u32(array + 4);
         if count != 0 {
             let filter = collision_filter_interface(e, world_addr);

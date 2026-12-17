@@ -175,13 +175,7 @@ impl DeletionDiff for Diff {
                         }
                         // 00ca4a90 frees the strips block (00aa10f0, from 00ca4490) and the
                         // object itself (00aa4060).
-                        for helper in [
-                            0x00aa_10f0,
-                            0x00aa_4060,
-                            0x00c9_05b0,
-                            0x00c9_9590,
-                            0x00cd_2210,
-                        ] {
+                        for helper in [0x00aa_10f0, 0x00aa_4060, 0x00c9_05b0, 0x00c9_9590] {
                             e.register(helper, |_, _| ret(0));
                         }
                     }
@@ -276,8 +270,7 @@ fn deletion_from_00c68bc0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_2900,deletion::deleting_destructor_3(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00cd_2690))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ce_29b0,deletion::hkaragdollinstance_deleting_destructor(Ptr,u8) -> Ptr))
@@ -406,8 +399,7 @@ fn deletion_from_00cfcc30() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_8370,deletion::hkpphysicsdataclass_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d4_c250))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_9630,deletion::hkpstoragesampledheightfieldshapeclass_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
@@ -1037,33 +1029,27 @@ fn adjustment_from_00ca4510() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_28a0,deletion::delete_from_secondary_base_3(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x58, Base::Body(0x00cd_2690))
+        .with_delete(0x58, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_28b0,deletion::delete_from_secondary_base_4(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x5c, Base::Body(0x00cd_2690))
+        .with_delete(0x5c, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_28c0,deletion::delete_from_secondary_base_5(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x60, Base::Body(0x00cd_2690))
+        .with_delete(0x60, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_28d0,deletion::delete_from_secondary_base_6(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x64, Base::Body(0x00cd_2690))
+        .with_delete(0x64, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_28e0,deletion::delete_from_secondary_base_7(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x8, Base::Body(0x00cd_2690))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_28f0,deletion::delete_from_secondary_base_8(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x68, Base::Body(0x00cd_2690))
+        .with_delete(0x68, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cf_5820,deletion::delete_from_secondary_base_9(Ptr,u32) -> u32))
