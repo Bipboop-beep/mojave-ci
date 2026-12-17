@@ -11727,7 +11727,7 @@ fn map_menu_update_current_page_diff() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0096_6bb0, 0x0058_82a0])
     .goes_by_address(&[0x005e_b7e0])
-    .goes_by_address(&[0x0054_95f0, 0x0058_6440, 0x005e_8d40])
+    .goes_by_address(&[0x0054_95f0, 0x0058_6440, 0x005e_8d40, 0x00a6_7050])
     .goes_by_address(&[0x0043_8ed0, 0x004e_4430, 0x005e_91d0])
     .goes_by_address(&[0x0095_2d60])
     .goes_by_address(&[0x0058_6400])
@@ -11780,7 +11780,7 @@ fn map_menu_toggle_notes_challenge_mode_diff() {
     .in_map_menu(&[Arg::MapMenu, Arg::Byte], &[0, 6, 3], 4000)
     .goes_by_address(&[0x0096_6bb0])
     .goes_by_address(&[0x005e_b7e0])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
     .goes_by_address(&[0x0057_5d10])
     .run()
     .assert_same();
@@ -12818,7 +12818,7 @@ fn map_menu_do_wheel_move_diff() {
         2000,
     )
     .goes_by_address(&[0x005e_b7e0])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
     .goes_by_address(&[0x0095_2d60])
     .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
     .run()
@@ -12837,7 +12837,7 @@ fn map_menu_zoom_map_diff() {
     ))
     .in_map_world(&[Arg::MapMenu, Arg::Byte, Arg::F32], &[8, 9, 1, 2, 7], 2000)
     .goes_by_address(&[0x005e_b7e0])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
     .max_cases(128)
     .goes_by_address(&[0x0095_2d60])
     .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
@@ -12871,7 +12871,7 @@ fn map_menu_update_local_map_diff() {
     ))
     .in_map_world(&[Arg::MapMenu], &[8, 0, 7, 10], 3000)
     .goes_by_address(&[0x0047_7ba0, 0x005e_b7e0])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
     .goes_by_address(&[0x0051_7fd0])
     .goes_by_address(&[0x0055_6870])
     .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
@@ -13015,7 +13015,7 @@ fn map_menu_fn_0079ffb0_diff() {
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0087_9d90])
     .goes_by_address(&[0x005e_b7e0])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
     .goes_by_address(&[
         0x0043_91c0,
         0x0043_9340,

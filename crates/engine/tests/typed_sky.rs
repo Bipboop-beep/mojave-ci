@@ -3424,7 +3424,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             vec![this, parent]
         })
         .goes_by_address(&[0x00aa_1070])
-        .goes_by_address(&[0x0051_cf00])
+        .goes_by_address(&[0x0051_cf00, 0x00a7_5c20])
         .run()
         .assert_same();
 }

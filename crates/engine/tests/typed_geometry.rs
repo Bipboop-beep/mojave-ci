@@ -1661,7 +1661,7 @@ fn load_binary() {
         ])
         .max_cases(700)
         .setup(load_world)
-        .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x00a2_9680, 0x00a6_7aa0])
         .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
@@ -1690,7 +1690,7 @@ fn load_binary_short_reads() {
             set(e, SHORT_READS, 1);
             args
         })
-        .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x00a2_9680, 0x00a6_7aa0])
         .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
@@ -2503,7 +2503,15 @@ fn pick_geometry() {
     .family(&leaf::LEAVES)
     .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280, 0x00e9_9330])
     .goes_by_address(&[0x00ea_db90])
-    .goes_by_address(&[0x0053_4780])
+    .goes_by_address(&[
+        0x0053_4780,
+        0x00a6_7360,
+        0x00a6_73d0,
+        0x00a6_7410,
+        0x00a6_75b0,
+        0x00a6_7660,
+        0x00a6_7720,
+    ])
     .max_calls(MAX_CALLS)
     .inputs(PICK_INPUTS)
     .max_cases(800)
@@ -2553,7 +2561,15 @@ fn pick_geometry_second_shape() {
     .family(&leaf::LEAVES)
     .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280, 0x00e9_9330])
     .goes_by_address(&[0x00ea_db90])
-    .goes_by_address(&[0x0053_4780])
+    .goes_by_address(&[
+        0x0053_4780,
+        0x00a6_7360,
+        0x00a6_73d0,
+        0x00a6_7410,
+        0x00a6_75b0,
+        0x00a6_7660,
+        0x00a6_7720,
+    ])
     .max_calls(MAX_CALLS)
     .inputs(PICK_INPUTS)
     .max_cases(400)
@@ -2580,7 +2596,15 @@ fn pick_strips_and_shape_second_shape() {
             .family(&leaf::LEAVES)
             .translation_calls_plainly(&[0x00e9_9330])
             .goes_by_address(&[0x00ea_db90])
-            .goes_by_address(&[0x0053_4780])
+            .goes_by_address(&[
+                0x0053_4780,
+                0x00a6_7360,
+                0x00a6_73d0,
+                0x00a6_7410,
+                0x00a6_75b0,
+                0x00a6_7660,
+                0x00a6_7720,
+            ])
             .max_calls(MAX_CALLS)
             .inputs(PICK_INPUTS)
             .max_cases(250)
@@ -2603,7 +2627,15 @@ fn pick_strips() {
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x00e9_9330])
         .goes_by_address(&[0x00ea_db90])
-        .goes_by_address(&[0x0053_4780])
+        .goes_by_address(&[
+            0x0053_4780,
+            0x00a6_7360,
+            0x00a6_73d0,
+            0x00a6_7410,
+            0x00a6_75b0,
+            0x00a6_7660,
+            0x00a6_7720,
+        ])
         .max_calls(MAX_CALLS)
         .inputs(PICK_INPUTS)
         .max_cases(500)
@@ -2625,7 +2657,15 @@ fn pick_shape() {
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x00e9_9330])
         .goes_by_address(&[0x00ea_db90])
-        .goes_by_address(&[0x0053_4780])
+        .goes_by_address(&[
+            0x0053_4780,
+            0x00a6_7360,
+            0x00a6_73d0,
+            0x00a6_7410,
+            0x00a6_75b0,
+            0x00a6_7660,
+            0x00a6_7720,
+        ])
         .max_calls(MAX_CALLS)
         .inputs(PICK_INPUTS)
         .max_cases(500)
@@ -2981,6 +3021,7 @@ fn pick_real_triangles() {
     .goes_by_address(crate::SCENE_HELPERS)
     .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x00a6_7360, 0x00a6_73d0, 0x00a6_7410])
     .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280, 0x00e9_9330])
     .ignore_calls(&[0x004b_3800, 0x004b_6190, 0x004a_3760, 0x0043_9e90])
     .max_calls(MAX_CALLS)

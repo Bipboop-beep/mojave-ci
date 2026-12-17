@@ -1859,6 +1859,7 @@ fn script_commands_p4_debug_axes() {
             0x0040_1050,
             0x0044_0460,
             0x0045_8e20,
+            0x00a7_46e0,
             0x00aa_13e0,
         ])
         .inputs(&[Input::Of(RADII), Input::Flag, Input::Flag])

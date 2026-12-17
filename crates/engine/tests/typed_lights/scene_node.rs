@@ -1447,7 +1447,7 @@ fn scene_node_set_sun_light() {
             set_allocations(e, &answers);
             vec![w.node, light]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a7_5c20])
         .run()
         .assert_same();
 }

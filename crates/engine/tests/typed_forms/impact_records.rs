@@ -643,6 +643,7 @@ const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 pub(super) const RECORDS_CALLS: &[u32] = &[
+    0x00a7_46e0,
     0x0043_9410,
     0x0048_a520,
     0x00aa_1070,

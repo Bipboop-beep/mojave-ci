@@ -403,6 +403,7 @@ fn update_ctlr_set_target_moves_the_controller_to_the_end() {
     // and the target present.
     Diff::new(entry!(0x00c2_7290, update_ctlr::set_target(Ptr<_>, Ptr<_>)))
         .ni_particle()
+        .goes_by_address(&[0x00a6_7260])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             update_ctlr_stand_ins(e);

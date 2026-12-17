@@ -115,7 +115,7 @@ fn create_pose_interpolator_poses_at_the_extra_data_floats() {
         e.mem.set_u32(this + 0x40, 2);
         vec![this, 0]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00a8_9020])
     .run()
     .assert_same();
 }
@@ -272,6 +272,7 @@ fn synchronize_pose_interpolator_sets_the_cast_interpolator_pose() {
         let interpolator = if case.word(0) == 1 { 0x4400 } else { 0 };
         vec![this, interpolator, 0]
     })
+    .goes_by_address(&[0x00a8_9020])
     .run()
     .assert_same();
 }
@@ -328,6 +329,7 @@ fn update_writes_the_point_into_the_extra_data() {
         e.mem.set_u32(update, case.word(6));
         vec![this, update]
     })
+    .goes_by_address(&[0x00a8_9000])
     .run()
     .assert_same();
 }

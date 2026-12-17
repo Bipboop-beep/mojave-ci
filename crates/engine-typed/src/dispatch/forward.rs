@@ -5650,11 +5650,13 @@ pub fn ni_stream_forward(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00c65290
 pub fn bs_attach_points_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    u8::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a7_b3d0,
-        crate::nimain::extra_data::is_equal(e, this, other)
-    ))
+        crate::nimain::extra_data::is_equal(e, this, other);
+        registers this, other
+    )
+    .u8()
 }
 
 // Typed from 00c657f0
@@ -6237,11 +6239,13 @@ pub fn bhk_ragdoll_template_copy_members(
 
 // Typed from 00cb9920
 pub fn bhkragdolltemplate_forward_extra_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    u8::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a7_b3d0,
-        crate::nimain::extra_data::is_equal(e, this, other)
-    ))
+        crate::nimain::extra_data::is_equal(e, this, other);
+        registers this, other
+    )
+    .u8()
 }
 
 // Typed from 00cbe210

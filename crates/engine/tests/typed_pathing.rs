@@ -63308,7 +63308,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     })
     .goes_by_address(&[0x0043_9410, 0x009f_6540])
     .goes_by_address(&[0x004b_6e90])
-    .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x00a5_b950, 0x00a7_46e0])
     .run()
     .assert_same();
 }

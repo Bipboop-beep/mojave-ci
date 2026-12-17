@@ -1003,9 +1003,10 @@ pub fn ni_extra_data_destruct(e: &mut Engine, this: u32) -> u32 {
     engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a7_b300,
-        crate::nimain::extra_data::destruct(e, crate::word_as(this))
-    );
-    0
+        crate::nimain::extra_data::destruct(e, crate::word_as(this));
+        registers this
+    )
+    .u32()
 }
 
 // Typed from 00a99980

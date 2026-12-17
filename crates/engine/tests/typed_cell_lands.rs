@@ -2540,7 +2540,13 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x0053_9f20,
             0x0040_4ee0,
         ])
-        .goes_by_address(&[0x00a5_b950, 0x00a5_bc40])
+        .goes_by_address(&[
+            0x00a5_b950,
+            0x00a5_bc40,
+            0x00a6_7050,
+            0x00a6_7260,
+            0x00a7_b2e0,
+        ])
         .run()
         .assert_same();
 }

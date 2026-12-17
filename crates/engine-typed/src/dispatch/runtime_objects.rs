@@ -3707,11 +3707,13 @@ pub fn bs_attach_points_register_streamables(e: &mut Engine, this: Ptr, stream: 
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const SLOT: u32 = 0x20;
     const STEP: u32 = 4;
-    let registered = u8::from(engine_core::typed_call!(
+    let registered = engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a7_b290,
-        crate::nimain::extra_data::register_streamables(e, this, stream)
-    ));
+        crate::nimain::extra_data::register_streamables(e, this, stream);
+        registers this, stream
+    )
+    .u8();
     if registered != 0 {
         let count = u32::from(e.mem.u16(this.addr() + FIELD_18));
         for index in 0..count {

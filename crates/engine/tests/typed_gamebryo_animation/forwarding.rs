@@ -68,5 +68,5 @@ fn forwards_arguments_and_result() {
     Diff::new(entry!(0x00a6_2130, forwarding::ni_sequence_stream_helper_register_streamables(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c180, 2)).goes_by_address(&[0x00a5_c180]).run().assert_same();
     Diff::new(entry!(0x00a6_2140, forwarding::ni_sequence_stream_helper_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c820, 2)).goes_by_address(&[0x00a5_c820]).run().assert_same();
     Diff::new(entry!(0x00a3_5850, forwarding::ni_single_interp_controller_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00c9_a6b0, 2)).run().assert_same();
-    Diff::new(entry!(0x00a9_af00, forwarding::ni_text_key_extra_data_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a7_b3b0, 2)).run().assert_same();
+    Diff::new(entry!(0x00a9_af00, forwarding::ni_text_key_extra_data_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a7_b3b0, 2)).goes_by_address(&[0x00a7_b3b0]).run().assert_same();
 }

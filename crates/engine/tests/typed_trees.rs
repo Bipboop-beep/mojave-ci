@@ -264,8 +264,15 @@ fn tree_families_but_havok(d: Diff) -> Diff {
         .translation_calls_plainly(&[0x0065_3290])
         // The reference doubles for scale and collision setup.
         .goes_by_address(&[0x0056_7400, 0x0056_ea90])
-        // The geometry data's flag byte setters (`cell_refs`) and the vector copy (`lockfree`).
-        .goes_by_address(&[0x0044_10d0, 0x0044_10f0, 0x0044_d600])
+        // The geometry data's flag byte setters (`cell_refs`), consistency/additional data
+        // setters (`nimain`), and the vector copy (`lockfree`).
+        .goes_by_address(&[
+            0x0044_10d0,
+            0x0044_10f0,
+            0x0044_d600,
+            0x00a6_7050,
+            0x00a6_7260,
+        ])
         .max_calls(MAX_CALLS)
 }
 

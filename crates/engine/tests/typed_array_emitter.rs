@@ -11,6 +11,7 @@ const EXTERNAL: &[u32] = &[
     0x00ec_adb8,
     0x00aa_13e0,
     0x00aa_1460,
+    0x00a7_b300,
     0x00ec_6130,
     0x00ec_658f,
     0x00aa_1070,
