@@ -1612,7 +1612,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a4_2570, old_animation_converter::convert_look_at_controller(Ptr)),
         entry!(0x00a4_27e0, old_animation_converter::convert_roll_controller(Ptr)),
         entry!(0x00a4_2b70, old_animation_converter::recurse_scene(Ptr, Ptr)),
-        entry!(0x00a4_2c80, old_animation_converter::convert(Ptr, Ptr)),
+        entry!(0x00a4_2c80, old_animation_converter::convert_controller(Ptr, Ptr)),
         entry!(0x00a4_2f60, tread::construct(Ptr) -> Ptr),
         entry!(0x00a4_4f90, uv_data::construct(Ptr<uv_data::NiUVData>) -> Ptr<uv_data::NiUVData>),
         entry!(0x00a4_4ff0, uv_data::create_object() -> Ptr<uv_data::NiUVData>),

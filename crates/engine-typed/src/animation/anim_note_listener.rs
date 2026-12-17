@@ -84,7 +84,7 @@ pub fn array_scalar_deleting_destructor(
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, Ptr::new(base))
     );
-    if flags as u8 & 1 != 0 {
+    if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
     this

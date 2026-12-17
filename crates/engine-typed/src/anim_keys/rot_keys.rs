@@ -422,13 +422,13 @@ pub fn gen_interp_default(
             0x00a2_8740,
             gen_interp(
                 e,
-                Ptr::new(result.addr()),
-                f32::from_bits(t_bits),
+                result.cast(),
+                crate::word_as(t_bits),
                 keys,
                 kind,
                 count,
                 last_index,
-                size as u8
+                crate::word_as(size)
             );
             words result, t_bits, keys, kind, count, last_index, size
         );
@@ -447,7 +447,7 @@ pub fn bez_fill(e: &mut Engine, keys: Ptr, count: u32, size: u32) {
     typed_call!(
         FAMILY,
         0x00a2_8ab0,
-        prepare(e, keys, count, size as u8);
+        prepare(e, keys, count, crate::word_as(size));
         words keys, count, size
     );
     e.with_stack(0x10, |e, quaternion| {

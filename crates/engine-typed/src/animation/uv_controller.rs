@@ -367,12 +367,12 @@ fn on_pre_display_at<R: Real>(e: &mut Engine, this: Ptr<NiUVController>) {
                     0x00a2_6b40,
                     crate::anim_keys::float_keys::gen_interp(
                         e,
-                        f32::from_bits(time),
+                        crate::word_as(time),
                         Ptr::new(keys),
                         key_type,
                         key_count,
                         Ptr::new(last_idx),
-                        key_size as u8
+                        crate::word_as(key_size)
                     );
                     words time, keys, key_type, key_count, last_idx, key_size
                 );

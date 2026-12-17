@@ -614,7 +614,7 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
 
     Diff::new(entry!(
         0x00a4_2c80,
-        old_animation_converter::convert(Ptr, Ptr)
+        old_animation_converter::convert_controller(Ptr, Ptr)
     ))
     .family(&ANIMATION)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])

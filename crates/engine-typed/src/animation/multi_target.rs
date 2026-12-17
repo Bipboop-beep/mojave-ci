@@ -714,7 +714,12 @@ pub fn construct_with_counts(e: &mut Engine, this: Ptr, interpolators: u32, link
     typed_call!(
         FAMILY,
         0x00a3_5a80,
-        create_interps_and_links(e, this, interpolators as u16, links as u16);
+        create_interps_and_links(
+            e,
+            this,
+            crate::word_as(interpolators),
+            crate::word_as(links)
+        );
         words this, interpolators, links
     );
     this
