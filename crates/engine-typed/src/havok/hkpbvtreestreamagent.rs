@@ -2,7 +2,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const AGENT_1N_PROCESS: u32 = 0x00da_4aa0;
 const GROWTH_FACTOR: u32 = 0x0102_31a8;
 const HALF_F64: u32 = 0x0101_1588;
 const LABEL_LT_BV_TREE3: u32 = 0x010c_e7ec;
@@ -328,9 +327,17 @@ fn collide<R: crate::native::Real>(
         if inside || hit_storage_ready(e, agent, array) {
             let source = e.vcall(shape_b, 0x10, &args![]).u32();
             let data = if inside { 0 } else { e.mem.u32(array) };
-            e.call(
-                AGENT_1N_PROCESS,
-                &args![agent + 0x30, query, source, data, output],
+            typed_call!(
+                FAMILY,
+                0x00da_4aa0,
+                crate::havok::packfile_agents::hkpagent1nmachineprocess_agent_tracks::hk_agent1n_machine_process(
+                    e,
+                    Ptr::new(agent + 0x30),
+                    Ptr::new(query),
+                    Ptr::new(source),
+                    Ptr::new(data),
+                    output
+                )
             );
         } else {
             typed_call!(

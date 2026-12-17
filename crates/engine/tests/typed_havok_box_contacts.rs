@@ -1091,7 +1091,7 @@ mod hkpagentregisterutil_dispatch {
                 u32
             )
         ))
-        .goes_by_address(&[0x00d3_14e0, 0x00d2_da20, 0x00cf_b1e0])
+        .goes_by_address(&[0x00d3_14e0, REGISTER_00D2E6D0, 0x00d2_da20, 0x00cf_b1e0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
@@ -1138,7 +1138,7 @@ mod hkpagentregisterutil_dispatch {
 
             .goes_by_address(&[0x00d4_1710,0x00d4_0910,0x00d4_0130,0x00d3_fd00,0x00d3_cef0,0x00d3_c010,0x00d3_abc0,0x00d3_9840,0x00d4_1fd0]).allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0x1234,0xabcd])]).goes_by_address(&[0x00d4_1f00])
+            .inputs(&[Input::Of(&[0x1234,0xabcd])]).goes_by_address(&[0x00d4_1f00, REGISTER_00D2E760])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 for address in CALLEES {

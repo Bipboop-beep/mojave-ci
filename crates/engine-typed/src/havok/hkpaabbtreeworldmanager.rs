@@ -77,8 +77,6 @@ const LABEL_WAIT_FOR_COMPLETION: u32 = 0x010c_d0e0;
 
 const LABEL_WAIT_SEMAPHORE: u32 = 0x010c_d0d0;
 
-const SOURCE_CONSTRUCT: u32 = 0x00d9_df50;
-
 const KD_TREE_RESET: u32 = 0x00d9_78d0;
 
 const AABB_TREE_CONSTRUCT: u32 = 0x00d9_c180;
@@ -178,8 +176,16 @@ fn is_inactivated(e: &mut Engine, collidable: u32) -> bool {
         return false;
     }
     e.with_stack(4, |e, slot| {
-        let answer = e.call(0x00c9_bff0, &args![owner, slot]).u32();
-        e.mem.u8(answer) == 0
+        let answer = typed_call!(
+            FAMILY,
+            0x00c9_bff0,
+            crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_is_active(
+                e,
+                Ptr::new(owner),
+                slot
+            )
+        );
+        e.mem.u8(answer.addr()) == 0
     })
 }
 
@@ -789,7 +795,16 @@ pub fn build_kd_tree(
     e.with_stack(0xd0, |e, frame| {
         let b = frame.addr();
         if !distributed {
-            e.call(SOURCE_CONSTRUCT, &args![b + 0xc4, array, world]);
+            typed_call!(
+                FAMILY,
+                0x00d9_df50,
+                crate::havok::collision_utilities::hkpcollidablemediator_scene::hkp_collidable_mediator_ctor(
+                    e,
+                    Ptr::new(b + 0xc4),
+                    Ptr::new(array),
+                    Ptr::new(world)
+                )
+            );
             let count = typed_call!(
                 FAMILY,
                 0x00d9_e000,

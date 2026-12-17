@@ -548,7 +548,14 @@ fn toggle_state(e: &mut Engine, state: u32, saved: u32) {
         return;
     }
     store_flipped(e, state + 0x3020, state + 0x3020);
-    e.call(0x00d2_eb50, &args![Ptr::<()>::new(state + 0x3040)]);
+    typed_call!(
+        FAMILY,
+        0x00d2_eb50,
+        crate::havok::hkpbvtreestreamagent::flip_toi_words_turns_the_block_at_this(
+            e,
+            Ptr::new(state + 0x3040)
+        )
+    );
 }
 
 impl One {

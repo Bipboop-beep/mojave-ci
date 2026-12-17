@@ -704,6 +704,7 @@ mod dispatch_ops {
             0x00d9_7970,
             0x00d9_dab0,
             0x00d9_db30,
+            SOURCE_CONSTRUCT,
             0x00d9_e000,
         ])
         .run()

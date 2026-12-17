@@ -325,6 +325,7 @@ mod monitoring {
             0x00c8_5750,
             QUICK_SORT,
             SET_OUT_OF_MEMORY_STATE,
+            AGENT_1N_PROCESS,
         ])
         .run()
         .assert_same();

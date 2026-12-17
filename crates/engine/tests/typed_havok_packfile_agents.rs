@@ -667,9 +667,7 @@ mod hkpagent1nmachineprocess_agent_tracks {
             eax: flags,
             ..Ret::default()
         });
-        for double in [SWEPT_LERP2, STATE_REORDER] {
-            e.register_double(double, |_, _| Ret::default());
-        }
+        e.register_double(SWEPT_LERP2, |_, _| Ret::default());
         let dispatcher = e.mem.alloc(0x2000);
         let methods = dispatcher + 5 * 0x50;
         e.mem.set_u32(methods + 0x16dc, 0x0900_0128);
@@ -864,7 +862,7 @@ mod hkpagent1nmachineprocess_agent_tracks {
             let walked = dispatch_track(e, case.word(0) as usize, case.word(1) as u8);
             args![walked, w.input, w.provider_b, 0u32, w.state].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, STATE_REORDER])
         .run()
         .assert_same();
     }
@@ -887,7 +885,7 @@ mod hkpagent1nmachineprocess_agent_tracks {
             let walked = dispatch_track(e, case.word(0) as usize, case.word(1) as u8);
             args![walked, w.input, w.provider_b, w.provider_a, 0u32, w.state].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, STATE_REORDER])
         .run()
         .assert_same();
     }
