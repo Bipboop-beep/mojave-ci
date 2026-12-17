@@ -131,7 +131,6 @@ const MINUS_HALF_VECTOR: u32 = 0x010c_71e0;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `hkpConstraintData::getConstraintInfoUtil` (`00d21a60`, cdecl `(atoms, size, info)`).
-const GET_CONSTRAINT_INFO_UTIL: u32 = 0x00d2_1a60;
 /// `hkRotation::isOrthonormal` (`00cb2e70`, `this` = the rotation, `(result byte, epsilon)`,
 /// `RET 8`).
 const IS_ORTHONORMAL: u32 = 0x00cb_2e70;
@@ -189,10 +188,7 @@ pub fn ragdoll_get_notified_body_index(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00cde9b0
 pub fn ragdoll_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
-    e.call(
-        GET_CONSTRAINT_INFO_UTIL,
-        &args![this.addr().wrapping_add(0x10), 0x130u32, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(0x10)),crate::word_as(0x130u32),crate::word_as(info)));
 }
 
 // Typed from 00cde9d0
@@ -673,10 +669,7 @@ const LIMITS_MOTOR_HIGH: u32 = 0x0103_13d4;
 
 // Typed from 00d4f130
 pub fn ragdoll_limits_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
-    e.call(
-        GET_CONSTRAINT_INFO_UTIL,
-        &args![this.addr().wrapping_add(0x10), 0xacu32, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(0x10)),crate::word_as(0xacu32),crate::word_as(info)));
 }
 
 // Typed from 00d4f150

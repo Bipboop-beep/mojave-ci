@@ -3350,7 +3350,14 @@ pub fn tesobjectrefr_invoke_body_entity(e: &mut Engine, this: Ptr, active: u8) {
                 crate::havok::bodies::activate(e, crate::word_as(entity))
             );
         } else {
-            e.call(0x00c9_c240, &args![entity]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_c240,
+                crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_deactivate(
+                    e,
+                    crate::word_as(entity)
+                )
+            );
         }
         engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     }

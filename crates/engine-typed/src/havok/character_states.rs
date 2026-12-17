@@ -96,8 +96,6 @@ const ACROBATICS_SCALE: u32 = 0x011b_0140;
 const ACROBATICS_OFFSET: u32 = 0x0126_7bbc;
 const PROJECTION_VECTOR: u32 = 0x010c_7160;
 const FALL_DISTANCE_BOUND: u32 = 0x0101_ffa0;
-/// `hkpCharacterMovementUtil::calculateMovement` (`00d6aef0`, cdecl `(input, output)`).
-const CALCULATE_MOVEMENT: u32 = 0x00d6_aef0;
 
 /// The test of `iFlags` bit 8 at `0xCD3FDD`. JIP LN NVSE's G29 (a fix, the row
 /// `NV_JIP_GAME_PATCHES`) also takes the block for its own no-fall flag: the seam is asked with
@@ -195,7 +193,7 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
             set_lanes(e, x + 0x70, [direction[1], across, 0.0, 0.0]);
             e.mem.set_f32(x + 0x80, limit);
             set_lanes(e, x + 0x90, surface);
-            e.call(CALCULATE_MOVEMENT, &args![x + 0x20, c + OUT_VELOCITY]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_aef0, crate::havok::collision_utilities::hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(e,crate::word_as(x + 0x20),crate::word_as(c + OUT_VELOCITY)));
             let up = lanes(e, c + UP_VEC);
             let out = lanes(e, c + OUT_VELOCITY);
             let product = [0, 1, 2, 3].map(|i| up[i] * out[i]);
@@ -480,7 +478,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
         set_lanes(e, x + 0x80, [direction[1], across, depth_axis, 0.0]);
         e.mem.set_f32(x + 0x90, limit);
         set_lanes(e, x + 0xa0, surface);
-        e.call(CALCULATE_MOVEMENT, &args![x + 0x30, c + OUT_VELOCITY]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_aef0, crate::havok::collision_utilities::hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(e,crate::word_as(x + 0x30),crate::word_as(c + OUT_VELOCITY)));
         x87_quiet(e.mem.f32(x + 0x78))
     });
     if (e.mem.u32(c + FLAGS) >> 11) & 1 == 0 {
@@ -578,7 +576,7 @@ pub fn bhk_character_state_projectile_update(e: &mut Engine, _this: Ptr, control
         set_words(e, r + 0x50, record_direction);
         e.mem.set_u32(r + 0x60, speed);
         set_words(e, r + 0x70, surface);
-        e.call(CALCULATE_MOVEMENT, &args![r, velocity_at]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_aef0, crate::havok::collision_utilities::hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(e,crate::word_as(r),crate::word_as(velocity_at)));
         lanes(e, r + 0x40)
     });
     if !below_limit {
@@ -684,7 +682,7 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
         set_lanes(e, x + 0x80, [direction[1], across, depth_axis, 0.0]);
         e.mem.set_f32(x + 0x90, limit);
         set_lanes(e, x + 0xa0, surface);
-        e.call(CALCULATE_MOVEMENT, &args![x + 0x30, c + OUT_VELOCITY]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_aef0, crate::havok::collision_utilities::hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(e,crate::word_as(x + 0x30),crate::word_as(c + OUT_VELOCITY)));
     });
     let proxy = e.mem.u32(c + PHK_OBJECT);
     let mut position_at = ZERO_VECTOR;

@@ -48,7 +48,6 @@ const TOI_SOLVER_SECOND_FACTOR: u32 = 0x0104_f498;
 const CONSTRAINT_QUERY_IN_SET: u32 = 0x00cf_a6e0;
 const CONSTRAINT_RECORD_BYTES: u32 = 0x30;
 const CONTINUOUS_ADD_REFERENCE: u32 = 0x00c9_0510;
-const CONTINUOUS_ENTITY_BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 const CONTINUOUS_ENTITY_COLLIDABLE: u32 = 0x10;
 const CONTINUOUS_ENTITY_MOTION_STATE: u32 = 0xf0;
 const CONTINUOUS_ENTITY_MOTION_TYPE: u32 = 0xe8;
@@ -68,7 +67,6 @@ const ENTITIES_CHECK: u32 = 0x00d2_8560;
 const ENTITY_ACTIONS: u32 = 0x208;
 const ENTITY_ACTIONS_SIZE: u32 = 0x20c;
 const ENTITY_ANGULAR_VELOCITY: u32 = 0x1c0;
-const ENTITY_BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 const ENTITY_BYTE_2A: u32 = 0x2a;
 const ENTITY_CENTER_OF_MASS_0: u32 = 0x130;
 const ENTITY_CENTER_OF_MASS_1: u32 = 0x140;
@@ -93,7 +91,6 @@ const ENTITY_SIMULATION_ISLAND: u32 = 0xcc;
 const ENTITY_SLAVE_CONSTRAINTS: u32 = 0xb4;
 const ENTITY_SLAVE_CONSTRAINT_COUNT: u32 = 0xb8;
 const ENTITY_SOLVER_DATA: u32 = 0xa4;
-const ENTITY_SORT_CONSTRAINTS_SLAVES: u32 = 0x00c9_c860;
 const ENTITY_STORAGE_INDEX: u32 = 0xa8;
 const ENTITY_SWEPT_TRANSFORM: u32 = 0x130;
 const ENTITY_TAG_BYTE_E9: u32 = 0xe9;
@@ -116,13 +113,10 @@ const EVENT_QUALITY_BYTE: u32 = 8;
 const EVENT_SEPARATING_VELOCITY: u32 = 4;
 const EVENT_TIME: u32 = 0;
 const FREEZE_MOTION_STATE: u32 = 0x00cf_1d50;
-const GET_COLLISION_ENTRIES_SORTED: u32 = 0x00d0_8260;
 const GET_TOI_VIOLATING_VELOCITIES: u32 = 0x00d9_f6f0;
 const INSTANCE_DATA: u32 = 0xc;
 const INSTANCE_INTERNAL: u32 = 0x30;
 const INSTANCE_PRIORITY: u32 = 0x1c;
-const INTERNAL_ADD_ACCUMULATORS: u32 = 0x00d8_8670;
-const INTERNAL_ADD_JACOBIAN_SCHEMAS: u32 = 0x00d8_8760;
 const INTERNAL_ENTITY_A: u32 = 4;
 const INTERNAL_ENTITY_B: u32 = 8;
 const INTERPOLATE_MOTION_STATE: u32 = 0x00cf_1510;
@@ -147,10 +141,7 @@ const ISLAND_REGISTER_ACTION: u32 = 0x00d0_7130;
 const ISLAND_SECTORS: u32 = 0x5c;
 const ISLAND_SECTOR_COUNT: u32 = 0x60;
 const ISLAND_TIME: u32 = 0x44;
-const KEYFRAMED_MOTION_CONSTRUCTOR: u32 = 0x00d1_dfa0;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const LINKED_COLLIDABLE_GET_ENTRIES_SORTED: u32 = 0x00d0_8260;
-const LINKED_COLLIDABLE_SORT_ENTRIES: u32 = 0x00d0_8210;
 const MAP_CLEAR: u32 = 0x00cb_1a60;
 const MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
@@ -164,7 +155,6 @@ const MOTION_FLOAT_TABLE: u32 = 0x010c_7948;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const MOTION_KEYFRAMED: u32 = 4;
 const NOT_IN_DIRTY_LIST: u16 = 0xffff;
-const ONE_STEP_INTEGRATE: u32 = 0x00d8_8580;
 const OUTPUT_CONTACT_POINT: u32 = 0x3010;
 const OUTPUT_EXTRA: u32 = 0x3080;
 const OUTPUT_PROPERTIES: u32 = 0x3050;
@@ -201,7 +191,6 @@ const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SIM_EVENT_ARRAY: u32 = 0x30;
 const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
 const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
-const SOLVER_CONSTRAINTS_FIT: u32 = 0x00d8_8470;
 const SOLVE_STEP_JACOBIANS: u32 = 0x00d8_aac0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TOI_EVENT_SIZE: u32 = 0x70;
@@ -334,10 +323,7 @@ fn gather_aabbs(e: &mut Engine, entities: u32, count: i32, world: u32, aabbs: u3
             if e.mem.u32(bounds) > e.mem.u32(bounds + 0x10) {
                 e.mem.set_u32(slot.addr(), body);
                 let input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
-                e.call(
-                    CONTINUOUS_ENTITY_BATCH_RECALC_AABB,
-                    &args![input, slot.addr(), 1u32],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(slot.addr()),crate::word_as(1u32)));
             }
             let shift = u32::from(e.mem.u8(bounds + 0xf)) & 31;
             let out = aabbs + 0x20 * i as u32;
@@ -847,7 +833,7 @@ fn update_entity_bp_in_frame(e: &mut Engine, world_addr: u32, entity_addr: u32, 
         scratch_array_create(e, removed, world_addr);
         if e.mem.u32(entity_addr + 0x30) > e.mem.u32(entity_addr + 0x40) {
             let input = e.mem.u32(world_addr + WORLD_COLLISION_INPUT);
-            e.call(ENTITY_BATCH_RECALC_AABB, &args![input, entity_slot, 1u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entity_slot),crate::word_as(1u32)));
         }
         let shift = e.mem.u8(entity_addr + 0x3f) as u32;
         for lane in 0..3u32 {
@@ -1123,10 +1109,7 @@ pub fn replace_motion_object(
                 }
             } else {
                 new_motion = if motion != 0 {
-                    e.call(
-                        KEYFRAMED_MOTION_CONSTRUCTOR,
-                        &args![motion, entity_addr + 0x120, entity_addr + 0x160],
-                    )
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_dfa0, crate::havok::linear_casting::hkpkeyframedrigidmotion_sdk::hkp_keyframed_rigid_motion_construct(e,crate::word_as(motion),crate::word_as(entity_addr + 0x120),crate::word_as(entity_addr + 0x160)); registers motion, entity_addr + 0x120, entity_addr + 0x160)
                     .u32()
                 } else {
                     0
@@ -2160,7 +2143,7 @@ pub fn add_entity_bp(e: &mut Engine, world: Ptr, entity: Ptr) {
         e.mem.set_u32(entity_slot, entity_addr);
         scratch_array_create(e, array, world_addr);
         let input = e.mem.u32(world_addr + WORLD_COLLISION_INPUT);
-        e.call(ENTITY_BATCH_RECALC_AABB, &args![input, entity_slot, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entity_slot),crate::word_as(1u32)));
         let aabb = e.mem.bytes(entity_addr + 0x30, 32);
         e.mem.write(frame + 0x20, &aabb);
         let broad_phase = e.mem.u32(world_addr + WORLD_BROAD_PHASE);
@@ -2475,11 +2458,8 @@ pub fn set_rigid_body_motion_type(
         return;
     }
     if old_type == MOTION_FIXED {
-        e.call(
-            LINKED_COLLIDABLE_SORT_ENTRIES,
-            &args![entity_addr + ENTITY_COLLIDABLE],
-        );
-        e.call(ENTITY_SORT_CONSTRAINTS_SLAVES, &args![entity_addr]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8210, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_sort_entries(e,crate::word_as(entity_addr + ENTITY_COLLIDABLE)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c860, crate::havok::entity_lifecycle::hkpentity_service::hkp_entity_sort_constraints_slaves_deterministically(e,crate::word_as(entity_addr)));
     }
     let new_is_dynamic = !(new_type == MOTION_FIXED || new_type == MOTION_KEYFRAMED);
     let old_is_dynamic = !(old_type == MOTION_FIXED || old_type == MOTION_KEYFRAMED);
@@ -2635,10 +2615,7 @@ pub fn set_rigid_body_motion_type(
             index += 1;
         }
         if new_type != MOTION_FIXED {
-            e.call(
-                LINKED_COLLIDABLE_GET_ENTRIES_SORTED,
-                &args![entity_addr + ENTITY_COLLIDABLE, entries],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(entity_addr + ENTITY_COLLIDABLE),crate::word_as(entries)));
             let mut index = 0i32;
             while index < e.mem.i32(entries + 4) {
                 let data = e.mem.u32(entries);
@@ -3528,10 +3505,7 @@ pub fn hk_ls_collect_agent_entries_to_process(
         e.mem.set_u32(local, 0);
         e.mem.set_u32(local + 4, 0);
         e.mem.set_u32(local + 8, 0x8000_0000);
-        e.call(
-            GET_COLLISION_ENTRIES_SORTED,
-            &args![entity + CONTINUOUS_ENTITY_COLLIDABLE, local],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(entity + CONTINUOUS_ENTITY_COLLIDABLE),crate::word_as(local)));
         let mut i = 0;
         while e.mem.i32(local + 4) > i {
             let pair = e.mem.u32(local) + 8 * i as u32;
@@ -3856,10 +3830,7 @@ pub fn collide_entities_of_one_island_narrow_phase_continuous_toi_only(
             e.mem.set_u32(local, 0);
             e.mem.set_u32(local + 4, 0);
             e.mem.set_u32(local + 8, 0x8000_0000);
-            e.call(
-                GET_COLLISION_ENTRIES_SORTED,
-                &args![body + CONTINUOUS_ENTITY_COLLIDABLE, local],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(body + CONTINUOUS_ENTITY_COLLIDABLE),crate::word_as(local)));
             let mut j = 0;
             while j < e.mem.i32(local + 4) {
                 let pair = e.mem.u32(local) + 8 * j as u32;
@@ -4619,7 +4590,7 @@ pub fn hk_ls_localized_solve_toi(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_92d0, crate::havok::callbacks::hk_solve_upload(e));
         let data = e.mem.u32(solve_bodies);
         let size = e.mem.u32(solve_bodies + 4);
-        e.call(INTERNAL_ADD_ACCUMULATORS, &args![solver, data, size]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8670, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::internal_add_accumulators(e,crate::word_as(solver),crate::word_as(data),crate::word_as(size)));
         e.mem.set_u32(new_bodies, b + 0x15c);
         e.mem.set_u32(new_bodies + 8, 0x8000_0040);
         e.mem.set_u32(constraints + 8, 0x8000_0040);
@@ -4679,8 +4650,7 @@ pub fn hk_ls_localized_solve_toi(
                         }
                         let data = e.mem.u32(constraints);
                         let size = e.mem.u32(constraints + 4);
-                        let r = e
-                            .call(SOLVER_CONSTRAINTS_FIT, &args![byte_a, solver, data, size])
+                        let r = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8470, crate::havok::constraint_tools::hkpconstraintsolversetup_conversion::constraints_fit_buffers(e,crate::word_as(byte_a),crate::word_as(solver),crate::word_as(data),crate::word_as(size)); registers byte_a, solver, data, size)
                             .u32();
                         if e.mem.u8(r) == 0 {
                             break 'fits false;
@@ -4708,13 +4678,10 @@ pub fn hk_ls_localized_solve_toi(
                     if fits {
                         let data = e.mem.u32(new_bodies);
                         let size = e.mem.u32(new_bodies + 4);
-                        e.call(INTERNAL_ADD_ACCUMULATORS, &args![solver, data, size]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8670, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::internal_add_accumulators(e,crate::word_as(solver),crate::word_as(data),crate::word_as(size)));
                         let data = e.mem.u32(constraints);
                         let size = e.mem.u32(constraints + 4);
-                        e.call(
-                            INTERNAL_ADD_JACOBIAN_SCHEMAS,
-                            &args![solver, data, size, records],
-                        );
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8760, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::internal_add_jacobian_schemas(e,crate::word_as(solver),crate::word_as(data),crate::word_as(size),crate::word_as(records)));
                         let updated = e.mem.u32(counter_copy);
                         e.mem.set_u32(counter, updated);
 
@@ -4894,7 +4861,7 @@ pub fn hk_ls_localized_solve_toi(
         let first = e.mem.u32(solver + 4);
         let second = e.mem.u32(solver);
         let third = e.mem.u32(solver + 0xc);
-        e.call(ONE_STEP_INTEGRATE, &args![first, second, third, data, size]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8580, crate::havok::constraint_tools::hkpconstraintsolversetup_sdk::one_step_integrate(e,crate::word_as(first),crate::word_as(second),crate::word_as(third),crate::word_as(data),crate::word_as(size)));
         let island = e.mem.u32(island_slot);
         typed_call!(crate::havok::FAMILY, 0x00d0_c790, crate::havok::world_simulation::hk_ls_restore_transform_on_bodies_with_updated_transform(e, island, flags, solver); inline);
         let mut k = 0;
@@ -4966,10 +4933,7 @@ pub fn reintegrate_and_recollide_entities(
                 &args![step_block.addr(), entities, count, 0xe0u32],
             );
             let input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
-            e.call(
-                CONTINUOUS_ENTITY_BATCH_RECALC_AABB,
-                &args![input, entities, count],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entities),crate::word_as(count)));
         }
     });
     e.vcall(this.addr(), 0x20, &args![entities, count, world, 1u32]);

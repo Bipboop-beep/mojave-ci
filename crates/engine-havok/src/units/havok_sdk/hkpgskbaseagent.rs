@@ -215,7 +215,7 @@ pub fn hkp_gsk_base_agent_static_get_closest_points(
             let radius_a = e.mem.f32(shape_a + 0x10);
             let radius_b = e.mem.f32(shape_b + 0x10);
             let raw = e.mem.f32(x + 0x50);
-            let gap = ((f64::from(raw) - f64::from(radius_a)) - f64::from(radius_b)) as f32;
+            let gap = surface_gap(raw, radius_a, radius_b);
             e.mem.set_f32(x + 0xc, gap);
             let gap = e.mem.f32(x + 0xc);
             e.mem.set_f32(x + 0x50, gap);
@@ -398,7 +398,8 @@ fn rotate_by_columns(v: [f32; 4], rows: [[f32; 4]; 3]) -> [f32; 4] {
 /// The distance between the shapes' surfaces: the solver's distance minus both radii, in
 /// extended precision and stored as a float.
 fn surface_gap(distance: f32, radius_a: f32, radius_b: f32) -> f32 {
-    ((f64::from(distance) - f64::from(radius_a)) - f64::from(radius_b)) as f32
+    let first = x87_sub(f64::from(distance), f64::from(radius_a));
+    f32::from_bits(x87_store32(x87_sub(first, f64::from(radius_b))))
 }
 
 /// Fills the local GSK object the solver works on: the two vertex counts, the two halves of
@@ -1305,6 +1306,36 @@ mod havok_agent_tests {
         assert_eq!(e.mem.u32(first + 0xc), LABEL_STTIM);
         assert_eq!(e.mem.u32(first + 0x10), LABEL_ST_SEP_NORMAL);
         assert_eq!(e.mem.u32(first + 0x1c), LABEL_PENETRATIONS_END);
+    }
+
+    #[test]
+    fn touching_spheres_follow_the_x87_control_word() {
+        // Hardware FSUB m32 twice, then FSTP m32. Check the stored gap and the
+        // collector independently so agreement between the two ports is insufficient.
+        for (word, bits, reports) in [
+            (0x027f, 0xb280_0000, 1),
+            (0x007f, 0, 0),
+            (0x087f, 0, 0),
+            (0x047f, 0xb380_0000, 1),
+            (0x0c7f, 0xb380_0000, 1),
+        ] {
+            let (mut e, log, a, b, collector) = rig(0, 1.0, false);
+            let this = agent(&mut e);
+            for (body, radius) in [(a, 0.2), (b, 0.8)] {
+                let shape = e.mem.u32(body);
+                e.mem.set_f32(shape + 0x10, radius);
+            }
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            e.call(0x00da_c0b0, &args![this, a, b, 0u32, collector]);
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(e.mem.u32(this + 0x2c), bits, "gap at {word:04x}");
+            assert_eq!(
+                calls(&log, COLLECTOR_SLOT_4).len(),
+                reports,
+                "collector at {word:04x}"
+            );
+        }
     }
 
     #[test]

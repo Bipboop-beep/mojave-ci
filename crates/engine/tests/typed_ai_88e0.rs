@@ -826,6 +826,7 @@ fn cut_limb_cuts() {
         .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
         .goes_by_address(&[0x00c6_9f50, 0x00c6_a350])
         .goes_by_address(&[0x0043_9f50, 0x00cb_dcb0])
+        .goes_by_address(&[0x00cb_e240])
         .run()
         .assert_same();
 }
@@ -846,6 +847,7 @@ fn hinge_helpers() {
         e.mem.set_u32(cinfo + 4, 0x6000);
         vec![cinfo, 1, 2, 3, 4]
     })
+    .goes_by_address(&[HINGE_SET_FRAMES])
     .run()
     .assert_same();
     // The hinge constraint counts itself.

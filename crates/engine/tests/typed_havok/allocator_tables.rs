@@ -1063,6 +1063,7 @@ fn print_single_node_values_paths() {
         0x00e0_bfe0,
         allocator_tables::print_single_node_values(u32, f32, Ptr)
     ))
+    .goes_by_address(&[0x00cc_0410])
     .with_paths(
         &[
             &[

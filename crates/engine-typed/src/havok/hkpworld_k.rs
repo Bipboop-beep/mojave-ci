@@ -75,7 +75,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const ARRAY_GROW: u32 = 0x00c9_0940;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
-const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 const UPDATE_COLLISION_FILTER_ON_PHANTOM: u32 = 0x00c9_44a0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
@@ -584,10 +583,7 @@ pub fn update_collision_filter_on_entity(
     profile_record_pair(e, PROFILE_UPDATE_FILTER_ON_ENTITY, PROFILE_INIT);
     begin_critical_section(e, this);
     if e.mem.u8(entity.wrapping_add(ENTITY_TYPE)) == 5 {
-        e.call(
-            COLLIDABLE_RESET_AGENTS,
-            &args![entity.wrapping_add(ENTITY_SHAPE)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8210, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_sort_entries(e,crate::word_as(entity.wrapping_add(ENTITY_SHAPE))));
     }
     e.with_stack(0x830, |e, frame| {
         let pairs = frame.addr();

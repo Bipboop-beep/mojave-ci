@@ -28,7 +28,6 @@ const PHANTOM_BEFORE_REMOVE: u32 = 0x00d0_7b50;
 /// The step's beginning (`00d022b0`).
 const STEP_BEGIN_ST: u32 = 0x00d0_22b0;
 /// The constraint add's steps (`00cf3e60`, `00cb3ca0`) and the action add (`00c97370`).
-const CONSTRAINT_PREPARE: u32 = 0x00cf_3e60;
 const ADD_CONSTRAINT_SI: u32 = 0x00cb_3ca0;
 const ADD_ACTION: u32 = 0x00c9_7370;
 /// The collision filter's constructor (`00cbfba0`) and the filter update (`00c96ff0`).
@@ -392,7 +391,7 @@ pub fn add_constraint(e: &mut Engine, this: Ptr, constraint: u32) -> u32 {
     }
     e.mem
         .set_u8(world.wrapping_add(BLOCK_EXECUTING_PENDING_OPERATIONS), 1);
-    e.call(CONSTRAINT_PREPARE, &args![constraint]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_3e60, crate::havok::constraint_tools::hkpconstraintinstance_dispatch::attaching_fills_a_missing_entity_with_the_fixed_body_of_the_other_world(e,crate::word_as(constraint)));
     let uid = e
         .mem
         .u32(world.wrapping_add(LAST_CONSTRAINT_UID))

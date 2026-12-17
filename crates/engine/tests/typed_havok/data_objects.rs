@@ -178,6 +178,7 @@ const UID_FROM_CLASS_VERSION_CACHE: u32 = 0x00dc_8d20;
 const VALIDATE_JUMP_COMMANDS: u32 = 0x00e0_6480;
 const VWS: u32 = 0x0900_3000;
 const DICTIONARY_CALLS: &[u32] = &[
+    PRINTF,
     0x00a2_9680,
     0x00c8_5690,
     0x00c8_5750,
@@ -5738,7 +5739,8 @@ fn dictionary_hkp_mopp_default_assembler_assemble_non_terminal_command() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
-       .setup(|e,c:&Case|match c.word(0){0=>prepare_a_non_terminal_command_writes_the_split_and_records_the_end(e),
+       .goes_by_address(&[0x00e0_6f20, 0x00e0_7880, 0x00e0_7680])
+            .setup(|e,c:&Case|match c.word(0){0=>prepare_a_non_terminal_command_writes_the_split_and_records_the_end(e),
 1=>prepare_a_non_terminal_command_adds_the_property_change_and_the_rescale(e),
 _=>unreachable!(),
 })
@@ -5985,6 +5987,7 @@ fn dictionary_hkp_mopp_default_assembler_pre_calc_cut_positions() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e0_6f20, 0x00e0_7880])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_cut_positions_leave_a_written_node_alone(e),
         1 => prepare_cut_positions_of_a_leaf_snap_the_extents_and_widen_the_term_cut(e),
@@ -6135,7 +6138,7 @@ fn dictionary_print_statistics_by_type() {
         0x00e0_fc50,
         data_objects::print_statistics_by_type(u32, Ptr, f32)
     ))
-    .goes_by_address(&[0x00e0_bfe0])
+    .goes_by_address(&[0x00e0_bfe0, QUICK_SORT])
     .goes_by_address(DICTIONARY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

@@ -10,6 +10,8 @@
 
 #[path = "typed_havok/box_world.rs"]
 mod box_world;
+#[path = "typed_havok/capsule_constants.rs"]
+mod capsule_constants;
 
 #[path = "typed_havok/debug_world.rs"]
 mod debug_world;
@@ -729,15 +731,19 @@ mod controller_area {
                 // constructor (00cf5640) answers the list, whose slots +8 and +0xc (at its +0x10)
                 // give and advance the key while both shapes go in (00cf50a0); then this
                 // bhkListShape's slots 0x8c and 0xbc and the list's release.
-                const LIST_CONSTRUCT: u32 = 0x00cf_5640;
                 const LIST_ADD_SHAPE: u32 = 0x00cf_50a0;
-                const LIST_KEYS: u32 = 0x7003_1000;
+                const LIST_KEYS: u32 = 0x010c_c3b8;
                 const FIRST_KEY: u32 = 0x7003_1008;
                 const NEXT_KEY: u32 = 0x7003_100c;
                 const SET_SHAPE: u32 = 0x7003_108c;
                 const SET_INFO: u32 = 0x7003_10bc;
                 let allocator = e.mem.alloc(0x40);
                 let table = e.mem.alloc(0x40);
+                e.mem.set_u32(table + 0xc, 0x7003_1020);
+                e.register_double(0x7003_1020, |e, a| {
+                    let bytes = e.mem.u32(a[1]);
+                    answer(e.mem.alloc(bytes))
+                });
                 e.mem.set_u32(table + 4, ALLOC_SLOT);
                 e.mem.set_u32(allocator, table);
                 let router = e.mem.alloc(0x20);
@@ -745,10 +751,7 @@ mod controller_area {
                 route_memory(e, router);
                 let block = e.mem.alloc(0x70);
                 e.register_double(ALLOC_SLOT, move |_, _| answer(block));
-                let list = e.mem.alloc(0x40);
-                e.register_double(LIST_CONSTRUCT, move |_, _| answer(list));
                 put_vtable_at(e, LIST_KEYS, &[(8, FIRST_KEY), (0xc, NEXT_KEY)]);
-                e.mem.set_u32(list + 0x10, LIST_KEYS);
                 e.register(FIRST_KEY, |_, _| answer(0x11));
                 for address in [
                     NEXT_KEY,
@@ -761,11 +764,34 @@ mod controller_area {
                 }
                 put_vtable_at(e, LIST_SHAPE_TABLE, &[(0x8c, SET_SHAPE), (0xbc, SET_INFO)]);
                 let shapes = e.mem.alloc(8);
-                e.mem.set_u32(shapes, 0x5151_0001);
-                e.mem.set_u32(shapes + 4, 0x5151_0002);
+                let lock = e.mem.alloc(16);
+                e.map(0x0126_81d4, 4);
+                e.mem.set_u32(0x0126_81d4, lock);
+                e.map(0x010c_71d0, 16);
+                let child_table = e.mem.alloc(0x20);
+                e.mem.set_u32(child_table + 0x1c, 0x7003_1030);
+                for i in 0..4 {
+                    e.mem.set_f32(0x010c_71d0 + 4 * i, 0.5);
+                }
+                for i in 0..2 {
+                    let child = e.mem.alloc(0x20);
+                    e.mem.set_u32(shapes + 4 * i, child);
+                    e.mem.set_u32(child, child_table);
+                    e.mem.set_u16(child + 4, 0x20);
+                    e.mem.set_u16(child + 6, 1);
+                    e.mem.set_f32(child + 0x10, i as f32);
+                }
+                e.register_double(0x7003_1030, |e, a| {
+                    let x = e.mem.f32(a[0] + 0x10);
+                    for i in 0..4 {
+                        e.mem.set_f32(a[3] + 4 * i, x - 1.);
+                        e.mem.set_f32(a[3] + 16 + 4 * i, x + 1.);
+                    }
+                    Ret::default()
+                });
                 // Two children, two wanted, the shapes at +0x10 and their count at +0x14.
                 let info = e.mem.alloc(0x18);
-                for (offset, word) in [(4, 2), (8, 2), (0x10, shapes), (0x14, 2)] {
+                for (offset, word) in [(4, shapes), (8, 2), (0x10, shapes), (0x14, 2)] {
                     e.mem.set_u32(info + offset, word);
                 }
                 vec![e.mem.alloc(0x14), info]
@@ -3008,7 +3034,7 @@ mod controller_area {
     }
 
     const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
-    const CAPSULE_VS_TRIANGLE: u32 = 0x00cd_6520;
+
     const UNSET_HEIGHT: u32 = 0x0102_efc4;
     const DOUBLE_THREE: u32 = 0x0102_1928;
     const RAY_SLOT: u32 = 0x7007_0020;
@@ -3041,6 +3067,7 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
+            crate::capsule_constants::install(e);
             let case = c.word(0);
             for (address, bits) in [
                 (FLOAT_ZERO, 0u32),
@@ -3067,13 +3094,6 @@ mod controller_area {
             e.map(UNSET_HEIGHT, 4);
             e.set_global(UNSET_HEIGHT, 0u32);
             e.register(TRIANGLE_PREPARE, nothing);
-            let passes = matches!(case, 3);
-            e.register_double(CAPSULE_VS_TRIANGLE, move |e, a| {
-                let value = if passes { 1.0f32 } else { -1.0 };
-                e.mem.set_f32(a[7] + 0x1c, value);
-                e.mem.set_f32(a[7] + 0x3c, value);
-                Ret::default()
-            });
             let hits = matches!(case, 8 | 9);
             e.register_double(RAY_SLOT, move |e, a| {
                 if hits {

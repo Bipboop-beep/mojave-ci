@@ -1395,7 +1395,14 @@ pub fn bhkentity_invoke_entity_deactivate(e: &mut Engine, this: Ptr) {
     if this.addr() != 0 {
         let entity = Ptr::<()>::new(e.mem.u32(this.byte_add(PHK_OBJECT).addr()));
         if entity.addr() != 0 {
-            e.call(0x00c9_c240, &args![entity]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_c240,
+                crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_deactivate(
+                    e,
+                    crate::word_as(entity)
+                )
+            );
         }
     }
 }
@@ -4166,10 +4173,7 @@ pub fn hkp_simple_constraint_contact_mgr_confirm_toi(
             return;
         }
     }
-    e.call(
-        0x00d0_c480,
-        &args![world, toi_event, engine_core::x87::x87_quiet(value), word_3],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_c480, crate::havok::continuous_monitor::hkpcontinuoussimulation_monitoring::hk_ls_do_simple_collision_response(e,crate::word_as(world),crate::word_as(toi_event),crate::word_as(engine_core::x87::x87_quiet(value)),crate::word_as(word_3)));
 }
 
 // Typed from 00cfd5e0
@@ -4246,8 +4250,7 @@ pub fn hkp_simple_contact_constraint_data_destructor(e: &mut Engine, this: Ptr) 
     let atom = e.mem.u32(base + FIELD_28);
     e.mem.set_u32(base, RECORD);
     if atom != 0 {
-        let size = e
-            .call(0x00d9_2440, &args![u32::from(e.mem.u16(atom + FIELD_2))])
+        let size = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2440, crate::havok::collision_utilities::hkpconstraintatomutil_dispatch::atom_size_round_up(e,crate::word_as(u32::from(e.mem.u16(atom + FIELD_2)))); registers u32::from(e.mem.u16(atom + FIELD_2)))
             .u32();
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -6148,9 +6151,16 @@ pub fn hkp_bv_tree_stream_agent_cleanup(e: &mut Engine, this: Ptr, param: u32) {
     let this = this.addr();
     let dispatcher = e.mem.u32(this + FIELD_C);
     let contact_mgr = e.mem.u32(this + FIELD_8);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00da_42b0,
-        &args![this + FIELD_30, dispatcher, contact_mgr, param],
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+            e,
+            crate::word_as(this + FIELD_30),
+            crate::word_as(dispatcher),
+            crate::word_as(contact_mgr),
+            crate::word_as(param)
+        )
     );
     e.vcall(this, SLOT, &args![1u32]);
 }
@@ -6166,9 +6176,16 @@ pub fn hkp_bv_tree_stream_agent_warp_time(
     const FIELD_30: u32 = 0x30;
     let old_time = engine_core::x87::x87_quiet(old_time);
     let new_time = engine_core::x87::x87_quiet(new_time);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00da_35f0,
-        &args![this.addr() + FIELD_30, old_time, new_time, third],
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(
+            e,
+            crate::word_as(this.addr() + FIELD_30),
+            crate::word_as(old_time),
+            crate::word_as(new_time),
+            crate::word_as(third)
+        )
     );
 }
 
@@ -6212,7 +6229,7 @@ pub fn hkp_bv_tree_stream_agent_calc_content_statistics(
         );
     }
     let word = e.mem.u32(collector + FIELD_8);
-    e.call(0x00d9_7250, &args![array, word, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(array),crate::word_as(word),crate::word_as(collector)));
 }
 
 // Typed from 00d2f240
@@ -6307,10 +6324,7 @@ pub fn calc_statistics(e: &mut Engine, _unused_0: u32, entry: Ptr, input: u32, c
         return;
     }
     e.vcall(collector.addr(), SLOT, &args![AGENT_NAME]);
-    e.call(
-        0x00d9_7250,
-        &args![entry.addr() + FIELD_10, input, collector],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(input),crate::word_as(collector)));
     e.vcall(collector.addr(), SLOT_2, &args![]);
 }
 
@@ -6327,7 +6341,7 @@ pub fn hkpconvexlistagent3_query_invalidate_tim(
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) != 0 {
         return entry.addr();
     }
-    e.call(0x00da_3510, &args![entry.addr() + FIELD_10, word_3])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_3510, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(word_3)); registers entry.addr() + FIELD_10, word_3)
         .u32()
 }
 
@@ -6348,10 +6362,7 @@ pub fn hkpconvexlistagent3_query_warp_time(
     }
     let first = engine_core::x87::x87_quiet_bits(time_1);
     let second = engine_core::x87::x87_quiet_bits(time_2);
-    e.call(
-        0x00da_35f0,
-        &args![entry.addr() + FIELD_10, first, second, word_5],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_35f0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(first),crate::word_as(second),crate::word_as(word_5)); registers entry.addr() + FIELD_10, first, second, word_5)
     .u32()
 }
 
@@ -6391,10 +6402,7 @@ pub fn hkpconvexlistagent3_query_predicate_destroy(
             .call(0x00d4_18b0, &args![word_1, entry.addr(), word_3, word_4])
             .u32();
     }
-    e.call(
-        0x00da_42b0,
-        &args![entry.addr() + FIELD_10, word_5, word_3, word_4],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_42b0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(e,crate::word_as(entry.addr() + FIELD_10),crate::word_as(word_5),crate::word_as(word_3),crate::word_as(word_4)); registers entry.addr() + FIELD_10, word_5, word_3, word_4)
     .u32()
 }
 
@@ -6525,7 +6533,7 @@ pub fn hkp_collection_collection_agent3_calc_statistics(
     const LABEL_STATISTICS: u32 = 0x010c_eca8;
     const SLOT_2: u32 = 0x1c;
     e.vcall(collector.addr(), SLOT, &args![LABEL_STATISTICS]);
-    e.call(0x00d9_7250, &args![stream, word, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(stream),crate::word_as(word),crate::word_as(collector)));
     e.vcall(collector.addr(), SLOT_2, &args![]);
 }
 
@@ -6537,9 +6545,16 @@ pub fn hkp_list_agent_cleanup(e: &mut Engine, this: Ptr, owner: u32) {
     const SLOT: u32 = 0;
     let second = e.mem.u32(this.addr() + FIELD_8);
     let first = e.mem.u32(this.addr() + FIELD_C);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00da_42b0,
-        &args![this.addr() + FIELD_10, first, second, owner],
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+            e,
+            crate::word_as(this.addr() + FIELD_10),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(owner)
+        )
     );
     e.vcall(this.addr(), SLOT, &args![1u32]);
 }
@@ -7046,7 +7061,7 @@ pub fn hkp_gskf_agent_construct(e: &mut Engine, a: u32, b: u32, _unused_2: u32, 
     }
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT_2]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE_2);
-    e.call(0x00da_bf10, &args![block, a, b, 0u32]).ptr::<()>()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_bf10, crate::havok::gsk_contacts::hkpgskbaseagent_sdk::hkp_gsk_base_agent_hkp_gsk_base_agent(e,crate::word_as(block),crate::word_as(a),crate::word_as(b),crate::word_as(0u32)); registers block, a, b, 0u32).ptr::<()>()
 }
 
 // Typed from 00d429c0
@@ -9670,7 +9685,7 @@ pub fn hkpconstraintviewer_update_in_order(e: &mut Engine, process_contexts: u32
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let object = e.call(0x00d6_98b0, &args![block, process_contexts]).u32();
+    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_98b0, crate::havok::constraint_tools::hkpconstraintviewer_dispatch::construct_viewer(e,crate::word_as(block),crate::word_as(process_contexts)); registers block, process_contexts).u32();
     if object != 0 {
         object.wrapping_add(STEP)
     } else {
@@ -10208,7 +10223,7 @@ pub fn hkp_simple_contact_constraint_data_get_constraint_info(
     const FIELD_2: u32 = 2;
     let atom = e.mem.u32(this.addr() + FIELD_28);
     let size = u32::from(e.mem.u16(atom + FIELD_2));
-    e.call(0x00d2_1a60, &args![atom, size, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(atom),crate::word_as(size),crate::word_as(info)));
 }
 
 // Typed from 00d92820
@@ -10827,7 +10842,7 @@ pub fn hk_list_agent3_calc_statistics(
     const STATISTICS_NAME: u32 = 0x010d_50a8;
     const SLOT_2: u32 = 0x1c;
     e.vcall(collector.addr(), SLOT, &args![STATISTICS_NAME]);
-    e.call(0x00d9_7250, &args![first, second, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(first),crate::word_as(second),crate::word_as(collector)));
     e.vcall(collector.addr(), SLOT_2, &args![]);
 }
 
@@ -10847,7 +10862,14 @@ pub fn hk_agent1n_machine_update_track_first_sector(
         e.mem.set_u32(track + FIELD_4, 0);
         e.mem.set_u32(track + FIELD_8, RECORD);
     }
-    e.call(0x00da_4430, &args![track]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_4430,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::makes_a_track_with_one_end_sector(
+            e,
+            crate::word_as(track)
+        )
+    );
     track.wrapping_add(STEP)
 }
 
@@ -10883,7 +10905,16 @@ pub fn hkp_gskf_agent_cleanup(e: &mut Engine, this: Ptr, flag: u32) {
     const SLOT: u32 = 0;
     let me = this.addr();
     let motion = e.mem.u32(me + FIELD_8);
-    e.call(0x00da_d640, &args![me + FIELD_30, motion, flag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_d640,
+        crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::hkgsk_manifold_cleanup(
+            e,
+            crate::word_as(me + FIELD_30),
+            crate::word_as(motion),
+            crate::word_as(flag)
+        )
+    );
     e.vcall(me, SLOT, &args![1u32]);
 }
 
@@ -15642,7 +15673,7 @@ pub fn hkpprojectilegun_invoke_entity_fn_c9_c540(e: &mut Engine, this: Ptr, worl
     let projectile = this.addr();
     if (e.mem.u8(projectile + FIELD_C) & MASK) != 0 {
         let entity = e.mem.u32(projectile + FIELD_10);
-        e.call(0x00c9_c540, &args![entity, projectile + FIELD_8]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c540, crate::havok::entity_lifecycle::hkpentity_sdk::listener_arrays_reuse_null_entries_and_grow_when_full(e,crate::word_as(entity),crate::word_as(projectile + FIELD_8)));
     }
     let entity = e.mem.u32(projectile + FIELD_10);
     engine_core::typed_call!(

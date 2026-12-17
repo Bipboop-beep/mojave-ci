@@ -3150,7 +3150,16 @@ pub fn hkp_pred_gsk_agent3_cleanup(e: &mut Engine, entry: Ptr, data: Ptr, a: u32
     const CACHE: u32 = 0xc;
     const FIELD_2: u32 = 2;
     let (entry, data) = (entry.addr(), data.addr());
-    e.call(0x00da_d640, &args![data + CACHE, a, b]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_d640,
+        crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::hkgsk_manifold_cleanup(
+            e,
+            crate::word_as(data + CACHE),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    );
     let next = component_end_of_block(e, data);
     e.mem.set_u8(entry + FIELD_2, 0);
     next
@@ -4236,7 +4245,7 @@ pub fn build_jacobian_from_viscous_surface_modifier(
         if e.mem.u16(next) == LIMIT_2 {
             e.call(0x00d7_2190, &args![next, copy, 1u32, cursor]);
         } else {
-            e.call(0x00d6_f460, &args![next, id, copy, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x00d6_f460,crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e,crate::word_as(next),crate::word_as(id),crate::word_as(copy),crate::word_as(cursor)));
         }
     });
 }

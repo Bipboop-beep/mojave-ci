@@ -375,7 +375,13 @@ pub fn check_and_fix_constraint(
         let world_b = frame.addr() + 0x40;
         let world_a = frame.addr() + 0x50;
         let new_position = frame.addr() + 0x10;
-        if get_constraint_pivots(e, constraint, Ptr::new(pivot_a), Ptr::new(pivot_b)) != 0 {
+        if e.call(
+            0x00e5_ad40,
+            &engine_core::args![constraint, Ptr::<()>::new(pivot_a), Ptr::<()>::new(pivot_b)],
+        )
+        .u32()
+            != 0
+        {
             e.mem.set_u8(out.addr(), 0);
             return;
         }

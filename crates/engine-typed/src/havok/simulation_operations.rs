@@ -366,7 +366,7 @@ pub fn build_tree_single_threaded(e: &mut Engine, this: Ptr, tree_slot: Ptr, col
         let base = frame.addr();
         let (buffers, mediator, cinfo) = (base + FIELD_1C, base + FIELD_24, base + FIELD_30);
         let world = e.mem.u32(this + FIELD_1C);
-        e.call(0x00d9_df50, &args![mediator, collidables, world]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_df50, crate::havok::collision_utilities::hkpcollidablemediator_scene::hkp_collidable_mediator_ctor(e,crate::word_as(mediator),crate::word_as(collidables),crate::word_as(world)));
         let old = e.mem.u32(slot);
         component_release_tree(e, old);
         let count = engine_core::typed_call!(
@@ -1706,7 +1706,7 @@ pub fn copy_constraint_atoms_ball_and_socket(e: &mut Engine, source: Ptr) -> Ptr
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x38;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00d5_4290, &args![block]).ptr::<()>()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_4290, crate::havok::box_contacts::hkpballandsocketconstraintdata_sdk::hkp_ball_and_socket_constraint_data_construct(e,crate::word_as(block)); registers block).ptr::<()>()
     })
 }
 

@@ -19,7 +19,6 @@ const COLLISION_LIST: u32 = 0x200;
 const CONSTRAINT_LIST: u32 = 0x20;
 const LISTENER: u32 = 0x00fb_2400;
 const CALLBACK_ARG: u32 = 0x7654_1234;
-const SORT_SLAVES: u32 = 0x00c9_c860;
 const MASTER: u32 = 0xac;
 const SLAVE: u32 = 0xb4;
 const ACTIONS: u32 = 0x208;
@@ -273,7 +272,6 @@ impl ListenerCases for Diff {
             .inputs(&[COUNTS, COUNTS, COUNTS, Input::Flag])
             .setup(|e, c| {
                 agent_world(e);
-                e.register(SORT_SLAVES, words_slot);
                 const MIXED: u32 = 4;
                 let owner = entity(e, c.word(3) * MIXED, REMOVED);
                 attached(

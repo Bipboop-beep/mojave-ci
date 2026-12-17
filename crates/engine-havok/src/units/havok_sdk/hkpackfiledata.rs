@@ -446,7 +446,7 @@ pub fn hkp_packfile_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn hkp_packfile_data_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, PACKFILE_DATA_VTABLE);
-    hkp_packfile_data_call_destructors(e, this);
+    e.call(0x00e0_5370, &engine_core::args![this]);
     let mut index = 0u32;
     if e.mem.i32(base + 0x38) > 0 {
         loop {

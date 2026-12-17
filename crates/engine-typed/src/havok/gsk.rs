@@ -19,8 +19,6 @@ use engine_core::{args, typed_call, Engine};
 type Vec4 = [f32; 4];
 
 /// `hkpGsk::getClosestFeature` (Xbox PDB) and `hkpGskCache::init` (the general case).
-const CLOSEST_FEATURE: u32 = 0x00da_ad40;
-const CACHE_INIT: u32 = 0x00da_fcd0;
 /// The shapes' slots: their dimension count (+0x2c) and supporting vertex (+0x38).
 const SLOT_DIMENSIONS: u32 = 0x2c;
 const SLOT_SUPPORTING_VERTEX: u32 = 0x38;
@@ -170,9 +168,17 @@ pub fn closest_point(e: &mut Engine, record: Ptr, cache: Ptr, normal: Ptr, point
         let ids = c.wrapping_add(first.wrapping_mul(2));
         agents::shape_vertices(e, shape_b, ids, second, x.wrapping_add(0x100));
         let transform = e.mem.u32(r);
-        e.call(
-            CLOSEST_FEATURE,
-            &args![object, shape_a, shape_b, transform, result],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00da_ad40,
+            crate::havok::gsk_contacts::hkpgsk_numeric::hkp_gsk_get_closest_feature(
+                e,
+                crate::word_as(object),
+                crate::word_as(shape_a),
+                crate::word_as(shape_b),
+                crate::word_as(transform),
+                crate::word_as(result)
+            )
         );
         if e.mem.u32(object.wrapping_add(0x14)) != 0 {
             let (o, cache) = (Ptr::new(object), Ptr::new(c));
@@ -246,7 +252,17 @@ fn supporting_vertex(e: &mut Engine, shape: u32, direction: u32, out: u32) {
 pub fn init_triangle(e: &mut Engine, this: Ptr, shape_a: Ptr, triangle: Ptr, transform: Ptr) {
     let (t, a, tri) = (this.addr(), shape_a.addr(), triangle.addr());
     if e.mem.u8(tri.wrapping_add(0x17)) != 0 {
-        e.call(CACHE_INIT, &args![t, a, tri, transform]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00da_fcd0,
+            crate::havok::gsk_contacts::hkpgskcache_link::hkp_gsk_cache_init(
+                e,
+                crate::word_as(t),
+                crate::word_as(a),
+                crate::word_as(tri),
+                crate::word_as(transform)
+            )
+        );
         return;
     }
     for (k, id) in [(2u32, 0u16), (4, 1), (6, 2)] {
@@ -313,7 +329,13 @@ pub fn closest_segments(e: &mut Engine, a: Ptr, u: Ptr, c: Ptr, v: Ptr, out: Ptr
     let r = zip(c, a, |x, y| x - y);
     let (uv, ur, vr) = (dot3(v, u), dot3(u, r), dot3(v, r));
     let (uu, vv) = (dot3(u, u), dot3(v, v));
-    let (s, t, status) = at_precision!(segment_parameters::<R>(uv, ur, vr, uu, vv));
+    // Even at 24-bit precision the x87 retains its exponent range between stores.
+    // Products of large squared lengths can overflow an f32 before subtraction.
+    let (s, t, status) = if crate::native::float_precision() {
+        segment_parameters::<crate::native::Main24>(uv, ur, vr, uu, vv)
+    } else {
+        segment_parameters::<f64>(uv, ur, vr, uu, vv)
+    };
     let on_a: Vec4 = std::array::from_fn(|l| s * u[l] + a[l]);
     let on_b: Vec4 = std::array::from_fn(|l| t * v[l] + c[l]);
     let difference = zip(on_a, on_b, |x, y| x - y);

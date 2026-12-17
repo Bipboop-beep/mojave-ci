@@ -118,7 +118,11 @@ pub fn hk_platform_object_writer_write_object(
     let cache = e.mem.u32(me + 0xc);
     let converted_class = if cache != 0 {
         let layout = e.call(0x00e0_2a70, &engine_core::args![this]).u32();
-        hk_platform_object_writer_cache_get(e, Ptr::new(cache), class.addr(), layout)
+        e.call(
+            0x00e0_2cb0,
+            &engine_core::args![Ptr::<()>::new(cache), class.addr(), layout],
+        )
+        .u32()
     } else {
         class.addr()
     };
@@ -132,8 +136,12 @@ pub fn hk_platform_object_writer_write_object(
             let order = e.call(STRING_COMPARE, &args![name, CLASS_NAME]).u32();
             if order == 0 {
                 let layout = e.call(0x00e0_2a70, &engine_core::args![this]).u32();
-                let converted_object =
-                    hk_platform_object_writer_cache_get(e, Ptr::new(cache), object.addr(), layout);
+                let converted_object = e
+                    .call(
+                        0x00e0_2cb0,
+                        &engine_core::args![Ptr::<()>::new(cache), object.addr(), layout],
+                    )
+                    .u32();
                 e.mem.set_u32(frame.addr(), converted_object);
                 let position = e.vcall(stream.addr(), 0x20, &args![]).u32();
                 e.call(OFFSET_WRITER_SEEK, &args![writer, position, 0u32]);
@@ -198,7 +206,9 @@ pub fn hk_platform_object_writer_construct(e: &mut Engine, this: Ptr, rules: Ptr
         e.mem.set_u32(me + 0xc, 0);
         return this;
     }
-    let cache = hk_platform_object_writer_cache_construct(e, Ptr::new(block));
+    let cache = e
+        .call(0x00e0_2de0, &engine_core::args![Ptr::<()>::new(block)])
+        .ptr::<()>();
     e.mem.set_u32(me + 0xc, cache.addr());
     this
 }

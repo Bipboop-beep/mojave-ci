@@ -32,7 +32,6 @@ mod character_proxy {
 
     const SCOPE_WORD: u32 = 0x2b4;
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
-    const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
     const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
@@ -306,12 +305,19 @@ mod character_proxy {
         .family(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word])
         .setup(|e, _| {
-            e.register(ENTITY_REMOVE_LISTENER, nothing);
             e.register(PHANTOM_REMOVE_LISTENER, nothing);
             let this = e.mem.alloc(0xd0);
             let bodies = e.mem.alloc(8);
-            e.mem.set_u32(bodies, 0x1000);
-            e.mem.set_u32(bodies + 4, 0x2000);
+            for index in 0..2 {
+                let body = e.mem.alloc(0x220);
+                let listeners = e.mem.alloc(0x10);
+                let entries = e.mem.alloc(8);
+                e.mem.set_u32(entries + 4 * index, this + 8);
+                e.mem.set_u32(listeners + 8, entries);
+                e.mem.set_u16(listeners + 0xc, 2);
+                e.mem.set_u32(body + 0x214, listeners);
+                e.mem.set_u32(bodies + 4 * index, body);
+            }
             let phantoms = e.mem.alloc(4);
             e.mem.set_u32(phantoms, 0x3000);
             e.mem.set_u32(this + 0x8c, bodies);

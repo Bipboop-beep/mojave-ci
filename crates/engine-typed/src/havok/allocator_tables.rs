@@ -3539,16 +3539,34 @@ pub fn print_single_node_values(e: &mut Engine, stream: u32, total: f32, node: P
         } else {
             e.call(0x00cb_0f60, &args![buffer, ARGUMENT, RECORD_2, name, count]);
         }
-        e.call(0x00cc_0410, &args![stream, RECORD_3, buffer, RECORD_4]);
+        engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, RECORD_3, buffer, RECORD_4]
+        ); registers stream, RECORD_3, buffer, RECORD_4
+    );
         for slot in 0..COUNT {
             if (e.mem.u16((node + COUNTS) + VALUE * slot)) != 0 {
                 let value = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
                     e.mem.u32(node + VALUE_2 * slot),
                 )));
-                e.call(0x00cc_0410, &args![stream, RECORD_5, value]);
+                engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, RECORD_5, value]
+        ); registers stream, RECORD_5, value
+    );
             }
         }
-        e.call(0x00cc_0410, &args![stream, RECORD_6]);
+        engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, RECORD_6]
+        ); registers stream, RECORD_6
+    );
     });
 }
 

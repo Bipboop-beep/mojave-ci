@@ -5137,7 +5137,7 @@ fn world_check_proxy_support() {
         world_queries::check_proxy_support(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_d440])
+    .goes_by_address(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5172,7 +5172,7 @@ fn world_hkp_character_proxy_check_support_with_collector() {
         )
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_d440])
+    .goes_by_address(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5194,6 +5194,7 @@ fn world_hkp_character_proxy_entity_removed_callback() {
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_entity_removed_forgets_the_entity(e))
     .run()
     .assert_same();
@@ -5220,7 +5221,7 @@ fn world_hkp_character_proxy_check_support() {
         world_queries::hkp_character_proxy_check_support(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_d440])
+    .goes_by_address(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5286,7 +5287,7 @@ fn world_integrate_and_move_proxy() {
         world_queries::integrate_and_move_proxy(Ptr<HkpCharacterProxy>, Ptr, Ptr, Ptr, i32)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_de20])
+    .goes_by_address(&[0x00ca_de20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5302,7 +5303,7 @@ fn world_integrate_proxy() {
         world_queries::integrate_proxy(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_de20])
+    .goes_by_address(&[0x00ca_de20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5891,6 +5892,7 @@ fn world_object_is_active() {
         .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
+        .goes_by_address(&[0x00c9_bff0])
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_activity_follows_the_tracker_or_the_first_child(e, 0),
             1 => prepare_activity_follows_the_tracker_or_the_first_child(e, 1),
@@ -6173,6 +6175,7 @@ fn world_destroy_proxy() {
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_destroys_the_proxy(e))
     .run()
     .assert_same();
@@ -6617,6 +6620,7 @@ fn world_initialize_proxy() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_sets_the_proxy_up_from_the_cinfo(e))
     .run()
     .assert_same();

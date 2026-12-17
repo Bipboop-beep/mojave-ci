@@ -11965,6 +11965,7 @@ fn add_entity_listener() {
         flag_cell(e, case.word(0));
         vec![e.mem.alloc(8), case.word(1)]
     })
+    .goes_by_address(&[0x00c9_c5b0])
     .run()
     .assert_same();
 }
@@ -11986,6 +11987,7 @@ fn add_activation_listener() {
         flag_cell(e, case.word(0));
         vec![e.mem.alloc(8), case.word(1)]
     })
+    .goes_by_address(&[0x00c9_c700])
     .run()
     .assert_same();
 }
@@ -12007,6 +12009,7 @@ fn remove_entity_listener() {
         flag_cell(e, case.word(0));
         vec![e.mem.alloc(8), case.word(1)]
     })
+    .goes_by_address(&[0x00c9_c670])
     .run()
     .assert_same();
 }
@@ -12028,6 +12031,7 @@ fn remove_activation_listener() {
         flag_cell(e, case.word(0));
         vec![e.mem.alloc(8), case.word(1)]
     })
+    .goes_by_address(&[0x00c9_c0f0])
     .run()
     .assert_same();
 }
@@ -12058,6 +12062,7 @@ fn register_listeners() {
         flag_cell(e, case.word(0));
         vec![manager(e, case.word(1)), 0x501]
     })
+    .goes_by_address(&[0x00c9_c700, 0x00c9_c5b0])
     .run()
     .assert_same();
 }
@@ -12080,6 +12085,7 @@ fn unregister_listeners() {
         flag_cell(e, case.word(0));
         vec![manager(e, case.word(1)), 0x501]
     })
+    .goes_by_address(&[0x00c9_c0f0, 0x00c9_c670])
     .run()
     .assert_same();
 }
@@ -35714,6 +35720,7 @@ fn remove_obstacle_for_reference() {
         vec![manager, ops_reference(e)]
     })
     .goes_by_address(&[0x006e_5cc0])
+    .goes_by_address(&[0x00c9_c0f0, 0x00c9_c670])
     .run()
     .assert_same();
 }
@@ -35945,6 +35952,7 @@ fn manager_delete() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00c9_c0f0, 0x00c9_c670])
         .run()
         .assert_same();
 }
@@ -36029,6 +36037,7 @@ fn manager_release() {
         })
         .goes_by_address(&[0x00b0_0a00, 0x00b0_0bc0, 0x00b0_0c20])
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x00c9_c0f0, 0x00c9_c670])
         .run()
         .assert_same();
 }
@@ -36083,6 +36092,7 @@ fn clear_all_obstacles() {
         vec![manager]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x00c9_c0f0, 0x00c9_c670])
     .run()
     .assert_same();
 }
@@ -36122,6 +36132,7 @@ fn handle_queued_refs_to_add() {
         vec![manager]
     })
     .goes_by_address(&[0x006e_5cc0])
+    .goes_by_address(&[0x00c9_c0f0, 0x00c9_c670, 0x00c9_c700, 0x00c9_c5b0])
     .run()
     .assert_same();
 }

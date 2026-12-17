@@ -26,7 +26,6 @@ use super::FAMILY;
 const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const INSTANCE_ADD_ENTITY: u32 = 0x00dd_04d0;
 /// Reference count decrement of a Havok object (`00c905b0`) and `hkArrayUtil::_reserve`
 /// (`00c908c0`, a family member).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -262,7 +261,7 @@ pub fn bhk_constraint_chain_init(e: &mut Engine, this: Ptr, cinfo_base: Ptr) {
     while index < e.mem.u32(cinfo + 0x18) as i32 {
         let entities = e.mem.u32(cinfo + 0x14);
         let entity = e.mem.u32(entities + 4 * index as u32);
-        e.call(INSTANCE_ADD_ENTITY, &args![instance, entity]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_04d0, crate::havok::constraint_tools::hkpconstraintchaininstance_sdk::adding_an_entity_also_fills_a_free_base_slot_while_the_chain_is_short(e,crate::word_as(instance),crate::word_as(entity)));
         index += 1;
     }
     e.vcall(this.addr(), 0x8c, &args![instance]);

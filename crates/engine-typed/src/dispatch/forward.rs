@@ -6245,11 +6245,7 @@ pub fn bhkragdolltemplate_forward_extra_data_is_equal(e: &mut Engine, this: Ptr,
 pub fn hkp_hinge_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x9c;
-    const HKP_HINGE_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_HINGE_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00cbf1d0
@@ -6776,10 +6772,14 @@ pub fn hkp_bv_tree_stream_agent_linear_cast(
 // Typed from 00d2ddd0
 pub fn hkp_bv_tree_stream_agent_invalidate_tim(e: &mut Engine, this: Ptr, param: u32) {
     const OFFSET: u32 = 0x30;
-    const HKP_BV_TREE_STREAM_AGENT_INVALIDATE_TIM_TARGET: u32 = 0x00da_3510;
-    e.call(
-        HKP_BV_TREE_STREAM_AGENT_INVALIDATE_TIM_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), param],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_3510,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(param)
+        )
     );
 }
 
@@ -6847,11 +6847,7 @@ pub fn hkpcollectioncollectionagent3_forward(
     first: u32,
     second: u32,
 ) -> u32 {
-    const HKPCOLLECTIONCOLLECTIONAGENT3_FORWARD_TARGET: u32 = 0x00da_3510;
-    e.call(
-        HKPCOLLECTIONCOLLECTIONAGENT3_FORWARD_TARGET,
-        &args![first, second],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_3510, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(e,crate::word_as(first),crate::word_as(second)); registers first, second)
     .u32()
 }
 
@@ -6864,41 +6860,40 @@ pub fn hkpcollectioncollectionagent3_forward_2(
     third: f32,
     fourth: u32,
 ) -> u32 {
-    const HKPCOLLECTIONCOLLECTIONAGENT3_FORWARD_2_TARGET: u32 = 0x00da_35f0;
-    e.call(
-        HKPCOLLECTIONCOLLECTIONAGENT3_FORWARD_2_TARGET,
-        &args![
-            first,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_35f0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(e,crate::word_as(first),crate::word_as(engine_core::x87::x87_quiet(second)),crate::word_as(engine_core::x87::x87_quiet(third)),crate::word_as(fourth)); registers first,
             engine_core::x87::x87_quiet(second),
             engine_core::x87::x87_quiet(third),
-            fourth
-        ],
-    )
+            fourth)
     .u32()
 }
 
 // Typed from 00d36850
 pub fn hkp_list_agent_invalidate_tim(e: &mut Engine, this: Ptr, word: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_LIST_AGENT_INVALIDATE_TIM_TARGET: u32 = 0x00da_3510;
-    e.call(
-        HKP_LIST_AGENT_INVALIDATE_TIM_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), word],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_3510,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(word)
+        )
     );
 }
 
 // Typed from 00d36870
 pub fn hkp_list_agent_warp_time(e: &mut Engine, this: Ptr, from: f32, to: f32, word: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_LIST_AGENT_WARP_TIME_TARGET: u32 = 0x00da_35f0;
-    e.call(
-        HKP_LIST_AGENT_WARP_TIME_TARGET,
-        &args![
-            this.addr().wrapping_add(OFFSET),
-            engine_core::x87::x87_quiet(from),
-            engine_core::x87::x87_quiet(to),
-            word
-        ],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_35f0,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(engine_core::x87::x87_quiet(from)),
+            crate::word_as(engine_core::x87::x87_quiet(to)),
+            crate::word_as(word)
+        )
     );
 }
 
@@ -6911,11 +6906,7 @@ pub fn hkplistagent_forward_linear_cast_body(
     d: u32,
     f: u32,
 ) {
-    const HKPLISTAGENT_FORWARD_LINEAR_CAST_BODY_TARGET: u32 = 0x00d3_4810;
-    e.call(
-        HKPLISTAGENT_FORWARD_LINEAR_CAST_BODY_TARGET,
-        &args![a, b, c, d, f],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_4810, crate::havok::convex_list::hkpconvexlistagent_link::forwarding_cast_builds_one_or_two_collectors_and_negates_the_vector(e,crate::word_as(a),crate::word_as(b),crate::word_as(c),crate::word_as(d),crate::word_as(f)));
 }
 
 // Typed from 00d36940
@@ -7040,11 +7031,13 @@ pub fn forward_38(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00d4de30
 pub fn hkpbreakableconstraintdata_forward_build_atoms(e: &mut Engine, params: u32, third: u32) {
-    const ARGUMENT_4: u32 = 8;
-    const HKPBREAKABLECONSTRAINTDATA_FORWARD_BUILD_ATOMS_TARGET: u32 = 0x00d6_f2b0;
-    e.call(
-        HKPBREAKABLECONSTRAINTDATA_FORWARD_BUILD_ATOMS_TARGET,
-        &args![params, third, 0u32, ARGUMENT_4],
+    const ARGUMENT_4: u8 = 8;
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_f2b0,
+        crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::both_header_records_hold_the_ids_the_value_and_the_flag(
+            e, Ptr::new(params), Ptr::new(third), 0.0, ARGUMENT_4
+        )
     );
 }
 
@@ -7052,44 +7045,28 @@ pub fn hkpbreakableconstraintdata_forward_build_atoms(e: &mut Engine, params: u3
 pub fn hkp_wheel_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x124;
-    const HKP_WHEEL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_WHEEL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d4f070
 pub fn hkp_stiff_spring_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x38;
-    const HKP_STIFF_SPRING_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_STIFF_SPRING_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d4f880
 pub fn prismatic_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0xc0;
-    const PRISMATIC_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        PRISMATIC_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d52f10
 pub fn hkp_hinge_limits_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x84;
-    const HKP_HINGE_LIMITS_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_HINGE_LIMITS_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d54210
@@ -7100,11 +7077,7 @@ pub fn hkp_ball_and_socket_constraint_data_get_constraint_info(
 ) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x38;
-    const HKP_BALL_AND_SOCKET_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_BALL_AND_SOCKET_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d54f80
@@ -7192,10 +7165,12 @@ pub fn hksolverallocator_forward_array_insert_at(
 // Typed from 00d5f950
 pub fn hk_free_list_allocator_print_statistics(e: &mut Engine, _this: Ptr, stream: u32) {
     const PRINT_STATISTICS_FORMAT: u32 = 0x010d_1400;
-    const HK_FREE_LIST_ALLOCATOR_PRINT_STATISTICS_TARGET: u32 = 0x00cc_0410;
-    e.call(
-        HK_FREE_LIST_ALLOCATOR_PRINT_STATISTICS_TARGET,
-        &args![stream, PRINT_STATISTICS_FORMAT],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0410,
+        crate::havok::packfile_agents::forwarded_words_streaming::print_formatted_arguments(
+            e, &args![stream, PRINT_STATISTICS_FORMAT]
+        ); registers stream, PRINT_STATISTICS_FORMAT
     );
 }
 
@@ -7247,11 +7222,7 @@ pub fn forward_decompose_4x4_col_transform(e: &mut Engine, matrix: u32, decompos
 pub fn point_to_plane_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x94;
-    const POINT_TO_PLANE_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        POINT_TO_PLANE_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00d87a70
@@ -7272,23 +7243,17 @@ pub fn call_slot_0_2(e: &mut Engine, object: u32) -> u32 {
 // Typed from 00da4900
 pub fn forward_visit_all_agents(e: &mut Engine, track: u32, input: u32) {
     const VISIT_CALLBACK: u32 = 0x00da_40e0;
-    const FORWARD_VISIT_ALL_AGENTS_TARGET: u32 = 0x00da_44d0;
-    e.call(
-        FORWARD_VISIT_ALL_AGENTS_TARGET,
-        &args![track, input, VISIT_CALLBACK],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_44d0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_visit_all_agents(e,crate::word_as(track),crate::word_as(input),crate::word_as(VISIT_CALLBACK)));
 }
 
 // Typed from 00da6dc0
 pub fn forward_39(e: &mut Engine, _unused_0: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
-    const FORWARD_39_TARGET: u32 = 0x00da_42b0;
-    e.call(FORWARD_39_TARGET, &args![a, d, b, c]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_42b0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(e,crate::word_as(a),crate::word_as(d),crate::word_as(b),crate::word_as(c)); registers a, d, b, c).u32()
 }
 
 // Typed from 00da6e10
 pub fn forward_40(e: &mut Engine, _unused_0: u32, first: u32, second: u32) -> u32 {
-    const FORWARD_40_TARGET: u32 = 0x00da_3510;
-    e.call(FORWARD_40_TARGET, &args![first, second]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_3510, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_invalidate_tim(e,crate::word_as(first),crate::word_as(second)); registers first, second).u32()
 }
 
 // Typed from 00da6e30
@@ -7300,16 +7265,10 @@ pub fn forward_41(
     third: f32,
     fourth: u32,
 ) -> u32 {
-    const FORWARD_41_TARGET: u32 = 0x00da_35f0;
-    e.call(
-        FORWARD_41_TARGET,
-        &args![
-            first,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_35f0, crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_warp_time(e,crate::word_as(first),crate::word_as(engine_core::x87::x87_quiet(second)),crate::word_as(engine_core::x87::x87_quiet(third)),crate::word_as(fourth)); registers first,
             engine_core::x87::x87_quiet(second),
             engine_core::x87::x87_quiet(third),
-            fourth
-        ],
-    )
+            fourth)
     .u32()
 }
 
@@ -7412,11 +7371,7 @@ pub fn point_to_path_calc_pivot(e: &mut Engine, this: Ptr, transform: u32, outpu
 pub fn pulley_get_constraint_info(e: &mut Engine, this: Ptr, info: u32) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x70;
-    const PULLEY_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        PULLEY_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00df0680
@@ -7667,11 +7622,7 @@ pub fn hkp_vehicle_instance_apply_action(e: &mut Engine, this: Ptr, step_info: u
 pub fn hkp_rotational_constraint_data_get_constraint_info(e: &mut Engine, this: Ptr, info: Ptr) {
     const OFFSET: u32 = 0x10;
     const ARGUMENT_2: u32 = 0x74;
-    const HKP_ROTATIONAL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET: u32 = 0x00d2_1a60;
-    e.call(
-        HKP_ROTATIONAL_CONSTRAINT_DATA_GET_CONSTRAINT_INFO_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), ARGUMENT_2, info],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1a60, crate::havok::constraint_tools::hkpconstraintdata_scene::hkp_constraint_data_get_constraint_info_util(e,crate::word_as(this.addr().wrapping_add(OFFSET)),crate::word_as(ARGUMENT_2),crate::word_as(info)));
 }
 
 // Typed from 00e3c9c0

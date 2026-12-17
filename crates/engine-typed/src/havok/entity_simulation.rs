@@ -124,7 +124,7 @@ pub fn bhkworld_update_sp_world_object(e: &mut Engine, collision_object: Ptr, re
     if havok_object != 0 {
         let active = e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), collision_object.addr());
-            let found = e.call(0x00c9_bff0, &args![havok_object, slot]).u32();
+            let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_bff0, crate::havok::entity_lifecycle::hkpentity_sdk::hkp_entity_is_active(e,crate::word_as(havok_object),crate::word_as(slot)); registers havok_object, slot).u32();
             e.mem.u8(found) != 0
         });
         if active {
@@ -1212,7 +1212,7 @@ pub fn hkp_entity_update_cached_aabb(e: &mut Engine, this: Ptr) {
         let input = e.mem.u32(world + FIELD_78);
         e.with_stack(FRAME_BYTES, |e, list| {
             e.mem.set_u32(list.addr(), this.addr());
-            e.call(0x00d1_a330, &args![input, list, 1u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(list),crate::word_as(1u32)));
         });
     }
 }

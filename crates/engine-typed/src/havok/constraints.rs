@@ -29,9 +29,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `hkConstraintCinfo` functions (Xbox PDB): `CloneData` (`(this, data, cinfo)`),
 /// `LoadBinary` and `SaveBinary` (`(this, stream)`).
 const CONSTRAINT_CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
-/// `hkpBallAndSocketConstraintData::hkpBallAndSocketConstraintData` (Xbox PDB; `this` = the
-/// block).
-const BALL_AND_SOCKET_DATA_CONSTRUCT: u32 = 0x00d5_4290;
 /// Class vtable and the base-class vtable the inlined constructor stores before it, with the
 /// object counters.
 const VTABLE_CLASS: u32 = 0x010c_8b0c;
@@ -76,7 +73,7 @@ fn new_constraint_data(e: &mut Engine) -> u32 {
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x50u32]).u32();
     e.mem.set_u16(block + 4, 0x50);
-    e.call(BALL_AND_SOCKET_DATA_CONSTRUCT, &args![block]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_4290, crate::havok::box_contacts::hkpballandsocketconstraintdata_sdk::hkp_ball_and_socket_constraint_data_construct(e,crate::word_as(block)); registers block).u32()
 }
 
 // Typed from 00cc9640
@@ -298,7 +295,6 @@ pub fn hk_ball_and_socket_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr
 // ---- bhkBallSocketConstraintChain ----
 
 const CHAIN_COPY_MEMBERS: u32 = 0x00d5_3a80;
-const CHAIN_DATA_ADD_PAIR: u32 = 0x00d5_3d30;
 /// `bhkStream::LoadBinary` / `bhkStream::SaveBinary` (Xbox PDB): `(stream, array)` of 16-byte
 /// vectors, cdecl.
 const STREAM_LOAD_VECTORS: u32 = 0x00cf_0f40;
@@ -508,7 +504,7 @@ pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream:
         let mut offset = 0u32;
         loop {
             let first = e.mem.u32(me + 0x20).wrapping_add(offset);
-            e.call(CHAIN_DATA_ADD_PAIR, &args![data, first, first + 0x10]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_3d30, crate::havok::box_contacts::hkpballsocketchaindata_dispatch::push_pair_copies_both_vectors_after_the_last_element(e,crate::word_as(data),crate::word_as(first),crate::word_as(first + 0x10)));
             offset += 0x20;
             index += 2;
             if index >= e.mem.u32(me + 0x24) as i32 {

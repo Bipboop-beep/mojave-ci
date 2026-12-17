@@ -389,7 +389,6 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
 /// `00cbe240` (unnamed, `hkphingeconstraintdata`): `thiscall`, four words (`RET 0x10`).
-const HINGE_SET_FRAMES: u32 = 0x00cb_e240;
 /// `004b5120` (unnamed, `globalfunc`): the base constructor (`ECX` only).
 /// The `bhkHingeConstraint` and `bhkConstraint` vtables (RTTI `.?AVbhkHingeConstraint@@`,
 /// `.?AVbhkConstraint@@`) and the two instance counters (`0x01268434`, `0x01268188`).
@@ -1791,7 +1790,7 @@ pub fn hinge_set_frames(
 ) {
     let data = e.mem.u32(this.addr() + 0x4);
     if data != 0 {
-        e.call(HINGE_SET_FRAMES, &args![data, first, second, third, fourth]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_e240, crate::havok::gsk_contacts::hkphingeconstraintdata_utility::the_unnamed_setter_rotates_the_axis_and_the_two_built(e,crate::word_as(data),crate::word_as(first),crate::word_as(second),crate::word_as(third),crate::word_as(fourth)));
     }
 }
 

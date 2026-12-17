@@ -479,13 +479,13 @@ pub fn hkpgenericconstraintdata_update_linear_bilateral(
         let block = frame.addr();
         crate::dispatch::copy_words(e, data, block, WORD_COUNT);
         e.mem.set_f32(block + FIELD_20, 1.0f32);
-        e.call(0x00dc_f280, &args![block, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f280, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(e,crate::word_as(block),crate::word_as(info),crate::word_as(extra)));
         e.mem.set_f32(block + FIELD_20, 0.0f32);
         e.mem.set_f32(block + FIELD_24, 1.0f32);
-        e.call(0x00dc_f280, &args![block, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f280, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(e,crate::word_as(block),crate::word_as(info),crate::word_as(extra)));
         e.mem.set_f32(block + FIELD_24, 0.0f32);
         e.mem.set_f32(block + FIELD_28, 1.0f32);
-        e.call(0x00dc_f280, &args![block, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f280, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(e,crate::word_as(block),crate::word_as(info),crate::word_as(extra)));
     });
     super::collision_agents::component_add_rows(e, data, ARGUMENT);
 }
@@ -538,15 +538,15 @@ pub fn hkpgenericconstraintdata_update_angular_bilateral(
         crate::dispatch::copy_words(e, data + FIELD_50, high, WORD_COUNT);
         crate::dispatch::copy_words(e, data + FIELD_90, high + FIELD_20, WORD_COUNT);
         crate::dispatch::copy_words(e, data + FIELD_70, high + FIELD_10, WORD_COUNT);
-        e.call(0x00dc_ee80, &args![high, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e,crate::word_as(high),crate::word_as(info),crate::word_as(extra)));
         crate::dispatch::copy_words(e, data + FIELD_60, low, WORD_COUNT);
         crate::dispatch::copy_words(e, data + FIELD_A0, low + FIELD_20, WORD_COUNT);
         crate::dispatch::copy_words(e, high, low + FIELD_10, WORD_COUNT);
-        e.call(0x00dc_ee80, &args![low, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e,crate::word_as(low),crate::word_as(info),crate::word_as(extra)));
         crate::dispatch::copy_words(e, data + FIELD_80, low + FIELD_20, WORD_COUNT);
         crate::dispatch::copy_words(e, low, low + FIELD_10, WORD_COUNT);
         crate::dispatch::copy_words(e, high + FIELD_10, low, WORD_COUNT);
-        e.call(0x00dc_ee80, &args![low, info, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee80, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(e,crate::word_as(low),crate::word_as(info),crate::word_as(extra)));
     });
     super::collision_agents::component_add_rows(e, data, ARGUMENT);
 }
@@ -3555,7 +3555,16 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_cast_single_wheel(
         e.mem.set_u32(input + FIELD_24, filter);
         e.mem.set_u8(input + FIELD_20, 1);
         let phantom = e.mem.u32(t + FIELD_10);
-        e.call(0x00cf_26b0, &args![phantom, input, output]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_26b0,
+            crate::havok::packfile_agents::hkpaabbphantom_sdk::hkp_aabb_phantom_cast_ray(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(input),
+                crate::word_as(output)
+            )
+        );
     });
 }
 

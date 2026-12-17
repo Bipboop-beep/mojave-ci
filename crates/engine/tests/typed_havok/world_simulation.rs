@@ -4173,6 +4173,7 @@ fn simulation_update_entity_bp() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d1_a330])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_update_entity_bp_exchanges_the_pairs(e, 0),
         1 => prepare_update_entity_bp_exchanges_the_pairs(e, 1),
@@ -4482,6 +4483,7 @@ fn simulation_collide_entities_broad_phase_continuous_find_pairs() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d1_a330])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_c030_gathers_boxes_and_handles_for_the_broad_phase_and_removes_duplicates(e),
         1 => prepare_c030_does_nothing_for_no_bodies(e),
@@ -4571,6 +4573,7 @@ fn simulation_add_entity_bp() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d1_a330])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_the_bp_updates_keep_their_locals_at_the_exe_frame_offsets(e, 0),
         1 => prepare_add_entity_bp_adds_the_new_pairs(e, 0),
@@ -4669,6 +4672,7 @@ fn simulation_hk_ls_collect_agent_entries_to_process() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_8260])
     .setup(|e, _| prepare_d2c0_collects_the_agent_entries_that_have_to_be_processed(e))
     .run()
     .assert_same();
@@ -4890,6 +4894,7 @@ fn simulation_reintegrate_and_recollide_entities() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d1_a330])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_fed0_puts_the_bodies_back_at_the_step_and_collides_them_again(e),
         1 => prepare_fed0_runs_the_narrow_phase_through_the_base_simulation_for_mode_4(e),
@@ -5068,6 +5073,7 @@ fn simulation_collide_entities_of_one_island_narrow_phase_continuous_toi_only() 
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_8260])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_db40_processes_now_or_leaves_the_body_to_the_psi_pass(e),
         1 => prepare_db40_keeps_a_body_the_map_already_knows_out_of_the_map(e),
@@ -5138,6 +5144,7 @@ fn simulation_replace_motion_object() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d1_dfa0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => {
             prepare_replace_motion_object_to_fixed_freezes_the_state_and_keeps_the_old_motion(e, 0)
@@ -5169,6 +5176,8 @@ fn simulation_set_rigid_body_motion_type() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_c860])
+    .goes_by_address(&[0x00d0_8210, 0x00d0_8260])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 0),
         1 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 1),
@@ -5232,7 +5241,8 @@ fn simulation_hk_ls_localized_solve_toi() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
-       .setup(|e,c:&Case|match c.word(0){0=>prepare_f300_only_updates_the_motion_states_when_the_manager_has_nothing_to_solve(e),
+       .goes_by_address(&[0x00d8_8670, 0x00d8_8470, 0x00d8_8760, 0x00d8_8580])
+            .setup(|e,c:&Case|match c.word(0){0=>prepare_f300_only_updates_the_motion_states_when_the_manager_has_nothing_to_solve(e),
 1=>prepare_f300_solves_with_the_bodies_the_manager_gave(e),
 2=>prepare_f300_freezes_the_whole_island_when_the_solver_refuses_and_the_manager_says_2(e),
 _=>unreachable!(),

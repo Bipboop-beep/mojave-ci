@@ -1486,7 +1486,7 @@ pub fn hkp_fixed_rigid_motion_construct(
     const FIXED_MOTION_VTABLE: u32 = 0x010c_6cdc;
     const OFFSET_8: u32 = 8;
     const VALUE: u8 = 5;
-    e.call(0x00d1_dfa0, &args![this, position, rotation]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_dfa0, crate::havok::linear_casting::hkpkeyframedrigidmotion_sdk::hkp_keyframed_rigid_motion_construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation)));
     e.mem.set_u32(this.addr(), FIXED_MOTION_VTABLE);
     e.mem.set_u8(this.addr() + OFFSET_8, VALUE);
     this
@@ -1785,7 +1785,17 @@ pub fn hkpconvexlistagent_update_machine_clear_and_destroy(e: &mut Engine, this:
     let this = this.addr();
     let owner = e.mem.u32(this + OFFSET_8);
     let key = e.mem.u32(this + OFFSET_80);
-    e.call(0x00da_42b0, &args![this + OFFSET_30, key, owner, word]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_42b0,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::hk_agent1n_machine_destroy(
+            e,
+            crate::word_as(this + OFFSET_30),
+            crate::word_as(key),
+            crate::word_as(owner),
+            crate::word_as(word)
+        )
+    );
     e.mem.set_u32(this + OFFSET_30, 0);
     e.mem.set_u8(this + OFFSET_84, 1);
 }
@@ -1812,10 +1822,7 @@ pub fn hkp_list_agent_calc_content_statistics(
     const OFFSET_8: u32 = 8;
     const OFFSET_10: u32 = 0x10;
     let word = e.mem.u32(collector.addr() + OFFSET_8);
-    e.call(
-        0x00d9_7250,
-        &args![this.addr() + OFFSET_10, word, collector],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7250, crate::havok::box_contacts::hkpagentmachineutil_sdk::hkp_agent_machine_util_calc_1n_statistics(e,crate::word_as(this.addr() + OFFSET_10),crate::word_as(word),crate::word_as(collector)));
 }
 
 // Typed from 00d36920
@@ -1886,7 +1893,14 @@ pub fn hkplistagent_construct(
     e.mem.set_u32(me + OFFSET_18, RECORD);
     let word = e.mem.u32(third.addr());
     e.mem.set_u32(me + FIELD_C, word);
-    e.call(0x00da_4430, &args![me + OFFSET_10]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_4430,
+        crate::havok::packfile_agents::hkpagent1nmachine_contact::makes_a_track_with_one_end_sector(
+            e,
+            crate::word_as(me + OFFSET_10)
+        )
+    );
     this
 }
 
@@ -3036,7 +3050,17 @@ pub fn hkp_gskf_agent_construct(
 ) -> Ptr {
     const GSKF_AGENT_VTABLE: u32 = 0x010d_5224;
     const OFFSET_30: u32 = 0x30;
-    e.call(0x00da_bf10, &args![this, first, second, third]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_bf10,
+        crate::havok::gsk_contacts::hkpgskbaseagent_sdk::hkp_gsk_base_agent_hkp_gsk_base_agent(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
+    );
     e.mem.set_u32(this.addr(), GSKF_AGENT_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_30, 0);
     this
@@ -3131,7 +3155,7 @@ pub fn hkversionpatchmanager_query_uid_class_name(
 pub fn destroy_binary_packfile_writer(e: &mut Engine, this: Ptr) {
     const WRITER_VTABLE: u32 = 0x010d_65bc;
     e.mem.set_u32(this.addr(), WRITER_VTABLE);
-    e.call(0x00db_df60, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_df60, crate::havok::packfile_agents::hkpackfilewriter_dispatch::destruct_tears_down_every_member_in_order(e,crate::word_as(this)));
 }
 
 // Typed from 00dc1040

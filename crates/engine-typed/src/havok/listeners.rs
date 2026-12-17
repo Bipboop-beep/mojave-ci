@@ -480,9 +480,8 @@ pub fn entity_added(e: &mut Engine, entity: Ptr) {
 // Typed from 00cffab0
 pub fn entity_removed(e: &mut Engine, entity: Ptr) {
     notify_entity(e, entity, ENTITY_REMOVED);
-    const SORT_SLAVES: u32 = 0x00c9_c860;
     drain_attached(e, entity, Attached::Master);
-    e.call(SORT_SLAVES, &args![entity]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c860, crate::havok::entity_lifecycle::hkpentity_service::hkp_entity_sort_constraints_slaves_deterministically(e,crate::word_as(entity)));
     drain_attached(e, entity, Attached::Slave);
     drain_attached(e, entity, Attached::Action);
 }

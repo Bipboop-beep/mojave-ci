@@ -238,6 +238,7 @@ const WORLD_SET_CLASS_PARENT: u32 = 0x00dc_7cc0;
 const WORLD_SET_CLASS_VERSION: u32 = 0x00dc_72e0;
 const WORLD_WRAP_CLASS: u32 = 0x00dc_8270;
 const PATCH_CALLS: &[u32] = &[
+    PACKFILE_DATA_CONSTRUCT,
     0x00a2_9680,
     0x00c6_cd00,
     0x00c6_cd30,

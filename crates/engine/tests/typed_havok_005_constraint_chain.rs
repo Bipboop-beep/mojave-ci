@@ -289,6 +289,7 @@ mod constraint_chain {
                 let base = if c.word(1) == 0 { 0 } else { cinfo + 4 };
                 vec![this, base]
             })
+            .goes_by_address(&[INSTANCE_ADD_ENTITY])
             .run()
             .assert_same();
     }

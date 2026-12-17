@@ -648,7 +648,10 @@ pub(crate) fn with_flip_collector(e: &mut Engine, output: u32, f: impl FnOnce(&m
 /// word at `+8`) built on the stack.
 pub fn fn_00d46010(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, output: u32) {
     with_flip_body_collector(e, output, |e, flip| {
-        fn_00d45dd0(e, body_b, body_a, input, flip);
+        e.call(
+            0x00d4_5dd0,
+            &engine_core::args![body_b, body_a, input, flip],
+        );
     });
 }
 
@@ -658,7 +661,10 @@ pub fn fn_00d46010(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, output:
 /// `010ce7fc`, the large float through `FLD`/`FSTP` at `+4`, the caller's word at `+8`).
 pub fn fn_00d46050(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, output: u32) {
     with_flip_collector(e, output, |e, flip| {
-        fn_00d45af0(e, body_b, body_a, input, flip);
+        e.call(
+            0x00d4_5af0,
+            &engine_core::args![body_b, body_a, input, flip],
+        );
     });
 }
 
@@ -735,7 +741,10 @@ pub fn fn_00d46090(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            fn_00d45800(e, body_b, body_a, Ptr::new(copy), first, second);
+            e.call(
+                0x00d4_5800,
+                &engine_core::args![body_b, body_a, copy, first, second],
+            );
         },
     );
 }
@@ -770,7 +779,10 @@ pub fn hkp_symmetric_agent_linear_cast_bv_agent_get_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        hkp_bv_agent_get_penetrations(e, this, body_b, body_a, input, flip);
+        e.call(
+            0x00d4_5c50,
+            &engine_core::args![this, body_b, body_a, input, flip],
+        );
     });
 }
 
@@ -787,7 +799,10 @@ pub fn hkp_symmetric_agent_linear_cast_bv_agent_get_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        hkp_bv_agent_get_closest_points(e, this, body_b, body_a, input, flip);
+        e.call(
+            0x00d4_5970,
+            &engine_core::args![this, body_b, body_a, input, flip],
+        );
     });
 }
 
@@ -813,7 +828,10 @@ pub fn hkp_symmetric_agent_linear_cast_bv_agent_process_collision(
 ) {
     let output = output.addr();
     symmetric_process_collision(e, output, |e| {
-        hkp_bv_agent_process_collision(e, this, body_b, body_a, input, Ptr::new(output));
+        e.call(
+            0x00d4_54c0,
+            &engine_core::args![this, body_b, body_a, input, output],
+        );
     });
 }
 
@@ -906,7 +924,10 @@ pub fn hkp_symmetric_agent_bv_agent_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            hkp_bv_agent_linear_cast(e, this, body_b, body_a, Ptr::new(copy), first, second);
+            e.call(
+                0x00d4_5660,
+                &engine_core::args![this, body_b, body_a, copy, first, second],
+            );
         },
     );
 }

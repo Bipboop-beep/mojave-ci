@@ -522,7 +522,11 @@ pub fn process(e: &mut Engine, pair: Ptr, input: u32, agent: Ptr, query: Ptr, co
             let object = e.mem.u32(pair + 0x10);
             e.mem.set_u32(s + 0x38, object);
             e.mem.set_u8(s + 0x3c, 0);
-            copy_record_00d33260(e, Ptr::new(s + 0x40), Ptr::new(pair));
+            e.call(
+                0x00d3_3260,
+                &engine_core::args![Ptr::<()>::new(s + 0x40), Ptr::<()>::new(pair)],
+            )
+            .ptr::<()>();
             for (from, to) in [
                 (0x60, 0xa0),
                 (0x70, 0xb0),

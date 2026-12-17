@@ -46,7 +46,6 @@ const TELEKINESIS_LISTENER_VTABLE_8: u32 = 0x0107_9718;
 const BASE_CONSTRUCT: u32 = 0x0062_34b0;
 const BASE_4_CONSTRUCT: u32 = 0x0061_f580;
 const BASE_DESTRUCT: u32 = 0x0062_34d0;
-const PROXY_ADD: u32 = 0x00c9_c540;
 
 // Typed from 00807770
 /// Unnamed (`thiscall`, `RET 4`: an index): the address of element `index` of an array of
@@ -361,7 +360,7 @@ fn proxy_add(e: &mut Engine, this: Ptr, listener: u32) {
         crate::dispatch::scene::character_proxy(e, crate::word_as(this))
     );
     if proxy != 0 {
-        e.call(PROXY_ADD, &args![proxy, listener]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c540, crate::havok::entity_lifecycle::hkpentity_sdk::listener_arrays_reuse_null_entries_and_grow_when_full(e,crate::word_as(proxy),crate::word_as(listener)));
     }
 }
 
@@ -524,11 +523,6 @@ pub fn base_8_finish(e: &mut Engine, this: Ptr, argument: u32) {
 /// two words: block, size).
 const SLOT_BLOCK_ALLOC: u32 = 0x4;
 const SLOT_BLOCK_FREE: u32 = 0x8;
-/// `00c9c140`, `00c9c670`, `00c9c0f0` (`thiscall`, one stack word each).
-const ENTITY_STEP_1: u32 = 0x00c9_c140;
-const ENTITY_STEP_2: u32 = 0x00c9_c670;
-const ENTITY_STEP_3: u32 = 0x00c9_c0f0;
-
 /// The heap allocator of the thread's memory router.
 fn router_heap(e: &mut Engine) -> u32 {
     let router = engine_core::typed_call!(
@@ -640,19 +634,19 @@ pub fn array_header_release_forward(e: &mut Engine, this: Ptr) {
 /// Unnamed (`cdecl`, two words): calls `00c9c140` on `entity` with `object`, then `00c9c670`
 /// with `object + 4` and `00c9c0f0` with `object + 8` (each 0 when `object` is null).
 pub fn entity_steps(e: &mut Engine, object: u32, entity: u32) {
-    e.call(ENTITY_STEP_1, &args![entity, object]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c140, crate::havok::entity_lifecycle::hkpentity_dispatch::listener_removal_nulls_the_first_match_or_the_element_before_the_data(e,crate::word_as(entity),crate::word_as(object)));
     let second = if object == 0 {
         0
     } else {
         object.wrapping_add(4)
     };
-    e.call(ENTITY_STEP_2, &args![entity, second]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(entity),crate::word_as(second)));
     let third = if object == 0 {
         0
     } else {
         object.wrapping_add(8)
     };
-    e.call(ENTITY_STEP_3, &args![entity, third]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c0f0, crate::havok::entity_lifecycle::hkpentity_state::listener_removal_nulls_the_first_match_or_the_element_before_the_data(e,crate::word_as(entity),crate::word_as(third)));
 }
 
 // Typed from 00807df0

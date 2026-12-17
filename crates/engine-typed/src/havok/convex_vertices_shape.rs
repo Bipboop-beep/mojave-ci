@@ -42,8 +42,6 @@ const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 /// The Havok convex vertices shape: constructor `(vertices, planes, radius)` (`00d59bd0`),
 /// `getOriginalVertices` `(out)` (`00d59200`) and `getPlaneEquations` (`00d58d50`), and
 /// `hkGeometryUtility::createConvexGeometry` `(vertices, geometry)` (`00d5a5e0`).
-const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
-const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` for a text (`00a7d330`, cdecl) and the string array's grow
@@ -337,11 +335,7 @@ pub fn bhk_convex_vertices_shape_init(e: &mut Engine, this: Ptr, cinfo: u32) {
         e.mem.set_u32(view.addr() + 8, 0x10);
         let block = allocate_havok(e, 0x70);
         let radius = x87_quiet_bits(e.mem.u32(DEFAULT_RADIUS));
-        let shape = e
-            .call(
-                HK_VERTICES_CONSTRUCT,
-                &args![block, view, cinfo + 0x14, radius],
-            )
+        let shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_9bd0, crate::havok::convex_geometry::hkpconvexverticesshape_service::hkp_convex_vertices_shape_ctor(e,crate::word_as(block),crate::word_as(view),crate::word_as(cinfo + 0x14),crate::word_as(radius)); registers block, view, cinfo + 0x14, radius)
             .u32();
         e.vcall(this.addr(), 0x8c, &args![shape]);
         e.call(REMOVE_REFERENCE, &args![shape]);
@@ -373,7 +367,7 @@ pub fn bhk_convex_vertices_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u3
     if shape == 0 {
         return;
     }
-    e.call(GET_ORIGINAL_VERTICES, &args![shape, cinfo + 8]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_9200, crate::havok::convex_geometry::hkpconvexverticesshape_dispatch::hkp_convex_vertices_shape_get_original_vertices(e,crate::word_as(shape),crate::word_as(cinfo + 8)));
     let planes = typed_call!(
         crate::havok::FAMILY,
         0x00d5_8d50,

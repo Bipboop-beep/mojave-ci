@@ -29,11 +29,9 @@ const LABEL_PROCESS: u32 = 0x010c_ef70;
 const LABEL_END: u32 = 0x010c_41f8;
 /// `hkCollideCapsuleUtilCapsVsTri` (cdecl, 9 words: capsule ends, capsule radius, triangle
 /// vertices, triangle radius, cache, tolerance, search manifold, out contacts, features).
-const CAPS_VS_TRI: u32 = 0x00cd_6520;
 /// Makes the cache of a triangle (cdecl: the triangle's vertices, the cache).
 const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 /// The linear cast of the bounding-volume pair (cdecl: two bodies, input, two collectors).
-const LINEAR_CAST: u32 = 0x00da_f8e0;
 /// `hkpCollisionDispatcher` agent registrations (`this` = dispatcher, `RET 0xC`).
 const REGISTER_AGENT: u32 = 0x00cf_bbe0;
 const REGISTER_AGENT_OTHER: u32 = 0x00cf_bcc0;
@@ -94,20 +92,7 @@ fn collide(e: &mut Engine, frame: u32, out: u32, pair: Pair, search_manifold: u3
     let radius_a = radius_bits(e, pair.body_a);
     let radius_b = radius_bits(e, pair.body_b);
     let tolerance = x87_quiet_bits(e.mem.u32(pair.input + 8));
-    e.call(
-        CAPS_VS_TRI,
-        &args![
-            frame + ENDS,
-            radius_a,
-            frame + TRIANGLE,
-            radius_b,
-            pair.cache,
-            tolerance,
-            search_manifold,
-            out,
-            features
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_6520, crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::hk_collide_capsule_util_caps_vs_tri(e,crate::word_as(frame + ENDS),crate::word_as(radius_a),crate::word_as(frame + TRIANGLE),crate::word_as(radius_b),crate::word_as(pair.cache),crate::word_as(tolerance),crate::word_as(search_manifold),crate::word_as(out),crate::word_as(features)));
 }
 
 /// The cache of a static query: made by `00cd72a0` from the triangle's vertices
@@ -639,7 +624,7 @@ pub fn symmetric_linear_cast_capsule_triangle(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.call(LINEAR_CAST, &args![body_b, body_a, copy, first, second]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00da_f8e0, crate::havok::gsk_contacts::hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(copy),crate::word_as(first),crate::word_as(second)));
         },
     );
 }

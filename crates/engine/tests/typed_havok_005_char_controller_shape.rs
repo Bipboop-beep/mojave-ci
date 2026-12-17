@@ -57,7 +57,6 @@ mod char_controller_shape {
     use engine_typed::havok::char_controller_shape as cs;
 
     const SCOPE_WORD: u32 = 0x2b4;
-    const CONVEX_VERTICES_SHAPE_CONSTRUCT: u32 = 0x00d5_9bd0;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const ALLOC_SLOT: u32 = 0x0900_0004;
     const SET_HK_OBJECT_SLOT: u32 = 0x0900_008c;
@@ -65,7 +64,18 @@ mod char_controller_shape {
     /// The memory router whose allocator (virtual slot 4) hands out zeroed blocks, and the
     /// shape vtable's `SethkObject` (`+0x8c`) and `PostInit` (`+0xbc`).
     fn route_and_double(e: &mut Engine) {
-        let allocator = object(e, 0x20, &[(4, ALLOC_SLOT)]);
+        e.map(0x010c_4000, 0x4000);
+        for lane in 0..4 {
+            e.mem.set_f32(0x010c_71d0 + 4 * lane, 0.5);
+            e.mem.set_u32(0x010c_44d0 + 4 * lane, 0x8000_0000);
+        }
+        let allocator = object(
+            e,
+            0x20,
+            &[(4, ALLOC_SLOT), (12, 0x0900_000c), (16, 0x0900_0010)],
+        );
+        e.register_double(0x0900_000c, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
+        e.register(0x0900_0010, nothing);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
         route_memory(e, router);
@@ -73,7 +83,6 @@ mod char_controller_shape {
         e.register(SET_HK_OBJECT_SLOT, nothing);
         e.register(POST_INIT_SLOT, nothing);
         e.register(REMOVE_REFERENCE, nothing);
-        e.register(CONVEX_VERTICES_SHAPE_CONSTRUCT, nothing);
         e.register(0x00a5_d3a0, nothing);
     }
 
@@ -88,9 +97,11 @@ mod char_controller_shape {
     fn cinfo(e: &mut Engine) -> u32 {
         let cinfo = e.mem.alloc(0x20);
         e.mem.set_u32(cinfo + 4, 0x3f80_0000);
-        e.mem.set_u32(cinfo + 8, 0x6000);
+        let vertices = e.mem.alloc(0x50);
+        e.mem.set_u32(cinfo + 8, vertices);
         e.mem.set_u32(cinfo + 0xc, 5);
-        e.mem.set_u32(cinfo + 0x14, 0x7000);
+        let planes = e.mem.alloc(0x50);
+        e.mem.set_u32(cinfo + 0x14, planes);
         cinfo
     }
 

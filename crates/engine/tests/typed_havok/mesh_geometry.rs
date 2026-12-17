@@ -6457,7 +6457,7 @@ fn mesh_hkp_inertia_tensor_computer_compute_shape_volume_mass_properties() {
         )
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00ce_bfd0])
+    .goes_by_address(&[0x00ce_bfd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6725,7 +6725,7 @@ fn mesh_hk_geometry_utility_create_min_bounding_sphere() {
 fn mesh_hkp_inertia_tensor_computer_compute_box_surface_mass_properties() {
     Diff::new(entry!(0x00ce_ce50, mesh_geometry::hkp_inertia_tensor_computer_compute_box_surface_mass_properties(Ptr, f32, f32, Ptr) -> u32))
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00ce_bfd0])
+       .goes_by_address(&[0x00ce_bfd0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -7318,11 +7318,12 @@ fn mesh_compute_recursive_shape_volume_mass_properties() {
     Diff::new(entry!(0x00ce_ff00, mesh_geometry::compute_recursive_shape_volume_mass_properties(Ptr, Ptr, f32, Ptr)))
        .goes_by_address(&[0x00cf_0820])
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00ce_bfd0])
+       .goes_by_address(&[0x00ce_bfd0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16])])
        .max_calls(4096)
-       .setup(|e,c:&Case|match c.word(0){0=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 0),
+       .goes_by_address(&[0x00d5_9200])
+            .setup(|e,c:&Case|match c.word(0){0=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 0),
 1=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 1),
 2=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 2),
 3=>prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_00ceff00(e, 3),

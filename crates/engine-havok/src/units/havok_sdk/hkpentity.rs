@@ -262,7 +262,7 @@ pub fn hk_algorithm_quick_sort_recursive_cmp_less_constraint(
             }
         }
         if low < right {
-            hk_algorithm_quick_sort_recursive_cmp_less_constraint(e, array, low, right, owner);
+            e.call(0x00c9_d250, &engine_core::args![array, low, right, owner]);
         }
         low = left;
         if low >= high {
@@ -285,7 +285,7 @@ pub fn hkp_entity_sort_constraints_slaves_deterministically(e: &mut Engine, this
     let count = e.mem.i32(me + ENTITY_SLAVES_SIZE);
     if count > 1 {
         let data = e.mem.u32(me + ENTITY_SLAVES_DATA);
-        hk_algorithm_quick_sort_recursive_cmp_less_constraint(e, data, 0, count - 1, me);
+        e.call(0x00c9_d250, &engine_core::args![data, 0, count - 1, me]);
     }
     let mut position = 0i32;
     while position < e.mem.i32(me + ENTITY_SLAVES_SIZE) {
@@ -799,7 +799,7 @@ pub fn hkp_entity_deallocate_internal_arrays(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     let listener_object = e.mem.u32(me + 0x98);
     if listener_object != 0 {
-        fn_00c9c140(e, this, listener_object + 8);
+        e.call(0x00c9_c140, &engine_core::args![this, listener_object + 8]);
         e.vcall(listener_object, 0, &args![1u32]);
         e.mem.set_u32(me + 0x98, 0);
     }

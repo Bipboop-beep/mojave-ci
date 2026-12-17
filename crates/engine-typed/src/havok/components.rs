@@ -1087,7 +1087,7 @@ fn component_entity_removed(e: &mut Engine, this: Ptr, entity: u32) {
     const STEP: u32 = 4;
     let at = this.addr();
     let listener = if at != LIMIT { at } else { 0u32 };
-    e.call(0x00c9_c670, &args![entity, listener]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(entity),crate::word_as(listener)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cb_1fb0,
@@ -4430,16 +4430,11 @@ pub fn hkpheightfieldagent_update_argument(
 ) -> u32 {
     const ARGUMENT: u32 = 0x18;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d3_2060,
-        &args![
-            Ptr::<()>::new(agent),
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_2060, crate::havok::gsk_contacts::hkpheightfieldagent_conversion::constructor_sizes_the_id_array_for_the_spheres(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_a),crate::word_as(body_b.addr()),crate::word_as(input),crate::word_as(contact_manager)); registers Ptr::<()>::new(agent),
             body_a,
             body_b.addr(),
             input,
-            contact_manager
-        ],
-    )
+            contact_manager)
     .ptr::<()>()
     .addr()
 }
@@ -4455,16 +4450,7 @@ pub fn hkpheightfieldagent_install_table_and_call(
     const ARGUMENT: u32 = 0x18;
     const RECORD: u32 = 0x010c_eaf4;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d3_2060,
-        &args![
-            Ptr::<()>::new(agent),
-            body_b,
-            body_a.addr(),
-            input,
-            contact_manager
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_2060, crate::havok::gsk_contacts::hkpheightfieldagent_conversion::constructor_sizes_the_id_array_for_the_spheres(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_b),crate::word_as(body_a.addr()),crate::word_as(input),crate::word_as(contact_manager)));
     e.mem.set_u32(agent, RECORD);
     agent
 }
@@ -4668,11 +4654,7 @@ pub fn hkpbvagent_update_argument(
 ) -> u32 {
     const ARGUMENT: u32 = 0x14;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d4_53d0,
-        &args![Ptr::<()>::new(agent), body_a, body_b, input, contact_mgr],
-    )
-    .ptr::<()>()
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_53d0,crate::havok::collision_builders::hkpbvagent_agent::constructor_makes_the_first_agent_for_the_bounding_volume(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(contact_mgr)))
     .addr()
 }
 
@@ -4687,10 +4669,7 @@ pub fn hkpbvagent_install_table_and_call(
     const ARGUMENT: u32 = 0x14;
     const RECORD: u32 = 0x010c_f428;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d4_53d0,
-        &args![Ptr::<()>::new(agent), body_b, body_a, input, contact_mgr],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_53d0,crate::havok::collision_builders::hkpbvagent_agent::constructor_makes_the_first_agent_for_the_bounding_volume(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(contact_mgr)));
     e.mem.set_u32(agent, RECORD);
     agent
 }
@@ -5381,9 +5360,9 @@ pub fn hkp_simple_contact_constraint_atom_util_optimize_capacity(
             &args![reserved >> 1, user_datas_a, user_datas_b, maximum],
         )
         .ptr::<()>();
-    e.call(0x00d9_25b0, &args![shrunk, atom]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_25b0, crate::havok::collision_utilities::hkpconstraintatomutil_dispatch::hkp_simple_contact_constraint_atom_util_copy_contents(e,crate::word_as(shrunk),crate::word_as(atom)));
     let size = i32::from(e.mem.u16(old + FIELD_2));
-    let rounded = e.call(0x00d9_2440, &args![size]).i32();
+    let rounded = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2440, crate::havok::collision_utilities::hkpconstraintatomutil_dispatch::atom_size_round_up(e,crate::word_as(size)); registers size).i32();
     let allocator = component_allocator(e);
     e.vcall(allocator, SLOT, &args![old, rounded]);
     e.mem.set_u8(replaced.addr(), 1);
@@ -6048,7 +6027,7 @@ pub fn hkp_packfile_writer_set_section_for_pointer(
     tag: u32,
 ) {
     const FIELD_9C: u32 = 0x9c;
-    let index = e.call(0x00db_dd40, &args![this, tag]).u32();
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00db_dd40, crate::havok::packfile_agents::hkpackfilewriter_agent::hkp_packfile_writer_section_tag_to_index(e,crate::word_as(this),crate::word_as(tag)); registers this, tag).u32();
     component_map_insert(e, this.addr() + FIELD_9C, pointer, index);
 }
 
@@ -7495,7 +7474,7 @@ pub fn hk_platform_object_writer_destruct(e: &mut Engine, this: Ptr) {
     e.call(0x00c9_05b0, &args![converter]);
     let cache = e.mem.u32(me + FIELD_C);
     if cache != 0 {
-        e.call(0x00e0_2d40, &args![Ptr::<()>::new(cache)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2d40, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_cache_destruct(e,crate::word_as(Ptr::<()>::new(cache))));
         let pool = component_allocator(e);
         e.vcall(pool, SLOT, &args![cache, ARGUMENT]);
     }

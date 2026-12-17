@@ -23,7 +23,6 @@ use super::FAMILY;
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
 /// Constructor of the Havok convex vertices shape (`00d59bd0`, thiscall on the new block, three
 /// stack words: the strided vertices record, the plane equations array, the radius).
-const CONVEX_VERTICES_SHAPE_CONSTRUCT: u32 = 0x00d5_9bd0;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Vtables of the chain of base classes the constructor steps through and the object counters
@@ -129,10 +128,7 @@ pub fn bhk_char_controller_shape_init(
         e.mem.set_u32(strided.addr(), vertices);
         e.mem.set_u32(strided.addr() + 4, vertex_count as u32);
         e.mem.set_u32(strided.addr() + 8, 0x10);
-        e.call(
-            CONVEX_VERTICES_SHAPE_CONSTRUCT,
-            &args![block, strided, cinfo.addr() + 0x14, radius],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_9bd0, crate::havok::convex_geometry::hkpconvexverticesshape_service::hkp_convex_vertices_shape_ctor(e,crate::word_as(block),crate::word_as(strided),crate::word_as(cinfo.addr() + 0x14),crate::word_as(radius)));
     });
     e.mem.set_u32(block, CHAR_CONTROLLER_HAVOK_VTABLE);
     e.vcall(this.addr(), 0x8c, &args![block]);

@@ -1674,8 +1674,14 @@ pub fn fn_00d6ced0(e: &mut Engine, atom: Ptr, info: Ptr, a: Ptr, b: Ptr, cursor:
     let limit = x87_quiet(e.mem.f32(atom.addr() + 4));
     let kind = u32::from(e.mem.u8(atom.addr() + 3));
     let scale = e.mem.f32(ATOM_SCALE_TABLE + kind * 4);
-    let (a, b) = (Ptr::new(a.addr() + 0x30), Ptr::new(b.addr() + 0x30));
-    fn_00d6c630(e, info, a, b, cursor, limit, scale);
+    let (a, b) = (
+        Ptr::<()>::new(a.addr() + 0x30),
+        Ptr::<()>::new(b.addr() + 0x30),
+    );
+    e.call(
+        0x00d6_c630,
+        &engine_core::args![info, a, b, cursor, limit, scale],
+    );
 }
 
 // Translated from 00d6f460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1833,13 +1839,9 @@ fn dispatch_atom(
         }
         5 => {
             // Three linear-limit records for the atom's limits, shared with `fn_00d6ced0`.
-            fn_00d6ced0(
-                e,
-                Ptr::new(*atom),
-                Ptr::new(schema),
-                Ptr::new(rows_b),
-                Ptr::new(rows_a),
-                cursor,
+            e.call(
+                0x00d6_ced0,
+                &engine_core::args![*atom, schema, rows_b, rows_a, cursor],
             );
             advance(e, 0x64, 0x18);
             advance(e, 0x74, 0x18);
@@ -3104,12 +3106,9 @@ fn atom_moving_surface(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let skip = u32::from(e.mem.u16(node + 6));
     let flag = e.mem.u8(node + 0xa);
     let value = (skip << 5).wrapping_add(node).wrapping_add(0x30);
-    fn_00d6ea30(
-        e,
-        Ptr::new(fp + SCHEMA),
-        cursor,
-        f32::from_bits(value),
-        flag,
+    e.call(
+        0x00d6_ea30,
+        &engine_core::args![fp + SCHEMA, cursor, f32::from_bits(value), flag],
     );
     let second_body = e.mem.u32(fp + SCHEMA + 0x6c) == 0;
     e.mem.set_u8(fp + 0x5b, u8::from(second_body));

@@ -1009,18 +1009,7 @@ pub fn hkp_gskf_agent_process_collision_no_tim(
                 crate::word_as(transform_b)
             )
         );
-        e.call(
-            0x00db_4180,
-            &args![
-                collision,
-                scratch,
-                scratch + FIELD_4,
-                me + FIELD_C,
-                me + FIELD_30,
-                me + FIELD_20,
-                output
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_4180, crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::hkgsk_agent_util_process_collision_no_tim(e,crate::word_as(collision),crate::word_as(scratch),crate::word_as(scratch + FIELD_4),crate::word_as(me + FIELD_C),crate::word_as(me + FIELD_30),crate::word_as(me + FIELD_20),crate::word_as(output)));
     });
 }
 
@@ -1256,7 +1245,7 @@ pub fn save_context_save_context(e: &mut Engine, this: Ptr, options: u32) -> Ptr
         e.mem.set_u32((t + array) + FIELD_4, 0);
         e.mem.set_u32((t + array) + FIELD_8, NOT_OWNED);
     }
-    e.call(0x00e0_2bb0, &args![t + FIELD_20, options + FIELD_4]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2bb0, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_construct(e,crate::word_as(t + FIELD_20),crate::word_as(options + FIELD_4)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_7790,
@@ -1293,7 +1282,7 @@ pub fn chase_pointers(e: &mut Engine, object: u32, class: u32, info: u32) {
                 crate::word_as(layout)
             )
         );
-        e.call(0x00e0_2bb0, &args![writer, layout]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2bb0, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_construct(e,crate::word_as(writer),crate::word_as(layout)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00e0_2ef0,
@@ -1302,7 +1291,7 @@ pub fn chase_pointers(e: &mut Engine, object: u32, class: u32, info: u32) {
                 crate::word_as(stream)
             )
         );
-        e.call(0x00e0_2a80, &args![writer, stream, object, class, info]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2a80, crate::havok::linear_casting::hkplatformobjectwriter_agent::hk_platform_object_writer_write_object(e,crate::word_as(writer),crate::word_as(stream),crate::word_as(object),crate::word_as(class),crate::word_as(info)));
         e.mem.set_u32(stream, BASE_VTABLE);
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -1969,10 +1958,7 @@ pub fn hkp_mopp_cached_shape_mediator_set_splitting_plane_directions(
                 let source = e.mem.u32(me + FIELD_14);
                 let shape = e.vcall(source, SLOT_3, &args![key, buffer]).u32();
                 if e.vcall(shape, SLOT_3, &args![]).bool() {
-                    e.call(
-                        0x00dd_5b00,
-                        &args![this, shape, key, directions, direction_count],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_5b00, crate::havok::mesh_agents::hkpmoppcachedshapemediator_scene::hkp_mopp_cached_shape_mediator_add_convex_shape(e,crate::word_as(this),crate::word_as(shape),crate::word_as(key),crate::word_as(directions),crate::word_as(direction_count)));
                 }
                 let source = e.mem.u32(me + FIELD_14);
                 key = e.vcall(source, SLOT_4, &args![key]).u32();
@@ -2410,7 +2396,17 @@ pub fn hkp_ball_socket_drawer_draw_constraint(
     e.with_stack(FRAME_BYTES, |e, blocks| {
         let first = blocks.addr();
         let second = first + FIELD_40;
-        e.call(0x00de_47e0, &args![base, constraint, first, second]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_47e0,
+            crate::havok::constraint_tools::hkpconstraintdrawer_sdk::update_common_parameters(
+                e,
+                crate::word_as(base),
+                crate::word_as(constraint),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c7_f640,
@@ -2442,7 +2438,16 @@ pub fn hkp_ball_socket_drawer_draw_constraint(
             crate::word_as(tag)
         )
     );
-    e.call(0x00de_4530, &args![base, id, tag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_4530,
+        crate::havok::constraint_tools::hkpconstraintdrawer_link::draw_body_frames(
+            e,
+            crate::word_as(base),
+            crate::word_as(id),
+            crate::word_as(tag)
+        )
+    );
     e.vcall(
         display_handler,
         SLOT,

@@ -18,11 +18,6 @@ use engine_core::{args, typed_call, Engine};
 /// Profiling labels: the capsule-capsule label and the shared end label.
 pub(super) const LABEL_CAPSULES: u32 = 0x010c_efcc;
 pub(super) const LABEL_END: u32 = 0x010c_41f8;
-/// `hkCollideCapsuleUtil` functions (cdecl). Manifold: `(ends A, radius A, ends B, radius B,
-/// contacts)`; closest point: `(ends A, radius A, ends B, radius B, tolerance, out)`; both
-/// answer 0 when they found contacts.
-const MANIFOLD_CAPS_VS_CAPS: u32 = 0x00cd_58b0;
-const CLOSEST_POINT_CAPS_VS_CAPS: u32 = 0x00cd_6260;
 
 type Vec4 = sdk::Lanes;
 
@@ -178,10 +173,7 @@ pub fn manifold_fragment(e: &mut Engine, eax: Ptr, ecx: Ptr, esi: Ptr, body_b: P
         let frame = frame.addr();
         store_ends(e, frame, a);
         store_ends(e, frame + 0x20, b);
-        e.call(
-            MANIFOLD_CAPS_VS_CAPS,
-            &args![frame, radius_a, frame + 0x20, radius_b, esi],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_58b0, crate::havok::collision_utilities::hkpcollidecapsuleutil_link::hk_collide_capsule_util_manifold_caps_vs_caps(e,crate::word_as(frame),crate::word_as(radius_a),crate::word_as(frame + 0x20),crate::word_as(radius_b),crate::word_as(esi)); registers frame, radius_a, frame + 0x20, radius_b, esi)
         .u32()
     })
 }
@@ -208,10 +200,7 @@ fn closest_point_status(e: &mut Engine, body_a: u32, body_b: u32, input: u32, ou
         let frame = frame.addr();
         store_ends(e, frame, a);
         store_ends(e, frame + 0x20, b);
-        e.call(
-            CLOSEST_POINT_CAPS_VS_CAPS,
-            &args![frame, radius_a, frame + 0x20, radius_b, tolerance, out],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_6260, crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(e,crate::word_as(frame),crate::word_as(radius_a),crate::word_as(frame + 0x20),crate::word_as(radius_b),crate::word_as(tolerance),crate::word_as(out)); registers frame, radius_a, frame + 0x20, radius_b, tolerance, out)
         .u32()
     })
 }
@@ -310,16 +299,7 @@ pub fn process_collision(
         }
         store_ends(e, contacts + 0x60, a);
         store_ends(e, contacts + 0x80, b);
-        e.call(
-            MANIFOLD_CAPS_VS_CAPS,
-            &args![
-                contacts + 0x60,
-                radius_a,
-                contacts + 0x80,
-                radius_b,
-                contacts
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_58b0, crate::havok::collision_utilities::hkpcollidecapsuleutil_link::hk_collide_capsule_util_manifold_caps_vs_caps(e,crate::word_as(contacts + 0x60),crate::word_as(radius_a),crate::word_as(contacts + 0x80),crate::word_as(radius_b),crate::word_as(contacts)));
         for slot in 0..3u32 {
             let contact = contacts + 0x20 * slot;
             let id_at = this.addr() + 0xc + 2 * slot;

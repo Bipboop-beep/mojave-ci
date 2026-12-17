@@ -9,10 +9,6 @@ use super::FAMILY;
 
 /// Callees.
 const RIGID_BODY_ENTITY: u32 = 0x004a_e750;
-const ENTITY_ADD_ENTITY_LISTENER: u32 = 0x00c9_c5b0;
-const ENTITY_ADD_ACTIVATION_LISTENER: u32 = 0x00c9_c700;
-const ENTITY_REMOVE_ENTITY_LISTENER: u32 = 0x00c9_c670;
-const ENTITY_REMOVE_ACTIVATION_LISTENER: u32 = 0x00c9_c0f0;
 
 /// The manager's `ObstaclesToAddToUpdateList` offset.
 const QUEUE_ADD: u32 = 0x60;
@@ -53,7 +49,7 @@ pub fn queue_obstacle_remove(e: &mut Engine, this: Ptr, rigid_body: u32) {
 pub fn add_entity_listener(e: &mut Engine, this: Ptr, listener: u32) {
     let entity = e.call(RIGID_BODY_ENTITY, &args![this]).u32();
     if entity != 0 {
-        e.call(ENTITY_ADD_ENTITY_LISTENER, &args![entity, listener]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c5b0, crate::havok::entity_lifecycle::hkpentity_sdk::listener_add_makes_the_block_and_reuses_null_entries(e,crate::word_as(entity),crate::word_as(listener)));
     }
 }
 
@@ -63,7 +59,7 @@ pub fn add_entity_listener(e: &mut Engine, this: Ptr, listener: u32) {
 pub fn add_activation_listener(e: &mut Engine, this: Ptr, listener: u32) {
     let entity = e.call(RIGID_BODY_ENTITY, &args![this]).u32();
     if entity != 0 {
-        e.call(ENTITY_ADD_ACTIVATION_LISTENER, &args![entity, listener]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c700, crate::havok::entity_lifecycle::hkpentity_state::listener_arrays_reuse_null_entries_and_grow_when_full(e,crate::word_as(entity),crate::word_as(listener)));
     }
 }
 
@@ -73,7 +69,7 @@ pub fn add_activation_listener(e: &mut Engine, this: Ptr, listener: u32) {
 pub fn remove_entity_listener(e: &mut Engine, this: Ptr, listener: u32) {
     let entity = e.call(RIGID_BODY_ENTITY, &args![this]).u32();
     if entity != 0 {
-        e.call(ENTITY_REMOVE_ENTITY_LISTENER, &args![entity, listener]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c670, crate::havok::entity_lifecycle::hkpentity_sdk::listener_remove_writes_before_the_data_when_absent(e,crate::word_as(entity),crate::word_as(listener)));
     }
 }
 
@@ -83,7 +79,7 @@ pub fn remove_entity_listener(e: &mut Engine, this: Ptr, listener: u32) {
 pub fn remove_activation_listener(e: &mut Engine, this: Ptr, listener: u32) {
     let entity = e.call(RIGID_BODY_ENTITY, &args![this]).u32();
     if entity != 0 {
-        e.call(ENTITY_REMOVE_ACTIVATION_LISTENER, &args![entity, listener]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c0f0, crate::havok::entity_lifecycle::hkpentity_state::listener_removal_nulls_the_first_match_or_the_element_before_the_data(e,crate::word_as(entity),crate::word_as(listener)));
     }
 }
 

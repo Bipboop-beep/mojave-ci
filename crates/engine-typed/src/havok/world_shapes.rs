@@ -334,7 +334,7 @@ pub fn bhk_world_init(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     e.vcall(this.addr(), SLOT_3, &args![cinfo]);
     let world = e.vcall(this.addr(), SLOT_4, &args![]).u32();
     if world != 0 {
-        e.call(0x00cb_fd20, &args![e.mem.u32(world + FIELD_80)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fd20, crate::havok::box_contacts::hkpagentregisterutil_service::hkp_agent_register_util_register_all_agents(e,crate::word_as(e.mem.u32(world + FIELD_80))));
     }
     e.mem.set_u32(tls + FIELD_2B4, saved_tls);
 }
@@ -1132,8 +1132,7 @@ pub fn bhk_list_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     let children = e.mem.u32(info + FIELD_4);
     let wanted = e.mem.u32(info + FIELD_8);
     let block = super::allocator_tables::component_allocate_sized(e, LIST_SIZE);
-    let list = e
-        .call(0x00cf_5640, &args![block, children, wanted, 1u32])
+    let list = engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_5640, crate::havok::mesh_agents::hkplistshape_link::hkp_list_shape_constructor(e,crate::word_as(block),crate::word_as(children),crate::word_as(wanted),crate::word_as(1u32)); registers block, children, wanted, 1u32)
         .u32();
     let key = e.vcall(list + FIELD_10, SLOT, &args![]).u32();
     let count = wanted.min(e.mem.u32(info + FIELD_14));
