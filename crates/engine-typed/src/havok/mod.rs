@@ -996,6 +996,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c9_82e0, hkpworld_d::ray_caster_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c9_8350, hkpworld_d::simple_world_ray_caster_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c9_0e40, hkpworld_e::contact_mgr_factory_calc_content_statistics(Ptr, Ptr, u32)),
+        entry!(0x00c9_0f40, hkpworld_f::filter_pair(u32, u32, u32)),
         entry!(0x00c9_10d0, hkpworld_e::set_broad_phase_border(Ptr, Ptr)),
         entry!(0x00c9_1470, hkpworld_e::queue_simulation_operation(Ptr, u32, u32, u32)),
         entry!(0x00c9_1b10, hkpworld_e::step_delta_time(Ptr, f32) -> u32),

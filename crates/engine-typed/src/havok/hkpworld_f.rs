@@ -153,20 +153,21 @@ fn array_entry(e: &Engine, data: u32, index: i32) -> u32 {
     e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)))
 }
 
-/// The outlined piece of the phantom filter update (`00c90f40`): the pair is asked of the
-/// filter, the phantom's overlap callbacks follow, and when the other owner is a phantom its
-/// callbacks are called too so that both sides agree. It is outlined from a bigger function and
-/// takes registers the uniform ABI has no form for, so it is not callable by address and its
-/// body is repeated here.
-fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
+// Typed from 00c90f40
+/// Update both overlap lists when the other collidable belongs to a phantom.
+pub fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
     e.with_stack(8, |e, frame| {
         let flag = frame.addr();
         let scratch = frame.addr() + 4;
         e.mem.set_u32(scratch, filter);
         e.vcall(phantom, 0x20, &args![flag, other]);
-        let collidable = phantom + 0x10;
+        let collidable = phantom.wrapping_add(0x10);
         let answer = e
-            .vcall(filter + 8, 4, &args![scratch, collidable, other])
+            .vcall(
+                filter.wrapping_add(8),
+                4,
+                &args![scratch, collidable, other],
+            )
             .u32();
         let accepted = e.mem.u8(answer) != 0;
         let was_overlapping = e.mem.u8(flag) != 0;
@@ -177,8 +178,8 @@ fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
         } else if was_overlapping {
             e.vcall(phantom, 0x24, &args![other]);
         }
-        if e.mem.u8(other + 0x18) == 2 {
-            let body = offset_by_byte(e, other, other + 0x10);
+        if e.mem.u8(other.wrapping_add(0x18)) == 2 {
+            let body = offset_by_byte(e, other, other.wrapping_add(0x10));
             e.vcall(body, 0x20, &args![scratch, collidable]);
             let overlapping = e.mem.u8(scratch) != 0;
             if accepted {
@@ -389,7 +390,7 @@ pub fn update_collision_filter_on_phantom(e: &mut Engine, this: Ptr, phantom: u3
             if collidable != phantom + 0x24 {
                 let owner = offset_by_byte(e, collidable, collidable + 5);
                 let filter = e.mem.u32(world + COLLISION_FILTER);
-                filter_pair(e, phantom, owner, filter);
+                typed_call!(FAMILY, 0x00c9_0f40, filter_pair(e, phantom, owner, filter));
             }
             index += 1;
         }

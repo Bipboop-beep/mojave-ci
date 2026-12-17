@@ -15,12 +15,7 @@
 //! - `hkpWorld` methods are `__thiscall` (`this` in ECX); the uniform form passes it first.
 //! - A float passed through the x87 stack (`FLD`/`FSTP`) goes through [`x87_quiet`], which
 //!   quiets a signalling NaN as the hardware does.
-//! - Pieces the compiler outlined from a bigger function take registers the calling
-//!   convention does not have (`ESI`, `EDI`, `EAX` set by the caller). They cannot be called
-//!   by address in the uniform form: they are translated as plain Rust functions with the
-//!   registers as leading parameters, are not registered, and carry a `Translation
-//!   incomplete` marker saying so. `00c90f40` is such a piece (EDI, ESI and one stack
-//!   argument).
+//! - The phantom pair filter passes EDI and ESI as leading words before its stack argument.
 //! - `RDTSC` (the profiling records of the ray and linear casts) has no model in the engine:
 //!   the host clock stands in for the time stamp, which nothing but the profiler reads.
 
@@ -1904,7 +1899,7 @@ fn group_pair_enabled(e: &Engine, world: u32, first_group: i8, second_group: i8)
 }
 
 // Translated from 00c90f40 (decompiled, FalloutNV.exe 1.4.0.525)
-// Translation incomplete: 00c90f40 - takes EDI (the phantom) and ESI (the other collidable) as register inputs, which have no uniform-ABI form; translated as a Rust function with them as the leading parameters and not registered.
+// The adapter passes the phantom (EDI) and other collidable (ESI) as leading words.
 /// Piece of `hkpWorld::updateCollisionFilterOnPhantom` (Xbox PDB) that the compiler
 /// outlined: `phantom` is in EDI, `other` (the other body's collidable owner, or the entity's
 /// collidable) in ESI and the collision filter is the one stack argument. The pair is asked
@@ -2118,7 +2113,7 @@ pub fn hkp_world_update_collision_filter_on_phantom(
             if collidable != phantom + 0x24 {
                 let owner = offset_by_byte(e, collidable, collidable + 5);
                 let filter = e.mem.u32(world + 0x7c);
-                fn_00c90f40(e, phantom, owner, filter);
+                e.call(0x00c9_0f40, &args![phantom, owner, filter]);
             }
             index += 1;
         }
@@ -2191,7 +2186,7 @@ pub fn hkp_world_update_collision_filter_on_entity(
                     let phantom = offset_by_byte(e, owner, owner + 0x10);
                     if phantom != 0 {
                         let filter = e.mem.u32(world + 0x7c);
-                        fn_00c90f40(e, phantom, entity + 0x10, filter);
+                        e.call(0x00c9_0f40, &args![phantom, entity + 0x10, filter]);
                         if flag != 0 {
                             e.vcall(phantom, 0x30, &args![]);
                         }
@@ -5554,6 +5549,7 @@ pub fn hkp_world_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 /// This unit's translated functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c9_0f40, fn_00c90f40(u32, u32, u32)),
         entry!(
             0x00c9_0e40,
             hkp_contact_mgr_factory_calc_content_statistics(Ptr, Ptr, u32)

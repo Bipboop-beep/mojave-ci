@@ -12491,6 +12491,7 @@ fn havok_world_update_collision_filter_on_entity() {
         0x00c9_46e0,
         hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)
     ))
+    .goes_by_address(&[0x00c9_0f40])
     .goes_by_address(&[0x00d0_81e0, 0x00cf_7080])
     .allow_nan_payloads()
     .goes_by_address(&[0x00cc_1160, 0x00cf_eba0])
@@ -28373,3 +28374,29 @@ mod symmetric_agents;
 mod vector_geometry;
 #[path = "typed_havok/world_shapes.rs"]
 mod world_shapes;
+
+#[test]
+fn filter_phantom_pair() {
+    Diff::new(entry!(0x00c9_0f40, hkpworld_f::filter_pair(u32, u32, u32)))
+        .hk()
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            agent_world(e);
+            e.register(VT_FN + 0x1c, words_slot);
+            e.register(VT_FN + 0x24, words_slot);
+            e.register(HP_FILTER_ANSWER, hp_filter_answer);
+            e.register(HP_OVERLAP, hp_overlap);
+            let phantom = object(e, 0x60, &[(0x20, HP_OVERLAP)], &[]);
+            let other = object(e, 0x40, &[(0x20, HP_OVERLAP)], &[]);
+            let filter = e.mem.alloc(0x20);
+            let vt = vtable(e, &[(4, HP_FILTER_ANSWER)]);
+            e.mem.set_u32(filter + 8, vt);
+            e.mem.set_u8(filter + 0x18, c.word(0) as u8);
+            e.mem.set_u8(other + 0x10, 0);
+            e.mem.set_u8(other + 0x18, 2 * c.word(1) as u8);
+            e.mem.set_u8(HP_OVERLAP_VALUE, c.word(2) as u8);
+            vec![phantom, other, filter]
+        })
+        .run()
+        .assert_same();
+}
