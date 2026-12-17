@@ -81,7 +81,7 @@ pub(super) fn release(e: &mut Engine, object: u32) {
 
 /// The counted assignment of `object` to the pointer at `slot`: nothing when it is already
 /// there; otherwise the old one released, `object` stored and counted.
-fn assign(e: &mut Engine, slot: u32, object: u32) {
+pub(super) fn assign(e: &mut Engine, slot: u32, object: u32) {
     let old = e.mem.u32(slot);
     if old == object {
         return;

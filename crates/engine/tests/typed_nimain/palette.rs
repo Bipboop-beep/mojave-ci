@@ -6,16 +6,11 @@
 //! out fresh blocks), `memcpy`, the Ni allocator and the sized delete. A palette is a 0x24-byte
 //! object with its alpha byte, entry count and entry block.
 
+use super::math_world::{object_viewer_doubles, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::nimain::{palette, NIMAIN};
 
-const ENTER: u32 = 0x00fd_f05c;
-const LEAVE: u32 = 0x00fd_f100;
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_LOAD: u32 = 0x00a5_d610;
 const BASE_SAVE: u32 = 0x00a8_9af0;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
@@ -34,18 +29,11 @@ const PREVIOUS: u32 = 0x1c;
 const NEXT: u32 = 0x20;
 
 fn base(e: &mut Engine) {
-    e.map(0x011f_4000, 0x2000);
-    for addr in [
-        ENTER,
-        LEAVE,
-        OBJECT_CONSTRUCT,
-        OBJECT_DESTRUCT,
-        SIZED_DELETE,
-        MEMORY_DEALLOCATE,
-    ] {
+    object_world(e);
+    e.map(0x011f_5000, 0x1000);
+    for addr in [SIZED_DELETE, MEMORY_DEALLOCATE] {
         e.register(addr, |_, _| Ret::default());
     }
-    e.register(OBJECT_IS_EQUAL, |_, _| true.into_ret());
     e.register(MEMORY_ALLOCATE, |e, a| {
         let size = if a[1] == u32::MAX { 4 } else { a[1] + 4 };
         e.mem.alloc(size).into_ret()
@@ -84,9 +72,23 @@ fn palette_is_equal() {
     ])
     .setup(|e, c| {
         base(e);
-        if c.word(0) == 0 {
-            e.register(OBJECT_IS_EQUAL, |_, _| false.into_ret());
-        }
+        let name_a = e.mem.alloc(0x10);
+        e.mem.write(name_a, b"NiPalette\0");
+        let name_b = e.mem.alloc(0x10);
+        e.mem.write(name_b, b"Other\0");
+        let rtti_a = e.mem.alloc(8);
+        e.mem.set_u32(rtti_a, name_a);
+        let rtti_b = e.mem.alloc(8);
+        e.mem.set_u32(rtti_b, name_b);
+        let vt_a = e.mem.alloc(0x10);
+        let vt_b = e.mem.alloc(0x10);
+        e.mem.set_u32(vt_a + 8, 0x00ff_2500);
+        e.mem.set_u32(vt_b + 8, 0x00ff_2504);
+        e.register_double(0x00ff_2500, move |_, _| rtti_a.into_ret());
+        let same_rtti = c.word(0) != 0;
+        e.register_double(0x00ff_2504, move |_, _| {
+            if same_rtti { rtti_a } else { rtti_b }.into_ret()
+        });
         let a = palette(e, 1, &[0x1122_3344, 5]);
         let b = match c.word(1) {
             0 => palette(e, 1, &[0xff22_3344, 6]),
@@ -106,6 +108,8 @@ fn palette_is_equal() {
         } else {
             (a, other)
         };
+        e.mem.set_u32(x, vt_a);
+        e.mem.set_u32(y, vt_b);
         vec![x, y]
     })
     .run()
@@ -336,7 +340,6 @@ fn palette_scalar_deleting_destructor() {
 /// The stream world of the load and save Diffs: input and output doubles around a stream.
 fn stream_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
     base(e);
-    e.register(OBJECT_LOAD, |_, _| Ret::default());
     e.register(BASE_SAVE, |_, _| Ret::default());
     let stream = e.mem.alloc(0x260);
     let io = e.mem.alloc(0x10);
@@ -410,12 +413,8 @@ fn palette_get_viewer_strings() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         base(e);
-        e.register(0x00a5_d6e0, |_, _| Ret::default());
-        e.map(0x011f_5000, 0x1000);
         e.mem.set_u32(0x011f_5c08, 0x5151_0001);
-        e.register(0x00a7_d330, |_, _| 0x7777_0001u32.into_ret());
-        e.register(0x0096_ad30, |_, _| Ret::default());
-        e.register(0x0096_ae90, |_, _| Ret::default());
+        object_viewer_doubles(e);
         let this = e.mem.alloc(0x24);
         let strings = e.mem.alloc(0x10);
         let (capacity, size) = match c.word(0) {

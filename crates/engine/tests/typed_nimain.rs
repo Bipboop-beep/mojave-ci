@@ -5,8 +5,28 @@
 
 use engine as _;
 
+#[path = "typed_nimain/material.rs"]
+mod material;
+#[path = "typed_nimain/material_library.rs"]
+mod material_library;
+#[path = "typed_nimain/material_property.rs"]
+mod material_property;
+#[path = "typed_nimain/material_resource.rs"]
+mod material_resource;
+#[path = "typed_nimain/math.rs"]
+mod math;
 #[path = "typed_nimain/math_world.rs"]
 mod math_world;
+#[path = "typed_nimain/matrix3.rs"]
+mod matrix3;
+#[path = "typed_nimain/nif_image_reader.rs"]
+mod nif_image_reader;
+#[path = "typed_nimain/node.rs"]
+mod node;
+#[path = "typed_nimain/object.rs"]
+mod object;
+#[path = "typed_nimain/object_net.rs"]
+mod object_net;
 #[path = "typed_nimain/palette.rs"]
 mod palette;
 #[path = "typed_nimain/particle_meshes.rs"]

@@ -1,11 +1,12 @@
 //! `NiPersistentSrcTextureRendererData`: its data allocation and free, link, streamables,
 //! equality, loader registration, deleting destructor, binary save and load, and viewer strings.
 
+use super::object;
 use super::particle_meshes_data::release;
 use super::particles_data::append_viewer_string;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, AbiFn, Engine};
+use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 layout! {
     /// `NiPersistentSrcTextureRendererData` (Xbox PDB), 0x94 bytes (the sized delete frees
@@ -52,12 +53,6 @@ const TOOL_MODE_STREAMING: u32 = 0x011f_5f00;
 /// stack word): the next link id's object, and the reading of a link id.
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
-/// `NiObject::RegisterStreamables`, `IsEqual`, `LoadBinary` and `GetViewerStrings` (Xbox
-/// PDB, `thiscall`, one stack word each).
-const OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 /// `00a765c0` (`thiscall`, the other pixel format): the exe treats a nonzero answer as the
 /// formats differing; `00a7ced0` and `00a7d1a0`: the pixel format's load and save.
 const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
@@ -191,10 +186,11 @@ pub fn register_streamables(
     this: Ptr<NiPersistentSrcTextureRendererData>,
     stream: Ptr,
 ) -> bool {
-    if !e
-        .call(OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
-    {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_d2f0,
+        object::register_streamables(e, this.cast(), stream)
+    ) {
         return false;
     }
     let palette = e.get(this, NiPersistentSrcTextureRendererData::m_spPalette);
@@ -221,7 +217,11 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>, o
         }
         rtti = e.mem.u32(rtti + 4);
     }
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_d470,
+        object::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     let mine = this.addr();
@@ -435,7 +435,11 @@ pub fn get_viewer_strings(
     strings: Ptr,
 ) {
     use NiPersistentSrcTextureRendererData as D;
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d6e0,
+        object::get_viewer_strings(e, this.cast(), strings.cast())
+    );
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PERSISTENT_SRC_TEXTURE_RENDERER_DATA_RTTI);
@@ -524,7 +528,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
     use NiPersistentSrcTextureRendererData as D;
     let me = this.addr();
     let s = stream.addr();
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d610,
+        object::load_binary(e, this.cast(), stream)
+    );
     engine_core::typed_call!(
         crate::geometry::FAMILY,
         0x00a7_ced0,

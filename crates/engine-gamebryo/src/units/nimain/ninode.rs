@@ -1053,7 +1053,7 @@ const CHILD_ARRAY_VTABLE_0101FBD4: u32 = 0x0101_fbd4;
 pub fn ni_node_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
     let clone = e.call(NI_ALLOCATE, &args![0xacu32]).u32();
     if clone == 0 {
-        fn_00a5dc80(e, this, 0, cloning);
+        e.call(0x00a5_dc80, &args![this, 0u32, cloning]);
         return 0;
     }
     e.call(NI_AV_OBJECT_CONSTRUCT, &args![clone]);
@@ -1064,7 +1064,7 @@ pub fn ni_node_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
     e.mem.set_u16(clone + 0xa8, 0);
     e.mem.set_u32(clone + CHILDREN_BASE, 0);
     e.mem.set_u32(clone + CHILDREN, CHILD_ARRAY_VTABLE_0101FBD4);
-    fn_00a5dc80(e, this, clone, cloning);
+    e.call(0x00a5_dc80, &args![this, clone, cloning]);
     clone
 }
 
@@ -1494,8 +1494,8 @@ pub fn ni_node_insert_child_at(e: &mut Engine, this: Ptr, index: u32, child: u32
     e.with_stack(4, |e, temp| {
         e.mem.set_u32(temp.addr(), child);
         e.call(INTERLOCKED_INCREMENT, &args![child.wrapping_add(4)]);
-        let children = Ptr::new(this.addr() + CHILDREN);
-        fn_00a5ebe0(e, children, index, temp);
+        let children = this.addr() + CHILDREN;
+        e.call(0x00a5_ebe0, &args![children, index, temp]);
     });
     drop_reference(e, child);
     drop_reference(e, child);

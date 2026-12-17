@@ -1,6 +1,7 @@
 //! `NiPalette`: its list of every palette, constructors, assignment, equality, creation, deleting
 //! destructor, binary load and save, and viewer strings.
 
+use super::object;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -40,13 +41,6 @@ const LIST_TAIL: u32 = 0x011f_5c04;
 /// Import slots of `EnterCriticalSection` and `LeaveCriticalSection` (`stdcall`, one word).
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-/// `NiObject`'s constructor (`00a5d3a0`), destructor body (`00a5d3d0`), `IsEqual`
-/// (`00a5d470`) and `LoadBinary` (`00a5d610`), and the empty `00a89af0` the palette's
-/// `SaveBinary` starts with (all `thiscall`).
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 /// The memory manager singleton (`011f6238`) with its `Allocate` (`00aa3e40`) and
 /// `Deallocate` (`00aa4060`), both `thiscall` with one word.
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -62,11 +56,11 @@ fn entry_bytes(count: u32) -> u32 {
     count.saturating_mul(4)
 }
 
-fn memory_allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn memory_allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 
-fn memory_deallocate(e: &mut Engine, block: u32) {
+pub(super) fn memory_deallocate(e: &mut Engine, block: u32) {
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
 }
 
@@ -84,7 +78,11 @@ fn notify_renderer(e: &mut Engine, palette: u32) {
 /// `entries * 4 != 0` (0 or 1), so at most the first byte is compared.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiPalette>, other: Ptr<NiPalette>) -> bool {
     let (a, b) = (this.addr(), other.addr());
-    if !e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_d470,
+        object::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     if e.mem.u8(a + 8) != e.mem.u8(b + 8) {
@@ -173,7 +171,11 @@ pub fn copy_constructor(
     other: Ptr<NiPalette>,
 ) -> Ptr<NiPalette> {
     let (palette, source) = (this.addr(), other.addr());
-    e.call(NI_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, this.cast())
+    );
     e.mem.set_u32(palette, NI_PALETTE_VTABLE);
     let alpha = e.mem.u8(source + 8);
     e.mem.set_u8(palette + 8, alpha);
@@ -210,7 +212,11 @@ pub fn from_entries(
     entries: Ptr,
 ) -> Ptr<NiPalette> {
     let palette = this.addr();
-    e.call(NI_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, this.cast())
+    );
     e.mem.set_u8(palette + 8, alpha as u8);
     e.mem.set_u32(palette + 0xc, count);
     e.mem.set_u32(palette, NI_PALETTE_VTABLE);
@@ -287,7 +293,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiPalette> {
     if palette == 0 {
         return Ptr::NULL;
     }
-    e.call(NI_OBJECT_CONSTRUCT, &args![palette]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, Ptr::new(palette))
+    );
     e.mem.set_u32(palette, NI_PALETTE_VTABLE);
     e.mem.set_u8(palette + 8, 0);
     e.mem.set_u32(palette + 0xc, 0);
@@ -321,7 +331,7 @@ pub fn scalar_deleting_destructor(
         e.vcall(data, 0, &args![1u32]);
     }
     typed_call!(super::FAMILY, 0x00a8_b010, palette_list_remove(e, this));
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(super::FAMILY, 0x00a5_d3d0, object::destruct(e, this.cast()));
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -360,7 +370,11 @@ fn write(e: &mut Engine, stream: Ptr, source: u32, size: u32, component: u32, un
 // Typed from 00a8b2c0
 pub fn load_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
     let palette = this.addr();
-    e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d610,
+        object::load_binary(e, this.cast(), stream)
+    );
     e.with_stack(0xc, |e, frame| {
         let (count, component, flag) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);
         read(e, stream, flag, 1, component, 1);
@@ -402,10 +416,8 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
     });
 }
 
-/// `NiGetViewerString` (`00a7d330`), its `unsigned int` overload (`00a7d350`?), the
-/// viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`), and the parent's
-/// `GetViewerStrings` (`00a5d6e0`).
-const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
+/// `NiGetViewerString` (`00a7d330`), its `unsigned int` overload (`00a7d350`?), and the
+/// viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`).
 const CLASS_NAME_POINTER: u32 = 0x011f_5c08;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -417,7 +429,11 @@ const STRINGS_GROW: u32 = 0x0096_ad30;
 /// 16-bit size (`+0xA`) has reached the capacity (`+0x8`) the array is grown by the step
 /// (`+0xE`) plus the size first, then the string is stored at the old size.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPalette>, strings: Ptr) {
-    e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d6e0,
+        object::get_viewer_strings(e, this.cast(), strings.cast())
+    );
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));

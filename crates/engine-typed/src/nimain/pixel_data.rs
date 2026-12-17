@@ -1,6 +1,7 @@
 //! `NiPixelData`: its constructors, equality, link, streamables, creation, destructor body,
 //! binary load and save, viewer strings, RTTI and deleting destructor.
 
+use super::object;
 use super::persistent_src_texture_renderer_data::stream_transfer;
 use crate::nimain::layout::{NiPixelData, NiPixelFormat};
 use crate::nimain::{palette, pixel_data_xenon, pixel_format};
@@ -28,22 +29,13 @@ const FRAME_OFFSETS: u32 = 0x04;
 const FRAME_WIDTHS: u32 = 0x44;
 const FRAME_HEIGHTS: u32 = 0x84;
 
-/// Callees outside this unit.
-const NI_OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCTOR: u32 = 0x00a5_d3d0;
 /// `DeleteThis` (virtual +0x4).
 const DELETE_THIS_SLOT: u32 = 0x4;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// `NiObject::RegisterStreamables` (Xbox PDB, `thiscall`, the stream).
-const OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
-/// `NiObject::IsEqual` (Xbox PDB, `thiscall`, the other object).
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 /// `00a765c0` (`thiscall`, the other pixel format): the exe treats a nonzero answer as the
 /// formats differing.
 const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
-/// `NiObject::LoadBinary` (Xbox PDB, `thiscall`, the stream).
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 /// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id.
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 /// `NiStream`'s file version (+0xd8), its input (+0x24c, read function at +8) and output
@@ -51,8 +43,6 @@ const READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_VERSION: u32 = 0xd8;
 /// The first file version that stores the face count (10.3.0.6).
 const VERSION_WITH_FACES: u32 = 0x0a03_0006;
-/// `NiObject::GetViewerStrings` (Xbox PDB, `thiscall`, the string array).
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its `unsigned int` overload.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
@@ -100,7 +90,11 @@ pub fn sized_constructor(
 ) -> Ptr<NiPixelData> {
     let base = this.addr();
     let format = format.addr();
-    e.call(NI_OBJECT_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, this.cast())
+    );
     e.mem.set_u32(base, NI_PIXEL_DATA_VTABLE);
     typed_call!(
         super::FAMILY,
@@ -250,7 +244,7 @@ pub fn destructor_body(e: &mut Engine, this: Ptr<NiPixelData>) {
     if palette != 0 {
         release_palette(e, palette);
     }
-    e.call(NI_OBJECT_DESTRUCTOR, &args![this]);
+    typed_call!(super::FAMILY, 0x00a5_d3d0, object::destruct(e, this.cast()));
 }
 
 // Typed from 00a7be80
@@ -274,10 +268,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPixelData>, stream: Ptr) {
 
 // Typed from 00a7bee0
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiPixelData>, stream: Ptr) -> bool {
-    if !e
-        .call(OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
-    {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_d2f0,
+        object::register_streamables(e, this.cast(), stream)
+    ) {
         return false;
     }
     let palette = e.get(this, NiPixelData::m_spPalette);
@@ -289,7 +284,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr<NiPixelData>, stream: Ptr)
 
 // Typed from 00a7bf10
 pub fn is_equal(e: &mut Engine, this: Ptr<NiPixelData>, other: Ptr<NiPixelData>) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_d470,
+        object::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     let mine = this.addr();
@@ -396,7 +395,11 @@ pub fn copy_constructor(
 ) -> Ptr<NiPixelData> {
     let base = this.addr();
     let other = other.addr();
-    e.call(NI_OBJECT_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, this.cast())
+    );
     e.mem.set_u32(base, NI_PIXEL_DATA_VTABLE);
     typed_call!(
         super::FAMILY,
@@ -538,7 +541,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiPixelData> {
         return Ptr::new(0);
     }
     let this: Ptr<NiPixelData> = Ptr::new(block);
-    e.call(NI_OBJECT_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, this.cast())
+    );
     e.mem.set_u32(block, NI_PIXEL_DATA_VTABLE);
     typed_call!(
         super::FAMILY,
@@ -559,7 +566,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiPixelData> {
 
 // Typed from 00a7c470
 pub fn load_binary(e: &mut Engine, this: Ptr<NiPixelData>, stream: Ptr) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d610,
+        object::load_binary(e, this.cast(), stream)
+    );
     typed_call!(
         crate::geometry::FAMILY,
         0x00a7_ced0,
@@ -705,7 +716,11 @@ use super::particles_data::append_viewer_string;
 
 // Typed from 00a7c820
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPixelData>, strings: Ptr) {
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d6e0,
+        object::get_viewer_strings(e, this.cast(), strings.cast())
+    );
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PIXEL_DATA_RTTI);

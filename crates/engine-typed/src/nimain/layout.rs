@@ -3,12 +3,34 @@
 
 use crate::image;
 use engine_core::layout;
+use engine_core::ptr::Ptr;
 
 image! {
     /// `NiObject` (Xbox PDB), 8 bytes: the vtable and the reference count.
     pub struct NiObject / NiObjectImage: 0x8 {
         0x00 m_vtable: u32,
         0x04 m_uiRefCount: u32,
+    }
+
+    /// `NiObjectNET` (Xbox PDB), 0x18 bytes: `NiObject`, name handle, controller chain and
+    /// sorted extra-data pointer array.
+    pub struct NiObjectNET / NiObjectNETImage: 0x18 {
+        0x00 m_vtable: u32,
+        0x04 m_uiRefCount: u32,
+        0x08 m_kName: u32,
+        0x0c m_spControllers: Ptr,
+        0x10 m_ppkExtra: Ptr,
+        0x14 m_usExtraDataSize: u16,
+        0x16 m_usMaxSize: u16,
+    }
+
+    /// `NiTPointerMap` / `NiTMapBase` (Xbox PDB), 0x10 bytes: vtable, hash size, bucket table
+    /// and entry count.
+    pub struct NiTPointerMap / NiTPointerMapImage: 0x10 {
+        0x00 m_vtable: u32,
+        0x04 m_uiHashSize: u32,
+        0x08 m_ppkHashTable: u32,
+        0x0c m_uiCount: u32,
     }
 
     /// `NiBinaryStream` (Xbox PDB), 0x10 bytes as these units read it: the position and the

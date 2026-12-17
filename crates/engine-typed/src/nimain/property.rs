@@ -1,7 +1,8 @@
 //! `NiProperty`: its viewer strings and binary load.
 
+use super::object_net;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, AbiFn, Engine};
+use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `NiStream::m_uiNifFileVersion` (Xbox PDB) +0xD8.
 const STREAM_FILE_VERSION: u32 = 0xd8;
@@ -15,20 +16,20 @@ const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 /// The first file version that no longer stores the property flags here.
 const FLAGS_IN_SUBCLASS_VERSION: u32 = 0x0a00_0102;
-/// `NiObjectNET::LoadBinary` (`00a5c080`, `RET 4`).
-const NI_OBJECT_NET_LOAD_BINARY: u32 = 0x00a5_c080;
-
 /// `NiProperty::ms_RTTI` (the class's `NiRTTI` record).
 const NI_PROPERTY_RTTI: u32 = 0x011f_4420;
-/// `NiObjectNET::GetViewerStrings` (`00a5ca80`), `NiGetViewerString` (`00a7d330`) and the
-/// viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`).
-const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_ca80;
+/// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`) and set-at
+/// (`0096ae90`).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00a5d7f0
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_OBJECT_NET_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_c080,
+        object_net::load_binary(e, this.cast(), stream)
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) >= FLAGS_IN_SUBCLASS_VERSION {
         return;
     }
@@ -53,7 +54,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a5d850
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_ca80,
+        object_net::get_viewer_strings(e, this.cast(), strings)
+    );
     let class_name = e.global::<u32>(NI_PROPERTY_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));

@@ -21,7 +21,18 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod helpers;
 pub mod layout;
+pub mod material;
+pub mod material_library;
+pub mod material_property;
+pub mod material_resource;
+pub mod math;
+pub mod matrix3;
+pub mod nif_image_reader;
+pub mod node;
+pub mod object;
+pub mod object_net;
 pub mod palette;
 pub mod particle_meshes;
 pub mod particle_meshes_data;
@@ -54,7 +65,17 @@ pub static NIMAIN: Family = Family {
 
 /// The family's functions, by exe address: each file's list.
 fn funcs() -> Vec<(u32, AbiFn)> {
-    let mut all = palette::funcs();
+    let mut all = material::funcs();
+    all.extend(material_library::funcs());
+    all.extend(material_property::funcs());
+    all.extend(material_resource::funcs());
+    all.extend(math::funcs());
+    all.extend(matrix3::funcs());
+    all.extend(nif_image_reader::funcs());
+    all.extend(node::funcs());
+    all.extend(object::funcs());
+    all.extend(object_net::funcs());
+    all.extend(palette::funcs());
     all.extend(particle_meshes::funcs());
     all.extend(particle_meshes_data::funcs());
     all.extend(particles::funcs());

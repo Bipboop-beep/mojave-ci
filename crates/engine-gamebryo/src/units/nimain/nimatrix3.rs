@@ -23,10 +23,9 @@ const PI_FLOAT: u32 = 0x0109_afc0;
 const HALF_PI_FLOAT: u32 = 0x011a_9444;
 const ANGLE_OFFSET_DOUBLE: u32 = 0x0101_2060;
 
-/// `sin` and `cos` of an angle as `FSINCOS` leaves them, each stored to `float` (computed in
-/// `f64`, which can differ from the extended-precision result in the last bit of a float).
-fn sin_cos(angle: f64) -> (u32, u32) {
-    (x87_store32(angle.sin()), x87_store32(angle.cos()))
+/// `sin` and `cos` of an angle as `FSINCOS` leaves them, each stored to `float`.
+fn sin_cos(angle: f32) -> (u32, u32) {
+    x87_fsincos32(angle.to_bits())
 }
 
 /// Writes nine words at `at`.
@@ -214,9 +213,9 @@ pub fn ni_matrix3_to_euler_angles_xyz(
 /// angles (sines and cosines by `FSINCOS`, stored as floats), combined as `X * (Y * Z)`
 /// through `NiMatrix3::operator*`, copied into `this`.
 pub fn ni_matrix3_from_euler_angles_xyz(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) {
-    let (sx, cx) = sin_cos(x87_load32(x.to_bits()));
-    let (sy, cy) = sin_cos(x87_load32(y.to_bits()));
-    let (sz, cz) = sin_cos(x87_load32(z.to_bits()));
+    let (sx, cx) = sin_cos(x);
+    let (sy, cy) = sin_cos(y);
+    let (sz, cz) = sin_cos(z);
     compose(e, this, about_x(sx, cx), about_y(sy, cy), about_z(sz, cz));
 }
 
@@ -225,9 +224,9 @@ pub fn ni_matrix3_from_euler_angles_xyz(e: &mut Engine, this: Ptr, x: f32, y: f3
 /// the three rotations combined as `Z * (Y * X)` through `NiMatrix3::operator*`, copied into
 /// `this`.
 pub fn ni_matrix3_from_euler_angles_zyx(e: &mut Engine, this: Ptr, z: f32, y: f32, x: f32) {
-    let (sx, cx) = sin_cos(x87_load32(x.to_bits()));
-    let (sy, cy) = sin_cos(x87_load32(y.to_bits()));
-    let (sz, cz) = sin_cos(x87_load32(z.to_bits()));
+    let (sx, cx) = sin_cos(x);
+    let (sy, cy) = sin_cos(y);
+    let (sz, cz) = sin_cos(z);
     compose(e, this, about_z(sz, cz), about_y(sy, cy), about_x(sx, cx));
 }
 
@@ -870,8 +869,10 @@ pub fn fn_00a59980(e: &mut Engine, this: Ptr, eigenvalues: Ptr, eigenvectors: Pt
             let value = e.mem.u32(this.addr() + 4 * word);
             e.mem.set_u32(copy + 4 * word, value);
         }
-        let flipped = fn_00a58990(e, Ptr::new(copy), eigenvalues, sub_diagonal);
-        fn_00a58b00(e, Ptr::new(copy), eigenvalues, sub_diagonal);
+        let flipped = e
+            .call(0x00a5_8990, &args![copy, eigenvalues, sub_diagonal])
+            .bool();
+        e.call(0x00a5_8b00, &args![copy, eigenvalues, sub_diagonal]);
         let out = eigenvectors.addr();
         for (index, source) in [0u32, 3, 6, 1, 4, 7].into_iter().enumerate() {
             let value = x87_quiet_bits(e.mem.u32(copy + 4 * source));
@@ -890,7 +891,7 @@ pub fn fn_00a59980(e: &mut Engine, this: Ptr, eigenvalues: Ptr, eigenvectors: Pt
 /// then writes the nine 4-byte entries, row by row, to the stream's output (`NiStream`
 /// +0x250, its write function +0xc and position +4), the byte-count word a local set to 4.
 pub fn ni_matrix3_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    fn_00a598a0(e, this);
+    e.call(0x00a5_98a0, &args![this]);
     e.with_stack(4, |e, count| {
         for word in 0..9 {
             let output = e.mem.u32(stream.addr() + STREAM_OUTPUT);
