@@ -1,6 +1,7 @@
 //! `NiNode`: the remaining streaming, cloning, equality, viewer strings, child insertion,
 //! renderer purge and `ApplyTransform` functions.
 
+use super::av_object;
 use super::helpers::{add_ref, ni_new, release_ref, write_u32_stream, VIEWER_STRING_NAME};
 use super::matrix3;
 use super::particles_data::append_viewer_string;
@@ -46,15 +47,7 @@ const SLOT_SET_AT: u32 = 0xf8;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
 /// Callees not yet native.
-const AV_PURGE_RENDERER_DATA: u32 = 0x00a5_9e50;
-const AV_PROCESS_CLONE: u32 = 0x00a5_9ec0;
-const AV_REGISTER_STREAMABLES: u32 = 0x00a5_9f00;
-const AV_IS_EQUAL: u32 = 0x00a5_a260;
-const AV_LOAD_BINARY: u32 = 0x00a5_a510;
-const AV_LINK_OBJECT: u32 = 0x00a5_a7f0;
-const AV_SAVE_BINARY: u32 = 0x00a5_a900;
 const AV_COPY_MEMBERS: u32 = 0x00a5_ac90;
-const AV_GET_VIEWER_STRINGS: u32 = 0x00a5_ad00;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
@@ -164,7 +157,11 @@ pub fn apply_transform(e: &mut Engine, this: Ptr, matrix: Ptr, translation: Ptr,
 
 // Typed from 00a5dc30
 pub fn purge_renderer_data(e: &mut Engine, this: Ptr, renderer: u32) {
-    e.call(AV_PURGE_RENDERER_DATA, &args![this, renderer]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_9e50,
+        av_object::purge_renderer_data(e, this.cast(), Ptr::new(renderer))
+    );
     for_each_child(e, this.addr(), &mut |e, child| {
         e.vcall(child, SLOT_PURGE_RENDERER_DATA, &args![renderer]);
     });
@@ -188,7 +185,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
 // Typed from 00a5dce0
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
     let t = this.addr();
-    e.call(AV_PROCESS_CLONE, &args![this, cloning]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_9ec0,
+        av_object::process_clone(e, this.cast(), Ptr::new(cloning))
+    );
     let map = e.mem.u32(cloning);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), cloning);
@@ -206,7 +207,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
 
 // Typed from 00a5dd40
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(AV_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_a510,
+        av_object::load_binary(e, this.cast(), Ptr::new(stream))
+    );
     e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
     e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
     let flags = e.mem.u32(this.addr() + AV_FLAGS) & CLEAR_BIT_21_MASK;
@@ -215,7 +220,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 
 // Typed from 00a5e5b0
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> bool {
-    if !e.call(AV_REGISTER_STREAMABLES, &args![this, stream]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_9f00,
+        av_object::register_streamables(e, this.cast(), Ptr::new(stream))
+    ) {
         return false;
     }
     for_each_child(e, this.addr(), &mut |e, child| {
@@ -226,7 +235,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> bool {
 
 // Typed from 00a5e600
 pub fn is_equal(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    if !e.call(AV_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a5_a260,
+        av_object::is_equal(e, this.cast(), Ptr::new(other))
+    ) {
         return false;
     }
     let node = this.addr();
@@ -251,7 +264,11 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: u32) -> bool {
 // Typed from 00a5e880
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let node = this.addr();
-    e.call(AV_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_a900,
+        av_object::save_binary(e, this.cast(), Ptr::new(stream))
+    );
     e.with_stack(0xc, |e, frame| {
         let (count, zero, size) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);
         let children = child_count(e, node);
@@ -270,7 +287,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 #[allow(clippy::if_same_then_else)] // the exe branches on stream version before identical loops
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let t = this.addr();
-    e.call(AV_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_a7f0,
+        av_object::link_object(e, this.cast(), Ptr::new(stream))
+    );
     let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
     if count != 0 {
         typed_call!(
@@ -300,7 +321,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
 // Typed from 00a5ea70
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let node = this.addr();
-    e.call(AV_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_ad00,
+        av_object::get_viewer_strings(e, this.cast(), Ptr::new(strings))
+    );
     e.with_stack(4, |e, slot| {
         let name = e.mem.u32(NI_NODE_RTTI);
         let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();

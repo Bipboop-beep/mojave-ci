@@ -75,7 +75,7 @@ pub fn fn_00aa0f00(
     e: &mut Engine,
     this: Ptr<NiBackToFrontAccumulator>,
 ) -> Ptr<NiBackToFrontAccumulator> {
-    fn_00aa0fc0(e, this.cast());
+    e.call(0x00aa_0fc0, &args![this]);
     e.mem
         .set_u32(this.addr(), NI_BACK_TO_FRONT_ACCUMULATOR_VTABLE);
     let items: Ptr<NiTPointerList> = Ptr::new(this.addr().wrapping_add(0x0c));
@@ -232,7 +232,7 @@ pub fn ni_back_to_front_accumulator_sort_objects_by_depth(
         return;
     }
     loop {
-        let pivot = ni_back_to_front_accumulator_choose_pivot(e, this, left, right);
+        let pivot = e.call(0x00aa_0a20, &args![this, left, right]).f64();
         let pivot = x87_load32(x87_store32(pivot));
         let mut low = left.wrapping_sub(1);
         let mut high = right.wrapping_add(1);
@@ -272,7 +272,7 @@ pub fn ni_back_to_front_accumulator_sort_objects_by_depth(
         if high == right {
             right = high.wrapping_sub(1);
         } else {
-            ni_back_to_front_accumulator_sort_objects_by_depth(e, this, left, high);
+            e.call(0x00aa_0b40, &args![this, left, high]);
             left = high.wrapping_add(1);
         }
         if right <= left {
@@ -384,7 +384,7 @@ pub fn ni_back_to_front_accumulator_sort(e: &mut Engine, this: Ptr<NiBackToFront
     let last = e
         .get(this, NiBackToFrontAccumulator::m_iNumItems)
         .wrapping_sub(1);
-    ni_back_to_front_accumulator_sort_objects_by_depth(e, this, 0, last);
+    e.call(0x00aa_0b40, &args![this, 0i32, last]);
 }
 
 // Translated from 00aa0d00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -509,7 +509,7 @@ pub fn ni_back_to_front_accumulator_create_clone(
         e.call(OBJECT_COPY_MEMBERS, &args![this, 0u32, cloning_process]);
         return Ptr::new(0);
     }
-    fn_00aa0fc0(e, Ptr::new(block));
+    e.call(0x00aa_0fc0, &args![block]);
     e.mem.set_u32(block, NI_BACK_TO_FRONT_ACCUMULATOR_VTABLE);
     for offset in [0x14u32, 0xc, 0x10, 0x18, 0x1c, 0x20, 0x24, 0x28] {
         e.mem.set_u32(block + offset, 0);

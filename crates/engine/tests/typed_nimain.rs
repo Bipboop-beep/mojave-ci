@@ -5,6 +5,24 @@
 
 use engine as _;
 
+#[path = "typed_nimain/additional_geometry_data.rs"]
+mod additional_geometry_data;
+#[path = "typed_nimain/alpha_accumulator.rs"]
+mod alpha_accumulator;
+#[path = "typed_nimain/alpha_property.rs"]
+mod alpha_property;
+#[path = "typed_nimain/ambient_light.rs"]
+mod ambient_light;
+#[path = "typed_nimain/av_object.rs"]
+mod av_object;
+#[path = "typed_nimain/av_object_palette.rs"]
+mod av_object_palette;
+#[path = "typed_nimain/back_to_front_accumulator.rs"]
+mod back_to_front_accumulator;
+#[path = "typed_nimain/billboard_node.rs"]
+mod billboard_node;
+#[path = "typed_nimain/binary_extra_data.rs"]
+mod binary_extra_data;
 #[path = "typed_nimain/material.rs"]
 mod material;
 #[path = "typed_nimain/material_library.rs"]

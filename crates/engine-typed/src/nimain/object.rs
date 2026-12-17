@@ -2,8 +2,9 @@
 //! deep copy, viewer strings and `NiTMapBase<..., NiObject*, bool>::SetAt`.
 
 use super::helpers::{
-    add_ref, ni_free, ni_sized_delete, read_u32_stream, release_ref, INTERLOCKED_DECREMENT,
-    INTERLOCKED_INCREMENT, NI_REF_OBJECT_VTABLE, REF_OBJECT_COUNT, VIEWER_STRING_NAME,
+    add_ref, cstr_equal, ni_free, ni_sized_delete, read_u32_stream, release_ref,
+    INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT, NI_REF_OBJECT_VTABLE, REF_OBJECT_COUNT,
+    VIEWER_STRING_NAME,
 };
 use super::layout::{NiObject, NiTPointerMap};
 use super::particles_data::append_viewer_string;
@@ -251,20 +252,10 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         return false;
     }
     let other_rtti = e.vcall(other.addr(), GET_RTTI_SLOT, &args![]).u32();
-    let mut theirs = e.mem.u32(other_rtti);
+    let theirs = e.mem.u32(other_rtti);
     let own_rtti = e.vcall(this.addr(), GET_RTTI_SLOT, &args![]).u32();
-    let mut ours = e.mem.u32(own_rtti);
-    loop {
-        let byte = e.mem.u8(ours);
-        if byte != e.mem.u8(theirs) {
-            return false;
-        }
-        if byte == 0 {
-            return true;
-        }
-        ours = ours.wrapping_add(1);
-        theirs = theirs.wrapping_add(1);
-    }
+    let ours = e.mem.u32(own_rtti);
+    cstr_equal(e, ours, theirs)
 }
 
 // Typed from 00a5d4e0

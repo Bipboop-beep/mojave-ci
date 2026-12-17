@@ -21,6 +21,15 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod additional_geometry_data;
+pub mod alpha_accumulator;
+pub mod alpha_property;
+pub mod ambient_light;
+pub mod av_object;
+pub mod av_object_palette;
+pub mod back_to_front_accumulator;
+pub mod billboard_node;
+pub mod binary_extra_data;
 pub mod helpers;
 pub mod layout;
 pub mod material;
@@ -65,7 +74,16 @@ pub static NIMAIN: Family = Family {
 
 /// The family's functions, by exe address: each file's list.
 fn funcs() -> Vec<(u32, AbiFn)> {
-    let mut all = material::funcs();
+    let mut all = additional_geometry_data::funcs();
+    all.extend(alpha_accumulator::funcs());
+    all.extend(alpha_property::funcs());
+    all.extend(ambient_light::funcs());
+    all.extend(av_object::funcs());
+    all.extend(av_object_palette::funcs());
+    all.extend(back_to_front_accumulator::funcs());
+    all.extend(billboard_node::funcs());
+    all.extend(binary_extra_data::funcs());
+    all.extend(material::funcs());
     all.extend(material_library::funcs());
     all.extend(material_property::funcs());
     all.extend(material_resource::funcs());

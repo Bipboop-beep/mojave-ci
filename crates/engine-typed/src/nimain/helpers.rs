@@ -1,6 +1,7 @@
 //! Shared helpers for the `nimain` family: reference counting, pooled string handles,
 //! Gamebryo allocators, viewer-string appends and 4-byte binary stream transfers.
 
+use super::layout::{NiTListItem, NiTPointerList};
 use super::particle_meshes_data::release;
 use super::particles_data::append_viewer_string;
 use super::persistent_src_texture_renderer_data::stream_transfer;
@@ -21,8 +22,23 @@ pub(super) const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 /// The handle of the empty `NiFixedString` (not reference-counted).
 pub(super) const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 
-/// Viewer-string builder for a class name (`NiGetViewerString`, `cdecl`: class name).
+/// Viewer-string builders and `NiSprintf`.
 pub(super) const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
+pub(super) const VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
+pub(super) const VIEWER_STRING_UCHAR: u32 = 0x00a7_d410;
+pub(super) const VIEWER_STRING_SHORT: u32 = 0x00a7_d490;
+pub(super) const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
+pub(super) const VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
+pub(super) const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+pub(super) const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
+pub(super) const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
+pub(super) const NI_SPRINTF: u32 = 0x00a3_05b0;
+pub(super) const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
+
+/// Shared `NiTListItem` node pool (`011c5f80` lock, `011c5f84` count, `011c5f58` free list).
+pub(super) const POOL_LOCK: u32 = 0x011c_5f80;
+pub(super) const POOL_LOCK_COUNT: u32 = 0x011c_5f84;
+pub(super) const POOL_FREE_LIST: u32 = 0x011c_5f58;
 
 /// `InterlockedIncrement` of a counted object's reference count at +4.
 pub(super) fn add_ref(e: &mut Engine, object: u32) {
@@ -96,6 +112,161 @@ pub(super) fn append_viewer_text(e: &mut Engine, strings: Ptr, text: u32) {
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot.addr());
     });
+}
+
+/// Appends the class name stored at `rtti_name_addr` to `strings` via `NiGetViewerString`.
+pub(super) fn append_viewer_class_name(e: &mut Engine, rtti_name_addr: u32, strings: Ptr) {
+    let class_name = e.global::<u32>(rtti_name_addr);
+    let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+    append_viewer_text(e, strings, text);
+}
+
+/// Writes `text` into the reused stack word `slot` and appends it to `strings`.
+pub(super) fn append_slot_viewer_text(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
+    e.mem.set_u32(slot, text);
+    append_viewer_string(e, strings, slot);
+}
+
+/// Writes a byte flag into the low byte of the reused stack word `slot` (preserving upper bytes),
+/// formats with `NiGetViewerString(label, word)` and appends to `strings`.
+pub(super) fn append_slot_bool_viewer(
+    e: &mut Engine,
+    strings: Ptr,
+    slot: u32,
+    label: u32,
+    value: u8,
+) {
+    e.mem.set_u8(slot, value);
+    let word = e.mem.u32(slot);
+    let text = e.call(VIEWER_STRING_BOOL, &args![label, word]).u32();
+    append_slot_viewer_text(e, strings, slot, text);
+}
+
+/// Appends `text` to `strings` with `NiTArray<char *>::SetAt` inlined, growing when full.
+pub(super) fn store_viewer_string_inline(e: &mut Engine, strings: u32, text: u32) {
+    let index = e.mem.u16(strings + 0xa);
+    if index >= e.mem.u16(strings + 8) {
+        let grow = u32::from(e.mem.u16(strings + 0xe));
+        e.call(
+            STRING_ARRAY_SET_SIZE,
+            &args![strings, grow.wrapping_add(u32::from(index))],
+        );
+    }
+    let element = |e: &Engine| {
+        e.mem
+            .u32(strings + 4)
+            .wrapping_add(u32::from(index).wrapping_mul(4))
+    };
+    let bump = |e: &mut Engine, delta: u16| {
+        let used = e.mem.u16(strings + 0xc).wrapping_add(delta);
+        e.mem.set_u16(strings + 0xc, used);
+    };
+    if index >= e.mem.u16(strings + 0xa) {
+        e.mem.set_u16(strings + 0xa, index.wrapping_add(1));
+        if text != 0 {
+            bump(e, 1);
+        }
+    } else if text != 0 {
+        if e.mem.u32(element(e)) == 0 {
+            bump(e, 1);
+        }
+    } else if e.mem.u32(element(e)) != 0 {
+        bump(e, 0xffff);
+    }
+    let at = element(e);
+    e.mem.set_u32(at, text);
+}
+
+/// Allocates `strlen(name) + 0x16` bytes and formats `format` with `name` via `NiSprintf`.
+pub(super) fn enum_viewer_string(e: &mut Engine, name: Ptr, format: Option<u32>) -> Ptr {
+    let size = u32::try_from(e.mem.cstr(name.addr()).len())
+        .unwrap_or(u32::MAX)
+        .wrapping_add(0x16);
+    let text = ni_alloc(e, size);
+    if let Some(format) = format {
+        e.call(NI_SPRINTF, &args![text, size, format, name]);
+    }
+    Ptr::new(text)
+}
+
+/// Byte-wise C string equality.
+pub(super) fn cstr_equal(e: &Engine, mut a: u32, mut b: u32) -> bool {
+    loop {
+        let byte = e.mem.u8(a);
+        if byte != e.mem.u8(b) {
+            return false;
+        }
+        if byte == 0 {
+            return true;
+        }
+        a = a.wrapping_add(1);
+        b = b.wrapping_add(1);
+    }
+}
+
+/// Moves `size` bytes through `stream`'s binary input (`+0x24c`) or output (`+0x250`) with
+/// element sizes at `sizes_slot` (`count` entries), advancing the binary stream position (+4).
+pub(super) fn stream_io(
+    e: &mut Engine,
+    stream: Ptr,
+    write: bool,
+    buffer: u32,
+    size: u32,
+    sizes_slot: u32,
+    count: u32,
+) {
+    let channel = e.mem.u32(stream.addr() + if write { 0x250 } else { 0x24c });
+    let function = e.mem.u32(channel + if write { 0xc } else { 8 });
+    let moved = e
+        .call(function, &args![channel, buffer, size, sizes_slot, count])
+        .u32();
+    let position = e.mem.u32(channel + 4).wrapping_add(moved);
+    e.mem.set_u32(channel + 4, position);
+}
+
+/// Single-element `stream_io` storing `element_size` into `size_slot` first.
+pub(super) fn stream_io_one(
+    e: &mut Engine,
+    stream: Ptr,
+    write: bool,
+    buffer: u32,
+    size: u32,
+    size_slot: u32,
+    element_size: u32,
+) {
+    e.mem.set_u32(size_slot, element_size);
+    stream_io(e, stream, write, buffer, size, size_slot, 1);
+}
+
+/// Drains every node from `list` back to the shared node pool (`011c5f58`) under lock `011c5f80`.
+pub(super) fn drain_pointer_list_to_pool(e: &mut Engine, list: Ptr<NiTPointerList>) {
+    while e.get(list, NiTPointerList::m_uiCount) != 0 {
+        let node: Ptr<NiTListItem> = Ptr::new(e.get(list, NiTPointerList::m_pkHead));
+        let next = e.get(node, NiTListItem::m_pkNext);
+        e.set(list, NiTPointerList::m_pkHead, next);
+        if next == 0 {
+            e.set(list, NiTPointerList::m_pkTail, 0);
+        } else {
+            e.set(Ptr::<NiTListItem>::new(next), NiTListItem::m_pkPrev, 0);
+        }
+        e.set(node, NiTListItem::m_element, 0);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_fbf0,
+            crate::dispatch::refs::lock(e, Ptr::new(POOL_LOCK), 0)
+        );
+        e.set(node, NiTListItem::m_pkPrev, 0);
+        let free_head = e.mem.u32(POOL_FREE_LIST);
+        e.set(node, NiTListItem::m_pkNext, free_head);
+        let lock_count = e.mem.u32(POOL_LOCK_COUNT).wrapping_sub(1);
+        e.mem.set_u32(POOL_LOCK_COUNT, lock_count);
+        e.mem.set_u32(POOL_FREE_LIST, node.addr());
+        if lock_count == 0 {
+            e.mem.set_u32_release(POOL_LOCK, 0);
+        }
+        let count = e.get(list, NiTPointerList::m_uiCount).wrapping_sub(1);
+        e.set(list, NiTPointerList::m_uiCount, count);
+    }
 }
 
 /// Reads one 4-byte word from `stream`'s input (`NiStream +0x24c`) into `destination`, setting

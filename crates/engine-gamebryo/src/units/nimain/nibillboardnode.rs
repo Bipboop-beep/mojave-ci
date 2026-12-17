@@ -770,8 +770,8 @@ pub fn ni_billboard_node_get_viewer_strings(
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot.addr());
         let mode = u32::from(e.mem.u16(this.addr() + 0xac)) & 7;
-        let text = ni_billboard_node_get_viewer_string(e, Ptr::new(0x0109_debc), mode);
-        e.mem.set_u32(slot.addr(), text.addr());
+        let text = e.call(0x00a7_db60, &args![0x0109_debcu32, mode]).u32();
+        e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot.addr());
     });
 }

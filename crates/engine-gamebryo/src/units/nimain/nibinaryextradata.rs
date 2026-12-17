@@ -95,7 +95,7 @@ pub fn fn_00a7f8e0(e: &mut Engine) -> Ptr {
 /// (`00a7b330`), then for a byte count above 0 a copy of the bytes in a new block
 /// (`00aa1070`, `memcpy`) and the count; for no bytes the clone keeps none.
 pub fn ni_binary_extra_data_create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
-    let clone = fn_00a7f8e0(e).addr();
+    let clone = e.call(0x00a7_f8e0, &args![]).u32();
     e.call(
         EXTRA_DATA_COPY_MEMBERS,
         &args![this, clone, cloning_process],
