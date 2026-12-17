@@ -101,7 +101,6 @@ const NO_BATCH_SHADER_REPORT: u32 = 0x010e_e438;
 
 /// Non-native / overridable callees called by address.
 const COLOR_CONSTRUCT: u32 = 0x004a_7800;
-const MAP_GET_AT: u32 = 0x00a5_3c30;
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const TEXTURE_REPLACE_STRIPS: u32 = 0x00a7_60c0;
 const TEXTURE_REPLACE_TRIS: u32 = 0x00a7_b6c0;
@@ -345,7 +344,7 @@ fn unlink_prepack_records(
     let map = this.addr().wrapping_add(NiDX9Renderer::kPrePackObjects.off);
     let (hit, head) = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
-        let hit = e.call(MAP_GET_AT, &args![map, key, slot]).u8() != 0;
+        let hit = core_dx9::map_get_at(e, map, key, slot);
         (hit, e.mem.u32(slot.addr()))
     });
     if !hit {
@@ -424,7 +423,7 @@ fn chain_prepack_record(
     populate_record(e, record);
     let map = this.addr().wrapping_add(NiDX9Renderer::kPrePackObjects.off);
     let (hit, previous) = e.with_stack(4, |e, slot| {
-        let hit = e.call(MAP_GET_AT, &args![map, key, slot]).u8() != 0;
+        let hit = core_dx9::map_get_at(e, map, key, slot);
         (hit, e.mem.u32(slot.addr()))
     });
     e.mem
@@ -893,7 +892,7 @@ pub fn find_or_create_depth_stencil_format(
     let map = t.wrapping_add(DEPTH_FORMAT_MAP_OFFSET);
     let found = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
-        let hit = e.call(MAP_GET_AT, &args![map, key, slot]).u8() != 0;
+        let hit = core_dx9::map_get_at(e, map, key, slot);
         (hit, e.mem.u32(slot.addr()))
     });
     if found.0 && found.1 != 0 {

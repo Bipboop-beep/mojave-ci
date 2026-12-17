@@ -121,7 +121,6 @@ pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Non-native / overridable / unmerged callees called by address.
 const PROPERTY_DESTRUCT: u32 = 0x00a5_c240;
 pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690; // overridable
-const PIXEL_FORMAT_SETUP: u32 = 0x00a6_22d0;
 const MULTISAMPLE_FROM_MODE: u32 = 0x00b6_c200;
 const SET_DEVICE_PROPERTY_HELPER: u32 = 0x00e7_d9d0;
 const CAPS_SET_STAGE_COUNT: u32 = 0x00e7_f830;
@@ -243,6 +242,14 @@ pub(crate) fn call_strncpy_s(e: &mut Engine, dst: u32, size: u32, src: u32, coun
         crate::crt::FAMILY,
         0x00ec_8d5f,
         crate::crt::string::strncpy_s(e, dst, size, src, count)
+    )
+}
+
+pub(super) fn map_get_at(e: &mut Engine, map: u32, key: u32, out: Ptr) -> bool {
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a5_3c30,
+        crate::animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), key, out)
     )
 }
 
@@ -1525,7 +1532,11 @@ pub fn create_default_pixel_data(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> u8
     if format == 0 {
         return 0;
     }
-    e.call(PIXEL_FORMAT_SETUP, &args![format]);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a6_22d0,
+        crate::animation::pixel_format::set_replacement_format(e, Ptr::new(format))
+    );
     let format = e.mem.u32(base + NiDX9Renderer::apDefaultFormats.off);
     let value = e.mem.u32(format.wrapping_add(0x10));
     e.set(this, NiDX9Renderer::eDefaultFormat, value);

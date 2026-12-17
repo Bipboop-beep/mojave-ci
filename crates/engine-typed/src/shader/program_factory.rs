@@ -30,7 +30,6 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// Non-native callees kept as `e.call`.
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const MAP_GET_AT: u32 = 0x00a5_3c30;
 pub(crate) const REPORT_ERROR: u32 = 0x00aa_0020;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const SPLIT_PATH: u32 = 0x00e9_83f0;
@@ -369,7 +368,7 @@ fn find_shader(
     }
     e.with_stack(WORD_SIZE, |e, value| {
         e.mem.set_u32(value.addr(), 0);
-        let found = e.call(MAP_GET_AT, &[map, name, value.addr()]).bool();
+        let found = super::dx9_renderer::map_get_at(e, map, name, value);
         if found {
             e.mem.u32(value.addr())
         } else {
@@ -679,7 +678,7 @@ pub fn get_shader_creator(e: &mut Engine, name: u32) -> u32 {
         }
         e.mem.set_u32(value, 0);
         let map = e.mem.u32(CREATOR_MAP_SLOT);
-        let found = e.call(MAP_GET_AT, &[map, buffer, value]).bool();
+        let found = super::dx9_renderer::map_get_at(e, map, buffer, locals);
         if found {
             e.mem.u32(value)
         } else {

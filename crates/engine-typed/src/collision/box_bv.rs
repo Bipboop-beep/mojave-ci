@@ -6,10 +6,10 @@
 use super::bounding_volume;
 use super::bv_common::{
     abs_r, abs_stored, append_formatted_viewer_string, copy_point, copy_words, dbl,
-    intersector_find_volume, load_r, negated_bits, spill_r, store_r, use_x87, NiBoxBV,
-    DEFAULT_AXIS_X, DEFAULT_AXIS_Y, DEFAULT_AXIS_Z, DEFAULT_EXTENTS, DERIVATIVE_TIME_STEP,
-    INTERSECTOR_TEST, INTERSECTOR_TYPE, MEMORY_ALLOCATE, MEMORY_DEALLOCATE, MEMORY_MANAGER,
-    ONE_DOUBLE, PARALLEL_LIMIT, PSEUDODISTANCE_THRESHOLD, ZERO_POINT,
+    intersector_find_volume, intersector_hit, load_r, negated_bits, spill_r, store_r, use_x87,
+    NiBoxBV, DEFAULT_AXIS_X, DEFAULT_AXIS_Y, DEFAULT_AXIS_Z, DEFAULT_EXTENTS, DERIVATIVE_TIME_STEP,
+    INTERSECTOR_TEST, MEMORY_ALLOCATE, MEMORY_DEALLOCATE, MEMORY_MANAGER, ONE_DOUBLE,
+    PARALLEL_LIMIT, PSEUDODISTANCE_THRESHOLD, ZERO_POINT,
 };
 use super::{distance_ext, intersector_ctors, FAMILY};
 use crate::native::{Main24, Real};
@@ -344,8 +344,7 @@ fn box_capsule_test_in<R: Real>(
             INTERSECTOR_TEST,
             &args![intersector, first_velocity, second_velocity],
         );
-        let hit = e.call(INTERSECTOR_TYPE, &args![intersector]).u32() == 3
-            || e.call(INTERSECTOR_TYPE, &args![intersector]).u32() == 2;
+        let hit = intersector_hit(e, intersector);
         typed_call!(
             FAMILY,
             0x00ea_e6d0,

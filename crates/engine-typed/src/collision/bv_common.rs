@@ -120,7 +120,6 @@ pub(super) const INTERSECTOR_CONTACT_TIME: u32 = 0x00ea_e6f0;
 pub(super) const INTERSECTOR_CONTACT_POINT: u32 = 0x00ea_e700;
 pub(super) const INTERSECTOR_CONTACT_NORMAL: u32 = 0x00ea_e710;
 pub(super) const INTERSECTOR_FIND: u32 = 0x00ea_e7a0;
-pub(super) const INTERSECTOR_TYPE: u32 = 0x00be_0aa0;
 
 /// `NiSegment::GetPoint` (`00eb6090`, `thiscall(segment, out, param)`).
 pub(super) const NI_SEGMENT_GET_POINT: u32 = 0x00eb_6090;
@@ -311,7 +310,18 @@ pub(super) fn is_still(e: &Engine, relative: [u32; 3]) -> bool {
         .all(|(axis, word)| x87_load32(e.mem.u32(ZERO_POINT + 4 * axis)) == x87_load32(*word))
 }
 
-/// Shared `NiIntersector` find sequence used by `NiCapsuleBV` (`00e9f400`, `00e9f510`) and
+/// The executable shares its +0x18 getter with NiD3DShaderProgram::GetCode.
+pub(super) fn intersector_hit(e: &mut Engine, intersector: Ptr) -> bool {
+    let kind = |e: &mut Engine| {
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00be_0aa0,
+            crate::shader::program_creator_hlsl::get_code(e, Ptr::new(intersector.addr()))
+        )
+    };
+    kind(e) == 3 || kind(e) == 2
+}
+
 /// Runs `NiIntersector::Find`, extracts contact time/point/normals, and destroys the intersector.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn run_intersector_find(
@@ -331,9 +341,7 @@ pub(super) fn run_intersector_find(
     );
     let contact_time = e.call(INTERSECTOR_CONTACT_TIME, &args![intersector]).f64();
     e.mem.set_u32(out_time.addr(), x87_store32(contact_time));
-    if e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 3
-        && e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 2
-    {
+    if !intersector_hit(e, intersector) {
         typed_call!(
             FAMILY,
             0x00ea_e6d0,
