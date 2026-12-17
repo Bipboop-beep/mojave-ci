@@ -142,7 +142,6 @@ pub(crate) const DATA_SET_SOURCE_OBJECT: u32 = 0x00e8_f040;
 const MAKE_RENDERED_TEXTURE_DATA: u32 = 0x00e8_ff60;
 const MAKE_DYNAMIC_TEXTURE_DATA: u32 = 0x00e9_01a0;
 const MAKE_RENDERED_CUBE_DATA: u32 = 0x00e9_04c0;
-const VERTEX_SHADER_PROFILE: u32 = 0x00ee_6e2e; // pending in native/gamebryo-053-054
 const PROGRAM_GROUP_BUFFER: u32 = 0x00ee_8850;
 pub(crate) const NI_SPRINTF: u32 = 0x00a3_05b0;
 
@@ -1103,8 +1102,11 @@ pub fn create_gpu_program_caches(
     sixth: u32,
 ) -> u32 {
     let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
-    // 00ee6e2e is converted in unmerged native/gamebryo-053-054; keep call-by-address on BASE.
-    let profile = e.call(VERTEX_SHADER_PROFILE, &args![device]).u32();
+    let profile = typed_call!(
+        FAMILY,
+        0x00ee_6e2e,
+        super::program_creator_hlsl::d3dx_get_vertex_shader_profile(e, device)
+    );
     let sixth = if sixth == 0 {
         typed_call!(
             crate::geometry::FAMILY,

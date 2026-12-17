@@ -1028,7 +1028,7 @@ fn dx9_create_gpu_program_caches() {
         set(e, str_handle - 8, 3);
         let has_profile = c.word(1) != 0;
         let profile_text = if has_profile { e.mem.alloc(0x10) } else { 0 };
-        e.register_double(0x00ee_6e2e, move |_, _| ret(profile_text));
+        e.register_double(0x00fd_f3f0, move |_, _| ret(profile_text));
         e.register_double(0x00fd_f3f4, move |_, _| ret(profile_text));
         e.register_double(0x00a5_b690, move |_, _| ret(str_handle));
         e.register(0x00ee_8850, |_, a| ret(a[0].wrapping_add(a[1])));
