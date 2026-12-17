@@ -42,7 +42,6 @@ const LAST_CONSTANT: u32 = 0x011a_dd08;
 const ONE_BITS: u32 = 0x3f80_0000;
 /// `NiObjectNET::PostLinkObject` (`00a5c6a0`) and `BSShaderManager::GetTexture`
 /// (`00b55840`).
-const POST_LINK_OBJECT: u32 = 0x00a5_c6a0;
 const GET_TEXTURE: u32 = 0x00b5_5840;
 /// The byte `011f941e`: when set, sky geometry skips the property update and the extra pass.
 const SETTING: u32 = 0x011f_941e;
@@ -55,19 +54,14 @@ image! {
     pub struct SkyShaderProperty / SkyShaderPropertyImage: 0x90 {
         0x00 vtable: u32,
         0x04 base: [u8; 0x6c],
-        /// `spBaseMap` (`NiPointer<NiTexture>`).
         0x70 spBaseMap: u32,
-        /// `TextureFilename`'s first word, the text pointer (a `BSStringT<char>`).
         0x74 texture_name: u32,
         0x78 filename_rest: u32,
-        /// `TextureClampMode`.
         0x7c clamp_mode: u32,
         0x80 blend_texture: u32,
         0x84 blend_value: u32,
-        /// `usCloudLayer` and its padding.
         0x88 cloud_layer: u16,
         0x8a padding_8a: u16,
-        /// `soType`: the sky object type.
         0x8c so_type: u32,
     }
 }
@@ -226,7 +220,7 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
 /// is not null and the sky object type is not 3, loads the texture into `spBaseMap` (+0x70)
 /// through `GetTexture(name, 1, &spBaseMap, 1, 0)`.
 pub fn post_link_object(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(POST_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c6a0, crate::nimain::object_net::post_link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let name = e.mem.u32(this.addr() + SkyShaderProperty::texture_name.off);
     if name != 0 && so_type(e, this.addr()) != 3 {
         e.call(

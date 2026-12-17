@@ -28,8 +28,6 @@ const RENDERER: u32 = 0x011f_4748;
 /// `SaveBinary` starts with (`00a89af0`), `NiStream::GetGroupFromID` (`00a634e0`) and the group's id
 /// (`00a634f0`), the link step from 10.3.0.7 (`00a645b0`), `NiSphere`'s `LoadBinary` and
 /// `SaveBinary` (`00a69ac0`, `00eb5410`), all `thiscall`.
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 const GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
 const GROUP_ID: u32 = 0x00a6_34f0;
 const LINK_STEP: u32 = 0x00a6_45b0;
@@ -176,7 +174,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let data = this.cast::<GeometryData>();
     let base = this.addr();
     let s = stream.cast::<Stream>();
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     if version(e, s) >= 0x0a01_0072 {
         let id = e.with_stack(4, |e, local| {
             read(e, s, local.addr(), 4, 4);
@@ -455,7 +453,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     if additional != 0 {
         release(e, additional);
     }
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 /// The normals a vertex has: 3 with a method bit set (binormals and tangents after them), else 1.

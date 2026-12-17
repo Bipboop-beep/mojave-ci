@@ -59,8 +59,6 @@ const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
 const WEAPON_NODE_NAME: u32 = 0x008d_6970;
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
-const FROM_EULER_ANGLES: u32 = 0x00a5_9540;
 
 /// A slot of the actor's process, the process fetched through `008d8520` first.
 fn process_slot(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> u32 {
@@ -1174,13 +1172,10 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
             let value = e.mem.u32(IDENTITY + 4 * word);
             e.mem.set_u32(constant + 4 * word, value);
         }
-        e.call(
-            TO_EULER_ANGLES,
-            &args![matrix, angles, angles + 4, angles + 8],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers matrix, angles, angles + 4, angles + 8);
         let [first, second, third] =
             [0u32, 4, 8].map(|at| f32::from_bits(x87_mul_store32(e.mem.u32(angles + at), scale)));
-        e.call(FROM_EULER_ANGLES, &args![matrix, first, second, third]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(first), crate::word_as(second), crate::word_as(third)); registers matrix, first, second, third);
         let result = typed_call!(
             dispatch::FAMILY,
             0x0043_f8d0,

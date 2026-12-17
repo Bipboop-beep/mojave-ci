@@ -405,7 +405,7 @@ fn piece_in_frame(
         fill_bone_array(e, Ptr::new(this), limb, 0)
     );
     let group = new_node(e);
-    e.call(0x00a5_b950, &args![group, name]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(group), crate::word_as(name)); registers group, name);
     e.vcall(root, 0xdc, &args![group, 1u32]);
     zero_update_data(e, zero_vector);
     e.vcall(group, 0xb8, &args![zero_vector]);
@@ -452,7 +452,7 @@ fn piece_in_frame(
         leaf::point3_new(e, euler, angles[0], angles[1], angles[2])
     );
     let (x, y, z) = (e.mem.u32(euler), e.mem.u32(euler + 4), e.mem.u32(euler + 8));
-    e.call(0x00a5_9540, &args![transform_a, x, y, z]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(transform_a), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers transform_a, x, y, z);
     e.mem.set_u32(transform_a + 0x30, ONE);
     let parent_transform = typed_call!(
         crate::forms::FAMILY,
@@ -657,7 +657,7 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
             1.0f32
         )
     );
-    let clone = e.call(0x00a5_d2c0, &args![limb, cloning]).u32();
+    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(limb), crate::word_as(cloning)); registers limb, cloning).u32();
     let reference = typed_call!(FAMILY, 0x0089_1350, actor_p2_items::node_key(e));
     let other = typed_call!(
         crate::dispatch::FAMILY,
@@ -1107,7 +1107,7 @@ pub fn hide_dismembered_limb(
                             1.0f32
                         )
                     );
-                    let clone = e.call(0x00a5_d2c0, &args![node, cloning]).u32();
+                    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(node), crate::word_as(cloning)); registers node, cloning).u32();
                     typed_call!(
                         crate::forms::FAMILY,
                         0x005e_4730,

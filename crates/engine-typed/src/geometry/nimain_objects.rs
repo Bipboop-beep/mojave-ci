@@ -14,7 +14,6 @@ use engine_core::{args, typed_call, Engine};
 use super::{lifecycle, FAMILY};
 
 /// `NiObject`'s constructor (`00a5d3a0`, thiscall).
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 /// The `NiDefaultAVObjectPalette` and its map's two vtables.
 const PALETTE_VTABLE: u32 = 0x0109_6284;
 const FIXED_STRING_MAP_BASE_VTABLE: u32 = 0x0109_6114;
@@ -49,8 +48,6 @@ const VECTOR_EXTRA_DATA_BASE: u32 = 0x00a7_b2e0;
 const VECTOR_EXTRA_DATA_SIZE: u32 = 0x1c;
 /// The `NiCollisionObject` vtable, the `NiObject` constructor and destructor body.
 const COLLISION_OBJECT_VTABLE: u32 = 0x0109_e174;
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 /// `NiCollisionObject::m_pkSceneObject` (Xbox PDB).
 const SCENE_OBJECT: u32 = 0x08;
 /// The `NiScreenGeometryData::ScreenElement` vtable.
@@ -71,7 +68,7 @@ pub fn palette_create(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(OBJECT_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     e.mem.set_u32(block, PALETTE_VTABLE);
     e.mem
         .set_u32(block.wrapping_add(8), FIXED_STRING_MAP_BASE_VTABLE);
@@ -343,7 +340,7 @@ pub fn vector_extra_data_create(e: &mut Engine) -> Ptr {
 
 // Typed from 00a80fa0
 pub fn collision_object_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(NI_OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this.addr(), COLLISION_OBJECT_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(SCENE_OBJECT), 0);
     this
@@ -352,7 +349,7 @@ pub fn collision_object_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00a80fc0
 pub fn collision_object_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), COLLISION_OBJECT_VTABLE);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 /// `00a68d40`: the member copy of the base class (`thiscall`: clone, cloning process).
@@ -447,7 +444,6 @@ pub fn point_light_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning_p
 /// `011f5ae8`: the pointer `00a81520` stores the object it builds in.
 const SHADE_PROPERTY_SLOT: u32 = 0x011f_5ae8;
 /// `00a5c200`: the `NiObject` base constructor the shade property runs.
-const OBJECT_BASE_CONSTRUCTOR: u32 = 0x00a5_c200;
 /// Import slot of `InterlockedDecrement` and `InterlockedIncrement`.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -466,7 +462,7 @@ pub fn shade_property_build(e: &mut Engine) {
     let object = if block == 0 {
         0
     } else {
-        e.call(OBJECT_BASE_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c200, crate::nimain::object_net::construct(e, crate::word_as(block)); registers block);
         e.mem.set_u32(block, 0x0109_e274);
         e.mem.set_u32(block + 0x1c, 0xffff_ffff);
         e.mem.set_u16(block + 0x18, 1);
@@ -515,7 +511,7 @@ pub fn shade_property_create(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(OBJECT_BASE_CONSTRUCTOR, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c200, crate::nimain::object_net::construct(e, crate::word_as(block)); registers block);
     e.mem.set_u16(block + 0x18, 1);
     e.mem.set_u32(block, 0x0109_e274);
     e.mem.set_u32(block + 0x1c, 0xffff_ffff);
@@ -595,7 +591,6 @@ pub fn compare_halfwords(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 }
 
 /// `NiMatrix3::SaveBinary` (`00a59a90`) and the three-float save (`00a69780`).
-const MATRIX_SAVE_BINARY: u32 = 0x00a5_9a90;
 const THREE_FLOATS_SAVE_BINARY: u32 = 0x00a6_9780;
 
 // Typed from 00a86cd0
@@ -605,7 +600,7 @@ const THREE_FLOATS_SAVE_BINARY: u32 = 0x00a6_9780;
 /// byte count in the stream argument's own word.
 pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
     let this = this.addr();
-    e.call(MATRIX_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a90, crate::nimain::matrix3::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.call(THREE_FLOATS_SAVE_BINARY, &args![this + 0x24, stream]);
     e.with_stack(4, |e, count| {
         let count = count.addr();

@@ -96,8 +96,6 @@ const ATEXIT: u32 = 0x00ec_658f;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 const TIME_CONTROLLER_CONSTRUCT: u32 = 0x00a6_d220;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_IS_EQUAL: u32 = 0x00a6_cc80;
@@ -344,7 +342,7 @@ fn adopt_sequence(e: &mut Engine, this: Ptr, sequence: u32) {
 /// Answers `this`.
 pub fn av_object_palette_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), NI_AV_OBJECT_PALETTE_VTABLE);
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -1188,7 +1186,7 @@ pub fn default_av_object_palette_construct(
     scene: Ptr,
     hash_size: u32,
 ) -> Ptr {
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let a = this.addr();
     e.mem.set_u32(a, NI_DEFAULT_AV_OBJECT_PALETTE_VTABLE);
     e.mem.set_u32(a + 0xc, hash_size);
@@ -1284,7 +1282,7 @@ pub fn default_av_object_palette_scalar_deleting_destructor(
         crate::dispatch::object_callbacks::release(e, crate::word_as(table))
     );
     e.mem.set_u32(this.addr(), NI_AV_OBJECT_PALETTE_VTABLE);
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

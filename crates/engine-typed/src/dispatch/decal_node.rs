@@ -36,7 +36,6 @@ const SKINNED: u32 = 0xb0;
 /// head removal (`004ee8a0`, this module's).
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_CLEAR: u32 = 0x004e_e920;
-const SET_FROM_POINTED_WORD: u32 = 0x00a5_b950;
 /// The slot a child answers its node with.
 const SLOT_CHILD_NODE: u32 = 0x98;
 
@@ -262,7 +261,7 @@ pub fn make_decal_list(e: &mut Engine, this: u32) {
     } else {
         typed_call!(crate::dispatch::FAMILY, 0x004e_e440, default_node_value(e))
     };
-    e.call(SET_FROM_POINTED_WORD, &args![this, value]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(this), crate::word_as(value)); registers this, value);
 }
 
 // Typed from 004ee440

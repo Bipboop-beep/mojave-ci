@@ -25,12 +25,7 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiNode::LoadBinary` (`00a5dd40`), `LinkObject` (`00a5e9d0`), `RegisterStreamables`
 /// (`00a5e5b0`), `SaveBinary` (`00a5e880`), `IsEqual` (`00a5e600`) and `GetViewerStrings`
 /// (`00a5ea70`).
-const NI_NODE_LOAD_BINARY: u32 = 0x00a5_dd40;
-const NI_NODE_LINK_OBJECT: u32 = 0x00a5_e9d0;
 const NI_NODE_REGISTER_STREAMABLES: u32 = 0x00a5_e5b0;
-const NI_NODE_SAVE_BINARY: u32 = 0x00a5_e880;
-const NI_NODE_IS_EQUAL: u32 = 0x00a5_e600;
-const NI_NODE_GET_VIEWER_STRINGS: u32 = 0x00a5_ea70;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`); the link-id read beside it (`00a645b0`) has no
 /// name and is called by address.
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -198,7 +193,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 // Typed from 00c46ca0
 /// `BSMultiBoundNode::LoadBinary`: `NiNode::LoadBinary`, then the stream's link-id read.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_NODE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_dd40, crate::nimain::node::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.call(0x00a6_45b0, &args![stream]);
 }
 
@@ -206,7 +201,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `BSMultiBoundNode::LinkObject`: `NiNode::LinkObject`, then the stream's next linked object
 /// assigned to `spMultiBound`.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_NODE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_e9d0, crate::nimain::node::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     typed_call!(
         scene::FAMILY,
@@ -238,7 +233,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// `BSMultiBoundNode::SaveBinary`: `NiNode::SaveBinary`, then the stream's slot +0x30 with
 /// `spMultiBound` (its link id).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_NODE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_e880, crate::nimain::node::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let multi_bound = e.mem.u32(this.addr().wrapping_add(MULTI_BOUND));
     e.vcall(stream.addr(), 0x30, &args![multi_bound]);
 }
@@ -247,7 +242,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `BSMultiBoundNode::IsEqual`: `NiNode::IsEqual` runs, but its answer is replaced: true
 /// exactly when both nodes hold the same `spMultiBound`.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(NI_NODE_IS_EQUAL, &args![this, other]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_e600, crate::nimain::node::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other);
     e.mem.u32(this.addr().wrapping_add(MULTI_BOUND))
         == e.mem.u32(other.addr().wrapping_add(MULTI_BOUND))
 }
@@ -272,7 +267,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// `"cull mode"` with its mode's name, each added; when the multi-bound has a shape, the
 /// shape's slot +0x60 adds its own.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(NI_NODE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ea70, crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = e.mem.u32(BS_MULTI_BOUND_NODE_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
     add_viewer_string(e, strings, text);

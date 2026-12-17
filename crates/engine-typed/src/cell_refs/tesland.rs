@@ -22,51 +22,30 @@ engine_core::layout! {
     /// `TESObjectLAND` (Xbox PDB), 0x2C bytes on the PC: `TESForm` (0x18), the `TESChildCell`
     /// vtable at +0x18, then the fields below.
     pub struct TESObjectLAND: 0x2c {
-        /// `Data` (Xbox PDB, `OBJ_LAND`): the land's flags.
         0x1C Data: u32,
-        /// `pParentCell` (Xbox PDB): the cell the land belongs to.
         0x20 pParentCell: Ptr,
-        /// `spQueuedTextures` (Xbox PDB): `NiPointer<QueuedFile>` slot.
         0x24 spQueuedTextures: Ptr,
-        /// `pLoadedData` (Xbox PDB): `LoadedLandData*`.
         0x28 pLoadedData: Ptr,
     }
 
     /// `TESObjectLAND::LoadedLandData` (Xbox PDB), 0xA4 bytes on both builds.
     pub struct LoadedLandData: 0xa4 {
-        /// `ppMesh` (Xbox PDB): four `NiNode*`.
         0x00 ppMesh: Ptr,
-        /// `ppVertices` (Xbox PDB): four arrays of 0x121 `NiPoint3`.
         0x04 ppVertices: Ptr,
-        /// `ppNormals` (Xbox PDB): four arrays of 0x121 `NiPoint3`.
         0x08 ppNormals: Ptr,
-        /// `ppColorsA` (Xbox PDB): four arrays of 0x121 `NiColorA`.
         0x0C ppColorsA: Ptr,
-        /// `ppNormalsSet` (Xbox PDB).
         0x10 ppNormalsSet: Ptr,
-        /// `spBorder` (Xbox PDB): `NiPointer<NiLines>` slot.
         0x14 spBorder: Ptr,
-        /// `HeightExtents.x` (Xbox PDB `NiPoint2`): the lowest vertex height.
         0x18 HeightExtentsMin: f32,
-        /// `HeightExtents.y` (Xbox PDB): the highest vertex height.
         0x1C HeightExtentsMax: f32,
-        /// `pDefQuadTexture` (Xbox PDB): four `TESLandTexture*`.
         0x20 pDefQuadTexture: Ptr,
-        /// `pQuadTextureArray` (Xbox PDB): four arrays of layer textures.
         0x30 pQuadTextureArray: Ptr,
-        /// `ppPercentArrays` (Xbox PDB): four arrays of opacity blocks.
         0x40 ppPercentArrays: Ptr,
-        /// `pMoppCode` (Xbox PDB): `hkpMoppCode*`.
         0x50 pMoppCode: Ptr,
-        /// `pmGrassMap` (Xbox PDB): four `NiTPointerMap`s (0x10 bytes each).
         0x54 pmGrassMap: Ptr,
-        /// `spLandRB` (Xbox PDB): `NiPointer<bhkRigidBody>` slot.
         0x94 spLandRB: Ptr,
-        /// `iCellX` (Xbox PDB).
         0x98 iCellX: i32,
-        /// `iCellY` (Xbox PDB).
         0x9C iCellY: i32,
-        /// `fBaseHeight` (Xbox PDB).
         0xA0 fBaseHeight: f32,
     }
 }
@@ -152,7 +131,6 @@ const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
 const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
-const OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
@@ -174,8 +152,6 @@ const ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e274;
 const PACKED_ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e1dc;
 const ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4a30;
 const PACKED_ADDITIONAL_GEOMETRY_DATA_RTTI: u32 = 0x011f_4aac;
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const ADDITIONAL_GEOMETRY_DATA_DESTRUCT: u32 = 0x00a7_3080;
 const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
 
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
@@ -2682,7 +2658,7 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
                 )
             )
             .addr();
-            e.call(OBJECT_SET_NAME, &args![strips, handle]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(strips), crate::word_as(handle)); registers strips, handle);
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_81b0,
@@ -3154,7 +3130,7 @@ pub fn ni_additional_geometry_data_ni_additional_geometry_data(
     this: u32,
     value: u16,
 ) -> u32 {
-    e.call(NI_OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this, ADDITIONAL_GEOMETRY_DATA_VTABLE);
     typed_call!(crate::cell_refs::FAMILY, 0x0054_0830, crate::cell_refs::operations::tesland_construct_3(e, crate::word_as(this.wrapping_add(0x1c)), crate::word_as(0u32), crate::word_as(1u32)); words this.wrapping_add(0x1c), 0u32, 1u32);
     e.mem.set_u32(this.wrapping_add(8), 0);
@@ -3178,7 +3154,7 @@ pub fn ni_additional_geometry_data_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    e.call(ADDITIONAL_GEOMETRY_DATA_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3080, crate::nimain::additional_geometry_data::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -3227,7 +3203,7 @@ pub fn bs_packed_additional_geometry_data_scalar_deleting_destructor(
 /// body `00a73080`.
 pub fn fn_00537d40(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, PACKED_ADDITIONAL_GEOMETRY_DATA_VTABLE);
-    e.call(ADDITIONAL_GEOMETRY_DATA_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3080, crate::nimain::additional_geometry_data::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00537eb0

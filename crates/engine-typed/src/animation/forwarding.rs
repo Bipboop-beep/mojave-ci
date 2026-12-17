@@ -188,7 +188,7 @@ pub fn ni_floats_extra_data_point3_controller_link_object(e: &mut Engine, this: 
 
 // Typed from 00a88a40
 pub fn ni_interpolator_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_d610, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00aa0ac0
@@ -202,7 +202,7 @@ pub fn ni_key_based_interpolator_load_binary(e: &mut Engine, this: Ptr, stream: 
 
 // Typed from 00aa1000
 pub fn ni_key_based_interpolator_copy_members(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    e.call(0x00a5_d450, &args![this, first, second]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d450, crate::nimain::object::copy_members(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); registers this, first, second);
 }
 
 // Typed from 00a4cf40
@@ -241,17 +241,17 @@ pub fn ni_roll_controller_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> boo
 
 // Typed from 00a47350
 pub fn ni_sequence_stream_helper_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_c080, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c080, crate::nimain::object_net::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00a47360
 pub fn ni_sequence_stream_helper_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_c0e0, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c0e0, crate::nimain::object_net::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00a5d7b0
 pub fn ni_sequence_stream_helper_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_c5b0, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c5b0, crate::nimain::object_net::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00a62130
@@ -260,12 +260,12 @@ pub fn ni_sequence_stream_helper_register_streamables(
     this: Ptr,
     stream: Ptr,
 ) -> bool {
-    e.call(0x00a5_c180, &args![this, stream]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c180, crate::nimain::object_net::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).bool()
 }
 
 // Typed from 00a62140
 pub fn ni_sequence_stream_helper_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(0x00a5_c820, &args![this, other]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c820, crate::nimain::object_net::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool()
 }
 
 // Typed from 00a35850

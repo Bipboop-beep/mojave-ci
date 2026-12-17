@@ -71,7 +71,6 @@ const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
-const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 /// `"SpecialIdle_Projectile"` and `"AreaEffect"`.
@@ -564,15 +563,7 @@ pub fn magic_fog_projectile_init_3d(e: &mut Engine, this: Ptr) {
     let [x, y, z] = read_point(e, angles);
     e.with_stack(0x24, |e, matrix| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        e.call(
-            MATRIX_FROM_ANGLES,
-            &args![
-                matrix,
-                x87_quiet_bits(z),
-                x87_quiet_bits(x),
-                x87_quiet_bits(y)
-            ],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9660, crate::nimain::matrix3::from_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(x87_quiet_bits(z)), crate::word_as(x87_quiet_bits(x)), crate::word_as(x87_quiet_bits(y))); registers matrix, x87_quiet_bits(z), x87_quiet_bits(x), x87_quiet_bits(y));
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_fa80,

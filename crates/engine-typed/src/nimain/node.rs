@@ -14,7 +14,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `NiNode` size, vtables and RTTI.
 const NI_NODE_SIZE: u32 = 0xac;
 const NI_NODE_VTABLE: u32 = 0x0109_b5ac;
-const CHILD_ARRAY_VTABLE_0101FBD4: u32 = 0x0101_fbd4;
+const CHILD_ARRAY_BASE_VTABLE: u32 = 0x0101_fbd4;
 const NI_NODE_RTTI: u32 = 0x011f_4428;
 
 /// `NiAVObject` / `NiNode` field offsets.
@@ -442,7 +442,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
     e.mem.set_u16(clone + CHILDREN_SIZE, 0);
     e.mem.set_u16(clone + CHILDREN_ESIZE, 0);
     e.mem.set_u32(clone + CHILDREN_BASE, 0);
-    e.mem.set_u32(clone + CHILDREN, CHILD_ARRAY_VTABLE_0101FBD4);
+    e.mem.set_u32(clone + CHILDREN, CHILD_ARRAY_BASE_VTABLE);
     typed_call!(
         super::FAMILY,
         0x00a5_dc80,

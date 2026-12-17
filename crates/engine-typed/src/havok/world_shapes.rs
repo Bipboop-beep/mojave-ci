@@ -552,7 +552,7 @@ pub fn bhk_ragdoll_share_data_destruct(e: &mut Engine, this: Ptr) {
             &args![MEMORY_MANAGER, block.wrapping_sub(distance)],
         );
     }
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00c7de30
@@ -916,7 +916,7 @@ pub fn bhk_ref_object_destruct(e: &mut Engine, this: Ptr) {
         e.call(0x00c9_05b0, &args![object]);
     }
     e.mem.set_u32(word, saved);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00c87fc0
@@ -991,7 +991,7 @@ pub fn weapon_object_kill(e: &mut Engine, this: u32) {
         )
         .addr();
         if controller != 0 {
-            e.call(0x00a5_c480, &args![node, controller]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(node), crate::word_as(controller)); registers node, controller);
         }
     }
     e.mem.set_u32(word, saved);
@@ -1813,7 +1813,7 @@ pub fn hkpackednitristripsshape_construct(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(0x00a5_d3a0, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     e.mem.set_u16(block + FIELD_10, 0);
     e.mem.set_u32(block, DATA_VTABLE);
     for offset in [FIELD_8, FIELD_C, FIELD_14, FIELD_18, FIELD_20, FIELD_24] {
@@ -1837,7 +1837,7 @@ pub fn hkpackednitristripsshape_destruct(e: &mut Engine, this: u32) {
             e.call(0x00aa_4060, &args![MEMORY_MANAGER, block]);
         }
     }
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00ca4440
@@ -3152,7 +3152,7 @@ pub fn ni_extra_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let handle = e.call(0x00a5_b690, &args![NAME_STRING]).u32();
     e.with_stack(FRAME_BYTES, |e, cell| {
         e.mem.set_u32(cell.addr(), handle);
-        e.call(0x00a5_b950, &args![this, cell]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(this), crate::word_as(cell)); registers this, cell);
         let handle = e.mem.u32(cell.addr());
         if handle != e.mem.u32(EMPTY_FIXED_STRING) {
             e.call(0x00fd_f1c4, &args![handle.wrapping_sub(STEP)]);

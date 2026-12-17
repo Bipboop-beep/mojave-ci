@@ -121,26 +121,15 @@ layout! {
     /// PDB's; the PC allocation size has not been checked, so do not
     /// allocate an `Actor` by it.
     pub struct Actor: 0x1c4 {
-        /// `pCurrentProcess` (Xbox PDB, +0x78): `BaseProcess *`.
         0x68 pCurrentProcess: Ptr,
-        /// `bInCombat` (Xbox PDB).
-        /// `fUpdateTargetTimer` (Xbox PDB).
         0x74 fUpdateTargetTimer: f32,
-        /// `pRagdollController` (Xbox PDB).
         0xAC pRagdollController: Ptr,
         0x104 bInCombat: bool,
-        /// `eLifeState` (Xbox PDB).
         0x108 eLifeState: u32,
-        /// `eCriticalStage` (Xbox PDB).
         0x10C eCriticalStage: u32,
-        /// `eQueuedattack` (Xbox PDB, +0x120): `ANIM_GROUP_ENUM`.
         0x110 eQueuedattack: u32,
-        /// `fHeadTrackTimer` (Xbox PDB).
         0x158 fHeadTrackTimer: f32,
-        /// `pInitialPackage` (Xbox PDB, +0x1a8): `TESPackage *`. Also the
-        /// package `Actor::InitPackageLocations` remembers.
         0x198 pInitialPackage: u32,
-        /// `pMyKiller` (Xbox PDB, +0xd0).
         0xC0 pMyKiller: Ptr,
     }
 }
@@ -7161,10 +7150,6 @@ const PROCESS_SLOT_72C: u32 = 0x72c;
 const PROCESS_SLOT_580: u32 = 0x580;
 /// `ExtraDataList::GetCanNotWear` (Xbox PDB).
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-/// `node + 0x68` (`00461130`): the rotation matrix of a node.
-/// `NiMatrix3::ToEulerAnglesXYZ` (Xbox PDB): thiscall on the matrix with
-/// three pointers for the angles.
-const NI_MATRIX3_TO_EULER_ANGLES_XYZ: u32 = 0x00a5_92c0;
 
 /// The actor's value owner embedded at `+0xa4` (virtual slot `4`: base value,
 /// slot `0xc`: current value, both taking the actor value number).
@@ -7711,10 +7696,7 @@ pub fn fn_0089f580(e: &mut Engine, this: Ptr<Actor>) {
                     0x0046_1130,
                     crate::forms::unplaced_members::member_68(e, crate::word_as(node))
                 );
-                e.call(
-                    NI_MATRIX3_TO_EULER_ANGLES_XYZ,
-                    &args![rotation, angles, angles + 4, angles + 8],
-                );
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(rotation), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers rotation, angles, angles + 4, angles + 8);
                 let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, weapon));
                 let first = e.mem.u32(lists);
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
@@ -16846,35 +16828,20 @@ layout! {
     /// (`+0x38`) and `kHitDirection` (`+0x44`) are vectors of three `float`s
     /// read by address.
     pub struct HitData: 0x64 {
-        /// `pAggressor` (Xbox PDB): `Actor *`.
         0x00 pAggressor: Ptr,
-        /// `pTarget` (Xbox PDB): `Actor *`.
         0x04 pTarget: Ptr,
-        /// `pSourceRef` (Xbox PDB): `TESObjectREFR *`.
         0x08 pSourceRef: Ptr,
-        /// `eAttackSkill` (Xbox PDB): `ActorValue::Index`.
         0x0C eAttackSkill: u32,
-        /// `eDamageLimb` (Xbox PDB): `BGSBodyPart::LIMB_ENUM` (`-1` is none).
         0x10 eDamageLimb: i32,
-        /// `fHealthDamage` (Xbox PDB).
         0x14 fHealthDamage: f32,
-        /// `fTotalDamage` (Xbox PDB).
         0x18 fTotalDamage: f32,
-        /// `fFatigueDamage` (Xbox PDB).
         0x1C fFatigueDamage: f32,
-        /// `fTargetedLimbDamage` (Xbox PDB).
         0x20 fTargetedLimbDamage: f32,
-        /// `fPercentBlocked` (Xbox PDB).
         0x24 fPercentBlocked: f32,
-        /// `fArmorDamage` (Xbox PDB).
         0x28 fArmorDamage: f32,
-        /// `pWeapon` (Xbox PDB): `TESObjectWEAP *`.
         0x30 pWeapon: Ptr,
-        /// `pCriticalEffect` (Xbox PDB): `SpellItem *`.
         0x50 pCriticalEffect: Ptr,
-        /// `pVATSCommand` (Xbox PDB): `VATS_COMMAND *`.
         0x54 pVATSCommand: Ptr,
-        /// `uiFlags` (Xbox PDB).
         0x58 uiFlags: u32,
     }
 }
@@ -16892,43 +16859,25 @@ const HIT_ME_FRAME_EBP: u32 = 0x640;
 struct HitMe {
     this: Ptr<Actor>,
     hit: Ptr<HitData>,
-    /// The second argument (a byte; `1` and `2` mean attack kinds).
     kind: i32,
     player: u32,
-    /// The emulated `EBP`.
     ebp: u32,
-    /// `-0x19`: the actor was moved out of the way (arrows or a knockback).
     moved: bool,
-    /// `-0x1a`.
     flag_1a: bool,
-    /// `-0x30`: the result of `Actor` slot `0x214` (attached arrows).
     arrows: u32,
-    /// `-0x50`: weapon type number plus one.
     weapon_type: u16,
-    /// `-0x61`: a limb became crippled by this hit.
     crippled: bool,
-    /// `-0x62`: the kind of the hit is 1.
     kind_one: bool,
-    /// `-0x63`.
     flag_63: bool,
-    /// `-0x64`.
     flag_64: bool,
-    /// `-0x68`, `-0x6c`, `-0x70`, `-0x74`: copies of the hit's health, fatigue,
-    /// total damage and percent blocked.
     health: f32,
     fatigue: f32,
     total: f32,
     blocked: f32,
-    /// `-0x279` of the frame: whether the actor is not fleeing.
     not_fleeing: bool,
-    /// `-0x2ad` of the frame: whether `Actor` slot `0x338` reported the
-    /// damage as lethal.
     dead: bool,
-    /// The limb index the hit damaged (`-1` for none).
     limb: i32,
-    /// Whether the limb damage may cripple the limb (`-0x338` of the frame).
     cripple_roll: bool,
-    /// Whether the hit targeted the torso (limb 0; `-0x33e` of the frame).
     torso_hit: bool,
 }
 

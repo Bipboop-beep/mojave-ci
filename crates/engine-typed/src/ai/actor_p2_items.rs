@@ -80,7 +80,6 @@ const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const PRINT_LINE: u32 = 0x0070_3c00;
 const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
-const MATRIX_TO_EULER_ZXY: u32 = 0x00a5_9400;
 const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 
@@ -745,10 +744,7 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
         ) != 0
         {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, euler));
-            e.call(
-                MATRIX_TO_EULER_ZXY,
-                &args![matrix, euler + 8, euler, euler + 4],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9400, crate::nimain::matrix3::to_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(euler + 8), crate::word_as(euler), crate::word_as(euler + 4)); registers matrix, euler + 8, euler, euler + 4);
             let extra = worn_entry_word(e, entry.addr());
             let form = form_of(e, entry.addr());
             let placed = e

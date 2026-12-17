@@ -43,9 +43,7 @@ const BOLT_READY: u32 = 0x00bc_2360;
 /// `0043fa80` (`RET 4`).
 const MENU_MODE_BYTE: u32 = 0x011d_b9f4;
 const DEFAULT_POINT: u32 = 0x011f_426c;
-const FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
 const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
-const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const BOLT_SET_821620: u32 = 0x0082_1620;
 const BOLT_SET_507780: u32 = 0x0050_7780;
 const BOLT_SET_5077A0: u32 = 0x0050_77a0;
@@ -620,7 +618,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
             crate::cell_refs::fields::modelloader_read_addon_node_name(e)
         );
         let node = member(e, this, 0x4c);
-        e.call(ADD_EXTRA_DATA, &args![node, name, flags]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bc40, crate::nimain::object_net::add_extra_data(e, crate::word_as(node), crate::word_as(name), crate::word_as(flags)); registers node, name, flags);
     }
     typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 1u32, 1u8); words flags, 1u32, 1u32);
     let target = if e.call(TARGET_OF, &args![this]).u32() != 0 {
@@ -861,10 +859,7 @@ pub fn absorb_effect_update3_d(e: &mut Engine, this: Ptr, elapsed: f32) {
             crate::crt::misc4::atan2_float(e, crate::word_as(x), crate::word_as(y))
         ));
         let heading = x87_store32(heading);
-        e.call(
-            FROM_EULER_ANGLES_ZYX,
-            &args![matrix, heading, x87_store32(0.0), pitch],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9780, crate::nimain::matrix3::from_euler_angles_zyx(e, crate::word_as(matrix), crate::word_as(heading), crate::word_as(x87_store32(0.0)), crate::word_as(pitch)); registers matrix, heading, x87_store32(0.0), pitch);
         let node = member(e, this, 0x4c);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,

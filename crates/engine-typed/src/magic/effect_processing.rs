@@ -833,7 +833,7 @@ pub fn ni_skin_instance_construct(
     const FIELD_28: u32 = 0x28;
     const FIELD_30: u32 = 0x30;
     let base = this.addr();
-    e.call(0x00a5_d3a0, &args![base]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(base)); registers base);
     e.mem.set_u32(base, NI_SKIN_INSTANCE_VTABLE);
     engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -1308,7 +1308,7 @@ pub fn magic_projectile_clone3_d_ov2(e: &mut Engine, path: u32) -> u32 {
         let process = process.addr();
         let one = 1.0f32.to_bits();
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_d050, crate::cell_refs::operations::bipedanim_query_argument(e, crate::word_as(process), crate::word_as(one)));
-        let clone = e.call(0x00a5_d2c0, &args![model, process]).u32();
+        let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(model), crate::word_as(process)); registers model, process).u32();
         if clone != 0 {
             engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(clone), crate::word_as(one)));
             engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(clone), 0u8); words clone, 0u32);

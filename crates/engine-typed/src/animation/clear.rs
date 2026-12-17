@@ -38,7 +38,6 @@ const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
 /// (`004a8a90`, through `next_controller`), the controller of a kind (`00a5c570`, through
 /// `controller_of_kind`) and its removal (`00a5c480`), the node as node (slot 0xc), child count
 /// (`0043b480`, through `child_count`) and child at (`0043b4a0`, through `child_at`).
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const SLOT_NODE_AS_NODE: u32 = 0xc;
 /// The controller clear virtual slot (+0xc8).
 const SLOT_CONTROLLER_CLEAR: u32 = 0xc8;
@@ -189,11 +188,11 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
     let second = controller_of_kind(e, root, RTTI_CONTROLLER_SECOND);
     if first != 0 {
         let root = pointer_get(e, a + Animation::pAnimRoot.off);
-        e.call(REMOVE_CONTROLLER, &args![root, first]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(root), crate::word_as(first)); registers root, first);
     }
     if second != 0 {
         let root = pointer_get(e, a + Animation::pAnimRoot.off);
-        e.call(REMOVE_CONTROLLER, &args![root, second]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(root), crate::word_as(second)); registers root, second);
     }
     let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
     typed_call!(

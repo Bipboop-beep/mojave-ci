@@ -8281,7 +8281,7 @@ pub fn build_face_nodes(
             e.with_stack(4, |e, fixed| {
                 let text = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(fixed), crate::word_as(name))).addr();
                 let node = e.mem.u32(out);
-                e.call(0x00a5_b950, &args![node, text]);
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(text)); registers node, text);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed)));
             });
             let node = e.mem.u32(out);

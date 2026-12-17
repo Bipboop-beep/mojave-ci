@@ -76,8 +76,6 @@ const NI_INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
 const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_1000;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 const BASE_SAVE_BINARY: u32 = 0x00a7_24d0;
-const NI_OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
-const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const QUAT_TRANSFORM_EQUALS: u32 = 0x00a3_91c0;
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
@@ -355,7 +353,7 @@ pub fn set_up_dependencies(e: &mut Engine, this: Ptr) -> bool {
 /// word, into the argument's stack word set to 0) and its look-at object becomes the look-at
 /// object's clone when the map has one, the same object otherwise.
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
-    e.call(NI_OBJECT_PROCESS_CLONE, &args![this, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d430, crate::nimain::object::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     let map = e.mem.u32(cloning.addr());
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
@@ -892,7 +890,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
         if interpolator == 0 {
             continue;
         }
-        let clone = e.call(NI_OBJECT_CLONE, &args![interpolator]).u32();
+        let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(interpolator)); registers interpolator).u32();
         assign_pointer(e, slot, clone);
     }
 }

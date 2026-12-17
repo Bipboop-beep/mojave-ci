@@ -13,28 +13,19 @@ use engine_core::{args, Engine};
 image! {
     /// `NiStringPalette` (Xbox PDB), 0x14 bytes on PC (the same).
     pub struct NiStringPalette / NiStringPaletteImage: 0x14 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `NiObject::m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `m_pcBuffer` (Xbox PDB): `char*`.
         0x08 m_pcBuffer: u32,
-        /// `m_uiAllocatedSize` (Xbox PDB).
         0x0C m_uiAllocatedSize: u32,
-        /// `m_uiEndOfBuffer` (Xbox PDB).
         0x10 m_uiEndOfBuffer: u32,
     }
 
     /// `NiBinaryStream` (Xbox PDB), 0x10 bytes as this unit reads it: the position and the read
     /// and write function pointers.
     pub struct NiBinaryStream / NiBinaryStreamImage: 0x10 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `m_uiAbsoluteCurrentPos` (Xbox PDB).
         0x04 m_uiAbsoluteCurrentPos: u32,
-        /// `m_pfnRead` (Xbox PDB).
         0x08 m_pfnRead: u32,
-        /// `m_pfnWrite` (Xbox PDB).
         0x0C m_pfnWrite: u32,
     }
 }
@@ -46,11 +37,7 @@ const OBJECT_SIZE: u32 = 0x14;
 /// `NiObject`'s constructor (`00a5d3a0`) and destructor body (`00a5d3d0`), `thiscall` without
 /// stack words; `NiObject::IsEqual` (`00a5d470`; a bool), the base `SaveBinary` (`00a89af0`)
 /// and `NiObject::LoadBinary` (`00a5d610`), `thiscall` with one word.
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 /// `NiStream`'s input (+0x24C) and output (+0x250) binary streams.
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
@@ -115,7 +102,7 @@ fn stream_write(
 /// the allocated sizes and buffer ends equal, then the first `m_uiAllocatedSize` bytes of the
 /// two buffers equal (a word at a time, the rest byte by byte).
 pub fn is_equal(e: &mut Engine, this: Ptr<NiStringPalette>, other: Ptr<NiStringPalette>) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let size = e.get(this, NiStringPalette::m_uiAllocatedSize);
@@ -160,7 +147,7 @@ pub fn create(e: &mut Engine) -> Ptr<NiStringPalette> {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(OBJECT_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     let this = Ptr::<NiStringPalette>::new(block);
     e.set(this, NiStringPalette::m_vtable, VTABLE);
     e.set(this, NiStringPalette::m_pcBuffer, 0);
@@ -185,7 +172,7 @@ pub fn scalar_deleting_destructor(
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
     );
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -232,7 +219,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiStringPalette>, stream: Ptr) {
 /// from the stream (component size 1); then the buffer end (4 bytes). The component size word
 /// is the stream argument's own stack slot.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiStringPalette>, stream: Ptr) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.with_stack(4, |e, slot| {
         let size_word = slot.addr();
         stream_read(

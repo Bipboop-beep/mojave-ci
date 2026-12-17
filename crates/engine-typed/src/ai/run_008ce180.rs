@@ -40,7 +40,6 @@ const ARROW_PROJECTILE_TYPE: u32 = 0x011a_28e0;
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 const MIDDLE_HIGH_PROCESS_CONSTRUCT: u32 = 0x0091_3fe0;
 
-const SET_NODE_NAME: u32 = 0x00a5_b950;
 const ARROW_NAME: u32 = 0x0102_031c;
 
 // Typed from 008ce180
@@ -272,7 +271,7 @@ pub fn load_3d(e: &mut Engine, this: Ptr, flag: u32) -> u32 {
                 )
             )
             .addr();
-            e.call(SET_NODE_NAME, &args![node, string]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(string)); registers node, string);
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_81b0,
@@ -569,8 +568,6 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     );
 }
 
-/// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`), the save buffer's position
-/// (`00825c00`), the raw write/read (`008579b0`, `008579e0`), the form's save/load of data and
 // numeric ids (`00484ce0`, `00484d00`, `00484d20`, `00484d40`) and the debug setting `011de4e8`
 /// with `00408d60`.
 const SAVE_DEBUG_SETTING: u32 = 0x011d_e4e8;

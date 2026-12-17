@@ -18,9 +18,7 @@ image! {
         0x00 vtable: u32,
         0x04 m_uiRefCount: u32,
         0x08 unknown_08: u32,
-        /// The system to update, reference counted.
         0x0c m_spSystem: u32,
-        /// The update time, as a float's bits.
         0x10 m_fTime: u32,
     }
 }
@@ -31,8 +29,6 @@ const UPDATE_TASK_VTABLE: u32 = 0x010b_e45c;
 const TASK_VTABLE: u32 = 0x0106_9674;
 /// The `NiTask` destructor body (`00a5d3d0`), its constructor (`00a5d3a0`) and the update task's
 /// constructor (`00c25850`).
-const TASK_DESTRUCTOR: u32 = 0x00a5_d3d0;
-const TASK_CONSTRUCTOR: u32 = 0x00a5_d3a0;
 const UPDATE_TASK_CONSTRUCTOR: u32 = 0x00c2_5850;
 /// The imported interlocked increment and decrement, and the critical section's enter and leave.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -91,7 +87,7 @@ fn destroy_task(e: &mut Engine, this: u32) {
         release(e, system);
     }
     e.mem.set_u32(this, TASK_VTABLE);
-    e.call(TASK_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 /// A word's low byte (an 8-bit register of the exe).
@@ -351,7 +347,7 @@ pub fn strip_particle_system(e: &mut Engine) -> Ptr {
 /// The `NiPSysUpdateTask` constructor: the `NiTask` part, the word at +8 and the system pointer at
 /// +0xc cleared, the class's vtable and the time at +0x10 zero. Answers `this`.
 pub fn update_task_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(TASK_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let t = this.addr();
     e.mem.set_u32(t + 8, 0);
     e.mem.set_u32(t, UPDATE_TASK_VTABLE);

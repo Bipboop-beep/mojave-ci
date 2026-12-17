@@ -51,7 +51,6 @@ const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_COUNT_NONNULL: u32 = 0x005a_e380;
 const LIST_REMOVE: u32 = 0x0090_5330;
-const MATRIX_FROM_EULER_ANGLES: u32 = 0x00a5_9540;
 const MATRIX_TIMES_VECTOR: u32 = 0x004b_4500;
 const MESSAGE_DURATION: u32 = 0x0101_62c0;
 const MESSAGE_WORD_ONE: u32 = 0x011d_3db4;
@@ -2054,7 +2053,7 @@ pub fn inventory_changes_drop_item_into_world(
             let x = e.mem.f32(actor_rotation);
             let y = e.mem.f32(actor_rotation + 4);
             let z = e.mem.f32(actor_rotation + 8);
-            e.call(MATRIX_FROM_EULER_ANGLES, &args![matrix, x, y, z]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers matrix, x, y, z);
             let offset_z = e.global::<f32>(DROP_OFFSET_Z);
             let offset_y = e.global::<f32>(DROP_OFFSET_Y);
             typed_call!(

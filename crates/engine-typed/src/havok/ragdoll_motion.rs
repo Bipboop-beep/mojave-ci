@@ -4917,7 +4917,6 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
 pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COLLISION_CAST_TYPE: u32 = 0x0126_83c8;
     const HEAD_BONE_NAME: u32 = 0x0101_f604;
-    const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
     const REGISTER_SHARE: u32 = 0x00b5_82b0;
     const REORDER_FOR_RAGDOLL: u32 = 0x00ce_a030;
     const CONSTRUCT_SKELETON: u32 = 0x00ce_b2c0;
@@ -4964,7 +4963,7 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
             crate::crt::ni_file::allocate(e, 0x20u32)
         );
         let object = if object != 0 {
-            e.call(OBJECT_CONSTRUCT, &args![object]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(object)); registers object);
             e.mem.set_u32(object, 0x010c_4b74);
             for offset in [8, 0xc, 0x10, 0x14, 0x1c] {
                 e.mem.set_u32(object + offset, 0);

@@ -182,7 +182,6 @@ const PRECIPITATION_NODE: u32 = 0x011d_eda4;
 const DEFAULT_VECTOR: u32 = 0x011f_426c;
 /// `NiMatrix3::FromEulerAnglesXYZ` (`thiscall(matrix, x, y, z)`), the camera's rotation set
 /// (`thiscall(node, matrix)`), a rotation about z (`thiscall(matrix, angle)`) and the identity.
-const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const MATRIX_WORDS: u32 = 9;
@@ -840,7 +839,7 @@ pub fn take_exterior_local_map_picture(e: &mut Engine, this: u32, out: u32) {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let back = x87_quiet(e.global::<f32>(QUARTER_TURN_BACK));
         let turn = x87_quiet(e.global::<f32>(QUARTER_TURN));
-        e.call(MATRIX_FROM_EULER, &args![matrix, back, back, turn]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(back), crate::word_as(back), crate::word_as(turn)); registers matrix, back, back, turn);
         let frustum = at(EXTERIOR_FRUSTUM);
         new_frustum(e, frustum);
         let land = engine_core::typed_call!(
@@ -1042,7 +1041,7 @@ pub fn take_interior_local_map_picture(
             let half_turn = if negative { -half_turn } else { half_turn };
             f32::from_bits(x87_store32(x87_div(half_turn, e.global::<f64>(TWO))))
         });
-        e.call(MATRIX_FROM_EULER, &args![matrix, x, y, z]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers matrix, x, y, z);
         let frustum = at(INTERIOR_FRUSTUM);
         new_frustum(e, frustum);
 

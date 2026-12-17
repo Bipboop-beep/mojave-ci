@@ -59,7 +59,6 @@ const COLLIDER_IS_EQUAL: u32 = 0x00c3_26b0;
 const COLLIDER_LOAD_BINARY: u32 = 0x00c3_2840;
 const COLLIDER_SAVE_BINARY: u32 = 0x00c3_2900;
 const COLLIDER_GET_VIEWER_STRINGS: u32 = 0x00c3_29c0;
-const OBJECT_DESTRUCTOR: u32 = 0x00a5_d3d0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
 /// The collider object's `IsEqual` slot (+0x5c), the next collider's `SetResolveConstants` slot
@@ -494,7 +493,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     if next != 0 && e.call(INTERLOCKED_DECREMENT, &args![next + 4]).u32() == 0 {
         e.vcall(next, 4, &args![]);
     }
-    e.call(OBJECT_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

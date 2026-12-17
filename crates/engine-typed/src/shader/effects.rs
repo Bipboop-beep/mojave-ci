@@ -17,7 +17,6 @@ const EFFECT_VTABLE: u32 = 0x010b_895c;
 /// destructor (`00a5c240`).
 const PROPERTY_VTABLE: u32 = 0x010b_8488;
 const FREE_RENDER_PASSES: u32 = 0x00ba_a000;
-const BASE_DESTRUCT: u32 = 0x00a5_c240;
 const EFFECT_DESTRUCT: u32 = 0x00ba_3d30;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -70,7 +69,7 @@ pub fn property_destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x20, 0);
     e.mem.set_u32(base + 0x24, 0);
     e.call(FREE_RENDER_PASSES, &args![base]);
-    e.call(BASE_DESTRUCT, &args![base]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c240, crate::nimain::object_net::destruct(e, crate::word_as(base)); registers base);
 }
 
 // Typed from 00baa180

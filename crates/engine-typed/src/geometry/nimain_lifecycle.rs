@@ -290,14 +290,11 @@ pub fn material_library_clear(e: &mut Engine) {
     e.call(LIST_REALLOC, &args![LIBRARY_LIST, 0u32]);
 }
 
-/// `00a5dc80` (thiscall, clone and cloning process): the base member copy of `00a93c00`.
-const BASE_COPY_MEMBERS: u32 = 0x00a5_dc80;
-
 // Typed from 00a93c00
 /// A member copy (`thiscall`, the clone and the cloning process; `RET 8`): the base copy
 /// (`00a5dc80`), then the 16-bit word at +0xac and the word at +0xb0 copied into the clone.
 pub fn copy_two_fields(e: &mut Engine, this: Ptr, clone: Ptr, cloning_process: Ptr) {
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, cloning_process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_dc80, crate::nimain::node::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning_process)); registers this, clone, cloning_process);
     let half = e.mem.u16(this.addr() + 0xac);
     e.mem.set_u16(clone.addr() + 0xac, half);
     let word = e.mem.u32(this.addr() + 0xb0);
@@ -574,9 +571,9 @@ pub fn shutdown_module(e: &mut Engine) {
     }
     e.call(0x00a9_fda0, &[]);
     e.call(0x00a9_28b0, &[]);
-    e.call(0x00a5_cf60, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_cf60, crate::nimain::alpha_property::release_default(e); registers);
     e.call(0x00a9_a120, &[]);
-    e.call(0x00a7_5a40, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5a40, crate::nimain::material_property::release_default(e); registers);
     e.call(0x00a9_bb60, &[]);
     typed_call!(
         crate::geometry::FAMILY,

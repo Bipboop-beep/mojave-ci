@@ -229,7 +229,6 @@ const DECAL_LIST: u32 = 0x011d_6a30;
 const DECAL_NODE_CONSTRUCT: u32 = 0x004e_e120;
 const DECAL_NODE_MEMBER_ADD: u32 = 0x0063_1540;
 const DECAL_NODE_RTTI: u32 = 0x011c_7d34;
-const DEEP_COPY: u32 = 0x00a5_d510;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DIAGNOSTICS_SETTING: u32 = 0x011c_5904;
 const DIFFICULTY_ADJUST: u32 = 0x0088_08a0;
@@ -287,7 +286,6 @@ const MATERIAL_SET_SPECULAR: u32 = 0x0065_4700;
 const MATRIX: u32 = 0x004a_0c90;
 const MATRIX_MAKE_Z_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_TRANSFORM_POINT: u32 = 0x004b_4500;
-const MATRIX_TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
 const MAX_DECAL_COUNT: u32 = 0x0119_c298;
 const MAX_DECAL_SETTING: u32 = 0x011c_57fc;
 const MEMBER_LIST_AT_4: u32 = 0x0071_7e50;
@@ -307,7 +305,6 @@ const MODIFICATION_PLAYER: u32 = 0x011d_ea3c;
 const MODIFICATION_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const MODIFICATION_ZERO: u32 = 0x0101_2060;
 
-const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const NI_TIME_CONTROLLER_START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const NODE_ARGUMENT: u32 = 0x011a_9448;
 const NODE_GET_PROPERTY: u32 = 0x00a5_9d30;
@@ -321,7 +318,6 @@ const ONE: u32 = 0x0101_2070;
 const ORIGIN_X: u32 = 0x011c_3c08;
 const PARTICLE_CACHE_OWNER: u32 = 0x011d_ea10;
 const PARTICLE_MODEL_LOADER: u32 = 0x011c_3b3c;
-const PARTICLE_NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const PARTICLE_NODE: u32 = 0x48;
 const PARTICLE_NODE_NAME: u32 = 0x0107_b7f8;
 const PARTICLE_PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -372,7 +368,6 @@ const CATEGORY_SECOND_LIMIT: u32 = 0x011d_1cc4;
 const CATEGORY_THIRD_LIMIT: u32 = 0x011d_1d0c;
 const SETTING_BYTE_GETTER: u32 = 0x0040_8d60;
 
-const SET_NAME: u32 = 0x00a5_b950;
 const SET_OBJECT_TYPE_RECURSE: u32 = 0x00b5_5360;
 
 const SHADER_VTABLE: u32 = 0x0107_b84c;
@@ -2631,7 +2626,7 @@ pub fn place_debris_node(
                     crate::word_as(1.0f32.to_bits())
                 )
             );
-            let clone = e.call(0x00a5_d2c0, &args![model, cloning]).u32();
+            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(model), crate::word_as(cloning)); registers model, cloning).u32();
             engine_core::typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,
@@ -2995,7 +2990,7 @@ pub fn bs_temp_effect_particle_init(
                 let cloning = local(0x34);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_d050, crate::cell_refs::operations::bipedanim_query_argument(e, crate::word_as(cloning), crate::word_as(x87_store32(1.0))));
                 let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, loaded));
-                let clone = e.call(PARTICLE_NI_OBJECT_CLONE, &args![object, cloning]).u32();
+                let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(object), crate::word_as(cloning)); registers object, cloning).u32();
                 engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(base + 0x18), crate::word_as(clone)));
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_d270, crate::cell_refs::operations::ni_cloning_process_destructor(e, crate::word_as(cloning)));
             }
@@ -3565,10 +3560,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
             .u32();
         crate::dispatch::copy_words(e, result, local_origin, 3);
     }
-    e.call(
-        MATRIX_TRANSFORM_VERTICES,
-        &args![inverse, ZERO_POINT, 1i32, local_origin, center],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(inverse), crate::word_as(ZERO_POINT), crate::word_as(1i32), crate::word_as(local_origin), crate::word_as(center)); registers inverse, ZERO_POINT, 1i32, local_origin, center);
     for field in [Decal::fWidth, Decal::fHeight, Decal::fDepth] {
         let scale = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_01e0, crate::ai::run_008cfbc0::speed(e, crate::word_as(geometry)); registers geometry).f64();
         let value = e.get(this, field);
@@ -4030,7 +4022,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         )
     };
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(SET_NAME, &args![shape, name]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(shape), crate::word_as(name)); registers shape, name);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     e.call(REMOVE_HAVOK, &args![shape]);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
@@ -4755,7 +4747,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
                         .call(FIXED_STRING_CONSTRUCT, &args![name, DEBUG_BOX_NAME])
                         .u32();
                     let debug_box = ni_pointer_get(e, DEBUG_DECAL_BOX);
-                    e.call(SET_NAME, &args![debug_box, text]);
+                    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(debug_box), crate::word_as(text)); registers debug_box, text);
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0043_81b0,
@@ -4784,7 +4776,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         crate::animation::queued::pointer_init(e, crate::word_as(copy), engine_core::Ptr::new(0))
     );
     let debug_box = ni_pointer_get(e, DEBUG_DECAL_BOX);
-    e.call(DEEP_COPY, &args![debug_box, copy]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(debug_box), crate::word_as(copy)); registers debug_box, copy);
     let root = ni_pointer_get(e, copy).addr();
     let name = frame.take(4);
     let text = e
@@ -5853,7 +5845,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     .u32();
                 let node =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, particle_node));
-                e.call(SET_NAME, &args![node, name]);
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(name)); registers node, name);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name_slot)));
                 let node =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, particle_node));
@@ -6109,7 +6101,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                             let found =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
                             let root = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(found))).addr();
-                            let clone = e.call(NI_OBJECT_CLONE, &args![root, cloning]).u32();
+                            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(root), crate::word_as(cloning)); registers root, cloning).u32();
                             if engine_core::typed_call!(crate::ai::FAMILY, 0x008c_7aa0, crate::ai::actor_update::thread_is_special(e)) {
                                 let parent = e.vcall(object, 0xc, &args![]).u32();
                                 let queue = engine_core::typed_call!(crate::ai::FAMILY, 0x0045_37b0, crate::ai::actor_update::current_object(e));

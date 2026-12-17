@@ -69,10 +69,7 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
-const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
-const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
-const MATRIX_FROM_EULER_ZYX: u32 = 0x00a5_9780;
 const COLOR_SET: u32 = 0x0041_4430;
 /// `BoltShader::Start` (`00bc18d0`, `cdecl`: node, flag), `BoltShader::Stop` (`00bc1470`,
 /// `cdecl`: two words) and the shader's setters (`thiscall`).
@@ -355,7 +352,7 @@ fn aim_matrix(e: &mut Engine, matrix: u32, difference: u32) {
         0x004b_5550,
         crate::crt::misc4::atan2_float(e, crate::word_as(x), crate::word_as(y))
     )));
-    e.call(MATRIX_FROM_EULER_ZYX, &args![matrix, yaw, 0.0f32, pitch]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9780, crate::nimain::matrix3::from_euler_angles_zyx(e, crate::word_as(matrix), crate::word_as(yaw), crate::word_as(0.0f32), crate::word_as(pitch)); registers matrix, yaw, 0.0f32, pitch);
 }
 
 /// The impact sound at the projectile's position (`008ce390` of the projectile form).
@@ -1040,7 +1037,7 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xb4))
         );
-        e.call(ADD_EXTRA_DATA, &args![node, key, flags]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bc40, crate::nimain::object_net::add_extra_data(e, crate::word_as(node), crate::word_as(key), crate::word_as(flags)); registers node, key, flags);
     }
     typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 1u32, 1u8); words flags, 1u32, 1u32);
     typed_call!(
@@ -1060,15 +1057,7 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
     let [x, y, z] = read_point(e, angles);
     e.with_stack(0x24, |e, matrix| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        e.call(
-            MATRIX_FROM_ANGLES,
-            &args![
-                matrix,
-                x87_quiet_bits(z),
-                x87_quiet_bits(x),
-                x87_quiet_bits(y)
-            ],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9660, crate::nimain::matrix3::from_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(x87_quiet_bits(z)), crate::word_as(x87_quiet_bits(x)), crate::word_as(x87_quiet_bits(y))); registers matrix, x87_quiet_bits(z), x87_quiet_bits(x), x87_quiet_bits(y));
         let node = typed_call!(
             leaf::FAMILY,
             0x0055_9450,

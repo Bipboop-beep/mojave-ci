@@ -726,7 +726,7 @@ pub fn bs_temp_effect_construct(e: &mut Engine, this: Ptr, cell: u32, lifetime: 
     const FIELD_10: u32 = 0x10;
     const FIELD_14: u32 = 0x14;
     let base = this.addr();
-    e.call(0x00a5_d3a0, &args![base]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(base)); registers base);
     e.mem.set_u32(base, VTABLE_BSTEMPEFFECT);
     e.mem.set_u32(base + FIELD_C, cell);
     e.mem.set_u32(

@@ -1548,7 +1548,7 @@ pub fn ni_object_construct(
     const FIELD_40: u32 = 0x40;
     const FIELD_EA: u32 = 0xea;
     let t = this.addr();
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(t, OCCLUSION_PLANE_VTABLE);
     for word in 0..COUNT {
         let v = e.mem.u32(center.addr() + VALUE * word);

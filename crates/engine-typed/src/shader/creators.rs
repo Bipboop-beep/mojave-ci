@@ -13,8 +13,6 @@ use engine_core::{args, Engine};
 const RENDERER: u32 = 0x011f_9508;
 const DECLARATION_CREATE: u32 = 0x00e7_6700;
 const SHADER_CONSTRUCT: u32 = 0x00ba_53f0;
-const BASE_LINK_OBJECT: u32 = 0x00a9_50c0;
-const REGISTER_STREAMABLES: u32 = 0x00a9_9e40;
 
 // Typed from 00ba8a00
 /// The stream's creation function for `"BSShaderTextureSet"`: allocates 0x38 bytes and constructs
@@ -43,14 +41,14 @@ pub fn texture_set_create_object(e: &mut Engine) -> u32 {
 // Typed from 00ba8a70
 /// `thiscall(object, stream)`: jumps to `LinkObject` (`00a950c0`) with the stream unchanged.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_50c0, crate::nimain::alpha_property::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00ba8a80
 /// `thiscall(object, stream)`: jumps to `RegisterStreamables` (`00a99e40`) with the stream
 /// unchanged; answers its `EAX`.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    e.call(REGISTER_STREAMABLES, &args![this, stream]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_9e40, crate::nimain::alpha_property::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u32()
 }
 
 // Typed from 00ba8a90

@@ -1087,7 +1087,7 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                     );
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder))
                 } else {
-                    e.call(0x00a5_d2c0, &args![model, cloning]).u32()
+                    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(model), crate::word_as(cloning)); registers model, cloning).u32()
                 };
                 let skinned = typed_call!(
                     crate::animation::FAMILY,

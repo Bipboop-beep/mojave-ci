@@ -277,7 +277,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LABEL_CHECK_SUPPORT: u32 = 0x010c_8520;
 const LABEL_END: u32 = 0x010c_41f8;
-const MATERIAL_CONSTRUCT: u32 = 0x00a7_5650;
 const MINIMUM_LENGTH: u32 = 0x0101_7d00;
 const NAME_LISTENERS: u32 = 0x010c_8444;
 const NAME_MANIFOLD: u32 = 0x010c_8460;
@@ -4932,7 +4931,7 @@ pub fn bhk_util_functions_prepare_debug_geom(
             crate::crt::ni_file::allocate(e, 0x4cu32)
         );
         let property = if block != 0 {
-            e.call(MATERIAL_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5650, crate::nimain::material_property::construct(e, crate::word_as(block)); registers block).u32()
         } else {
             0
         };

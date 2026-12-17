@@ -1892,7 +1892,7 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
             )
             .addr()
         } else {
-            e.call(0x00a5_d2c0, &args![node, process]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(node), crate::word_as(process)); registers node, process).u32()
         };
         typed_call!(
             crate::cell_refs::FAMILY,

@@ -624,7 +624,6 @@ const EULER_ANGLES: u32 = 0x011c_a738;
 /// `0.0` (`double`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const VATS_POINT: u32 = 0x009c_9fe0;
-const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 
 // Typed from 0058d510
 /// The shot's point (`RET 4`: the `NiPoint3` it fills and returns): the zero point, or with a
@@ -696,10 +695,7 @@ pub fn shot_point(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
             0x006a_9540,
             crate::pathing::search::at_34(e, crate::word_as(node))
         );
-        e.call(
-            TO_EULER_ANGLES,
-            &args![rotation, EULER_ANGLES, EULER_ANGLES + 4, EULER_ANGLES + 8],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(rotation), crate::word_as(EULER_ANGLES), crate::word_as(EULER_ANGLES + 4), crate::word_as(EULER_ANGLES + 8)); registers rotation, EULER_ANGLES, EULER_ANGLES + 4, EULER_ANGLES + 8);
     } else {
         let mut offset = 0u32;
         for _ in 0..3 {
@@ -743,7 +739,6 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 /// Whether a point equals the one at its argument.
 const POINT_EQUALS: u32 = 0x0043_90c0;
 /// `NiMatrix3::TransformVertices` (cdecl, five words) and `TESObjectREFR::GetOrientation`.
-const TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
 const POINT_SCALE: u32 = 0x0045_bb20;
 const POINT_ADD: u32 = 0x0043_9e90;
 
@@ -1196,10 +1191,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
                     )
                 )
                 .addr();
-                e.call(
-                    TRANSFORM_VERTICES,
-                    &args![rotation, ZERO_POINT, 1u32, copy, point],
-                );
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(rotation), crate::word_as(ZERO_POINT), crate::word_as(1u32), crate::word_as(copy), crate::word_as(point)); registers rotation, ZERO_POINT, 1u32, copy, point);
             });
         } else if typed_call!(
             leaf::FAMILY,
@@ -1217,10 +1209,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
                 0x006a_9540,
                 crate::pathing::search::at_34(e, crate::word_as(node))
             );
-            e.call(
-                TRANSFORM_VERTICES,
-                &args![rotation, ZERO_POINT, 1u32, copy, point],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(rotation), crate::word_as(ZERO_POINT), crate::word_as(1u32), crate::word_as(copy), crate::word_as(point)); registers rotation, ZERO_POINT, 1u32, copy, point);
         }
     });
     if typed_call!(

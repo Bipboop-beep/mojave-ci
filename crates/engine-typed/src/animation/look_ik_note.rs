@@ -14,7 +14,6 @@ const STATE: u32 = 0x14;
 const OBJECT_SIZE: u32 = 0x18;
 /// The class's vtable, the `NiObject` constructor, the Ni allocator and the sized delete.
 const VTABLE: u32 = 0x0109_7c8c;
-const NI_OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
 
 /// The factory's body: 0x18 bytes from the Ni allocator, the `NiObject` constructor, the time
 /// and gain 0.0 (one `FLDZ`), the type 2, the vtable and the state 0. Null when the allocation
@@ -28,7 +27,7 @@ fn new_note(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(NI_OBJECT_CONSTRUCTOR, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object + NOTE_TIME, 0);
     e.mem.set_u32(object + NOTE_TYPE, 2);
     e.mem.set_u32(object + GAIN, 0);

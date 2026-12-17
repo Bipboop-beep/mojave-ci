@@ -18,30 +18,14 @@ const LIGHT_REGISTER_STREAMABLES: u32 = 0x00a9_0010;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 
-fn check_void_thunk(entry: (u32, AbiFn), target: u32) {
-    Diff::new(entry)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
-        .setup(move |e, _| {
-            e.register(target, |_, _| Ret::default());
-            vec![e.mem.alloc(0xf0), e.mem.alloc(0x40)]
-        })
-        .run()
-        .assert_same();
+fn setup_void_thunk(e: &mut Engine, target: u32) -> Vec<u32> {
+    e.register(target, |_, _| Ret::default());
+    vec![e.mem.alloc(0xf0), e.mem.alloc(0x40)]
 }
 
-fn check_bool_thunk(entry: (u32, AbiFn), target: u32) {
-    Diff::new(entry)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
-        .inputs(&[Input::Of(&[0, 1])])
-        .setup(move |e, c| {
-            let answer = c.word(0);
-            e.register_double(target, move |_, _| answer.into_ret());
-            vec![e.mem.alloc(0xf0), e.mem.alloc(0x40)]
-        })
-        .run()
-        .assert_same();
+fn setup_bool_thunk(e: &mut Engine, target: u32, answer: u32) -> Vec<u32> {
+    e.register_double(target, move |_, _| answer.into_ret());
+    vec![e.mem.alloc(0xf0), e.mem.alloc(0x40)]
 }
 
 #[test]
@@ -53,26 +37,45 @@ fn ambient_light_rtti_and_thunks() {
         .run()
         .assert_same();
 
-    check_void_thunk(
-        entry!(0x00a7_5c00, ambient_light::load_binary(Ptr, Ptr)),
-        LIGHT_LOAD_BINARY,
-    );
-    check_bool_thunk(
-        entry!(0x00a7_5c10, ambient_light::register_streamables(Ptr, Ptr) -> bool),
-        LIGHT_REGISTER_STREAMABLES,
-    );
-    check_void_thunk(
-        entry!(0x00a9_b360, ambient_light::link_object(Ptr, Ptr)),
-        LIGHT_LINK_OBJECT,
-    );
-    check_void_thunk(
-        entry!(0x00a9_b370, ambient_light::save_binary(Ptr, Ptr)),
-        LIGHT_SAVE_BINARY,
-    );
-    check_bool_thunk(
-        entry!(0x00a9_b380, ambient_light::is_equal(Ptr, Ptr) -> bool),
-        LIGHT_IS_EQUAL,
-    );
+    Diff::new(entry!(0x00a7_5c00, ambient_light::load_binary(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .control_words(&[MAIN_THREAD])
+        .setup(|e, _| setup_void_thunk(e, LIGHT_LOAD_BINARY))
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
+        0x00a7_5c10,
+        ambient_light::register_streamables(Ptr, Ptr) -> bool
+    ))
+    .family(&NIMAIN)
+    .control_words(&[MAIN_THREAD])
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, c| setup_bool_thunk(e, LIGHT_REGISTER_STREAMABLES, c.word(0)))
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(0x00a9_b360, ambient_light::link_object(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .control_words(&[MAIN_THREAD])
+        .setup(|e, _| setup_void_thunk(e, LIGHT_LINK_OBJECT))
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00a9_b370, ambient_light::save_binary(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .control_words(&[MAIN_THREAD])
+        .setup(|e, _| setup_void_thunk(e, LIGHT_SAVE_BINARY))
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00a9_b380, ambient_light::is_equal(Ptr, Ptr) -> bool))
+        .family(&NIMAIN)
+        .control_words(&[MAIN_THREAD])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| setup_bool_thunk(e, LIGHT_IS_EQUAL, c.word(0)))
+        .run()
+        .assert_same();
 }
 
 #[test]

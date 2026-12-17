@@ -47,8 +47,6 @@ const MORPH_TARGET_LOAD_BINARY: u32 = 0x00a4_1940;
 /// The compiler's vector constructor iterator.
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `NiObject`'s `LoadBinary` and destructor body, and the sized delete.
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 /// `NiStream::LoadCStringAsFixedString` and `NiStream::LoadFixedString`.
 const LOAD_CSTRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
 const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
@@ -83,8 +81,6 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 
 /// `NiObject`'s `RegisterStreamables`, `IsEqual`, `GetViewerStrings` and `SaveBinary`.
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const NI_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const NI_OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// The stream's `RegisterFixedString` slot and `NiStream::SaveFixedString`.
 const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
@@ -374,7 +370,7 @@ pub fn morph_target_is_equal(e: &mut Engine, this: Ptr, other: Ptr, vertex_count
 /// data's target with the other's and this data's vertex count; a target index past a count
 /// gives a null target).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let data = this.addr();
@@ -466,7 +462,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
             &args![targets, 3u32],
         );
     }
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -495,7 +491,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 /// The key size is pushed as a stack word whose low byte is the size; the three bytes above it
 /// are a stack slot this function never writes, so they are passed as zero here.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = this.addr();
     let stream = stream.addr();
     // Frame (the exe's stack words from ESP+0x10 after its pushes): the first component size
@@ -705,7 +701,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`00a7d5e0`) stored with the inline `SetAtGrow` (a target index past the count reads
 /// through a null target, as the exe does).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(NI_OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let data = this.addr();
     let strings = strings.addr();
     e.with_stack(4, |e, slot| {

@@ -567,7 +567,7 @@ pub fn init_camera_shake(e: &mut Engine) {
             )
             .addr();
             let model = e.mem.u32(SHAKE_MODEL);
-            e.call(0x00a5_b950, &args![model, made]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(model), crate::word_as(made)); registers model, made);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_81b0,

@@ -139,12 +139,10 @@ const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const NO_BONE_MESSAGE: u32 = 0x0106_631c;
 /// The rotation's apply (`0043fa80`), the members' copies (`00a5dc80` for `NiNode`, `006e5cc0`
 /// for the pointer).
-const NI_NODE_COPY_MEMBERS: u32 = 0x00a5_dc80;
 const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 /// The viewer strings' callees: `NiNode::GetViewerStrings` (`00a5ea70`), `NiGetViewerString`
 /// (`00a7d330`) and its float form (`00a7d550`), the array's add (`0096a610`), `operator new`
 /// (`00401000`) and the formatted print (`00406d00`).
-const NI_NODE_GET_VIEWER_STRINGS: u32 = 0x00a5_ea70;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -753,7 +751,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
     if clone == 0 {
         return;
     }
-    e.call(NI_NODE_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_dc80, crate::nimain::node::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     e.call(
         POINTER_ASSIGN,
         &args![clone.wrapping_add(ANIMATION_DATA), at(this, ANIMATION_DATA)],
@@ -854,7 +852,7 @@ fn add_animation_value(e: &mut Engine, this: Ptr, strings: u32, value: Value, in
 /// form id (`0084e3a0`), and `spAnimationData`; with animation data, a line for each expression
 /// (15), modifier (17) and phoneme (16) value that is not `FLT_MAX`.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    e.call(NI_NODE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ea70, crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, RTTI));
     let line = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
     add_viewer_string(e, strings, line);

@@ -74,7 +74,6 @@ const CURSOR_HIDDEN_HEIGHT: u32 = 0x0102_4100;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The smaller of two integers (cdecl).
 /// `NiObject::Clone_ov2` (`this` only).
-const OBJECT_CLONE: u32 = 0x00a5_d680;
 /// A random integer in `[low, high)` (cdecl: low, high): `00944460`.
 /// `NiControllerManager`'s RTTI record (`011f36ac`).
 const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
@@ -245,41 +244,23 @@ layout! {
     /// `CaravanMenu` (Xbox PDB, 0xe84 bytes; 0xe88 on PC, whose code makes +0xe80 a
     /// word and adds bytes at +0xe84 to +0xe86).
     pub struct CaravanMenu: 0xe88 {
-        /// `eActiveMenu` (Xbox PDB): 0 ante, 1 deck, 2 game, 3 results.
         0x28 eActiveMenu: i32,
-        /// `eGameState` (Xbox PDB).
         0x2c eGameState: i32,
-        /// `uiPrevIdleTick` (Xbox PDB).
         0xfc uiPrevIdleTick: u32,
-        /// `iPlayerAnte` (Xbox PDB).
         0xadc iPlayerAnte: i32,
-        /// `iNPCAnte` (Xbox PDB).
         0xae0 iNPCAnte: i32,
-        /// `iTotalFunds` (Xbox PDB).
         0xae4 iTotalFunds: i32,
-        /// `iCardsInDeck` (Xbox PDB).
         0xaec iCardsInDeck: u32,
-        /// `iTotalCards` (Xbox PDB).
         0xaf0 iTotalCards: u32,
-        /// `iJumpAmount` (Xbox PDB).
         0xaf4 iJumpAmount: u32,
-        /// `iPrevValue` (Xbox PDB).
         0xaf8 iPrevValue: i32,
-        /// `iNumSteps` (Xbox PDB).
         0xafc iNumSteps: i32,
-        /// `iPrevXLocation` (Xbox PDB).
         0xb00 iPrevXLocation: i32,
-        /// `iSelectedDeckCard` (Xbox PDB).
         0xe2c iSelectedDeckCard: i32,
-        /// `iSelectedTrack` (Xbox PDB).
         0xe30 iSelectedTrack: i32,
-        /// `iSelectedRow` (Xbox PDB).
         0xe34 iSelectedRow: i32,
-        /// `iSelectedColumn` (Xbox PDB).
         0xe38 iSelectedColumn: i32,
-        /// `iFlags` (Xbox PDB).
         0xe74 iFlags: u32,
-        /// `bTutorial` (Xbox PDB).
         0xe78 bTutorial: u8,
     }
 }
@@ -2174,7 +2155,7 @@ fn load_new_money(
     ))
     .u32();
     let source = word_at(e, this.addr(), geometry.wrapping_add(kind.wrapping_mul(4)));
-    let clone = e.call(OBJECT_CLONE, &args![source]).u32();
+    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(source)); registers source).u32();
     let choice = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0094_4460,

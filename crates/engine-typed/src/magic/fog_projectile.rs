@@ -27,11 +27,9 @@ const AREA_SETTING: u32 = 0x011d_15e0;
 /// `BSTestObjects::CreateSphere` (`00c56680`; `cdecl`, four words).
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 /// `00a5b950` (`thiscall`, one word: a string): names the object.
-const SET_NAME: u32 = 0x00a5_b950;
 /// Three words at `011f426c` (a point).
 const GLOBAL_POINT: u32 = 0x011f_426c;
 /// `NiMaterialProperty::NiMaterialProperty` (`00a75650`; `thiscall`).
-const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const PROPERTY_ARGUMENT: u32 = 0x011a_9b7c;
 /// `004bc450` (`thiscall`, one word: a point's address).
 const PROPERTY_POINT: u32 = 0x004b_c450;
@@ -200,7 +198,7 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
         let name = e
             .call(STRING_CONSTRUCT, &args![second_name, MAGIC_AREA_DISPLAY])
             .u32();
-        e.call(SET_NAME, &args![sphere, name]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(sphere), crate::word_as(name)); registers sphere, name);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -243,7 +241,7 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
         let property = if block == 0 {
             0
         } else {
-            e.call(MATERIAL_PROPERTY_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5650, crate::nimain::material_property::construct(e, crate::word_as(block)); registers block).u32()
         };
         engine_core::typed_call!(
             crate::dispatch::FAMILY,

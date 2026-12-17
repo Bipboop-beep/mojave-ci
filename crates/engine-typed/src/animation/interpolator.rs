@@ -25,10 +25,6 @@ const RTTI: u32 = 0x011f_4200;
 /// `NiObject`'s constructor (`00a5d3a0`), destructor (`00a5d3d0`), `Clone` (`00a5d680`) and
 /// `GetViewerStrings` (`00a5d6e0`); the sized delete (`00aa1460`); `NiGetViewerString`
 /// (`00a7d330`) and the viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
-const NI_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -41,7 +37,7 @@ const OBJECT_SIZE: u32 = 0x0c;
 /// constructor, `m_fLastTime` from the float at `01015f5c` (an x87 copy: a signalling NaN is
 /// quiet), then this class's vtable.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(NI_OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let last_time = e.global::<u32>(INITIAL_LAST_TIME);
     e.mem.set_u32(
         this.addr().wrapping_add(LAST_TIME),
@@ -56,7 +52,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// class's vtable, then runs the `NiObject` destructor (`00a5d3d0`).
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a57020
@@ -79,7 +75,7 @@ pub fn get_active_time_range(e: &mut Engine, _this: Ptr, start: Ptr, end: Ptr) {
 /// times unread; answers the clone): `NiObject::Clone` (`00a5d680`) of this, whose
 /// `SetUpDependencies` (slot +0xd0) then runs.
 pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, _start: u32, _end: u32) -> u32 {
-    let clone = e.call(NI_OBJECT_CLONE, &args![this]).u32();
+    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(this)); registers this).u32();
     e.vcall(clone, SLOT_SET_UP_DEPENDENCIES, &args![]);
     clone
 }
@@ -90,7 +86,7 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, _start: u32, _end: u
 /// 0 of `flags` is set, the sized delete of 0xC bytes (`00aa1460`).
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -107,7 +103,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 /// `011f4200`, through `NiGetViewerString`) appended to the array (grown by its step when full),
 /// held in the argument's own stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(NI_OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let strings = strings.addr();
     let class_name = e.mem.u32(RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();

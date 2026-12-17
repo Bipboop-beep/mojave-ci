@@ -80,7 +80,6 @@ const BODY_SIZE: u32 = 0x1c;
 const COLLISION_SIZE: u32 = 0x14;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const BSX_FLAGS_SIZE: u32 = 0x10;
-const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const BSX_FLAG_HAVOK: u32 = 2;
 const BSX_FLAG_ON: u32 = 1;
 /// The shape kind (`0043b230`'s answer) the exe makes no body for.
@@ -257,7 +256,7 @@ fn water_body(e: &mut Engine, me: u32, cinfo: u32, position: u32, rotation: u32)
             0
         };
         let node = slot_3d(e, me);
-        e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(node), crate::word_as(flags)); registers node, flags);
     }
     typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), crate::word_as(BSX_FLAG_HAVOK), crate::word_as(BSX_FLAG_ON)); words flags, BSX_FLAG_HAVOK, BSX_FLAG_ON);
     typed_call!(

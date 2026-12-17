@@ -641,7 +641,7 @@ pub fn biped_anim_clone_helmet(
         super::components::component_ni_pointer_assign(e, handle, deep);
         super::components::component_ni_pointer_get_2(e, handle)
     } else {
-        e.call(0x00a5_d2c0, &args![file, cloning]).ptr::<()>()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(file), crate::word_as(cloning)); registers file, cloning).ptr::<()>()
     };
     let mut result = Ptr::<()>::NULL;
     if !copy.is_null() {

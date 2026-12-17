@@ -47,7 +47,6 @@ const JOINED_LIST_REMOVE_ALL: u32 = 0x00c3_a2e0;
 const COMPOUND_FRUSTUM_PRETHREAD: u32 = 0x00c4_9850;
 const OCCLUDER_NODE_ALLOCATE: u32 = 0x0043_a010;
 const OCCLUDER_NODE_INSERT: u32 = 0x0055_9a70;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE_SIZED: u32 = 0x00aa_4150;
@@ -425,7 +424,7 @@ pub fn slot_48(_e: &mut Engine, _this: Ptr, _unused: u32) -> u32 {
 /// Slot +0x5c of the room's vtable (the node's `IsEqual`): `NiObject::IsEqual` with the other
 /// object, its `EAX` passed through.
 pub fn slot_5c(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u32()
 }
 
 // Typed from 00c3a0c0

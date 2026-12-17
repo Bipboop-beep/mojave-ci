@@ -34,12 +34,6 @@ const KEY_SAVERS: u32 = 0x011f_3a68;
 /// `NiNew` (`00aa13e0`), the `NiObject` constructor, destructor and members (`00a5d3a0`,
 /// `00a5d3d0`, `00a5d610`, `00a5d470`, `00a5d510`, `00a5d6e0`), and the base `SaveBinary`
 /// (`00a89af0`).
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const NI_OBJECT_CREATE_DEEP_COPY: u32 = 0x00a5_d510;
-const NI_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const NI_OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// `NiAnimationKey`'s common functions: `GuaranteeKeyAtStartAndEnd` (`00a3d930`) and
 /// `CopySequence` (`00a3d630`).
@@ -143,7 +137,7 @@ pub fn create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::new(0);
     }
-    e.call(NI_OBJECT_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object.wrapping_add(KEY_COUNT), 0);
     e.mem.set_u32(object.wrapping_add(KEYS), 0);
     e.mem.set_u32(object.wrapping_add(KEY_TYPE), 0);
@@ -179,7 +173,7 @@ pub fn replace_anim(e: &mut Engine, this: Ptr, keys: u32, count: u32, key_type: 
 /// and, for a non-zero count, the key type, the type's key size (+0x14), new keys from the type's
 /// creator, loaded by the type's loader, handed to [`replace_anim`].
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let at = this.addr();
     let stream = stream.addr();
     // The locals: the byte-count word (+0), the key type (+4), the key count (+8).
@@ -212,7 +206,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) -> u32 {
     let at = this.addr();
     e.mem.set_u32(at, VTABLE);
     delete_keys(e, at);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00a48f70
@@ -269,7 +263,7 @@ pub fn set_anim_keys(e: &mut Engine, this: Ptr, keys: u32, count: u32, key_type:
 /// `NiPosData::IsEqual` (Xbox PDB; `thiscall`, the other object): `NiObject::IsEqual`, the key
 /// counts, types and sizes equal, then each pair of keys equal by the key type's compare function.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let (at, theirs_at) = (this.addr(), other.addr());
@@ -312,7 +306,7 @@ pub fn get_sequence_data(e: &mut Engine, this: Ptr, start: f32, end: f32, result
         let count_slot = copy_slot.wrapping_add(4);
         let keys_slot = copy_slot.wrapping_add(8);
         e.mem.set_u32(copy_slot, 0);
-        e.call(NI_OBJECT_CREATE_DEEP_COPY, &args![this, copy_slot]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(this), crate::word_as(copy_slot)); registers this, copy_slot);
         let copy = e.mem.u32(copy_slot);
         if copy != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![copy.wrapping_add(4)]);
@@ -381,7 +375,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// `NiObject::GetViewerStrings`, then the class name (the first word of the `NiRTTI` record at
 /// `011f3f68`) and `"m_uiNumKeys"` with the key count appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    e.call(NI_OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let at = this.addr();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();

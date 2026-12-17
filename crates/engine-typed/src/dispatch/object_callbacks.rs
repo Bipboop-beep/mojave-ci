@@ -1891,7 +1891,7 @@ pub fn bhk_pose_array_dtor(e: &mut Engine, this: Ptr) {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, poses]);
     }
     e.mem.set_u32(context, saved);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00cf4bc0

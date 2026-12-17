@@ -23,7 +23,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 /// Other units' savers, constructors and string calls.
 const RAGDOLL_DATA_SAVE: u32 = 0x004d_93c0;
 const PLANE_HALF_EXTENTS: u32 = 0x007d_6bb0;
-const MATRIX_TO_AXIS_ANGLE: u32 = 0x00a5_8550;
 
 /// A chunk's four letters as the word the exe pushes.
 const fn tag(name: &[u8; 4]) -> u32 {
@@ -658,10 +657,7 @@ fn save_plane(e: &mut Engine, extra: u32, tag: u32) {
                 0x0041_3f60,
                 records::plane_rotation(e, plane, matrix.addr())
             );
-            e.call(
-                MATRIX_TO_AXIS_ANGLE,
-                &args![matrix, at + 0x20, at + 0x14, at + 0x18, at + 0x1c],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_8550, crate::nimain::matrix3::to_angle_axis(e, crate::word_as(matrix), crate::word_as(at + 0x20), crate::word_as(at + 0x14), crate::word_as(at + 0x18), crate::word_as(at + 0x1c)); registers matrix, at + 0x20, at + 0x14, at + 0x18, at + 0x1c);
         });
         put_swapped(e, tag, at, 0x24, swap_record_plane);
     });

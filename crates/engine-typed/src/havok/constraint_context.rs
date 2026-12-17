@@ -872,7 +872,7 @@ pub fn bhkextendedmeshshape_construct(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(0x00a5_d3a0, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     e.mem.set_u32(block, DATA_VTABLE);
     e.mem.set_u32(block + FIELD_8, 0);
     e.mem.set_u32(block + FIELD_C, 0);
@@ -959,7 +959,7 @@ pub fn bhkextendedmeshshape_destruct(e: &mut Engine, this: Ptr) {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, array - STEP]);
     }
     e.mem.set_u32(word, saved);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00cd06d0

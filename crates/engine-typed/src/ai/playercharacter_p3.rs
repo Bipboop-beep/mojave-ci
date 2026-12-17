@@ -116,10 +116,6 @@ impl Frame {
 
 const EXTRA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 
-const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
-
-const MATRIX_TO_EULER: u32 = 0x00a5_92c0;
-
 const PICK_OBJECTS: u32 = 0x00e9_8e20;
 
 const GUN_WOBBLE_GET_MATRIX: u32 = 0x008d_6970;
@@ -647,7 +643,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
             }
             let x = e.global::<f32>(AIM_GLOBAL_X);
             let z = e.global::<f32>(AIM_GLOBAL_Y);
-            e.call(MATRIX_FROM_EULER, &args![matrix, x, 0.0f32, z]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(x), crate::word_as(0.0f32), crate::word_as(z)); registers matrix, x, 0.0f32, z);
         }
     }
     if node_name != 0 {
@@ -791,14 +787,11 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
             );
             if blend != 0 {
                 copy_matrix(e, IDENTITY_MATRIX, base);
-                e.call(
-                    MATRIX_TO_EULER,
-                    &args![matrix, angles, angles + 4, angles + 8],
-                );
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers matrix, angles, angles + 4, angles + 8);
                 let x = scaled(e.mem.f32(angles), scale);
                 let y = scaled(e.mem.f32(angles + 4), scale);
                 let z = scaled(e.mem.f32(angles + 8), scale);
-                e.call(MATRIX_FROM_EULER, &args![matrix, x, y, z]);
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers matrix, x, y, z);
                 let made = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0043_f8d0,
@@ -896,10 +889,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
             )
         );
         scale = scaled(scale, e.mem.f32(factor));
-        e.call(
-            MATRIX_TO_EULER,
-            &args![matrix, angles, angles + 4, angles + 8],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers matrix, angles, angles + 4, angles + 8);
         let a = scaled(e.mem.f32(angles), scale);
         typed_call!(
             super::FAMILY,
@@ -915,7 +905,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         let x = scaled(e.mem.f32(angles), scale);
         let y = scaled(e.mem.f32(angles + 4), scale);
         let z = scaled(-e.mem.f32(angles + 8), scale);
-        e.call(MATRIX_FROM_EULER, &args![WOBBLE_RESULT_MATRIX, z, y, x]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(WOBBLE_RESULT_MATRIX), crate::word_as(z), crate::word_as(y), crate::word_as(x)); registers WOBBLE_RESULT_MATRIX, z, y, x);
     } else {
         let cache = this.addr() + 0xda4 + index.wrapping_mul(4);
         let mut wobble = e.mem.u32(cache);
@@ -965,14 +955,11 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         if blend == 0 {
             return;
         }
-        e.call(
-            MATRIX_TO_EULER,
-            &args![matrix, angles, angles + 4, angles + 8],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers matrix, angles, angles + 4, angles + 8);
         let x = scaled(e.mem.f32(angles), scale);
         let y = scaled(e.mem.f32(angles + 4), scale);
         let z = scaled(e.mem.f32(angles + 8), scale);
-        e.call(MATRIX_FROM_EULER, &args![WOBBLE_RESULT_MATRIX, x, y, z]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(WOBBLE_RESULT_MATRIX), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers WOBBLE_RESULT_MATRIX, x, y, z);
         typed_call!(
             crate::animation::FAMILY,
             0x004f_0110,
@@ -985,7 +972,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         let x = scaled(e.mem.f32(angles), scale);
         let y = scaled(e.mem.f32(angles + 4), scale);
         let z = scaled(-e.mem.f32(angles + 8), scale);
-        e.call(MATRIX_FROM_EULER, &args![WOBBLE_RESULT_MATRIX, z, y, x]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(WOBBLE_RESULT_MATRIX), crate::word_as(z), crate::word_as(y), crate::word_as(x)); registers WOBBLE_RESULT_MATRIX, z, y, x);
     }
 }
 

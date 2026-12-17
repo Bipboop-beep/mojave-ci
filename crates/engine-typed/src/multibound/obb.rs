@@ -29,8 +29,6 @@ const AABB_SAVE_BINARY: u32 = 0x00c3_8050;
 const AABB_IS_EQUAL: u32 = 0x00c3_8090;
 const AABB_GET_VIEWER_STRINGS: u32 = 0x00c3_8220;
 /// `NiMatrix3::LoadBinary`, `SaveBinary`, `operator==` and `GetViewerString`.
-const MATRIX_LOAD_BINARY: u32 = 0x00a5_9a30;
-const MATRIX_SAVE_BINARY: u32 = 0x00a5_9a90;
 const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
 /// `NiGetViewerString` and the word at `01202818` it is given.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -189,10 +187,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 /// `BSMultiBoundOBB::LoadBinary`: the `BSMultiBoundAABB` part, then `Axis`.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(AABB_LOAD_BINARY, &args![this, stream]);
-    e.call(
-        MATRIX_LOAD_BINARY,
-        &args![this.addr().wrapping_add(AXIS), stream],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a30, crate::nimain::matrix3::load_binary(e, crate::word_as(this.addr().wrapping_add(AXIS)), crate::word_as(stream)); registers this.addr().wrapping_add(AXIS), stream);
 }
 
 // Typed from 00c36450
@@ -209,10 +204,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// `BSMultiBoundOBB::SaveBinary`: the `BSMultiBoundAABB` part, then `Axis`.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(AABB_SAVE_BINARY, &args![this, stream]);
-    e.call(
-        MATRIX_SAVE_BINARY,
-        &args![this.addr().wrapping_add(AXIS), stream],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a90, crate::nimain::matrix3::save_binary(e, crate::word_as(this.addr().wrapping_add(AXIS)), crate::word_as(stream)); registers this.addr().wrapping_add(AXIS), stream);
 }
 
 // Typed from 00c364b0

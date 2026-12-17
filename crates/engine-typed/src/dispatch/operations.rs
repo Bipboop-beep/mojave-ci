@@ -2304,7 +2304,7 @@ pub fn bs_attach_points_create_object(e: &mut Engine) -> Ptr {
     } else {
         0u32
     };
-    e.call(0x00a5_b950, &args![object, CREATE_OBJECT_RECORD]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(object), crate::word_as(CREATE_OBJECT_RECORD)); registers object, CREATE_OBJECT_RECORD);
     Ptr::<()>::new(object)
 }
 

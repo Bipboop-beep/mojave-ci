@@ -443,7 +443,7 @@ pub fn spawn_part_model(
                     1.0f32
                 )
             );
-            let clone = e.call(0x00a5_d2c0, &args![model, cloning]).u32();
+            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(model), crate::word_as(cloning)); registers model, cloning).u32();
             for transform in [first_transform, second_transform] {
                 typed_call!(
                     dispatch::FAMILY,

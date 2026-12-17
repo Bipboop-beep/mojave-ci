@@ -28,7 +28,6 @@ const NI_BLEND_INTERPOLATOR_VTABLE: u32 = 0x0109_697c;
 const NI_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a5_6ff0;
 const NI_INTERPOLATOR_DESTRUCTOR: u32 = 0x00a5_7010;
 /// `NiObject::ProcessClone` (`00a5d430`, `RET 4`).
-const NI_OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
 /// The clone map lookup (`00a53c30`, `thiscall (map, key, &value)`, answers whether the key was
 /// found).
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
@@ -477,7 +476,7 @@ pub fn guarantee_time_range(e: &mut Engine, this: Ptr, start: f32, end: f32) {
 /// `ProcessClone` (vtable +0x68) of every item's interpolator, then sets the clone's single
 /// interpolator to the clone of this one's (when the map has it) or this one's own.
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
-    e.call(NI_OBJECT_PROCESS_CLONE, &args![this, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d430, crate::nimain::object::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     e.with_stack(4, |e, found| {
         e.mem.set_u32(found.addr(), 0);
         let map = e.mem.u32(cloning.addr());

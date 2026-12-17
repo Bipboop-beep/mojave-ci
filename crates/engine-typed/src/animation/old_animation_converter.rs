@@ -24,7 +24,6 @@ const NI_TRANSFORM_CONTROLLER_RTTI: u32 = 0x011f_36ec;
 /// `NiObjectNET::RemoveController` (`00a5c480`, thiscall, the controller) and `00a5c000`
 /// (thiscall: sets the object's controller list head, +0xc, counted).
 const GET_CONTROLLER: u32 = 0x00a5_c570;
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const SET_CONTROLLERS: u32 = 0x00a5_c000;
 /// `00a424e0` (cdecl, `(old controller, new controller)`): copies the time controller settings
 /// across.
@@ -205,7 +204,7 @@ pub fn convert_path_controller(e: &mut Engine, old: Ptr) {
     }
     e.vcall(interpolator, SLOT_COLLAPSE, &args![]);
     if target != 0 {
-        e.call(REMOVE_CONTROLLER, &args![target, old]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(target), crate::word_as(old)); registers target, old);
     }
     release(e, controller);
 }

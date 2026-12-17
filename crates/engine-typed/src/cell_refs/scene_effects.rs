@@ -308,7 +308,6 @@ const DOUBLE_SMALL: u32 = 0x0101_6408;
 const DOUBLE_THOUSANDTH: u32 = 0x0101_e788;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 const DRB_VTABLE: u32 = 0x0102_d454;
-const EFFECTS_NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const EXTRA_AMMO_TYPE: u32 = 0x0118_48c0;
 const EXTRA_COMBAT_STYLE_TYPE: u32 = 0x0118_495c;
@@ -342,7 +341,6 @@ const FORM_TYPE_25: u32 = 0x25;
 const FORM_TYPE_NPC_LIKE: u32 = 0x08;
 const FORM_VTABLE: u32 = 0x0102_d12c;
 const FRAMES_PER_SECOND: u32 = 0x0101_db88;
-const FROM_EULER_ANGLES: u32 = 0x00a5_9540;
 const FULL_TURN_THRESHOLD: u32 = 0x0103_0f28;
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 const GET_FIELD_18: u32 = 0x0096_11e0;
@@ -404,7 +402,6 @@ const OBJECT_FIELD_24: u32 = 0x0059_bb30;
 const OBJECT_LOCK_STATE: u32 = 0x011c_d378;
 const OBJECT_PROCESS_LISTS: u32 = 0x011e_0e80;
 const OBJECT_REFERENCE_MAP: u32 = 0x011c_a304;
-const OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const OBJECT_SUBTITLE_SETTING: u32 = 0x011d_8928;
 const OCCLUSION_MARKER_FORM_234: u32 = 0x011c_a234;
 const OCCLUSION_PLANE_CONSTRUCT: u32 = 0x00c3_35d0;
@@ -600,7 +597,7 @@ fn addon_node_sound(e: &mut Engine, node: u32, record: u32, flag: u8) {
                 crate::forms::fields::read_sound_handle_extra_tag(e)
             )
             .addr();
-            e.call(0x00a5_be90, &args![node, global]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_be90, crate::nimain::object_net::remove_extra_data(e, crate::word_as(node), crate::word_as(global)); registers node, global);
             let holder = first_dword(e, slot);
             e.call(HANDLE_STOP, &args![holder + 0xc]);
             let holder = first_dword(e, slot);
@@ -731,7 +728,7 @@ fn addon_node_sound(e: &mut Engine, node: u32, record: u32, flag: u8) {
         let holder = first_dword(e, slot);
         e.call(PLAY_SOUND_HANDLE, &args![holder + 0xc, 0u32]);
         let holder = first_dword(e, slot);
-        e.call(0x00a5_bca0, &args![node, holder]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(node), crate::word_as(holder)); registers node, holder);
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -928,7 +925,7 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
                 crate::word_as(PORTAL_SHARED_GEOMETRY_NAME)
             )
         );
-        e.call(OBJECT_SET_NAME, &args![node, name]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(name)); registers node, name);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -2882,10 +2879,7 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
         0x0046_1130,
         crate::forms::unplaced_members::member_68(e, crate::word_as(node))
     );
-    e.call(
-        0x00a5_8550,
-        &args![rotation, angle_at, scratch + 4, scratch + 8, scratch + 12],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_8550, crate::nimain::matrix3::to_angle_axis(e, crate::word_as(rotation), crate::word_as(angle_at), crate::word_as(scratch + 4), crate::word_as(scratch + 8), crate::word_as(scratch + 12)); registers rotation, angle_at, scratch + 4, scratch + 8, scratch + 12);
     let angle = e.mem.f32(angle_at);
     let mut rotated = float_abs(e, angle) > e.global::<f64>(ROTATION_THRESHOLD);
     let bound_owner = engine_core::typed_call!(
@@ -3137,7 +3131,7 @@ fn rotation_changed(e: &mut Engine, node_owner: u32, refr: u32, scratch: u32) {
         0x0046_1130,
         crate::forms::unplaced_members::member_68(e, crate::word_as(node_owner))
     );
-    e.call(0x00a5_92c0, &args![matrix, angles, angles + 4, angles + 8]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers matrix, angles, angles + 4, angles + 8);
     let flag_object = global_word(e, GLOBAL_FLAG_OBJECT);
     let old_flag = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4896,7 +4890,7 @@ pub fn box_multibound_shape(e: &mut Engine, this: Ptr, angles: Ptr) -> u32 {
             let x = reloaded(e.mem.u32(a));
             let y = reloaded(e.mem.u32(a + 4));
             let z = reloaded(e.mem.u32(a + 8));
-            e.call(FROM_EULER_ANGLES, &args![matrix, x, y, z]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers matrix, x, y, z);
             engine_core::typed_call!(
                 crate::multibound::FAMILY,
                 0x0043_96b0,
@@ -5105,7 +5099,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             let text = pointer + 4;
             let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(text), crate::word_as(ALPHA_NAME))).addr();
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-            e.call(OBJECT_SET_NAME, &args![object, name]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(object), crate::word_as(name)); registers object, name);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(text)));
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(object), 1u8); words object, 1u32);
@@ -5128,7 +5122,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             let text = pointer + 8;
             let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(text), crate::word_as(SPHERE_NAME))).addr();
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
-            e.call(OBJECT_SET_NAME, &args![node, name]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(name)); registers node, name);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(text)));
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
             engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_a040, crate::scene::properties::update_properties(e, crate::word_as(node)));
@@ -5263,7 +5257,7 @@ pub fn construct_modifier_base(
     start_time: f32,
     target: Ptr,
 ) -> Ptr<Base> {
-    e.call(EFFECTS_NI_OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this.addr(), BASE_VTABLE);
     e.set(this, Base::fStrength, quiet(strength));
     engine_core::typed_call!(

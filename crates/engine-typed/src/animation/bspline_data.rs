@@ -17,17 +17,11 @@ use engine_core::{args, Engine};
 image! {
     /// `NiBSplineData` (Xbox PDB), 0x18 bytes.
     pub struct NiBSplineData / NiBSplineDataImage: 0x18 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `NiObject::m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `m_pafControlPoints` (Xbox PDB): the float control points.
         0x08 m_pafControlPoints: u32,
-        /// `m_pasCompactControlPoints` (Xbox PDB): the compact 16-bit ones.
         0x0C m_pasCompactControlPoints: u32,
-        /// `m_uiControlPointCount` (Xbox PDB).
         0x10 m_uiControlPointCount: u32,
-        /// `m_uiCompactControlPointCount` (Xbox PDB).
         0x14 m_uiCompactControlPointCount: u32,
     }
 }
@@ -40,10 +34,6 @@ const OBJECT_SIZE: u32 = 0x18;
 /// `NiObject`'s destructor body (`00a5d3d0`), `IsEqual` (`00a5d470`), `LoadBinary`
 /// (`00a5d610`), `GetViewerStrings` (`00a5d6e0`) and the base `SaveBinary` (`00a89af0`), all
 /// `thiscall`.
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// `NiGetViewerString` (`cdecl`, the text) and its unsigned overload (`cdecl`, name, value).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -103,7 +93,7 @@ fn stream_write(e: &mut Engine, stream: Ptr, source: u32, bytes: u32, component:
 /// `NiBSplineData::IsEqual` (Xbox PDB; `thiscall`, the other object): `NiObject::IsEqual` and
 /// the same control point and compact control point counts.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiBSplineData>, other: Ptr<NiBSplineData>) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     e.get(other, NiBSplineData::m_uiControlPointCount)
@@ -135,7 +125,7 @@ pub fn scalar_deleting_destructor(
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(compact))
     );
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -152,7 +142,7 @@ pub fn scalar_deleting_destructor(
 /// into a new block (`00aa1070`, count * 4 bytes); then the compact count and, when not zero,
 /// that many 16-bit values (component size 2) into a new block of count * 2 bytes.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiBSplineData>, stream: Ptr) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     stream_read(
         e,
         stream,
@@ -260,7 +250,7 @@ fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
 /// `NiObject::GetViewerStrings` (`00a5d6e0`), then the class name (the first word of the
 /// `NiRTTI` record), `m_uiControlPointCount` and `m_uiCompactControlPointCount`, each appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiBSplineData>, strings: Ptr) {
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     push_viewer_string(e, strings, text);

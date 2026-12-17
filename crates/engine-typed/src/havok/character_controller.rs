@@ -2675,7 +2675,6 @@ pub fn bhk_character_controller_init_front_back(e: &mut Engine, this: Ptr<Ctl>) 
 }
 
 const NODE_SIZE: u32 = 0xac;
-const SET_NAME: u32 = 0x00a5_b950;
 const DISPLAY_ARGUMENT: u32 = 0x011a_9b7c;
 
 // Typed from 00c6fd80
@@ -2758,7 +2757,7 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
     let name = e.call(FIXED_STRING_CREATE, &args![DISPLAY_NAME]).u32();
     let name = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), name);
-        e.call(SET_NAME, &args![display, slot]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(display), crate::word_as(slot)); registers display, slot);
         e.mem.u32(slot.addr())
     });
     release_fixed_string(e, name);

@@ -10,27 +10,16 @@ use crate::crt;
 use crate::culling::layout::BSMultiBoundShape;
 use crate::scene;
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `BSMultiBoundShape::ms_RTTI`: what `GetRTTI` answers.
 const RTTI: u32 = 0x0120_30c0;
-
-/// `NiObject`'s constructor (`00a5d3a0`), destructor (`00a5d3d0`), member copy (`00a5d450`),
-/// `LoadBinary` (`00a5d610`), `RegisterStreamables` (`00a5d2f0`), `IsEqual` (`00a5d470`) and
-/// `GetViewerStrings` (`00a5d6e0`).
-const NI_OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCTOR: u32 = 0x00a5_d3d0;
-const NI_OBJECT_COPY_MEMBERS: u32 = 0x00a5_d450;
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const NI_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 
 // Typed from 00c4f980
 /// `BSMultiBoundShape::BSMultiBoundShape`: the `NiObject` constructor, then the class's vtable.
 /// Answers `this`.
 pub fn constructor(e: &mut Engine, this: Ptr<BSMultiBoundShape>) -> Ptr {
-    e.call(NI_OBJECT_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this.addr(), 0x010c_2324);
     this.cast()
 }
@@ -51,10 +40,7 @@ pub fn copy_members(
     target: Ptr<BSMultiBoundShape>,
     cloning_process: u32,
 ) {
-    e.call(
-        NI_OBJECT_COPY_MEMBERS,
-        &args![this, target, cloning_process],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d450, crate::nimain::object::copy_members(e, crate::word_as(this), crate::word_as(target), crate::word_as(cloning_process)); registers this, target, cloning_process);
     let cull_result = e.get(this, BSMultiBoundShape::kCullResult);
     e.set(target, BSMultiBoundShape::kCullResult, cull_result);
 }
@@ -63,7 +49,7 @@ pub fn copy_members(
 /// `BSMultiBoundShape::LoadBinary`, vtable slot +0x4c: forwards the stream to
 /// `NiObject::LoadBinary`.
 pub fn load_binary(e: &mut Engine, this: Ptr<BSMultiBoundShape>, stream: Ptr) {
-    e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00c4fa10
@@ -81,7 +67,7 @@ pub fn link_object_forward(e: &mut Engine, this: Ptr<BSMultiBoundShape>, stream:
 /// `BSMultiBoundShape::RegisterStreamables`, vtable slot +0x54: `NiObject::RegisterStreamables`,
 /// normalized to false for a zero `AL` and true otherwise.
 pub fn register_streamables(e: &mut Engine, this: Ptr<BSMultiBoundShape>, stream: Ptr) -> bool {
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2f0, crate::nimain::object::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream)
         .bool()
 }
 
@@ -99,21 +85,21 @@ pub fn save_binary_forward(e: &mut Engine, this: Ptr<BSMultiBoundShape>, stream:
 // Typed from 00c4fa80
 /// `BSMultiBoundShape::IsEqual`, vtable slot +0x5c: the result byte of `NiObject::IsEqual`.
 pub fn is_equal(e: &mut Engine, this: Ptr<BSMultiBoundShape>, other: Ptr<BSMultiBoundShape>) -> u8 {
-    e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).u8()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u8()
 }
 
 // Typed from 00c4fab0
 /// Vtable slot +0x60 (`GetViewerStrings`): forwards the string array to
 /// `NiObject::GetViewerStrings`.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BSMultiBoundShape>, strings: Ptr) {
-    e.call(NI_OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
 }
 
 // Typed from 00c4fad0
 /// `BSMultiBoundShape::_scalar_deleting_destructor_`, vtable slot 0: the `NiObject` destructor and,
 /// when bit 0 of `flags` is set, the sized free of the 0xc bytes. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr<BSMultiBoundShape>, flags: u32) -> Ptr {
-    e.call(NI_OBJECT_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crt::FAMILY,

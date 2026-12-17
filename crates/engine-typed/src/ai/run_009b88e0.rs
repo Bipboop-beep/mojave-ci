@@ -355,7 +355,6 @@ const HALF: u32 = 0x0101_6248;
 /// The table of limb node names (`0x01196d6c`, one word per part).
 const LIMB_NAMES: u32 = 0x0119_6d6c;
 /// `NiObject::Clone` (`00a5d2c0`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const CLONE: u32 = 0x00a5_d2c0;
 const ATTACH_TO_SKELETON: u32 = 0x004a_de40;
 /// The identity rotation (`0x011a9448`) and the pivot point (`0x011a9478`) the code uses.
 const IDENTITY_ROTATION: u32 = 0x011a_9448;
@@ -367,7 +366,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// transform and another; the product.
 const TRANSFORM_MULTIPLY: u32 = 0x0062_c250;
 /// `00a5b950` (unnamed, `niobjectnet`): `thiscall`, one word (`RET 4`).
-const NODE_SET_KEY: u32 = 0x00a5_b950;
 /// The ray-cast helpers (see `run_009b36f0`): input constructor `004a3c20`, no-op
 /// constructor `006815c0`, rotation `004a0c90`, `MobileObject::GetLooking` `00931d70`,
 /// `NiMatrix3::MakeXRotation` `00524ac0`, `NiMatrix3::operator*` `0043f8d0`, column
@@ -869,11 +867,8 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
 
 /// How `cut_limb` ends before its cloning local exists.
 enum CutEnd {
-    /// Nothing more (`009ba2f6`).
     Done,
-    /// The projectile expires (`009bc8f0`).
     Expire,
-    /// State 4 and `009ba660`.
     GiveUp,
 }
 
@@ -1046,7 +1041,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         let cloning = at(0x80);
         typed_call!(crate::cell_refs::FAMILY, 0x004a_d050, crate::cell_refs::operations::bipedanim_query_argument(e, crate::word_as(cloning), crate::word_as(1.0f32.to_bits())));
         typed_call!(crate::cell_refs::FAMILY, 0x004a_d240, crate::cell_refs::methods::bipedanim_initialize_m_f_scale_z(e, crate::word_as(cloning), crate::word_as(1.0f32.to_bits())));
-        let clone = e.call(CLONE, &args![limb, cloning]).u32();
+        let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(limb), crate::word_as(cloning)); registers limb, cloning).u32();
         let part = e.mem.u32(impact + 0x24);
         typed_call!(super::FAMILY, 0x008b_6df0, super::actor_limbs::remove_limb(e, crate::word_as(actor), crate::word_as(part)));
         let limb = clone;
@@ -1109,7 +1104,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         }
         e.vcall(children, 0xdc, &args![limb, 1u32]);
         let key = typed_call!(super::FAMILY, 0x009b_7cb0, super::run_009b7a20::global_key(e));
-        e.call(NODE_SET_KEY, &args![limb, key]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(limb), crate::word_as(key)); registers limb, key);
         typed_call!(crate::havok::FAMILY, 0x00c6_9f50, crate::havok::display_streams::bhk_world_update_position(e, crate::word_as(limb), crate::word_as(1u32), crate::word_as(1u32)));
         typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(limb), crate::word_as(4u32), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(1u32)));
         typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(at(0x188)), crate::word_as(0.0f32.to_bits()), 0u8, 0u8));

@@ -395,47 +395,41 @@ fn matrix3_euler_angles() {
         (-0.7123456f32).to_bits(),
         1.5707964f32.to_bits(),
     ];
-    for (addr, func) in [
-        (
-            0x00a5_9540u32,
-            matrix3::from_euler_angles_xyz as fn(&mut Engine, Ptr, f32, f32, f32),
-        ),
-        (
-            0x00a5_9660u32,
-            matrix3::from_euler_angles_zxy as fn(&mut Engine, Ptr, f32, f32, f32),
-        ),
-        (
-            0x00a5_9780u32,
-            matrix3::from_euler_angles_zyx as fn(&mut Engine, Ptr, f32, f32, f32),
-        ),
-    ] {
-        let entry = match addr {
-            0x00a5_9540 => entry!(
-                0x00a5_9540,
-                matrix3::from_euler_angles_xyz(Ptr, f32, f32, f32)
-            ),
-            0x00a5_9660 => entry!(
-                0x00a5_9660,
-                matrix3::from_euler_angles_zxy(Ptr, f32, f32, f32)
-            ),
-            _ => entry!(
-                0x00a5_9780,
-                matrix3::from_euler_angles_zyx(Ptr, f32, f32, f32)
-            ),
-        };
-        let _ = func;
-        Diff::new(entry)
-            .family(&NIMAIN)
-            .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
-            .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
-            .setup(|e, c| {
-                let m = e.mem.alloc(0x24);
-                vec![m, c.word(0), c.word(1), c.word(2)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(
+        0x00a5_9540,
+        matrix3::from_euler_angles_xyz(Ptr, f32, f32, f32)
+    ))
+    .family(&NIMAIN)
+    .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
+    .setup(|e, c| vec![e.mem.alloc(0x24), c.word(0), c.word(1), c.word(2)])
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a5_9660,
+        matrix3::from_euler_angles_zxy(Ptr, f32, f32, f32)
+    ))
+    .family(&NIMAIN)
+    .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
+    .setup(|e, c| vec![e.mem.alloc(0x24), c.word(0), c.word(1), c.word(2)])
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
+        0x00a5_9780,
+        matrix3::from_euler_angles_zyx(Ptr, f32, f32, f32)
+    ))
+    .family(&NIMAIN)
+    .goes_by_address(&[0x0043_f8d0, 0x0068_15c0])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(ANGLES), Input::Of(ANGLES), Input::Of(ANGLES)])
+    .setup(|e, c| vec![e.mem.alloc(0x24), c.word(0), c.word(1), c.word(2)])
+    .run()
+    .assert_same();
 }
 
 #[test]

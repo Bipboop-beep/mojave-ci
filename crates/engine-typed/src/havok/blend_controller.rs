@@ -46,7 +46,6 @@ const TIME_CONTROLLER_SAVE_BINARY: u32 = 0x00a6_d730;
 const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
 /// `NiObjectNET::GetController` (`00a5c570`) and `RemoveController` (`00a5c480`).
 const GET_CONTROLLER: u32 = 0x00a5_c570;
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 /// Cast helper (`00653290`): the object when it is of the given class, else 0.
 const IS_KIND_OF: u32 = 0x0065_3290;
 /// `bhkBlendController::ms_RTTI` and the `bhkBlendCollisionObject` RTTI.
@@ -92,33 +91,21 @@ layout! {
     /// `bhkBlendController` (Xbox PDB), 0x5c bytes: an `NiTimeController` (0x34 bytes) followed
     /// by the blend keys.
     pub struct BhkBlendController: 0x5c {
-        /// `m_fLoKeyTime` (Xbox PDB).
         0x14 m_fLoKeyTime: f32,
-        /// `m_fHiKeyTime` (Xbox PDB).
         0x18 m_fHiKeyTime: f32,
-        /// `iLastIndex` (Xbox PDB): the key index the last lookup ended on.
         0x34 iLastIndex: u32,
-        /// `pBlendKeyA` (Xbox PDB): `NiTLargePrimitiveArray<BLENDKEY>`.
         0x38 pBlendKeyA: Inline<NiTLargeArray>,
-        /// `fOriginalGain` (Xbox PDB).
         0x50 fOriginalGain: f32,
-        /// `fOriginalVelGain` (Xbox PDB).
         0x54 fOriginalVelGain: f32,
-        /// `iPriority` (Xbox PDB).
         0x58 iPriority: u32,
     }
 
     /// `NiTLargeArray<T>` (Xbox PDB), 0x18 bytes: vtable, element pointer and four counts.
     pub struct NiTLargeArray: 0x18 {
-        /// `m_pBase` (Xbox PDB): the elements.
         0x04 m_pBase: u32,
-        /// `m_uiMaxSize` (Xbox PDB): capacity.
         0x08 m_uiMaxSize: u32,
-        /// `m_uiSize` (Xbox PDB): one past the highest used index.
         0x0C m_uiSize: u32,
-        /// `m_uiESize` (Xbox PDB): number of non-empty elements.
         0x10 m_uiESize: u32,
-        /// `m_uiGrowBy` (Xbox PDB).
         0x14 m_uiGrowBy: u32,
     }
 }
@@ -542,7 +529,7 @@ pub fn bhk_blend_controller_clear_force_controller(
             .call(GET_CONTROLLER, &args![target, FORCE_CONTROLLER_RTTI])
             .u32();
         if controller != 0 {
-            e.call(REMOVE_CONTROLLER, &args![target, controller]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(target), crate::word_as(controller)); registers target, controller);
             removed = true;
         }
     }

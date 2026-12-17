@@ -23,7 +23,6 @@ const STRNICMP: u32 = 0x00ec_7ec0;
 const STBB: u32 = 0x0102_bf34;
 const TANGENT_DATA_CONSTRUCT: u32 = 0x00b6_6810;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
-const REMOVE_EXTRA_DATA: u32 = 0x00a5_be90;
 const TANGENT_SPACE_NAME: u32 = 0x010a_d7a8;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -136,7 +135,7 @@ pub fn create_tangent_space(e: &mut Engine, geometry: u32) -> u32 {
         let destination = e.mem.u32(object + 0x10);
         e.call(MEMCPY, &args![destination, first, size]);
         with_tangent_space_name(e, |e, slot| {
-            e.call(REMOVE_EXTRA_DATA, &args![geometry, slot]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_be90, crate::nimain::object_net::remove_extra_data(e, crate::word_as(geometry), crate::word_as(slot)); registers geometry, slot);
             0
         });
         return object;

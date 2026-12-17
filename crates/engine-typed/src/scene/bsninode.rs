@@ -40,9 +40,7 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// The memory manager's allocation (`00aa3e40`, thiscall on [`MEMORY_MANAGER`], size).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 /// `NiNode::CopyMembers(this, target, cloneProcess)` (`00a5dc80`).
-const NI_NODE_COPY_MEMBERS: u32 = 0x00a5_dc80;
 /// `NiFixedString` assignment into the node's name (`00a5b950`).
-const SET_NAME: u32 = 0x00a5_b950;
 /// `NiTimeController::SetTarget` (`00a6d450`).
 const NI_TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 /// `NiAVObject::SetCollisionObject` (`0062bc90`).
@@ -51,9 +49,6 @@ const NI_AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 const REMOVE_PROPERTY: u32 = 0x0065_4640;
 /// `NiObjectNET::SetExtraDataSize` (`00a5bba0`), `AddExtraData_ov2` (`00a5bca0`) and the
 /// removal at an index (`00a5bf50`).
-const NI_OBJECT_NET_SET_EXTRA_DATA_SIZE: u32 = 0x00a5_bba0;
-const NI_OBJECT_NET_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
-const REMOVE_EXTRA_DATA_AT: u32 = 0x00a5_bf50;
 /// Imported `EnterCriticalSection`, `LeaveCriticalSection` and `InterlockedDecrement`.
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
@@ -195,7 +190,7 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
     e.mem.set_u32(this.addr(), BS_NI_NODE_VTABLE);
     let mut take_apart = true;
     let parent = e.mem.u32(source.addr().wrapping_add(PARENT));
-    e.call(SET_NAME, &args![this, source.addr().wrapping_add(NAME)]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(this), crate::word_as(source.addr().wrapping_add(NAME))); registers this, source.addr().wrapping_add(NAME));
     if check_animated {
         let has_controllers = e.mem.u32(source.addr().wrapping_add(CONTROLLERS)) != 0;
         let animated = has_controllers
@@ -293,15 +288,12 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
         // Extra data.
         e.call(ENTER_CRITICAL_SECTION, &args![EXTRA_DATA_LOCK]);
         let count = e.mem.u16(source.addr().wrapping_add(EXTRA_SIZE));
-        e.call(
-            NI_OBJECT_NET_SET_EXTRA_DATA_SIZE,
-            &args![this, u32::from(count)],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bba0, crate::nimain::object_net::set_extra_data_size(e, crate::word_as(this), crate::word_as(u32::from(count))); registers this, u32::from(count));
         while e.mem.u16(source.addr().wrapping_add(EXTRA_SIZE)) != 0 {
             let extras = e.mem.u32(source.addr().wrapping_add(EXTRA_ARRAY));
             let extra = e.mem.u32(extras);
-            e.call(NI_OBJECT_NET_ADD_EXTRA_DATA, &args![this, extra]);
-            e.call(REMOVE_EXTRA_DATA_AT, &args![source, 0u32]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(this), crate::word_as(extra)); registers this, extra);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bf50, crate::nimain::object_net::remove_extra_data_at_checked(e, crate::word_as(source), crate::word_as(0u32)); registers source, 0u32);
         }
         e.call(LEAVE_CRITICAL_SECTION, &args![EXTRA_DATA_LOCK]);
 
@@ -371,7 +363,7 @@ pub fn create_clone(e: &mut Engine, this: Node, clone_process: u32) -> Node {
 // Typed from 00c5fb60
 /// The `CopyMembers` `CreateClone` calls: forwards to the `NiNode` one.
 pub fn copy_members(e: &mut Engine, this: Node, target: Node, clone_process: u32) {
-    e.call(NI_NODE_COPY_MEMBERS, &args![this, target, clone_process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_dc80, crate::nimain::node::copy_members(e, crate::word_as(this), crate::word_as(target), crate::word_as(clone_process)); registers this, target, clone_process);
 }
 
 // Typed from 00c5fb80

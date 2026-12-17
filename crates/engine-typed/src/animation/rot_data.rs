@@ -16,17 +16,11 @@ use engine_core::{args, Engine};
 image! {
     /// `NiRotData` (Xbox PDB), 0x18 bytes on PC.
     pub struct NiRotData / NiRotDataImage: 0x18 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `NiObject::m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `m_uiNumKeys` (Xbox PDB).
         0x08 m_uiNumKeys: u32,
-        /// `m_pkKeys` (Xbox PDB): `NiRotKey*`.
         0x0C m_pkKeys: u32,
-        /// `m_eType` (Xbox PDB): `NiAnimationKey::KeyType`.
         0x10 m_eType: u32,
-        /// `m_ucKeySize` (Xbox PDB).
         0x14 m_ucKeySize: u8,
     }
 }
@@ -49,11 +43,6 @@ const KEY_SAVERS: u32 = 0x011f_3a80;
 /// `CreateDeepCopy` (`00a5d510`, the address of the copy's smart pointer), `LoadBinary`
 /// (`00a5d610`) and `GetViewerStrings` (`00a5d6e0`), and the base `SaveBinary` `00a89af0`:
 /// `thiscall`.
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_CREATE_DEEP_COPY: u32 = 0x00a5_d510;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// `NiAnimationKey::CopySequence` (`00a3d630`, `cdecl`, (key content, key type, keys,
 /// count, start, end, &new keys, &new count)).
@@ -127,7 +116,7 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32, text: u32) {
 /// key counts, types and sizes equal, then each pair of keys equal by the key type's
 /// compare function (`011f3b10`).
 pub fn is_equal(e: &mut Engine, this: Ptr<NiRotData>, other: Ptr<NiRotData>) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     if e.get(this, NiRotData::m_uiNumKeys) != e.get(other, NiRotData::m_uiNumKeys)
@@ -166,7 +155,7 @@ pub fn scalar_deleting_destructor(
         let deleter = key_function(e, KEY_DELETERS, e.get(this, NiRotData::m_eType));
         e.call(deleter, &args![keys]);
     }
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -216,7 +205,7 @@ pub fn get_sequence_data(e: &mut Engine, this: Ptr<NiRotData>, start: f32, end: 
         let count_slot = copy_slot + 4;
         let keys_slot = copy_slot + 8;
         e.mem.set_u32(copy_slot, 0);
-        e.call(OBJECT_CREATE_DEEP_COPY, &args![this, copy_slot]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(this), crate::word_as(copy_slot)); registers this, copy_slot);
         let copy = e.mem.u32(copy_slot);
         if copy != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![copy.wrapping_add(4)]);
@@ -276,7 +265,7 @@ pub fn get_sequence_data(e: &mut Engine, this: Ptr<NiRotData>, start: f32, end: 
 /// key type (4 bytes, a local), its key size (`011f3764`) stored, keys made by the type's
 /// creator (`011f3de0`), loaded by its loader (`011f37b0`) and handed to `ReplaceAnim`.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiRotData>, stream: u32) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     // Locals: the component size word, the key type, the stream argument's slot.
     e.with_stack(0xc, |e, locals| {
         let size_word = locals.addr();
@@ -328,7 +317,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiRotData>, stream: u32) {
 /// `NiObject::GetViewerStrings`, then the class name (the first word of the `NiRTTI` record
 /// at `011f3f50`) and `"m_uiNumKeys"` with the key count appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiRotData>, strings: u32) {
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);

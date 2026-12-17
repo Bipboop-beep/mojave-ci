@@ -383,7 +383,6 @@ const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
 const NODE_SLOT_AS_GEOMETRY: u32 = 0x18;
 const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
-const OBJECT_ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const OFFSET_DATA_SIZE: u32 = 0x18;
 const PERSISTENT_REF_LOCK: u32 = 0x011c_a60c;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -500,7 +499,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             0x0053_9f40,
             crate::cell_refs::fields::tesland_read_extra_data_key(e)
         );
-        e.call(OBJECT_ADD_EXTRA_DATA, &args![mesh, key, extra]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bc40, crate::nimain::object_net::add_extra_data(e, crate::word_as(mesh), crate::word_as(key), crate::word_as(extra)); registers mesh, key, extra);
     }
     let memory = engine_core::typed_call!(
         crate::crt::FAMILY,

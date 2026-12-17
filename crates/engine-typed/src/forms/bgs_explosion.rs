@@ -83,7 +83,6 @@ const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
 const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
-const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 /// `NiCloningProcess` is 0x1C bytes on the stack of `Clone3D`.
 const CLONING_PROCESS_SIZE: u32 = 0x1c;
 
@@ -1058,7 +1057,7 @@ pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
             )
         );
         let clone = if model != 0 {
-            e.call(NI_OBJECT_CLONE, &args![model, process]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(model), crate::word_as(process)); registers model, process).u32()
         } else {
             0
         };

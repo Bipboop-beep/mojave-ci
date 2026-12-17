@@ -22,28 +22,19 @@ image! {
     /// name) and its text keys (`NiTextKey`, 8 bytes each: the time, then the text as an
     /// `NiFixedString`), allocated with their count in the word before them.
     pub struct NiTextKeyExtraData / NiTextKeyExtraDataImage: 0x14 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `NiObject::m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `NiExtraData::m_pcName` (Xbox PDB): an `NiFixedString` handle.
         0x08 m_pcName: u32,
-        /// `m_uiNumKeys` (Xbox PDB).
         0x0C m_uiNumKeys: u32,
-        /// `m_pKeys` (Xbox PDB): `NiTextKey *`.
         0x10 m_pKeys: u32,
     }
 
     /// `NiBinaryStream` (Xbox PDB), 0x10 bytes as this unit reads it: the position and the read
     /// and write function pointers.
     pub struct NiBinaryStream / NiBinaryStreamImage: 0x10 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `m_uiAbsoluteCurrentPos` (Xbox PDB).
         0x04 m_uiAbsoluteCurrentPos: u32,
-        /// `m_pfnRead` (Xbox PDB).
         0x08 m_pfnRead: u32,
-        /// `m_pfnWrite` (Xbox PDB).
         0x0C m_pfnWrite: u32,
     }
 }
@@ -86,7 +77,6 @@ const TEXT_KEY_REGISTER_STREAMABLES: u32 = 0x00a5_7850;
 const TEXT_KEY_LOAD_BINARY: u32 = 0x00a5_78d0;
 const TEXT_KEY_SAVE_BINARY: u32 = 0x00a5_7930;
 /// `NiObject::IsEqual` (`00a5d470`; a bool).
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 /// `NiGetViewerString` (`cdecl`, the text) and its overloads for a count (`00a7d510`), a
 /// float (`00a7d550`) and a text (`00a7d5e0`), each `cdecl` (name, value): each answers a new
 /// string.
@@ -245,7 +235,7 @@ pub fn is_equal(
     this: Ptr<NiTextKeyExtraData>,
     other: Ptr<NiTextKeyExtraData>,
 ) -> bool {
-    if other.is_null() || !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if other.is_null() || !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let count = e.get(this, NiTextKeyExtraData::m_uiNumKeys);

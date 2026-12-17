@@ -226,7 +226,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> u32 {
     const VTABLE: u32 = 0x010c_5b54;
     const OFFSET_8: u32 = 8;
     let me = this.addr();
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(me, VTABLE);
     e.mem.set_u32(me + OFFSET_8, 0);
     me
