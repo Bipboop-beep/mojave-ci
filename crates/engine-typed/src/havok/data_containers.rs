@@ -621,7 +621,17 @@ pub fn hk_cpu_split_simulation_island_job_update_island_call(
             crate::havok::callbacks::hkpsimulationisland_empty_callback(e, crate::word_as(island))
         );
         let world = e.mem.u32(island.wrapping_add(STEP_2));
-        e.call(0x00cb_6060, &args![island, world, argument, array]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_6060,
+            crate::havok::island_partition::split::split_simulation_island(
+                e,
+                crate::word_as(island),
+                crate::word_as(world),
+                crate::word_as(argument),
+                crate::word_as(array)
+            )
+        );
     });
 }
 

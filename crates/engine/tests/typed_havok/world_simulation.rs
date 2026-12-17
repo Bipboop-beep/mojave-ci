@@ -4291,7 +4291,7 @@ fn simulation_split_simulation_islands() {
         world_simulation::split_simulation_islands(Ptr)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00cb_6060])
+    .goes_by_address(&[0x00cb_6060])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4655,7 +4655,7 @@ fn simulation_split_island_groups() {
         world_simulation::split_island_groups(Ptr, Ptr)
     ))
     .goes_by_address(SIMULATION_CALLS)
-    .translation_calls_plainly(&[0x00cb_6060])
+    .goes_by_address(&[0x00cb_6060])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_second_overload_gives_new_islands_the_state_of_the_original(e))
@@ -5181,6 +5181,7 @@ fn simulation_set_rigid_body_motion_type() {
     .goes_by_address(&[0x00c9_c860])
     .goes_by_address(&[0x00d0_8210, 0x00d0_8260])
     .goes_by_address(&[0x00cf_9c60])
+    .goes_by_address(&[0x00cb_3ee0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 0),
         1 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 1),

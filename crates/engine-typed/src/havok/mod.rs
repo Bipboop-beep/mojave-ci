@@ -194,6 +194,7 @@ pub mod hkpworld_l;
 pub mod inertia_tensor;
 pub mod inertia_vectors;
 pub mod island_activation;
+pub mod island_partition;
 pub mod keyframe;
 pub mod lifecycle;
 pub mod linear_casting;
@@ -1652,6 +1653,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(island_partition::funcs());
     all.extend(mesh_support::funcs());
     all.extend(geometry_support::funcs());
     all.extend(spline_fitting::funcs());

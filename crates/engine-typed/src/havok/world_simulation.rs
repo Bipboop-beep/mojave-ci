@@ -2387,15 +2387,17 @@ pub fn split_island_groups(e: &mut Engine, world: Ptr, island: Ptr) {
     let flags = e.mem.u8(island + ISLAND_FLAGS_25);
     e.mem.set_u8(island + ISLAND_FLAGS_25, flags & 0xfc);
     let old_size = e.mem.u32(list + 4);
-    {
-        let parameters = args![
-            Ptr::<()>::new(island),
-            Ptr::<()>::new(world),
-            Ptr::<()>::new(list),
-            Ptr::<()>::NULL
-        ];
-        e.inline_helper().call(0x00cb_6060, &parameters);
-    };
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_6060,
+        crate::havok::island_partition::split::split_simulation_island(
+            e,
+            Ptr::new(island),
+            Ptr::new(world),
+            Ptr::new(list),
+            Ptr::NULL
+        )
+    );
     let wanted_state = (e.mem.u8(island + ISLAND_FLAGS_26) >> 2) & 3;
     let mut index = old_size;
     while (index as i32) < (e.mem.u32(list + 4) as i32) {
@@ -2535,9 +2537,16 @@ pub fn set_rigid_body_motion_type(
             );
         }
         let island = e.mem.u32(entity_addr + ENTITY_ISLAND);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00cb_3ee0,
-            &args![island + ISLAND_AGENT_TRACK, entity_addr, track, new_type],
+            crate::havok::island_partition::agents::remove_fixed_partner_agents(
+                e,
+                crate::word_as(island + ISLAND_AGENT_TRACK),
+                crate::word_as(entity_addr),
+                crate::word_as(track),
+                crate::word_as(new_type)
+            )
         );
         if old_type != MOTION_FIXED {
             let island = e.mem.u32(entity_addr + ENTITY_ISLAND);
