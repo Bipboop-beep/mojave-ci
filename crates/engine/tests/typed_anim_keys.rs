@@ -3396,58 +3396,99 @@ fn init_and_shutdown_static_fixed_strings() {
 #[test]
 fn anim_keys_016_table_registrations() {
     use anim_keys::key_tables;
-    for (guard, func) in [
-        (
-            0x011f_3654u32,
-            entry!(0x00a2_6e20, key_tables::register_base_float_key_tables() -> u32),
-        ),
-        (
-            0x011f_3655,
-            entry!(0x00a2_73a0, key_tables::register_bez_float_key_tables() -> u32),
-        ),
-        (
-            0x011f_3656,
-            entry!(0x00a2_7b00, key_tables::register_base_pos_key_tables() -> u32),
-        ),
-        (
-            0x011f_3668,
-            entry!(0x00a2_8680, key_tables::register_bez_pos_key_tables() -> u32),
-        ),
-        (
-            0x011f_3669,
-            entry!(0x00a2_8cb0, key_tables::register_base_rot_key_tables() -> u32),
-        ),
-        (
-            0x011f_367c,
-            entry!(0x00a2_9110, key_tables::register_bez_rot_key_tables() -> u32),
-        ),
-    ] {
-        Diff::new(func)
-            .common()
-            .inputs(&[Input::Flag])
-            .setup(move |e, case| {
-                e.map(0x011f_3000, 0x1000);
-                e.mem.set_u8(guard, case.word(0) as u8);
-                vec![]
-            })
-            .run()
-            .assert_same();
-    }
-    for func in [
-        entry!(0x00a2_7aa0, key_tables::store_base_pos_key_row(u32, u32)),
-        entry!(0x00a2_8620, key_tables::store_bez_pos_key_row(u32, u32)),
-        entry!(0x00a2_91f0, key_tables::store_bool_key_row(u32, u32)),
-    ] {
-        Diff::new(func)
-            .common()
-            .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 2, 5])])
-            .setup(|e, case| {
-                e.map(0x011f_3000, 0x1000);
-                vec![case.word(0), case.word(1)]
-            })
-            .run()
-            .assert_same();
-    }
+    let guard_setup = |guard: u32| {
+        move |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+            e.map(0x011f_3000, 0x1000);
+            e.mem.set_u8(guard, case.word(0) as u8);
+            vec![]
+        }
+    };
+    Diff::new(entry!(
+        0x00a2_6e20,
+        key_tables::register_base_float_key_tables() -> u32
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(guard_setup(0x011f_3654))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_73a0,
+        key_tables::register_bez_float_key_tables() -> u32
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(guard_setup(0x011f_3655))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_7b00,
+        key_tables::register_base_pos_key_tables() -> u32
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(guard_setup(0x011f_3656))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_8680,
+        key_tables::register_bez_pos_key_tables() -> u32
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(guard_setup(0x011f_3668))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_8cb0,
+        key_tables::register_base_rot_key_tables() -> u32
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(guard_setup(0x011f_3669))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_9110,
+        key_tables::register_bez_rot_key_tables() -> u32
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(guard_setup(0x011f_367c))
+    .run()
+    .assert_same();
+
+    let row_setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+        e.map(0x011f_3000, 0x1000);
+        vec![case.word(0), case.word(1)]
+    };
+    Diff::new(entry!(
+        0x00a2_7aa0,
+        key_tables::store_base_pos_key_row(u32, u32)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 2, 5])])
+    .setup(row_setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_8620,
+        key_tables::store_bez_pos_key_row(u32, u32)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 2, 5])])
+    .setup(row_setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_91f0,
+        key_tables::store_bool_key_row(u32, u32)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 2, 5])])
+    .setup(row_setup)
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -3552,27 +3593,35 @@ fn anim_keys_016_stream_io_and_arrays() {
     .run()
     .assert_same();
 
-    for func in [
-        entry!(0x00a2_7040, key_ops::array_bez_float_keys(u32) -> u32),
-        entry!(0x00a2_7c40, key_ops::array_bez_pos_keys(u32) -> u32),
-    ] {
-        Diff::new(func)
-            .common()
-            .inputs(&[Input::Of(&[0, 1, 3, 0xffff_ffff])])
-            .setup(|e, case| {
-                let fails = case.word(0) == 0xffff_ffff;
-                e.register_double(0x00aa_3e40, move |e, a| {
-                    if fails {
-                        0u32.into_ret()
-                    } else {
-                        e.mem.alloc(a[1]).into_ret()
-                    }
-                });
-                vec![case.word(0)]
-            })
-            .run()
-            .assert_same();
-    }
+    let array_setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+        let fails = case.word(0) == 0xffff_ffff;
+        e.register_double(0x00aa_3e40, move |e, a| {
+            if fails {
+                0u32.into_ret()
+            } else {
+                e.mem.alloc(a[1]).into_ret()
+            }
+        });
+        vec![case.word(0)]
+    };
+    Diff::new(entry!(
+        0x00a2_7040,
+        key_ops::array_bez_float_keys(u32) -> u32
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 3, 0xffff_ffff])])
+    .setup(array_setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_7c40,
+        key_ops::array_bez_pos_keys(u32) -> u32
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 3, 0xffff_ffff])])
+    .setup(array_setup)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(0x00a2_8f00, key_ops::array_bez_rot_keys(u32) -> u32))
         .common()
@@ -3731,33 +3780,31 @@ fn anim_keys_016_copies_equals_and_defaults() {
     use engine_typed::culling::CULLING;
     use engine_typed::dispatch::DISPATCH;
 
-    for (size, func) in [
-        (
-            0x10u32,
-            entry!(0x00a2_6f80, key_ops::copy_bez_float_key(Ptr, Ptr)),
-        ),
-        (
-            0x40,
-            entry!(0x00a2_7b60, key_ops::copy_bez_pos_key(Ptr, Ptr)),
-        ),
-        (
-            0x24,
-            entry!(0x00a2_8d40, key_ops::copy_bez_rot_key(Ptr, Ptr)),
-        ),
-    ] {
-        Diff::new(func)
-            .common()
-            .setup(move |e, _| {
-                let src = e.mem.alloc(size);
-                for i in 0..size / 4 {
-                    e.mem.set_u32(src + 4 * i, 0x7f80_0001 + i);
-                }
-                let dst = e.mem.alloc(size);
-                vec![dst, src]
-            })
-            .run()
-            .assert_same();
-    }
+    let copy_setup = |size: u32| {
+        move |e: &mut Engine, _: &engine_core::typed::diff::Case| {
+            let src = e.mem.alloc(size);
+            for i in 0..size / 4 {
+                e.mem.set_u32(src + 4 * i, 0x7f80_0001 + i);
+            }
+            let dst = e.mem.alloc(size);
+            vec![dst, src]
+        }
+    };
+    Diff::new(entry!(0x00a2_6f80, key_ops::copy_bez_float_key(Ptr, Ptr)))
+        .common()
+        .setup(copy_setup(0x10))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a2_7b60, key_ops::copy_bez_pos_key(Ptr, Ptr)))
+        .common()
+        .setup(copy_setup(0x40))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a2_8d40, key_ops::copy_bez_rot_key(Ptr, Ptr)))
+        .common()
+        .setup(copy_setup(0x24))
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00a2_6f30,
@@ -3840,32 +3887,41 @@ fn anim_keys_016_copies_equals_and_defaults() {
     .run()
     .assert_same();
 
-    for func in [
-        entry!(0x00a2_8a80, key_ops::equal_rot_keys(Ptr, Ptr) -> bool),
-        entry!(0x00a2_8ea0, key_ops::equal_bez_rot_keys(Ptr, Ptr) -> bool),
-    ] {
-        Diff::new(func)
-            .common()
-            .family(&CULLING)
-            .inputs(&[Input::Of(&[0, 1, 2, 3])])
-            .setup(|e, case| {
-                let a = e.mem.alloc(0x24);
-                let b = e.mem.alloc(0x24);
-                for i in 0..9u32 {
-                    e.mem.set_f32(a + 4 * i, i as f32);
-                    e.mem.set_f32(b + 4 * i, i as f32);
-                }
-                match case.word(0) {
-                    1 => e.mem.set_f32(b, 9.0),
-                    2 => e.mem.set_f32(b + 8, 9.0),
-                    3 => e.mem.set_f32(b + 0x18, 9.0),
-                    _ => {}
-                }
-                vec![a, b]
-            })
-            .run()
-            .assert_same();
-    }
+    let rot_equal_setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+        let a = e.mem.alloc(0x24);
+        let b = e.mem.alloc(0x24);
+        for i in 0..9u32 {
+            e.mem.set_f32(a + 4 * i, i as f32);
+            e.mem.set_f32(b + 4 * i, i as f32);
+        }
+        match case.word(0) {
+            1 => e.mem.set_f32(b, 9.0),
+            2 => e.mem.set_f32(b + 8, 9.0),
+            3 => e.mem.set_f32(b + 0x18, 9.0),
+            _ => {}
+        }
+        vec![a, b]
+    };
+    Diff::new(entry!(
+        0x00a2_8a80,
+        key_ops::equal_rot_keys(Ptr, Ptr) -> bool
+    ))
+    .common()
+    .family(&CULLING)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(rot_equal_setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a2_8ea0,
+        key_ops::equal_bez_rot_keys(Ptr, Ptr) -> bool
+    ))
+    .common()
+    .family(&CULLING)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(rot_equal_setup)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00a2_91a0,

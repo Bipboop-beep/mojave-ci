@@ -245,48 +245,60 @@ fn uv_controller_link_register_equal_and_target() {
 
 #[test]
 fn uv_controller_channel_getters() {
-    for func in [
-        entry!(
-            0x00a4_59f0,
-            uv_controller::u_offset_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
-        ),
-        entry!(
-            0x00a4_5a40,
-            uv_controller::v_offset_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
-        ),
-        entry!(
-            0x00a4_5a90,
-            uv_controller::u_tiling_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
-        ),
-        entry!(
-            0x00a4_5ae0,
-            uv_controller::v_tiling_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
-        ),
-    ] {
-        Diff::new(func)
-            .family(&ANIMATION)
-            .inputs(&[Input::Flag])
-            .setup(|e, case| {
-                let this = e.new_object::<NiUVController>();
-                if case.word(0) == 1 {
-                    let data = e.new_object::<NiUVData>();
-                    for ch in 0..4u32 {
-                        let base = data.addr() + 8 + 0xc * ch;
-                        e.mem.set_u32(base, 2 + ch);
-                        e.mem.set_u32(base + 4, 0x8000 + 0x40 * ch);
-                        e.mem.set_u32(base + 8, 1 + ch);
-                        e.mem.set_u8(data.addr() + 0x48 + ch, (8 + 4 * ch) as u8);
-                    }
-                    e.set(this, NiUVController::m_spUVData, data.addr());
-                }
-                let count = e.mem.alloc(4);
-                let kind = e.mem.alloc(4);
-                let size = e.mem.alloc(4);
-                vec![this.addr(), count, kind, size]
-            })
-            .run()
-            .assert_same();
-    }
+    let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
+        let this = e.new_object::<NiUVController>();
+        if case.word(0) == 1 {
+            let data = e.new_object::<NiUVData>();
+            for ch in 0..4u32 {
+                let base = data.addr() + 8 + 0xc * ch;
+                e.mem.set_u32(base, 2 + ch);
+                e.mem.set_u32(base + 4, 0x8000 + 0x40 * ch);
+                e.mem.set_u32(base + 8, 1 + ch);
+                e.mem.set_u8(data.addr() + 0x48 + ch, (8 + 4 * ch) as u8);
+            }
+            e.set(this, NiUVController::m_spUVData, data.addr());
+        }
+        let count = e.mem.alloc(4);
+        let kind = e.mem.alloc(4);
+        let size = e.mem.alloc(4);
+        vec![this.addr(), count, kind, size]
+    };
+    Diff::new(entry!(
+        0x00a4_59f0,
+        uv_controller::u_offset_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_5a40,
+        uv_controller::v_offset_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_5a90,
+        uv_controller::u_tiling_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a4_5ae0,
+        uv_controller::v_tiling_keys(Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Flag])
+    .setup(setup)
+    .run()
+    .assert_same();
 }
 
 #[test]
