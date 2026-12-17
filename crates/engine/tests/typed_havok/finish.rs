@@ -237,7 +237,12 @@ fn finish_from_00dfb390() {
         0x00df_b430,
         finish::hk_memory_resource_container_finish_loaded_object(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e2_ebc0))
+    .family(&HAVOK)
+    .inputs(&[Input::Flag, Input::Flag])
+    .setup(|e, c| {
+        let object = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x30) };
+        vec![object, c.word(1)]
+    })
     .run()
     .assert_same();
     Diff::new(entry!(0x00df_b950, finish::finish_loaded_3(Ptr, u32)))
@@ -1081,7 +1086,7 @@ fn probe_from_00d1f1a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_b460, finish::hk_memory_resource_container_probe_vtable() -> u32))
-        .with_probe(Some(0x00e2_ebc0))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_ba80, finish::hka_mesh_binding_probe_vtable() -> u32))

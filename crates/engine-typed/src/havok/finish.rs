@@ -69,6 +69,13 @@ fn construct(e: &mut Engine, object: Ptr, flag: u32, target: u32) {
                 super::lifecycle::hkresourcehandle_construct(e, object, flag)
             );
         }
+        0x00e2_ebc0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e2_ebc0,
+                super::resource_lookup::containers::finish_container(e, object, flag)
+            );
+        }
         0x00e3_4800 => {
             engine_core::typed_call!(
                 super::FAMILY,

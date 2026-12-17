@@ -223,6 +223,7 @@ pub mod ragdoll_motion;
 pub mod raycast_jobs;
 pub mod records;
 pub mod reorient_action;
+pub mod resource_lookup;
 pub mod rigid_body;
 pub mod run_0061fba0;
 pub(crate) mod sdk;
@@ -1653,6 +1654,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(resource_lookup::funcs());
     all.extend(island_partition::funcs());
     all.extend(mesh_support::funcs());
     all.extend(geometry_support::funcs());
