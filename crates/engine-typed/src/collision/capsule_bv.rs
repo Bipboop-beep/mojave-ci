@@ -5,33 +5,22 @@
 use super::bounding_volume;
 use super::bv_common::{
     append_formatted_viewer_string, copy_point, copy_words, dbl, intersector_find_volume, is_still,
-    load_r, negated_bits, point_diff_store, spill_r, store_r, use_x87, NiCapsuleBV,
-    BINARY_STREAM_READ, BINARY_STREAM_WRITE, DEFAULT_AXIS_X, DERIVATIVE_TIME_STEP,
-    INTERSECTOR_CONTACT_NORMAL, INTERSECTOR_CONTACT_POINT, INTERSECTOR_CONTACT_TIME,
-    INTERSECTOR_DESTRUCTOR, INTERSECTOR_FIND, INTERSECTOR_TYPE, LOAD_THREE_FLOATS, MEMORY_ALLOCATE,
-    MEMORY_MANAGER, NI_TRIGON_GET_NORMAL, PSEUDODISTANCE_THRESHOLD, SAVE_THREE_FLOATS,
-    STREAM_INPUT, STREAM_OUTPUT, TWO_DOUBLE, ZERO_POINT,
+    load_r, negated_bits, point_diff_store, run_intersector_find, spill_r, store_r, use_x87,
+    NiCapsuleBV, BINARY_STREAM_READ, BINARY_STREAM_WRITE, DEFAULT_AXIS_X, DERIVATIVE_TIME_STEP,
+    LOAD_THREE_FLOATS, MEMORY_ALLOCATE, MEMORY_MANAGER, NI_TRIGON_GET_NORMAL,
+    PSEUDODISTANCE_THRESHOLD, SAVE_THREE_FLOATS, STREAM_INPUT, STREAM_OUTPUT, TWO_DOUBLE,
+    ZERO_POINT,
 };
-use super::distance;
-use super::FAMILY;
+use super::{distance, distance_ext, intersector_ctors, FAMILY};
 use crate::native::{Main24, Real};
 use crate::{dispatch, pathing, scene};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{x87_quiet_bits, x87_store32};
+use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 const NI_CAPSULE_BV_VTABLE: u32 = 0x010f_17d0;
 const CAPSULE_BV_FORMAT: u32 = 0x010f_1800;
-
-/// Moving-segment squared distances (converted in batch 020).
-const SQR_DISTANCE_SEGMENT_MOVING_SEGMENT: u32 = 0x00ea_ff20;
-const SQR_DISTANCE_TRIANGLE_MOVING_SEGMENT: u32 = 0x00eb_3230;
-
-/// Intersector constructors (converted in batch 020).
-const CAPSULE_SPHERE_INTERSECTOR_CTOR: u32 = 0x00ea_e9e0;
-const CAPSULE_CAPSULE_INTERSECTOR_CTOR: u32 = 0x00ea_edc0;
-const CAPSULE_TRI_INTERSECTOR_CONSTRUCTOR: u32 = 0x00eb_3750;
 
 /// Static float/double constants used by `NiCapsuleBV`.
 const APPROACH_THRESHOLD: u32 = 0x0101_1d78;
@@ -231,18 +220,31 @@ pub fn capsule_sphere_find_intersect(
 ) -> bool {
     intersector_find_volume(
         e,
-        CAPSULE_SPHERE_INTERSECTOR_CTOR,
         0x48,
         time,
-        first,
         first_velocity,
-        second,
         second_velocity,
         out_time,
         out_point,
         want_normals,
         out_normal,
         out_normal_negated,
+        |e, intersector, max_time, step, threshold, max_iter| {
+            typed_call!(
+                FAMILY,
+                0x00ea_e9e0,
+                intersector_ctors::capsule_sphere_construct(
+                    e,
+                    intersector,
+                    first,
+                    second,
+                    max_time,
+                    step,
+                    threshold,
+                    max_iter
+                )
+            );
+        },
     )
 }
 
@@ -264,18 +266,31 @@ pub fn capsule_capsule_find_intersect(
 ) -> bool {
     intersector_find_volume(
         e,
-        CAPSULE_CAPSULE_INTERSECTOR_CTOR,
         0x4c,
         time,
-        first,
         first_velocity,
-        second,
         second_velocity,
         out_time,
         out_point,
         want_normals,
         out_normal,
         out_normal_negated,
+        |e, intersector, max_time, step, threshold, max_iter| {
+            typed_call!(
+                FAMILY,
+                0x00ea_edc0,
+                intersector_ctors::capsule_capsule_construct(
+                    e,
+                    intersector,
+                    first,
+                    second,
+                    max_time,
+                    step,
+                    threshold,
+                    max_iter
+                )
+            );
+        },
     )
 }
 
@@ -400,11 +415,18 @@ fn capsule_capsule_test_in<R: Real>(
                 store_r(e, block.addr() + 0x18, R::load(relative[0]) * scale);
                 store_r(e, block.addr() + 0x1c, R::load(relative[1]) * scale);
                 store_r(e, block.addr() + 0x20, scale * R::load(relative[2]));
-                e.call(
-                    SQR_DISTANCE_SEGMENT_MOVING_SEGMENT,
-                    &args![first_segment, block, outs, outs + 4, outs + 8],
+                typed_call!(
+                    FAMILY,
+                    0x00ea_ff20,
+                    distance_ext::segment_parallelogram(
+                        e,
+                        Ptr::new(first_segment),
+                        block,
+                        Ptr::new(outs),
+                        Ptr::new(outs + 4),
+                        Ptr::new(outs + 8)
+                    )
                 )
-                .f64()
             })
         };
         let dist = spill_r(R::narrow(dist));
@@ -580,11 +602,19 @@ fn capsule_tri_test_in<R: Real>(
             store_r(e, block + 0x18, R::load(relative[0]) * t);
             store_r(e, block + 0x1c, R::load(relative[1]) * t);
             store_r(e, block + 0x20, t * R::load(relative[2]));
-            e.call(
-                SQR_DISTANCE_TRIANGLE_MOVING_SEGMENT,
-                &args![triangle, block, sp(0x60), sp(0x88), sp(0x58), sp(0x5c)],
+            typed_call!(
+                FAMILY,
+                0x00eb_3230,
+                distance_ext::triangle_moving_segment(
+                    e,
+                    Ptr::new(triangle),
+                    Ptr::new(block),
+                    Ptr::new(sp(0x60)),
+                    Ptr::new(sp(0x88)),
+                    Ptr::new(sp(0x58)),
+                    Ptr::new(sp(0x5c))
+                )
             )
-            .f64()
         };
         let dist = spill_r(R::narrow(dist));
         let radius = load_r::<R>(e, cap + 0x38);
@@ -860,53 +890,37 @@ fn capsule_tri_find_in<R: Real>(
             }
         }
 
-        let intersector = sp(0x6c);
-        let maximum_time = x87_quiet_bits(time.to_bits());
-        let step = x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP));
-        let threshold = x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD));
-        e.call(
-            CAPSULE_TRI_INTERSECTOR_CONSTRUCTOR,
-            &args![
+        let intersector = Ptr::new(sp(0x6c));
+        let maximum_time = f32::from_bits(x87_quiet_bits(time.to_bits()));
+        let step = f32::from_bits(x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP)));
+        let threshold = f32::from_bits(x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD)));
+        typed_call!(
+            FAMILY,
+            0x00eb_3750,
+            intersector_ctors::capsule_tri_construct(
+                e,
                 intersector,
-                capsule,
+                Ptr::new(capsule.addr()),
                 first,
                 second,
                 third,
                 maximum_time,
                 step,
                 threshold,
-                0x20u32
-            ],
+                0x20
+            )
         );
-        e.call(
-            INTERSECTOR_FIND,
-            &args![intersector, capsule_velocity, triangle_velocity],
-        );
-        let contact_time = e.call(INTERSECTOR_CONTACT_TIME, &args![intersector]).f64();
-        e.mem.set_u32(out_time.addr(), x87_store32(contact_time));
-        if e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 3
-            && e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 2
-        {
-            e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
-            return false;
-        }
-        let point = e.call(INTERSECTOR_CONTACT_POINT, &args![intersector]).u32();
-        copy_point(e, out_point.addr(), point);
-        if want_normals {
-            let normal = e
-                .call(INTERSECTOR_CONTACT_NORMAL, &args![intersector])
-                .u32();
-            copy_point(e, out_normal.addr(), normal);
-            for axis in 0..3u32 {
-                let word = e.mem.u32(out_normal.addr().wrapping_add(4 * axis));
-                e.mem.set_u32(
-                    out_normal_negated.addr().wrapping_add(4 * axis),
-                    negated_bits(word),
-                );
-            }
-        }
-        e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
-        true
+        run_intersector_find(
+            e,
+            intersector,
+            capsule_velocity,
+            triangle_velocity,
+            out_time,
+            out_point,
+            want_normals,
+            out_normal,
+            out_normal_negated,
+        )
     })
 }
 

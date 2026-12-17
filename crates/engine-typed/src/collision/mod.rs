@@ -39,11 +39,17 @@ pub mod bounding_volume;
 pub mod box_bv;
 pub mod box_tri_find;
 pub mod bv_common;
+pub mod bv_dispatch;
 pub mod capsule_bv;
 pub mod collision_data;
 pub mod distance;
+pub mod distance_ext;
+pub mod intersector_ctors;
 pub mod intersectors;
 pub mod islands;
+pub mod obb_tree;
+pub mod pick_query;
+pub mod union_bv;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(21);
@@ -80,5 +86,11 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     out.extend(capsule_bv::funcs());
     out.extend(box_bv::funcs());
     out.extend(box_tri_find::funcs());
+    out.extend(union_bv::funcs());
+    out.extend(bv_dispatch::funcs());
+    out.extend(pick_query::funcs());
+    out.extend(intersector_ctors::funcs());
+    out.extend(distance_ext::funcs());
+    out.extend(obb_tree::funcs());
     out
 }

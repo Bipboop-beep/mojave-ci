@@ -7,17 +7,12 @@ use super::bv_common::{
     copy_words, dbl, load_r, motion_r, move_point_r, spill_r, store_r, use_x87, DEFAULT_AXIS_Z,
     HALF_DOUBLE, NI_SEGMENT_GET_POINT, NI_TRIGON_GET_NORMAL, ONE_DOUBLE,
 };
-use super::distance;
-use super::FAMILY;
+use super::{distance, distance_ext, FAMILY};
 use crate::native::{Main24, Real};
 use crate::{cell_refs, dispatch};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
-
-/// Point-box (`00eb42e0`) and segment-box (`00eb50f0`) squared distance (converted in batch 020).
-const SQR_DISTANCE_POINT_BOX: u32 = 0x00eb_42e0;
-const SQR_DISTANCE_SEGMENT_BOX: u32 = 0x00eb_50f0;
 
 /// Speed-difference thresholds `-1e-5` (`010d5368`) and `1e-5` (`010718c0`) in `NiBoxSphereIntersector`.
 const SPEED_LOW_THRESHOLD: u32 = 0x010d_5368;
@@ -99,19 +94,19 @@ fn box_capsule_pseudodistance_in<R: Real>(
         copy_words(e, segment, capsule_segment, 6);
         let shift = motion_r::<R>(e, cap_vel, t);
         move_point_r::<R>(e, segment, shift);
-        let squared = e
-            .call(
-                SQR_DISTANCE_SEGMENT_BOX,
-                &args![
-                    segment,
-                    box_copy,
-                    segment_parameter,
-                    base + 0x44,
-                    base + 0x48,
-                    base + 0x4c
-                ],
+        let squared = typed_call!(
+            FAMILY,
+            0x00eb_50f0,
+            distance_ext::segment_box(
+                e,
+                Ptr::new(segment),
+                Ptr::new(box_copy),
+                Ptr::new(segment_parameter),
+                Ptr::new(base + 0x44),
+                Ptr::new(base + 0x48),
+                Ptr::new(base + 0x4c)
             )
-            .f64();
+        );
         finish_pseudodistance::<R>(e, squared, base + 0x40)
     })
 }
@@ -244,12 +239,18 @@ fn box_sphere_pseudodistance_in<R: Real>(
         e.mem.set_u32(point, x);
         e.mem.set_u32(point + 4, x87_quiet_bits(y));
         e.mem.set_u32(point + 8, x87_quiet_bits(z));
-        let squared = e
-            .call(
-                SQR_DISTANCE_POINT_BOX,
-                &args![point, box_copy, base + 0x44, base + 0x48, base + 0x4c],
+        let squared = typed_call!(
+            FAMILY,
+            0x00eb_42e0,
+            distance_ext::point_box(
+                e,
+                Ptr::new(point),
+                Ptr::new(box_copy),
+                Ptr::new(base + 0x44),
+                Ptr::new(base + 0x48),
+                Ptr::new(base + 0x4c)
             )
-            .f64();
+        );
         finish_pseudodistance::<R>(e, squared, base + 0x40)
     })
 }

@@ -36,6 +36,7 @@ mod packed_agd;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{entry, Engine};
+use engine_typed::collision;
 use engine_typed::geometry::{self, pack};
 
 /// The scene family's functions this file's code calls typed (the scene lane's switched callers): by
@@ -2494,9 +2495,10 @@ fn pick_geometry() {
         pick::pick_geometry(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&geometry::GEOMETRY)
+    .family(&collision::COLLISION)
     .goes_by_address(crate::SCENE_HELPERS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280, 0x00e9_9330])
+    .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280])
     .goes_by_address(&[0x00ea_db90])
     .goes_by_address(&[0x0053_4780])
     .max_calls(MAX_CALLS)
@@ -2544,9 +2546,10 @@ fn pick_geometry_second_shape() {
         pick::pick_geometry(Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&geometry::GEOMETRY)
+    .family(&collision::COLLISION)
     .goes_by_address(crate::SCENE_HELPERS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280, 0x00e9_9330])
+    .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280])
     .goes_by_address(&[0x00ea_db90])
     .goes_by_address(&[0x0053_4780])
     .max_calls(MAX_CALLS)
@@ -2571,9 +2574,9 @@ fn pick_strips_and_shape_second_shape() {
     ] {
         Diff::new(function)
             .family(&geometry::GEOMETRY)
+            .family(&collision::COLLISION)
             .goes_by_address(crate::SCENE_HELPERS)
             .family(&leaf::LEAVES)
-            .translation_calls_plainly(&[0x00e9_9330])
             .goes_by_address(&[0x00ea_db90])
             .goes_by_address(&[0x0053_4780])
             .max_calls(MAX_CALLS)
@@ -2594,9 +2597,9 @@ fn pick_strips_and_shape_second_shape() {
 fn pick_strips() {
     Diff::new(entry!(0x00e9_93d0, pick::pick_strips(Ptr, Ptr, Ptr, Ptr) -> bool))
         .family(&geometry::GEOMETRY)
+        .family(&collision::COLLISION)
         .goes_by_address(crate::SCENE_HELPERS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x00e9_9330])
         .goes_by_address(&[0x00ea_db90])
         .goes_by_address(&[0x0053_4780])
         .max_calls(MAX_CALLS)
@@ -2616,9 +2619,9 @@ fn pick_strips() {
 fn pick_shape() {
     Diff::new(entry!(0x00e9_a280, pick::pick_shape(Ptr, Ptr, Ptr, Ptr) -> bool))
         .family(&geometry::GEOMETRY)
+        .family(&collision::COLLISION)
         .goes_by_address(crate::SCENE_HELPERS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x00e9_9330])
         .goes_by_address(&[0x00ea_db90])
         .goes_by_address(&[0x0053_4780])
         .max_calls(MAX_CALLS)
@@ -2975,8 +2978,9 @@ fn pick_real_triangles() {
     .family(&geometry::GEOMETRY)
     .goes_by_address(crate::SCENE_HELPERS)
     .family(&leaf::LEAVES)
+    .family(&collision::COLLISION)
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280, 0x00e9_9330])
+    .translation_calls_plainly(&[0x00e9_93d0, 0x00e9_a280])
     .ignore_calls(&[0x004b_3800, 0x004b_6190, 0x004a_3760, 0x0043_9e90])
     .max_calls(MAX_CALLS)
     .inputs(PICK_REAL_INPUTS)

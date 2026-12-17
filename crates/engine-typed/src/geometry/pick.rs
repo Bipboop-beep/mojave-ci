@@ -17,9 +17,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// A pick's results: the record adder (`00e99330`, `thiscall` on the results at pick +0x18, the
-/// object; answers the record).
-const RECORD_ADD: u32 = 0x00e9_9330;
 /// The classes the general pick hands on: `NiTriStrips` (`011f4a20`) and `NiTriShape` (`011f4a40`),
 /// and the class test (`0043b300`, `cdecl`: the record, the object).
 const TRI_STRIPS_RTTI: u32 = 0x011f_4a20;
@@ -126,9 +123,13 @@ fn stops_at_first_hit(e: &Engine, pick: u32) -> bool {
     e.mem.u32(pick) == 1 && e.mem.u32(pick + 4) == 1
 }
 
-/// A record added to the pick's results for `object` (by address: the translations call it plainly).
+/// A record added to the pick's results for `object` (`00e99330`).
 fn add_record(e: &mut Engine, pick: u32, object: u32) -> u32 {
-    e.call(RECORD_ADD, &args![pick + 0x18, object]).u32()
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00e9_9330,
+        crate::collision::pick_query::pick_record_add(e, pick + 0x18, object)
+    )
 }
 
 /// The frame slots of a hit's barycentric weights: `1 - u - v`, `u` and `v`.

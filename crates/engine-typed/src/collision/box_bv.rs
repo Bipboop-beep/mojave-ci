@@ -8,10 +8,10 @@ use super::bv_common::{
     abs_r, abs_stored, append_formatted_viewer_string, copy_point, copy_words, dbl,
     intersector_find_volume, load_r, negated_bits, spill_r, store_r, use_x87, NiBoxBV,
     DEFAULT_AXIS_X, DEFAULT_AXIS_Y, DEFAULT_AXIS_Z, DEFAULT_EXTENTS, DERIVATIVE_TIME_STEP,
-    INTERSECTOR_DESTRUCTOR, INTERSECTOR_TEST, INTERSECTOR_TYPE, MEMORY_ALLOCATE, MEMORY_DEALLOCATE,
-    MEMORY_MANAGER, ONE_DOUBLE, PARALLEL_LIMIT, PSEUDODISTANCE_THRESHOLD, ZERO_POINT,
+    INTERSECTOR_TEST, INTERSECTOR_TYPE, MEMORY_ALLOCATE, MEMORY_DEALLOCATE, MEMORY_MANAGER,
+    ONE_DOUBLE, PARALLEL_LIMIT, PSEUDODISTANCE_THRESHOLD, ZERO_POINT,
 };
-use super::FAMILY;
+use super::{distance_ext, intersector_ctors, FAMILY};
 use crate::native::{Main24, Real};
 use crate::{dispatch, forms, pathing, scene};
 use engine_core::ptr::Ptr;
@@ -26,12 +26,6 @@ const EXTENTS: u32 = 0x34;
 const NI_BOX_BV_VTABLE: u32 = 0x010f_1814;
 const NI_BOUNDING_VOLUME_VTABLE: u32 = 0x010f_16f4;
 const BOX_BV_FORMAT: u32 = 0x010f_1844;
-
-/// Intersector constructors and point/segment-box distances (converted in batch 020).
-const BOX_SPHERE_INTERSECTOR_CTOR: u32 = 0x00eb_3c40;
-const BOX_CAPSULE_INTERSECTOR_CTOR: u32 = 0x00eb_3890;
-const POINT_BOX_DISTANCE: u32 = 0x00eb_42e0;
-const SEGMENT_BOX_DISTANCE: u32 = 0x00eb_50f0;
 
 /// `NiSphereBV` constructor (`00eab8a0`, in batch 019).
 const SPHERE_BV_CONSTRUCTOR: u32 = 0x00ea_b8a0;
@@ -222,18 +216,31 @@ pub fn box_sphere_find_intersect(
 ) -> bool {
     intersector_find_volume(
         e,
-        BOX_SPHERE_INTERSECTOR_CTOR,
         0x50,
         time,
-        first,
         first_velocity,
-        second,
         second_velocity,
         out_time,
         out_point,
         want_normals,
         out_normal,
         out_normal_negated,
+        |e, intersector, max_time, step, threshold, max_iter| {
+            typed_call!(
+                FAMILY,
+                0x00eb_3c40,
+                intersector_ctors::box_sphere_construct(
+                    e,
+                    intersector,
+                    first,
+                    second,
+                    max_time,
+                    step,
+                    threshold,
+                    max_iter
+                )
+            );
+        },
     )
 }
 
@@ -255,18 +262,31 @@ pub fn box_capsule_find_intersect(
 ) -> bool {
     intersector_find_volume(
         e,
-        BOX_CAPSULE_INTERSECTOR_CTOR,
         0x50,
         time,
-        first,
         first_velocity,
-        second,
         second_velocity,
         out_time,
         out_point,
         want_normals,
         out_normal,
         out_normal_negated,
+        |e, intersector, max_time, step, threshold, max_iter| {
+            typed_call!(
+                FAMILY,
+                0x00eb_3890,
+                intersector_ctors::box_capsule_construct(
+                    e,
+                    intersector,
+                    first,
+                    second,
+                    max_time,
+                    step,
+                    threshold,
+                    max_iter
+                )
+            );
+        },
     )
 }
 
@@ -302,21 +322,23 @@ fn box_capsule_test_in<R: Real>(
     if center_inside_in::<R>(e, first.addr(), d) {
         return true;
     }
-    let threshold = x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD));
-    let step = x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP));
-    let maximum_time = x87_quiet_bits(time.to_bits());
+    let threshold = f32::from_bits(x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD)));
+    let step = f32::from_bits(x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP)));
+    let maximum_time = f32::from_bits(x87_quiet_bits(time.to_bits()));
     e.with_stack(0x50, |e, intersector| {
-        e.call(
-            BOX_CAPSULE_INTERSECTOR_CTOR,
-            &args![
+        typed_call!(
+            FAMILY,
+            0x00eb_3890,
+            intersector_ctors::box_capsule_construct(
+                e,
                 intersector,
                 first,
                 second,
                 maximum_time,
                 step,
                 threshold,
-                0x20u32
-            ],
+                0x20
+            )
         );
         e.call(
             INTERSECTOR_TEST,
@@ -324,7 +346,11 @@ fn box_capsule_test_in<R: Real>(
         );
         let hit = e.call(INTERSECTOR_TYPE, &args![intersector]).u32() == 3
             || e.call(INTERSECTOR_TYPE, &args![intersector]).u32() == 2;
-        e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
+        typed_call!(
+            FAMILY,
+            0x00ea_e6d0,
+            intersector_ctors::intersector_destruct(e, intersector)
+        );
         hit
     })
 }
@@ -538,11 +564,18 @@ fn box_sphere_test_in<R: Real>(
             && load_r::<R>(e, ZERO_POINT + 8) == rz;
         let (out_a, out_b, out_c, out_d) = (f, f + 4, f + 8, f + 0xc);
         let dist = if still {
-            e.call(
-                POINT_BOX_DISTANCE,
-                &args![s + 4, b + 4, out_a, out_c, out_d],
+            typed_call!(
+                FAMILY,
+                0x00eb_42e0,
+                distance_ext::point_box(
+                    e,
+                    Ptr::new(s + 4),
+                    Ptr::new(b + 4),
+                    Ptr::new(out_a),
+                    Ptr::new(out_c),
+                    Ptr::new(out_d)
+                )
             )
-            .f64()
         } else {
             let t = R::load(time.to_bits());
             let segment = f + 0x10;
@@ -550,11 +583,19 @@ fn box_sphere_test_in<R: Real>(
             store_r(e, segment + 0xc, rx * t);
             store_r(e, segment + 0x10, ry * t);
             store_r(e, segment + 0x14, t * rz);
-            e.call(
-                SEGMENT_BOX_DISTANCE,
-                &args![segment, b + 4, out_b, out_a, out_c, out_d],
+            typed_call!(
+                FAMILY,
+                0x00eb_50f0,
+                distance_ext::segment_box(
+                    e,
+                    Ptr::new(segment),
+                    Ptr::new(b + 4),
+                    Ptr::new(out_b),
+                    Ptr::new(out_a),
+                    Ptr::new(out_c),
+                    Ptr::new(out_d)
+                )
             )
-            .f64()
         };
         let dist = spill_r(R::narrow(dist));
         let radius = load_r::<R>(e, s + 0x10);

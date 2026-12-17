@@ -1,13 +1,12 @@
 //! `NiCollisionData` (26 functions): lifecycle, bounding-volume ownership,
 //! world velocity and vertex updates, OBB root construction, binary streaming and viewer strings.
 
-use super::bounding_volume;
 use super::bv_common::{
     add_viewer_string, c_string_length, class_chain_contains, load_r, stream_transfer, use_x87,
     NiCollisionData, BINARY_STREAM_READ, BINARY_STREAM_WRITE, MEMORY_ALLOCATE, MEMORY_DEALLOCATE,
     MEMORY_MANAGER, NI_GET_VIEWER_STRING, NI_SPRINTF, STREAM_INPUT, STREAM_OUTPUT, ZERO_POINT,
 };
-use super::FAMILY;
+use super::{bounding_volume, obb_tree, FAMILY};
 use crate::native::{Main24, Real};
 use crate::{animation, crt, dispatch, geometry, nimain, scene};
 use engine_core::ptr::Ptr;
@@ -27,7 +26,6 @@ const NI_COLLISION_OBJECT_IS_EQUAL: u32 = 0x00a8_1060;
 const NI_COLLISION_OBJECT_SET_SCENE_GRAPH_OBJECT: u32 = 0x00a8_10b0;
 const NI_COLLISION_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a8_1100;
 const NI_COLLISION_OBJECT_ADD_VIEWER_STRINGS: u32 = 0x00a8_1160;
-const NI_OBB_ROOT_CONSTRUCTOR: u32 = 0x00eb_5f10;
 
 const RTTI_TRIANGLES_TRI_LIST: u32 = 0x011f_4a40;
 const RTTI_TRIANGLES_INDEXED: u32 = 0x011f_4a20;
@@ -497,19 +495,20 @@ pub fn create_obb(e: &mut Engine, this: Ptr<NiCollisionData>, argument: u32) {
         let data = e.mem.u32(scene.wrapping_add(0xb8));
         let triangles = u32::from(e.mem.u16(data.wrapping_add(0x40)));
         let world_vertices = e.get(this, NiCollisionData::m_pkWorldVertex);
-        let root = e
-            .call(
-                NI_OBB_ROOT_CONSTRUCTOR,
-                &args![
-                    block,
-                    triangles,
-                    triangle_list,
-                    vertices,
-                    world_vertices,
-                    argument
-                ],
+        let root = typed_call!(
+            FAMILY,
+            0x00eb_5f10,
+            obb_tree::obb_root_construct(
+                e,
+                Ptr::new(block),
+                triangles,
+                triangle_list,
+                vertices,
+                world_vertices,
+                argument
             )
-            .u32();
+        )
+        .addr();
         e.set(this, NiCollisionData::m_pkOBBRoot, root);
         return;
     }
@@ -553,7 +552,7 @@ pub fn create_obb(e: &mut Engine, this: Ptr<NiCollisionData>, argument: u32) {
         let third = e.mem.u16(cursor.wrapping_add(2));
         if first != second && first != third && second != third {
             cursor = cursor.wrapping_add(6);
-            valid += 1;
+            valid = valid.wrapping_add(1);
         }
     }
     let block = e
@@ -563,11 +562,20 @@ pub fn create_obb(e: &mut Engine, this: Ptr<NiCollisionData>, argument: u32) {
         let data = e.mem.u32(scene.wrapping_add(0xb8));
         let vertices = e.mem.u32(data.wrapping_add(0x20));
         let world_vertices = e.get(this, NiCollisionData::m_pkWorldVertex);
-        e.call(
-            NI_OBB_ROOT_CONSTRUCTOR,
-            &args![block, valid, list, vertices, world_vertices, argument],
+        typed_call!(
+            FAMILY,
+            0x00eb_5f10,
+            obb_tree::obb_root_construct(
+                e,
+                Ptr::new(block),
+                valid,
+                list,
+                vertices,
+                world_vertices,
+                argument
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };

@@ -476,7 +476,7 @@ pub fn ni_union_bv_copy(e: &mut Engine, this: Ptr<NiUnionBV>, other: Ptr<NiUnion
     if e.vcall(other.addr(), 0xc, &args![]).u32() != 4 {
         return;
     }
-    fn_00e9e860(e, this);
+    e.call(0x00e9_e860, &args![this]);
     let count = e.get(other, NiUnionBV::m_kBoundingVolume_usSize) as u32;
     e.call(ARRAY_SET_SIZE, &args![volume_array(this), count]);
     e.with_stack(4, |e, created_slot| {
@@ -554,7 +554,7 @@ pub fn ni_union_bv_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr<NiUnionBV> {
     e.mem.set_u32(this.addr(), NI_UNION_BV_VTABLE);
-    fn_00e9e860(e, this);
+    e.call(0x00e9_e860, &args![this]);
     let elements = e.get(this, NiUnionBV::m_kBoundingVolume_pBase);
     e.set(
         this,
@@ -617,7 +617,7 @@ pub fn ni_union_bv_create(e: &mut Engine, this: Ptr<NiUnionBV>) -> Ptr<NiUnionBV
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x18u32])
         .u32();
     let created: Ptr<NiUnionBV> = if block != 0 {
-        fn_00e9edd0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00e9_edd0, &args![block]).u32())
     } else {
         Ptr::NULL
     };
@@ -678,7 +678,7 @@ pub fn ni_union_bv_clone(e: &mut Engine, this: Ptr<NiUnionBV>) -> Ptr<NiUnionBV>
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00e9ee60(e, Ptr::new(block), this)
+    Ptr::new(e.call(0x00e9_ee60, &args![block, this]).u32())
 }
 
 // Translated from 00e9efe0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -692,7 +692,7 @@ pub fn fn_00e9efe0(e: &mut Engine, stream: Ptr) -> Ptr<NiUnionBV> {
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x18u32])
         .u32();
     let union: Ptr<NiUnionBV> = if block != 0 {
-        fn_00e9edd0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00e9_edd0, &args![block]).u32())
     } else {
         Ptr::NULL
     };
@@ -731,7 +731,7 @@ pub fn ni_union_bv_load_binary(e: &mut Engine, this: Ptr<NiUnionBV>, stream: Ptr
                     index = index.wrapping_add(1);
                 }
                 if !found {
-                    fn_00a64330(e, Ptr::new(volume_array(this)), Ptr::new(volume_slot));
+                    e.call(0x00a6_4330, &args![volume_array(this), volume_slot]);
                 }
             }
             read = read.wrapping_add(1);

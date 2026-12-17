@@ -462,8 +462,9 @@ pub fn fn_00eb4cd0(
                 (2, 0, 1)
             }
         };
-        fn_00eb4590(
-            e, point, i1, i2, direction, nibox, i0, locals, parameter, sum,
+        e.call(
+            0x00eb_4590,
+            &args![point, i1, i2, direction, nibox, i0, locals, parameter, sum],
         );
     });
 }
@@ -633,16 +634,50 @@ pub fn fn_00eb50f0(
         for (slot, word) in local.iter().enumerate() {
             e.mem.set_u32(point + 4 * slot as u32, *word);
         }
-        let (p, dir, total) = (Ptr::new(point), Ptr::new(direction), Ptr::new(sum));
+        let (p, dir, total) = (point, direction, sum);
         match positive {
-            [true, true, true] => fn_00eb4cd0(e, nibox, parameter, total, p, dir),
-            [true, true, false] => fn_00eb4de0(e, 0, 1, p, dir, nibox, 2, parameter, total),
-            [true, false, true] => fn_00eb4de0(e, 0, 2, p, dir, nibox, 1, parameter, total),
-            [true, false, false] => fn_00eb5010(e, p, 1, 2, total, nibox, 0, dir, parameter),
-            [false, true, true] => fn_00eb4de0(e, 1, 2, p, dir, nibox, 0, parameter, total),
-            [false, true, false] => fn_00eb5010(e, p, 0, 2, total, nibox, 1, dir, parameter),
-            [false, false, true] => fn_00eb5010(e, p, 0, 1, total, nibox, 2, dir, parameter),
-            [false, false, false] => fn_00eb4490(e, p, nibox, total),
+            [true, true, true] => {
+                e.call(0x00eb_4cd0, &args![nibox, parameter, total, p, dir]);
+            }
+            [true, true, false] => {
+                e.call(
+                    0x00eb_4de0,
+                    &args![0u32, 1u32, p, dir, nibox, 2u32, parameter, total],
+                );
+            }
+            [true, false, true] => {
+                e.call(
+                    0x00eb_4de0,
+                    &args![0u32, 2u32, p, dir, nibox, 1u32, parameter, total],
+                );
+            }
+            [true, false, false] => {
+                e.call(
+                    0x00eb_5010,
+                    &args![p, 1u32, 2u32, total, nibox, 0u32, dir, parameter],
+                );
+            }
+            [false, true, true] => {
+                e.call(
+                    0x00eb_4de0,
+                    &args![1u32, 2u32, p, dir, nibox, 0u32, parameter, total],
+                );
+            }
+            [false, true, false] => {
+                e.call(
+                    0x00eb_5010,
+                    &args![p, 0u32, 2u32, total, nibox, 1u32, dir, parameter],
+                );
+            }
+            [false, false, true] => {
+                e.call(
+                    0x00eb_5010,
+                    &args![p, 0u32, 1u32, total, nibox, 2u32, dir, parameter],
+                );
+            }
+            [false, false, false] => {
+                e.call(0x00eb_4490, &args![p, nibox, total]);
+            }
         }
         let coordinates = [0u32, 4, 8].map(|offset| e.mem.u32(point + offset));
         (e.mem.u32(sum), coordinates)
@@ -650,7 +685,10 @@ pub fn fn_00eb50f0(
     let value = load(e, out);
     if !(value >= 0.0) {
         e.mem.set_u32(out, 0);
-        return round(fn_00eb42e0(e, segment, nibox, out0, out1, out2));
+        return round(
+            e.call(0x00eb_42e0, &args![segment, nibox, out0, out1, out2])
+                .f64(),
+        );
     }
     if 1.0 < value {
         e.mem.set_u32(out, 1.0f32.to_bits());
@@ -661,7 +699,10 @@ pub fn fn_00eb50f0(
             put(e, end.addr(), x);
             put(e, end.addr() + 4, y);
             put(e, end.addr() + 8, z);
-            round(fn_00eb42e0(e, end, nibox, out0, out1, out2))
+            round(
+                e.call(0x00eb_42e0, &args![end, nibox, out0, out1, out2])
+                    .f64(),
+            )
         });
     }
     let mut coordinates = coordinates;

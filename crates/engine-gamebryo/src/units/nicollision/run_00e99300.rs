@@ -356,7 +356,9 @@ pub fn fn_00e9c490(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, objec
         return false;
     }
     if node != 0 {
-        return fn_00e9c6f0(e, origin, direction, pick, object);
+        return e
+            .call(0x00e9_c6f0, &args![origin, direction, pick, object])
+            .bool();
     }
     if e.vcall(o, 0x1c, &args![]).u32() != 0 {
         return e
@@ -392,12 +394,12 @@ pub fn fn_00e9c490(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, objec
         }
         if first_class {
             let length = x87_store32(e.call(POINT_LENGTH, &args![offset]).f64());
-            let record = fn_00e99330(e, p + 0x18, o);
+            let record = e.call(0x00e9_9330, &args![p + 0x18, o]).u32();
             e.mem
                 .set_u32(record.wrapping_add(0x14), x87_quiet_bits(length));
             return false;
         }
-        let record = fn_00e99330(e, p + 0x18, o);
+        let record = e.call(0x00e9_9330, &args![p + 0x18, o]).u32();
         let length = x87_quiet_bits(x87_store32(e.call(POINT_LENGTH, &args![offset]).f64()));
         e.mem.set_u32(record.wrapping_add(0x14), length);
         if e.mem.u32(p + 8) == 1 {
@@ -439,7 +441,8 @@ pub fn fn_00e9c680(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, node:
     if child == 0 {
         return false;
     }
-    fn_00e9c490(e, origin, direction, pick, Ptr::new(child))
+    e.call(0x00e9_c490, &args![origin, direction, pick, child])
+        .bool()
 }
 
 // Translated from 00e9c6f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -454,7 +457,7 @@ pub fn fn_00e9c680(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, node:
 pub fn fn_00e9c6f0(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, node: Ptr) -> bool {
     let p = pick.addr();
     if e.mem.u32(p + 8) == 0 && e.mem.u32(p) == 1 {
-        fn_00e99330(e, p + 0x18, node.addr());
+        e.call(0x00e9_9330, &args![p + 0x18, node]);
         return true;
     }
     let n = node.addr();
@@ -462,7 +465,9 @@ pub fn fn_00e9c6f0(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, node:
         let mut rtti = e.vcall(n, 8, &args![]).u32();
         while rtti != 0 {
             if rtti == SWITCH_NODE_RTTI_011F5EB4 {
-                return fn_00e9c680(e, origin, direction, pick, node);
+                return e
+                    .call(0x00e9_c680, &args![origin, direction, pick, node])
+                    .bool();
             }
             rtti = e.mem.u32(rtti.wrapping_add(4));
         }
@@ -475,7 +480,10 @@ pub fn fn_00e9c6f0(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, node:
         }
         let children = e.mem.u32(n.wrapping_add(0xa0));
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-        if child != 0 && fn_00e9c490(e, origin, direction, pick, Ptr::new(child)) {
+        if child != 0
+            && e.call(0x00e9_c490, &args![origin, direction, pick, child])
+                .bool()
+        {
             found = true;
         }
         index += 1;
@@ -896,7 +904,7 @@ fn record_distance_to_translation(
     square: u32,
     rows: Rows,
 ) -> bool {
-    let record = fn_00e99330(e, p + 0x18, obj);
+    let record = e.call(0x00e9_9330, &args![p + 0x18, obj]).u32();
     for i in [0u32, 4, 8] {
         let value = x87_sub(ld(e, obj.wrapping_add(0x8c + i)), op(e, o.wrapping_add(i)));
         st(e, differences + i, value);
@@ -1038,7 +1046,7 @@ pub fn fn_00e993d0(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, objec
                 let point = f + 0xcc;
                 if test_triangle(e, p, model, copies, f + 0x134, point, f + 0x114, weights) {
                     e.mem.set_u8(f + 0x1b, 1);
-                    let record = fn_00e99330(e, p + 0x18, obj);
+                    let record = e.call(0x00e9_9330, &args![p + 0x18, obj]).u32();
                     if e.mem.u32(p + 0xc) == 1 {
                         let r = e
                             .call(MATRIX_TIMES_POINT, &args![rotate, f + 0x21c, point])
@@ -1297,7 +1305,7 @@ pub fn fn_00e9a280(e: &mut Engine, origin: Ptr, direction: Ptr, pick: Ptr, objec
             let point = f + 0x124;
             if test_triangle(e, p, model, copies, f + 0x1c0, point, f + 0x1e8, weights) {
                 e.mem.set_u8(f + 0x13, 1);
-                let record = fn_00e99330(e, p + 0x18, obj);
+                let record = e.call(0x00e9_9330, &args![p + 0x18, obj]).u32();
                 if e.mem.u32(p + 0xc) == 1 {
                     shape_point_to_world(e, f, rotate, point);
                 }
@@ -1566,7 +1574,7 @@ fn pick_center(e: &mut Engine, f: u32, o: u32, dir: u32, p: u32, obj: u32) -> bo
     if ld(e, f + 0x24) < op(e, ZERO_01011D78) {
         return false;
     }
-    let record = fn_00e99330(e, p + 0x18, obj);
+    let record = e.call(0x00e9_9330, &args![p + 0x18, obj]).u32();
     let x = ld(e, f + 0x38);
     let y = ld(e, f + 0x3c);
     let z = ld(e, f + 0x40);
@@ -1642,7 +1650,7 @@ fn pick_triangles(e: &mut Engine, f: u32, o: u32, dir: u32, p: u32, obj: u32) ->
     e.mem.set_u32(f + 0x2c, data);
     let locked = lock_vertices(e, data, vertices, vertex_lock);
     if vertices == 0 && e.mem.u32(vertex_lock) == 0 {
-        let record = fn_00e99330(e, p + 0x18, obj);
+        let record = e.call(0x00e9_9330, &args![p + 0x18, obj]).u32();
         e.call(
             POINT_MINUS_POINT,
             &args![obj.wrapping_add(0x8c), f + 0xc4, o],
@@ -1678,7 +1686,7 @@ fn pick_triangles(e: &mut Engine, f: u32, o: u32, dir: u32, p: u32, obj: u32) ->
         let point = f + 0xac;
         if test_triangle(e, p, model, copies, f + 0x128, point, f + 0x24, weights) {
             e.mem.set_u8(f + 0x1f, 1);
-            let record = fn_00e99330(e, p + 0x18, obj);
+            let record = e.call(0x00e9_9330, &args![p + 0x18, obj]).u32();
             if e.mem.u32(p + 0xc) == 1 {
                 let r = e
                     .call(MATRIX_TIMES_POINT, &args![rotate, f + 0x238, point])

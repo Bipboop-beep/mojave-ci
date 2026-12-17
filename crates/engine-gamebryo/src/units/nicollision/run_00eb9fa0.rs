@@ -197,20 +197,22 @@ pub fn fn_00eb9fa0(
             if low < left_last {
                 let child = new_node(e);
                 e.mem.set_u32(node.addr() + NODE_LEFT, child);
-                fn_00eb9fa0(
-                    e,
-                    Ptr::new(child),
-                    root,
-                    triangles,
-                    vertices,
-                    leaf_vertices,
-                    areas,
-                    centroids,
-                    low,
-                    left_last,
-                    out,
-                    indices,
-                    min_split,
+                e.call(
+                    0x00eb_9fa0,
+                    &args![
+                        child,
+                        root,
+                        triangles,
+                        vertices,
+                        leaf_vertices,
+                        areas,
+                        centroids,
+                        low,
+                        left_last,
+                        out,
+                        indices,
+                        min_split
+                    ],
                 );
             } else if low == left_last {
                 let leaf = new_leaf(e, root, triangles, vertices, leaf_vertices, out, low);
@@ -365,20 +367,22 @@ pub fn fn_00eba1b0(
         e.mem.set_u32(indices.wrapping_add(i * 4), i);
     }
     let scratch = e.call(BLOCK_ALLOCATE, &args![count * 4]).u32();
-    fn_00eb9fa0(
-        e,
-        this,
-        root,
-        triangles,
-        vertices,
-        leaf_vertices,
-        Ptr::new(areas),
-        Ptr::new(centroids),
-        0,
-        count.wrapping_sub(1) as i32,
-        Ptr::new(indices),
-        Ptr::new(scratch),
-        min_split,
+    e.call(
+        0x00eb_9fa0,
+        &args![
+            this,
+            root,
+            triangles,
+            vertices,
+            leaf_vertices,
+            areas,
+            centroids,
+            0i32,
+            count.wrapping_sub(1) as i32,
+            indices,
+            scratch,
+            min_split
+        ],
     );
     e.call(BLOCK_FREE, &args![scratch]);
     e.call(BLOCK_FREE, &args![indices]);

@@ -2,6 +2,7 @@
 //! distance queries, intersectors and `NiCollisionData`.
 
 use super::body::{fst, ld, spill};
+use super::{intersector_ctors, FAMILY};
 use crate::image;
 use crate::native::{directed_rounding, float_precision, Real};
 use crate::{dispatch, process};
@@ -114,7 +115,6 @@ pub(super) const DERIVATIVE_TIME_STEP: u32 = 0x0101_7d00;
 pub(super) const PARALLEL_LIMIT: u32 = 0x0109_59f4;
 
 /// `NiIntersector` methods used by bounding volume find/test helpers.
-pub(super) const INTERSECTOR_DESTRUCTOR: u32 = 0x00ea_e6d0;
 pub(super) const INTERSECTOR_TEST: u32 = 0x00ea_e6e0;
 pub(super) const INTERSECTOR_CONTACT_TIME: u32 = 0x00ea_e6f0;
 pub(super) const INTERSECTOR_CONTACT_POINT: u32 = 0x00ea_e700;
@@ -312,16 +312,12 @@ pub(super) fn is_still(e: &Engine, relative: [u32; 3]) -> bool {
 }
 
 /// Shared `NiIntersector` find sequence used by `NiCapsuleBV` (`00e9f400`, `00e9f510`) and
-/// `NiBoxBV` (`00ea3950`, `00ea3c50`).
+/// Runs `NiIntersector::Find`, extracts contact time/point/normals, and destroys the intersector.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn intersector_find_volume(
+pub(super) fn run_intersector_find(
     e: &mut Engine,
-    constructor: u32,
-    size: u32,
-    time: f32,
-    first: Ptr,
+    intersector: Ptr,
     first_velocity: Ptr,
-    second: Ptr,
     second_velocity: Ptr,
     out_time: Ptr,
     out_point: Ptr,
@@ -329,51 +325,77 @@ pub(super) fn intersector_find_volume(
     out_normal: Ptr,
     out_normal_negated: Ptr,
 ) -> bool {
-    let threshold = x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD));
-    let step = x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP));
-    let maximum_time = x87_quiet_bits(time.to_bits());
+    e.call(
+        INTERSECTOR_FIND,
+        &args![intersector, first_velocity, second_velocity],
+    );
+    let contact_time = e.call(INTERSECTOR_CONTACT_TIME, &args![intersector]).f64();
+    e.mem.set_u32(out_time.addr(), x87_store32(contact_time));
+    if e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 3
+        && e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 2
+    {
+        typed_call!(
+            FAMILY,
+            0x00ea_e6d0,
+            intersector_ctors::intersector_destruct(e, intersector)
+        );
+        return false;
+    }
+    let point = e.call(INTERSECTOR_CONTACT_POINT, &args![intersector]).u32();
+    copy_point(e, out_point.addr(), point);
+    if want_normals {
+        let normal = e
+            .call(INTERSECTOR_CONTACT_NORMAL, &args![intersector])
+            .u32();
+        copy_point(e, out_normal.addr(), normal);
+        for axis in 0..3u32 {
+            let word = e.mem.u32(out_normal.addr().wrapping_add(4 * axis));
+            e.mem.set_u32(
+                out_normal_negated.addr().wrapping_add(4 * axis),
+                negated_bits(word),
+            );
+        }
+    }
+    typed_call!(
+        FAMILY,
+        0x00ea_e6d0,
+        intersector_ctors::intersector_destruct(e, intersector)
+    );
+    true
+}
+
+/// Shared `Find` driver for two-volume intersectors (`NiCapsuleBV` `00e9f400`, `00e9f510` and
+/// `NiBoxBV` `00ea3950`, `00ea3c50`).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn intersector_find_volume(
+    e: &mut Engine,
+    size: u32,
+    time: f32,
+    first_velocity: Ptr,
+    second_velocity: Ptr,
+    out_time: Ptr,
+    out_point: Ptr,
+    want_normals: bool,
+    out_normal: Ptr,
+    out_normal_negated: Ptr,
+    build_intersector: impl FnOnce(&mut Engine, Ptr, f32, f32, f32, i32),
+) -> bool {
+    let threshold = f32::from_bits(x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD)));
+    let step = f32::from_bits(x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP)));
+    let maximum_time = f32::from_bits(x87_quiet_bits(time.to_bits()));
     e.with_stack(size, |e, intersector| {
-        e.call(
-            constructor,
-            &args![
-                intersector,
-                first,
-                second,
-                maximum_time,
-                step,
-                threshold,
-                0x20u32
-            ],
-        );
-        e.call(
-            INTERSECTOR_FIND,
-            &args![intersector, first_velocity, second_velocity],
-        );
-        let contact_time = e.call(INTERSECTOR_CONTACT_TIME, &args![intersector]).f64();
-        e.mem.set_u32(out_time.addr(), x87_store32(contact_time));
-        if e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 3
-            && e.call(INTERSECTOR_TYPE, &args![intersector]).u32() != 2
-        {
-            e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
-            return false;
-        }
-        let point = e.call(INTERSECTOR_CONTACT_POINT, &args![intersector]).u32();
-        copy_point(e, out_point.addr(), point);
-        if want_normals {
-            let normal = e
-                .call(INTERSECTOR_CONTACT_NORMAL, &args![intersector])
-                .u32();
-            copy_point(e, out_normal.addr(), normal);
-            for axis in 0..3u32 {
-                let word = e.mem.u32(out_normal.addr().wrapping_add(4 * axis));
-                e.mem.set_u32(
-                    out_normal_negated.addr().wrapping_add(4 * axis),
-                    negated_bits(word),
-                );
-            }
-        }
-        e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
-        true
+        build_intersector(e, intersector, maximum_time, step, threshold, 0x20);
+        run_intersector_find(
+            e,
+            intersector,
+            first_velocity,
+            second_velocity,
+            out_time,
+            out_point,
+            want_normals,
+            out_normal,
+            out_normal_negated,
+        )
     })
 }
 
