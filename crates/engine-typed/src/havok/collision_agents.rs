@@ -210,7 +210,19 @@ pub fn hk_sampled_height_field_shape_cast_ray_impl(
         e.mem.set_u32(collector + FIELD_4, fraction);
         e.mem.set_u8(collector + FIELD_8, 0);
         e.mem.set_u32(collector + FIELD_C, input.addr());
-        e.call(0x00d2_4b50, &args![this, ray, 0u32, 0u32, 0u32, collector]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_4b50,
+            crate::havok::contact_storage::terrain_cast_havok::cast(
+                e,
+                crate::word_as(this),
+                crate::word_as(ray),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(collector)
+            )
+        );
         e.mem.u8(collector + FIELD_8)
     });
     e.mem.set_u8(found.addr(), hit);
@@ -1064,10 +1076,7 @@ pub fn hkpconvexlistagent_install_table_and_call(
         e.mem.set_u32(wrapper + FIELD_8, collector);
         e.mem.set_u8(wrapper + FIELD_4, 0);
         e.mem.set_u32(wrapper, WRAPPED_PENETRATION_VTABLE);
-        e.call(
-            0x00d4_3dc0,
-            &args![second.addr(), first.addr(), third.addr(), wrapper],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_3dc0, crate::havok::contact_storage::hkpshapecollectionagent_collection::the_static_penetrations_walk_stops_when_the_flag_is_set(e,crate::word_as(second.addr()),crate::word_as(first.addr()),crate::word_as(third.addr()),crate::word_as(wrapper)));
     });
 }
 
@@ -1090,10 +1099,7 @@ pub fn hkpconvexlistagent_install_table_and_call_2(
         e.mem.set_u32(wrapper + FIELD_4, far);
         e.mem.set_u32(wrapper + FIELD_8, collector);
         e.mem.set_u32(wrapper, WRAPPED_CLOSEST_VTABLE);
-        e.call(
-            0x00d4_3960,
-            &args![second.addr(), first.addr(), third.addr(), wrapper],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_3960, crate::havok::contact_storage::hkpshapecollectionagent_collection::the_static_closest_points_walk_dispatches_through_the_table_at_0x9a8(e,crate::word_as(second.addr()),crate::word_as(first.addr()),crate::word_as(third.addr()),crate::word_as(wrapper)));
     });
 }
 
@@ -2466,7 +2472,7 @@ pub fn hkpphysicsdata_install_table_and_call(
             e.mem.set_u32(system + FIELD_44, 0);
             e.mem.set_u32(system + FIELD_48, 0);
             e.mem.set_u32(system + FIELD_4C, RECORD);
-            e.call(0x00dc_da40, &args![options, world, system]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_da40, crate::havok::contact_storage::hkpsavecontactpointsutil_scene::serializes_every_entry_of_every_item(e,crate::word_as(options),crate::word_as(world),crate::word_as(system)));
             e.mem.set_u8(system + FIELD_40, 0);
             component_append_word(e, systems, system);
         });

@@ -2429,8 +2429,7 @@ pub fn hkp_world_memory_viewer_register_viewer(e: &mut Engine) {
     const PROCESS_CREATE: u32 = 0x00d6_32c0;
     const PROCESS_ID: u32 = 0x0126_8fc8;
     let factory = e.mem.u32(PROCESS_FACTORY);
-    let id = e
-        .call(0x00dd_9380, &args![factory, PROCESS_NAME, PROCESS_CREATE])
+    let id = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(factory),crate::word_as(PROCESS_NAME),crate::word_as(PROCESS_CREATE)); registers factory, PROCESS_NAME, PROCESS_CREATE)
         .u32();
     e.mem.set_u32(PROCESS_ID, id);
 }
@@ -2506,8 +2505,7 @@ pub fn hkp_swept_transform_display_viewer_register_viewer(e: &mut Engine) {
     const PROCESS_CREATOR: u32 = 0x00d6_45f0;
     const DISPLAY_TAG: u32 = 0x0126_8fd0;
     let factory = e.mem.u32(PROCESS_FACTORY);
-    let id = e
-        .call(0x00dd_9380, &args![factory, PROCESS_NAME, PROCESS_CREATOR])
+    let id = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(factory),crate::word_as(PROCESS_NAME),crate::word_as(PROCESS_CREATOR)); registers factory, PROCESS_NAME, PROCESS_CREATOR)
         .u32();
     e.mem.set_u32(DISPLAY_TAG, id);
 }
@@ -2565,8 +2563,7 @@ pub fn hkp_mouse_picking_viewer_register_viewer(e: &mut Engine) {
     const VIEWER_CREATOR: u32 = 0x00d6_6c50;
     const PROCESS_ID: u32 = 0x0126_8ff8;
     let factory = e.mem.u32(PROCESS_FACTORY);
-    let id = e
-        .call(0x00dd_9380, &args![factory, VIEWER_NAME, VIEWER_CREATOR])
+    let id = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(factory),crate::word_as(VIEWER_NAME),crate::word_as(VIEWER_CREATOR)); registers factory, VIEWER_NAME, VIEWER_CREATOR)
         .u32();
     e.mem.set_u32(PROCESS_ID, id);
 }
@@ -2626,8 +2623,7 @@ pub fn hkp_toi_count_viewer_register_viewer(e: &mut Engine) {
     const ARGUMENT_3: u32 = 0x00d6_7d60;
     const PROCESS_TAG: u32 = 0x0126_9000;
     let factory = e.mem.u32(PROCESS_FACTORY);
-    let id = e
-        .call(0x00dd_9380, &args![factory, ARGUMENT_2, ARGUMENT_3])
+    let id = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(factory),crate::word_as(ARGUMENT_2),crate::word_as(ARGUMENT_3)); registers factory, ARGUMENT_2, ARGUMENT_3)
         .u32();
     e.mem.set_u32(PROCESS_TAG, id);
 }
@@ -2659,8 +2655,7 @@ pub fn hkp_toi_contact_point_viewer_register_viewer(e: &mut Engine) {
     const ARGUMENT_3: u32 = 0x00d6_86b0;
     const PROCESS_TAG: u32 = 0x0126_9004;
     let factory = e.mem.u32(PROCESS_FACTORY);
-    let id = e
-        .call(0x00dd_9380, &args![factory, ARGUMENT_2, ARGUMENT_3])
+    let id = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(factory),crate::word_as(ARGUMENT_2),crate::word_as(ARGUMENT_3)); registers factory, ARGUMENT_2, ARGUMENT_3)
         .u32();
     e.mem.set_u32(PROCESS_TAG, id);
 }
@@ -2738,8 +2733,7 @@ pub fn hkp_active_contact_point_viewer_register_viewer(e: &mut Engine) {
     const VIEWER_CREATE: u32 = 0x00d6_8890;
     const VIEWER_ID: u32 = 0x0126_900c;
     let registry = e.mem.u32(REGISTRY);
-    let id = e
-        .call(0x00dd_9380, &args![registry, VIEWER_TAG, VIEWER_CREATE])
+    let id = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(registry),crate::word_as(VIEWER_TAG),crate::word_as(VIEWER_CREATE)); registers registry, VIEWER_TAG, VIEWER_CREATE)
         .u32();
     e.mem.set_u32(VIEWER_ID, id);
 }
@@ -3293,11 +3287,7 @@ pub fn hk_statistics_process_register_process(e: &mut Engine) {
     const STATISTICS_PROCESS_FACTORY: u32 = 0x00dd_c160;
     const REGISTERED_PROCESS_TAG: u32 = 0x0126_9cd8;
     let registry = e.mem.u32(PROCESS_FACTORY_REGISTRY);
-    let tag = e
-        .call(
-            0x00dd_9380,
-            &args![registry, STATISTICS_NAME, STATISTICS_PROCESS_FACTORY],
-        )
+    let tag = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9380, crate::havok::contact_storage::hkprocessfactory_scene::hk_process_factory_register_process(e,crate::word_as(registry),crate::word_as(STATISTICS_NAME),crate::word_as(STATISTICS_PROCESS_FACTORY)); registers registry, STATISTICS_NAME, STATISTICS_PROCESS_FACTORY)
         .u32();
     e.mem.set_u32(REGISTERED_PROCESS_TAG, tag);
 }

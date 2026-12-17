@@ -2614,7 +2614,7 @@ pub fn invoke_find_world_record(e: &mut Engine, this: Ptr, world: Ptr) {
 pub fn invoke_find_world_record_2(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
     let whole = Ptr::<()>::new(this.addr().wrapping_sub(STEP));
-    let index = e.call(0x00d6_55e0, &args![whole, world]).i32();
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_55e0, crate::havok::contact_storage::hkpshapedisplayviewer_utility::list_index_finds_the_entry_with_the_key(e,crate::word_as(whole),crate::word_as(world)); registers whole, world).i32();
     if index >= 0 {
         e.call(0x00d6_5fc0, &args![whole, index]);
     }

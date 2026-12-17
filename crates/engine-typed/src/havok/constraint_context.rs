@@ -2128,7 +2128,19 @@ pub fn hk_sampled_height_field_shape_cast_sphere(
         let sixth =
             crate::native::to_float(f64::from(radius) + f64::from(e.mem.f32(copy + FIELD_14)));
         e.mem.set_f32(copy + FIELD_14, sixth);
-        e.call(0x00d2_4b50, &args![this, copy, extra, 1u32, fraction, hits]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_4b50,
+            crate::havok::contact_storage::terrain_cast_havok::cast(
+                e,
+                crate::word_as(this),
+                crate::word_as(copy),
+                crate::word_as(extra),
+                crate::word_as(1u32),
+                crate::word_as(fraction),
+                crate::word_as(hits)
+            )
+        );
     });
 }
 

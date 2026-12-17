@@ -3243,7 +3243,7 @@ fn cast_slot(e: &mut Engine, a: &[u32]) -> Ret {
 /// hitting or not), the terrain's tree (`00d26b30`, its collection's height field `00d260d0`) or a
 /// stand-in; the hit's normal and fraction from the floats at `f`.
 fn cast_shape(e: &mut Engine, c: &Case, kind: u32, f: usize) -> u32 {
-    let field = object(e, 0x20, &[(0x24, 0x00d2_60d0)], &[0x7f]);
+    let field = object(e, 0x80, &[(0x24, 0x00d2_60d0)], &[0x7f]);
     let collection = block(e, 0x20, &[0x5555_5555; 8]);
     e.mem.set_u32(collection + 0x18, field);
     let (slots, hit): (&[(u32, u32)], u32) = match kind {
@@ -3252,10 +3252,15 @@ fn cast_shape(e: &mut Engine, c: &Case, kind: u32, f: usize) -> u32 {
         2 => (&[(0x24, 0x00d2_6b30)], 0),
         _ => (&[], 0),
     };
-    let shape = object(e, 0x40, slots, &[hit]);
+    let shape = object(e, 0x80, slots, &[hit]);
     e.mem.set_u32(shape + 0x18, collection);
     words(e, shape + 0x20, &played_n(c, f, 0, 4));
     e.mem.set_u32(shape + 0x30, played(c, f, 4));
+    for at in [shape, field] {
+        e.mem.set_u32(at + 16, 2);
+        e.mem.set_u32(at + 20, 2);
+        words(e, at + 48, &[1f32.to_bits(); 4]);
+    }
     shape
 }
 
@@ -3283,8 +3288,60 @@ fn collector(e: &mut Engine, real: bool, fraction: u32) -> u32 {
 fn cast_world(e: &mut Engine) {
     body_world(e);
     agent_bits(e);
+    e.map(0x011b_1000, 0x1000);
+    for lane in 0..4 {
+        e.set_global(HF_BIAS + 4 * lane, 196_608.0f32);
+    }
     e.register(VT_FN + 0x80, cast_slot);
-    e.register(0x00d2_4b50, words_slot);
+    e.register(VT_FN + 0x38, |e, a| {
+        e.mem.set_u8(a[1], 0);
+        ret(0)
+    });
+    for (at, bits) in [
+        (0x010c_e358, 0x3800_0000u32),
+        (0x0104_da48, 0x7f7f_ffee),
+        (0x0104_e148, 0xff7f_ffee),
+    ] {
+        e.mem.set_u32(at, bits);
+    }
+    for (at, x) in [
+        (0x0101_2054, -1.),
+        (0x0101_2068, 1.),
+        (0x0101_7718, 3.),
+        (0x0101_6248, 0.5),
+    ] {
+        e.mem.set_f32(at, x);
+    }
+    for i in 0..4 {
+        e.mem.set_f32(0x010e_c7f0 + 4 * i, 1.);
+    }
+    e.mem.set_f64(0x0101_2070, 1.);
+    e.mem.set_u32(0x010c_e310, VT_FN + 0x94);
+    e.register(VT_FN + 0x94, |e, a| {
+        e.mem.set_u32(a[0] + 4, e.mem.u32(a[2] + 16));
+        ret(0)
+    });
+}
+
+// Keep terrain rays in cell coordinates. The field's signed cell conversion
+// is only defined for a bounded grid. Preserve the float sweep on other shapes.
+fn grid_ray(e: &mut Engine, from: u32, to: u32, body: u32, sample: u32) {
+    let transform = e.mem.u32(body + 8);
+    for lane in 0..16 {
+        e.mem
+            .set_f32(transform + 4 * lane, if lane % 5 == 0 { 1. } else { 0. });
+    }
+    let x = 0.125 + (sample & 0xff) as f32 / 1024.;
+    words(
+        e,
+        from,
+        &[x.to_bits(), 2f32.to_bits(), 0.25f32.to_bits(), 0],
+    );
+    words(
+        e,
+        to,
+        &[0.875f32.to_bits(), (-2f32).to_bits(), 0.625f32.to_bits(), 0],
+    );
 }
 
 /// The casts' inputs: the shape's kind; the collector real or not; the parent chain; the floats.
@@ -3302,6 +3359,9 @@ fn havok_add_broad_phase_handle() {
         casts::add_broad_phase_handle(Ptr, Ptr, u32) -> f32
     ))
     .hk()
+    .local_at(VT_FN + 0x38, 1, 1)
+    // The translated frame reuses the words after the 0x50-byte ray output.
+    .local_at(VT_FN + 0x94, 2, 0x50)
     .inputs(&inputs(&[
         &[
             Input::Of(&[0, 1, 2, 3]),
@@ -3334,6 +3394,9 @@ fn havok_add_broad_phase_handle() {
         let answer = block(e, 4, &[c.word(3)]);
         let filter = object(e, 0x10, &[], &[answer]);
         let rays = block(e, 0x60, &played_n(c, 6, 2, 24));
+        if c.word(0) == 2 {
+            grid_ray(e, rays, rays + 0x40, source, played(c, 6, 2));
+        }
         words(e, rays + 0x50, &[0x1234, 0x5678]);
         // Ray 1's result: the collector, 0x80 past the results' base.
         let result = collector(e, c.word(1) == 1, played(c, 6, 5));
@@ -3350,6 +3413,9 @@ fn havok_phantom_cast_ray() {
     // flag and the world's filter; the floats.
     Diff::new(entry!(0x00cf_2510, casts::phantom_cast_ray(Ptr, Ptr, u32)))
         .hk()
+        .local_at(VT_FN + 0x38, 1, 1)
+        // The translated frame reuses the words after the 0x50-byte ray output.
+        .local_at(VT_FN + 0x94, 2, 0x50)
         .inputs(&inputs(&[
             &CAST_KINDS,
             &[
@@ -3375,6 +3441,9 @@ fn havok_phantom_cast_ray() {
             e.mem.set_u32(phantom + 0xd0, list);
             e.mem.set_u32(phantom + 0xd4, c.word(5));
             let input = block(e, 0x28, &played_n(c, 6, 3, 8));
+            if c.word(0) == 2 {
+                grid_ray(e, input, input + 0x10, a, played(c, 6, 3));
+            }
             e.mem.set_u8(input + 0x20, c.word(3) as u8);
             e.mem.set_u32(input + 0x24, 0x0001_0203);
             let collector = collector(e, c.word(1) == 1, played(c, 6, 6));
@@ -3387,14 +3456,26 @@ fn havok_phantom_cast_ray() {
 /// The shapes' casts with a collector: the shape's kind, the collector, the body's chain; the
 /// floats.
 fn shape_cast(diff: Diff) -> Diff {
+    shape_cast_inputs(diff, false)
+}
+fn terrain_inputs(diff: Diff) -> Diff {
+    shape_cast_inputs(diff, true)
+}
+fn shape_cast_inputs(diff: Diff, terrain: bool) -> Diff {
     diff.hk()
+        .local_at(VT_FN + 0x38, 1, 1)
+        // The translated frame reuses the words after the 0x50-byte ray output.
+        .local_at(VT_FN + 0x94, 2, 0x50)
         .inputs(&inputs(&[&CAST_KINDS, &SWEPT8]))
         .max_cases(150)
-        .setup(|e, c| {
+        .setup(move |e, c| {
             cast_world(e);
             let shape = cast_shape(e, c, c.word(0), 3);
             let body = cast_collidable(e, c, shape, 3, c.word(2));
             let input = block(e, 0x28, &played_n(c, 3, 2, 10));
+            if terrain {
+                grid_ray(e, input, input + 0x10, body, played(c, 3, 2));
+            }
             let collector = collector(e, c.word(1) == 1, played(c, 3, 6));
             vec![shape, input, body, collector]
         })
@@ -3403,7 +3484,7 @@ fn shape_cast(diff: Diff) -> Diff {
 #[test]
 fn havok_tree_cast() {
     Diff::new(entry!(0x00d2_6b30, casts::tree_cast(Ptr, u32, u32, u32)))
-        .with(shape_cast)
+        .with(terrain_inputs)
         .run()
         .assert_same();
 }
@@ -3411,7 +3492,7 @@ fn havok_tree_cast() {
 #[test]
 fn havok_field_cast() {
     Diff::new(entry!(0x00d2_60d0, casts::field_cast(Ptr, Ptr, u32, Ptr)))
-        .with(shape_cast)
+        .with(terrain_inputs)
         .run()
         .assert_same();
 }
@@ -27889,6 +27970,21 @@ fn havok_viewers_construct_and_destruct() {
         .assert_same();
 }
 
+fn viewer_factory(e: &mut Engine, name: u32, id: u32) {
+    // Pre-register the name so the real factory finds the existing viewer.
+    let factory = e.mem.alloc(0x20);
+    let entry = e.mem.alloc(12);
+    e.mem.set_u32(entry, name);
+    e.mem.set_u32(entry + 8, id);
+    e.mem.set_u32(factory + 0xc, entry);
+    e.mem.set_u32(factory + 0x10, 1);
+    e.mem.set_u32(factory + 0x14, 1);
+    e.set_global(0x0126_9cd0, factory);
+    e.register(ENTER_CRITICAL_SECTION, answer_zero);
+    e.register(LEAVE_CRITICAL_SECTION, answer_zero);
+    e.register(0x00cb_0fa0, |_, a| ret(u32::from(a[0] != a[1])));
+}
+
 #[test]
 fn havokers_viewers_register_and_create() {
     Diff::new(entry!(
@@ -27898,8 +27994,7 @@ fn havokers_viewers_register_and_create() {
     .hk()
     .setup(|e, _c| {
         e.map(0x0126_8000, 0x2000);
-        e.set_global(0x0126_9cd0, 0xfac0u32);
-        e.register_double(0x00dd_9380, |_, _| ret(0x4a));
+        viewer_factory(e, 0x010d_21f0, 0x4a);
         vec![]
     })
     .run()
@@ -27908,8 +28003,7 @@ fn havokers_viewers_register_and_create() {
         .hk()
         .setup(|e, _c| {
             e.map(0x0126_8000, 0x2000);
-            e.set_global(0x0126_9cd0, 0xfac0u32);
-            e.register_double(0x00dd_9380, |_, _| ret(0x4b));
+            viewer_factory(e, 0x010d_1d10, 0x4b);
             vec![]
         })
         .run()

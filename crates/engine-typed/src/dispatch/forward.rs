@@ -6803,8 +6803,7 @@ pub fn hkp_symmetric_agent_linear_cast_shape_collection_agent_update_shape_colle
     third: u32,
     fourth: u32,
 ) {
-    const HKP_SYMMETRIC_AGENT_LINEAR_CAST_SHAPE_COLLECTION_AGENT_UPDATE_SHAPE_COLLECTION_FILTER_TARGET:u32=0x00d4_3f10;
-    e.call(HKP_SYMMETRIC_AGENT_LINEAR_CAST_SHAPE_COLLECTION_AGENT_UPDATE_SHAPE_COLLECTION_FILTER_TARGET, &args![this, body_b, body_a, third, fourth]);
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_3f10,crate::havok::contact_storage::hkpshapecollectionagent_scene::hkp_shape_collection_agent_update_shape_collection_filter(e,this,body_b,body_a,Ptr::new(third),fourth));
 }
 
 // Typed from 00d2f3d0
@@ -7213,11 +7212,7 @@ pub fn hkstringbuf_forward_array_splice(
 // Typed from 00d65fb0
 pub fn adjust_and_forward_world_added(e: &mut Engine, this: Ptr, world: Ptr) {
     const BASE_ADJUSTMENT: u32 = 0x20;
-    const ADJUST_AND_FORWARD_WORLD_ADDED_TARGET: u32 = 0x00d6_5970;
-    e.call(
-        ADJUST_AND_FORWARD_WORLD_ADDED_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_5970, crate::havok::contact_storage::hkpshapedisplayviewer_utility::registration_registers_the_listeners_and_announces_the_bodies(e,crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),crate::word_as(world)));
 }
 
 // Typed from 00d73380

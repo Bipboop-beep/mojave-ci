@@ -348,7 +348,7 @@ pub fn shape_collection_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.call(0x00d4_3880, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_3880, crate::havok::contact_storage::hkpshapecollectionagent_collection::hkp_shape_collection_agent_get_closest_points(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -362,7 +362,7 @@ pub fn shape_collection_process_collision(
     output: Ptr,
 ) {
     symmetric_process_collision(e, output.addr(), |e| {
-        e.call(0x00d4_37a0, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_37a0, crate::havok::contact_storage::hkpshapecollectionagent_collection::hkp_shape_collection_agent_process_collision(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(output)));
     });
 }
 

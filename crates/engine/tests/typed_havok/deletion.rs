@@ -830,9 +830,8 @@ fn deletion_from_00dfbd80() {
         Base::Body(0x00e4_2740)).run().assert_same();
     Diff::new(entry!(0x00df_edb0,deletion::hkpvehicledefaulttransmissionclass_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
         Base::Native).run().assert_same();
-    Diff::new(entry!(0x00df_f080,deletion::hkpserializeddisplaymarkerlistclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
-.with_delete(0,
-        Base::Body(0x00df_f010)).run().assert_same();
+    Diff::new(entry!(0x00df_f080,deletion::hkpserializeddisplaymarkerlistclass_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00df_f810,deletion::hkpdisplaybindingdataclass_deleting_destructor_1(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Native).run().assert_same();
@@ -853,8 +852,7 @@ fn deletion_from_00dff840() {
 .with_delete(0,
         Base::Native).run().assert_same();
     Diff::new(entry!(0x00e0_08e0,deletion::hkpshapeinfoclass_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00e0_0830))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_0990,deletion::hkplinearparametriccurveclass_deleting_destructor_2(Ptr,u8) -> Ptr))

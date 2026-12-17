@@ -1743,7 +1743,7 @@ pub fn hkp_save_contact_points_util_load_contact_points(
     const LOAD_SELECTOR_VTABLE: u32 = 0x010d_77c0;
     e.with_stack(FRAME_BYTES, |e, selector| {
         e.mem.set_u32(selector.addr(), LOAD_SELECTOR_VTABLE);
-        e.call(0x00dc_ea10, &args![converter, group, world, selector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ea10, crate::havok::contact_storage::hkpsavecontactpointsutil_saved_contacts::hkp_save_contact_points_util_load_contact_points_internal(e,crate::word_as(converter),crate::word_as(group),crate::word_as(world),crate::word_as(selector)));
     });
 }
 

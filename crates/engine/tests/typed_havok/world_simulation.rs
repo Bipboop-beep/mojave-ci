@@ -4902,6 +4902,7 @@ fn simulation_reintegrate_and_recollide_entities() {
         2 => prepare_fed0_runs_the_broad_phase_for_mode_2(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d2_8680])
     .run()
     .assert_same();
 }

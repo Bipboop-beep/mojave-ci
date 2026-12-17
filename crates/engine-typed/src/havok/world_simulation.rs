@@ -181,7 +181,6 @@ const PROFILE_TT_WAIT_FOR_EXPORT: u32 = 0x010c_d3d8;
 const REMOVE_REFERENCES: u32 = 0x00c9_0740;
 const REMOVE_DUPLICATES: u32 = 0x00cf_7130;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const RIGID_MOTION_UTIL_STEP: u32 = 0x00d2_8680;
 const SIMULATION_COLLIDE_ENTITIES_BROAD_PHASE_DISCRETE: u32 = 0x00cf_9c60;
 const SIMULATION_VTABLE: u32 = 0x010c_d45c;
 const SIM_ENTITIES_MAP: u32 = 0x3c;
@@ -4919,10 +4918,7 @@ pub fn reintegrate_and_recollide_entities(
                     );
                 }
             }
-            e.call(
-                RIGID_MOTION_UTIL_STEP,
-                &args![step_block.addr(), entities, count, 0xe0u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8680, crate::havok::contact_storage::hkprigidmotionutil_scene::hk_rigid_motion_util_step(e,crate::word_as(step_block.addr()),crate::word_as(entities),crate::word_as(count),crate::word_as(0xe0u32)));
             let input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_a330, crate::havok::simulation_jobs::hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(e,crate::word_as(input),crate::word_as(entities),crate::word_as(count)));
         }
