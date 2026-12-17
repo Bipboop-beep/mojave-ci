@@ -1619,6 +1619,7 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_load_binary(Ptr, u32)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(STREAM_READ_LINK_IDS, nothing);
@@ -1684,6 +1685,7 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_save_binary(Ptr, u32)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             install_allocator(e);
@@ -2678,6 +2680,7 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_load_binary(Ptr, u32)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(SHAPE_LOAD_BINARY, nothing);
@@ -2914,6 +2917,7 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_save_binary(Ptr, u32)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_2150])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             install_allocator(e);
