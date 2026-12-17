@@ -802,7 +802,7 @@ fn flips_sphere_capsule_static_penetrations() {
         0x00d3_f040,
         symmetric_agents::sphere_capsule_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d3_e330])
+    .goes_by_address(&[0x00d3_e330])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Simple, false, None))
@@ -816,7 +816,7 @@ fn flips_sphere_capsule_closest_points() {
         0x00d3_f480,
         symmetric_agents::sphere_capsule_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d3_e850])
+    .goes_by_address(&[0x00d3_e850])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, true, None))
@@ -830,7 +830,7 @@ fn flips_sphere_capsule_static_closest_points() {
         0x00d3_f4c0,
         symmetric_agents::sphere_capsule_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d3_ebe0])
+    .goes_by_address(&[0x00d3_ebe0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, false, None))
@@ -844,7 +844,7 @@ fn flips_sphere_capsule_process_collision() {
         0x00d3_f500,
         symmetric_agents::sphere_capsule_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .translation_calls_plainly(&[0x00d3_f080])
+    .goes_by_address(&[0x00d3_f080])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Simple, true, None))

@@ -24,8 +24,6 @@ const DYNAMICS_BYTES_305: u32 = 0x305;
 const DYNAMICS_FLOAT_308: u32 = 0x308;
 const ENTITY_MOTION: u32 = 0xe0;
 const ENTITY_SWEPT_TRANSFORM: u32 = 0xf0;
-const ISLAND_CONSTRUCT: u32 = 0x00d0_7830;
-const ISLAND_ADD_ENTITY: u32 = 0x00d0_7420;
 const PROFILE_SECTION_END: u32 = 0x0107_6f38;
 const PROFILE_INIT: u32 = 0x010c_6794;
 const PROFILE_ADD_ENTITIES: u32 = 0x010c_67e0;
@@ -46,7 +44,6 @@ const CTOR_VERSION_MESSAGE_LINE: u32 = 0xbb5;
 const CTOR_SOLVER_TABLES: u32 = 0x00d1_0890;
 const CTOR_BROAD_PHASE_DISPATCHER: u32 = 0x00cf_6f90;
 const CTOR_DEFAULT_AGENT_FUNCTION: u32 = 0x00d1_0790;
-const CTOR_SIMULATION_ISLAND: u32 = 0x00d0_7830;
 const CTOR_PHANTOM_LISTENER_VTABLE: u32 = 0x010c_63f0;
 const CTOR_PHANTOM_LISTENER_TABLE: u32 = 0x010c_63e0;
 const CTOR_BORDER_LISTENER_VTABLE: u32 = 0x010c_6410;
@@ -172,10 +169,10 @@ pub fn add_entity_batch(e: &mut Engine, this: Ptr, entities: u32, count: i32, mo
             );
             if e.mem.u8(entity + 0xe8) == 5 {
                 let fixed = e.mem.u32(world + 0x20);
-                e.call(ISLAND_ADD_ENTITY, &args![fixed, entity]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7420, crate::havok::island_solver::hkpsimulationisland_record::hkp_simulation_island_internal_add_entity(e,crate::word_as(fixed),crate::word_as(entity)));
             } else {
                 used_new_island = true;
-                e.call(ISLAND_ADD_ENTITY, &args![island, entity]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7420, crate::havok::island_solver::hkpsimulationisland_record::hkp_simulation_island_internal_add_entity(e,crate::word_as(island),crate::word_as(entity)));
             }
             let shape = e.mem.u32(entity + 0x10);
             e.mem.set_u32(entity + 0x30, 1);
@@ -753,7 +750,7 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
         // m_fixedIsland: storage index 0xffff, two flag pairs of byte +0x26 cleared.
         let block = router_alloc(e, 0x6c);
         e.mem.set_u16(block + 4, 0x6c);
-        let island = e.call(CTOR_SIMULATION_ISLAND, &args![block, w]).u32();
+        let island = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7830, crate::havok::island_solver::hkpsimulationisland_dispatch::hkp_simulation_island_hkp_simulation_island(e,crate::word_as(block),crate::word_as(w)); registers block, w).u32();
         e.mem.set_u32(w + 0x20, island);
         e.mem.set_u16(island + 0x20, 0xffff);
         let island = e.mem.u32(w + 0x20);
@@ -766,7 +763,7 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
             // Without simulation islands: one active island, storage index 0.
             let block = router_alloc(e, 0x6c);
             e.mem.set_u16(block + 4, 0x6c);
-            let island = e.call(CTOR_SIMULATION_ISLAND, &args![block, w]).u32();
+            let island = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7830, crate::havok::island_solver::hkpsimulationisland_dispatch::hkp_simulation_island_hkp_simulation_island(e,crate::word_as(block),crate::word_as(w)); registers block, w).u32();
             let router = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e); registers ).u32();
             let capacity = e.mem.u32(w + 0x30) & 0x3fff_ffff;
             if e.mem.u32(w + 0x2c) == capacity {
@@ -952,7 +949,7 @@ fn construct_island(e: &mut Engine, this: Ptr, mode: i32) -> u32 {
     let world = this.addr();
     let block = router_alloc(e, 0x6c);
     e.mem.set_u16(block + 4, 0x6c);
-    let island = e.call(ISLAND_CONSTRUCT, &args![block, this]).u32();
+    let island = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7830, crate::havok::island_solver::hkpsimulationisland_dispatch::hkp_simulation_island_hkp_simulation_island(e,crate::word_as(block),crate::word_as(this)); registers block, this).u32();
     let marks = e.mem.u8(island + 0x25);
     e.mem.set_u8(island + 0x25, (marks & 0xfd) | 1);
     let flags = e.mem.u8(island + 0x26);

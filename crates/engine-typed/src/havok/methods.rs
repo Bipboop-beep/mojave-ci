@@ -2012,7 +2012,7 @@ pub fn hkp_world_operation_util_remove_entity_si(e: &mut Engine, world: Ptr, ent
     let entity_addr = entity.addr();
     let island = e.mem.u32(entity_addr + ENTITY_ISLAND);
     e.mem.set_u32(entity_addr + ENTITY_WORLD, 0);
-    e.call(0x00d0_71b0, &args![island, entity_addr]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_71b0, crate::havok::island_solver::hkpsimulationisland_record::remove_entity_moves_the_last_one_into_its_slot(e,crate::word_as(island),crate::word_as(entity_addr)));
     if ((e.mem.u16(island + ISLAND_INDEX) != u16::MAX)
         && (e.mem.u32(island + ISLAND_ENTITY_COUNT) == 0))
         && ((e.mem.u8(world.addr() + WORLD_WANT_ISLANDS)) != 0)

@@ -29,7 +29,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// The license flag (`01269204`) and the check that sets it (`hkpProcessFlyingColors`).
 const LICENSE_FLAG: u32 = 0x0126_9204;
-const LICENSE_CHECK: u32 = 0x00df_22f0;
 /// The number of accumulator floats each record type uses (`011b9434`, one byte a type).
 const ACCUMULATOR_TABLE: u32 = 0x011b_9434;
 /// The chain solvers: stiff spring (record 29), ball and socket (30), powered (31).
@@ -224,7 +223,14 @@ pub fn solve_constraints(
     accumulators: u32,
 ) -> u32 {
     if e.mem.u8(LICENSE_FLAG) == 0 {
-        e.call(LICENSE_CHECK, &args![LICENSE_FLAG]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00df_22f0,
+            crate::havok::island_solver::hkpsolvercheck_dispatch::hkp_process_flying_colors(
+                e,
+                crate::word_as(LICENSE_FLAG)
+            )
+        );
         if e.mem.u8(LICENSE_FLAG) == 0 {
             return 0;
         }

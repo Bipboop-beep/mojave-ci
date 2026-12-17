@@ -981,9 +981,15 @@ pub fn hk_cpu_solve_apply_gravity_job(e: &mut Engine, owner: Ptr, second: u32, j
     let state = e.mem.u32(owner.addr());
     let first = e.mem.u32(job + FIELD_20);
     let second_word = e.mem.u32(job + FIELD_24);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d8_9ed0,
-        &args![state.wrapping_add(STEP), first, second_word],
+        crate::havok::island_solver::hkpsolver_vector::solver_elements_are_cleared_by_type(
+            e,
+            crate::word_as(state.wrapping_add(STEP)),
+            crate::word_as(first),
+            crate::word_as(second_word)
+        )
     );
     super::sdk::monitor_record(e, LABEL_JOB_END);
     typed_call!(
@@ -1019,10 +1025,7 @@ pub fn hk_cpu_solve_integrate_velocities_job(
             e.mem.u32(job + FIELD_20),
             e.mem.u32(job + FIELD_24),
         ];
-        e.call(
-            0x00d8_9f80,
-            &args![words[0], words[1], words[2], words[3], cell],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_9f80, crate::havok::island_solver::hkpsolver_link::solver_integration_limits_and_advances_each_element_type(e,crate::word_as(words[0]),crate::word_as(words[1]),crate::word_as(words[2]),crate::word_as(words[3]),crate::word_as(cell)));
         e.mem.u8(cell.addr())
     });
     e.mem.set_u8(job + FIELD_2C, flag);

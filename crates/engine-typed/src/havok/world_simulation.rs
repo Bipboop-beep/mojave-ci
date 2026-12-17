@@ -110,7 +110,6 @@ const EVENT_QUALITY_BYTE: u32 = 8;
 const EVENT_SEPARATING_VELOCITY: u32 = 4;
 const EVENT_TIME: u32 = 0;
 const FREEZE_MOTION_STATE: u32 = 0x00cf_1d50;
-const GET_TOI_VIOLATING_VELOCITIES: u32 = 0x00d9_f6f0;
 const INSTANCE_DATA: u32 = 0xc;
 const INSTANCE_INTERNAL: u32 = 0x30;
 const INSTANCE_PRIORITY: u32 = 0x1c;
@@ -118,15 +117,12 @@ const INTERNAL_ENTITY_A: u32 = 4;
 const INTERNAL_ENTITY_B: u32 = 8;
 const INTERPOLATE_MOTION_STATE: u32 = 0x00cf_1510;
 const INVALIDATE_TIM: u32 = 0x00cc_0ea0;
-const ISLAND_ADD_COUNTERS: u32 = 0x00d0_7180;
-const ISLAND_ADD_ENTITY: u32 = 0x00d0_7420;
 const ISLAND_AGENT_TRACK: u32 = 0x58;
 const ISLAND_ARRAY_38: u32 = 0x38;
 const ISLAND_BYTES_USED: u32 = 0x58;
 const ISLAND_BYTE_24: u32 = 0x24;
 const ISLAND_BYTE_INDEX: u32 = 0x24;
 const ISLAND_CONSTRAINT_COUNT: u32 = 0x1c;
-const ISLAND_CONSTRUCTOR: u32 = 0x00d0_7830;
 const ISLAND_DIRTY_INDEX: u32 = 0x22;
 const ISLAND_ENTITIES: u32 = 0x48;
 const ISLAND_ENTITY_COUNT: u32 = 0x4c;
@@ -134,7 +130,6 @@ const ISLAND_ENTITY_DATA: u32 = 0x48;
 const ISLAND_FLAGS_25: u32 = 0x25;
 const ISLAND_FLAGS_26: u32 = 0x26;
 const ISLAND_INDEX: u32 = 0x20;
-const ISLAND_REGISTER_ACTION: u32 = 0x00d0_7130;
 const ISLAND_SECTORS: u32 = 0x5c;
 const ISLAND_SECTOR_COUNT: u32 = 0x60;
 const ISLAND_TIME: u32 = 0x44;
@@ -185,7 +180,6 @@ const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SIM_EVENT_ARRAY: u32 = 0x30;
 const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
 const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
-const SOLVE_STEP_JACOBIANS: u32 = 0x00d8_aac0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TOI_EVENT_SIZE: u32 = 0x70;
 const TOI_QUEUE_FULL_TEXT: u32 = 0x010c_cc70;
@@ -1259,7 +1253,7 @@ pub fn add_entity_si(e: &mut Engine, world: Ptr, entity: Ptr, mode: u32) {
     e.mem.set_u32(entity_addr + ENTITY_WORLD, world_addr);
     if e.mem.u8(entity_addr + ENTITY_MOTION_TYPE) as u32 == MOTION_FIXED {
         let fixed = e.mem.u32(world_addr + WORLD_FIXED_ISLAND);
-        e.call(ISLAND_ADD_ENTITY, &args![fixed, entity_addr]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7420, crate::havok::island_solver::hkpsimulationisland_record::hkp_simulation_island_internal_add_entity(e,crate::word_as(fixed),crate::word_as(entity_addr)));
         return;
     }
     let island;
@@ -1284,7 +1278,7 @@ pub fn add_entity_si(e: &mut Engine, world: Ptr, entity: Ptr, mode: u32) {
             ))
             .u32();
             if found != 0 {
-                e.call(ISLAND_ADD_ENTITY, &args![found, entity_addr]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7420, crate::havok::island_solver::hkpsimulationisland_record::hkp_simulation_island_internal_add_entity(e,crate::word_as(found),crate::word_as(entity_addr)));
                 return;
             }
         } else {
@@ -1298,7 +1292,7 @@ pub fn add_entity_si(e: &mut Engine, world: Ptr, entity: Ptr, mode: u32) {
         let allocator = e.mem.u32(router + 0x10);
         let block = e.vcall(allocator, 4, &args![0x6cu32]).u32();
         e.mem.set_u16(block + 4, 0x6c);
-        island = e.call(ISLAND_CONSTRUCTOR, &args![block, world_addr]).u32();
+        island = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7830, crate::havok::island_solver::hkpsimulationisland_dispatch::hkp_simulation_island_hkp_simulation_island(e,crate::word_as(block),crate::word_as(world_addr)); registers block, world_addr).u32();
         let flag = sparse as u8;
         let old = e.mem.u8(island + ISLAND_FLAGS_26);
         e.mem.set_u8(
@@ -1310,7 +1304,7 @@ pub fn add_entity_si(e: &mut Engine, world: Ptr, entity: Ptr, mode: u32) {
         e.mem.set_u8(island + ISLAND_BYTE_24, count as u8);
         push_word(e, list, island);
     }
-    e.call(ISLAND_ADD_ENTITY, &args![island, entity_addr]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7420, crate::havok::island_solver::hkpsimulationisland_record::hkp_simulation_island_internal_add_entity(e,crate::word_as(island),crate::word_as(entity_addr)));
     let id = e.mem.u8(entity_addr + ENTITY_UNIQUE_ID);
     e.mem.set_u8(island + ISLAND_BYTE_24, id);
 }
@@ -1330,7 +1324,7 @@ pub fn take_fixed_island_actions(e: &mut Engine, world: Ptr, entity: Ptr, out: P
             push_word(e, out.addr(), action);
             e.call(ADD_REFERENCE, &args![action]);
             let island = e.mem.u32(world_addr + WORLD_FIXED_ISLAND);
-            e.call(ISLAND_REGISTER_ACTION, &args![island, action]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(island),crate::word_as(action)));
             let island = e.mem.u32(world_addr + WORLD_FIXED_ISLAND);
             let flags = e.mem.u8(island + ISLAND_FLAGS_25);
             e.mem
@@ -1661,7 +1655,7 @@ pub fn internal_merge_two_islands(e: &mut Engine, world: Ptr, first: Ptr, second
         }
         index += 1;
     }
-    e.call(ISLAND_ADD_COUNTERS, &args![kept, gone]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7180, crate::havok::island_solver::hkpsimulationisland_record::merge_constraint_info_takes_the_larger_schema_and_adds_the_rest(e,crate::word_as(kept),crate::word_as(gone)));
     let moved = e.mem.u32(gone + ISLAND_CONSTRAINT_COUNT);
     let total = e
         .mem
@@ -2304,7 +2298,7 @@ pub fn move_fixed_actions(e: &mut Engine, world: Ptr, entity: Ptr, out: Ptr) {
                 if only_fixed_or_this {
                     push_word(e, out.addr(), action);
                     e.call(ADD_REFERENCE, &args![action]);
-                    e.call(ISLAND_REGISTER_ACTION, &args![island, action]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(island),crate::word_as(action)));
                     let flags = e.mem.u8(island + ISLAND_FLAGS_25);
                     e.mem
                         .set_u8(island + ISLAND_FLAGS_25, (flags & 0xdf) | 0x10);
@@ -3165,17 +3159,11 @@ pub fn hk_ls_toi_check_validity_of_constraints(
                     if e.mem.u8(other_slot) & 4 != 0 {
                         take_record_to_front(e, records, counter, record);
                     } else {
-                        let count = e
-                            .call(
-                                GET_TOI_VIOLATING_VELOCITIES,
-                                &args![
-                                    e.mem.u32(context + 4),
+                        let count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_f6f0, crate::havok::island_solver::hkpsolvergettoivelocities_vector::hk_solve_get_toi_violating_constraint_velocity(e,crate::word_as(e.mem.u32(context + 4)),crate::word_as(e.mem.u32(record + 4)),crate::word_as(e.mem.u32(context + 0xc)),crate::word_as(0x100u32),crate::word_as(velocities)); registers e.mem.u32(context + 4),
                                     e.mem.u32(record + 4),
                                     e.mem.u32(context + 0xc),
                                     0x100u32,
-                                    velocities
-                                ],
-                            )
+                                    velocities)
                             .i32();
                         let scale = x87_quiet(e.mem.f32(e.mem.u32(context) + 8));
                         let worst = typed_call!(crate::havok::FAMILY, 0x00d0_bd30, crate::havok::world_simulation::hk_ls_are_velocities_ok(e,
@@ -3274,17 +3262,11 @@ pub fn hk_ls_toi_check_final_validity_of_critical_constraints(
                 let record = e.mem.u32(records) + 12 * i as u32;
                 let instance = e.mem.u32(record);
                 if e.mem.u8(instance + INSTANCE_PRIORITY) == 5 {
-                    let count = e
-                        .call(
-                            GET_TOI_VIOLATING_VELOCITIES,
-                            &args![
-                                e.mem.u32(context + 4),
+                    let count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_f6f0, crate::havok::island_solver::hkpsolvergettoivelocities_vector::hk_solve_get_toi_violating_constraint_velocity(e,crate::word_as(e.mem.u32(context + 4)),crate::word_as(e.mem.u32(record + 4)),crate::word_as(e.mem.u32(context + 0xc)),crate::word_as(0x100u32),crate::word_as(velocities)); registers e.mem.u32(context + 4),
                                 e.mem.u32(record + 4),
                                 e.mem.u32(context + 0xc),
                                 0x100u32,
-                                velocities
-                            ],
-                        )
+                                velocities)
                         .i32();
                     let scale = x87_quiet(e.mem.f32(e.mem.u32(context) + 8));
                     let worst = typed_call!(crate::havok::FAMILY, 0x00d0_bd30, crate::havok::world_simulation::hk_ls_are_velocities_ok(e,
@@ -4791,7 +4773,7 @@ pub fn hk_ls_localized_solve_toi(
                 let second = e.mem.u32(solver + 0x30);
                 let third = e.mem.u32(solver + 0xc);
                 let fourth = e.mem.u32(solver + 0x40);
-                e.call(SOLVE_STEP_JACOBIANS, &args![first, second, third, fourth]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_aac0, crate::havok::island_solver::solver::solve_step_jacobians(e,crate::word_as(first),crate::word_as(second),crate::word_as(third),crate::word_as(fourth)));
                 typed_call!(crate::havok::FAMILY, 0x00d0_bf30, crate::havok::world_simulation::hk_ls_toi_reset_velocity_accumulators_for_entities(e, solver, solve_bodies); inline);
                 let r = typed_call!(crate::havok::FAMILY, 0x00d0_ceb0, crate::havok::world_simulation::hk_ls_toi_check_final_validity_of_critical_constraints(e, byte_a, solver, records, input, 0); inline);
                 if e.mem.u8(r) != 0 {

@@ -30,7 +30,6 @@ const CAPSULE_CLASS: u32 = 0x0126_8940;
 const CLOSEST_POINTS: u32 = 0x00d2_31b0;
 /// `hkpSphereUtil::castRayUtil` (cdecl `(result, radius, rays, output)`, returns the result
 /// pointer).
-const SPHERE_CAST_RAY_UTIL: u32 = 0x00cd_85c0;
 /// Profiling labels: `"TtrcCapsule"` and `"Et"`.
 const PROFILE_BEGIN_CAPSULE: u32 = 0x010c_e2a4;
 const PROFILE_END: u32 = 0x010c_41f8;
@@ -405,11 +404,7 @@ fn cast_ray_against_capsule(
     // Two words after the rays are cleared as well (never read here).
     e.mem.set_u32(rays_address + 0x20, 0);
     e.mem.set_u32(rays_address + 0x24, 0);
-    let flag = e
-        .call(
-            SPHERE_CAST_RAY_UTIL,
-            &args![flag_address, x87_quiet(radius), rays_address, output],
-        )
+    let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_85c0, crate::havok::island_solver::hkpsphereshape_geometry::hkp_sphere_util_cast_ray_util(e,crate::word_as(flag_address),crate::word_as(x87_quiet(radius)),crate::word_as(rays_address),crate::word_as(output)); registers flag_address, x87_quiet(radius), rays_address, output)
         .u32();
     if e.mem.u8(flag) != 0 {
         e.mem.set_u32(out + OUT_EXTRA_INFO, end);

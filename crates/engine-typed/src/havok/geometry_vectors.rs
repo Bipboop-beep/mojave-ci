@@ -901,7 +901,17 @@ pub fn sub_solve(e: &mut Engine, state: Ptr, flag: u32) {
             let solver = e.mem.u32(at + FIELD_4);
             let third = e.mem.u32(at + FIELD_C);
             let fourth = e.mem.u32(at + FIELD_40);
-            e.call(0x00d8_aac0, &args![solver, start, third, fourth]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d8_aac0,
+                crate::havok::island_solver::solver::solve_step_jacobians(
+                    e,
+                    crate::word_as(solver),
+                    crate::word_as(start),
+                    crate::word_as(third),
+                    crate::word_as(fourth)
+                )
+            );
         }
     }
     let first = e.mem.u32(at + FIELD_28);

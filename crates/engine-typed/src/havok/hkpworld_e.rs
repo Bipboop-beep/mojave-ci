@@ -39,8 +39,6 @@ const ACTIVATE_BODY: u32 = 0x00c9_c1d0;
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 const ADD_CONSTRAINT: u32 = 0x00c9_7d30;
 
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-
 /// `hkpWorld`'s fields this module reads.
 const SIMULATION: u32 = 0x08;
 const FIXED_ISLAND: u32 = 0x20;
@@ -515,7 +513,7 @@ pub fn add_entity_action(e: &mut Engine, this: Ptr, action: u32, entity: u32) {
     e.mem.set_u16(list + 4, size.wrapping_add(1));
     let island = e.mem.u32(action + 0xc);
     if e.mem.u16(island + 0x20) == 0xffff && e.mem.u8(entity + 0xe8) != 5 {
-        e.call(ISLAND_REMOVE_ACTION, &args![island, action]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(island),crate::word_as(action)));
         let entity_island = e.mem.u32(entity + 0xcc);
         typed_call!(
             crate::havok::FAMILY,

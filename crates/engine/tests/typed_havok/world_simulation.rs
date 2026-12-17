@@ -4503,6 +4503,7 @@ fn simulation_take_fixed_island_actions() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_7130])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_take_fixed_island_actions_takes_over_the_actions_of_the_fixed_island(e, 0),
         1 => prepare_take_fixed_island_actions_takes_over_the_actions_of_the_fixed_island(e, 1),
@@ -4688,6 +4689,7 @@ fn simulation_move_fixed_actions() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_7130])
     .setup(|e, _| prepare_move_fixed_actions_moves_actions_that_involve_only_fixed_entities(e))
     .run()
     .assert_same();
@@ -4794,6 +4796,7 @@ fn simulation_add_entity_si() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_7420, 0x00d0_7830])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_add_entity_si_picks_the_island(e, 0),
         1 => prepare_add_entity_si_picks_the_island(e, 1),
@@ -4851,7 +4854,8 @@ fn simulation_hk_ls_toi_check_final_validity_of_critical_constraints() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
-       .setup(|e,c:&Case|match c.word(0){0=>prepare_ceb0_checks_the_critical_constraints_once_more(e, 0),
+       .goes_by_address(&[0x00d9_f6f0])
+.setup(|e,c:&Case|match c.word(0){0=>prepare_ceb0_checks_the_critical_constraints_once_more(e, 0),
 1=>prepare_ceb0_checks_the_critical_constraints_once_more(e, 1),
 2=>prepare_ceb0_checks_the_critical_constraints_once_more(e, 2),
 3=>prepare_ceb0_checks_the_critical_constraints_once_more(e, 3),
@@ -4993,6 +4997,7 @@ fn simulation_hk_ls_toi_check_validity_of_constraints() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d9_f6f0])
     .setup(|e, _| {
         prepare_cb00_flags_the_bodies_of_violated_constraints_and_restores_the_accumulators(e)
     })
@@ -5227,6 +5232,7 @@ fn simulation_internal_merge_two_islands() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_7180])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_merging_moves_the_entities_words_and_constraints_into_the_bigger_island(e),
         1 => prepare_merging_equal_islands_keeps_the_one_with_the_lower_index(e),

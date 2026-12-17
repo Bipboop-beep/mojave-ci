@@ -561,7 +561,8 @@ pub fn deleting_destructor_20(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d65220
 pub fn hkpsimulationislandviewer_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_4ae0)
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d6_4ae0,crate::havok::island_solver::hkpsimulationislandviewer_dispatch::destructor_detaches_listeners_and_frees_the_box_arrays(e,this));
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d66220

@@ -56,7 +56,7 @@ fn root(e: &mut Engine, value: f32) -> f32 {
 pub fn solve(e: &mut Engine, factor: u32, settings: u32, state: u32, out: u32) {
     let flag = 0x0126_efb9;
     if e.mem.u8(flag) == 0 {
-        e.call(0x00df_22f0, &args![Ptr::<()>::new(flag)]).u32();
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_22f0, crate::havok::island_solver::hkpsolvercheck_dispatch::hkp_process_flying_colors(e,crate::word_as(Ptr::<()>::new(flag))); registers Ptr::<()>::new(flag)).u32();
         if e.mem.u8(flag) == 0 {
             return;
         }

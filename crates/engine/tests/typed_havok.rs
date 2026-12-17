@@ -5357,9 +5357,6 @@ const SOLVER_IN_PLACE: [u32; 8] = [
 /// special values' paths).
 const SOLVER_ROOT: [u32; 5] = [SQRT, 0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb];
 
-/// The license check's answer the stand-in sets the flag to.
-const LICENSE_ANSWER: u32 = LOG + 0x3ffc;
-
 /// Where the solver test's floats start among its inputs.
 const SF: usize = 8;
 
@@ -5395,20 +5392,25 @@ const SOLVER_PATTERNS: [&[u8]; 13] = [
 /// The element types of the four elements (a type 3 ends them).
 const SOLVER_KINDS: [[u8; 4]; 4] = [[0, 1, 2, 0], [2, 2, 2, 2], [0, 0, 0, 0], [1, 2, 0, 1]];
 
-/// `hkpProcessFlyingColors`' stand-in: logs the flag's address and sets the flag to the answer.
-fn license_check(e: &mut Engine, a: &[u32]) -> Ret {
-    log(e, 0x22f0, a[0]);
-    let answer = e.mem.u8(LICENSE_ANSWER);
-    e.mem.set_u8(a[0], answer);
-    ret(u32::from(answer))
-}
-
 /// The solver's constants as the exe holds them (the zero vector, the sign mask, the velocity
-/// limit, the accumulator table), an acceleration and a reset vector in `.data`, and the license
-/// check's stand-in.
+/// limit and accumulator table), an acceleration and a reset vector in .data.
 fn solver_world(e: &mut Engine) {
+    e.map(0x00fd_f000, 0x1000);
+    const FILE_TIME: u32 = 0x00ff_ab10;
+    e.mem.set_u32(0x00fd_f184, FILE_TIME);
+    e.register(FILE_TIME, |e, a| {
+        // Unix epoch in 100-nanosecond intervals since 1601.
+        e.mem.set_u64(a[0], 116_444_736_000_000_000);
+        ret(0)
+    });
     world(e);
-    for page in [0x0101_7000, 0x010d_3000, 0x011b_9000, 0x0126_9000] {
+    for page in [
+        0x010c_3000,
+        0x0101_7000,
+        0x010d_3000,
+        0x011b_9000,
+        0x0126_9000,
+    ] {
         e.map(page, 0x1000);
     }
     words(e, 0x0101_7d10, &[0x7fff_ffff; 4]);
@@ -5427,7 +5429,7 @@ fn solver_world(e: &mut Engine) {
     e.mem.set_u64(0x010c_9300, 0x3e80_0000_0000_0000);
     e.mem.set_u64(0x010d_5288, 0x3ff0_cccc_c000_0000);
     words(e, 0x0126_8370, &[0x3dcc_cccd, 0, 0xbdcc_cccd, ONE]);
-    e.register(0x00df_22f0, license_check);
+    e.register(0x00cb_1750, |_, _| ret(0));
 }
 
 /// The solver test's float number `k`: the case's eight in turn (in play when the comparison
@@ -5482,7 +5484,6 @@ fn solver_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
     };
     let license = c.word(5);
     e.mem.set_u8(0x0126_9204, u8::from(license == 1));
-    e.mem.set_u8(LICENSE_ANSWER, u8::from(license == 0));
     let info = e.mem.alloc(0x200);
     words(e, info, &[0; 0x80]);
     let limit = next() & 0x7fff_ffff;
@@ -5672,6 +5673,7 @@ fn solver_inputs(patterns: &'static [u32], ties: &'static [u32]) -> Vec<Input> {
 fn solver_steps(d: Diff) -> Diff {
     d.hk()
         .goes_by_address(&SOLVER_ROOT)
+        .goes_by_address(&[0x00ec_adda])
         .ignore_calls(&SOLVER_IN_PLACE)
         // The helper overwrites its output byte before reading it.
         .local_at(0x00d9_21c0, 0, 0)
@@ -8943,11 +8945,14 @@ fn hkpworld_c_remove_action_diff() {
                 vec![this, 0x1234]
             } else {
                 e.register(0x00c9_0510, answer_zero);
-                e.register(0x00d0_7130, answer_zero);
                 e.register(0x00c9_05b0, answer_zero);
                 router_world(e);
-                let island = block(e, 0x30, &[0; 0xc]);
+                let owner = hw_owner(e, 0, 4);
+                let island = hw_island(e, true, owner);
                 let action = object(e, 0x20, &[], &[0, 0, island]);
+                let slots = e.mem.u32(island + 0x38);
+                e.mem.set_u32(slots, action);
+                e.mem.set_u32(island + 0x3c, 1);
                 vec![this, action]
             }
         })
@@ -9881,7 +9886,6 @@ fn havok_add_entity_action() {
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
-        e.register(0x00d0_7130, words_slot);
         let world = e.mem.alloc(0x350);
         let entity_island = hw_island(e, true, 0);
         let action_island = hw_island(e, true, 0);
@@ -10489,7 +10493,6 @@ fn havok_move_action_to_island() {
         e.map(0, 0x1000);
         e.mem.set_u16(0x20, 0);
         e.register(HP_ACTION_ENTITIES, hp_action_entities);
-        e.register(0x00d0_7130, words_slot);
         let main_island = block(e, 0x48, &[0x5555_5555; 18]);
         e.mem.set_u8(main_island + 0x25, 0x02);
         let action_island = if c.word(5) == 1 {
@@ -10557,8 +10560,6 @@ fn havok_move_action_to_island() {
 const LINEAR_CASTER_LINEAR_CAST: u32 = 0x00cf_aed0;
 
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
-
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
 const FLUSH_PENDING: u32 = 0x00cf_7c10;
 
@@ -10892,7 +10893,6 @@ fn havok_hkp_world_remove_constraint() {
         world(e);
         agent_bits(e);
         e.register(QUEUE_ENQUEUE, enqueue);
-        e.register(ISLAND_REMOVE_ACTION, |_, _| ret(0));
         e.register(0x00d2_7820, words_slot);
         e.register(0x00c9_05b0, words_slot);
         e.register(FLUSH_PENDING, |_, _| ret(0));
@@ -10919,6 +10919,10 @@ fn havok_hkp_world_remove_constraint() {
             if c.word(2) == 0 { world } else { LOG + 0x2900 },
         );
         e.mem.set_u32(action + 0xc, island);
+        reserve_island_actions(e, island);
+        let slots = e.mem.u32(island + 0x38);
+        e.mem.set_u32(slots, action);
+        e.mem.set_u32(island + 0x3c, 1);
         let constraint = object(e, 0x60, &[(0x18, 0x00ff_4200)], &[0, 0, 0, 0]);
         e.mem.set_u32(constraint + 8, island);
         e.register(0x00ff_4200, constraint_kind);
@@ -11517,7 +11521,6 @@ fn world_islands(e: &mut Engine, world: u32, islands: &[u32]) {
     let fixed = hw_island(e, false, world);
     e.mem.set_u32(world + W_FIXED_ISLAND, fixed);
     dirty_island_list(e, world, fixed);
-    e.register(0x00d0_7180, words_slot);
 }
 
 /// An island's owner (0x60 bytes) with its action list at +0x40: `data`, `size`, `capacity`.
@@ -11719,13 +11722,7 @@ fn havok_hkp_world_remove_action_immediately() {
         let entity = hw_entity(e, 0, &entries, size, 4);
         e.mem.set_u32(HW_ENTITIES, entity);
         e.mem.set_i32(HW_ENTITY_COUNT, 1);
-        for addr in [
-            0x00c9_0510,
-            0x00c9_05b0,
-            0x00d0_7130,
-            0x00cf_7c10,
-            0x00cf_7ae0,
-        ] {
+        for addr in [0x00c9_0510, 0x00c9_05b0, 0x00cf_7c10, 0x00cf_7ae0] {
             e.register(addr, hw_slot);
         }
         vec![world, action]
@@ -16467,31 +16464,6 @@ fn closest_lines(e: &mut Engine, a: &[u32]) -> Ret {
     }
 }
 
-/// A sphere ray cast as `hkpSphereUtil::castRayUtil` does: the rays hold the start and the end
-/// relative to the sphere's centre; a segment that comes within the radius updates the output's
-/// hit fraction and answers a hit in the result byte.
-fn sphere_cast(e: &mut Engine, a: &[u32]) -> Ret {
-    let (result, radius, rays, output) = (a[0], f32::from_bits(a[1]), a[2], a[3]);
-    let start = [0, 4, 8].map(|k| f64::from(e.mem.f32(rays + k)));
-    let end = [0, 4, 8].map(|k| f64::from(e.mem.f32(rays + 0x10 + k)));
-    let d = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
-    let r = f64::from(radius);
-    let a2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    let b = 2.0 * (start[0] * d[0] + start[1] * d[1] + start[2] * d[2]);
-    let c = start[0] * start[0] + start[1] * start[1] + start[2] * start[2] - r * r;
-    let discriminant = b * b - 4.0 * a2 * c;
-    let mut hit = false;
-    if a2 != 0.0 && discriminant >= 0.0 {
-        let t = (-b - discriminant.sqrt()) / (2.0 * a2);
-        if (0.0..=1.0).contains(&t) && t < f64::from(e.mem.f32(output + 0x10)) {
-            e.mem.set_f32(output + 0x10, t as f32);
-            hit = true;
-        }
-    }
-    e.mem.set_u8(result, u8::from(hit));
-    ret(result)
-}
-
 #[test]
 fn havok_capsule_shape_cast_ray() {
     // The capsule's two vertices, the ray's from and to, the radius, the output's hit
@@ -16512,7 +16484,6 @@ fn havok_capsule_shape_cast_ray() {
     .setup(|e, c| {
         capsule_world(e);
         e.register(0x00d2_31b0, closest_lines);
-        e.register(0x00cd_85c0, sphere_cast);
         e.register(0x00ec_6040, |_, a| {
             let bits = u64::from(a[0]) | (u64::from(a[1]) << 32);
             Ret {
@@ -28571,6 +28542,7 @@ fn havok_world_construct() {
             0x00cc_02d0,
             0x00cc_00e0,
         ])
+        .goes_by_address(&[0x00d0_7830])
         .setup(|e, c| {
             let fail = c.word(1);
 

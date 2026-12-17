@@ -504,8 +504,7 @@ fn deletion_from_00d4aec0() {
     Diff::new(
         entry!(0x00d6_5220,deletion::hkpsimulationislandviewer_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00d6_4ae0))
+    .with_delete(0, Base::Native)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d6_6220,deletion::deleting_destructor_21(Ptr,u8) -> Ptr))
@@ -1211,15 +1210,15 @@ fn adjustment_from_00d57110() {
         .with_delete(0x20, Base::Native)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d6_51f0,deletion::hkpsimulationislandviewer_delete_from_secondary_base_1(Ptr,u32) -> u32)).family(&HAVOK)
+    Diff::new(entry!(0x00d6_51f0,deletion::hkpsimulationislandviewer_delete_from_secondary_base_1(Ptr,u32) -> u32))
 .with_delete(0x20,
-        Base::Body(0x00d6_4ae0)).run().assert_same();
-    Diff::new(entry!(0x00d6_5200,deletion::hkpsimulationislandviewer_delete_from_secondary_base_2(Ptr,u32) -> u32)).family(&HAVOK)
+        Base::Native).run().assert_same();
+    Diff::new(entry!(0x00d6_5200,deletion::hkpsimulationislandviewer_delete_from_secondary_base_2(Ptr,u32) -> u32))
 .with_delete(0x8,
-        Base::Body(0x00d6_4ae0)).run().assert_same();
-    Diff::new(entry!(0x00d6_5210,deletion::hkpsimulationislandviewer_delete_from_secondary_base_3(Ptr,u32) -> u32)).family(&HAVOK)
+        Base::Native).run().assert_same();
+    Diff::new(entry!(0x00d6_5210,deletion::hkpsimulationislandviewer_delete_from_secondary_base_3(Ptr,u32) -> u32))
 .with_delete(0x28,
-        Base::Body(0x00d6_4ae0)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00d6_61e0,deletion::delete_from_secondary_base_40(Ptr,u32) -> u32))
         .goes_by_address(&[0x00d6_6220])
         .with_delete(0x20, Base::Body(0x00d6_6080))

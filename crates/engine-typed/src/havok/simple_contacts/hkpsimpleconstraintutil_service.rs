@@ -143,7 +143,7 @@ pub fn hk_simple_constraint_util_collide(
     second: u32,
 ) -> f32 {
     if e.mem.u8(FLYING_COLORS_FLAG) == 0 {
-        e.call(0x00df_22f0, &args![Ptr::<()>::new(FLYING_COLORS_FLAG)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_22f0, crate::havok::island_solver::hkpsolvercheck_dispatch::hkp_process_flying_colors(e,crate::word_as(Ptr::<()>::new(FLYING_COLORS_FLAG))); registers Ptr::<()>::new(FLYING_COLORS_FLAG))
             .u32();
         if e.mem.u8(FLYING_COLORS_FLAG) == 0 {
             return 0.0;

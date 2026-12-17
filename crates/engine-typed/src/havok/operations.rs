@@ -2284,7 +2284,7 @@ pub fn hkp_sphere_box_agent_get_penetrations(
     c: u32,
     d: u32,
 ) {
-    e.call(0x00d3_c440, &args![a, b, c, d]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_c440, crate::havok::island_solver::hkpsphereboxagent_dispatch::hkp_sphere_box_agent_static_get_penetrations(e,crate::word_as(a),crate::word_as(b),crate::word_as(c),crate::word_as(d)));
 }
 
 // Typed from 00d3e510
@@ -2296,7 +2296,7 @@ pub fn hkp_sphere_capsule_agent_get_penetrations(
     input: u32,
     collector: Ptr,
 ) {
-    e.call(0x00d3_e330, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_e330, crate::havok::island_solver::hkpspherecapsuleagent_request::hkp_sphere_capsule_agent_static_get_penetrations(e,crate::word_as(body_a),crate::word_as(body_b),crate::word_as(input),crate::word_as(collector)));
 }
 
 // Typed from 00d3fcc0
@@ -2308,7 +2308,17 @@ pub fn hkp_sphere_sphere_agent_get_penetrations(
     input: u32,
     collector: Ptr,
 ) {
-    e.call(0x00d3_f6a0, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_f6a0,
+        crate::havok::island_solver::hkpspheresphereagent_dispatch::static_penetration(
+            e,
+            crate::word_as(body_a),
+            crate::word_as(body_b),
+            crate::word_as(input),
+            crate::word_as(collector)
+        )
+    );
 }
 
 // Typed from 00d3fe70

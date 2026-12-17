@@ -31,7 +31,7 @@ fn split_simulation_island_body(
             count as i32
         ],
     );
-    let nothing_to_split = e.call(0x00d0_74c0, &args![island, union_find]).bool();
+    let nothing_to_split = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_74c0, crate::havok::island_solver::hkpsimulationisland_sdk::pairs_entity_indexes_with_ids_in_the_first_pass(e,crate::word_as(island),crate::word_as(union_find)));
     if nothing_to_split {
         let flags = e.mem.u8(island + ISLAND_FLAGS_25);
         e.mem.set_u8(island + ISLAND_FLAGS_25, flags & 0xf3);
@@ -155,7 +155,7 @@ fn split_simulation_island_body(
             .vcall(allocator, ALLOCATOR_ALLOCATE, &args![0x6cu32])
             .u32();
         e.mem.set_u16(block + 4, 0x6c);
-        let created = e.call(ISLAND_CONSTRUCTOR, &args![block, world]).u32();
+        let created = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7830, crate::havok::island_solver::hkpsimulationisland_dispatch::hkp_simulation_island_hkp_simulation_island(e,crate::word_as(block),crate::word_as(world)); registers block, world).u32();
         let created_flags = e.mem.u8(created + ISLAND_FLAGS_26);
         e.mem
             .set_u8(created + ISLAND_FLAGS_26, (created_flags & 0xf5) | 5);
@@ -571,8 +571,6 @@ const ISLAND_ARRAY_38: u32 = 0x38;
 const ISLAND_BYTE_INDEX: u32 = 0x24;
 
 const ISLAND_CONSTRAINT_COUNT: u32 = 0x1c;
-
-const ISLAND_CONSTRUCTOR: u32 = 0x00d0_7830;
 
 const ISLAND_ENTITIES: u32 = 0x48;
 

@@ -739,8 +739,7 @@ pub fn sphere_capsule_static_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_e330, &args![body_b, body_a, input.addr(), flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_e330,crate::havok::island_solver::hkpspherecapsuleagent_request::hkp_sphere_capsule_agent_static_get_penetrations(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input.addr()),crate::word_as(flip)));
     });
 }
 
@@ -754,8 +753,7 @@ pub fn sphere_capsule_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_e850, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_e850,crate::havok::island_solver::hkpspherecapsuleagent_request::hkp_sphere_capsule_agent_get_closest_points(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -768,8 +766,17 @@ pub fn sphere_capsule_static_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_ebe0, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d3_ebe0,
+            crate::havok::island_solver::hkpspherecapsuleagent_request::check_closest_points(
+                e,
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input),
+                crate::word_as(flip)
+            )
+        );
     });
 }
 
@@ -783,8 +790,7 @@ pub fn sphere_capsule_process_collision(
     output: Ptr,
 ) {
     symmetric_process_collision(e, output.addr(), |e| {
-        e.inline_helper()
-            .call(0x00d3_f080, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_f080,crate::havok::island_solver::hkpspherecapsuleagent_request::hkp_sphere_capsule_agent_process_collision(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(output)));
     });
 }
 

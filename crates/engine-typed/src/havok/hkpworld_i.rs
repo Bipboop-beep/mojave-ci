@@ -37,8 +37,6 @@ const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-
 /// The plain ray cast's stacked caster object and its cast.
 const SIMPLE_RAY_CASTER_VTABLE: u32 = 0x010c_647c;
 /// The profiling labels of the plain cast and the end of a section.
@@ -413,7 +411,7 @@ pub fn remove_action_immediately(e: &mut Engine, this: Ptr, action: u32) {
             index += 1;
         }
         let island = e.mem.u32(action.wrapping_add(0xc));
-        e.call(ISLAND_REMOVE_ACTION, &args![island, action]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(island),crate::word_as(action)));
         e.mem.set_u32(action.wrapping_add(8), 0);
         e.call(REMOVE_REFERENCE, &args![action]);
         let owner = e.mem.u32(island.wrapping_add(0x18));

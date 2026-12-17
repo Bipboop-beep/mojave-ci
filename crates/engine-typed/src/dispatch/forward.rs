@@ -7385,10 +7385,16 @@ pub fn hk_export_impulses_and_rhs(
     word_3: u32,
     word_4: u32,
 ) {
-    const HK_EXPORT_IMPULSES_AND_RHS_TARGET: u32 = 0x00de_f570;
-    e.call(
-        HK_EXPORT_IMPULSES_AND_RHS_TARGET,
-        &args![word_1, word_2, word_3, word_4],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_f570,
+        crate::havok::island_solver::solver_output::export_rows(
+            e,
+            crate::word_as(word_1),
+            crate::word_as(word_2),
+            crate::word_as(word_3),
+            crate::word_as(word_4)
+        )
     );
 }
 
