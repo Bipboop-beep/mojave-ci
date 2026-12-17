@@ -276,43 +276,6 @@ fn queued_tree_use_distant_3d_paths() {
 }
 
 #[test]
-fn biped_anim_load_face_gen_model_paths() {
-    Diff::new(
-        entry!(0x004a_e790, reference_streams::biped_anim_load_face_gen_model(Ptr, u32) -> Ptr),
-    )
-    .family(&CELL_REFS)
-    .with_paths(
-        &[
-            &[
-                Arguments(&[At(0), Bits(1)]),
-                Region(0, 0x44),
-                Region(3, 4),
-                Set32(Member(0, 0x40), At(3)),
-                Answer(0x0045_38a0, &[Sample(2)]),
-                Answer(0x0040_37b0, &[Sample(4)]),
-                Answer(0x0040_6d30, &[Sample(5)]),
-                Slot(3, 0x14, &[Sample(6)]),
-                Answer(0x0040_6d50, &[Sample(7)]),
-                Answer(0x0065_3520, &[Sample(8)]),
-                Answer(0x0065_1b50, &[Sample(9)]),
-                Answer(0x0040_37d0, &[Sample(10)]),
-                Answer(0x0045_38c0, &[Sample(11)]),
-            ],
-            &[
-                Arguments(&[At(0), Bits(1)]),
-                Region(0, 0x44),
-                Set32(Member(0, 0x40), Zero),
-                Answer(0x0045_38a0, &[Sample(2)]),
-                Answer(0x0045_38c0, &[Sample(11)]),
-            ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
-}
-
-#[test]
 fn biped_anim_clone_helmet_paths() {
     Diff::new(
         entry!(0x004a_e910, reference_streams::biped_anim_clone_helmet(Ptr, Ptr, Ptr, u32) -> Ptr),

@@ -980,16 +980,8 @@ pub(crate) fn helmet_clone_slot(e: &mut Engine, this: Ptr<QueuedHelmet>, frame: 
     }
     let face_model = if ni_pointer_get(e, face_slot).is_null() {
         let biped = e.get(this, QueuedHelmet::pBipedAnim);
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x004a_e790,
-            crate::cell_refs::reference_streams::biped_anim_load_face_gen_model(
-                e,
-                crate::word_as(biped),
-                crate::word_as(index)
-            )
-        ))
-        .ptr()
+        e.call(BIPED_ANIM_LOAD_FACE_GEN_MODEL, &args![biped, index])
+            .ptr()
     } else {
         ni_pointer_get(e, face_slot)
     };
