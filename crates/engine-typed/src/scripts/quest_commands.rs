@@ -282,7 +282,6 @@ const FOV_LIMIT: u32 = 0x0103_b1a4;
 const PUSH_ACTOR_AWAY: u32 = 0x005f_5950;
 const GENERAL_RTTI_ACTOR: u32 = 0x0118_46d4;
 const GENERAL_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const GET_D3D_FORMAT_STRING: u32 = 0x00e7_a9a0;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_DEFAULT_OPEN_CONDITION: u32 = 0x005a_27e0;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
@@ -2477,7 +2476,11 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .addr();
         let format_id = e.call(D3D_FORMAT_ID, &args![surface]).u32();
-        let format_name = e.call(GET_D3D_FORMAT_STRING, &args![format_id]).u32();
+        let format_name = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_a9a0,
+            crate::shader::dx9_renderer_ops::get_d3d_format_string(e, crate::word_as(format_id))
+        );
         let texture = ni_pointer_get(e, slot);
         let owner = e.vcall(texture, 8, &args![]).u32();
         let owner_name = ni_pointer_get(e, owner);

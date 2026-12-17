@@ -202,6 +202,7 @@ fn persistent_is_equal() {
         persistent::is_equal(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr) -> bool
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),

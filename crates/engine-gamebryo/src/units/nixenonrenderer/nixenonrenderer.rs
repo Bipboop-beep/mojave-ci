@@ -1688,7 +1688,7 @@ pub fn fn_00e6bf50(
     let format = e.call(FORMAT_FOR_INDEX_004DCBE0, &args![framebuffer]).u32();
     let mut depth = depth_stencil;
     if depth == 0 {
-        let display_format = fn_00e69c90(e, framebuffer);
+        let display_format = e.call(FORMAT_00E69C90, &args![framebuffer]).u32();
         let device_desc = e.mem.u32(this + 0x5dc);
         depth = e
             .call(
@@ -1779,8 +1779,8 @@ pub fn fn_00e6bf50(
         e.mem.set_u32(p + 0x30, 0);
     } else {
         let format_word = e.mem.u32(p + 8);
-        let index = fn_00e69d00(e, format_word);
-        let display_format = fn_00e69c90(e, index);
+        let index = e.call(FORMAT_00E69D00, &args![format_word]).u32();
+        let display_format = e.call(FORMAT_00E69C90, &args![index]).u32();
         let adapter_desc = e.mem.u32(this + 0x5d8);
         let width = e.mem.u32(p);
         let height = e.mem.u32(p + 4);
@@ -3176,14 +3176,16 @@ pub fn fn_00e69a60(e: &mut Engine) -> u32 {
     if info != 0 {
         return info;
     }
-    if fn_00e69410(e) {
+    if e.call(LOAD_DIRECT3D, &args![]).bool() {
         let create = e.global::<u32>(DIRECT3D_CREATE9);
         let direct3d = e.call(create, &args![D3D_SDK_VERSION]).u32();
         if direct3d != 0 {
             let block = e.call(NEW_OBJECT, &args![0x14u32]).u32();
             if block != 0 {
-                let info = fn_00e7bc90(e, Ptr::new(block), direct3d, ADAPTER_INFO_ARGUMENT);
-                e.set_global(ADAPTER_LIST, info.addr());
+                let info = e
+                    .call(0x00e7_bc90, &args![block, direct3d, ADAPTER_INFO_ARGUMENT])
+                    .u32();
+                e.set_global(ADAPTER_LIST, info);
                 e.vcall(direct3d, RELEASE, &args![]);
                 return e.global::<u32>(ADAPTER_LIST);
             }
@@ -3586,7 +3588,8 @@ pub fn fn_00e6ee00(
     let derived = if object == 0 {
         0
     } else {
-        fn_00e69b00(e, Ptr::new(object), SHADER_RTTI_0126F5D8)
+        e.call(0x00e6_9b00, &args![object, SHADER_RTTI_0126F5D8])
+            .u32()
     };
     let part = e.call(KEY_PART_00E7BD20, &args![first]).u32();
     let maker = e.mem.u32(t.wrapping_add(0x5dc));
@@ -3692,8 +3695,8 @@ pub fn fn_00e6fa90(e: &mut Engine, _this: Ptr, texture: Ptr, object: Ptr, flag: 
     }
     let width = u32::from(e.mem.u16(x.wrapping_add(8)));
     let bits = u32::from(e.mem.u8(x.wrapping_add(0x38)));
-    let top = u32::from(e.mem.u16(x.wrapping_add(0xc))) & 0xf000;
     if bits == 0 {
+        let top = u32::from(e.mem.u16(x.wrapping_add(0xc))) & 0xf000;
         e.call(
             TEXTURE_SET_00A670C0,
             &args![texture, width, 0u32, 0u32, 0u32, 0u32, 0u32, top],
@@ -3723,6 +3726,7 @@ pub fn fn_00e6fa90(e: &mut Engine, _this: Ptr, texture: Ptr, object: Ptr, flag: 
             (0, 0)
         };
         let top = u32::from(e.mem.u16(x.wrapping_add(0xc))) & 0xf000;
+        let width = u32::from(e.mem.u16(x.wrapping_add(8)));
         e.call(
             TEXTURE_SET_00A670C0,
             &args![texture, width, first, second, third, fourth, bit, top],
@@ -4016,7 +4020,9 @@ pub fn fn_00e72980(
     e.mem.set_u32(data.wrapping_add(0x40), third & 0xffff);
     e.mem.set_u32(data.wrapping_add(0x4c), sixth);
     e.mem.set_u32(data.wrapping_add(0x48), seventh & 0xffff);
-    let prepared = fn_00e6da60(e, this, Ptr::new(data), object, 0, source);
+    let prepared = e
+        .call(0x00e6_da60, &args![this, data, object, 0u32, source])
+        .bool();
     if !prepared {
         return false;
     }
@@ -4083,7 +4089,9 @@ pub fn fn_00e72aa0(
             e.mem.set_u32(data.wrapping_add(0x50), word_14);
             e.mem.set_u32(data.wrapping_add(0x4c), word_18);
             let partition = at.wrapping_sub(0x1c);
-            if fn_00e6da60(e, this, Ptr::new(data), Ptr::new(object), partition, fourth) {
+            if e.call(0x00e6_da60, &args![this, data, object, partition, fourth])
+                .bool()
+            {
                 let count = e.mem.u32(data.wrapping_add(0x20));
                 let mut index = 0u32;
                 while index < count {
@@ -4305,7 +4313,12 @@ pub fn ni_xenon_renderer_precache_geometry(
     );
     let mut result = false;
     if skinned {
-        result = fn_00e72aa0(e, this, geometry, data, skin, source, first, second);
+        result = e
+            .call(
+                0x00e7_2aa0,
+                &args![this, geometry, data, skin, source, first, second],
+            )
+            .bool();
     } else if e
         .call(IS_KIND_OF, &args![TRI_SHAPE_RTTI_011F4A40, geometry])
         .u8()
@@ -4314,18 +4327,12 @@ pub fn ni_xenon_renderer_precache_geometry(
         let count = u32::from(e.vcall(data, 0xa8, &args![]).u16());
         let word_40 = u32::from(e.mem.u16(data.wrapping_add(0x40)));
         let list = e.call(TRI_SHAPE_DATA_GET_TRI_LIST, &args![data]).u32();
-        result = fn_00e72980(
-            e,
-            this,
-            geometry,
-            Ptr::new(data),
-            count,
-            word_40,
-            list,
-            0,
-            1,
-            source,
-        );
+        result = e
+            .call(
+                0x00e7_2980,
+                &args![this, geometry, data, count, word_40, list, 0u32, 1u32, source],
+            )
+            .bool();
     } else if e
         .call(IS_KIND_OF, &args![TRI_STRIPS_RTTI_011F4A20, geometry])
         .u8()
@@ -4336,18 +4343,12 @@ pub fn ni_xenon_renderer_precache_geometry(
         let lists = e.call(TRI_STRIPS_DATA_GET_STRIP_LISTS, &args![data]).u32();
         let word_48 = e.mem.u32(data.wrapping_add(0x48));
         let word_44 = u32::from(e.mem.u16(data.wrapping_add(0x44)));
-        result = fn_00e72980(
-            e,
-            this,
-            geometry,
-            Ptr::new(data),
-            count,
-            word_40,
-            lists,
-            word_48,
-            word_44,
-            source,
-        );
+        result = e
+            .call(
+                0x00e7_2980,
+                &args![this, geometry, data, count, word_40, lists, word_48, word_44, source],
+            )
+            .bool();
     }
     e.call(LEAVE_CRITICAL_SECTION, &args![second_lock]);
     e.call(LEAVE_CRITICAL_SECTION, &args![first_lock]);
@@ -4419,7 +4420,9 @@ pub fn fn_00e6f310(e: &mut Engine, this: Ptr<NiDX9Renderer>, rect: u32, buffers:
     let group = e.get(this, NiDX9Renderer::target_group);
     let depth = e.vcall(group, 0xcc, &args![]).u32();
     if depth != 0 {
-        let buffer = fn_00e69b00(e, Ptr::new(depth), DEPTH_BUFFER_RTTI_0126F5AC);
+        let buffer = e
+            .call(0x00e6_9b00, &args![depth, DEPTH_BUFFER_RTTI_0126F5AC])
+            .u32();
         if buffer != 0 {
             if buffers & 4 != 0 && e.call(DEPTH_HAS_STENCIL_00E7CDF0, &args![buffer]).u8() != 0 {
                 flags |= 2;
@@ -4596,7 +4599,7 @@ fn kind_of(e: &mut Engine, object: u32, rtti: u32) -> u32 {
     if object == 0 {
         return 0;
     }
-    fn_00e69b00(e, Ptr::new(object), rtti)
+    e.call(0x00e6_9b00, &args![object, rtti]).u32()
 }
 
 /// The failure path of `00e6eea0`: back to the default group (+0x884) through the
@@ -8808,7 +8811,7 @@ pub fn fn_00e74120(e: &mut Engine, this: Ptr<NiDX9Renderer>) {
             e.mem.set_u16(object.wrapping_add(0xe), flags & 0xf000);
             let skin = e.mem.u32(record.wrapping_add(4));
             let partition = e.mem.u32(record.wrapping_add(8));
-            fn_00e6fa90(e, Ptr::new(t), Ptr::new(object), Ptr::new(skin), partition);
+            e.call(0x00e6_fa90, &args![t, object, skin, partition]);
         }
         e.call(SIZED_DELETE, &args![record, RECORD_SIZE]);
         record = next;
@@ -9614,7 +9617,8 @@ pub fn fn_00e73eb0(e: &mut Engine, this: Ptr<NiDX9Renderer>, width: u32, height:
     let target = if data == 0 {
         0
     } else {
-        fn_00e69b00(e, Ptr::new(data), SHADER_RTTI_0126F5D8)
+        e.call(0x00e6_9b00, &args![data, SHADER_RTTI_0126F5D8])
+            .u32()
     };
     let parameters = target.wrapping_add(PRESENT_PARAMETERS_OFFSET);
     e.with_stack(PRESENT_PARAMETERS_SIZE, |e, saved| {
@@ -10175,7 +10179,7 @@ pub fn fn_00e6c690(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> u32 {
                 3 => SW_TEXT_010ED5C4,
                 _ => UNKNOWN_TEXT_010A93F4,
             };
-            let flags = fn_00e69c00(e, this);
+            let flags = e.call(0x00e6_9c00, &args![this]).u32();
             e.call(
                 NI_SPRINTF,
                 &args![
@@ -10558,7 +10562,9 @@ pub fn fn_00e6f100(e: &mut Engine, this: Ptr<NiDX9Renderer>, group: u32) -> bool
     if depth == 0 {
         return true;
     }
-    let cast = fn_00e69b00(e, Ptr::new(depth), DEPTH_BUFFER_RTTI_0126F5AC);
+    let cast = e
+        .call(0x00e6_9b00, &args![depth, DEPTH_BUFFER_RTTI_0126F5AC])
+        .u32();
     cast == 0 || e.mem.u32(cast.wrapping_add(0x14)) != 0
 }
 
@@ -10632,7 +10638,8 @@ pub fn fn_00e6f4e0(e: &mut Engine, this: Ptr<NiDX9Renderer>, rect: Ptr, group: u
         }
         let first = e.vcall(group, 0xc8, &args![0u32]).u32();
         let buffer = if first != 0 {
-            fn_00e69b00(e, Ptr::new(first), BUFFER_RTTI_0126F59C)
+            e.call(0x00e6_9b00, &args![first, BUFFER_RTTI_0126F59C])
+                .u32()
         } else {
             0
         };
@@ -10737,7 +10744,7 @@ pub fn ni_dx9_renderer_fast_copy(
     }
     let from_format = e.mem.u32(from.wrapping_add(0xc));
     let to_format = e.mem.u32(to.wrapping_add(0xc));
-    if ni_pixel_format_operator_not_equal(e, Ptr::new(from_format), Ptr::new(to_format)) {
+    if e.call(0x00a7_65c0, &args![from_format, to_format]).bool() {
         copy_failed(e, FAST_COPY_FAILED_010EDD38, FORMATS_DIFFER_010EDD60);
         return false;
     }
@@ -11027,14 +11034,9 @@ pub fn fn_00e744b0(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: Ptr) {
             &args![manager, group, data, skin, word, 0u32, 0u32],
         );
         if skinned != 0 {
-            fn_00e718a0(
-                e,
-                this,
-                geometry,
-                data,
-                skin,
-                Ptr::new(transform),
-                Ptr::new(bound),
+            e.call(
+                0x00e7_18a0,
+                &args![this, geometry, data, skin, transform, bound],
             );
             return;
         }
@@ -11162,7 +11164,7 @@ fn end_batch(e: &mut Engine, this: Ptr<NiDX9Renderer>) {
     release_pointer_slot(e, t.wrapping_add(BATCH_SHADER));
     e.mem.set_u32(t.wrapping_add(BATCH_FIRST_WORD), 0);
     e.mem.set_u32(t.wrapping_add(BATCH_SECOND_WORD), 0);
-    fn_00e69920(e, this);
+    e.call(0x00e6_9920, &args![this]);
 }
 
 /// The `DrawIndexedPrimitive` strips of a pass (+0x48 strips; each strip's index count from
@@ -11726,9 +11728,9 @@ pub fn fn_00e70720(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: Ptr) {
         }
         let make_declaration = |e: &mut Engine| {
             if wide != 0 {
-                fn_00e69790(e, this)
+                e.call(0x00e6_9790, &args![this]).u32()
             } else {
-                fn_00e696a0(e, this)
+                e.call(0x00e6_96a0, &args![this]).u32()
             }
         };
         let library = e.get(this, NiDX9Renderer::object_8b8);
@@ -12544,7 +12546,7 @@ pub fn fn_00e736b0(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
             }
         }
     });
-    if fn_00e6ec90(e, this.cast()) == 0 {
+    if e.call(0x00e6_ec90, &args![this]).u8() == 0 {
         e.call(REPORT_00A29680, &args![RESET_DEFAULTS_FAILED_010EE298]);
         return false;
     }

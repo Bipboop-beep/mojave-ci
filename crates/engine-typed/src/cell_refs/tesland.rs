@@ -154,7 +154,6 @@ const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
-const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
 const HAVOK_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const HAVOK_ADD_REFERENCE: u32 = 0x00c9_0510;
@@ -2995,7 +2994,14 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                             RENDERER_QUEUE_SLOT,
                             &args![tri_strips, 0u32, 0u32, task],
                         );
-                        e.call(RENDERER_AFTER_QUEUE, &args![renderer]);
+                        typed_call!(
+                            crate::shader::FAMILY,
+                            0x00e7_4120,
+                            crate::shader::dx9_renderer_ops::perform_precache(
+                                e,
+                                crate::word_as(renderer)
+                            )
+                        );
                     }
                 }
                 let node = element(e, meshes, quadrant);

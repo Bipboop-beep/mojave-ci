@@ -726,9 +726,7 @@ pub fn shadow_proj(e: &mut Engine, _this: Ptr, block: Ptr, flag: u32, transform:
     }
 }
 
-/// `NiD3DUtility::GetD3DFromNi` (`00b799a0`, engine map; `cdecl`: matrix, transform) and the matrix
-/// `SetupGeometryConstants_ObjToCube` writes (`011fecc8`).
-const GET_D3D_FROM_NI: u32 = 0x00b7_99a0;
+/// The matrix `SetupGeometryConstants_ObjToCube` writes (`011fecc8`).
 const OBJECT_TO_CUBE: u32 = 0x011f_ecc8;
 
 // Typed from 00b7b730
@@ -818,7 +816,11 @@ fn obj_to_cube_now(
         }
         // GetD3DFromNi reads the transform handed: the packet's image while it is open (value packet B, packet::with_drawn).
         if flag == 0 {
-            e.call(GET_D3D_FROM_NI, &args![first, transform]);
+            typed_call!(
+                FAMILY,
+                0x00b7_99a0,
+                super::dx9_renderer::get_d3d_from_ni(e, first, Ptr::new(transform))
+            );
         }
         for index in 0..3u32 {
             let slot = first + 0x30 + 4 * index;

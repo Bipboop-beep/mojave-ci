@@ -11,9 +11,8 @@ use super::calls::{
     NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_AV_OBJECT_REMOVE_PROPERTY,
     NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_ENTRY_CONSTRUCT,
     QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER, RENDERER_AFTER_QUEUE, SHADER_ID,
-    SHADER_PROPERTY_TYPE, SPRINTF_S, STREAM_CONSTRUCT, TASK_MANAGER_CANCEL_TASK,
-    WORLD_GET_CELL_FROM_WORLD_COORD,
+    QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER, SHADER_ID, SHADER_PROPERTY_TYPE, SPRINTF_S,
+    STREAM_CONSTRUCT, TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL_FROM_WORLD_COORD,
 };
 use super::layout::*;
 use super::{call_loaded_list, init_update_data, world_names};
@@ -1122,7 +1121,11 @@ pub fn prepare(e: &mut Engine, this: Ptr<BGSDistantObjectBlock>) {
 
 fn flush_renderer(e: &mut Engine) {
     let renderer = e.call(RENDERER, &args![]).u32();
-    e.call(RENDERER_AFTER_QUEUE, &args![renderer]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_4120,
+        crate::shader::dx9_renderer_ops::perform_precache(e, crate::word_as(renderer))
+    );
 }
 
 fn create_lod_property(e: &mut Engine) -> u32 {

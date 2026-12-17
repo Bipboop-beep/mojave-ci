@@ -7714,9 +7714,17 @@ pub fn hkxattributegroup_forward_find_attribute_object_by_name_2(
 
 // Typed from 00e752a0
 pub fn forward_add_to_batch(e: &mut Engine, this: Ptr, object: u32) -> u32 {
-    const FORWARD_ADD_TO_BATCH_TARGET: u32 = 0x00e7_4a40;
-    e.call(FORWARD_ADD_TO_BATCH_TARGET, &args![this, object])
-        .u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_4a40,
+        crate::shader::dx9_renderer_ops::add_to_batch(
+            e,
+            crate::word_as(this),
+            crate::word_as(object)
+        );
+        registers this, object
+    )
+    .u32()
 }
 
 // Typed from 00e80570

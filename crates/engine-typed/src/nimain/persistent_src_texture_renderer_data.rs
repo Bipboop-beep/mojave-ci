@@ -58,9 +58,7 @@ const OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
 const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
-/// `00a765c0` (`thiscall`, the other pixel format): the exe treats a nonzero answer as the
-/// formats differing; `00a7ced0` and `00a7d1a0`: the pixel format's load and save.
-const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
+/// `00a7ced0` and `00a7d1a0`: the pixel format's load and save.
 /// The import slots of `InterlockedIncrement` and `InterlockedDecrement`.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// `NiStream`'s file version (+0xd8), input (+0x24c, read function at +8) and output
@@ -225,9 +223,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>, o
         return false;
     }
     let mine = this.addr();
-    if e.call(PIXEL_FORMAT_COMPARE, &args![mine + 0x14, theirs + 0x14])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00a7_65c0,
+        crate::shader::dx9_renderer::pixel_format_not_equal(
+            e,
+            Ptr::new(mine + 0x14),
+            Ptr::new(theirs + 0x14)
+        )
+    ) {
         return false;
     }
     let palette = e.get(this, D::m_spPalette);

@@ -31,6 +31,10 @@ mod bs_shader;
 mod creators;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
+#[path = "typed_shader/dx9_renderer.rs"]
+mod dx9_renderer;
+#[path = "typed_shader/dx9_renderer_ops.rs"]
+mod dx9_renderer_ops;
 #[path = "typed_shader/effects.rs"]
 mod effects;
 #[path = "typed_shader/loaders.rs"]
@@ -12451,8 +12455,8 @@ fn lighting30_view_matrix() {
         0x00bb_e6b0,
         engine_typed::draw::lighting30::view_matrix(Ptr<_>, Ptr<_>, u32, u32, Ptr<_>)
     ))
-    .common()
-    .goes_by_address(&[0x00ec_44d0])
+    .shader_translated()
+    .goes_by_address(&[0x00ec_44d0, 0x00b7_99a0])
     .main_thread(0)
     .inputs(&[
         Input::Of(&[0, u32::MAX, 0x0000_0040]),
@@ -12462,13 +12466,45 @@ fn lighting30_view_matrix() {
         Input::F32,
     ])
     .float_sweep(FLOAT_SWEEP)
-    .setup(lighting30_view_matrix_words)
+    .setup(|e, c| lighting30_view_matrix_words_inner(e, c, true))
+    .run()
+    .assert_same();
+}
+
+/// Integration check for `lighting30_view_matrix` with the shader family enabled so the real
+/// `make_d3d_matrix_from_ni` (`00b799a0`) builds the transform matrix instead of a stand-in.
+#[test]
+fn lighting30_view_matrix_with_real_d3d_matrix() {
+    Diff::new(entry!(
+        0x00bb_e6b0,
+        engine_typed::draw::lighting30::view_matrix(Ptr<_>, Ptr<_>, u32, u32, Ptr<_>)
+    ))
+    .common()
+    .goes_by_address(&[0x00ec_44d0])
+    .main_thread(0)
+    .inputs(&[
+        Input::Of(&[0, 0x0000_0040]),
+        Input::Of(&[0, 1, 2]),
+        Input::Of(&[0x1bd, 0x30, 0x1c7]),
+        Input::Flag,
+        Input::F32,
+    ])
+    .float_sweep(2)
+    .setup(|e, c| lighting30_view_matrix_words_inner(e, c, false))
     .run()
     .assert_same();
 }
 
 /// The words of `lighting30_view_matrix`'s cases (also its own-state check's).
 fn lighting30_view_matrix_words(e: &mut Engine, c: &Case) -> Vec<u32> {
+    lighting30_view_matrix_words_inner(e, c, true)
+}
+
+fn lighting30_view_matrix_words_inner(
+    e: &mut Engine,
+    c: &Case,
+    stand_in_d3d_matrix: bool,
+) -> Vec<u32> {
     let w = world(e);
     lighting30_entries(e, c.word(0));
     matrix_inverse_stand_in(e);
@@ -12481,12 +12517,14 @@ fn lighting30_view_matrix_words(e: &mut Engine, c: &Case) -> Vec<u32> {
             ret(a[0])
         });
     }
-    e.register(0x00b7_99a0, |e, a| {
-        for k in 0..16u32 {
-            e.mem.set_u32(a[0] + 4 * k, 0x3f00_0000 + k);
-        }
-        ret(a[0])
-    });
+    if stand_in_d3d_matrix {
+        e.register(0x00b7_99a0, |e, a| {
+            for k in 0..16u32 {
+                e.mem.set_u32(a[0] + 4 * k, 0x3f00_0000 + k);
+            }
+            ret(a[0])
+        });
+    }
     for k in 0..3u32 {
         set(
             e,
@@ -12507,6 +12545,15 @@ fn lighting30_view_matrix_words(e: &mut Engine, c: &Case) -> Vec<u32> {
         _ => lighting30_pass(e, 0x30, 2, true),
     };
     let transform = e.mem.alloc(0x34);
+    if !stand_in_d3d_matrix {
+        // Non-trivial NiTransform (3x3 rotation, translation, scale) so real 00b799a0 exercises math.
+        let words: [f32; 13] = [
+            0.8, -0.6, 0.0, 0.6, 0.8, 0.0, 0.0, 0.0, 1.0, 10.5, -4.25, 2.75, 1.5,
+        ];
+        for (i, val) in words.iter().enumerate() {
+            e.mem.set_f32(transform + (i as u32) * 4, *val);
+        }
+    }
     vec![this, pass, c.word(2), c.word(3), transform]
 }
 
@@ -12823,7 +12870,7 @@ fn lighting30_setup_constants() {
     ))
     .shader_translated()
     .goes_by_address(LIGHTING30_HELPERS)
-    .goes_by_address(&[0x00c4_c2d0, 0x00b7_1b40, 0x00b7_1ad0])
+    .goes_by_address(&[0x00c4_c2d0, 0x00b7_1b40, 0x00b7_1ad0, 0x00b7_99a0])
     // The shader accumulator's getter is a read of `011f95ec`, done in place (`packet::shader_accumulator`).
     .ignore_calls(&[0x00b4_f5c0])
     .translation_calls_plainly(LIGHTING30_HELPERS)

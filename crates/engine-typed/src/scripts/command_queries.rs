@@ -116,7 +116,6 @@ const FORMAT_RENDERED_TEXTURE: u32 = 0x0103_964c;
 const FORMAT_STAGE: u32 = 0x0103_d08c;
 const FORMAT_TEXTURE_DUMP: u32 = 0x0103_967c;
 const FORMAT_TEXTURE_LINE: u32 = 0x0103_952c;
-const GET_D3D_FORMAT_STRING: u32 = 0x00e7_a9a0;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const MAIN_SINGLETON: u32 = 0x011d_ea0c;
@@ -2225,7 +2224,11 @@ pub fn script_output_mem_stats(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .addr();
         let format_id = e.call(D3D_FORMAT_ID, &args![surface]).u32();
-        let format_name = e.call(GET_D3D_FORMAT_STRING, &args![format_id]).u32();
+        let format_name = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_a9a0,
+            crate::shader::dx9_renderer_ops::get_d3d_format_string(e, crate::word_as(format_id))
+        );
         let texture = ni_pointer_get(e, slot);
         let owner = e.vcall(texture, 8, &args![]).u32();
         let owner_name = ni_pointer_get(e, owner);

@@ -7405,6 +7405,7 @@ fn command_script_test_local_map() {
 fn command_script_output_mem_stats() {
     Diff::new(entry!(0x005b_5e60, command_queries::script_output_mem_stats(ScriptArgs) -> bool))
         .goes_by_address(COMMAND_CALLS)
+        .goes_by_address(&[0x00e7_a9a0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         // Each of the three textures shifts up to 2047 pointer slots before the output scan.
         .max_calls(32_768)

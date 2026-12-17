@@ -780,6 +780,7 @@ fn facegen_model_files_precache_geometry() {
         }
         vec![object, 7, case.word(1)]
     })
+    .goes_by_address(&[0x00e7_4120])
     .run()
     .assert_same();
 }

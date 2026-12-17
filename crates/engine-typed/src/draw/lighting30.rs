@@ -462,12 +462,11 @@ pub fn colour(e: &mut Engine, _this: Ptr, material: Ptr, property: Ptr) {
 }
 
 /// The view constants (`01201170`, sixteen floats) and their entry (`01201098`); the projection
-/// constants (`012012b0`) and their entry (`012010b8`); `GetD3DFromNi` (`00b799a0`, by address).
+/// constants (`012012b0`) and their entry (`012010b8`).
 const VIEW: u32 = 0x0120_1170;
 const VIEW_ENTRY: u32 = 0x0120_1098;
 const PROJECTION: u32 = 0x0120_12b0;
 const PROJECTION_ENTRY: u32 = 0x0120_10b8;
-const D3D_FROM_NI: u32 = 0x00b7_99a0;
 
 /// The identity matrix's words.
 const IDENTITY: [u32; 16] = [ONE, 0, 0, 0, 0, ONE, 0, 0, 0, 0, ONE, 0, 0, 0, 0, ONE];
@@ -523,7 +522,11 @@ pub fn view_matrix(
                     e.set_global(matrix + 4 * k, word);
                 }
                 if flag == 0 {
-                    e.call(D3D_FROM_NI, &args![local, transform.addr()]);
+                    typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b7_99a0,
+                        crate::shader::dx9_renderer::get_d3d_from_ni(e, local, transform)
+                    );
                 }
                 for k in 0..3u32 {
                     let origin = f32::from_bits(packet::origin_word(e, k));

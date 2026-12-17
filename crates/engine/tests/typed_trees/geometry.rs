@@ -685,7 +685,7 @@ fn geometry_create_billboard() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .expect_stops(|case| case.word(0) == NO_ALPHA)
-    .goes_by_address(&[0x0043_9410, 0x0044_1130])
+    .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
     .run()
     .assert_same();
 }

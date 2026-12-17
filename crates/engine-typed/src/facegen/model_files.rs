@@ -76,7 +76,6 @@ const LOW_LOD_FORMAT: u32 = 0x0106_57d8;
 const MESHES_FORMAT: u32 = 0x0101_9710;
 const DETAIL_DDX: u32 = 0x0106_57c4;
 const DETAIL_DDS: u32 = 0x0106_57b0;
-const RENDERER_FINISH: u32 = 0x00e7_4120;
 const GEOMETRY_SHADER: u32 = 0x0040_30b0;
 const GEOMETRY_PROPERTY: u32 = 0x00a5_9d30;
 const REMOVE_TEXTURE: u32 = 0x00a6_1fb0;
@@ -705,7 +704,11 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
         0x0043_c4b0,
         crate::cell_refs::fields::model_loader_renderer(e)
     );
-    e.call(RENDERER_FINISH, &args![renderer]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_4120,
+        crate::shader::dx9_renderer_ops::perform_precache(e, crate::word_as(renderer))
+    );
 }
 
 // Typed from 006570e0

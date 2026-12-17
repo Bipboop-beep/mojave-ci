@@ -2534,6 +2534,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x00b5_4b60,
             0x0053_9f20,
             0x0040_4ee0,
+            0x00e7_4120,
         ])
         .run()
         .assert_same();
