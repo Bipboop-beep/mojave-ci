@@ -184,7 +184,14 @@ fn serialize_1n_track_in_frame(
                     .u32();
                 if failed != 0 {
                     if record != 0 {
-                        e.call(0x00e0_5c20, &args![Ptr::<()>::new(record)]);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x00e0_5c20,
+                            crate::havok::serialized_blocks::release_tree(
+                                e,
+                                crate::word_as(Ptr::<()>::new(record))
+                            )
+                        );
                         free_block(e, record, 0x20);
                     }
                     return 1;
@@ -217,7 +224,14 @@ fn serialize_1n_track_in_frame(
                     let size = e.mem.u32(list + 4).wrapping_add(1);
                     e.mem.set_u32(list + 4, size);
                 } else {
-                    e.call(0x00e0_5c20, &args![Ptr::<()>::new(record)]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e0_5c20,
+                        crate::havok::serialized_blocks::release_tree(
+                            e,
+                            crate::word_as(Ptr::<()>::new(record))
+                        )
+                    );
                     free_block(e, record, 0x20);
                 }
                 cursor = cursor.wrapping_add(e.mem.u32(size_at));

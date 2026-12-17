@@ -4656,7 +4656,15 @@ pub fn reset_triangulator_pools(e: &mut Engine, this: Ptr) {
 
 // Typed from 00e298f0
 pub fn invoke_12(e: &mut Engine, this: Ptr, source: Ptr) {
-    e.call(0x00e2_9620, &args![this, source]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_9620,
+        crate::havok::serialized_blocks::invert_blocks(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
 }
 
 // Typed from 00e3cad0

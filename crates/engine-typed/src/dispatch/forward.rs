@@ -7424,14 +7424,12 @@ pub fn call_slot_0_3(e: &mut Engine, object: u32) -> u32 {
 
 // Typed from 00dfc3a0
 pub fn jmp_forward_4(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_4_TARGET: u32 = 0x00e0_5c20;
-    e.call(JMP_FORWARD_4_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_5c20, crate::havok::serialized_blocks::release_tree(e,crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfc3b0
 pub fn jmp_forward_5(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_5_TARGET: u32 = 0x00e0_5c20;
-    e.call(JMP_FORWARD_5_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_5c20, crate::havok::serialized_blocks::release_tree(e,crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfcdb0

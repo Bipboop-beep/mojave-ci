@@ -220,6 +220,7 @@ pub mod reorient_action;
 pub mod rigid_body;
 pub mod run_0061fba0;
 pub(crate) mod sdk;
+pub mod serialized_blocks;
 pub mod shape_resources;
 pub mod shapes;
 pub mod simple_contacts;
@@ -1682,6 +1683,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(constraint_context::funcs());
     all.extend(convex_hulls::funcs());
     all.extend(records::funcs());
+    all.extend(serialized_blocks::funcs());
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());
     all.extend(world_simulation::funcs());
