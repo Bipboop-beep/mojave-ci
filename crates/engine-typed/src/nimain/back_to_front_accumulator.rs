@@ -180,19 +180,21 @@ pub fn sort_objects_by_depth(
         let mut low = left.wrapping_sub(1);
         let mut high = right.wrapping_add(1);
         loop {
+            // Checked at `00aa0b84`: the high scan continues only while ordered `value > pivot`.
             loop {
                 high = high.wrapping_sub(1);
-                let value = depth(e, this, high);
-                if value <= pivot || value.is_nan() {
-                    break;
+                if depth(e, this, high) > pivot {
+                    continue;
                 }
+                break;
             }
+            // Checked at `00aa0b97`: the low scan continues only while ordered `value < pivot`.
             loop {
                 low = low.wrapping_add(1);
-                let value = depth(e, this, low);
-                if value >= pivot || value.is_nan() {
-                    break;
+                if depth(e, this, low) < pivot {
+                    continue;
                 }
+                break;
             }
             if low >= high {
                 break;

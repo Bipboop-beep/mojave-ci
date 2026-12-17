@@ -360,3 +360,64 @@ fn back_to_front_accumulator_sort_distinguishes_24_bit_and_53_bit_rounding() {
     };
     assert_ne!(run_mode(MAIN_THREAD), run_mode(WORKER_THREAD));
 }
+
+#[test]
+fn back_to_front_accumulator_sort_nan_pivot_order() {
+    // Expected item orders derived from FalloutNV.exe `00aa0a20` (`ChoosePivot`) and `00aa0b40`
+    // (`00aa0b84` high scan, `00aa0b97` low scan), where both scans stop on unordered (NaN on
+    // either side).
+    const A: u32 = 0x3000;
+    const B: u32 = 0x3010;
+    const C: u32 = 0x3020;
+    const D: u32 = 0x3030;
+    const CASES: &[(&[f32], &[u32], &[u32])] = &[
+        (&[3.0, f32::NAN, 1.0], &[A, B, C], &[B, C, A]),
+        (&[f32::NAN, 3.0, 1.0], &[A, B, C], &[C, B, A]),
+        (&[2.0, 1.0, f32::NAN], &[A, B, C], &[B, C, A]),
+        (&[4.0, f32::NAN, 2.0, 1.0], &[A, B, C, D], &[D, C, A, B]),
+    ];
+
+    fn init_sort_arrays(e: &mut Engine, vals: &[f32], initial_items: &[u32]) -> (u32, u32) {
+        let items = e.mem.alloc(vals.len() as u32 * 4);
+        let depths = e.mem.alloc(vals.len() as u32 * 4);
+        for (i, (&v, &item)) in vals.iter().zip(initial_items.iter()).enumerate() {
+            e.mem.set_u32(items + 4 * i as u32, item);
+            e.mem.set_f32(depths + 4 * i as u32, v);
+        }
+        let this = e.mem.alloc(0x30);
+        e.mem.set_u32(this + 0x24, items);
+        e.mem.set_u32(this + 0x28, depths);
+        (this, items)
+    }
+
+    Diff::new(entry!(
+        0x00aa_0b40,
+        back_to_front_accumulator::sort_objects_by_depth(Ptr<NiBackToFrontAccumulator>, i32, i32)
+    ))
+    .family(&NIMAIN)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, c| {
+        let (vals, initial_items, _) = CASES[c.word(0) as usize];
+        let (this, _) = init_sort_arrays(e, vals, initial_items);
+        let last = vals.len() as i32 - 1;
+        vec![this, 0, last as u32]
+    })
+    .run()
+    .assert_same();
+
+    for &(vals, initial_items, expected_items) in CASES {
+        let mut e = Engine::new();
+        let (this, items) = init_sort_arrays(&mut e, vals, initial_items);
+        back_to_front_accumulator::sort_objects_by_depth(
+            &mut e,
+            Ptr::new(this),
+            0,
+            vals.len() as i32 - 1,
+        );
+        let actual: Vec<u32> = (0..vals.len() as u32)
+            .map(|i| e.mem.u32(items + 4 * i))
+            .collect();
+        assert_eq!(actual, expected_items, "order mismatch for depths {vals:?}");
+    }
+}

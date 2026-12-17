@@ -245,11 +245,11 @@ pub fn ni_back_to_front_accumulator_sort_objects_by_depth(
             }
             loop {
                 low = low.wrapping_add(1);
-                // `TEST AH,0x5` / `JNP`: on while below the pivot, ordered.
-                let value = depth(e, this, low);
-                if value >= pivot || value.is_nan() {
-                    break;
+                // Checked at `00aa0b97`: on while below the pivot, ordered.
+                if depth(e, this, low) < pivot {
+                    continue;
                 }
+                break;
             }
             if low >= high {
                 break;
