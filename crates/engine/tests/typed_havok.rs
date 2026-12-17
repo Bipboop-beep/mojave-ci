@@ -2028,6 +2028,8 @@ fn agent_world(e: &mut Engine) {
 /// [`agent_world`] past the common world: the router's and the stream's indices and blocks and
 /// `TlsGetValue`.
 fn agent_bits(e: &mut Engine) {
+    e.map(0x010d_5000, 0x1000);
+    e.mem.set_f32(0x010d_51c4, 1e-6);
     e.mem.set_u32(0x0126_8108, ROUTER_INDEX);
     e.mem.set_u32(0x0126_835c, PROFILE_INDEX);
     words(e, LOG + 0x3f00, &[0x4000_0000]);
@@ -2167,7 +2169,6 @@ fn havok_pred_gsk_process() {
             e.mem.set_f32(0x0101_8a90, 0.5);
 
             agent_world(e);
-            e.register(0x00db_4180, words_slot);
             e.register(0x00da_e3a0, add_points);
             let kinds = c.word(2);
             let shape_a = gsk_shape(e, c, kinds & 0xff);
@@ -2182,10 +2183,14 @@ fn havok_pred_gsk_process() {
             let owner = block(e, 0x70, &[0x5555_5555; 28]);
             words(e, owner + 8, &[played(c, MF, 7)]);
             e.mem.set_u32(owner + 0x60, settings);
-            let pair = block(e, 0x70, &[body_a, body_b, 0, owner, 0x0bad_0002]);
+            let manager = object(e, 0x30, &[(0x14, VT_FN + 0x14)], &[]);
+            e.register(VT_FN + 0x14, words_slot);
+            let pair = block(e, 0x70, &[body_a, body_b, 0, owner, manager]);
             e.mem.set_u32(pair + 0x60, played(c, MF, 4));
             let counts = c.word(1);
             let data = block(e, 0x60, &[0x4444_4444; 24]);
+            // Seed one vertex for each side of the separating simplex.
+            words(e, data, &[0, 0, 0x0202_0101]);
             e.mem.set_u8(data + 0xb, c.word(3) as u8);
             words(e, data + 0xc, &[counts]);
             for k in 0..8u32 {
@@ -2195,10 +2200,12 @@ fn havok_pred_gsk_process() {
             let entry = block(e, 4, &[0x9999_9999]);
             let input = block(e, 0x10, &played_n(c, MF, 3, 4));
             let collector = e.mem.alloc(0x3100);
-            e.mem.set_u32(collector, 0x0123_4560);
+            let contacts = e.mem.alloc(0x300);
+            e.mem.set_u32(collector, contacts);
             let list = if c.word(4) == 1 {
                 let records = block(e, 0x10, &[0; 4]);
-                block(e, 8, &[0, records])
+                let pending = e.mem.alloc(0x60);
+                block(e, 8, &[pending, records])
             } else {
                 0
             };
@@ -3156,7 +3163,6 @@ fn havok_process_agent() {
                 e.register(0x00cf_e1d0, first_word);
                 e.register(0x00cf_1510, words_slot);
                 e.register(0x00d2_d4f0, query_tree);
-                e.register(0x00db_4180, words_slot);
                 e.register(0x00da_4aa0, words_slot);
                 e.mem.set_u32(LOG + 0x3f80, 3);
                 let dispatcher = e.mem.alloc(0x1800);
@@ -3172,11 +3178,14 @@ fn havok_process_agent() {
                     words(e, dispatcher + record + 0x16d8, &[VT_FN + 0x44]);
                     words(e, dispatcher + record + 0x16dc, &[agent]);
                 }
-                let leaves = object(e, 0x10, &[], &[0x0bad_cafe]);
+                let leaves = object(e, 0x60, &[(0x3c, 0x00cd_8080)], &[0x0bad_cafe]);
                 let (motion_a, motion_b) = (motion(e, c, 6, 0), motion(e, c, 6, 1));
                 let first = block(e, 0x10, &[leaves, 0, motion_a, 0]);
                 let second = block(e, 0x10, &[leaves, 0, motion_b, 0]);
-                let entry = e.mem.alloc(0x80);
+                let entry = e.mem.alloc(0x100);
+                if agent == 0x00d4_1a30 {
+                    e.mem.set_u32(entry + 0x38, 0x0202_0101);
+                }
                 e.mem.set_u8(entry, c.word(0) as u8);
                 e.mem.set_u8(entry + 1, 1);
                 e.mem.set_u8(entry + 2, c.word(4) as u8);
@@ -3202,7 +3211,7 @@ fn havok_process_agent() {
                 e.mem.set_u32(ctx + 8, c.word(3));
                 words(e, ctx + 0x50, &[time, played(c, 6, 5), played(c, 6, 6)]);
                 e.mem.set_u32(ctx + 0x60, state);
-                let output = block(e, 0x10, &[0x0300_3f00, 0x0bad_0005]);
+                let output = block(e, 0x3100, &[0x0300_3f00, 0x0bad_0005]);
                 vec![entry, ctx, output]
             })
             .run()
@@ -4185,29 +4194,6 @@ fn havok_export_cache() {
         .assert_same();
 }
 
-/// The GSK solver (`00daad40`, `(object, A, B, transform, result)`): logs its words, writes the
-/// result (the four words at `KNOBS + 0x10`), the object's simplex sizes and changed flag (the
-/// words at `KNOBS`, `+4`, `+8`) and the two simplex vectors the closest point's second and third
-/// arms read (object `+0xa0` and `+0x130`, from `KNOBS + 0x20` and `+0x30`), so that each arm reads
-/// words of its own.
-fn feature_slot(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xad40, *w);
-    }
-    for k in 0..4 {
-        let w = e.mem.u32(KNOBS + 0x10 + 4 * k);
-        e.mem.set_u32(a[4] + 4 * k, w);
-        let second = e.mem.u32(KNOBS + 0x20 + 4 * k);
-        e.mem.set_u32(a[0] + 0xa0 + 4 * k, second);
-        let third = e.mem.u32(KNOBS + 0x30 + 4 * k);
-        e.mem.set_u32(a[0] + 0x130 + 4 * k, third);
-    }
-    let [first, second, changed] = [0u32, 4, 8].map(|k| e.mem.u32(KNOBS + k));
-    words(e, a[0], &[first, second]);
-    e.mem.set_u32(a[0] + 0x14, changed);
-    ret(0)
-}
-
 /// A shape's vertices stand-in (slot 0x3c, `(this, ids, count, out)`): logs its words and writes, for
 /// each id, the four words at `KNOBS + 0x80` plus 0x10 times the id's low three bits (REVIEW-1299 N3:
 /// the first arm's vertex is not zero, so an offset moved onto another zero area shows).
@@ -4246,6 +4232,8 @@ fn havok_closest_point() {
             gsk::closest_point(Ptr, Ptr, Ptr, Ptr) -> u32
         ))
         .hk()
+        // The translated rows-times-vector wrapper calls its inlined body.
+        .ignore_calls(&[0x004b_4ad0])
         .control_words(&[word])
         .inputs(&inputs(&[
             &[
@@ -4261,8 +4249,9 @@ fn havok_closest_point() {
         ]))
         .max_cases(250)
         .setup(|e, c| {
+            e.map(0x0100_0000, 0x0030_0000);
             batch_world(e);
-            e.register(0x00da_ad40, feature_slot);
+            e.mem.set_f32(0x0101_41cc, 0.0001);
             e.register(VT_FN + 0x3c, vertices_slot);
             for k in 0..8u32 {
                 words(e, KNOBS + 0x80 + 0x10 * k, &played_n(c, 7, k as usize, 4));
@@ -4315,8 +4304,7 @@ fn havok_init_triangle() {
         .max_cases(120)
         .setup(|e, c| {
             batch_world(e);
-            e.register(0x00da_fcd0, words_slot);
-            let triangle = block(e, 0x50, &[0x5555_5555; 20]);
+            let triangle = object(e, 0x70, &[(0x3c, 0x00d2_0370), (0x38, 0x00d2_0270)], &[3]);
             e.mem.set_u8(triangle + 0x17, c.word(0) as u8);
             for k in 0..3u32 {
                 words(
@@ -18412,21 +18400,6 @@ fn havok_capsule_triangle_symmetric_linear_cast() {
     .inputs(&inputs(&[&SWEPT8, &[Input::Of(&[0, 1])]]))
     .setup(|e, c| {
         capsule_world(e);
-        e.register(0x00da_f8e0, |e, a| {
-            for w in a.iter().take(5) {
-                log(e, 0xf8e0, *w);
-            }
-            // The copy's path vector and the two collectors' words.
-            for lane in 0..4u32 {
-                log(e, 0xf8e1, e.mem.u32(a[2] + 0x50 + 4 * lane));
-                log(e, 0xf8e2, e.mem.u32(a[3] + 4 * lane));
-            }
-            log(e, 0xf8e3, e.mem.u32(a[3] + 0x20));
-            if a[4] != 0 {
-                log(e, 0xf8e4, e.mem.u32(a[4] + 0x20));
-            }
-            ret(0)
-        });
         let body = |e: &mut Engine| {
             let shape = capsule_shape(e, ONE, [ONE; 4], [0; 4]);
             let motion =
@@ -18436,6 +18409,10 @@ fn havok_capsule_triangle_symmetric_linear_cast() {
         let first = body(e);
         let second = body(e);
         let input = block(e, 0x70, &floats(c, 0, 0, 16));
+        let dispatcher = e.mem.alloc(0x1000);
+        e.mem.set_u32(input, dispatcher);
+        e.mem.set_u32(dispatcher + 0x9a8, VT_FN + 0x20);
+        e.register(VT_FN + 0x20, words_slot);
         let start = if c.word(8) == 1 { e.mem.alloc(0x10) } else { 0 };
         vec![first, second, input, 0x5555, start]
     })

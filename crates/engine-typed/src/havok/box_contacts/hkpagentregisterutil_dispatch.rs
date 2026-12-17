@@ -8,8 +8,6 @@ const REGISTER_STREAM_TREE: u32 = 0x00d2_e6d0;
 
 const REGISTER_MOPP: u32 = 0x00d2_f2c0;
 
-const REGISTER_HEIGHTFIELD: u32 = 0x00d3_21e0;
-
 const REGISTER_STREAM_TREE_PAIR: u32 = 0x00d2_e760;
 
 const REGISTER_MULTI_RAY_CONVEX: u32 = 0x00d3_77d0;
@@ -86,7 +84,7 @@ pub fn second_group_sets_the_flag_around_two_registrations(e: &mut Engine, dispa
         0x00d3_31a0,
         crate::havok::collision_agents::register_convex_list_agent(e, crate::word_as(dispatcher))
     );
-    e.call(REGISTER_HEIGHTFIELD, &args![dispatcher]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_21e0, crate::havok::gsk_contacts::hkpheightfieldagent_utility::registration_builds_the_agent_entries_for_the_height_field_pair(e,crate::word_as(dispatcher)));
 }
 
 // Typed from 00cbfcb0

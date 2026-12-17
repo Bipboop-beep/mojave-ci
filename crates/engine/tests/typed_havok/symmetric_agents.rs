@@ -510,7 +510,7 @@ fn flips_height_field_static_penetrations() {
         0x00d3_2370,
         symmetric_agents::height_field_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d3_17d0])
+    .goes_by_address(&[0x00d3_17d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Simple, false, None))
@@ -524,7 +524,7 @@ fn flips_height_field_static_closest_points() {
         0x00d3_23b0,
         symmetric_agents::height_field_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d3_19e0])
+    .goes_by_address(&[0x00d3_19e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Simple, false, None))
@@ -538,7 +538,7 @@ fn flips_height_field_static_linear_cast() {
         0x00d3_23f0,
         symmetric_agents::height_field_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d3_1d30])
+    .goes_by_address(&[0x00d3_1d30])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Cast, Shape::Simple, false, None))
@@ -552,7 +552,7 @@ fn flips_height_field_process_collision() {
         0x00d3_2850,
         symmetric_agents::height_field_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .translation_calls_plainly(&[0x00d3_24e0])
+    .goes_by_address(&[0x00d3_24e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Simple, true, None))

@@ -175,6 +175,7 @@ mod states {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .goes_by_address(&[UPDATE_STATE, ADD_FALL_TIME])
         .setup(|e, c| vec![e.mem.alloc(0x20), air(e, c.word(0))])
+        .goes_by_address(&[CALCULATE_MOVEMENT])
         .run()
         .assert_same();
     }
@@ -336,6 +337,7 @@ mod states {
             let ctl = ground(e, this, c.word(0));
             vec![this, ctl]
         })
+        .goes_by_address(&[CALCULATE_MOVEMENT])
         .run()
         .assert_same();
     }
@@ -425,6 +427,7 @@ mod states {
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[UPDATE_STATE])
         .setup(|e, c| vec![e.mem.alloc(0x20), projectile(e, c.word(0))])
+        .goes_by_address(&[CALCULATE_MOVEMENT])
         .run()
         .assert_same();
     }
@@ -513,6 +516,7 @@ mod states {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .goes_by_address(&[UPDATE_STATE, APPLY_VELOCITY_MOD])
         .setup(|e, c| vec![e.mem.alloc(0x20), swim(e, c.word(0))])
+        .goes_by_address(&[CALCULATE_MOVEMENT])
         .run()
         .assert_same();
     }

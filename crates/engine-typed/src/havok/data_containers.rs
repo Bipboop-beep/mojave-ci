@@ -1009,18 +1009,7 @@ pub fn hkp_gskf_agent_process_collision_no_tim(
                 crate::word_as(transform_b)
             )
         );
-        e.call(
-            0x00db_4180,
-            &args![
-                collision,
-                scratch,
-                scratch + FIELD_4,
-                me + FIELD_C,
-                me + FIELD_30,
-                me + FIELD_20,
-                output
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_4180, crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::hkgsk_agent_util_process_collision_no_tim(e,crate::word_as(collision),crate::word_as(scratch),crate::word_as(scratch + FIELD_4),crate::word_as(me + FIELD_C),crate::word_as(me + FIELD_30),crate::word_as(me + FIELD_20),crate::word_as(output)));
     });
 }
 

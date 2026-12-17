@@ -32,7 +32,6 @@ const LABEL_END: u32 = 0x010c_41f8;
 /// Makes the cache of a triangle (cdecl: the triangle's vertices, the cache).
 const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 /// The linear cast of the bounding-volume pair (cdecl: two bodies, input, two collectors).
-const LINEAR_CAST: u32 = 0x00da_f8e0;
 /// `hkpCollisionDispatcher` agent registrations (`this` = dispatcher, `RET 0xC`).
 const REGISTER_AGENT: u32 = 0x00cf_bbe0;
 const REGISTER_AGENT_OTHER: u32 = 0x00cf_bcc0;
@@ -625,7 +624,7 @@ pub fn symmetric_linear_cast_capsule_triangle(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.call(LINEAR_CAST, &args![body_b, body_a, copy, first, second]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00da_f8e0, crate::havok::gsk_contacts::hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(copy),crate::word_as(first),crate::word_as(second)));
         },
     );
 }

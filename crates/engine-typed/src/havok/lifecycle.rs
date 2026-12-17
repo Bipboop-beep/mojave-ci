@@ -3050,7 +3050,17 @@ pub fn hkp_gskf_agent_construct(
 ) -> Ptr {
     const GSKF_AGENT_VTABLE: u32 = 0x010d_5224;
     const OFFSET_30: u32 = 0x30;
-    e.call(0x00da_bf10, &args![this, first, second, third]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_bf10,
+        crate::havok::gsk_contacts::hkpgskbaseagent_sdk::hkp_gsk_base_agent_hkp_gsk_base_agent(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
+    );
     e.mem.set_u32(this.addr(), GSKF_AGENT_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_30, 0);
     this

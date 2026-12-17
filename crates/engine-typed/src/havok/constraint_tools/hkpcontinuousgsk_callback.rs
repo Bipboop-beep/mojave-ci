@@ -95,8 +95,6 @@ fn shuffle(lanes: Lanes, order: [usize; 4]) -> Lanes {
     order.map(|lane| lanes[lane])
 }
 
-const GET_CLOSEST_FEATURE: u32 = 0x00da_ad40;
-
 fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
     for (lane, value) in lanes.into_iter().enumerate() {
         e.mem.set_u32(
@@ -180,9 +178,17 @@ pub fn calc_separating_normal(
                 transform_b
             )
         );
-        e.call(
-            GET_CLOSEST_FEATURE,
-            &args![gsk, shape_a, shape_b, relative, closest],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00da_ad40,
+            crate::havok::gsk_contacts::hkpgsk_numeric::hkp_gsk_get_closest_feature(
+                e,
+                crate::word_as(gsk),
+                crate::word_as(shape_a),
+                crate::word_as(shape_b),
+                crate::word_as(relative),
+                crate::word_as(closest)
+            )
         );
         let a = load_lanes(e, closest);
         let spread = |lane: usize| [a[lane]; 4];

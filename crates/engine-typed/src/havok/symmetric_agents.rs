@@ -435,8 +435,7 @@ pub fn height_field_static_penetrations(
     collector: u32,
 ) {
     with_flip_body_collector(e, collector, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_17d0, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_17d0,crate::havok::gsk_contacts::hkpheightfieldagent_conversion::hkp_height_field_agent_static_get_penetrations(e,body_b,body_a,input,Ptr::new(flip)));
     });
 }
 
@@ -449,8 +448,7 @@ pub fn height_field_static_closest_points(
     collector: u32,
 ) {
     with_flip_collector(e, collector, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_19e0, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_19e0,crate::havok::gsk_contacts::hkpheightfieldagent_conversion::hkp_height_field_agent_static_get_closest_points(e,body_b,body_a,input,Ptr::new(flip)));
     });
 }
 
@@ -469,8 +467,7 @@ pub fn height_field_static_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.inline_helper()
-                .call(0x00d3_1d30, &args![body_b, body_a, copy, first, second]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x00d3_1d30,crate::havok::gsk_contacts::hkpheightfieldagent_conversion::hkp_height_field_agent_static_linear_cast(e,body_b,body_a,Ptr::new(copy),first,second));
         },
     );
 }
@@ -486,8 +483,7 @@ pub fn height_field_process_collision(
 ) {
     let output_at = output.addr();
     symmetric_process_collision(e, output_at, |e| {
-        e.inline_helper()
-            .call(0x00d3_24e0, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_24e0,crate::havok::gsk_contacts::hkpheightfieldagent_agent::hkp_height_field_agent_process_collision(e,this,body_b,body_a,input,output));
     });
 }
 

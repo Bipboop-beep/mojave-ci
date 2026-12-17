@@ -3,8 +3,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const FIRST_COLLECTOR_VTABLE: u32 = 0x010c_ebe0;
 
-const ITERATIVE_LINEAR_CAST: u32 = 0x00da_f8e0;
-
 const LABEL_CONVEX_CAST: u32 = 0x010c_ec4c;
 
 const LABEL_END: u32 = 0x0107_6f38;
@@ -82,10 +80,7 @@ pub fn convex_cast_forwards_only_when_the_collector_flag_is_set(
         e.mem.set_u32(collector + 4, far);
         e.mem.set_u32(collector, FIRST_COLLECTOR_VTABLE);
         e.mem.set_u8(collector + 8, 0);
-        e.call(
-            ITERATIVE_LINEAR_CAST,
-            &args![first, second, input, collector, collector],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00da_f8e0, crate::havok::gsk_contacts::hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(e,crate::word_as(first),crate::word_as(second),crate::word_as(input),crate::word_as(collector),crate::word_as(collector)));
         if e.mem.u8(collector + 8) != 0 {
             monitor_record(e, LABEL_CONVEX_CAST);
             typed_call!(FAMILY,0x00d3_4810, crate::havok::convex_list::hkpconvexlistagent_link::forwarding_cast_builds_one_or_two_collectors_and_negates_the_vector(e, first, second, input, cast_collector, start_collector));

@@ -1118,6 +1118,7 @@ mod hkpagentregisterutil_dispatch {
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
         .goes_by_address(&[0x00d3_6c60, 0x00d3_67d0, 0x00d3_62c0])
+        .goes_by_address(&[0x00d3_21e0])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for address in CALLEES {

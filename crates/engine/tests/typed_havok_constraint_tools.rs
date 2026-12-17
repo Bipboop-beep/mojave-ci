@@ -101,7 +101,7 @@ args![axes, second, first, point, direction, angular, time].to_vec()
             0x00db_52c0,
             hkpcontinuousgsk_callback::calc_separating_normal(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_22f0])
+        .goes_by_address(&[0x00cb_22f0, GET_CLOSEST_FEATURE])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

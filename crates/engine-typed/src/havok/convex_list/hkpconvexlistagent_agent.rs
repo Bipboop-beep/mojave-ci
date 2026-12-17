@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const MACHINE_CLEANUP: u32 = 0x00da_d640;
 
 const CLOSEST_POINT_VTABLE: u32 = 0x010c_476c;
 
@@ -79,15 +78,7 @@ pub fn hkp_convex_list_agent_static_get_closest_points(
         let flagged = frame + 0xc;
         e.mem.set_u32(flagged, PENETRATION_FLAG_VTABLE);
         e.mem.set_u8(flagged + 4, 0);
-        e.call(
-            0x00da_c2b0,
-            &args![
-                Ptr::<()>::new(a),
-                Ptr::<()>::new(b),
-                c,
-                Ptr::<()>::new(flagged)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00da_c2b0, crate::havok::gsk_contacts::hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_penetrations(e,crate::word_as(Ptr::<()>::new(a)),crate::word_as(Ptr::<()>::new(b)),crate::word_as(c),crate::word_as(Ptr::<()>::new(flagged))));
         if e.mem.u8(flagged + 4) != 0 {
             monitor_record(e, LABEL_CHILDREN);
             typed_call!(
@@ -105,15 +96,7 @@ pub fn hkp_convex_list_agent_static_get_closest_points(
         e.mem.set_u32(closest + 4, far);
         e.mem.set_u32(closest, CLOSEST_POINT_VTABLE);
         e.mem.set_u32(closest + 0x30, 0);
-        e.call(
-            0x00da_c450,
-            &args![
-                Ptr::<()>::new(a),
-                Ptr::<()>::new(b),
-                Ptr::<()>::new(c),
-                Ptr::<()>::new(closest)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00da_c450, crate::havok::gsk_contacts::hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_closest_points(e,crate::word_as(Ptr::<()>::new(a)),crate::word_as(Ptr::<()>::new(b)),crate::word_as(Ptr::<()>::new(c)),crate::word_as(Ptr::<()>::new(closest))));
         if e.mem.u32(closest + 0x30) == 0 {
             return;
         }
@@ -156,15 +139,7 @@ pub fn hkp_convex_list_agent_static_get_penetrations(
         let flagged = frame.addr();
         e.mem.set_u32(flagged, PENETRATION_FLAG_VTABLE);
         e.mem.set_u8(flagged + 4, 0);
-        e.call(
-            0x00da_c2b0,
-            &args![
-                Ptr::<()>::new(body_a.addr()),
-                Ptr::<()>::new(body_b.addr()),
-                input.addr(),
-                Ptr::<()>::new(flagged)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00da_c2b0, crate::havok::gsk_contacts::hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_penetrations(e,crate::word_as(Ptr::<()>::new(body_a.addr())),crate::word_as(Ptr::<()>::new(body_b.addr())),crate::word_as(input.addr()),crate::word_as(Ptr::<()>::new(flagged))));
         if e.mem.u8(flagged + 4) != 0 {
             monitor_record(e, LABEL_CHILDREN);
             typed_call!(
@@ -188,7 +163,16 @@ pub fn re_entering_multi_contact_mode_resets_the_machine(e: &mut Engine, this: P
     let this = this.addr();
     let machine = this.wrapping_add(0x30);
     let owner = e.mem.u32(this + 8);
-    e.call(MACHINE_CLEANUP, &args![machine, owner, word]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_d640,
+        crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::hkgsk_manifold_cleanup(
+            e,
+            crate::word_as(machine),
+            crate::word_as(owner),
+            crate::word_as(word)
+        )
+    );
     e.mem.set_u8(this + 0x84, 0);
     if machine != 0 {
         e.mem.set_u32(machine, 0);

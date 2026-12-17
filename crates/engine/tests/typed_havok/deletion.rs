@@ -262,8 +262,7 @@ fn deletion_from_00c68bc0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cc_0dd0,deletion::hkphavoksnapshot_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00cc_0ae0))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cc_9d80,deletion::bhkmoppbvtreeshape_deleting_destructor(Ptr,u8) -> Ptr))

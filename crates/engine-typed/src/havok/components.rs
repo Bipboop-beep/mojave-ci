@@ -4430,16 +4430,11 @@ pub fn hkpheightfieldagent_update_argument(
 ) -> u32 {
     const ARGUMENT: u32 = 0x18;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d3_2060,
-        &args![
-            Ptr::<()>::new(agent),
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_2060, crate::havok::gsk_contacts::hkpheightfieldagent_conversion::constructor_sizes_the_id_array_for_the_spheres(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_a),crate::word_as(body_b.addr()),crate::word_as(input),crate::word_as(contact_manager)); registers Ptr::<()>::new(agent),
             body_a,
             body_b.addr(),
             input,
-            contact_manager
-        ],
-    )
+            contact_manager)
     .ptr::<()>()
     .addr()
 }
@@ -4455,16 +4450,7 @@ pub fn hkpheightfieldagent_install_table_and_call(
     const ARGUMENT: u32 = 0x18;
     const RECORD: u32 = 0x010c_eaf4;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d3_2060,
-        &args![
-            Ptr::<()>::new(agent),
-            body_b,
-            body_a.addr(),
-            input,
-            contact_manager
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_2060, crate::havok::gsk_contacts::hkpheightfieldagent_conversion::constructor_sizes_the_id_array_for_the_spheres(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(body_b),crate::word_as(body_a.addr()),crate::word_as(input),crate::word_as(contact_manager)));
     e.mem.set_u32(agent, RECORD);
     agent
 }

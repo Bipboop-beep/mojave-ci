@@ -152,6 +152,7 @@ pub mod filter;
 pub mod finish;
 pub mod geometry_vectors;
 pub mod gsk;
+pub mod gsk_contacts;
 pub mod height_field;
 pub mod height_field_bv_tree;
 pub mod hit_caster;
@@ -1631,6 +1632,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(gsk_contacts::funcs());
     all.extend(linear_casting::funcs());
     all.extend(mopp_assembler::funcs());
     all.extend(inertia_tensor::funcs());

@@ -3150,7 +3150,16 @@ pub fn hkp_pred_gsk_agent3_cleanup(e: &mut Engine, entry: Ptr, data: Ptr, a: u32
     const CACHE: u32 = 0xc;
     const FIELD_2: u32 = 2;
     let (entry, data) = (entry.addr(), data.addr());
-    e.call(0x00da_d640, &args![data + CACHE, a, b]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_d640,
+        crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::hkgsk_manifold_cleanup(
+            e,
+            crate::word_as(data + CACHE),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    );
     let next = component_end_of_block(e, data);
     e.mem.set_u8(entry + FIELD_2, 0);
     next

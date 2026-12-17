@@ -463,7 +463,7 @@ pub fn refine_impact(
             typed_call!(FAMILY,0x00cb_22f0, crate::havok::maths::set_mul_inverse_mul(e, Ptr::new(s + 0x1e0), Ptr::new(s + 0xe0), Ptr::new(s + 0x220)));
 
             if closest_query != 0 {
-                e.call(0x00da_ad40, &args![ Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x1e0), Ptr::<()>::new(s + 0x80)]).u32();
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00da_ad40, crate::havok::gsk_contacts::hkpgsk_numeric::hkp_gsk_get_closest_feature(e,crate::word_as(Ptr::<()>::new(gsk)),crate::word_as(Ptr::<()>::new(shape_a)),crate::word_as(Ptr::<()>::new(shape_b)),crate::word_as(Ptr::<()>::new(s + 0x1e0)),crate::word_as(Ptr::<()>::new(s + 0x80))); registers Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x1e0), Ptr::<()>::new(s + 0x80)).u32();
                 if e.mem.u32(gsk) == 1 {
                     copy_vector(e, gsk + 0x20, s + 0x90);
                 } else if e.mem.u32(gsk + 4) == 1 {
@@ -504,7 +504,7 @@ pub fn refine_impact(
                 let toward_z = lanes_op(row_z, [vector[2]; 4], mul);
                 store_lanes(e, s + 0x60, lanes_op(partial, toward_z, add));
                 let (count_a, count_b) = (e.mem.u32(gsk), e.mem.u32(gsk + 4));
-                e.call(0x00da_8a00, &args![ Ptr::<()>::new(gsk + 0x20), Ptr::<()>::new(gsk + 0xa0), count_a, count_b, Ptr::<()>::new(s + 0x60), Ptr::<()>::new(s + 0x90), Ptr::<()>::new(s + 0x80)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00da_8a00, crate::havok::gsk_contacts::hkpgsk_geometry::hk_gsk_recalc_contact_internal(e,crate::word_as(Ptr::<()>::new(gsk + 0x20)),crate::word_as(Ptr::<()>::new(gsk + 0xa0)),crate::word_as(count_a),crate::word_as(count_b),crate::word_as(Ptr::<()>::new(s + 0x60)),crate::word_as(Ptr::<()>::new(s + 0x90)),crate::word_as(Ptr::<()>::new(s + 0x80))));
             }
 
             distance = x87_store32(x87_sub(float_at(e, s + 0x8c), x87_load32(radii)));
@@ -1005,7 +1005,7 @@ pub fn find_impact(
                     e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_a + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0x210)]);
                     e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_b + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0xd0)]);
                     typed_call!(FAMILY,0x00cb_22f0, crate::havok::maths::set_mul_inverse_mul(e, Ptr::new(s + 0x120), Ptr::new(s + 0x210), Ptr::new(s + 0xd0)));
-                    e.call(0x00da_ad40, &args![ Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x120), Ptr::<()>::new(s + 0xb0)]).u32();
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_ad40, crate::havok::gsk_contacts::hkpgsk_numeric::hkp_gsk_get_closest_feature(e,crate::word_as(Ptr::<()>::new(gsk)),crate::word_as(Ptr::<()>::new(shape_a)),crate::word_as(Ptr::<()>::new(shape_b)),crate::word_as(Ptr::<()>::new(s + 0x120)),crate::word_as(Ptr::<()>::new(s + 0xb0))); registers Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x120), Ptr::<()>::new(s + 0xb0)).u32();
 
                     let feature = load_lanes(e, s + 0xb0);
                     let columns = [0x210, 0x220, 0x230].map(|at| load_lanes(e, s + at));
@@ -1119,7 +1119,7 @@ pub fn find_impact(
                 typed_call!(FAMILY,0x00cb_22f0, crate::havok::maths::set_mul_inverse_mul(e, Ptr::new(s + 0x210), Ptr::new(s + 0x120), Ptr::new(s + 0x470)));
 
                 if query != 0 {
-                    e.call(0x00da_ad40, &args![ Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x210), Ptr::<()>::new(s + 0xb0)]).u32();
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_ad40, crate::havok::gsk_contacts::hkpgsk_numeric::hkp_gsk_get_closest_feature(e,crate::word_as(Ptr::<()>::new(gsk)),crate::word_as(Ptr::<()>::new(shape_a)),crate::word_as(Ptr::<()>::new(shape_b)),crate::word_as(Ptr::<()>::new(s + 0x210)),crate::word_as(Ptr::<()>::new(s + 0xb0))); registers Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x210), Ptr::<()>::new(s + 0xb0)).u32();
                     if e.mem.u32(gsk) == 1 {
                         copy_vector(e, gsk + 0x20, s + 0xc0);
                     } else if e.mem.u32(gsk + 4) == 1 {
@@ -1160,7 +1160,7 @@ pub fn find_impact(
                     let toward_z = lanes_op(row_z, [vector[2]; 4], mul);
                     store_lanes(e, s + 0x50, lanes_op(partial, toward_z, add));
                     let (count_a, count_b) = (e.mem.u32(gsk), e.mem.u32(gsk + 4));
-                    e.call(0x00da_8a00, &args![ Ptr::<()>::new(gsk + 0x20), Ptr::<()>::new(gsk + 0xa0), count_a, count_b, Ptr::<()>::new(s + 0x50), Ptr::<()>::new(s + 0xc0), Ptr::<()>::new(s + 0xb0)]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_8a00, crate::havok::gsk_contacts::hkpgsk_geometry::hk_gsk_recalc_contact_internal(e,crate::word_as(Ptr::<()>::new(gsk + 0x20)),crate::word_as(Ptr::<()>::new(gsk + 0xa0)),crate::word_as(count_a),crate::word_as(count_b),crate::word_as(Ptr::<()>::new(s + 0x50)),crate::word_as(Ptr::<()>::new(s + 0xc0)),crate::word_as(Ptr::<()>::new(s + 0xb0))));
                 }
 
                 distance = x87_store32(x87_sub(float_at(e, s + 0xbc), x87_load32(radii)));

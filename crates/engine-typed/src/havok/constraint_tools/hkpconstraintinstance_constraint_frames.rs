@@ -67,16 +67,7 @@ fn set_body_space_hinge(e: &mut Engine, data: u32, transform: Ptr) {
             0x00c7_f700,
             crate::havok::maths::set_rotated_dir(e, Ptr::new(axis_b), transform, Ptr::new(axis_b))
         );
-        e.call(
-            0x00cb_e400,
-            &args![
-                Ptr::<()>::new(data),
-                Ptr::<()>::new(pivot),
-                Ptr::<()>::new(position),
-                Ptr::<()>::new(axis_a),
-                Ptr::<()>::new(axis_b)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_e400, crate::havok::gsk_contacts::hkphingeconstraintdata_scene::hkp_hinge_constraint_data_set_in_body_space(e,crate::word_as(Ptr::<()>::new(data)),crate::word_as(Ptr::<()>::new(pivot)),crate::word_as(Ptr::<()>::new(position)),crate::word_as(Ptr::<()>::new(axis_a)),crate::word_as(Ptr::<()>::new(axis_b))));
     });
 }
 

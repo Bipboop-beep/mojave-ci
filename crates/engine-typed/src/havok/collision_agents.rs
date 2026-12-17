@@ -1035,9 +1035,16 @@ pub fn hkp_convex_list_agent_ctor(
                 crate::word_as(transform_b)
             )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00da_fcd0,
-            &args![this_addr + FIELD_C, collidable_a, collidable_b, relative],
+            crate::havok::gsk_contacts::hkpgskcache_link::hkp_gsk_cache_init(
+                e,
+                crate::word_as(this_addr + FIELD_C),
+                crate::word_as(collidable_a),
+                crate::word_as(collidable_b),
+                crate::word_as(relative)
+            )
         );
     });
     let distance = engine_core::x87::x87_quiet_bits(e.mem.u32(MINUS_ONE));

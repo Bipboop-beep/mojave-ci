@@ -154,7 +154,7 @@ pub fn hkp_convex_list_agent_process_collision(
                             if e.mem.u8(this + 0x32) != 0 {
                                 let owner = e.mem.u32(this + 8);
                                 let key = e.mem.u32(result + 4);
-                                e.call(0x00da_d640, &args![ Ptr::<()>::new(this + 0x30), Ptr::<()>::new(owner), key]);
+                                engine_core::typed_call!(crate::havok::FAMILY, 0x00da_d640, crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::hkgsk_manifold_cleanup(e,crate::word_as(Ptr::<()>::new(this + 0x30)),crate::word_as(Ptr::<()>::new(owner)),crate::word_as(key)));
                             }
                             step = ProcessStep::End;
                             continue;

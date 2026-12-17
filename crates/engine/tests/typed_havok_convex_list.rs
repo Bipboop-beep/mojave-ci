@@ -221,6 +221,7 @@ mod hkpconvexlistagent_agent {
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 6])])
         .goes_by_address(&[0x00da_4430])
+        .goes_by_address(&[0x00da_d640])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -506,13 +507,10 @@ mod hkpconvexlistagent_link {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::convex_list::hkpconvexlistagent_link;
-    use std::cell::RefCell;
-    use std::rc::Rc;
+
     const CAST_FORWARD: u32 = 0x00d4_3b90;
 
     const FAR_DISTANCE: u32 = 0x0104_da48;
-
-    const ITERATIVE_LINEAR_CAST: u32 = 0x00da_f8e0;
 
     const MONITOR_SLOT: u32 = 0x0126_835c;
 
@@ -570,7 +568,6 @@ mod hkpconvexlistagent_link {
             for lane in 0..4 {
                 e.set_global(SIGN_MASK + 4 * lane, 0x8000_0000u32);
             }
-            check_forward(e, 1, 2, 3, 4);
 
             e.set_global(MONITOR_SLOT, 3u32);
             let stream = e.mem.alloc(0x20);
@@ -582,22 +579,30 @@ mod hkpconvexlistagent_link {
                 eax: stream,
                 ..Ret::default()
             });
-            let hit = Rc::new(RefCell::new(case.word(0) != 0));
-            let flag = Rc::clone(&hit);
-            let collector_seen = Rc::new(RefCell::new(Vec::new()));
-            let sink = Rc::clone(&collector_seen);
-            e.register_double(ITERATIVE_LINEAR_CAST, move |e, a| {
-                assert_eq!(a[3], a[4]);
-                sink.borrow_mut().push((
-                    e.mem.u32(a[3]),
-                    e.mem.u32(a[3] + 4),
-                    e.mem.u32(a[3] + 0x2c),
-                ));
-                e.mem.set_u8(a[3] + 8, u8::from(*flag.borrow()));
+            let hit = case.word(0) != 0;
+            let input = input(e);
+            let first = e.mem.alloc(32);
+            let second = e.mem.alloc(32);
+            let shape = e.mem.alloc(32);
+            e.mem.set_u32(first, shape);
+            e.mem.set_u32(second, shape);
+            let dispatcher = e.mem.alloc(0x1000);
+            e.mem.set_u32(input, dispatcher);
+            e.mem.set_f32(input + 8, 1.0);
+            e.mem.set_u32(dispatcher + 0x9a8, 0x0900_0140);
+            e.register_double(0x0900_0140, move |e, a| {
+                e.mem.set_u8(a[3] + 8, u8::from(hit));
+                e.mem.set_f32(a[3] + 0x2c, 0.5);
                 Ret::default()
             });
-            let input = input(e);
-            args![1u32, 2u32, input, 3u32, 4u32].to_vec()
+            e.mem.set_u32(0x010c_ebe4, 0x0900_0144);
+            e.register_double(0x0900_0144, |e, a| {
+                assert_eq!(e.mem.u32(a[0] + 4), 0x7f7f_ffee);
+                e.mem.set_u8(a[0] + 8, 1);
+                Ret::default()
+            });
+            check_forward(e, first, second, 3, 4);
+            args![first, second, input, 3u32, 4u32].to_vec()
         })
         .run()
         .assert_same();

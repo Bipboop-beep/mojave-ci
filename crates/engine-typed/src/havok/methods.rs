@@ -7061,7 +7061,7 @@ pub fn hkp_gskf_agent_construct(e: &mut Engine, a: u32, b: u32, _unused_2: u32, 
     }
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT_2]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE_2);
-    e.call(0x00da_bf10, &args![block, a, b, 0u32]).ptr::<()>()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_bf10, crate::havok::gsk_contacts::hkpgskbaseagent_sdk::hkp_gsk_base_agent_hkp_gsk_base_agent(e,crate::word_as(block),crate::word_as(a),crate::word_as(b),crate::word_as(0u32)); registers block, a, b, 0u32).ptr::<()>()
 }
 
 // Typed from 00d429c0
@@ -10905,7 +10905,16 @@ pub fn hkp_gskf_agent_cleanup(e: &mut Engine, this: Ptr, flag: u32) {
     const SLOT: u32 = 0;
     let me = this.addr();
     let motion = e.mem.u32(me + FIELD_8);
-    e.call(0x00da_d640, &args![me + FIELD_30, motion, flag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00da_d640,
+        crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::hkgsk_manifold_cleanup(
+            e,
+            crate::word_as(me + FIELD_30),
+            crate::word_as(motion),
+            crate::word_as(flag)
+        )
+    );
     e.vcall(me, SLOT, &args![1u32]);
 }
 

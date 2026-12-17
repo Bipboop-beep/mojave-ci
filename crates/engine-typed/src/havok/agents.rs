@@ -38,7 +38,6 @@ const GSK_END: u32 = 0x010c_41f8;
 const CALC_AABB_AND_QUERY_TREE: u32 = 0x00d2_d4f0;
 /// `hk4dGskCollideCalcToi` (cdecl, seven words), `hkGskAgentUtil::processCollisionNoTim` (cdecl,
 /// seven words) and the manifold's point adder (`00dae3a0`, cdecl, five words).
-const PROCESS_COLLISION_NO_TIM: u32 = 0x00db_4180;
 const ADD_POINTS: u32 = 0x00da_e3a0;
 /// The shapes' `convertVertexIdsToVertices` slot and the bodies this family has.
 const SLOT_GET_VERTICES: u32 = 0x3c;
@@ -390,10 +389,7 @@ pub fn pred_gsk_process(
         }
     }
     if no_tim {
-        e.call(
-            PROCESS_COLLISION_NO_TIM,
-            &args![pair, entry, data, data, cache, input, collector],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_4180, crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::hkgsk_agent_util_process_collision_no_tim(e,crate::word_as(pair),crate::word_as(entry),crate::word_as(data),crate::word_as(data),crate::word_as(cache),crate::word_as(input),crate::word_as(collector)));
     }
     let entries = e.mem.u8(cache.wrapping_add(2));
     e.mem.set_u8(entry.wrapping_add(2), entries);
