@@ -404,7 +404,7 @@ pub fn ni_d3d_hlsl_pixel_shader_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e96c90(e, this);
+    e.call(0x00e9_6c90, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x3cu32]);
     }
@@ -1054,17 +1054,21 @@ pub fn ni_d3d_shader_program_creator_hlsl_create_vertex_shader_from_file(
         e.mem.set_u32(declaration_slot, declaration);
         let entry_point = entry_point_or_main(entry_point);
         let shader_target = target_or_profile(e, shader_target, D3DX_GET_VERTEX_SHADER_PROFILE);
-        let loaded = ni_d3d_shader_program_creator_hlsl_load_shader_code_from_file(
-            e,
-            this,
-            file,
-            entry_point,
-            shader_target,
-            code,
-            size,
-            table,
-            recoverable,
-        );
+        let loaded = e
+            .call(
+                0x00e9_62a0,
+                &args![
+                    this,
+                    file,
+                    entry_point,
+                    shader_target,
+                    code,
+                    size,
+                    table,
+                    recoverable
+                ],
+            )
+            .bool();
         if !loaded {
             delete_object(e, shader);
             return Ptr::NULL;
@@ -1143,18 +1147,22 @@ pub fn ni_d3d_shader_program_creator_hlsl_create_vertex_shader_from_buffer(
         e.mem.set_u32(declaration_slot, declaration);
         let entry_point = entry_point_or_main(entry_point);
         let shader_target = target_or_profile(e, shader_target, D3DX_GET_VERTEX_SHADER_PROFILE);
-        let loaded = ni_d3d_shader_program_creator_hlsl_load_shader_code_from_buffer(
-            e,
-            this,
-            source,
-            source_size,
-            entry_point,
-            shader_target,
-            code,
-            size,
-            table,
-            recoverable,
-        );
+        let loaded = e
+            .call(
+                0x00e9_64a0,
+                &args![
+                    this,
+                    source,
+                    source_size,
+                    entry_point,
+                    shader_target,
+                    code,
+                    size,
+                    table,
+                    recoverable
+                ],
+            )
+            .bool();
         if !loaded {
             delete_object(e, shader);
             return Ptr::NULL;
@@ -1230,17 +1238,21 @@ pub fn ni_d3d_shader_program_creator_hlsl_create_pixel_shader_from_file(
         }
         let entry_point = entry_point_or_main(entry_point);
         let shader_target = target_or_profile(e, shader_target, D3DX_GET_PIXEL_SHADER_PROFILE);
-        let loaded = ni_d3d_shader_program_creator_hlsl_load_shader_code_from_file(
-            e,
-            this,
-            file,
-            entry_point,
-            shader_target,
-            code,
-            size,
-            table,
-            recoverable,
-        );
+        let loaded = e
+            .call(
+                0x00e9_62a0,
+                &args![
+                    this,
+                    file,
+                    entry_point,
+                    shader_target,
+                    code,
+                    size,
+                    table,
+                    recoverable
+                ],
+            )
+            .bool();
         if !loaded {
             delete_object(e, shader);
             return Ptr::NULL;
@@ -1300,18 +1312,22 @@ pub fn ni_d3d_shader_program_creator_hlsl_create_pixel_shader_from_buffer(
         }
         let entry_point = entry_point_or_main(entry_point);
         let shader_target = target_or_profile(e, shader_target, D3DX_GET_PIXEL_SHADER_PROFILE);
-        let loaded = ni_d3d_shader_program_creator_hlsl_load_shader_code_from_buffer(
-            e,
-            this,
-            source,
-            source_size,
-            entry_point,
-            shader_target,
-            code,
-            size,
-            table,
-            recoverable,
-        );
+        let loaded = e
+            .call(
+                0x00e9_64a0,
+                &args![
+                    this,
+                    source,
+                    source_size,
+                    entry_point,
+                    shader_target,
+                    code,
+                    size,
+                    table,
+                    recoverable
+                ],
+            )
+            .bool();
         if !loaded {
             delete_object(e, shader);
             return Ptr::NULL;

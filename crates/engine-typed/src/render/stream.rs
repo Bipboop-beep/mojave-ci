@@ -35,7 +35,6 @@ const GET_TRI_LIST: u32 = 0x00a7_b850;
 /// `NiD3DHLSLVertexShader::GetEntryPoint` (`00e8bf90`, on the renderer's +0x8bc), the buffer data's
 /// stream count set (`00e8ef10`), `PackUntransformedVB` (`00e8c1e0`), the index buffer maker
 /// (`00e8f200`, on the renderer's +0x8c0) and `NiGeometryBufferData::RemoveIB` (`00e8eee0`).
-const GET_ENTRY_POINT: u32 = 0x00e8_bf90;
 const SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 const PACK_UNTRANSFORMED_VB: u32 = 0x00e8_c1e0;
 const INDEX_BUFFER: u32 = 0x00e8_f200;
@@ -301,10 +300,26 @@ pub fn pack_geometry_buffer(
     if object != 0 {
         let previous = e.mem.u32(object.wrapping_add(0x18));
         let group = e.mem.u32(this.addr().wrapping_add(0x8bc));
-        if previous != e.call(GET_ENTRY_POINT, &args![group]).u32() {
+        if previous
+            != typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_bf90,
+                crate::shader::program_creator_hlsl::hlsl_vertex_shader_get_entry_point(
+                    e,
+                    Ptr::new(group)
+                )
+            )
+        {
             dirty |= 3;
             let group = e.mem.u32(this.addr().wrapping_add(0x8bc));
-            let entry = e.call(GET_ENTRY_POINT, &args![group]).u32();
+            let entry = typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_bf90,
+                crate::shader::program_creator_hlsl::hlsl_vertex_shader_get_entry_point(
+                    e,
+                    Ptr::new(group)
+                )
+            );
             e.mem.set_u32(object.wrapping_add(0x18), entry);
         }
     }

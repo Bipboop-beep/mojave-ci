@@ -136,7 +136,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00e8_f040, answer_at::<0x604>);
     e.register(0x00e8_f360, answer_at::<0x608>);
     e.register(0x00e8_fc50, answer_at::<0x60c>);
-    e.register(0x00e8_bf90, answer_at::<0x614>);
     e.register(0x00e6_b8f0, answer_at::<0x618>);
     e.register(0x00a9_0180, answer_at::<0x61c>);
     e.register(0x00ba_3aa0, answer_at::<0x620>);
@@ -1295,7 +1294,7 @@ fn bone_world(
 ) -> (u32, u32, u32) {
     stand_ins(e);
     let r = renderer_world(e, &[]);
-    set(e, RETS + 0x614, 0x0e17_0001);
+    set(e, r.vertex_manager + 0x3c, 0x0e17_0001);
     let skin = e.mem.alloc(0x40);
     let data = e.mem.alloc(0x50);
     set(e, skin + 8, data);

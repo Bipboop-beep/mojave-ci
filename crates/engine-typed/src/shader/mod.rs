@@ -49,6 +49,7 @@ pub mod loaders;
 pub mod misc;
 pub mod particle_property;
 pub mod pp_lighting;
+pub mod program_creator_hlsl;
 pub mod program_factory;
 pub mod property;
 mod shader_inline;
@@ -553,6 +554,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b6_d4c0, shadow_maps::give_back_map(Ptr, u32)),
     ];
     all.extend(program_factory::funcs());
+    all.extend(program_creator_hlsl::funcs());
     all
 }
 

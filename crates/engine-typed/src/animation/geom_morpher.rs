@@ -90,7 +90,6 @@ const BOUND_COMPUTE_FROM_DATA: u32 = 0x00a7_ee30;
 const BOUND_MERGE: u32 = 0x00a7_f3f0;
 const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
 const MORPH_TARGET_NAME: u32 = 0x00a4_1590;
-const MORPH_TARGET_INTERPOLATOR: u32 = 0x00cc_0760;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
@@ -1090,7 +1089,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         for i in 0..count {
             let data = e.mem.u32(object.wrapping_add(MORPH_DATA));
             let target = morph_target(e, data, i);
-            let interpolator = e.call(MORPH_TARGET_INTERPOLATOR, &args![target]).u32();
+            let interpolator = typed_call!(
+                crate::shader::FAMILY,
+                0x00cc_0760,
+                crate::shader::program_creator_hlsl::get_name(e, Ptr::new(target))
+            );
             e.vcall(object, SLOT_SET_INTERPOLATOR, &args![interpolator, i]);
         }
     } else if version < 0x1401_0003 {

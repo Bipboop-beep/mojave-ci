@@ -910,7 +910,7 @@ fn link_object_links_the_data_weights_and_interpolators() {
         Input::Flag,
         Input::Of(&[0, 1, 2]),
     ])
-    .goes_by_address(&[MORPH_COUNT])
+    .goes_by_address(&[MORPH_COUNT, 0x00cc_0760])
     .setup(|e, case| {
         interlocked(e);
         let version = case.word(0);
