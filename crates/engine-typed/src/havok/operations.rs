@@ -1477,10 +1477,7 @@ pub fn hkpkdtreeworldmanager_invoke_in_order(
     workers: Ptr,
 ) {
     if (job_queue.addr() != 0) && (workers.addr() != 0) {
-        e.call(
-            0x00d0_a810,
-            &args![this, tree_slot, collidables, job_queue, workers],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_a810, crate::havok::linear_casting::hkpkdtreeworldmanager_numeric::runs_a_job_on_the_queue_and_waits(e,crate::word_as(this),crate::word_as(tree_slot),crate::word_as(collidables),crate::word_as(job_queue),crate::word_as(workers)));
     } else {
         engine_core::typed_call!(
             super::FAMILY,

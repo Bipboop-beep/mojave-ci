@@ -189,6 +189,7 @@ pub mod inertia_vectors;
 pub mod island_activation;
 pub mod keyframe;
 pub mod lifecycle;
+pub mod linear_casting;
 pub mod listeners;
 pub mod maths;
 pub mod mesh_geometry;
@@ -1630,6 +1631,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(linear_casting::funcs());
     all.extend(mopp_assembler::funcs());
     all.extend(inertia_tensor::funcs());
     all.extend(simulation_jobs::funcs());

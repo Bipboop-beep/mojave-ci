@@ -1256,7 +1256,7 @@ pub fn save_context_save_context(e: &mut Engine, this: Ptr, options: u32) -> Ptr
         e.mem.set_u32((t + array) + FIELD_4, 0);
         e.mem.set_u32((t + array) + FIELD_8, NOT_OWNED);
     }
-    e.call(0x00e0_2bb0, &args![t + FIELD_20, options + FIELD_4]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2bb0, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_construct(e,crate::word_as(t + FIELD_20),crate::word_as(options + FIELD_4)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_7790,
@@ -1293,7 +1293,7 @@ pub fn chase_pointers(e: &mut Engine, object: u32, class: u32, info: u32) {
                 crate::word_as(layout)
             )
         );
-        e.call(0x00e0_2bb0, &args![writer, layout]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2bb0, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_construct(e,crate::word_as(writer),crate::word_as(layout)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00e0_2ef0,
@@ -1302,7 +1302,7 @@ pub fn chase_pointers(e: &mut Engine, object: u32, class: u32, info: u32) {
                 crate::word_as(stream)
             )
         );
-        e.call(0x00e0_2a80, &args![writer, stream, object, class, info]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2a80, crate::havok::linear_casting::hkplatformobjectwriter_agent::hk_platform_object_writer_write_object(e,crate::word_as(writer),crate::word_as(stream),crate::word_as(object),crate::word_as(class),crate::word_as(info)));
         e.mem.set_u32(stream, BASE_VTABLE);
         engine_core::typed_call!(
             crate::havok::FAMILY,

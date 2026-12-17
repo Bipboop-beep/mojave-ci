@@ -7488,7 +7488,7 @@ pub fn hk_platform_object_writer_destruct(e: &mut Engine, this: Ptr) {
     e.call(0x00c9_05b0, &args![converter]);
     let cache = e.mem.u32(me + FIELD_C);
     if cache != 0 {
-        e.call(0x00e0_2d40, &args![Ptr::<()>::new(cache)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_2d40, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_cache_destruct(e,crate::word_as(Ptr::<()>::new(cache))));
         let pool = component_allocator(e);
         e.vcall(pool, SLOT, &args![cache, ARGUMENT]);
     }

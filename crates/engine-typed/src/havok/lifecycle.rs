@@ -1486,7 +1486,7 @@ pub fn hkp_fixed_rigid_motion_construct(
     const FIXED_MOTION_VTABLE: u32 = 0x010c_6cdc;
     const OFFSET_8: u32 = 8;
     const VALUE: u8 = 5;
-    e.call(0x00d1_dfa0, &args![this, position, rotation]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_dfa0, crate::havok::linear_casting::hkpkeyframedrigidmotion_sdk::hkp_keyframed_rigid_motion_construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation)));
     e.mem.set_u32(this.addr(), FIXED_MOTION_VTABLE);
     e.mem.set_u8(this.addr() + OFFSET_8, VALUE);
     this

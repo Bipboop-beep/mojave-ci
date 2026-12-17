@@ -12222,8 +12222,6 @@ const WORLD_K_QUEUE_ENQUEUE: u32 = 0x00cf_7690;
 
 const WORLD_K_SORT_CONSTRAINT_SLAVES: u32 = 0x00c9_c860;
 
-const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
-
 const WORLD_K_REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 
 const WORLD_K_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
@@ -12391,12 +12389,7 @@ fn world_k_filter_entity(
     e.mem.set_u32(KNOBS + 0x24, entries);
     filter_removal(e, island, Some(entries));
     e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
-    for at in [
-        WORLD_K_COLLIDABLE_RESET_AGENTS,
-        WORLD_K_REMOVE_DUPLICATE_PAIRS,
-    ] {
-        e.register(at, words_slot);
-    }
+    e.register(WORLD_K_REMOVE_DUPLICATE_PAIRS, words_slot);
     entity
 }
 
@@ -12421,6 +12414,7 @@ fn havok_world_update_collision_filter_on_entity() {
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
     ])
+    .goes_by_address(&[0x00d0_8210])
     .setup(|e, c| {
         let w = world_k_filter_world(e, c.word(0) as i32);
         let entity =
@@ -26959,9 +26953,7 @@ fn havok_rigid_body_cinfo_construct() {
         .assert_same();
 }
 
-/// A motion constructor double at `address`: writes a vtable whose slots 0x1c, 0x2c and 0xc are
-/// doubles into the buffer, and answers it.
-fn motion_construct_double(e: &mut Engine, address: u32) {
+fn motion_vtables(e: &mut Engine) {
     const FIXED: u32 = 0x010c_6cdc;
     const BOX: u32 = 0x010c_6dc4;
     const THIN_BOX: u32 = 0x010c_6e34;
@@ -26975,7 +26967,12 @@ fn motion_construct_double(e: &mut Engine, address: u32) {
         (0x1c, 0x00d1_e750),
         (0x2c, 0x00c8_6380),
     ];
-    for (table, methods) in [(FIXED, fixed), (BOX, box_slots), (THIN_BOX, box_slots)] {
+    for (table, methods) in [
+        (FIXED, fixed),
+        (0x010c_6bec, fixed),
+        (BOX, box_slots),
+        (THIN_BOX, box_slots),
+    ] {
         e.map(table, 0x30);
         for &(slot, method) in methods {
             e.mem.set_u32(table + slot, method);
@@ -26983,19 +26980,6 @@ fn motion_construct_double(e: &mut Engine, address: u32) {
                 e.register_double(method, |_, _| Ret::default());
             }
         }
-    }
-
-    e.register_double(address, |e, a| {
-        let buffer = a[0];
-        let table = e.mem.alloc(0x40);
-        for slot in [0x1cu32, 0x2c, 0xc] {
-            e.mem.set_u32(table + slot, 0x0072_0000 + slot);
-        }
-        e.mem.set_u32(buffer, table);
-        ret(buffer)
-    });
-    for slot in [0x1cu32, 0x2c, 0xc] {
-        e.register_double(0x0072_0000 + slot, |_, _| Ret::default());
     }
 }
 
@@ -27059,7 +27043,7 @@ fn havok_rigid_body_create_dynamic_rigid_motion() {
         } else {
             0
         };
-        motion_construct_double(e, 0x00d1_dfa0);
+        motion_vtables(e);
         // The box motion's constructor (00d1e690) runs and fills its diagonal with this 1.0.
         e.set_global(0x0101_2068, 1.0f32);
         // The min helper (00c9e0f0) runs natively; the max helper's double keeps the same
@@ -27448,7 +27432,7 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0x08, 0);
             e.mem.set_u32(cinfo + 0x04, 0);
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
-            motion_construct_double(e, 0x00d1_dfa0);
+            motion_vtables(e);
             e.register_double(0x00ca_9360, |_, _| Ret::default());
             // The box motion's constructor (00d1e690) runs on the base constructor's stand-in
             // and fills its diagonal with this 1.0.
@@ -27551,7 +27535,7 @@ fn havok_rigid_body_clone() {
             e.register_double(0x0079_0014, |_, _| Ret::default());
             e.mem.set_u32(this + 0xe0, motion);
             // The cinfo constructor and the callees of the new body's construction.
-            motion_construct_double(e, 0x00d1_dfa0);
+            motion_vtables(e);
             for address in [0x00ca_9360, 0x00d2_1960] {
                 e.register_double(address, |_, _| Ret::default());
             }

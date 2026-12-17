@@ -113,7 +113,6 @@ const EVENT_QUALITY_BYTE: u32 = 8;
 const EVENT_SEPARATING_VELOCITY: u32 = 4;
 const EVENT_TIME: u32 = 0;
 const FREEZE_MOTION_STATE: u32 = 0x00cf_1d50;
-const GET_COLLISION_ENTRIES_SORTED: u32 = 0x00d0_8260;
 const GET_TOI_VIOLATING_VELOCITIES: u32 = 0x00d9_f6f0;
 const INSTANCE_DATA: u32 = 0xc;
 const INSTANCE_INTERNAL: u32 = 0x30;
@@ -142,10 +141,7 @@ const ISLAND_REGISTER_ACTION: u32 = 0x00d0_7130;
 const ISLAND_SECTORS: u32 = 0x5c;
 const ISLAND_SECTOR_COUNT: u32 = 0x60;
 const ISLAND_TIME: u32 = 0x44;
-const KEYFRAMED_MOTION_CONSTRUCTOR: u32 = 0x00d1_dfa0;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const LINKED_COLLIDABLE_GET_ENTRIES_SORTED: u32 = 0x00d0_8260;
-const LINKED_COLLIDABLE_SORT_ENTRIES: u32 = 0x00d0_8210;
 const MAP_CLEAR: u32 = 0x00cb_1a60;
 const MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
@@ -1113,10 +1109,7 @@ pub fn replace_motion_object(
                 }
             } else {
                 new_motion = if motion != 0 {
-                    e.call(
-                        KEYFRAMED_MOTION_CONSTRUCTOR,
-                        &args![motion, entity_addr + 0x120, entity_addr + 0x160],
-                    )
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_dfa0, crate::havok::linear_casting::hkpkeyframedrigidmotion_sdk::hkp_keyframed_rigid_motion_construct(e,crate::word_as(motion),crate::word_as(entity_addr + 0x120),crate::word_as(entity_addr + 0x160)); registers motion, entity_addr + 0x120, entity_addr + 0x160)
                     .u32()
                 } else {
                     0
@@ -2465,10 +2458,7 @@ pub fn set_rigid_body_motion_type(
         return;
     }
     if old_type == MOTION_FIXED {
-        e.call(
-            LINKED_COLLIDABLE_SORT_ENTRIES,
-            &args![entity_addr + ENTITY_COLLIDABLE],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8210, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_sort_entries(e,crate::word_as(entity_addr + ENTITY_COLLIDABLE)));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_c860, crate::havok::entity_lifecycle::hkpentity_service::hkp_entity_sort_constraints_slaves_deterministically(e,crate::word_as(entity_addr)));
     }
     let new_is_dynamic = !(new_type == MOTION_FIXED || new_type == MOTION_KEYFRAMED);
@@ -2625,10 +2615,7 @@ pub fn set_rigid_body_motion_type(
             index += 1;
         }
         if new_type != MOTION_FIXED {
-            e.call(
-                LINKED_COLLIDABLE_GET_ENTRIES_SORTED,
-                &args![entity_addr + ENTITY_COLLIDABLE, entries],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(entity_addr + ENTITY_COLLIDABLE),crate::word_as(entries)));
             let mut index = 0i32;
             while index < e.mem.i32(entries + 4) {
                 let data = e.mem.u32(entries);
@@ -3518,10 +3505,7 @@ pub fn hk_ls_collect_agent_entries_to_process(
         e.mem.set_u32(local, 0);
         e.mem.set_u32(local + 4, 0);
         e.mem.set_u32(local + 8, 0x8000_0000);
-        e.call(
-            GET_COLLISION_ENTRIES_SORTED,
-            &args![entity + CONTINUOUS_ENTITY_COLLIDABLE, local],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(entity + CONTINUOUS_ENTITY_COLLIDABLE),crate::word_as(local)));
         let mut i = 0;
         while e.mem.i32(local + 4) > i {
             let pair = e.mem.u32(local) + 8 * i as u32;
@@ -3846,10 +3830,7 @@ pub fn collide_entities_of_one_island_narrow_phase_continuous_toi_only(
             e.mem.set_u32(local, 0);
             e.mem.set_u32(local + 4, 0);
             e.mem.set_u32(local + 8, 0x8000_0000);
-            e.call(
-                GET_COLLISION_ENTRIES_SORTED,
-                &args![body + CONTINUOUS_ENTITY_COLLIDABLE, local],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(body + CONTINUOUS_ENTITY_COLLIDABLE),crate::word_as(local)));
             let mut j = 0;
             while j < e.mem.i32(local + 4) {
                 let pair = e.mem.u32(local) + 8 * j as u32;

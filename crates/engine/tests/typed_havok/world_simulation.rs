@@ -4672,6 +4672,7 @@ fn simulation_hk_ls_collect_agent_entries_to_process() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_8260])
     .setup(|e, _| prepare_d2c0_collects_the_agent_entries_that_have_to_be_processed(e))
     .run()
     .assert_same();
@@ -5072,6 +5073,7 @@ fn simulation_collide_entities_of_one_island_narrow_phase_continuous_toi_only() 
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d0_8260])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_db40_processes_now_or_leaves_the_body_to_the_psi_pass(e),
         1 => prepare_db40_keeps_a_body_the_map_already_knows_out_of_the_map(e),
@@ -5142,6 +5144,7 @@ fn simulation_replace_motion_object() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d1_dfa0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => {
             prepare_replace_motion_object_to_fixed_freezes_the_state_and_keeps_the_old_motion(e, 0)
@@ -5174,6 +5177,7 @@ fn simulation_set_rigid_body_motion_type() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .goes_by_address(&[0x00c9_c860])
+    .goes_by_address(&[0x00d0_8210, 0x00d0_8260])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 0),
         1 => prepare_set_rigid_body_motion_type_without_leaving_fixedness(e, 1),
