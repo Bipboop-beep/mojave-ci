@@ -217,6 +217,7 @@ const PLAIN: [(&str, &str, &str); 50] = [
     ("bCellOffsets", "Faster area loads with mods", "Areas from mods (and from YUP or TTW) are found through a table made as the game loads, not by searching the file each time."),
     ("bFacialHairByRaceFolder", "Facial hair kept to its race", "Facial hair a race mod brings for its own heads is offered only to that race in the character menu."),
     ("bStripLodWater", "No hidden water under the Strip", "The distant water under the Strip's ground, which is never seen, is no longer made."),
+    ("bLODFixesInstalled", "Full distant LOD", "Distant buildings and objects made with LOD generators draw whole, not only the first part of each block, as with LOD Fixes and Improvements."),
     ("bDirectFiles", "More mods and larger files", "The game reads its files directly, without its limits of about 140 plugins and 2 GB for a file or an archive."),
     ("bCosaveKeep", "Other plugins' save data kept", "Save data of plugins not built in (JohnnyGuitar's, ShowOff's and others) is written back while the same files are loaded."),
     ("bJIPInstalled", "JIP LN NVSE built in", "Mods that need JIP LN NVSE (MCM, oHUD and others) find it built in, with its commands and game patches. Off turns JIP LN off: mods that need it then say so."),
