@@ -47,7 +47,7 @@ fn hash(e: &mut Engine, this: Ptr, key: u32) -> u32 {
 
 /// A map's compare of `key` with a node's key (vtable `+8`), the target read once by the caller.
 #[inline(always)]
-fn equal(e: &mut Engine, this: Ptr, slot: u32, key: u32, existing: u32) -> u8 {
+fn word_map_keys_equal(e: &mut Engine, this: Ptr, slot: u32, key: u32, existing: u32) -> u8 {
     match slot {
         WORD_MAP_EQUAL => typed_call!(
             pathing::FAMILY,
@@ -73,7 +73,7 @@ pub fn set_at(e: &mut Engine, this: Ptr, key: u32, value: u32) {
     while node != 0 {
         let existing = e.mem.u32(node.wrapping_add(4));
         let slot = crate::slot_target(e, t, 8);
-        if equal(e, this, slot, key, existing) != 0 {
+        if word_map_keys_equal(e, this, slot, key, existing) != 0 {
             e.mem.set_u32(node.wrapping_add(8), value);
             return;
         }
