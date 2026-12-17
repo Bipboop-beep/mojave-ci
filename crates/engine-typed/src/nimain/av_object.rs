@@ -10,6 +10,7 @@ use super::layout::{NiTPointerList, NiTPointerMap};
 use super::matrix3;
 use super::object_net;
 use super::point3;
+use super::transform;
 use crate::culling::layout::NiAVObject;
 use crate::shader::layout::NiTArray;
 use engine_core::ptr::Ptr;
@@ -40,7 +41,6 @@ const STREAM_AV_OBJECT_FLAGS: u32 = 0x284;
 const STREAM_COMPARED_NAME: u32 = 0x3bc;
 
 /// Callees not yet native.
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
 const POINT_LOAD_BINARY: u32 = 0x00a5_9be0;
 const POINT_SAVE_BINARY: u32 = 0x00a6_9780;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
@@ -223,12 +223,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiAVObject>, other: Ptr<NiAVObject>) -
     if (e.mem.u8(other.addr() + FLAGS_OFFSET) ^ e.mem.u8(this.addr() + FLAGS_OFFSET)) & 1 != 0 {
         return false;
     }
-    if e.call(
-        TRANSFORM_DIFFERS,
-        &args![this.addr() + LOCAL_ROTATE, other.addr() + LOCAL_ROTATE],
-    )
-    .bool()
-    {
+    if typed_call!(
+        super::FAMILY,
+        0x00a8_6c30,
+        transform::not_equal(
+            e,
+            Ptr::new(this.addr() + LOCAL_ROTATE),
+            Ptr::new(other.addr() + LOCAL_ROTATE),
+        )
+    ) {
         return false;
     }
     let count = property_count(e, this);

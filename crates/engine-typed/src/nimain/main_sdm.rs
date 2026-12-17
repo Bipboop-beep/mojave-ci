@@ -1,6 +1,6 @@
 //! `NiMainSDM`: module start-up initializer and constructor (`00a89cc0`, `00a8a5f0`).
 
-use super::{alpha_property, fog_property, image_converter, material_property};
+use super::{alpha_property, fog_property, image_converter, material_property, texture_effect};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
@@ -14,7 +14,7 @@ const COPIED_POINT: u32 = 0x011f_4288;
 
 /// Unconverted start-up step callees and `NiStream::RegisterLoader`.
 const REGISTER_LOADER: u32 = 0x00a6_4900;
-const EARLY_STEPS: [u32; 4] = [0x00a5_b630, 0x00a8_13c0, 0x00a9_c2a0, 0x00a9_27e0];
+const EARLY_STEPS: [u32; 3] = [0x00a5_b630, 0x00a8_13c0, 0x00a9_c2a0];
 const LATE_FIRST_STEPS: [u32; 4] = [0x00a9_ba80, 0x00a6_f450, 0x00a6_b410, 0x00a8_f5b0];
 const STEP_IMAGE_AFTER_CONVERTER: u32 = 0x00a6_60a0;
 const STEP_POST_LOADERS_FIRST: u32 = 0x00a9_1290;
@@ -108,6 +108,7 @@ pub fn init(e: &mut Engine) {
     for address in EARLY_STEPS {
         e.call(address, &args![]);
     }
+    typed_call!(super::FAMILY, 0x00a9_27e0, texture_effect::sdm_init(e));
     typed_call!(
         super::FAMILY,
         0x00a5_cef0,

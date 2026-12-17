@@ -6,6 +6,7 @@ use super::helpers::{
     add_ref, append_slot_viewer_text, assign_ref_counted, ni_free, ni_new, ni_sized_delete,
     read_u32_stream, release_ref, VIEWER_STRING_NAME,
 };
+use super::switch_node;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -51,12 +52,6 @@ const SLOT_DATA_CHILD_FOR_LEVEL: u32 = 0x98;
 const SLOT_CHILD_UPDATE: u32 = 0xa4;
 
 /// Callees not yet native.
-const SWITCH_ON_VISIBLE: u32 = 0x00a9_3ef0;
-const SWITCH_IS_EQUAL: u32 = 0x00a9_4000;
-const SWITCH_CONSTRUCT: u32 = 0x00a9_4360;
-const SWITCH_LOAD_BINARY: u32 = 0x00a9_4570;
-const SWITCH_SAVE_BINARY: u32 = 0x00a9_4610;
-const SWITCH_GET_VIEWER_STRINGS: u32 = 0x00a9_4680;
 const RANGE_DATA_CONSTRUCT: u32 = 0x00a9_7700;
 const RANGE_DATA_SET_NUM_RANGES: u32 = 0x00a9_78a0;
 const POINT3_LOAD_BINARY: u32 = 0x00a5_9be0;
@@ -65,7 +60,11 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
 /// Initializes a freshly allocated `NiLODNode` block.
 fn initialize(e: &mut Engine, node: u32) {
-    e.call(SWITCH_CONSTRUCT, &args![node]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4360,
+        switch_node::construct(e, Ptr::new(node))
+    );
     e.mem.set_u32(node, LOD_NODE_VTABLE);
     e.mem.set_u32(node + FIELD_LOD_DATA, 0);
     e.mem.set_u32(node + FIELD_SWITCH_INDEX, 0);
@@ -121,7 +120,11 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: Ptr) {
             }
         }
     }
-    e.call(SWITCH_ON_VISIBLE, &args![this, culler]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_3ef0,
+        switch_node::on_visible(e, this.cast(), culler.addr())
+    );
 }
 
 // Typed from 00a991d0
@@ -193,7 +196,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 
 // Typed from 00a99310
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(SWITCH_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4610,
+        switch_node::save_binary(e, this.cast(), stream.addr())
+    );
     let lod = e.mem.u32(this.addr() + FIELD_LOD_DATA);
     e.vcall(stream.addr(), SLOT_STREAM_SAVE_LINK_ID, &args![lod]);
 }
@@ -229,7 +236,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 
 // Typed from 00a99400
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(SWITCH_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a9_4000,
+        switch_node::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     let mine = e.mem.u32(this.addr() + FIELD_LOD_DATA);
@@ -279,7 +290,11 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let node = this.addr();
     let s = stream.addr();
-    e.call(SWITCH_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4570,
+        switch_node::load_binary(e, this.cast(), stream.addr())
+    );
     if e.mem.u32(s + STREAM_FILE_VERSION) >= LOD_LINK_VERSION {
         e.call(STREAM_READ_LINK_ID, &args![stream]);
         return;
@@ -374,7 +389,11 @@ pub fn create_object(e: &mut Engine) -> Ptr {
 
 // Typed from 00a99760
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(SWITCH_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4680,
+        switch_node::get_viewer_strings(e, this.cast(), strings.cast())
+    );
     e.with_stack(4, |e, slot| {
         let s = slot.addr();
         let name = e.global::<u32>(LOD_NODE_RTTI);

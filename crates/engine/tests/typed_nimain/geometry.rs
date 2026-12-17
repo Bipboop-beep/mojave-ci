@@ -28,7 +28,8 @@ const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const SHADER_GET_NAME: u32 = 0x00a6_2660;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const BOUND_COMPUTE: u32 = 0x00a7_ee30;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
+const POINT_DIFFERS: u32 = 0x0043_9090;
 const STATE_DESTRUCT: u32 = 0x00a8_9890;
 const STATE_COPY: u32 = 0x00a8_9900;
 const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
@@ -540,7 +541,7 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0470, geometry::is_equal(Ptr, Ptr) -> u8))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00aa_10f0, MATRIX_EQ, POINT_DIFFERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -553,7 +554,8 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
             e.register_double(0x00ff_2524, move |_, _| rtti_b.into_ret());
             e.mem.set_u32(vt_a + 8, 0x00ff_2520);
             e.mem.set_u32(vt_b + 8, 0x00ff_2524);
-            e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+            e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
+            e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
             let mode = c.word(0);
             let this = e.mem.alloc(0xc4);
             let other = e.mem.alloc(0xc4);

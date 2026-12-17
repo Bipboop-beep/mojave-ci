@@ -17,7 +17,8 @@ use engine_typed::nimain::{particle_meshes, NIMAIN};
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
+const POINT_DIFFERS: u32 = 0x0043_9090;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const FAKE_READ: u32 = 0x0330_0200;
@@ -127,12 +128,13 @@ fn particle_meshes_is_equal() {
         particle_meshes::is_equal(Ptr<particle_meshes::NiParticleMeshes>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00aa_10f0, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         object_world(e);
-        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
+        e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
         let rtti = make_rtti(e, b"NiParticleMeshes", 0);
         e.register_double(FAKE_RTTI, move |_, _| rtti.into_ret());
         let eq_fn = 0x0330_0218;

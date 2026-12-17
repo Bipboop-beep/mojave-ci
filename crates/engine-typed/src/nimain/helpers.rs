@@ -282,6 +282,13 @@ pub(super) fn stream_io_one(
     stream_io(e, stream, write, buffer, size, size_slot, 1);
 }
 
+/// Transfers `size` bytes of `buffer` through `stream`'s input/output channel using a 4-byte stack size slot.
+pub(super) fn stream_io_stack(e: &mut Engine, stream: Ptr, write: bool, buffer: u32, size: u32) {
+    e.with_stack(4, |e, slot| {
+        stream_io_one(e, stream, write, buffer, size, slot.addr(), size);
+    });
+}
+
 /// Drains every node from `list` back to the shared node pool (`011c5f58`) under lock `011c5f80`.
 pub(super) fn drain_pointer_list_to_pool(e: &mut Engine, list: Ptr<NiTPointerList>) {
     while e.get(list, NiTPointerList::m_uiCount) != 0 {
@@ -317,6 +324,14 @@ pub(super) fn drain_pointer_list_to_pool(e: &mut Engine, list: Ptr<NiTPointerLis
 /// the byte-count local at `count_slot` to 4.
 pub(super) fn read_u32_stream(e: &mut Engine, stream: Ptr, destination: u32, count_slot: u32) {
     stream_transfer(e, stream, false, destination, 4, count_slot, 4);
+}
+
+/// Copies `count` 32-bit words from `from` to `to` (`REP MOVSD`).
+pub(super) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
+    for i in 0..count {
+        let word = e.mem.u32(from.wrapping_add(i.wrapping_mul(4)));
+        e.mem.set_u32(to.wrapping_add(i.wrapping_mul(4)), word);
+    }
 }
 
 /// Writes one 4-byte word from `source` to `stream`'s output (`NiStream +0x250`), setting the

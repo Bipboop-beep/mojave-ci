@@ -21,7 +21,7 @@ const CAMERA_REG_STREAMABLES: u32 = 0x00a6_ff10;
 const COLOR_VIEWER: u32 = 0x00a6_96c0;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -104,12 +104,12 @@ fn ambient_light_rtti_and_thunks() {
         ambient_light::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLORS_DIFFER, 0x00aa_10f0])
+    .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, 0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         object_world(e);
-        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
         e.register(COLORS_DIFFER, |_, _| 0u32.into_ret());
         let rtti = make_rtti(e, b"NiAmbientLight", 0);
         e.register_double(FAKE_RTTI, move |_, _| rtti.into_ret());

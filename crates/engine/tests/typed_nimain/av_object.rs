@@ -24,7 +24,7 @@ const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const AV_OBJECT_DROP: u32 = 0x00a5_a390;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
@@ -215,7 +215,7 @@ fn av_object_properties_equality_and_destructor() {
         av_object::is_equal(Ptr<NiAVObject>, Ptr<NiAVObject>) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE])
+    .goes_by_address(&[NI_FREE, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, c| {
@@ -225,8 +225,9 @@ fn av_object_properties_equality_and_destructor() {
         let rtti_b = make_rtti(e, b"Other", 0);
         e.register_double(FAKE_RTTI_A, move |_, _| rtti_a.into_ret());
         e.register_double(FAKE_RTTI_B, move |_, _| rtti_b.into_ret());
-        let xform_diff = u32::from(mode == 2);
-        e.register_double(TRANSFORM_DIFFERS, move |_, _| xform_diff.into_ret());
+        let mat_eq = u32::from(mode != 2);
+        e.register_double(MATRIX_EQ, move |_, _| mat_eq.into_ret());
+        e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
         let sub_eq = u32::from(mode != 6 && mode != 9);
         e.register_double(FAKE_IS_EQUAL, move |_, _| sub_eq.into_ret());
         let vt_a = e.mem.alloc(0x80);

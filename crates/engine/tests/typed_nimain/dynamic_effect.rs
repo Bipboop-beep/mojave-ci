@@ -18,7 +18,8 @@ const NI_SPRINTF: u32 = 0x00a3_05b0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
+const POINT_DIFFERS: u32 = 0x0043_9090;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const FAKE_READ: u32 = 0x00ff_2440;
 const FAKE_WRITE: u32 = 0x00ff_2444;
@@ -118,7 +119,7 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         dynamic_effect::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00aa_10f0, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -131,7 +132,8 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         e.register_double(FAKE_RTTI_B, move |_, _| rtti_b.into_ret());
         e.mem.set_u32(vt_a + 8, FAKE_RTTI_A);
         e.mem.set_u32(vt_b + 8, FAKE_RTTI_B);
-        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
+        e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
         let this = e.mem.alloc(0xc4);
         let other = e.mem.alloc(0xc4);
         e.mem.set_u32(this, vt_a);

@@ -162,9 +162,10 @@ fn add_empty_revision(e: &mut Engine, this: Ptr<NiSwitchNode>, index: u32, capac
         let grow_by = e.get(array, NiTArray::m_usGrowBy) as u32;
         e.call(REVISION_ARRAY_GROW, &args![array, grow_by + index]);
     }
-    let zero = e.mem.alloc(4);
-    e.call(REVISION_ARRAY_SET_AT, &args![array, index, zero]);
-    e.mem.free(zero);
+    e.with_stack(4, |e, zero| {
+        e.mem.set_u32(zero.addr(), 0);
+        e.call(REVISION_ARRAY_SET_AT, &args![array, index, zero]);
+    });
 }
 
 /// Copies a `BSNiBound` (four words; the last one through a `float`).
@@ -626,7 +627,7 @@ pub fn ni_switch_node_create_clone(
     let clone = if memory.is_null() {
         memory
     } else {
-        fn_00a94360(e, memory)
+        e.call(0x00a9_4360, &args![memory]).ptr::<NiSwitchNode>()
     };
     e.call(NI_NODE_COPY_MEMBERS, &args![this, clone, cloning_process]);
     let flags = e.get(this, NiSwitchNode::m_uFlags);
@@ -642,17 +643,17 @@ pub fn ni_switch_node_create_clone(
 /// component-size list holding the same count, and the element count 1) and
 /// adds the returned byte count to the stream's running total (+4).
 fn stream_transfer(e: &mut Engine, stream: u32, slot: u32, field: u32, size: u32) {
-    let component_size = e.mem.alloc(4);
-    e.mem.set_u32(component_size, size);
-    // The function is a word of the stream object itself (00a945b0: `MOV EAX,[ESI+0x8]`, then
-    // `CALL EAX` with the object first, cdecl), not a virtual slot.
-    let function = e.mem.u32(stream + slot);
-    let transferred = e
-        .call(function, &args![stream, field, size, component_size, 1u32])
-        .u32();
-    let total = e.mem.u32(stream + 4);
-    e.mem.set_u32(stream + 4, total.wrapping_add(transferred));
-    e.mem.free(component_size);
+    e.with_stack(4, |e, component_size| {
+        e.mem.set_u32(component_size.addr(), size);
+        // The function is a word of the stream object itself (00a945b0: `MOV EAX,[ESI+0x8]`, then
+        // `CALL EAX` with the object first, cdecl), not a virtual slot.
+        let function = e.mem.u32(stream + slot);
+        let transferred = e
+            .call(function, &args![stream, field, size, component_size, 1u32])
+            .u32();
+        let total = e.mem.u32(stream + 4);
+        e.mem.set_u32(stream + 4, total.wrapping_add(transferred));
+    });
 }
 
 // Translated from 00a94570 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -695,14 +696,14 @@ pub fn ni_switch_node_save_binary(e: &mut Engine, this: Ptr<NiSwitchNode>, strea
 fn push_viewer_string(e: &mut Engine, strings: Ptr<NiTArray>, string: u32) {
     let size = e.get(strings, NiTArray::m_usSize) as u32;
     let capacity = e.get(strings, NiTArray::m_usMaxSize) as u32;
-    let holder = e.mem.alloc(4);
-    e.mem.set_u32(holder, string);
-    if size >= capacity {
-        let grow_by = e.get(strings, NiTArray::m_usGrowBy) as u32;
-        e.call(REVISION_ARRAY_GROW, &args![strings, grow_by + size]);
-    }
-    e.call(REVISION_ARRAY_SET_AT, &args![strings, size, holder]);
-    e.mem.free(holder);
+    e.with_stack(4, |e, holder| {
+        e.mem.set_u32(holder.addr(), string);
+        if size >= capacity {
+            let grow_by = e.get(strings, NiTArray::m_usGrowBy) as u32;
+            e.call(REVISION_ARRAY_GROW, &args![strings, grow_by + size]);
+        }
+        e.call(REVISION_ARRAY_SET_AT, &args![strings, size, holder]);
+    });
 }
 
 // Translated from 00a94680 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -743,7 +744,7 @@ pub fn ni_switch_node_create_object(e: &mut Engine) -> Ptr<NiSwitchNode> {
     if memory.is_null() {
         return Ptr::NULL;
     }
-    fn_00a94360(e, memory)
+    e.call(0x00a9_4360, &args![memory]).ptr::<NiSwitchNode>()
 }
 
 /// This unit's translated functions, by exe address.

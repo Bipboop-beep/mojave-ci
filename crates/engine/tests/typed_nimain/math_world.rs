@@ -92,6 +92,14 @@ pub(super) fn object_world(e: &mut Engine) {
     e.mem.set_u32(0x011f_5f2c, 0x5151_001c);
     e.mem.set_u32(0x011f_5f6c, 0x5151_001d);
     e.mem.set_u32(0x011f_6050, 0x5151_001e);
+    e.mem.set_u32(0x011f_450c, 0x5151_001f);
+    e.mem.set_u32(0x011f_5b70, 0x5151_0020);
+    e.mem.set_u32(0x011f_5b90, 0x5151_0021);
+    e.mem.set_u32(0x011f_4a40, 0x5151_0022);
+    e.mem.set_u32(0x011f_5eac, 0x5151_0023);
+    e.mem.set_u32(0x011f_5eb4, 0x5151_0024);
+    e.mem.set_u32(0x011f_5e94, 0x5151_0025);
+    e.mem.set_u32(0x011f_49e4, 0x5151_0026);
 }
 
 /// Registers the viewer-string formatting doubles that `NiObject`/`NiObjectNET::GetViewerStrings` call.

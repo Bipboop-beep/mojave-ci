@@ -281,18 +281,18 @@ pub fn ni_texture_codec_expand_compressed_data(
                         dest = dest.wrapping_add(0x10);
                     }
                     if columns_left != 0 {
-                        fn_00a8bdf0(e, this, dest, columns_left, 4);
+                        e.call(0x00a8_bdf0, &args![this, dest, columns_left, 4u32]);
                         dest = dest.wrapping_add(columns_left * 4);
                     }
                     dest = dest.wrapping_add(row_step);
                 }
                 if rows_left != 0 {
                     for _ in 0..blocks_across {
-                        fn_00a8bdf0(e, this, dest, 4, rows_left);
+                        e.call(0x00a8_bdf0, &args![this, dest, 4u32, rows_left]);
                         dest = dest.wrapping_add(0x10);
                     }
                     if columns_left != 0 {
-                        fn_00a8bdf0(e, this, dest, columns_left, rows_left);
+                        e.call(0x00a8_bdf0, &args![this, dest, columns_left, rows_left]);
                     }
                 }
                 level += 1;

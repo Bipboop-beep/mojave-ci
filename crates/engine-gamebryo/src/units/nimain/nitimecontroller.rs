@@ -419,7 +419,7 @@ pub fn ni_time_controller_start_animations(e: &mut Engine, object: Ptr) {
                 let property = e.mem.u32(item + 8);
                 item = e.mem.u32(item);
                 if property != 0 && e.mem.u32(property + 0xc) != 0 {
-                    ni_time_controller_start_animations(e, Ptr::new(property));
+                    e.call(0x00a6_d2d0, &args![property]);
                 }
             }
             break;
@@ -431,7 +431,7 @@ pub fn ni_time_controller_start_animations(e: &mut Engine, object: Ptr) {
         while index < u32::from(e.mem.u16(object.addr() + 0xa6)) {
             let child = e.mem.u32(e.mem.u32(object.addr() + 0xa0) + index * 4);
             if child != 0 {
-                ni_time_controller_start_animations(e, Ptr::new(child));
+                e.call(0x00a6_d2d0, &args![child]);
             }
             index += 1;
         }
@@ -762,7 +762,7 @@ pub fn fn_00a6d390(e: &mut Engine, object: Ptr, time: f32) {
                 let property = e.mem.u32(item + 8);
                 item = e.mem.u32(item);
                 if property != 0 && e.mem.u32(property + 0xc) != 0 {
-                    fn_00a6d390(e, Ptr::new(property), f32::from_bits(pushed));
+                    e.call(0x00a6_d390, &args![property, pushed]);
                 }
             }
             break;
@@ -774,7 +774,7 @@ pub fn fn_00a6d390(e: &mut Engine, object: Ptr, time: f32) {
         while index < u32::from(e.mem.u16(object.addr() + 0xa6)) {
             let child = e.mem.u32(e.mem.u32(object.addr() + 0xa0) + index * 4);
             if child != 0 {
-                fn_00a6d390(e, Ptr::new(child), f32::from_bits(pushed));
+                e.call(0x00a6_d390, &args![child, pushed]);
             }
             index += 1;
         }
@@ -893,11 +893,13 @@ pub fn ni_time_controller_get_viewer_strings(
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let flags = u32::from(e.get(this, NiTimeController::m_uFlags));
-        let text = ni_time_controller_get_viewer_string(e, TEXT_ANIM_TYPE, flags & 1);
+        let text = e.call(0x00a6_d120, &args![TEXT_ANIM_TYPE, flags & 1]).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let flags = u32::from(e.get(this, NiTimeController::m_uFlags));
-        let text = ni_time_controller_get_viewer_string_ov2(e, TEXT_CYCLE_TYPE, (flags >> 1) & 3);
+        let text = e
+            .call(0x00a6_d190, &args![TEXT_CYCLE_TYPE, (flags >> 1) & 3])
+            .u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         for (name, bit) in [(TEXT_ACTIVE, 3), (TEXT_PLAY_BACKWARDS, 4)] {

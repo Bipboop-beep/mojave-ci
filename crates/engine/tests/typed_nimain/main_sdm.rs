@@ -14,11 +14,12 @@ const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
 const SET_START_HOOK: u32 = 0x00aa_2060;
 const NI_NEW: u32 = 0x00aa_13e0;
 
+const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
+
 const EXTERNAL_STEPS: &[u32] = &[
     0x00a5_b630,
     0x00a8_13c0,
     0x00a9_c2a0,
-    0x00a9_27e0,
     0x00a2_9680,
     0x00a8_1520,
     0x00a9_ba80,
@@ -59,6 +60,7 @@ fn main_sdm_init_and_construct() {
             e.mem.set_u32(SHARED_POINT + 4, 0x4000_0000);
             e.mem.set_u32(SHARED_POINT + 8, 0x4040_0000);
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
+            e.register(FIXED_STRING_FROM_TEXT, |_, a| a[0].into_ret());
             e.register(STREAM_CONSTRUCT, |_, a| a[0].into_ret());
             e.register(REGISTER_LOADER, |_, _| Ret::default());
             for &step in EXTERNAL_STEPS {

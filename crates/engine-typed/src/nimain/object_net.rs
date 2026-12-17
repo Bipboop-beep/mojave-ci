@@ -11,6 +11,7 @@ use super::layout::NiObjectNET;
 use super::object;
 use super::palette::memory_deallocate;
 use super::particle_meshes_data::assign;
+use super::time_controller;
 use crate::geometry::low_half;
 use crate::shader::layout::NiTArray;
 use engine_core::ptr::{Layout, Ptr};
@@ -43,7 +44,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const CONTROLLER_CHAIN_LENGTH: u32 = 0x00a6_cd00;
 const NI_GET_VIEWER_STRING_PAIR: u32 = 0x00a7_d5e0;
 
 /// Stream field offset and version thresholds.
@@ -970,14 +970,20 @@ fn streamed_lists_equal(
     let mut mine_controller = e.get(this, NiObjectNET::m_spControllers).addr();
     let mut their_controller = e.get(other, NiObjectNET::m_spControllers).addr();
     let mine_length = if mine_controller != 0 {
-        e.call(CONTROLLER_CHAIN_LENGTH, &args![mine_controller])
-            .u32()
+        typed_call!(
+            super::FAMILY,
+            0x00a6_cd00,
+            time_controller::chain_length(e, Ptr::new(mine_controller))
+        )
     } else {
         0
     };
     let their_length = if their_controller != 0 {
-        e.call(CONTROLLER_CHAIN_LENGTH, &args![their_controller])
-            .u32()
+        typed_call!(
+            super::FAMILY,
+            0x00a6_cd00,
+            time_controller::chain_length(e, Ptr::new(their_controller))
+        )
     } else {
         0
     };

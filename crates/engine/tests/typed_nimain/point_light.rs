@@ -15,7 +15,7 @@ const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const LIGHT_COPY_MEMBERS: u32 = 0x00a7_1ec0;
 const COLORS_DIFFER: u32 = 0x0043_9090;
 const COLOR_VIEWER: u32 = 0x00a6_96c0;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -46,12 +46,12 @@ fn point_light_is_equal() {
         ) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLORS_DIFFER, 0x00aa_10f0])
+    .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, 0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         object_world(e);
-        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
         e.register(COLORS_DIFFER, |_, _| 0u32.into_ret());
         let rtti = make_rtti(e, b"NiPointLight", 0);
         e.register_double(FAKE_RTTI, move |_, _| rtti.into_ret());

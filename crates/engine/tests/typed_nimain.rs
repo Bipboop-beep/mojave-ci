@@ -115,3 +115,25 @@ mod point_light;
 mod property;
 #[path = "typed_nimain/quaternion.rs"]
 mod quaternion;
+#[path = "typed_nimain/switch_node.rs"]
+mod switch_node;
+#[path = "typed_nimain/switch_string_extra_data.rs"]
+mod switch_string_extra_data;
+#[path = "typed_nimain/texture.rs"]
+mod texture;
+#[path = "typed_nimain/texture_codec.rs"]
+mod texture_codec;
+#[path = "typed_nimain/texture_effect.rs"]
+mod texture_effect;
+#[path = "typed_nimain/texture_transform.rs"]
+mod texture_transform;
+#[path = "typed_nimain/time_controller.rs"]
+mod time_controller;
+#[path = "typed_nimain/transform.rs"]
+mod transform;
+#[path = "typed_nimain/tri_based_geom.rs"]
+mod tri_based_geom;
+#[path = "typed_nimain/tri_based_geom_data.rs"]
+mod tri_based_geom_data;
+#[path = "typed_nimain/tri_shape.rs"]
+mod tri_shape;

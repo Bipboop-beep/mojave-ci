@@ -346,7 +346,7 @@ pub fn ni_texture_effect_create_object(e: &mut Engine) -> Ptr {
     if memory == 0 {
         return Ptr::NULL;
     }
-    ni_texture_effect_ni_texture_effect(e, Ptr::new(memory))
+    e.call(0x00a9_2710, &args![memory]).ptr()
 }
 
 // Translated from 00a929d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -574,7 +574,7 @@ pub fn ni_texture_effect_update_projection(e: &mut Engine, this: Ptr) {
 /// [`ni_texture_effect_update_projection`].
 pub fn ni_texture_effect_update_world_data(e: &mut Engine, this: Ptr, data: u32) {
     e.call(AV_OBJECT_UPDATE_WORLD_DATA, &args![this, data]);
-    ni_texture_effect_update_projection(e, this);
+    e.call(0x00a9_2c40, &args![this]);
 }
 
 // Translated from 00a92f10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -662,11 +662,11 @@ pub fn ni_texture_effect_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool
 pub fn ni_texture_effect_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     let memory = e.call(NI_NEW, &args![NI_TEXTURE_EFFECT_SIZE]).u32();
     if memory == 0 {
-        fn_00a92f10(e, this, Ptr::NULL, cloning);
+        e.call(0x00a9_2f10, &args![this, 0u32, cloning]);
         return Ptr::NULL;
     }
-    let clone = ni_texture_effect_ni_texture_effect(e, Ptr::new(memory));
-    fn_00a92f10(e, this, clone, cloning);
+    let clone = e.call(0x00a9_2710, &args![memory]).ptr();
+    e.call(0x00a9_2f10, &args![this, clone, cloning]);
     clone
 }
 
@@ -776,7 +776,7 @@ pub fn ni_texture_effect_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
             .u32();
         add(e, text);
         let mode = e.mem.u32(base + TEXTURE_MODE);
-        let text = ni_texture_effect_get_viewer_string(e, TEXT_TEXTURE_MODE, mode);
+        let text = e.call(0x00a9_2a60, &args![TEXT_TEXTURE_MODE, mode]).u32();
         add(e, text);
         let filter = e.mem.u32(base + FILTER);
         let text = e
@@ -789,10 +789,10 @@ pub fn ni_texture_effect_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
             .u32();
         add(e, text);
         let mode = e.mem.u32(base + TEXTURE_MODE);
-        let text = ni_texture_effect_get_viewer_string(e, TEXT_TEXTURE_MODE, mode);
+        let text = e.call(0x00a9_2a60, &args![TEXT_TEXTURE_MODE, mode]).u32();
         add(e, text);
         let mode = e.mem.u32(base + COORD_MODE);
-        let text = ni_texture_effect_get_viewer_string_ov2(e, TEXT_COORD_MODE, mode);
+        let text = e.call(0x00a9_2b00, &args![TEXT_COORD_MODE, mode]).u32();
         add(e, text);
         let enable = u32::from(e.mem.u8(base + PLANE_ENABLE));
         let text = e

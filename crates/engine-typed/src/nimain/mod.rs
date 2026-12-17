@@ -77,6 +77,17 @@ pub mod point3_xenon;
 pub mod point_light;
 pub mod property;
 pub mod quaternion;
+pub mod switch_node;
+pub mod switch_string_extra_data;
+pub mod texture;
+pub mod texture_codec;
+pub mod texture_effect;
+pub mod texture_transform;
+pub mod time_controller;
+pub mod transform;
+pub mod tri_based_geom;
+pub mod tri_based_geom_data;
+pub mod tri_shape;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(37);
@@ -148,5 +159,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(point_light::funcs());
     all.extend(property::funcs());
     all.extend(quaternion::funcs());
+    all.extend(switch_node::funcs());
+    all.extend(switch_string_extra_data::funcs());
+    all.extend(texture::funcs());
+    all.extend(texture_codec::funcs());
+    all.extend(texture_effect::funcs());
+    all.extend(texture_transform::funcs());
+    all.extend(time_controller::funcs());
+    all.extend(transform::funcs());
+    all.extend(tri_based_geom::funcs());
+    all.extend(tri_based_geom_data::funcs());
+    all.extend(tri_shape::funcs());
     all
 }
