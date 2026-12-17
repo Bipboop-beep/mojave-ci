@@ -17,6 +17,7 @@ use super::dx9_renderer::{
     SLOT_SET_VIEWPORT,
 };
 use super::layout::NiDX9Renderer;
+use super::program_factory::{ni_free_bytes, ni_free_sized};
 use super::{low8, FAMILY};
 use crate::draw::camera;
 use engine_core::ptr::Ptr;
@@ -226,24 +227,6 @@ fn call_memcpy(e: &mut Engine, dst: u32, src: u32, len: u32) {
 }
 
 #[inline(always)]
-fn call_free_sized(e: &mut Engine, block: u32, size: u32) {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_1460,
-        crate::crt::ni_file::free_sized(e, block, size)
-    );
-}
-
-#[inline(always)]
-fn call_ni_free(e: &mut Engine, block: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00aa_10f0,
-        crate::dispatch::object_callbacks::release(e, Ptr::new(block))
-    );
-}
-
-#[inline(always)]
 #[allow(clippy::too_many_arguments)]
 fn call_add_object_to_group(
     e: &mut Engine,
@@ -385,7 +368,7 @@ fn unlink_prepack_records(
                 0
             };
             e.mem.set_u32(record.wrapping_add(0x20), 0);
-            call_free_sized(e, record, PREPACK_RECORD_SIZE);
+            ni_free_sized(e, record, PREPACK_RECORD_SIZE);
             record = next;
         } else {
             previous = record;
@@ -753,7 +736,7 @@ fn callback_array_delete(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> 
     let t = this.addr();
     let base = e.mem.u32(t.wrapping_add(4));
     e.mem.set_u32(t, vtable);
-    call_ni_free(e, base);
+    ni_free_bytes(e, base);
     if flags & 1 != 0 {
         e.call(
             MEMORY_MANAGER_DEALLOCATE,
@@ -2489,7 +2472,7 @@ pub fn build_screen_texture_quads(
     }
     if indices > e.get(this, NiDX9Renderer::pWordA94) {
         let old = e.get(this, NiDX9Renderer::pWordA90);
-        call_ni_free(e, old);
+        ni_free_bytes(e, old);
         let fresh = typed_call!(
             crate::dispatch::FAMILY,
             0x00aa_1070,
@@ -3653,7 +3636,7 @@ pub fn perform_precache(e: &mut Engine, this: Ptr<NiDX9Renderer>) {
                 )
             );
         }
-        call_free_sized(e, record, PREPACK_RECORD_SIZE);
+        ni_free_sized(e, record, PREPACK_RECORD_SIZE);
         record = next;
     }
     e.call(IMPORT_LEAVE_CRITICAL_SECTION, &args![second_lock]);
@@ -3996,7 +3979,7 @@ pub fn render_state_set_float_40(e: &mut Engine, this: Ptr<NiDX9Renderer>, value
 pub fn renderer_delete(e: &mut Engine, this: Ptr<NiDX9Renderer>, flags: u32) -> Ptr<NiDX9Renderer> {
     e.call(RENDERER_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
-        call_free_sized(e, this.addr(), RENDERER_SIZE);
+        ni_free_sized(e, this.addr(), RENDERER_SIZE);
     }
     this
 }

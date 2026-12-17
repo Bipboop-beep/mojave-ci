@@ -4,6 +4,7 @@
 //! No floating-point maths; all operations are pointer, string, COM and D3DX wrapper calls in
 //! guest memory.
 
+use super::dx9_renderer::call_ni_alloc;
 use super::layout::{
     NiD3DHLSLPixelShader, NiD3DHLSLVertexShader, NiD3DPixelShader, NiD3DShaderProgram,
     NiD3DShaderProgramCreatorHLSL, NiD3DVertexShader,
@@ -94,15 +95,6 @@ const SLOT_PS_SET_CONSTANT_TABLE: u32 = 0xa0;
 const SLOT_VS_SET_ENTRY_POINT: u32 = 0xa8;
 const SLOT_VS_SET_SHADER_TARGET: u32 = 0xb0;
 const SLOT_VS_SET_CONSTANT_TABLE: u32 = 0xb8;
-
-#[inline(always)]
-fn ni_new(e: &mut Engine, size: u32) -> u32 {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, size)
-    )
-}
 
 #[inline(always)]
 fn guest_memcpy(e: &mut Engine, dst: u32, src: u32, size: u32) {
@@ -411,7 +403,7 @@ fn create_vertex_shader_loaded(
     recoverable: u32,
     load_code: impl FnOnce(&mut Engine, u32, u32, u32, u32, u32) -> bool,
 ) -> Ptr<NiD3DHLSLVertexShader> {
-    let raw = ni_new(e, HLSL_VERTEX_SHADER_SIZE);
+    let raw = call_ni_alloc(e, HLSL_VERTEX_SHADER_SIZE);
     if raw == 0 {
         return Ptr::NULL;
     }
@@ -492,7 +484,7 @@ fn create_pixel_shader_loaded(
     recoverable: u32,
     load_code: impl FnOnce(&mut Engine, u32, u32, u32, u32, u32) -> bool,
 ) -> Ptr<NiD3DHLSLPixelShader> {
-    let raw = ni_new(e, HLSL_PIXEL_SHADER_SIZE);
+    let raw = call_ni_alloc(e, HLSL_PIXEL_SHADER_SIZE);
     if raw == 0 {
         return Ptr::NULL;
     }
@@ -875,7 +867,7 @@ pub fn create_vertex_shader_from_d3dx_buffer(
     software_vp: u32,
     recoverable: u32,
 ) -> Ptr<NiD3DHLSLVertexShader> {
-    let raw = ni_new(e, HLSL_VERTEX_SHADER_SIZE);
+    let raw = call_ni_alloc(e, HLSL_VERTEX_SHADER_SIZE);
     if raw == 0 {
         return Ptr::NULL;
     }
@@ -949,7 +941,7 @@ pub fn create_pixel_shader_from_d3dx_buffer(
     shader_target: u32,
     recoverable: u32,
 ) -> Ptr<NiD3DHLSLPixelShader> {
-    let raw = ni_new(e, HLSL_PIXEL_SHADER_SIZE);
+    let raw = call_ni_alloc(e, HLSL_PIXEL_SHADER_SIZE);
     if raw == 0 {
         return Ptr::NULL;
     }
