@@ -7513,24 +7513,30 @@ pub fn mesh_clip_triangles(
                     second_ok = false;
                 }
                 if first_ok && second_ok {
-                    fn_00e191a0(
-                        e,
-                        mesh_a,
-                        Ptr::new(out),
-                        triangle_a,
-                        i,
-                        Ptr::new(split_point),
-                        0,
-                    );
-                    fn_00e191a0(
-                        e,
-                        mesh_b,
-                        Ptr::new(out),
-                        triangle_b,
-                        j,
-                        Ptr::new(split_point),
-                        0,
-                    );
+                    e.call(
+                        0x00e1_91a0,
+                        &engine_core::args![
+                            mesh_a,
+                            Ptr::<()>::new(out),
+                            triangle_a,
+                            i,
+                            Ptr::<()>::new(split_point),
+                            0
+                        ],
+                    )
+                    .ptr::<()>();
+                    e.call(
+                        0x00e1_91a0,
+                        &engine_core::args![
+                            mesh_b,
+                            Ptr::<()>::new(out),
+                            triangle_b,
+                            j,
+                            Ptr::<()>::new(split_point),
+                            0
+                        ],
+                    )
+                    .ptr::<()>();
                     let along_bits = x87_quiet_bits(e.mem.u32(parameter_s));
                     let across_bits = x87_quiet_bits(e.mem.u32(parameter_t));
                     report_message(
@@ -7577,15 +7583,18 @@ pub fn mesh_clip_triangles(
                         )
                         .st0;
                     if fcom_ah(tol2, distance) & 0x41 == 0 {
-                        fn_00e191a0(
-                            e,
-                            edge_mesh,
-                            Ptr::new(out),
-                            edge_triangle,
-                            edge,
-                            Ptr::new(at),
-                            0,
-                        );
+                        e.call(
+                            0x00e1_91a0,
+                            &engine_core::args![
+                                edge_mesh,
+                                Ptr::<()>::new(out),
+                                edge_triangle,
+                                edge,
+                                Ptr::<()>::new(at),
+                                0
+                            ],
+                        )
+                        .ptr::<()>();
                         report_message(e, &[ReportPiece::Text(0x010e_b028)], 0x8b7);
                         return 1;
                     }
@@ -7676,15 +7685,18 @@ pub fn mesh_clip_triangles(
                 if !inside {
                     continue;
                 }
-                fn_00e191a0(
-                    e,
-                    meshes[r],
-                    Ptr::new(s + 0x70),
-                    other_triangle,
-                    i,
-                    Ptr::new(split_point),
-                    0,
-                );
+                e.call(
+                    0x00e1_91a0,
+                    &engine_core::args![
+                        meshes[r],
+                        Ptr::<()>::new(s + 0x70),
+                        other_triangle,
+                        i,
+                        Ptr::<()>::new(split_point),
+                        0
+                    ],
+                )
+                .ptr::<()>();
                 e.call(
                     0x00e1_9200,
                     &args![meshes[q], plane_triangle, Ptr::<()>::new(split_point), 0u32],
@@ -8030,15 +8042,18 @@ pub fn mesh_split_parts(e: &mut Engine, this: Ptr, first_part: u32, second_part:
                             let this_mesh = this;
                             let split_at =
                                 |e: &mut Engine, out: u32, triangle: u32, edge: u32, point: u32| {
-                                    fn_00e191a0(
-                                        e,
-                                        this_mesh,
-                                        Ptr::new(out),
-                                        triangle,
-                                        edge,
-                                        Ptr::new(point),
-                                        0,
+                                    e.call(
+                                        0x00e1_91a0,
+                                        &engine_core::args![
+                                            this_mesh,
+                                            Ptr::<()>::new(out),
+                                            triangle,
+                                            edge,
+                                            Ptr::<()>::new(point),
+                                            0
+                                        ],
                                     )
+                                    .ptr::<()>()
                                 };
                             match mask {
                                 // No edge to split.

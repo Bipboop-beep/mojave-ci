@@ -4209,6 +4209,37 @@ fn mesh_sort_triangles() {
 }
 
 #[test]
+fn mesh_split_edge_at_position() {
+    Diff::new(entry!(0x00e1_91a0, mesh_pools::split_edge_at_position(Ptr, Ptr, u32, u32, Ptr, u32) -> Ptr))
+        .goes_by_address(MESH_CALLS)
+        .goes_by_address(&[0x00e1_8ed0])
+        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 0x1234_5600])])
+        .max_calls(4096)
+        .setup(|e, c: &Case| {
+            engine(e);
+            install_heap(e);
+            let positions = [
+                [0.0, 0.0, 0.0, 1.0],
+                [2.0, 0.0, 0.0, 1.0],
+                [0.0, 2.0, 0.0, 1.0],
+                [0.0, -2.0, 0.0, 1.0],
+            ];
+            let (mesh, _, triangles) = pooled_mesh(e, &positions, &[[0,1,2], [1,0,3]]);
+            let triangle = triangles[0];
+            if c.word(0) != 0 {
+                e.mem.set_u32(triangle + 0x14, triangles[1]);
+                e.mem.set_u32(triangles[1] + 0x14, triangle);
+            }
+            let out = e.mem.alloc(8);
+            let position = e.mem.alloc(0x10);
+            put_vec(e, position, [1.0, 0.0, 0.0, 1.0]);
+            args![mesh, out, triangle, 0u32, position, c.word(1)].to_vec()
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn mesh_split_triangle_at_vertex() {
     Diff::new(entry!(0x00e1_9200, mesh_pools::split_triangle_at_vertex(Ptr, u32, Ptr, u32) -> u32))
         .goes_by_address(MESH_CALLS)

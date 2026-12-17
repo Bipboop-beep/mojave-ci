@@ -7452,7 +7452,7 @@ fn mesh_mesh_split_parts() {
         mesh_geometry::mesh_split_parts(Ptr, u32, u32)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_91a0])
+    .goes_by_address(&[0x00e1_91a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7509,7 +7509,7 @@ fn mesh_mesh_clip_triangles() {
         entry!(0x00e1_9d60, mesh_geometry::mesh_clip_triangles(Ptr, u32, Ptr, u32, f32) -> u8),
     )
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_91a0])
+    .goes_by_address(&[0x00e1_91a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)

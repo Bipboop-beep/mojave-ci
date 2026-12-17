@@ -2765,6 +2765,33 @@ pub fn center_on_surface(e: &mut Engine, this: Ptr, limit: f32, point: Ptr, coun
     })
 }
 
+// Typed from 00e191a0
+pub fn split_edge_at_position(
+    e: &mut Engine,
+    this: Ptr,
+    out: Ptr,
+    triangle: u32,
+    edge: u32,
+    position: Ptr,
+    flag: u32,
+) -> Ptr {
+    let vertex = new_vertex_with_position(e, this, position);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e1_8ed0,
+        crate::havok::mesh_geometry::mesh_split_edge(
+            e,
+            this,
+            out,
+            triangle,
+            edge,
+            vertex,
+            crate::word_as(flag)
+        ); words this, out, triangle, edge, vertex, flag
+    );
+    out
+}
+
 // Typed from 00e19200
 pub fn split_triangle_at_vertex(
     e: &mut Engine,
@@ -4661,6 +4688,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e1_5ab0, collapse_edge(Ptr, u32, u32, u8)),
         entry!(0x00e1_5e50, mesh_rebuild_triangles_tree(Ptr)),
         entry!(0x00e1_6e50, center_on_surface(Ptr, f32, Ptr, i32) -> f32),
+        entry!(0x00e1_91a0, split_edge_at_position(Ptr, Ptr, u32, u32, Ptr, u32) -> Ptr),
         entry!(0x00e1_9200, split_triangle_at_vertex(Ptr, u32, Ptr, u32) -> u32),
         entry!(0x00e1_92c0, mesh_append(Ptr, Ptr)),
         entry!(0x00e1_b750, hkgp_mesh_constructor(Ptr) -> Ptr),

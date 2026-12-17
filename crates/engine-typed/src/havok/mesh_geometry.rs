@@ -8852,26 +8852,34 @@ pub fn mesh_clip_triangles(
                 }
                 if first_ok && second_ok {
                     {
-                        let parameters = args![
-                            mesh_a,
-                            Ptr::<()>::new(out),
-                            triangle_a,
-                            i,
-                            Ptr::<()>::new(split_point),
-                            0
-                        ];
-                        e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                        typed_call!(
+                            crate::havok::FAMILY,
+                            0x00e1_91a0,
+                            crate::havok::mesh_pools::split_edge_at_position(
+                                e,
+                                mesh_a,
+                                Ptr::<()>::new(out),
+                                triangle_a,
+                                i,
+                                Ptr::<()>::new(split_point),
+                                0
+                            )
+                        )
                     };
                     {
-                        let parameters = args![
-                            mesh_b,
-                            Ptr::<()>::new(out),
-                            triangle_b,
-                            j,
-                            Ptr::<()>::new(split_point),
-                            0
-                        ];
-                        e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                        typed_call!(
+                            crate::havok::FAMILY,
+                            0x00e1_91a0,
+                            crate::havok::mesh_pools::split_edge_at_position(
+                                e,
+                                mesh_b,
+                                Ptr::<()>::new(out),
+                                triangle_b,
+                                j,
+                                Ptr::<()>::new(split_point),
+                                0
+                            )
+                        )
                     };
                     let along_bits = x87_quiet_bits(e.mem.u32(parameter_s));
                     let across_bits = x87_quiet_bits(e.mem.u32(parameter_t));
@@ -8920,15 +8928,19 @@ pub fn mesh_clip_triangles(
                         .st0;
                     if fcom_ah(tol2, distance) & 0x41 == 0 {
                         {
-                            let parameters = args![
-                                edge_mesh,
-                                Ptr::<()>::new(out),
-                                edge_triangle,
-                                edge,
-                                Ptr::<()>::new(at),
-                                0
-                            ];
-                            e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                            typed_call!(
+                                crate::havok::FAMILY,
+                                0x00e1_91a0,
+                                crate::havok::mesh_pools::split_edge_at_position(
+                                    e,
+                                    edge_mesh,
+                                    Ptr::<()>::new(out),
+                                    edge_triangle,
+                                    edge,
+                                    Ptr::<()>::new(at),
+                                    0
+                                )
+                            )
                         };
                         report_message(e, &[ReportPiece::Text(0x010e_b028)], 0x8b7);
                         return 1;
@@ -9021,15 +9033,19 @@ pub fn mesh_clip_triangles(
                     continue;
                 }
                 {
-                    let parameters = args![
-                        meshes[r],
-                        Ptr::<()>::new(s + 0x70),
-                        other_triangle,
-                        i,
-                        Ptr::<()>::new(split_point),
-                        0
-                    ];
-                    e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e1_91a0,
+                        crate::havok::mesh_pools::split_edge_at_position(
+                            e,
+                            meshes[r],
+                            Ptr::<()>::new(s + 0x70),
+                            other_triangle,
+                            i,
+                            Ptr::<()>::new(split_point),
+                            0
+                        )
+                    )
                 };
                 {
                     let parameters =
@@ -9332,15 +9348,19 @@ pub fn mesh_split_parts(e: &mut Engine, this: Ptr, first_part: u32, second_part:
                             let this_mesh = this;
                             let split_at =
                                 |e: &mut Engine, out: u32, triangle: u32, edge: u32, point: u32| {
-                                    let parameters = args![
-                                        this_mesh,
-                                        Ptr::<()>::new(out),
-                                        triangle,
-                                        edge,
-                                        Ptr::<()>::new(point),
-                                        0
-                                    ];
-                                    e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                                    typed_call!(
+                                        crate::havok::FAMILY,
+                                        0x00e1_91a0,
+                                        crate::havok::mesh_pools::split_edge_at_position(
+                                            e,
+                                            this_mesh,
+                                            Ptr::<()>::new(out),
+                                            triangle,
+                                            edge,
+                                            Ptr::<()>::new(point),
+                                            0
+                                        )
+                                    )
                                 };
                             match mask {
                                 0 => {}
