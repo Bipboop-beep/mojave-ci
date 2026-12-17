@@ -10,10 +10,11 @@
 //! word this does not know stays a call by address.
 
 use super::float_keys;
+use super::key_ops::{commit_inserted_keys, grow_and_split_keys, insert_position};
 use super::quaternion;
 use super::search::{ratio, search, LOWEST_TIME};
 use super::{Keys, NiQuaternion, FAMILY};
-use crate::native::{float_precision, to_float, Real};
+use crate::native::{directed_rounding, float_precision, to_float, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
@@ -172,7 +173,9 @@ pub(crate) fn rotation(
     }
     let time = f64::from(time);
     let found = search(e, time, keys, count, *last_index);
-    let t = if float_precision() {
+    let t = if directed_rounding() {
+        ratio::<Main24>(time, &found)
+    } else if float_precision() {
         ratio::<f32>(time, &found)
     } else {
         ratio::<f64>(time, &found)
@@ -371,4 +374,196 @@ pub fn euler(e: &mut Engine, time: f32, key: Ptr, _next: u32, result: Ptr) {
         euler_value::<f64>(e, time, key.addr())
     };
     quaternion::set_words(e, result.addr(), q);
+}
+
+/// Default quaternion returned when `count == 0` (`011f366c`).
+const NO_KEYS_QUATERNION: u32 = 0x011f_366c;
+/// Size of one Bezier rotation key (`NiBezRotKey`).
+const BEZ_ROT_KEY_SIZE: u32 = 0x24;
+
+// Typed from 00a289b0
+/// `NiRotKey::GenInterpDefault`: copies default/endpoint quaternion or delegates to
+/// `NiRotKey::GenInterp` starting at index 0.
+pub fn gen_interp_default(
+    e: &mut Engine,
+    result: Ptr,
+    time: f32,
+    keys: Ptr,
+    kind: u32,
+    count: u32,
+    size: u32,
+) -> Ptr {
+    let copy4 = |e: &mut Engine, from: u32| {
+        for offset in [0u32, 4, 8, 0xc] {
+            let word = e.mem.u32(from.wrapping_add(offset));
+            e.mem.set_u32(result.addr() + offset, word);
+        }
+    };
+    if count == 0 {
+        copy4(e, NO_KEYS_QUATERNION);
+        return result;
+    }
+    let t = x87_load32(time.to_bits());
+    if x87_load32(e.mem.u32(keys.addr())) > t {
+        copy4(e, keys.addr() + 4);
+        return result;
+    }
+    let last = count.wrapping_sub(1).wrapping_mul(size & 0xff);
+    let last = keys.addr().wrapping_add(last);
+    if x87_load32(e.mem.u32(last)) < t {
+        copy4(e, last.wrapping_add(4));
+        return result;
+    }
+    e.with_stack(4, |e, last_index| {
+        e.mem.set_u32(last_index.addr(), 0);
+        let t_bits = x87_store32(t);
+        typed_call!(
+            FAMILY,
+            0x00a2_8740,
+            gen_interp(
+                e,
+                Ptr::new(result.addr()),
+                f32::from_bits(t_bits),
+                keys,
+                kind,
+                count,
+                last_index,
+                size as u8
+            );
+            words result, t_bits, keys, kind, count, last_index, size
+        );
+    });
+    result
+}
+
+// Typed from 00a28dc0
+/// `NiBezRotKey::FillDerivedVals`: prepares rotation hemisphere/clamping via `00a28ab0` and
+/// computes each key's intermediate quaternion (+0x14) via `NiQuaternion::Intermediate`.
+pub fn bez_fill(e: &mut Engine, keys: Ptr, count: u32, size: u32) {
+    if count < 2 {
+        return;
+    }
+    let base = keys.addr();
+    typed_call!(
+        FAMILY,
+        0x00a2_8ab0,
+        prepare(e, keys, count, size as u8);
+        words keys, count, size
+    );
+    e.with_stack(0x10, |e, quaternion| {
+        let intermediate = |e: &mut Engine, previous: u32, current: u32, next: u32, to: u32| {
+            let made = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_dd50,
+                crate::nimain::quaternion::intermediate(
+                    e,
+                    Ptr::new(quaternion.addr()),
+                    Ptr::new(previous),
+                    Ptr::new(current),
+                    Ptr::new(next)
+                )
+            )
+            .addr();
+            for offset in [0u32, 4, 8, 0xc] {
+                let word = e.mem.u32(made.wrapping_add(offset));
+                e.mem.set_u32(to.wrapping_add(offset), word);
+            }
+        };
+        let second = base.wrapping_add(0x28);
+        intermediate(e, base + 4, base + 4, second, base + 0x14);
+        let last = count - 1;
+        if last > 1 {
+            let mut current = second;
+            for _ in 0..last - 1 {
+                let next = current.wrapping_add(BEZ_ROT_KEY_SIZE);
+                intermediate(
+                    e,
+                    current.wrapping_sub(BEZ_ROT_KEY_SIZE),
+                    current,
+                    next,
+                    current.wrapping_add(0x10),
+                );
+                current = next;
+            }
+        }
+        let final_key = base.wrapping_add(last.wrapping_mul(BEZ_ROT_KEY_SIZE));
+        let before = base
+            .wrapping_add(count.wrapping_mul(BEZ_ROT_KEY_SIZE))
+            .wrapping_sub(0x44);
+        intermediate(
+            e,
+            before,
+            final_key.wrapping_add(4),
+            final_key.wrapping_add(4),
+            final_key.wrapping_add(0x14),
+        );
+    });
+}
+
+// Typed from 00a28f50
+/// `NiBezRotKey::Insert`: inserts a 0x24-byte Bezier rotation key at `time` and recomputes
+/// intermediate quaternions via `00a28dc0`.
+pub fn insert_bez(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
+    let old = e.mem.u32(keys.addr());
+    let time_word = x87_quiet_bits(time.to_bits());
+    e.with_stack(0x14, |e, locals| {
+        let index_word = locals.addr();
+        let at_time = index_word + 4;
+        let n = e.mem.u32(count.addr());
+        let found = typed_call!(
+            FAMILY,
+            0x00a3_d5d0,
+            insert_position(
+                e,
+                f32::from_bits(time_word),
+                Ptr::new(old),
+                n,
+                Ptr::new(index_word),
+                BEZ_ROT_KEY_SIZE
+            )
+        );
+        if !found {
+            return false;
+        }
+        let new = grow_and_split_keys(
+            e,
+            old,
+            count,
+            index_word,
+            BEZ_ROT_KEY_SIZE,
+            Some(0x00a2_bdb0),
+        );
+        let n = e.mem.u32(count.addr());
+        typed_call!(
+            FAMILY,
+            0x00a2_89b0,
+            gen_interp_default(
+                e,
+                Ptr::new(at_time),
+                f32::from_bits(time_word),
+                Ptr::new(old),
+                2,
+                n,
+                BEZ_ROT_KEY_SIZE
+            )
+        );
+        let key = e
+            .mem
+            .u32(index_word)
+            .wrapping_mul(BEZ_ROT_KEY_SIZE)
+            .wrapping_add(new);
+        e.mem.set_u32(key, x87_store32(x87_load32(time.to_bits())));
+        for offset in [0u32, 4, 8, 0xc] {
+            let word = e.mem.u32(at_time + offset);
+            e.mem.set_u32(key.wrapping_add(4 + offset), word);
+        }
+        commit_inserted_keys(e, keys, count, old, new);
+        let n = e.mem.u32(count.addr());
+        typed_call!(
+            FAMILY,
+            0x00a2_8dc0,
+            bez_fill(e, Ptr::new(new), n, BEZ_ROT_KEY_SIZE)
+        );
+        true
+    })
 }

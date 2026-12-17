@@ -522,6 +522,7 @@ fn conditions_from_009fa910() {
         .assert_same();
     Diff::new(entry!(0x009f_d460, operations::query_return_zero(Ptr, u32) -> u32))
         .family(&DISPATCH)
+        .goes_by_address(&[0x00a3_8de0])
         .with_paths(
             &[
                 &[

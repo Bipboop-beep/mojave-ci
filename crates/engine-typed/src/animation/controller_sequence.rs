@@ -254,7 +254,6 @@ const NULL_POINTER_GUARD: u32 = 0x011f_36d8;
 const NULL_POINTER_ATEXIT: u32 = 0x00fd_ada0;
 const MULTI_TARGET_SET_COUNT: u32 = 0x00a2_feb0;
 const NI_MULTI_TARGET_TRANSFORM_CONTROLLER_VTABLE: u32 = 0x0109_6444;
-const TREAD_CONTROLLER_CONSTRUCT: u32 = 0x00a3_6070;
 const TREAD_CONTROLLER_FIND_INDEX: u32 = 0x00a3_5910;
 const TREAD_CONTROLLER_GET_INTERPOLATOR: u32 = 0x00a3_58a0;
 const TREAD_CONTROLLER_ADD: u32 = 0x00a3_5fe0;
@@ -1533,12 +1532,17 @@ pub fn fn_00a31910(
                 crate::crt::ni_file::allocate(e, 0x44u32)
             );
             if block != 0 {
-                let made = e
-                    .call(
-                        TREAD_CONTROLLER_CONSTRUCT,
-                        &args![block, tread_count, tread_sum_word],
+                let made = typed_call!(
+                    FAMILY,
+                    0x00a3_6070,
+                    super::multi_target::construct_with_counts(
+                        e,
+                        Ptr::new(block),
+                        tread_count,
+                        tread_sum_word
                     )
-                    .u32();
+                )
+                .addr();
                 if made != 0 {
                     add_ref(e, made);
                     tread_controller = made;

@@ -48,7 +48,11 @@ fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
 /// The construction both the factory and the clone inline: the `NiBlendInterpolator` constructor
 /// (`00a36890`), the class's vtable, the "no value" point (as words) and the "has value" byte 0.
 fn construct_in(e: &mut Engine, object: u32) {
-    e.call(0x00a3_6890, &args![object]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, Ptr::new(object))
+    );
     e.mem.set_u32(object, VTABLE);
     copy_point(e, object.wrapping_add(POINT_VALUE), NO_POINT);
     e.mem.set_u8(object.wrapping_add(HAS_VALUE), 0);

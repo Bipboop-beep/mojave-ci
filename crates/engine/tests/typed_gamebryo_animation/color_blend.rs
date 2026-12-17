@@ -237,10 +237,10 @@ fn color_blend_create() {
                 }
                 ret(e.mem.alloc(a[0]))
             });
-            e.register(0x00a3_6890, |_, _| Ret::default());
+            super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -318,7 +318,7 @@ fn color_blend_create_clone() {
         stand_ins(e);
         // The clone's writes when the allocation fails reach the null page, as in the exe; map it.
         e.map(0, 0x1000);
-        e.register(0x00a3_6890, |_, _| Ret::default());
+        super::interp_ctor_env(e);
         e.register(0x00a3_7510, |_, _| Ret::default());
         e.mem.set_u32(LOG, c.word(0));
         e.register(0x00aa_13e0, |e, a| {

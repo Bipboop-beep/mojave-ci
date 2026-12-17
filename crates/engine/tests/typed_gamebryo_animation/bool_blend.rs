@@ -112,10 +112,10 @@ fn bool_blend_create_object() {
                 }
                 .into_ret()
             });
-            e.register(0x00a3_6890, |_, a| a[0].into_ret());
+            super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -168,7 +168,7 @@ fn bool_blend_create_clone() {
         .setup(|e, case| {
             world(e);
             e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0]).into_ret());
-            e.register(0x00a3_6890, |_, a| a[0].into_ret());
+            super::interp_ctor_env(e);
             e.register(0x00a3_7510, |_, _| Ret::default());
             let this = e.mem.alloc(0x34);
             e.mem.set_u8(this + BOOL_VALUE, case.word(0) as u8);

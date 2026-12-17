@@ -255,7 +255,7 @@ fn blend_transform_create_clone() {
         e.register_double(0x00aa_13e0, move |e, a| {
             if fail { 0 } else { e.mem.alloc(a[0]) }.into_ret()
         });
-        e.register(0x00a3_6890, |_, a| a[0].into_ret());
+        super::interp_ctor_env(e);
         let size = case.word(3) as u8;
         let this = blend(e, size);
         for i in 0..u32::from(size) {

@@ -117,6 +117,8 @@ mod look_at_controller;
 mod look_ik_note;
 #[path = "typed_gamebryo_animation/material_color_controller.rs"]
 mod material_color_controller;
+#[path = "typed_gamebryo_animation/misc_016.rs"]
+mod misc_016;
 #[path = "typed_gamebryo_animation/morph_data.rs"]
 mod morph_data;
 #[path = "typed_gamebryo_animation/multi_target.rs"]
@@ -181,8 +183,12 @@ mod transform_interp;
 mod tread;
 #[path = "typed_gamebryo_animation/tread_transf.rs"]
 mod tread_transf;
+#[path = "typed_gamebryo_animation/uv_controller.rs"]
+mod uv_controller;
 #[path = "typed_gamebryo_animation/uv_data.rs"]
 mod uv_data;
+#[path = "typed_gamebryo_animation/vis_controller.rs"]
+mod vis_controller;
 
 /// The Gamebryo heap behind `00aa13e0`/`00aa1460`/`00aa1490` (CRT) and `00aa1070`/`00aa10f0`
 /// (DISPATCH): the allocator reference at `011f6080`, through a word to an allocator whose
@@ -233,4 +239,25 @@ pub(crate) fn pointer_map(e: &mut engine_core::prelude::Engine, entries: &[(u32,
     e.mem.set_u32(map + 4, 4);
     e.mem.set_u32(map + 8, table);
     map
+}
+
+/// Maps the `.rdata` sentinel floats (`01015f5c`, `0109696c`, `0109a918`) and registers
+/// `NiObject::NiObject` (`00a5d3a0`) so real `NiInterpolator`/`NiBlendInterpolator`/
+/// `NiFloatInterpolator` constructors can run natively in tests.
+pub(crate) fn interp_ctor_env(e: &mut engine_core::prelude::Engine) {
+    use engine_core::prelude::*;
+    const LOWEST: u32 = (-f32::MAX).to_bits();
+    for (page, addr) in [
+        (0x0101_5000u32, 0x0101_5f5cu32),
+        (0x0109_6000, 0x0109_696c),
+        (0x0109_a000, 0x0109_a918),
+    ] {
+        if !e.mem.is_mapped(addr) {
+            e.map(page, 0x1000);
+        }
+        if e.mem.u32(addr) == 0 {
+            e.mem.set_u32(addr, LOWEST);
+        }
+    }
+    e.register(0x00a5_d3a0, |_, a| a[0].into_ret());
 }

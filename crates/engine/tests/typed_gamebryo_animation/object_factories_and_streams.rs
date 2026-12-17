@@ -61,12 +61,10 @@ fn tread_construct_rot_data_and_bspline_data_create_objects() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
+            super::interp_ctor_env(e);
             let init = if case.word(0) == 1 { 9.0f32 } else { -1.5 };
-            e.register_double(0x00a3_6890, move |e, a| {
-                e.mem.set_f32(a[0] + 0x30, init);
-                a[0].into_ret()
-            });
             let this = e.mem.alloc(0x34);
+            e.mem.set_f32(this + 0x30, init);
             vec![this]
         })
         .run()

@@ -311,7 +311,7 @@ pub fn fn_00a28dc0(e: &mut Engine, keys: Ptr, count: u32, size: u32) {
         return;
     }
     let base = keys.addr();
-    fn_00a28ab0(e, keys, count, size as u8);
+    e.call(0x00a2_8ab0, &args![keys, count, size]);
     e.with_stack(0x10, |e, quaternion| {
         let intermediate = |e: &mut Engine, previous: u32, current: u32, next: u32, to: u32| {
             let made = e
@@ -360,7 +360,7 @@ pub fn fn_00a28dc0(e: &mut Engine, keys: Ptr, count: u32, size: u32) {
 /// Unnamed in the engine map (`cdecl`, two keys): whether two 0x24-byte rotation keys are
 /// equal: time and quaternion (`00a28a80`), then the intermediates at +0x14 (`00a92660`).
 pub fn fn_00a28ea0(e: &mut Engine, first: Ptr, second: Ptr) -> bool {
-    if !fn_00a28a80(e, first, second) {
+    if !e.call(0x00a2_8a80, &args![first, second]).bool() {
         return false;
     }
     e.call(
@@ -458,14 +458,9 @@ pub fn fn_00a28f50(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
             );
         }
         let n = e.mem.u32(count.addr());
-        fn_00a289b0(
-            e,
-            Ptr::new(at_time),
-            f32::from_bits(time_word),
-            Ptr::new(old),
-            2,
-            n,
-            ROTATION_KEY_SIZE,
+        e.call(
+            0x00a2_89b0,
+            &args![at_time, time_word, old, 2u32, n, ROTATION_KEY_SIZE],
         );
         let key = e
             .mem
@@ -484,7 +479,7 @@ pub fn fn_00a28f50(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
         }
         e.mem.set_u32(keys.addr(), new);
         let n = e.mem.u32(count.addr());
-        fn_00a28dc0(e, Ptr::new(new), n, ROTATION_KEY_SIZE);
+        e.call(0x00a2_8dc0, &args![new, n, ROTATION_KEY_SIZE]);
         true
     })
 }

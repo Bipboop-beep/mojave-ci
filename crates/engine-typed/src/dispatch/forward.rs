@@ -2223,12 +2223,12 @@ pub fn initialize_data_forward_to_member_memset(e: &mut Engine, this: Ptr) {
 
 // Typed from 0052baf0
 pub fn tesimagespacemodifier_forward_key_interpolator_construct(e: &mut Engine, this: Ptr) -> u32 {
-    const TESIMAGESPACEMODIFIER_FORWARD_KEY_INTERPOLATOR_CONSTRUCT_TARGET: u32 = 0x00a3_c340;
-    e.call(
-        TESIMAGESPACEMODIFIER_FORWARD_KEY_INTERPOLATOR_CONSTRUCT_TARGET,
-        &args![this, 0u32],
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_c340,
+        crate::animation::float_interpolator::construct_with_data(e, this, Ptr::NULL)
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 0052d220

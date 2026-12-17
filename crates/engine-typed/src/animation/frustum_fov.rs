@@ -38,7 +38,6 @@ const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 const CRT_ATAN: u32 = 0x00ec_9050;
 const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `NiRefObject::DeleteThis`
 /// (virtual slot 1).
@@ -124,8 +123,12 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let interpolator = if block == 0 {
         0
     } else {
-        e.call(FLOAT_INTERPOLATOR_CONSTRUCT, &args![block, data])
-            .u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a3_c340,
+            super::float_interpolator::construct_with_data(e, Ptr::new(block), Ptr::new(data))
+        )
+        .addr()
     };
     let slot = this.addr().wrapping_add(INTERPOLATOR);
     let old = e.mem.u32(slot);

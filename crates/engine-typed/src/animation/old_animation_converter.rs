@@ -40,7 +40,6 @@ const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const SET_CONTROLLERS: u32 = 0x00a5_c000;
 /// `NiObject::NiObject` (`00a5d3a0`) and `NiFloatInterpolator::NiFloatInterpolator` (`00a3c340`).
 const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 /// Vtables of `NiFloatData` (`0102dabc`) and `NiPosData` (`0109717c`).
 const FLOAT_DATA_VTABLE: u32 = 0x0102_dabc;
 const POS_DATA_VTABLE: u32 = 0x0109_717c;
@@ -529,8 +528,16 @@ pub fn convert_look_at_controller(e: &mut Engine, old: Ptr) {
                         crate::crt::ni_file::allocate(e, 0x18u32)
                     );
                     let float = if object != 0 {
-                        e.call(FLOAT_INTERPOLATOR_CONSTRUCT, &args![object, 0u32])
-                            .u32()
+                        typed_call!(
+                            FAMILY,
+                            0x00a3_c340,
+                            super::float_interpolator::construct_with_data(
+                                e,
+                                Ptr::new(object),
+                                Ptr::NULL
+                            )
+                        )
+                        .addr()
                     } else {
                         0
                     };
@@ -603,8 +610,16 @@ pub fn convert_roll_controller(e: &mut Engine, old: Ptr) {
                     crate::crt::ni_file::allocate(e, 0x18u32)
                 );
                 let float = if object != 0 {
-                    e.call(FLOAT_INTERPOLATOR_CONSTRUCT, &args![object, roll])
-                        .u32()
+                    typed_call!(
+                        FAMILY,
+                        0x00a3_c340,
+                        super::float_interpolator::construct_with_data(
+                            e,
+                            Ptr::new(object),
+                            Ptr::new(roll)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };

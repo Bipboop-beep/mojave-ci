@@ -95,19 +95,22 @@ fn link_object_replaces_the_interpolator_for_old_files() {
         .expect_stops(|case| case.word(0) == 0 && case.word(1) == 0)
         .setup(|e, case| {
             interlocked(e);
+            super::interp_ctor_env(e);
             e.register(0x00a5_7630, |_, _| Ret::default());
-            e.register(0x00a6_3430, |_, _| 0x7700u32.into_ret());
+            let data = e.mem.alloc(0x18);
+            e.register_double(0x00a6_3430, move |_, _| data.into_ret());
             let made = e.mem.alloc(0x18);
             let vtable = e.mem.alloc(0x100);
             e.mem.set_u32(vtable + 4, 0x0270_0004);
             e.mem.set_u32(vtable + 0xbc, 0x0270_00bc);
+            e.mem.set_u32(0x0109_6f34 + 4, 0x0270_0004);
+            e.mem.set_u32(0x0109_6f34 + 0xbc, 0x0270_00bc);
             e.mem.set_u32(made, vtable);
             e.mem.set_u32(made + 4, 1);
             e.register(0x0270_0004, |_, _| Ret::default());
             e.register(0x0270_00bc, |_, _| Ret::default());
             e.map(0x0300_0000, 0x1000);
             e.mem.set_u32(0x0300_0000, made);
-            e.mem.set_u32(0x0300_0004, vtable);
             if case.word(1) == 0 {
                 e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
             } else {
@@ -116,14 +119,6 @@ fn link_object_replaces_the_interpolator_for_old_files() {
                     e.mem.u32(0x0300_0000).into_ret()
                 });
             }
-            e.register(0x00a3_c340, |e, a| {
-                let made = e.mem.u32(0x0300_0000);
-                let vtable = e.mem.u32(0x0300_0004);
-                assert_eq!(a[0], made);
-                e.mem.set_u32(a[0] + 8, a[1]);
-                e.mem.set_u32(a[0], vtable);
-                a[0].into_ret()
-            });
             let stream = e.mem.alloc(0x100);
             e.mem.set_u32(
                 stream + 0xd8,

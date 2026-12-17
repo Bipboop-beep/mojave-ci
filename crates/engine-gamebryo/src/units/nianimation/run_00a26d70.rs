@@ -161,7 +161,7 @@ pub fn fn_00a27250(e: &mut Engine, stream: Ptr<NiStream>, count: u32) -> u32 {
     e.with_stack(4, |e, local| {
         let mut key = keys;
         for _ in 0..count {
-            fn_00a26eb0(e, Ptr::new(key), stream);
+            e.call(0x00a2_6eb0, &args![key, stream]);
             read_word(e, stream, key.wrapping_add(8), local.addr());
             read_word(e, stream, key.wrapping_add(0xc), local.addr());
             key = key.wrapping_add(0x10);
@@ -379,7 +379,9 @@ pub fn fn_00a27080(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
             );
         }
         let n = e.mem.u32(count.addr());
-        let value = fn_00a26d70(e, f32::from_bits(time_word), Ptr::new(old), 2, n, 0x10);
+        let value = e
+            .call(0x00a2_6d70, &args![time_word, old, 2u32, n, 0x10u32])
+            .f64();
         e.mem.set_u32(value_word, x87_store32(value));
         let key = (e.mem.u32(index_word) << 4).wrapping_add(new);
         let time_st = x87_load32(time.to_bits());
@@ -441,7 +443,7 @@ pub fn fn_00a27320(e: &mut Engine, stream: Ptr<NiStream>, keys: Ptr, count: u32)
     e.with_stack(4, |e, word| {
         let mut key = keys.addr();
         for _ in 0..count {
-            fn_00a26ef0(e, stream, Ptr::new(key));
+            e.call(0x00a2_6ef0, &args![stream, key]);
             write_word(e, stream, key.wrapping_add(8), word.addr());
             write_word(e, stream, key.wrapping_add(0xc), word.addr());
             key = key.wrapping_add(0x10);

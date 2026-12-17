@@ -54,7 +54,6 @@ const ACCUM_ITEM_CONSTRUCTOR: u32 = 0x00a3_62f0;
 /// (`00a37510`, `(this, clone, cloning)`), `GetViewerStrings` (`00a38080`), the destructor
 /// (`00a37170`), `AddInterpInfo` (`00a36970`), `RemoveInterpInfo` (`00a36a90`) and
 /// `ReallocateArrays` (`00a37690`).
-const BASE_CONSTRUCT_DEFAULT: u32 = 0x00a3_6890;
 const BASE_IS_EQUAL: u32 = 0x00a3_6fd0;
 const BASE_SAVE_BINARY: u32 = 0x00a3_7ec0;
 const BASE_LOAD_BINARY: u32 = 0x00a3_7980;
@@ -185,7 +184,11 @@ pub fn quat_transform_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// accumulated transform (translation and rotation copied, the scale through the x87), no
 /// accumulation array and the reset mark clear. Answers `this`.
 pub fn default_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(BASE_CONSTRUCT_DEFAULT, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, this)
+    );
     let object = this.addr();
     e.mem.set_u32(object, VTABLE);
     copy_words(

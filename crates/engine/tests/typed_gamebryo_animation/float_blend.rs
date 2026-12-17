@@ -83,14 +83,10 @@ fn factory_builds_the_object() {
                     e.mem.alloc(a[0]).into_ret()
                 });
             }
-            e.register(0x00a3_6890, |e, a| {
-                e.mem.set_u32(a[0], 0x4444_4444);
-                e.mem.set_u32(a[0].wrapping_add(0x30), 0x5555_5555);
-                Ret::default()
-            });
+            super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -127,10 +123,7 @@ fn clone_copies_the_members_and_the_value() {
         } else {
             e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0]).into_ret());
         }
-        e.register(0x00a3_6890, |e, a| {
-            e.mem.set_u32(a[0], 0x4444_4444);
-            Ret::default()
-        });
+        super::interp_ctor_env(e);
         e.register(0x00a3_7510, |e, a| {
             e.mem.set_u32(a[1].wrapping_add(8), a[2]);
             Ret::default()
@@ -139,7 +132,7 @@ fn clone_copies_the_members_and_the_value() {
         e.mem.set_u32(this + 0x30, case.f32(1).to_bits());
         vec![this, 0x9876]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
     .run()
     .assert_same();
 }

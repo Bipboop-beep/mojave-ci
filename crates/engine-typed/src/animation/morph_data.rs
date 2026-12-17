@@ -60,7 +60,6 @@ const FLOAT_KEY_AFTER_LOAD_TABLE: u32 = 0x011f_3780;
 /// The Ni allocator, the `NiFloatInterpolator` constructor taking float data, its
 /// `ReplaceKeys`, `NiSprintf` and its `"MT %d"` format, the fixed-string handle for a C string
 /// and `NiColor::LoadBinary`.
-const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const TARGET_NAME_FORMAT: u32 = 0x0109_7788;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
@@ -572,8 +571,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     let interpolator = if made == 0 {
                         0
                     } else {
-                        e.call(FLOAT_INTERPOLATOR_CONSTRUCT, &args![made, 0u32])
-                            .u32()
+                        engine_core::typed_call!(
+                            super::FAMILY,
+                            0x00a3_c340,
+                            super::float_interpolator::construct_with_data(
+                                e,
+                                Ptr::new(made),
+                                Ptr::NULL
+                            )
+                        )
+                        .addr()
                     };
                     engine_core::typed_call!(
                         crate::forms::FAMILY,

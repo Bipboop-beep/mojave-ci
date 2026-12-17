@@ -393,22 +393,17 @@ pub fn ni_uv_controller_on_pre_display(e: &mut Engine, this: Ptr<NiUVController>
         let (size_word, count_word, type_word) = (l, l + 4, l + 8);
         let (v_offset, u_tiling, v_tiling, u_offset) = (l + 0xc, l + 0x10, l + 0x14, l + 0x18);
         let (v_translate, v_scale) = (l + 0x1c, l + 0x20);
-        type Getter = fn(&mut Engine, Ptr<NiUVController>, Ptr, Ptr, Ptr) -> u32;
-        let channels: [(Getter, u32, u32, u32); 4] = [
-            (fn_00a459f0, u_offset, 0x34, 0),
-            (fn_00a45a40, v_offset, 0x3c, 0),
-            (fn_00a45a90, u_tiling, 0x38, one),
-            (fn_00a45ae0, v_tiling, 0x40, one),
+        let channels: [(u32, u32, u32, u32); 4] = [
+            (0x00a4_59f0, u_offset, 0x34, 0),
+            (0x00a4_5a40, v_offset, 0x3c, 0),
+            (0x00a4_5a90, u_tiling, 0x38, one),
+            (0x00a4_5ae0, v_tiling, 0x40, one),
         ];
         for (getter, value, last_index, default) in channels {
             e.mem.set_u32(value, default);
-            let keys = getter(
-                e,
-                this,
-                Ptr::new(count_word),
-                Ptr::new(type_word),
-                Ptr::new(size_word),
-            );
+            let keys = e
+                .call(getter, &args![this, count_word, type_word, size_word])
+                .u32();
             if keys != 0 {
                 let time = x87_quiet_bits(e.mem.u32(this.addr() + 0x28));
                 let words = args![
@@ -500,7 +495,7 @@ pub fn fn_00a45fa0(e: &mut Engine, this: Ptr<NiUVController>, data: u32) {
     e.set(this, NiUVController::m_uiLastVOffsetIdx, 0);
     e.set(this, NiUVController::m_uiLastUTilingIdx, 0);
     e.set(this, NiUVController::m_uiLastVTilingIdx, 0);
-    fn_00a45bc0(e, this);
+    e.call(0x00a4_5bc0, &args![this]);
 }
 
 // Translated from 00a46020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -596,7 +591,7 @@ pub fn ni_uv_controller_create_clone(
     e.set(clone, NiUVController::m_usTextureSet, set);
     let data = e.get(this, NiUVController::m_spUVData);
     if data != 0 {
-        fn_00a45fa0(e, clone, data);
+        e.call(0x00a4_5fa0, &args![clone, data]);
     }
     block
 }

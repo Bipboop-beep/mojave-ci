@@ -3,17 +3,14 @@
 //! key interpolation (`00a296c0`), the time comparison (`00a3d520`), the four-float comparison
 //! (`004a4cc0`) and the array constructor (`0052d160`) stay calls by address.
 
-use super::key_ops::{alloc_keys, create_keys, insert_key, READ_KEY20};
+use super::key_ops::{alloc_keys, create_keys, insert_key, times_equal};
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_store32};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The four floats `00a298f0` answers without keys (`011f3680`).
 const COLOR_KEY_DEFAULT: u32 = 0x011f_3680;
-/// `00a3d520` (`cdecl`, two keys): whether their times are equal.
-const TIMES_EQUAL: u32 = 0x00a3_d520;
-/// The comparison of four floats (`004a4cc0`, `thiscall`, the other floats).
 /// The constructor the 20-byte colour keys' arrays are built with (`0052d160`).
 const COLOR_KEY_CONSTRUCT: u32 = 0x0052_d160;
 
@@ -79,7 +76,7 @@ pub fn colour_value(
 /// floats at +4 (`004a4cc0`). Answers what the last of them answers (its low byte), or the time
 /// comparison's whole answer when the times differ.
 pub fn equal_20(e: &mut Engine, first: Ptr, second: Ptr) -> u32 {
-    let same_time = e.call(TIMES_EQUAL, &args![first, second]).u32();
+    let same_time = typed_call!(FAMILY, 0x00a3_d520, times_equal(e, first, second));
     if same_time & 0xff == 0 {
         return same_time;
     }
@@ -120,7 +117,13 @@ pub fn create(e: &mut Engine, stream: Ptr, count: u32) -> u32 {
         count,
         0x14,
         Some(COLOR_KEY_CONSTRUCT),
-        READ_KEY20,
+        |e, key, stream| {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a2_9640,
+                crate::dispatch::lifecycle::ni_color_a_invoke_load_base(e, key, stream)
+            );
+        },
     )
 }
 

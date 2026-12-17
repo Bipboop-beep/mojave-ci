@@ -1075,7 +1075,7 @@ fn forward_from_00517610() {
     .with_forward(1, 0x0040_3d30, false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0052_baf0, forward::tesimagespacemodifier_forward_key_interpolator_construct(Ptr) -> u32)).with_forward(1, 0x00a3_c340, false).run().assert_same();
+    Diff::new(entry!(0x0052_baf0, forward::tesimagespacemodifier_forward_key_interpolator_construct(Ptr) -> u32)).goes_by_address(&[0x00a3_c340]).with_forward(1, 0x00a3_c340, false).run().assert_same();
     Diff::new(entry!(
         0x0052_d220,
         forward::tesimagespacemodifier_forward(Ptr)

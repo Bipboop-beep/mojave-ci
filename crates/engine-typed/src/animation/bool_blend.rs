@@ -30,7 +30,6 @@ const SLOT_IS_BOOL_VALUE_SUPPORTED: u32 = 0xa4;
 /// (`00a37ec0`) and `GetViewerStrings` (`00a38080`), and the bool blend's destructor body
 /// (`00a37170`).
 const BLEND_CONSTRUCT: u32 = 0x00a3_70b0;
-const BLEND_CONSTRUCT_DEFAULT: u32 = 0x00a3_6890;
 const BLEND_COPY_MEMBERS: u32 = 0x00a3_7510;
 const BLEND_IS_EQUAL: u32 = 0x00a3_6fd0;
 const BLEND_LOAD_BINARY: u32 = 0x00a3_7980;
@@ -100,7 +99,11 @@ pub fn create_object(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(BLEND_CONSTRUCT_DEFAULT, &args![object]);
+    typed_call!(
+        super::FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, Ptr::new(object))
+    );
     finish(e, object);
     Ptr::new(object)
 }

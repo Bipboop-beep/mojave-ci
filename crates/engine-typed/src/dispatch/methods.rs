@@ -559,7 +559,11 @@ pub fn initialize_globals_3(e: &mut Engine) -> u32 {
     e.mem.set_u32(GLOBAL_5, VALUE);
     e.mem.set_u32(GLOBAL_6, VALUE_2);
     e.mem.set_u8(GLOBAL_7, VALUE_3);
-    e.call(0x00a2_91f0, &args![ARGUMENT, 0u32]);
+    engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_91f0,
+        crate::anim_keys::key_tables::store_bool_key_row(e, ARGUMENT, 0u32)
+    );
     1
 }
 

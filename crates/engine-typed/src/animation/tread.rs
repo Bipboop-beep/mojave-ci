@@ -11,7 +11,11 @@ const CURRENT_LERP: u32 = 0x30;
 /// `BSBlendTreadTransfInterpolator::BSBlendTreadTransfInterpolator`: runs the base constructor
 /// (`00a36890`), clears `fCurrLerp` to `0.0`, installs the vtable, and returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x00a3_6890, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a3_6890,
+        super::blend_interp::construct_default(e, this)
+    );
     e.mem.set_f32(this.addr().wrapping_add(CURRENT_LERP), 0.0);
     e.mem.set_u32(this.addr(), VTABLE);
     this
@@ -31,7 +35,11 @@ fn allocate(e: &mut Engine) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x34u32)
     );
     if object != 0 {
-        e.call(0x00a3_6890, &args![object]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00a3_6890,
+            super::blend_interp::construct_default(e, Ptr::new(object))
+        );
         e.mem.set_u32(object.wrapping_add(CURRENT_LERP), 0);
         e.mem.set_u32(object, VTABLE);
     }

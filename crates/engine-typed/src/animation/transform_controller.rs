@@ -100,7 +100,6 @@ const LINK_VERSION: u32 = 0x0a01_0068;
 /// (00a40980).
 const BLEND_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_70b0;
 const BLEND_ACCUM_VTABLE: u32 = 0x0109_6784;
-const BLEND_TRANSFORM_CONSTRUCT: u32 = 0x00a4_0980;
 
 /// The constant words copied into a fresh `NiQuatTransform`: the translation (`011a8400`), the
 /// rotation (`011f3704`) and the scale float (`01096b8c`); the double the pose value compares
@@ -490,11 +489,17 @@ pub fn create_blend_interpolator(
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(
-        BLEND_TRANSFORM_CONSTRUCT,
-        &args![block, flag, threshold, count],
+    typed_call!(
+        FAMILY,
+        0x00a4_0980,
+        super::blend_transform::construct(
+            e,
+            Ptr::new(block),
+            flag,
+            f32::from_bits(threshold),
+            count
+        )
     )
-    .ptr()
 }
 
 // Typed from 00a367c0

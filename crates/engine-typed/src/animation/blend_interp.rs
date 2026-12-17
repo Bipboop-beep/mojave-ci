@@ -220,6 +220,33 @@ pub fn interp_array_item_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     this
 }
 
+// Typed from 00a36890
+/// `NiBlendInterpolator::NiBlendInterpolator()` default constructor: runs the `NiInterpolator`
+/// constructor, zeroes the threshold/flags/counts/arrays, sets all four time/sum floats to
+/// `INVALID_FLOAT`, installs the vtable, sets `m_ucSingleIdx = 0xff` and both priorities `0x80`.
+pub fn construct_default(e: &mut Engine, this: Ptr) -> Ptr {
+    let a = this.addr();
+    typed_call!(FAMILY, 0x00a5_6ff0, super::interpolator::construct(e, this));
+    e.mem.set_u32(a + WEIGHT_THRESHOLD, 0);
+    for (offset, byte) in [
+        (SINGLE_TIME, FLAGS),
+        (HIGH_SUM_OF_WEIGHTS, ARRAY_SIZE),
+        (NEXT_HIGH_SUM_OF_WEIGHTS, INTERP_COUNT),
+    ] {
+        store_invalid(e, a + offset);
+        e.mem.set_u8(a + byte, 0);
+    }
+    e.mem.set_u32(a + INTERP_ARRAY, 0);
+    e.mem.set_u32(a + SINGLE_INTERPOLATOR, 0);
+    let unset = x87_quiet_bits(e.mem.u32(INVALID_FLOAT));
+    e.mem.set_u32(a, NI_BLEND_INTERPOLATOR_VTABLE);
+    e.mem.set_u32(a + HIGH_EASE_SPINNER, unset);
+    e.mem.set_u8(a + SINGLE_INDEX, 0xff);
+    e.mem.set_u8(a + HIGH_PRIORITY, 0x80);
+    e.mem.set_u8(a + NEXT_HIGH_PRIORITY, 0x80);
+    this
+}
+
 // Typed from 00a370b0
 /// `NiBlendInterpolator::NiBlendInterpolator` (Xbox PDB): the `NiInterpolator` constructor, then
 /// the weight threshold, the four cached sums and times `INVALID_FLOAT`, both priorities `0x80`,

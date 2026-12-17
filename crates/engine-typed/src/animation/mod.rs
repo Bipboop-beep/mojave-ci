@@ -196,7 +196,9 @@ pub mod transform_data;
 pub mod transform_interp;
 pub mod tread;
 pub mod tread_transf;
+pub mod uv_controller;
 pub mod uv_data;
+pub mod vis_controller;
 pub mod weights;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -1650,5 +1652,54 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a6_2280, pixel_format::release_replacement_data()),
         entry!(0x00a6_22d0, pixel_format::set_replacement_format(Ptr)),
         entry!(0x00a6_2330, pixel_format::create_checkerboard(Ptr, Ptr, Ptr, u32) -> Ptr),
+        // gamebryo-016
+        entry!(0x00a3_5860, forwarding::bs_multi_target_tread_transf_controller_register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00a3_6070, multi_target::construct_with_counts(Ptr, u32, u32) -> Ptr),
+        entry!(0x00a3_6890, blend_interp::construct_default(Ptr) -> Ptr),
+        entry!(0x00a3_8de0, forwarding::return_zero(Ptr, u32) -> u32),
+        entry!(0x00a3_c340, float_interpolator::construct_with_data(Ptr, Ptr) -> Ptr),
+        entry!(0x00a3_c570, float_interpolator::create_object() -> Ptr),
+        entry!(0x00a4_0980, blend_transform::construct(Ptr, u32, f32, u32) -> Ptr),
+        entry!(0x00a4_09b0, blend_transform::construct_default(Ptr) -> Ptr),
+        entry!(0x00a4_09d0, blend_transform::create_object() -> Ptr),
+        entry!(0x00a4_0a00, blend_transform::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00a4_4d00, vis_controller::get_target_bool_value(Ptr, Ptr)),
+        entry!(0x00a4_4d20, vis_controller::load_binary(Ptr, Ptr)),
+        entry!(0x00a4_4d50, vis_controller::link_object(Ptr, Ptr)),
+        entry!(0x00a4_4eb0, vis_controller::get_rtti() -> Ptr),
+        entry!(0x00a4_4ec0, vis_controller::create_clone(Ptr, u32) -> Ptr),
+        entry!(0x00a4_4f10, vis_controller::create_object() -> Ptr),
+        entry!(0x00a4_4f40, vis_controller::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00a4_5010, uv_data::get_rtti() -> Ptr),
+        entry!(0x00a4_5020, uv_data::destruct(Ptr<uv_data::NiUVData>)),
+        entry!(0x00a4_5090, uv_data::is_equal(Ptr<uv_data::NiUVData>, Ptr<uv_data::NiUVData>) -> bool),
+        entry!(0x00a4_5200, uv_data::scalar_deleting_destructor(Ptr<uv_data::NiUVData>, u32) -> Ptr<uv_data::NiUVData>),
+        entry!(0x00a4_5220, uv_data::set_u_offset_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_5280, uv_data::set_v_offset_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_52e0, uv_data::set_u_tiling_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_5340, uv_data::set_v_tiling_keys(Ptr<uv_data::NiUVData>, u32, u32, u32)),
+        entry!(0x00a4_53a0, uv_data::load_binary(Ptr<uv_data::NiUVData>, Ptr)),
+        entry!(0x00a4_5610, uv_data::save_binary(Ptr<uv_data::NiUVData>, Ptr)),
+        entry!(0x00a4_57d0, uv_data::get_viewer_strings(Ptr<uv_data::NiUVData>, u32)),
+        entry!(0x00a4_5910, uv_controller::link_object(Ptr<uv_controller::NiUVController>, u32)),
+        entry!(0x00a4_5970, uv_controller::register_streamables(Ptr<uv_controller::NiUVController>, u32) -> bool),
+        entry!(0x00a4_59a0, uv_controller::is_equal(Ptr<uv_controller::NiUVController>, Ptr<uv_controller::NiUVController>) -> bool),
+        entry!(0x00a4_59f0, uv_controller::u_offset_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5a40, uv_controller::v_offset_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5a90, uv_controller::u_tiling_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5ae0, uv_controller::v_tiling_keys(Ptr<uv_controller::NiUVController>, Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00a4_5b30, uv_controller::get_rtti() -> Ptr),
+        entry!(0x00a4_5b40, uv_controller::set_target(Ptr<uv_controller::NiUVController>, u32)),
+        entry!(0x00a4_5b60, uv_controller::destruct(Ptr<uv_controller::NiUVController>)),
+        entry!(0x00a4_5bc0, uv_controller::reset_time_extrema(Ptr<uv_controller::NiUVController>)),
+        entry!(0x00a4_5cf0, uv_controller::update(Ptr<uv_controller::NiUVController>, Ptr)),
+        entry!(0x00a4_5d10, uv_controller::on_pre_display(Ptr<uv_controller::NiUVController>)),
+        entry!(0x00a4_5f50, uv_controller::create_object() -> u32),
+        entry!(0x00a4_5fa0, uv_controller::set_uv_data(Ptr<uv_controller::NiUVController>, u32)),
+        entry!(0x00a4_6000, uv_controller::scalar_deleting_destructor(Ptr<uv_controller::NiUVController>, u32) -> Ptr<uv_controller::NiUVController>),
+        entry!(0x00a4_6020, uv_controller::load_binary(Ptr<uv_controller::NiUVController>, Ptr)),
+        entry!(0x00a4_6070, uv_controller::save_binary(Ptr<uv_controller::NiUVController>, Ptr)),
+        entry!(0x00a4_60c0, uv_controller::create_clone(Ptr<uv_controller::NiUVController>, u32) -> u32),
+        entry!(0x00a4_6150, uv_controller::get_viewer_strings(Ptr<uv_controller::NiUVController>, u32)),
     ]
 }

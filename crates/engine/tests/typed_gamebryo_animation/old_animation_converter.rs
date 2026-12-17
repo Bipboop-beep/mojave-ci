@@ -205,7 +205,6 @@ fn convert_path_controller_links_the_interpolator() {
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 const TRANSFORM_CONTROLLER_RTTI: u32 = 0x011f_36ec;
 const TRANSFORM_INTERPOLATOR_RTTI: u32 = 0x011f_3e50;
 const LOOK_AT_INTERPOLATOR_RTTI: u32 = 0x011f_3f90;
@@ -415,7 +414,8 @@ fn convert_look_at_controller_handles_new_and_existing_controllers() {
         ] {
             e.register(addr, |_, _| Ret::default());
         }
-        e.register(FLOAT_INTERPOLATOR_CONSTRUCT, |_, a| a[0].into_ret());
+        super::interp_ctor_env(e);
+        e.mem.set_u32(0x0109_6f34 + SLOT_COLLAPSE, 0x00ff_2503);
         let data = e.mem.alloc(0x40);
         let pos_keys = e.mem.alloc(0x30);
         let scale_keys = e.mem.alloc(0x30);
@@ -461,8 +461,9 @@ fn convert_look_at_controller_handles_new_and_existing_controllers() {
             e.mem.set_u32(target + 0xc, existing_ctrl);
         }
         let old = e.mem.alloc(0x40);
+        let roll_data = e.mem.alloc(0x18);
         e.mem.set_u32(old + 0x2c, target);
-        e.mem.set_u32(old + 0x38, 0x5555);
+        e.mem.set_u32(old + 0x38, roll_data);
         e.mem.set_u16(old + 0x34, case.word(2) as u16);
         vec![old]
     })
@@ -491,7 +492,8 @@ fn convert_roll_controller_walks_controllers_and_attaches_roll() {
             }
         });
         e.register(REMOVE_CONTROLLER, |_, _| Ret::default());
-        e.register(FLOAT_INTERPOLATOR_CONSTRUCT, |_, a| a[0].into_ret());
+        super::interp_ctor_env(e);
+        e.mem.set_u32(0x0109_6f34 + SLOT_COLLAPSE, 0x00ff_2704);
         for addr in [0x00ff_2501u32, 0x00ff_2502, 0x00ff_2503] {
             e.register(addr, |_, _| Ret::default());
         }
@@ -505,8 +507,9 @@ fn convert_roll_controller_walks_controllers_and_attaches_roll() {
         });
         let target = e.mem.alloc(0x10);
         let old = e.mem.alloc(0x40);
+        let roll_data = e.mem.alloc(0x18);
         e.mem.set_u32(old + 0x2c, target);
-        e.mem.set_u32(old + 0x38, 0x4444);
+        e.mem.set_u32(old + 0x38, roll_data);
         if case.word(0) == 1 {
             let look_at = rtti_object(
                 e,
@@ -571,7 +574,8 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
         e.register(0x00a6_d450, |_, _| Ret::default());
         e.register(0x00a6_d0a0, |_, _| Ret::default());
         e.register(REMOVE_CONTROLLER, |_, _| Ret::default());
-        e.register(FLOAT_INTERPOLATOR_CONSTRUCT, |_, a| a[0].into_ret());
+        super::interp_ctor_env(e);
+        e.mem.set_u32(0x0109_6f34 + SLOT_COLLAPSE, 0x00ff_2503);
         for addr in [0x00ff_2501u32, 0x00ff_2502, 0x00ff_2503] {
             e.register(addr, |_, _| Ret::default());
         }

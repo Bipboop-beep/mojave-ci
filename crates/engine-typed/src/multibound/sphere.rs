@@ -28,7 +28,6 @@ const SPHERE_VTABLE: u32 = 0x0101_ea8c;
 /// save (`00a26df0`, `00a3da50`), cdecl with the float's address.
 const POINT_LOAD_BINARY: u32 = 0x00a5_9be0;
 const POINT_SAVE_BINARY: u32 = 0x00a6_9780;
-const STREAM_LOAD_FLOAT: u32 = 0x00a2_6df0;
 const STREAM_SAVE_FLOAT: u32 = 0x00a3_da50;
 /// `NiGetViewerString` (`00a7d330`), the word at `01203108` it is given, the float overload
 /// (`00a7d550`), a point's (`00a59af0`) and the strings' add (`0096a610`).
@@ -139,9 +138,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         POINT_LOAD_BINARY,
         &args![this.addr().wrapping_add(CENTER), stream],
     );
-    e.call(
-        STREAM_LOAD_FLOAT,
-        &args![stream, this.addr().wrapping_add(RADIUS)],
+    engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a2_6df0,
+        crate::anim_keys::key_ops::stream_read_u32(
+            e,
+            stream,
+            Ptr::new(this.addr().wrapping_add(RADIUS))
+        )
     );
 }
 

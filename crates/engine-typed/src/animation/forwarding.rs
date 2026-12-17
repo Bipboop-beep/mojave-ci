@@ -55,6 +55,29 @@ pub fn bs_multi_target_tread_transf_controller_load_binary(e: &mut Engine, this:
     e.call(0x00a2_f910, &args![this, stream]);
 }
 
+// Typed from 00a35860
+pub fn bs_multi_target_tread_transf_controller_register_streamables(
+    e: &mut Engine,
+    this: Ptr,
+    stream: Ptr,
+) -> bool {
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a2_f8b0,
+        crate::particles::reset_on_loop::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    )
+}
+
+// Typed from 00a38de0
+/// Shared `thiscall(this, arg) -> 0` virtual stub.
+pub fn return_zero(_e: &mut Engine, _this: Ptr, _unused: u32) -> u32 {
+    0
+}
+
 // Typed from 00a35870
 pub fn bs_multi_target_tread_transf_controller_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(

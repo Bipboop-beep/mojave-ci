@@ -9,12 +9,13 @@
 //! holding one of the functions here. Any other word (none in the game) is called by address as the
 //! exe does.
 
+use super::key_ops::{commit_inserted_keys, grow_and_split_keys, insert_position};
 use super::search::{ratio, round, search, LOWEST_TIME};
-use super::Keys;
+use super::{Keys, FAMILY};
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, Engine};
+use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
+use engine_core::{args, typed_call, Engine};
 
 /// The float key types' interpolation functions, one word per key type (`cdecl`, (ratio, key, next
 /// key, &result)).
@@ -153,7 +154,9 @@ pub(crate) fn gen_interp_at(
     let first = count == 1 || time == LOWEST_TIME;
     let mut last = if first { 0 } else { e.mem.u32(last_index) };
     let size = key_size & 0xff;
-    let bits = if float_precision() {
+    let bits = if directed_rounding() {
+        value::<Main24>(e, time, keys, key_type, count, &mut last, size)
+    } else if float_precision() {
         value::<f32>(e, time, keys, key_type, count, &mut last, size)
     } else {
         value::<f64>(e, time, keys, key_type, count, &mut last, size)
@@ -168,7 +171,13 @@ pub(crate) fn gen_interp_at(
 /// The linear blend of `a` and `b` by `t` (`cdecl`, three floats, the value in ST0): `t * b + (1 -
 /// t) * a`, rounded to a float.
 pub fn lerp(_e: &mut Engine, t: f32, a: f32, b: f32) -> f64 {
-    let bits = if float_precision() {
+    let bits = if directed_rounding() {
+        lerp_value(
+            Main24::load(t.to_bits()),
+            Main24::load(a.to_bits()),
+            Main24::load(b.to_bits()),
+        )
+    } else if float_precision() {
         lerp_value(t, a, b)
     } else {
         lerp_value(f64::from(t), f64::from(a), f64::from(b))
@@ -190,7 +199,10 @@ pub fn hermite(
     end: f32,
     end_tangent: f32,
 ) -> f64 {
-    let bits = if float_precision() {
+    let bits = if directed_rounding() {
+        let w = |x: f32| Main24::load(x.to_bits());
+        hermite_value(w(t), w(start), w(start_tangent), w(end), w(end_tangent))
+    } else if float_precision() {
         hermite_value(t, start, start_tangent, end, end_tangent)
     } else {
         let w = f64::from;
@@ -203,7 +215,9 @@ pub fn hermite(
 /// stored at `result`.
 fn interpolation(e: &mut Engine, function: u32, t: f32, key: Ptr, next: Ptr, result: Ptr) {
     let (t, key, next) = (t.to_bits(), key.addr(), next.addr());
-    let value = if float_precision() {
+    let value = if directed_rounding() {
+        interpolate::<Main24>(e, function, t, key, next)
+    } else if float_precision() {
         interpolate::<f32>(e, function, t, key, next)
     } else {
         interpolate::<f64>(e, function, t, key, next)
@@ -349,4 +363,151 @@ pub fn hermite_split(
             second,
         );
     }
+}
+
+/// Default float returned when `count == 0` (`011f3650`).
+const NO_KEYS_VALUE: u32 = 0x011f_3650;
+
+// Typed from 00a26d70
+/// `NiFloatKey::GenInterpDefault`: returns the default float without keys, the first/last key
+/// value outside the time range, or delegates to `NiFloatKey::GenInterp` starting at index 0.
+pub fn gen_interp_default(
+    e: &mut Engine,
+    time: f32,
+    keys: Ptr,
+    kind: u32,
+    count: u32,
+    size: u32,
+) -> f64 {
+    if count == 0 {
+        return x87_load32(e.mem.u32(NO_KEYS_VALUE));
+    }
+    let t = x87_load32(time.to_bits());
+    if x87_load32(e.mem.u32(keys.addr())) > t {
+        return x87_load32(e.mem.u32(keys.addr() + 4));
+    }
+    let last = count.wrapping_sub(1).wrapping_mul(size & 0xff);
+    let last = keys.addr().wrapping_add(last);
+    if x87_load32(e.mem.u32(last)) < t {
+        return x87_load32(e.mem.u32(last.wrapping_add(4)));
+    }
+    e.with_stack(4, |e, last_index| {
+        e.mem.set_u32(last_index.addr(), 0);
+        let t_bits = x87_store32(t);
+        typed_call!(
+            FAMILY,
+            0x00a2_6b40,
+            gen_interp(
+                e,
+                f32::from_bits(t_bits),
+                keys,
+                kind,
+                count,
+                last_index,
+                size as u8
+            );
+            words t_bits, keys, kind, count, last_index, size
+        )
+    })
+}
+
+// Typed from 00a27080
+/// Inserts a 16-byte Bezier float key at `time` into `*keys`/`*count`, splitting adjacent
+/// Hermite tangents through `00a420e0` when inserted between existing keys.
+pub fn insert_bez(e: &mut Engine, time: f32, keys: Ptr, count: Ptr) -> bool {
+    const BEZ_KEY_SIZE: u32 = 0x10;
+    let old = e.mem.u32(keys.addr());
+    let time_word = x87_quiet_bits(time.to_bits());
+    e.with_stack(0x20, |e, locals| {
+        let locals = locals.addr();
+        let index_word = locals;
+        let previous_out = locals + 4;
+        let value_word = locals + 8;
+        let next_time = locals + 0xc;
+        let next_value = locals + 0x10;
+        let previous_time = locals + 0x14;
+        let previous_value = locals + 0x18;
+        let n = e.mem.u32(count.addr());
+        let found = typed_call!(
+            FAMILY,
+            0x00a3_d5d0,
+            insert_position(
+                e,
+                f32::from_bits(time_word),
+                Ptr::new(old),
+                n,
+                Ptr::new(index_word),
+                BEZ_KEY_SIZE
+            )
+        );
+        if !found {
+            return false;
+        }
+        let new = grow_and_split_keys(e, old, count, index_word, BEZ_KEY_SIZE, None);
+        let n = e.mem.u32(count.addr());
+        let value = typed_call!(
+            FAMILY,
+            0x00a2_6d70,
+            gen_interp_default(
+                e,
+                f32::from_bits(time_word),
+                Ptr::new(old),
+                2,
+                n,
+                BEZ_KEY_SIZE
+            )
+        );
+        e.mem.set_u32(value_word, x87_store32(value));
+        let key = (e.mem.u32(index_word) << 4).wrapping_add(new);
+        let time_st = x87_load32(time.to_bits());
+        e.mem.set_u32(key, x87_store32(time_st));
+        let value_st = x87_load32(e.mem.u32(value_word));
+        e.mem.set_u32(key.wrapping_add(4), x87_store32(value_st));
+        e.mem.set_u32(key.wrapping_add(8), 0);
+        e.mem.set_u32(key.wrapping_add(0xc), 0);
+        let index = e.mem.u32(index_word);
+        if index != 0 && index != e.mem.u32(count.addr()) {
+            let at = (index << 4).wrapping_add(new);
+            let copy = |e: &mut Engine, to: u32, from: u32| {
+                let word = x87_quiet_bits(e.mem.u32(from));
+                e.mem.set_u32(to, word);
+            };
+            copy(e, previous_value, at.wrapping_sub(0xc));
+            copy(e, previous_time, at.wrapping_sub(0x10));
+            copy(e, previous_out, at.wrapping_sub(4));
+            copy(e, next_value, at.wrapping_add(0x14));
+            copy(e, next_time, at.wrapping_add(0x10));
+            copy(e, value_word, at.wrapping_add(0x18));
+            let pushed = |e: &Engine, from: u32| x87_quiet_bits(e.mem.u32(from));
+            let pv = pushed(e, previous_value);
+            let pt = pushed(e, previous_time);
+            let nv = pushed(e, next_value);
+            let nt = pushed(e, next_time);
+            let ts = x87_store32(time_st);
+            let vs = x87_store32(value_st);
+            typed_call!(
+                FAMILY,
+                0x00a4_20e0,
+                hermite_split(
+                    e,
+                    f32::from_bits(pv),
+                    f32::from_bits(pt),
+                    Ptr::new(previous_out),
+                    f32::from_bits(nv),
+                    f32::from_bits(nt),
+                    Ptr::new(value_word),
+                    f32::from_bits(ts),
+                    vs,
+                    Ptr::new(previous_value),
+                    Ptr::new(previous_time)
+                )
+            );
+            copy(e, at.wrapping_sub(4), previous_out);
+            copy(e, key.wrapping_add(8), previous_value);
+            copy(e, key.wrapping_add(0xc), previous_time);
+            copy(e, at.wrapping_add(0x18), value_word);
+        }
+        commit_inserted_keys(e, keys, count, old, new);
+        true
+    })
 }

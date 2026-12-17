@@ -18,11 +18,7 @@ fn factory_args(e: &mut Engine, case: &Case, cloning: bool) -> Vec<u32> {
             e.mem.alloc(a[0]).into_ret()
         });
     }
-    e.register(0x00a3_6890, |e, a| {
-        e.mem.set_u32(a[0], 0x1234);
-        e.mem.set_u32(a[0] + 0x30, 0x5678);
-        0u32.into_ret()
-    });
+    super::interp_ctor_env(e);
     e.register(0x00a3_7510, |_, _| 0u32.into_ret());
     if cloning {
         vec![original, 0x9876]
@@ -36,7 +32,7 @@ fn factory() {
     Diff::new(entry!(0x00a4_2f90, tread::create() -> Ptr))
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| factory_args(e, case, false))
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }
@@ -47,7 +43,7 @@ fn clone_from_factory() {
         .inputs(&[Input::Flag, Input::F32])
         .expect_stops(|case| case.word(0) == 0)
         .setup(|e, case| factory_args(e, case, true))
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a3_6890])
         .run()
         .assert_same();
 }

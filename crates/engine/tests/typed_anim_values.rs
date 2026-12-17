@@ -70,7 +70,7 @@ const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const CI_FMOD: u32 = 0x00ec_913a;
-const POS_KEY_FRAME: u32 = 0x00a2_77c0;
+const VEC_NORMALIZE: u32 = 0x004a_0c10;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -226,6 +226,7 @@ fn world(e: &mut Engine) {
         0x0103_2000,
         0x0103_4000,
         0x0106_c000,
+        0x0109_5000,
         0x0109_6000,
         0x0109_9000,
         0x0109_a000,
@@ -258,6 +259,7 @@ fn world(e: &mut Engine) {
     e.mem.set_u64(0x0103_0f28, 0.0001f64.to_bits());
     e.mem.set_u64(0x0103_4208, 6.0f64.to_bits());
     e.mem.set_u32(0x0106_c2e0, THIRD);
+    e.mem.set_u32(0x0109_59f4, 1e-5f32.to_bits());
     e.mem.set_u32(0x0109_6324, LOWEST);
     e.mem.set_u32(0x0109_696c, LOWEST);
     e.mem.set_u32(0x0109_6b8c, LOWEST);
@@ -337,6 +339,7 @@ fn world(e: &mut Engine) {
     );
     words(e, BOOL_TABLE, &[0, BOOL_STAND_IN, 0, 0, 0, BOOL_STEP]);
     words(e, 0x011f_3c18, &[0, VT_FN + 0x400, 0x00a2_7d60, 0, 0, 0]);
+    words(e, 0x011f_3b88, &[0, VT_FN + 0x404, 0x00a2_7e40, 0, 0, 0]);
     // The path searches' tolerance; a position interpolation the family does not know (key type 4).
     e.mem.set_u64(0x0103_2980, f64::from(0.0001f32).to_bits());
     e.mem.set_u32(0x011f_3cb8, VT_FN + 0x400);
@@ -357,22 +360,9 @@ fn world(e: &mut Engine) {
         let y = f64::from_bits(u64::from(a[2]) | u64::from(a[3]) << 32);
         ret_f(x % y)
     });
-    // The frame function (cdecl: ratio, key, next key, key type, tangent, second vector, third
-    // vector, curvature): logs the ratio and the type; the tangent is the key's point, the second
-    // vector the next key's, the third their sum, the curvature the ratio.
-    e.register(POS_KEY_FRAME, |e, a| {
-        log(e, 0x77c0, a[0]);
-        log(e, 0x1_77c0, a[3]);
-        for k in 0..3 {
-            let p = e.mem.u32(a[1] + 4 + 4 * k);
-            let q = e.mem.u32(a[2] + 4 + 4 * k);
-            let sum = f32::from_bits(p) + f32::from_bits(q);
-            e.mem.set_u32(a[4] + 4 * k, p);
-            e.mem.set_u32(a[5] + 4 * k, q);
-            e.mem.set_u32(a[6] + 4 * k, sum.to_bits());
-        }
-        e.mem.set_u32(a[7], a[0]);
-        ret(0)
+    e.register(VEC_NORMALIZE, |e, a| {
+        log(e, 0x0c10, a[0]);
+        ret_f(1.0)
     });
     // A bool key function the family does not know: the next key's byte, logged.
     e.register(BOOL_STAND_IN, |e, a| {
@@ -381,11 +371,19 @@ fn world(e: &mut Engine) {
         e.mem.set_u8(a[3], b ^ 1);
         ret(0)
     });
-    // A position derivative the family does not know: logs, writes its key's first three floats.
+    // Position derivatives the family does not know: log, write key's floats.
     e.register(VT_FN + 0x400, |e, a| {
         log(e, 0x0400, a[0]);
         for k in 0..3 {
             let w = e.mem.u32(a[1] + 4 + 4 * k);
+            e.mem.set_u32(a[3] + 4 * k, w);
+        }
+        ret(0)
+    });
+    e.register(VT_FN + 0x404, |e, a| {
+        log(e, 0x0404, a[0]);
+        for k in 0..3 {
+            let w = e.mem.u32(a[2] + 4 + 4 * k);
             e.mem.set_u32(a[3] + 4 * k, w);
         }
         ret(0)
@@ -421,7 +419,7 @@ impl Vals for Diff {
     fn vals(self) -> Diff {
         self.family(&animation::ANIMATION)
             .family(&anim_keys::ANIM_KEYS)
-            .goes_by_address(&[FTOL, SQRT])
+            .goes_by_address(&[FTOL, SQRT, VEC_NORMALIZE])
             .allow_nan_payloads()
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
