@@ -431,11 +431,10 @@ pub fn build_declaration(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 /// What a stream's pack calls: the buffer data's update (`00e8f040`, `thiscall`, one word), the
-/// stream's chip maker (`00e69b40`, `thiscall(buffer data, stream)`), the entry packer (`00e7a200`,
-/// `thiscall`, nine words: the geometry family's element pack, a direct call while that family is on)
-/// and the data's own pack of the derived vectors (`00a855f0`, `thiscall`, eight words).
+/// entry packer (`00e7a200`, `thiscall`, nine words: the geometry family's element pack, a direct
+/// call while that family is on) and the data's own pack of the derived vectors (`00a855f0`,
+/// `thiscall`, eight words).
 const BUFFER_DATA_UPDATE: u32 = 0x00e8_f040;
-const NEW_STREAM_CHIP: u32 = 0x00e6_9b40;
 const PACK_DERIVED: u32 = 0x00a8_55f0;
 
 /// What an entry of the declaration does in a stream's pack, by its usage: packed always, packed with
@@ -562,7 +561,11 @@ pub fn pack_stream(
                 ) {
                     return 0;
                 }
-                result = e.call(NEW_STREAM_CHIP, &args![buffer_data, stream]).u32();
+                result = typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e6_9b40,
+                    crate::shader::dx9_renderer::stream_chip_at(e, Ptr::new(buffer_data), stream)
+                );
                 flags = 0xfff;
             }
             let manager = e.mem.u32(base.wrapping_add(0xc));

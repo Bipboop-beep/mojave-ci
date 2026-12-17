@@ -41,6 +41,7 @@ pub mod bs_shader;
 pub mod constants;
 pub mod creators;
 pub mod distant_tree;
+pub mod dx9_renderer;
 pub mod effects;
 pub mod geometry;
 pub mod layout;
@@ -550,6 +551,207 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b6_3680, tasks::occlusion_result(Ptr, u32, u32) -> u8),
         entry!(0x00b6_d3f0, shadow_maps::take_map(Ptr) -> u32),
         entry!(0x00b6_d4c0, shadow_maps::give_back_map(Ptr, u32)),
+        // NiDX9Renderer core setup, capabilities, textures, streams and helpers (gamebryo-056).
+        entry!(
+            0x00a5_f200,
+            dx9_renderer::vertex_color_property_rtti(Ptr) -> u32
+        ),
+        entry!(
+            0x00a5_f4f0,
+            dx9_renderer::z_buffer_property_rtti(Ptr) -> u32
+        ),
+        entry!(
+            0x00a5_f500,
+            dx9_renderer::z_buffer_property_type(Ptr) -> u32
+        ),
+        entry!(
+            0x00a7_65c0,
+            dx9_renderer::pixel_format_not_equal(Ptr, Ptr) -> bool
+        ),
+        entry!(
+            0x00a9_50f0,
+            dx9_renderer::vertex_color_property_delete(Ptr, u32) -> Ptr
+        ),
+        entry!(0x00b7_99a0, dx9_renderer::get_d3d_from_ni(u32, Ptr)),
+        entry!(0x00e6_9410, dx9_renderer::load_direct3d_library() -> bool),
+        entry!(0x00e6_9460, dx9_renderer::create_direct3d9(u8) -> i32),
+        entry!(
+            0x00e6_9510,
+            dx9_renderer::select_device_type_and_behavior(u32, Ptr, Ptr) -> u8
+        ),
+        entry!(
+            0x00e6_95c0,
+            dx9_renderer::find_closest_pixel_format(Ptr<_>, u32) -> u32
+        ),
+        entry!(0x00e6_95e0, dx9_renderer::max_vertex_count(Ptr<_>) -> u32),
+        entry!(0x00e6_95f0, dx9_renderer::flag_8a4(Ptr<_>) -> u8),
+        entry!(
+            0x00e6_9600,
+            dx9_renderer::default_render_target_group(Ptr<_>) -> u32
+        ),
+        entry!(
+            0x00e6_9610,
+            dx9_renderer::default_target_back_buffer_count(Ptr<_>) -> u32
+        ),
+        entry!(
+            0x00e6_9620,
+            dx9_renderer::default_target_buffer(Ptr<_>) -> u32
+        ),
+        entry!(
+            0x00e6_9640,
+            dx9_renderer::create_texture_from_manager(Ptr<_>, u32, u32, u32) -> u32
+        ),
+        entry!(
+            0x00e6_9650,
+            dx9_renderer::purge_texture_data(Ptr<_>, u32) -> bool
+        ),
+        entry!(0x00e6_9660, dx9_renderer::end_frame(Ptr<_>) -> bool),
+        entry!(
+            0x00e6_98a0,
+            dx9_renderer::draw_indexed_triangles(Ptr<_>, u32, u32, u32, u32) -> u32
+        ),
+        entry!(
+            0x00e6_98d0,
+            dx9_renderer::draw_indexed_strips(Ptr<_>, u32, u32, u32, u32) -> u32
+        ),
+        entry!(0x00e6_9900, dx9_renderer::set_batch_words(Ptr<_>, u32, u32)),
+        entry!(0x00e6_9920, dx9_renderer::release_batched_nodes(Ptr<_>)),
+        entry!(
+            0x00e6_9960,
+            dx9_renderer::set_render_state_mode(Ptr<_>, u32) -> u32
+        ),
+        entry!(
+            0x00e6_9970,
+            dx9_renderer::purge_vertex_shader(Ptr<_>, u32) -> u32
+        ),
+        entry!(
+            0x00e6_99c0,
+            dx9_renderer::purge_pixel_shader(Ptr<_>, u32) -> u32
+        ),
+        entry!(
+            0x00e6_9a00,
+            dx9_renderer::create_geometry_group(Ptr<_>, u32) -> u32
+        ),
+        entry!(
+            0x00e6_9a20,
+            dx9_renderer::set_device_property(Ptr<_>, u32, u32, u32) -> bool
+        ),
+        entry!(0x00e6_9a60, dx9_renderer::get_system_desc() -> u32),
+        entry!(0x00e6_9ad0, dx9_renderer::set_last_error_string(Ptr) -> u32),
+        entry!(0x00e6_9b00, dx9_renderer::cast_by_rtti(Ptr, u32) -> u32),
+        entry!(0x00e6_9b40, dx9_renderer::stream_chip_at(Ptr, u32) -> u32),
+        entry!(
+            0x00e6_9b60,
+            dx9_renderer::write_packed_vertex(Ptr, Ptr, Ptr, Ptr, u32, u32, u32, u32) -> Ptr
+        ),
+        entry!(
+            0x00e6_9c00,
+            dx9_renderer::format_behavior_flags(Ptr<_>) -> u32
+        ),
+        entry!(
+            0x00e6_9c90,
+            dx9_renderer::framebuffer_index_to_d3d_format(u32) -> u32
+        ),
+        entry!(
+            0x00e6_9d00,
+            dx9_renderer::d3d_format_to_framebuffer_index(u32) -> u32
+        ),
+        entry!(
+            0x00e6_9e50,
+            dx9_renderer::presentation_interval_flag(u32) -> u32
+        ),
+        entry!(
+            0x00e6_b8f0,
+            dx9_renderer::make_row_major_matrix(Ptr, Ptr, Ptr, f32)
+        ),
+        entry!(0x00e6_b990, dx9_renderer::init_default_fields(Ptr<_>)),
+        entry!(
+            0x00e6_bdc0,
+            dx9_renderer::create_gpu_program_caches(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
+        ),
+        entry!(
+            0x00e6_bf50,
+            dx9_renderer::build_present_parameters(
+                Ptr<_>,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                Ptr,
+            ) -> u8
+        ),
+        entry!(
+            0x00e6_c240,
+            dx9_renderer::query_device_caps(Ptr<_>, u32) -> u8
+        ),
+        entry!(
+            0x00e6_c550,
+            dx9_renderer::create_default_pixel_data(Ptr<_>) -> u8
+        ),
+        entry!(
+            0x00e6_c690,
+            dx9_renderer::build_driver_description(Ptr<_>) -> u32
+        ),
+        entry!(
+            0x00e6_c760,
+            dx9_renderer::set_global_renderer_word(Ptr<_>, u32) -> bool
+        ),
+        entry!(
+            0x00e6_c770,
+            dx9_renderer::global_renderer_word(Ptr<_>) -> u32
+        ),
+        entry!(
+            0x00e6_cf40,
+            dx9_renderer::set_screen_space_camera_data(Ptr<_>, Ptr)
+        ),
+        entry!(
+            0x00e6_d710,
+            dx9_renderer::purge_geometry_data(Ptr<_>, u32) -> u32
+        ),
+        entry!(0x00e6_d740, dx9_renderer::free_skin_bone_buffer(Ptr, Ptr)),
+        entry!(
+            0x00e6_da60,
+            dx9_renderer::prepare_geometry_streams(Ptr<_>, Ptr, Ptr, u32, u32) -> bool
+        ),
+        entry!(
+            0x00e6_dc80,
+            dx9_renderer::create_rendered_texture_data(Ptr<_>, Ptr, u32) -> bool
+        ),
+        entry!(
+            0x00e6_dcc0,
+            dx9_renderer::create_source_cube_map_data(Ptr<_>, Ptr) -> bool
+        ),
+        entry!(
+            0x00e6_dd00,
+            dx9_renderer::create_dynamic_texture_data(Ptr<_>, u32) -> bool
+        ),
+        entry!(
+            0x00e6_dd40,
+            dx9_renderer::create_rendered_cube_map_data(Ptr<_>, u32) -> bool
+        ),
+        entry!(
+            0x00e6_dd90,
+            dx9_renderer::lock_dynamic_texture(Ptr<_>, u32, Ptr) -> u32
+        ),
+        entry!(
+            0x00e6_de70,
+            dx9_renderer::unlock_dynamic_texture(Ptr<_>, u32) -> bool
+        ),
+        entry!(
+            0x00e6_df60,
+            dx9_renderer::remove_dynamic_texture_data(Ptr<_>, u32) -> bool
+        ),
+        entry!(
+            0x00e6_df80,
+            dx9_renderer::remove_rendered_texture_data(Ptr<_>, Ptr) -> bool
+        ),
     ]
 }
 

@@ -53,7 +53,7 @@ const SET_VIEWPORT: u32 = 0xbc;
 const ONE: u32 = 0x3f80_0000;
 
 /// An unsigned word as a float (`FILD` and the 2^32 correction for a high bit), stored.
-fn unsigned_to_float(e: &Engine, value: u32) -> u32 {
+pub(crate) fn unsigned_to_float(e: &Engine, value: u32) -> u32 {
     #[allow(clippy::cast_possible_wrap)]
     let signed = value as i32;
     let mut x = f64::from(signed);
@@ -64,7 +64,7 @@ fn unsigned_to_float(e: &Engine, value: u32) -> u32 {
 }
 
 /// `FISTP qword` under the code's chop control word, the low word kept.
-fn chop_low_word(value: f64) -> u32 {
+pub(crate) fn chop_low_word(value: f64) -> u32 {
     let b = fistp_chop64(value).to_le_bytes();
     u32::from_le_bytes([b[0], b[1], b[2], b[3]])
 }

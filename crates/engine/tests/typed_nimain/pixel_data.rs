@@ -204,6 +204,7 @@ fn pixel_data_is_equal() {
         pixel_data::is_equal(Ptr<layout::NiPixelData>, Ptr<layout::NiPixelData>) -> bool
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Flag])
     .setup(|e, c| {

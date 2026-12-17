@@ -39,9 +39,6 @@ const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
 /// `NiObject::IsEqual` (Xbox PDB, `thiscall`, the other object).
 const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-/// `00a765c0` (`thiscall`, the other pixel format): the exe treats a nonzero answer as the
-/// formats differing.
-const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
 /// `NiObject::LoadBinary` (Xbox PDB, `thiscall`, the stream).
 const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 /// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id.
@@ -294,9 +291,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiPixelData>, other: Ptr<NiPixelData>)
     }
     let mine = this.addr();
     let theirs = other.addr();
-    if e.call(PIXEL_FORMAT_COMPARE, &args![mine + 8, theirs + 8])
-        .bool()
-    {
+    if typed_call!(
+        crate::shader::FAMILY,
+        0x00a7_65c0,
+        crate::shader::dx9_renderer::pixel_format_not_equal(
+            e,
+            Ptr::new(mine + 8),
+            Ptr::new(theirs + 8)
+        )
+    ) {
         return false;
     }
     let palette = e.get(this, NiPixelData::m_spPalette);

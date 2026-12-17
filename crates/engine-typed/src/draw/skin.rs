@@ -88,8 +88,6 @@ pub fn bone_setup(
 
 /// `NiD3DHLSLVertexShader::GetEntryPoint` (engine map; `thiscall` on the renderer's +0x8bc).
 const ENTRY_POINT: u32 = 0x00e8_bf90;
-/// The other matrix builder (`00e6b8f0`, `cdecl(out, rotation, point, scale)`), for the second layout.
-const MAKE_MATRIX_SECOND: u32 = 0x00e6_b8f0;
 /// The point every bone row's translation is taken from (three floats at `011f474c`).
 const ORIGIN: u32 = 0x011f_474c;
 /// The lower scale bound (a double) and the upper one (a float).
@@ -289,9 +287,16 @@ pub fn bone_matrices(
             if registers == 4 {
                 let scale = x87_quiet_bits(e.mem.u32(product + 0x30));
                 if layout != 0 {
-                    e.call(
-                        MAKE_MATRIX_SECOND,
-                        &args![matrix, product, product + 0x24, scale],
+                    typed_call!(
+                        crate::shader::FAMILY,
+                        0x00e6_b8f0,
+                        crate::shader::dx9_renderer::make_row_major_matrix(
+                            e,
+                            Ptr::new(matrix),
+                            Ptr::new(product),
+                            Ptr::new(product + 0x24),
+                            f32::from_bits(scale)
+                        )
                     );
                 } else {
                     typed_call!(
