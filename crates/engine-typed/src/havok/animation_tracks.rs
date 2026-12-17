@@ -110,7 +110,6 @@ const ONES: u32 = 0x010c_7170;
 const ONES_INTERPOLATE: u32 = 0x010e_c7f0;
 const ONE_F32: u32 = 0x0101_2068;
 const ONE_LANES: u32 = 0x010c_7170;
-const PACKED_OFFSETS: u32 = 0x00e5_2fa0;
 const PAD_ZEROS: u32 = 0x00e3_1800;
 const POINT_ARRAYS: u32 = 0xc0;
 const POINT_COUNT_SLOT: u32 = 0x78;
@@ -4242,15 +4241,10 @@ pub fn hka_spline_compressed_animation_sample_partial_tracks(
         let data = e.mem.u32(this + 0x74);
         let offsets = e.mem.u32(this + 0x44);
         let transform_offset = e.mem.u32(this + 0x34);
-        let cursor = e
-            .call(
-                PACKED_OFFSETS,
-                &args![data, offsets, block, transform_offset],
-            )
+        let cursor = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(transform_offset)); registers data, offsets, block, transform_offset)
             .u32();
         e.mem.set_u32(cursor_at, cursor);
-        let headers = e
-            .call(PACKED_OFFSETS, &args![data, offsets, block, 0x8000_0000u32])
+        let headers = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(0x8000_0000u32)); registers data, offsets, block, 0x8000_0000u32)
             .u32();
         if cursor == 0 || headers == 0 {
             profile_record(e, PROFILE_END);
@@ -4322,13 +4316,11 @@ pub fn hka_spline_compressed_animation_sample_individual_transform_tracks(
                     .wrapping_add(i32::from(number) as u32);
                 let table = e.mem.u32(this + 0x5c);
                 let value = e.mem.u32(table.wrapping_add(entry.wrapping_mul(4)));
-                let cursor = e
-                    .call(PACKED_OFFSETS, &args![data, offsets, block, value])
+                let cursor = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(value)); registers data, offsets, block, value)
                     .u32();
                 e.mem.set_u32(cursor_at, cursor);
                 let header_value = (i32::from(number) as u32).wrapping_mul(4);
-                let header_at = e
-                    .call(PACKED_OFFSETS, &args![data, offsets, block, header_value])
+                let header_at = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(header_value)); registers data, offsets, block, header_value)
                     .u32();
                 let header = header_bytes(e, header_at);
                 let fraction = x87_quiet(e.mem.f32(fraction_at));

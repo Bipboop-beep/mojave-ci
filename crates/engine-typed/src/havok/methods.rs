@@ -16148,6 +16148,10 @@ pub fn construct_25(e: &mut Engine, this: Ptr, value: f32) -> Ptr {
 
 // Typed from 00e60c30
 pub fn destruct_10(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+    destroy_mesh_collection(e, this, flags)
+}
+
+pub(super) fn destroy_mesh_collection(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0x14;
     const RECORD: u32 = 0x010c_6fb0;
     const RECORD_2: u32 = 0x0102_e388;

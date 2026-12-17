@@ -5201,6 +5201,7 @@ fn animation_hka_spline_compressed_animation_sample_individual_transform_tracks(
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e5_2fa0])
     .setup(|e, _| {
         prepare_sample_individual_transform_tracks_samples_the_requested_tracks_and_zeroes_the_rest(
             e,
@@ -5333,6 +5334,7 @@ fn animation_hka_spline_compressed_animation_sample_partial_tracks() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00e5_2fa0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_sample_partial_tracks_samples_the_tracks_between_two_profile_records(e),
         1 => prepare_sample_partial_tracks_stops_when_the_headers_are_missing(e),

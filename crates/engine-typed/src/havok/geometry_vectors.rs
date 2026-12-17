@@ -3234,15 +3234,13 @@ pub fn hka_spline_compressed_animation_sample_individual_float_tracks(
                     .wrapping_add(u32::from_ne_bytes(i32::from(number).to_ne_bytes()));
                 let table = e.mem.u32(this + FIELD_68);
                 let value = e.mem.u32(table.wrapping_add(entry.wrapping_mul(STRIDE_2)));
-                let cursor = e
-                    .call(0x00e5_2fa0, &args![data, offsets, block, value])
+                let cursor = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(value)); registers data, offsets, block, value)
                     .u32();
                 e.mem.set_u32(cursor_at, cursor);
                 let transform_tracks = e.mem.u32(this + FIELD_10);
                 let flag_value = (u32::from_ne_bytes(i32::from(number).to_ne_bytes()))
                     .wrapping_add(transform_tracks.wrapping_mul(STRIDE_2));
-                let flag_at = e
-                    .call(0x00e5_2fa0, &args![data, offsets, block, flag_value])
+                let flag_at = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(flag_value)); registers data, offsets, block, flag_value)
                     .u32();
                 let byte = e.mem.u8(flag_at);
                 let fraction = engine_core::x87::x87_quiet(e.mem.f32(fraction_at));
@@ -3702,7 +3700,16 @@ pub fn hk_array_construct(e: &mut Engine, this: Ptr, source: u32, value: u32) ->
         let aabb = aabb.addr();
         super::sdk::store4(e, aabb, [minimum; 4]);
         super::sdk::store4(e, aabb.wrapping_add(STEP_4), [maximum; 4]);
-        e.call(0x00e5_d040, &args![source, aabb, this.wrapping_add(STEP_2)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e5_d040,
+            crate::havok::mopp_queries::query_frames::modify_aabb(
+                e,
+                crate::word_as(source),
+                crate::word_as(aabb),
+                crate::word_as(this.wrapping_add(STEP_2))
+            )
+        );
     });
     e.mem.set_u32(this.wrapping_add(STEP_7), 0);
     this
