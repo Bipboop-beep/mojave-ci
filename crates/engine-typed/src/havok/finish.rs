@@ -1564,8 +1564,20 @@ pub fn restore_vtable_and_fields_ov6(e: &mut Engine, object: Ptr, mode: u32) {
     finish_motion(e, object, mode, 0x010c_6dc4);
 }
 
+// Typed from 00dffde0
+pub fn hkp_thin_box_motion_finish_loaded(e: &mut Engine, object: Ptr, mode: u32) {
+    finish_motion(e, object, mode, 0x010c_6e34);
+}
+
+// Typed from 00dffe80
+pub fn hkp_sphere_motion_finish_loaded(e: &mut Engine, object: Ptr, mode: u32) {
+    finish_motion(e, object, mode, 0x010c_6d54);
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00df_fde0, hkp_thin_box_motion_finish_loaded(Ptr, u32)),
+        entry!(0x00df_fe80, hkp_sphere_motion_finish_loaded(Ptr, u32)),
         entry!(0x00e0_0120, restore_vtable_and_fields_ov4(Ptr, u32)),
         entry!(0x00e0_02f0, restore_vtable_and_fields_ov5(Ptr, u32)),
         entry!(0x00e0_0450, restore_vtable_and_fields_ov6(Ptr, u32)),

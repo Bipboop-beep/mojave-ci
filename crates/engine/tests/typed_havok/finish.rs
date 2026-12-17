@@ -1267,3 +1267,25 @@ fn restore_vtable_and_fields_ov6() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn hkp_thin_box_motion_finish_loaded() {
+    Diff::new(entry!(
+        0x00df_fde0,
+        finish::hkp_thin_box_motion_finish_loaded(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn hkp_sphere_motion_finish_loaded() {
+    Diff::new(entry!(
+        0x00df_fe80,
+        finish::hkp_sphere_motion_finish_loaded(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
