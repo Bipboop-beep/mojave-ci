@@ -1684,10 +1684,11 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                     )
                 );
                 if first != -1 {
-                    let last = {
-                        let parameters = args![this, uid, 0];
-                        e.inline_helper().call(0x00db_7de0, &parameters).i32()
-                    };
+                    let last = typed_call!(
+                        crate::havok::FAMILY,
+                        0x00db_7de0,
+                        crate::havok::object_patches::last_patch_index(e, this, uid, 0u32)
+                    );
                     let target = if last == -1 {
                         let known = e
                             .call(
@@ -1758,15 +1759,17 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             e.call(MAP_RESERVE, &args![visited, allocator, 0u32]);
             let value = multimap_entry(e, multimap_late, link, 0);
             e.mem.set_u32(late_value_slot, value);
-            let reached = {
-                let parameters = args![
+            let reached = typed_call!(
+                crate::havok::FAMILY,
+                0x00db_7e70,
+                crate::havok::object_patches::patch_reachable(
+                    e,
                     key,
                     value,
-                    Ptr::<()>::new(multimap_all),
-                    Ptr::<()>::new(visited)
-                ];
-                e.inline_helper().call(0x00db_7e70, &parameters).u32()
-            };
+                    Ptr::new(multimap_all),
+                    Ptr::new(visited)
+                )
+            );
             if reached == 0 {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -3736,6 +3739,78 @@ pub fn hk_job_queue_hw_setup_operator_(e: &mut Engine, this: Ptr, other: Ptr) ->
     }
     e.mem.set_i32(array + 4, new_size);
     this
+}
+
+// Typed from 00db7de0
+pub fn last_patch_index(e: &mut Engine, this: Ptr, mut uid: u64, follow_renames: u32) -> i32 {
+    let base = this.addr();
+    loop {
+        let index = e
+            .call(U64_MAP_GET_WITH_DEFAULT, &args![base + 0x18, uid, u64::MAX])
+            .i32();
+        if index == -1 {
+            return -1;
+        }
+        let patches = e.mem.u32(base + 0xc);
+        let patch = e
+            .mem
+            .u32(patches.wrapping_add((index as u32).wrapping_mul(4)));
+        let version = e.mem.u32(patch + 0xc);
+        if version == u32::MAX {
+            return index;
+        }
+        if follow_renames == 0 {
+            let name = e.mem.u32(patch + 4);
+            if name != 0 {
+                let old = e.mem.u32(patch);
+                if e.call(UTILITY_STRING_COMPARE, &args![old, name]).i32() != 0 {
+                    return index;
+                }
+            }
+        }
+        let name = e.mem.u32(patch + 4);
+        let cache = e.mem.u32(base + 8);
+        uid = typed_call!(
+            crate::havok::FAMILY,
+            0x00db_7d60,
+            crate::havok::object_patches::hk_version_patch_manager_uid_from_class_version_get(
+                e,
+                Ptr::new(cache),
+                name,
+                version
+            )
+        );
+    }
+}
+
+// Typed from 00db7e70
+pub fn patch_reachable(e: &mut Engine, target: u32, node: u32, multimap: Ptr, visited: Ptr) -> u32 {
+    let map = visited.addr();
+    let index = e.call(0x00cb_18f0, &args![map, node]).i32();
+    if index <= e.mem.i32(map + 8) {
+        return 0;
+    }
+    let allocator = router_allocator(e);
+    e.call(POINTER_MAP_INSERT, &args![map, allocator, node, 0u32]);
+    let mut link = typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_8e30,
+        crate::havok::hkdataobjectdict_h::fn_00dc8e30(e, multimap.addr(), node)
+    );
+    while link != -1 {
+        let child = multimap_entry(e, multimap.addr(), link, 0);
+        if child == target
+            || typed_call!(
+                crate::havok::FAMILY,
+                0x00db_7e70,
+                crate::havok::object_patches::patch_reachable(e, target, child, multimap, visited)
+            ) != 0
+        {
+            return 1;
+        }
+        link = multimap_entry(e, multimap.addr(), link, 4) as i32;
+    }
+    0
 }
 
 // Typed from 00db7d60
@@ -7157,6 +7232,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d0_57f0, prepend_ring(Ptr, Ptr)),
         entry!(0x00d0_5840, hk_job_queue_find_job_internal(Ptr, i32, Ptr, u32, Ptr) -> u32),
         entry!(0x00d0_5b50, hk_job_queue_hw_setup_operator_(Ptr, Ptr) -> Ptr),
+        entry!(0x00db_7de0, last_patch_index(Ptr,u64,u32) -> i32),
+        entry!(0x00db_7e70, patch_reachable(u32,u32,Ptr,Ptr) -> u32),
         entry!(0x00db_7d60, hk_version_patch_manager_uid_from_class_version_get(Ptr, u32, u32) -> u64),
         entry!(0x00db_7dd0, hk_version_patch_manager_get_uid(Ptr, u32, u32) -> u64),
         entry!(
