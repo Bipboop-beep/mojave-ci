@@ -5,13 +5,13 @@ use super::shared::{
     copy_words, field_in_system_space, modifier_scalar_deleting_destructor, push_viewer_class_name,
     push_viewer_string, stream_read, stream_write,
 };
-use super::FAMILY;
+use super::{field_modifier, FAMILY};
 use crate::nimain::helpers::{ni_new, viewer_bool_raw};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `NiPSysDragFieldModifier` RTTI record, vtable, size and field offsets.
 const RTTI: u32 = 0x0120_2770;
@@ -40,12 +40,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const ONE_F64: u32 = 0x0101_2070;
 const LABEL_USE_DIRECTION: u32 = 0x010b_ffd0;
 const LABEL_DIRECTION: u32 = 0x0104_4b44;
-
-/// Unconverted `NiPSysFieldModifier` base functions.
-const FIELD_MODIFIER_IS_EQUAL: u32 = 0x00c3_2060;
-const FIELD_MODIFIER_LOAD_BINARY: u32 = 0x00c3_2120;
-const FIELD_MODIFIER_SAVE_BINARY: u32 = 0x00c3_21f0;
-const FIELD_MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
 
 fn read_point(e: &Engine, addr: u32) -> [u32; 3] {
     [e.mem.u32(addr), e.mem.u32(addr + 4), e.mem.u32(addr + 8)]
@@ -181,7 +175,11 @@ pub fn update_no_attenuation_no_dir(e: &mut Engine, this: Ptr, time: f32, data: 
 
 // Typed from 00c2cae0
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(FIELD_MODIFIER_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        FAMILY,
+        0x00c3_2060,
+        field_modifier::is_equal(e, this, other)
+    ) {
         return false;
     }
     if e.mem.u8(other.addr() + USE_DIRECTION) != e.mem.u8(this.addr() + USE_DIRECTION) {
@@ -349,7 +347,11 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
 // Typed from 00c2ce10
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(FIELD_MODIFIER_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2120,
+        field_modifier::load_binary(e, this, stream)
+    );
     e.with_stack(8, |e, locals| {
         let flag = locals.addr();
         // Matches 00c2ce32 reading into the stream argument's stack slot.
@@ -368,7 +370,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c2ce70
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(FIELD_MODIFIER_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c3_21f0,
+        field_modifier::save_binary(e, this, stream)
+    );
     let use_direction = e.mem.u8(base + USE_DIRECTION);
     e.with_stack(8, |e, locals| {
         let flag = locals.addr();
@@ -385,7 +391,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c2cec0
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let base = this.addr();
-    e.call(FIELD_MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c3_22b0,
+        field_modifier::get_viewer_strings(e, this, strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
     let use_direction = e.mem.u8(base + USE_DIRECTION);
     let text = viewer_bool_raw(e, LABEL_USE_DIRECTION, use_direction);

@@ -24,10 +24,12 @@ impl ParticleCase for Diff {
             0x0063_c8a0,
             0x0096_ae90,
             0x00a3_6250,
+            0x00a5_9af0,
             0x00a5_c000,
             0x00a5_d2f0,
             0x00a5_d3a0,
             0x00a5_d3d0,
+            0x00a5_d3f0,
             0x00a5_d430,
             0x00a5_d450,
             0x00a5_d470,
@@ -42,6 +44,7 @@ impl ParticleCase for Diff {
             0x00a7_d550,
             0x00a7_d5a0,
             0x00a7_d5e0,
+            0x00a8_5520,
             0x00a8_6bf0,
             0x00a8_9af0,
             0x00a9_63f0,
@@ -1812,8 +1815,9 @@ fn turbulence_is_equal_compares_the_frequency() {
         Input::Of(&[0x3f80_0000, 0x7fc0_0000, 0]),
     ])
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
         scratch(e, &[u32::from(case.word(0) != 0)]);
-        e.register(0x00c3_2060, |e, _| ret_word(e.mem.u32(SCRATCH)));
+        e.register(0x00a5_d470, |e, _| ret_word(e.mem.u32(SCRATCH)));
         let this = e.mem.alloc(0x3c);
         let other = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x30, case.word(1));
@@ -1889,12 +1893,15 @@ fn turbulence_load_binary_reads_the_frequency() {
         .by(particles_both)
         .inputs(&[Input::Of(&[0x3f80_0000, 0x4000_0000, 0, 0x3a83_126f])])
         .setup(|e, case| {
+            modifier_base_stand_ins(e);
+            e.register(0x00a5_d3f0, |_, _| Ret::default());
             e.map(0x0103_2980, 8);
             e.mem.set_u64(0x0103_2980, 0.0001f64.to_bits());
             e.map(0x0102_2958, 4);
             e.mem.set_u32(0x0102_2958, 10000.0f32.to_bits());
-            e.register(0x00c3_2120, |_, _| Ret::default());
-            let stream = test_stream(e, 0x1400_0002, &case.word(0).to_le_bytes());
+            let mut bytes = vec![0u8; 18];
+            bytes.extend_from_slice(&case.word(0).to_le_bytes());
+            let stream = test_stream(e, 0x1400_0002, &bytes);
             let this = e.mem.alloc(0x3c);
             vec![this, stream]
         })
@@ -1976,11 +1983,11 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
-        e.map(0x0120_2698 & !0xfff, 0x1000);
+        modifier_base_stand_ins(e);
         e.mem.set_u32(0x0120_2698, 0x0abc_0002);
-        e.register(0x00c3_22b0, |_, _| Ret::default());
-        e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+        e.mem.set_u32(0x0120_27e0, 0x0abc_0003);
         e.register(0x00a7_d550, |_, a| ret_word(a[1]));
+        e.register(0x00a7_d5a0, |_, a| ret_word(a[1]));
         e.register(0x0096_ad30, |e, a| {
             e.mem.set_u16(a[0] + 8, a[1] as u16);
             Ret::default()
@@ -2091,9 +2098,11 @@ fn vortex_load_binary_reads_the_field_then_the_direction() {
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
-            e.register(0x00c3_2120, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
+            e.register(0x00a5_d3f0, |_, _| Ret::default());
             e.register(0x00a5_9be0, |_, _| Ret::default());
-            vec![e.mem.alloc(0x3c), 0x7000u32]
+            let stream = test_stream(e, 0x1400_0002, &[0u8; 24]);
+            vec![e.mem.alloc(0x3c), stream]
         })
         .run()
         .assert_same();
@@ -2267,10 +2276,11 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
-        e.map(0x0120_2688 & !0xfff, 0x1000);
+        modifier_base_stand_ins(e);
         e.mem.set_u32(0x0120_2688, 0x0abc_0002);
-        e.register(0x00c3_22b0, |_, _| Ret::default());
-        e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+        e.mem.set_u32(0x0120_27e0, 0x0abc_0003);
+        e.register(0x00a7_d550, |_, a| ret_word(a[1]));
+        e.register(0x00a7_d5a0, |_, a| ret_word(a[1]));
         e.register(0x00a5_9af0, |_, a| ret_word(a[1]));
         e.register(0x0096_ad30, |e, a| {
             e.mem.set_u16(a[0] + 8, a[1] as u16);
@@ -2283,7 +2293,7 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
             e.mem.set_u16(a[0] + 0xa, index as u16 + 1);
             Ret::default()
         });
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![e.mem.alloc(0x3c), strings]
     })

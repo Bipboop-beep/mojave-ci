@@ -10,16 +10,16 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 /// Import slots for reference counting and critical sections (`stdcall`, one word).
-pub(super) const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-pub(super) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
+pub(crate) const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+pub(crate) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 pub(super) const INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
 pub(super) const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 pub(super) const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 pub(super) const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
 /// Global `NiRefObject::ms_uiObjects` count and `NiRefObject` vtable.
-pub(super) const REF_OBJECT_COUNT: u32 = 0x011f_4400;
-pub(super) const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
+pub(crate) const REF_OBJECT_COUNT: u32 = 0x011f_4400;
+pub(crate) const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 /// The handle of the empty `NiFixedString` (not reference-counted).
 pub(super) const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 
@@ -335,7 +335,7 @@ pub(super) fn append_slot_bool_viewer(
 }
 
 /// Appends `text` to `strings` with `NiTArray<char *>::SetAt` inlined, growing when full.
-pub(super) fn store_viewer_string_inline(e: &mut Engine, strings: u32, text: u32) {
+pub(crate) fn store_viewer_string_inline(e: &mut Engine, strings: u32, text: u32) {
     let index = e.mem.u16(strings + 0xa);
     if index >= e.mem.u16(strings + 8) {
         let grow = u32::from(e.mem.u16(strings + 0xe));

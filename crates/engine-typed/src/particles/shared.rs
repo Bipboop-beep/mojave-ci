@@ -199,6 +199,34 @@ pub(super) fn load_fixed_string(e: &mut Engine, stream: u32, field: u32) {
     e.call(loader, &args![stream, field]);
 }
 
+/// Verifies `target` is an `NiParticleSystem` (`modifier_ctlr::interp_target_is_correct_type`)
+/// whose modifier matching `this + 0x38` inherits from `modifier_rtti`.
+pub(super) fn interp_target_modifier_is(
+    e: &mut Engine,
+    this: Ptr,
+    target: Ptr,
+    modifier_rtti: u32,
+) -> bool {
+    const MODIFIER_NAME_OFFSET: u32 = 0x38;
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1530,
+        super::modifier_ctlr::interp_target_is_correct_type(e, this, target)
+    ) {
+        return false;
+    }
+    let name = this.addr().wrapping_add(MODIFIER_NAME_OFFSET);
+    let modifier = engine_core::typed_call!(
+        super::FAMILY,
+        0x00c1_b0f0,
+        super::particle_system::find_modifier_by_name(e, target.cast(), Ptr::new(name))
+    );
+    if modifier == 0 {
+        return false;
+    }
+    rtti_inherits(e, modifier, modifier_rtti)
+}
+
 /// Shared scalar deleting destructor body for `NiPSysModifier` subclasses that have no extra
 /// owned resources: runs `NiPSysModifier`'s destructor body (`00c31750`) and sized-deletes `size`
 /// bytes when bit 0 of `flags` is set.

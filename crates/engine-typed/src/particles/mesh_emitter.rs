@@ -16,6 +16,7 @@
 use super::data::{low16, quiet};
 use super::emitters::{rand, random_unit};
 use super::main24::Main24;
+use super::mesh_emitter_ops;
 use super::FAMILY;
 use crate::native::{float_precision, Real};
 use crate::{dispatch, draw, scene, slot_target};
@@ -54,11 +55,6 @@ const SLOT_TRIANGLE: u32 = 0xac;
 /// The `NiRTTI` record a geometry that is not triangle based must derive from for the edge and face
 /// emissions (`011f4a48`).
 const LINES_RTTI: u32 = 0x011f_4a48;
-/// The skinned emissions (`thiscall`, `(skinned data, geometry, position, velocity)`): by face
-/// (`00c1e080`), by edge (`00c1e4e0`), by vertex (`00c1dec0`).
-const EMIT_SKINNED_FACE: u32 = 0x00c1_e080;
-const EMIT_SKINNED_EDGE: u32 = 0x00c1_e4e0;
-const EMIT_SKINNED_VERTEX: u32 = 0x00c1_dec0;
 /// `NiTransform * NiPoint3` (`00524c40`, `thiscall` on the transform: result, point) and the table
 /// normalization of a point (`00525340`, `cdecl`... `thiscall` on the point).
 /// The doubles 0.5 (`01011588`), 1.0 (`01012070`), 1.5 (`01016ff0`), 1/3 (`01099ee0`) and 32767.0
@@ -149,9 +145,17 @@ pub fn position_velocity(e: &mut Engine, this: Ptr, position: Ptr, velocity: Ptr
     let g = Ptr::new(geometry);
     match word(e, at.wrapping_add(EMISSION_TYPE)) {
         1 | 3 if skin != 0 => {
-            e.call(
-                EMIT_SKINNED_FACE,
-                &args![this, skinned, geometry, position, velocity],
+            typed_call!(
+                FAMILY,
+                0x00c1_e080,
+                mesh_emitter_ops::skinned_face_emit(
+                    e,
+                    this,
+                    Ptr::new(skinned),
+                    g,
+                    position,
+                    velocity
+                )
             );
         }
         1 | 3 => {
@@ -162,9 +166,17 @@ pub fn position_velocity(e: &mut Engine, this: Ptr, position: Ptr, velocity: Ptr
             );
         }
         2 | 4 if skin != 0 => {
-            e.call(
-                EMIT_SKINNED_EDGE,
-                &args![this, skinned, geometry, position, velocity],
+            typed_call!(
+                FAMILY,
+                0x00c1_e4e0,
+                mesh_emitter_ops::skinned_edge_emit(
+                    e,
+                    this,
+                    Ptr::new(skinned),
+                    g,
+                    position,
+                    velocity
+                )
             );
         }
         2 | 4 => {
@@ -175,9 +187,17 @@ pub fn position_velocity(e: &mut Engine, this: Ptr, position: Ptr, velocity: Ptr
             );
         }
         _ if skin != 0 => {
-            e.call(
-                EMIT_SKINNED_VERTEX,
-                &args![this, skinned, geometry, position, velocity],
+            typed_call!(
+                FAMILY,
+                0x00c1_dec0,
+                mesh_emitter_ops::skinned_vertex_emit(
+                    e,
+                    this,
+                    Ptr::new(skinned),
+                    g,
+                    position,
+                    velocity
+                )
             );
         }
         _ => {

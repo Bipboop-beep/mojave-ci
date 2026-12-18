@@ -524,7 +524,9 @@ pub fn fn_00c1e9a0(e: &mut Engine, this: Ptr, max_size: u32) {
         e.call(NI_FREE, &args![old]);
         return;
     }
-    let new = fn_00c1d740(e, u32::from(max_size as u16)).addr();
+    let new = e
+        .call(0x00c1_d740, &args![u32::from(max_size as u16)])
+        .u32();
     e.mem.set_u32(a + 4, new);
     let mut i: u32 = 0;
     while (i as u16) < e.mem.u16(a + 0xa) {
@@ -782,13 +784,13 @@ fn add_first_empty(e: &mut Engine, this: Ptr, value: Ptr, skinned: bool) -> u32 
         if skinned {
             e.call(SKINNED_ARRAY_SET_SIZE, &args![this, grown]);
         } else {
-            fn_00c1e9a0(e, this, grown);
+            e.call(0x00c1_e9a0, &args![this, grown]);
         }
     }
     if skinned {
-        fn_00c1d8b0(e, this, size, value);
+        e.call(0x00c1_d8b0, &args![this, size, value]);
     } else {
-        fn_00c1d7e0(e, this, size, value);
+        e.call(0x00c1_d7e0, &args![this, size, value]);
     }
     size
 }
@@ -845,7 +847,7 @@ pub fn fn_00c1f550(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(a + 0x62, 2);
     e.mem.set_u16(a + 0x5e, 0);
     e.mem.set_u16(a + 0x60, 0);
-    let block = fn_00c1d740(e, 1).addr();
+    let block = e.call(0x00c1_d740, &args![1u32]).u32();
     e.mem.set_u32(a + 0x58, block);
     e.mem.set_u32(a + 0x54, GEOMETRY_ARRAY_VTABLE);
     e.mem.set_u32(a + 0x64, SKINNED_ARRAY_VTABLE);
@@ -949,14 +951,14 @@ pub fn ni_p_sys_mesh_emitter_add_geometry_emitter(e: &mut Engine, this: Ptr, geo
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), g);
         e.call(INTERLOCKED_INCREMENT, &args![g + 4]);
-        fn_00c1f360(e, Ptr::new(this.addr() + 0x54), slot);
+        e.call(0x00c1_f360, &args![this.addr() + 0x54, slot]);
         release(e, g);
         let skin = e.mem.u32(g + 0xbc);
         let made = |e: &mut Engine, block: u32| -> u32 {
             if block == 0 {
                 0
             } else {
-                fn_00c1cf20(e, Ptr::new(block)).addr()
+                e.call(0x00c1_cf20, &args![block]).u32()
             }
         };
         let data;
@@ -975,7 +977,7 @@ pub fn ni_p_sys_mesh_emitter_add_geometry_emitter(e: &mut Engine, this: Ptr, geo
         if data != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![data + 4]);
         }
-        fn_00c1f420(e, Ptr::new(this.addr() + 0x64), slot);
+        e.call(0x00c1_f420, &args![this.addr() + 0x64, slot]);
         if data != 0 {
             release(e, data);
         }
@@ -997,11 +999,11 @@ pub fn ni_p_sys_mesh_emitter_create_clone(e: &mut Engine, this: Ptr, process: Pt
     let clone = if block == 0 {
         0
     } else {
-        fn_00c1f550(e, Ptr::new(block)).addr()
+        e.call(0x00c1_f550, &args![block]).u32()
     };
     e.call(EMITTER_COPY_MEMBERS, &args![this, clone, process]);
     let size = u32::from(e.mem.u16(this.addr() + 0x5e));
-    fn_00c1e9a0(e, Ptr::new(clone.wrapping_add(0x54)), size);
+    e.call(0x00c1_e9a0, &args![clone.wrapping_add(0x54), size]);
     for offset in [0x74u32, 0x78, 0x7c, 0x80, 0x84] {
         let word = e.mem.u32(this.addr() + offset);
         e.mem.set_u32(clone.wrapping_add(offset), word);
@@ -1034,7 +1036,7 @@ pub fn ni_p_sys_mesh_emitter_process_clone(e: &mut Engine, this: Ptr, process: P
                 } else {
                     geometry
                 };
-                ni_p_sys_mesh_emitter_add_geometry_emitter(e, clone, Ptr::new(emitter));
+                e.call(0x00c1_f790, &args![clone, emitter]);
             }
             i += 1;
         }
@@ -1050,7 +1052,7 @@ pub fn fn_00c1f970(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00c1f550(e, Ptr::new(block))
+    e.call(0x00c1_f550, &args![block]).ptr()
 }
 
 // Translated from 00c1f990 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1063,11 +1065,11 @@ pub fn ni_p_sys_mesh_emitter_link_object(e: &mut Engine, this: Ptr, stream: Ptr)
     if count == 0 {
         return;
     }
-    fn_00c1e9a0(e, Ptr::new(this.addr() + 0x54), count);
+    e.call(0x00c1_e9a0, &args![this.addr() + 0x54, count]);
     let mut left = count;
     while left != 0 {
         let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
-        ni_p_sys_mesh_emitter_add_geometry_emitter(e, this, Ptr::new(object));
+        e.call(0x00c1_f790, &args![this, object]);
         left -= 1;
     }
 }
@@ -1718,15 +1720,17 @@ pub fn fn_00c1dec0(
         let truncated = x87_fistp64_chop(X87Ext::load64(product));
         e.mem.set_u32(at(0x10), truncated as u32);
         e.mem.set_u32(at(0x14), (truncated >> 32) as u32);
-        fn_00c1d230(
-            e,
-            this,
-            Ptr::new(at(0x18)),
-            Ptr::new(at(0x24)),
-            geometry,
-            Ptr::new(skin),
-            Ptr::new(entry),
-            truncated as u32,
+        e.call(
+            0x00c1_d230,
+            &args![
+                this,
+                at(0x18),
+                at(0x24),
+                geometry,
+                skin,
+                entry,
+                truncated as u32
+            ],
         );
         copy_words(e, at(0x18), position.addr(), 3);
         if e.get(this, NiPSysMeshEmitter::m_eInitVelocityType) == 0
@@ -2060,7 +2064,12 @@ pub fn fn_00c1e080(
         let entry = random_partition(e, partitions, at(0x10), at(0x78));
         let triangles = u32::from(e.mem.u16(entry.wrapping_add(0x1e)));
         if triangles == 0 {
-            return fn_00c1dec0(e, this, skinned, geometry, position, velocity);
+            return e
+                .call(
+                    0x00c1_dec0,
+                    &args![this, skinned, geometry, position, velocity],
+                )
+                .bool();
         }
         let index = random_triangle(e, triangles, at(0x74), at(0x10));
         let skin = e.mem.u32(g + 0xbc);
@@ -2079,15 +2088,17 @@ pub fn fn_00c1e080(
         let entry_ptr = Ptr::new(entry);
         for (point, normal, slot) in [(0x1c, 0x40, 0x74), (0x28, 0x4c, 0x78), (0x34, 0x58, 0x10)] {
             let corner = e.mem.u32(at(slot));
-            fn_00c1d230(
-                e,
-                this,
-                Ptr::new(at(point)),
-                Ptr::new(at(normal)),
-                geometry,
-                skin,
-                entry_ptr,
-                corner,
+            e.call(
+                0x00c1_d230,
+                &args![
+                    this,
+                    at(point),
+                    at(normal),
+                    geometry,
+                    skin,
+                    entry_ptr,
+                    corner
+                ],
             );
         }
         let lf = |e: &Engine, x: u32| x87_load32(e.mem.u32(at(x)));
@@ -2221,7 +2232,12 @@ pub fn fn_00c1e4e0(
         let entry = random_partition(e, partitions, at(0x10), at(0x5c));
         let triangles = u32::from(e.mem.u16(entry.wrapping_add(0x1e)));
         if triangles == 0 {
-            return fn_00c1dec0(e, this, skinned, geometry, position, velocity);
+            return e
+                .call(
+                    0x00c1_dec0,
+                    &args![this, skinned, geometry, position, velocity],
+                )
+                .bool();
         }
         let index = random_triangle(e, triangles, at(0x5c), at(0x10));
         let skin = e.mem.u32(g + 0xbc);
@@ -2243,15 +2259,17 @@ pub fn fn_00c1e4e0(
         let skin = Ptr::new(skin);
         let entry_ptr = Ptr::new(entry);
         for (point, normal, corner) in [(0x1c, 0x34, first), (0x28, 0x40, second)] {
-            fn_00c1d230(
-                e,
-                this,
-                Ptr::new(at(point)),
-                Ptr::new(at(normal)),
-                geometry,
-                skin,
-                entry_ptr,
-                corner,
+            e.call(
+                0x00c1_d230,
+                &args![
+                    this,
+                    at(point),
+                    at(normal),
+                    geometry,
+                    skin,
+                    entry_ptr,
+                    corner
+                ],
             );
         }
         let lf = |e: &Engine, x: u32| x87_load32(e.mem.u32(at(x)));

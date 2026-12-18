@@ -10,7 +10,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use super::shared::{field_in_system_space, push_viewer_string, stream_read};
-use super::FAMILY;
+use super::{field_modifier, FAMILY};
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
@@ -38,9 +38,6 @@ const INFO_SIZE: u32 = 0x1c;
 /// The class's vtable and its `NiRTTI` record.
 const VTABLE: u32 = 0x010b_e774;
 const RTTI: u32 = 0x0120_2698;
-const FIELD_IS_EQUAL: u32 = 0x00c3_2060;
-const FIELD_LOAD_BINARY: u32 = 0x00c3_2120;
-const FIELD_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
 /// `float` constants: -FLT_MAX and 10000.0; `double` constants: the lowest frequency, 32767.0 and
 /// 1.0.
 const NO_TIME_FLOAT: u32 = 0x0101_5f5c;
@@ -135,7 +132,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// `NiPSysTurbulenceFieldModifier::IsEqual`: the field-modifier comparison, then the frequencies
 /// (NaN unequal).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(FIELD_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        FAMILY,
+        0x00c3_2060,
+        field_modifier::is_equal(e, this, other)
+    ) {
         return false;
     }
     e.mem.f32(other.addr() + FREQUENCY) == e.mem.f32(this.addr() + FREQUENCY)
@@ -261,7 +262,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
 /// `NiPSysTurbulenceFieldModifier::LoadBinary`: the field-modifier part, then the frequency (four
 /// bytes; the count word is the argument slot) and the update interval from it.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(FIELD_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2120,
+        field_modifier::load_binary(e, this, stream)
+    );
     let field = this.addr() + FREQUENCY;
     e.with_stack(4, |e, slot| {
         stream_read(e, stream.addr(), field, 4, 4, slot.addr());
@@ -372,7 +377,11 @@ fn update_in<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr) {
 /// `NiPSysTurbulenceFieldModifier::GetViewerStrings`: the field-modifier strings, the class name
 /// and "Frequency" with the frequency (quieted).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(FIELD_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c3_22b0,
+        field_modifier::get_viewer_strings(e, this, strings)
+    );
     let class_name = e.global::<u32>(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);

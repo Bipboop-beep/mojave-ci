@@ -19,7 +19,6 @@ const PLANE_CONSTRUCT: u32 = 0x00a6_9970;
 const MATRIX_TRANSPOSE: u32 = 0x0047_68c0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_ROTATE: u32 = 0x004b_4500;
-const MATRIX_TIMES_FLOAT: u32 = 0x00a8_5520;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const PLANE_DIFFERS: u32 = 0x00a9_26b0;
@@ -72,13 +71,6 @@ fn register_projection_doubles(e: &mut Engine) {
         for i in 0..9u32 {
             let v = e.mem.f32(a[0] + i * 4) + e.mem.f32(a[2] + i * 4);
             e.mem.set_f32(a[1] + i * 4, v);
-        }
-        a[1].into_ret()
-    });
-    e.register(MATRIX_TIMES_FLOAT, |e, a| {
-        let s = f32::from_bits(a[2]);
-        for i in 0..9u32 {
-            e.mem.set_f32(a[1] + i * 4, e.mem.f32(a[0] + i * 4) * s);
         }
         a[1].into_ret()
     });

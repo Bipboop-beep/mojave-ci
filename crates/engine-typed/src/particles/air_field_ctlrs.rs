@@ -2,14 +2,13 @@
 //! `InheritVelocity`, `Spread`; `gamebryo-042`: 21 functions).
 
 use super::emitter_float_ctlrs::{create_clone, get_target_float, get_viewer_strings};
-use super::shared::rtti_inherits;
-use super::{modifier_bool_ctlr, modifier_ctlr, modifier_float_ctlr, particle_system, FAMILY};
+use super::shared::interp_target_modifier_is;
+use super::{modifier_bool_ctlr, modifier_float_ctlr, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{typed_call, Engine};
 
 /// Field offsets on `NiPSysModifierCtlr` and `NiPSysAirFieldModifier`.
-const MODIFIER_NAME_OFFSET: u32 = 0x38;
 const MODIFIER_OFFSET: u32 = 0x3c;
 const OFF_AIR_FRICTION: u32 = 0x58;
 const OFF_INHERIT_VELOCITY: u32 = 0x5c;
@@ -109,23 +108,7 @@ pub fn air_friction_create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr
 
 // Typed from 00c306f0
 pub fn air_friction_interp_target_is_correct_type(e: &mut Engine, this: Ptr, target: Ptr) -> bool {
-    if !typed_call!(
-        FAMILY,
-        0x00c3_1530,
-        modifier_ctlr::interp_target_is_correct_type(e, this, target)
-    ) {
-        return false;
-    }
-    let name = this.addr().wrapping_add(MODIFIER_NAME_OFFSET);
-    let modifier = typed_call!(
-        FAMILY,
-        0x00c1_b0f0,
-        particle_system::find_modifier_by_name(e, target.cast(), Ptr::new(name))
-    );
-    if modifier == 0 {
-        return false;
-    }
-    rtti_inherits(e, modifier, AIR_FIELD_MODIFIER_RTTI)
+    interp_target_modifier_is(e, this, target, AIR_FIELD_MODIFIER_RTTI)
 }
 
 // Typed from 00c30880

@@ -20,18 +20,25 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x0043_a010,
     0x0043_b300,
     0x0045_7910,
+    0x0045_7990,
     0x004a_0c10,
+    0x004a_3760,
     0x004a_4c90,
     0x004a_fc50,
     0x004b_0220,
     0x004b_0310,
     0x004b_4500,
     0x004b_4880,
+    0x0052_4c40,
+    0x0052_5340,
     0x0052_ce40,
     0x0053_d280,
     0x0060_bef0,
     0x0062_c250,
+    0x0063_9780,
+    0x0063_97c0,
     0x0065_3290,
+    0x0066_b0d0,
     0x006e_5cc0,
     0x0096_ae90,
     0x00a2_96c0,
@@ -50,6 +57,7 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00a3_c390,
     0x00a3_c500,
     0x00a4_0520,
+    0x00a4_7770,
     0x00a5_2f00,
     0x00a5_31a0,
     0x00a5_3280,
@@ -141,8 +149,10 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00ec_6040,
     0x00ec_61c0,
     0x00ec_62c0,
+    0x00ec_658f,
     0x00ec_9b00,
     0x00ec_adb8,
+    0x00ec_ae6c,
 ];
 
 pub fn cp9_diff(entry: (u32, AbiFn)) -> Diff {
@@ -202,6 +212,8 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x0102_3000,
         0x0102_8000,
         0x0102_9000,
+        0x0103_0000,
+        0x0106_e000,
         0x0109_6000,
         0x0109_b000,
         0x010b_d000,
@@ -236,6 +248,11 @@ pub fn setup_cp9_world(e: &mut Engine) {
         .set_u64(0x0102_31b0, f64::from(f32::from_bits(NO_TIME)).to_bits());
     e.mem.set_u64(0x0102_8338, 512.0f64.to_bits());
     e.mem.set_u64(0x0102_9790, 32767.0f64.to_bits());
+    e.mem.set_u32(0x0101_62c0, 2.0f32.to_bits());
+    e.mem.set_u64(0x0101_6ff0, 1.5f64.to_bits());
+    e.mem.set_u32(0x0101_7718, 3.0f32.to_bits());
+    e.mem.set_u64(0x0106_efa0, f64::from(1.6f32).to_bits());
+    e.mem.set_u64(0x0103_01a8, 500.0f64.to_bits());
     e.mem.set_u32(0x011a_f218, 1.570_796_4f32.to_bits());
     e.mem.set_u32(0x011a_f21c, std::f32::consts::TAU.to_bits());
     words(e, 0x011a_f220, &[NO_TIME, NO_TIME, NO_TIME]);
@@ -260,10 +277,12 @@ pub fn setup_cp9_world(e: &mut Engine) {
     words(e, 0x011f_426c, &[0, 0, 0]);
     e.mem.set_u32(0x0120_24e0, 0x010b_d500);
     e.mem.set_u32(0x0120_24e8, 0x010b_d580);
+    e.mem.set_u32(0x0120_2500, 0x010b_d680);
     e.mem.set_u32(0x0120_2508, 0x010b_d8a0);
     e.mem.set_u32(0x0120_2530, 0x010b_dc60);
     e.mem.set_u32(0x0120_2538, 0x010b_dd20);
     e.mem.set_u32(0x0120_2540, 0x010b_de70);
+    e.mem.set_u32(0x0120_2548, 0x010b_df80);
     e.mem.set_u32(0x0120_2558, 0x010b_e240);
     e.mem.set_u32(0x0120_2560, 0x010b_e370);
     e.mem.set_u32(0x0120_2680, 0x010b_e520);
@@ -271,6 +290,17 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.mem.set_u32(0x0120_26b8, 0x010b_ea60);
     e.mem.set_u32(0x0120_26c8, 0x010b_eb20);
     e.mem.set_u32(0x0120_26d0, 0x010b_ebd0);
+    e.mem.set_u32(0x0120_26d8, 0x010b_ecb0);
+    e.mem.set_u32(0x0120_26e0, 0x010b_edb0);
+    e.mem.set_u32(0x0120_26e8, 0x010b_eeb0);
+    e.mem.set_u32(0x0120_26f0, 0x010b_efb0);
+    e.mem.set_u32(0x0120_26f8, 0x010b_f0b0);
+    e.mem.set_u32(0x0120_2700, 0x010b_f1a0);
+    e.mem.set_u32(0x0120_2708, 0x010b_f2a0);
+    e.mem.set_u32(0x0120_2710, 0x010b_f340);
+    e.mem.set_u32(0x0120_2718, 0x010b_f440);
+    e.mem.set_u32(0x0120_2720, 0x010b_f540);
+    e.mem.set_u32(0x0120_2728, 0x010b_f640);
     e.mem.set_u32(0x0120_2730, 0x010b_f740);
     e.mem.set_u32(0x0120_2738, 0x010b_f840);
     e.mem.set_u32(0x0120_2740, 0x010b_f940);
@@ -292,6 +322,8 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.mem.set_u32(0x0120_27c0, 0x010c_07f0);
     e.mem.set_u32(0x0120_27c8, 0x010c_08c0);
     e.mem.set_u32(0x0120_27d0, 0x010c_09e0);
+    e.mem.set_u32(0x0120_27d8, 0x010c_0a40);
+    e.mem.set_u32(0x0120_27e0, 0x010c_0b50);
     e.mem.set_u32(0x0120_27e8, 0x010c_0c40);
     e.mem.set_u32(0x0120_27f0, 0x010c_0dc0);
     e.mem.set_u32(0x0120_27f8, 0x010c_0e50);
@@ -453,11 +485,12 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00c1_b4a0,
         0x00c3_12a0,
         0x00c3_12f0,
-        0x00c3_2120,
-        0x00c3_21f0,
-        0x00c3_22b0,
         0x00e7_4d40,
         0x00ec_623a,
+        0x00ec_658f,
+        0x00a4_7600,
+        0x00a4_7770,
+        0x0052_5340,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
@@ -474,7 +507,6 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00a8_a9b0,
         0x00a9_6a30,
         0x00a9_b190,
-        0x00c3_2060,
         0x00c3_2680,
         0x00c3_26b0,
     ] {
@@ -497,6 +529,28 @@ pub fn setup_cp9_world(e: &mut Engine) {
         ret_f(f64::from(if x >= y { x } else { y }))
     });
     e.register(0x00ec_9b00, |_, a| ret_f(f64_arg(a, 0).powf(f64_arg(a, 2))));
+    e.register(0x00ec_ae6c, |_, a| ret_f(f64_arg(a, 0).exp()));
+    e.register(0x0063_9780, |e, _| {
+        let r = e.mem.u32(CP9_SCRATCH + 0x54) as f32 / 32767.0;
+        ret_f(f64::from(r))
+    });
+    e.register(0x0063_97c0, |_, _| ret_f(0.5));
+    e.register(0x0045_7990, |e, a| {
+        let [x, y, z] = [e.mem.f32(a[0]), e.mem.f32(a[0] + 4), e.mem.f32(a[0] + 8)];
+        ret_f(f64::from((x * x + y * y + z * z).sqrt()))
+    });
+    e.register(0x004a_3760, |e, a| {
+        let s = f32::from_bits(a[1]);
+        for i in 0..3u32 {
+            let v = e.mem.f32(a[2] + 4 * i) * s;
+            e.mem.set_f32(a[0] + 4 * i, v);
+        }
+        ret_u32(a[0])
+    });
+    e.register(0x0066_b0d0, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret_u32(a[0])
+    });
     e.register(0x00ec_62c0, |_, a| ret_u32(f64_arg(a, 0) as i32 as u32));
     e.register(0x0045_7910, |e, a| {
         let x = f32::from_bits(e.mem.u32(a[0]));
@@ -522,6 +576,13 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.register(0x00a8_6c30, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x38)));
     e.register(0x00a3_6250, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x3c)));
     e.register(0x004b_4500, |e, a| {
+        for i in 0..3u32 {
+            let v = e.mem.u32(a[2] + 4 * i);
+            e.mem.set_u32(a[1] + 4 * i, v);
+        }
+        ret_u32(a[1])
+    });
+    e.register(0x0052_4c40, |e, a| {
         for i in 0..3u32 {
             let v = e.mem.u32(a[2] + 4 * i);
             e.mem.set_u32(a[1] + 4 * i, v);

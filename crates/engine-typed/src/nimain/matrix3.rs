@@ -7,7 +7,7 @@ use super::plane::widen;
 use super::quaternion::{dbl, fst, ld, magnitude, spill};
 use crate::native::{float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
-use engine_core::x87::{x87_fsincos32, x87_quiet_bits};
+use engine_core::x87::{x87_fsincos32, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// Exe constants for angle extraction, tolerances and viewer formatting.
@@ -749,6 +749,21 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     });
 }
 
+// Typed from 00a85520
+pub fn scale(e: &mut Engine, this: Ptr, result: Ptr, factor: f32) -> Ptr {
+    let (m, r) = (this.addr(), result.addr());
+    let s = x87_load32(factor.to_bits());
+    e.mem
+        .set_u32(r, x87_store32(x87_mul(x87_load32(e.mem.u32(m)), s)));
+    for i in 1..8u32 {
+        let product = x87_mul(x87_load32(e.mem.u32(m.wrapping_add(4 * i))), s);
+        e.mem.set_u32(r.wrapping_add(4 * i), x87_store32(product));
+    }
+    let last = x87_mul(s, x87_m32(e.mem.u32(m.wrapping_add(0x20))));
+    e.mem.set_u32(r.wrapping_add(0x20), x87_store32(last));
+    result
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
@@ -773,5 +788,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a5_9980, eigen_solve_symmetric(Ptr, Ptr, Ptr)),
         entry!(0x00a5_9a30, load_binary(Ptr, Ptr)),
         entry!(0x00a5_9a90, save_binary(Ptr, Ptr)),
+        entry!(0x00a8_5520, scale(Ptr, Ptr, f32) -> Ptr),
     ]
 }

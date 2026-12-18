@@ -40,6 +40,10 @@ mod gamebryo_042_bounds_box_colliders;
 mod gamebryo_044_data;
 #[path = "typed_particles/gamebryo_044_drag_and_ctlrs.rs"]
 mod gamebryo_044_drag_and_ctlrs;
+#[path = "typed_particles/gamebryo_045_ctlrs_and_gravity.rs"]
+mod gamebryo_045_ctlrs_and_gravity;
+#[path = "typed_particles/gamebryo_045_mesh_emitter.rs"]
+mod gamebryo_045_mesh_emitter;
 #[path = "typed_particles/gamebryo_048.rs"]
 mod gamebryo_048;
 #[path = "typed_particles/modifiers_and_ctlrs.rs"]

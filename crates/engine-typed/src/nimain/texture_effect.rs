@@ -70,7 +70,6 @@ const VERSION_ONE_OLD_WORD: u32 = 0x0401_0010;
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const MATRIX_TIMES_FLOAT: u32 = 0x00a8_5520;
 
 /// Viewer-string format strings, extra buffer room and field labels.
 const MODE_STRING_EXTRA: u32 = 0x19;
@@ -181,9 +180,17 @@ fn update_projection_in<R: Real>(e: &mut Engine, this: Ptr) {
                     )
                 )
                 .addr();
-                let scaled = e
-                    .call(MATRIX_TIMES_FLOAT, &args![product, local(0x68), pushed])
-                    .u32();
+                let scaled = typed_call!(
+                    super::FAMILY,
+                    0x00a8_5520,
+                    super::matrix3::scale(
+                        e,
+                        Ptr::new(product),
+                        Ptr::new(local(0x68)),
+                        f32::from_bits(pushed),
+                    )
+                )
+                .addr();
                 copy_words(e, base.wrapping_add(FIELD_WORLD_PROJ_MAT), scaled, 9);
                 let moved = typed_call!(
                     crate::dispatch::FAMILY,

@@ -47,7 +47,6 @@ const RTTI: u32 = 0x0120_2550;
 /// `NiMatrix3::operator*(NiPoint3)` (`00524c40`), `NiMatrix3::operator*(float)` (`00a85520`),
 /// `NiMatrix3::operator*(NiMatrix3)` (`0043f8d0`) and the matrix-from-three-points builder
 /// (`00476980`).
-const MATRIX_TIMES_SCALAR: u32 = 0x00a8_5520;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
 /// `double` constants: 32767.0, 1.0, 0.5, 0.0, π, 512.0; `float` constants: 0.5, 2π,
 /// 0.0001 and -1.0.
@@ -640,9 +639,16 @@ fn spawn_particle_in<R: Real>(
             put(e, 0x14, (ld(e, 0x30) - v2) / planar);
             let factor = e.mem.u32(f + 0x14);
             if epsilon < dot {
-                let scaled = e
-                    .call(MATRIX_TIMES_SCALAR, &args![f + 0x58, f + 0x180, factor])
-                    .ptr::<()>();
+                let scaled = typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_5520,
+                    crate::nimain::matrix3::scale(
+                        e,
+                        Ptr::new(f + 0x58),
+                        Ptr::new(f + 0x180),
+                        f32::from_bits(factor)
+                    )
+                );
                 let sum = typed_call!(
                     FAMILY,
                     0x00c2_3c00,
@@ -651,9 +657,16 @@ fn spawn_particle_in<R: Real>(
                 let product = e
                     .call(MATRIX_TIMES_MATRIX, &args![f + 0x58, f + 0x128, sum])
                     .u32();
-                let scaled = e
-                    .call(MATRIX_TIMES_SCALAR, &args![product, f + 0x58, inverse])
-                    .ptr::<()>();
+                let scaled = typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_5520,
+                    crate::nimain::matrix3::scale(
+                        e,
+                        Ptr::new(product),
+                        Ptr::new(f + 0x58),
+                        f32::from_bits(inverse)
+                    )
+                );
                 typed_call!(
                     FAMILY,
                     0x00c2_3c00,
@@ -661,9 +674,16 @@ fn spawn_particle_in<R: Real>(
                 )
                 .addr()
             } else {
-                let scaled = e
-                    .call(MATRIX_TIMES_SCALAR, &args![f + 0x58, f + 0x128, factor])
-                    .ptr::<()>();
+                let scaled = typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_5520,
+                    crate::nimain::matrix3::scale(
+                        e,
+                        Ptr::new(f + 0x58),
+                        Ptr::new(f + 0x128),
+                        f32::from_bits(factor)
+                    )
+                );
                 let difference = typed_call!(
                     FAMILY,
                     0x00c2_3c70,
@@ -672,9 +692,16 @@ fn spawn_particle_in<R: Real>(
                 let product = e
                     .call(MATRIX_TIMES_MATRIX, &args![f + 0x58, f + 0x180, difference])
                     .u32();
-                let scaled = e
-                    .call(MATRIX_TIMES_SCALAR, &args![product, f + 0xd0, inverse])
-                    .ptr::<()>();
+                let scaled = typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a8_5520,
+                    crate::nimain::matrix3::scale(
+                        e,
+                        Ptr::new(product),
+                        Ptr::new(f + 0xd0),
+                        f32::from_bits(inverse)
+                    )
+                );
                 typed_call!(
                     FAMILY,
                     0x00c2_3c70,

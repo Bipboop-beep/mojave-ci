@@ -5,13 +5,13 @@
 use super::shared::{
     field_in_system_space, push_viewer_class_name, push_viewer_string, stream_read, stream_write,
 };
-use super::{NiPSysData, FAMILY};
+use super::{field_modifier, NiPSysData, FAMILY};
 use crate::nimain::helpers::{ni_new, viewer_f32_bits};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `NiPSysRadialFieldModifier` vtable, size, RTTI record and viewer label.
 const VTABLE: u32 = 0x010b_e99c;
@@ -29,12 +29,6 @@ const RADIAL_TYPE: u32 = 0x30;
 const INFO_SIZE: u32 = 0x1c;
 const INFO_LAST_UPDATE: u32 = 0x14;
 const HALF_DOUBLE: u32 = 0x0101_1588;
-
-/// Unconverted `NiPSysFieldModifier` base methods.
-const FIELD_MODIFIER_IS_EQUAL: u32 = 0x00c3_2060;
-const FIELD_MODIFIER_LOAD_BINARY: u32 = 0x00c3_2120;
-const FIELD_MODIFIER_SAVE_BINARY: u32 = 0x00c3_21f0;
-const FIELD_MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
 
 fn add_velocity(e: &mut Engine, info: u32, v: [u32; 3]) {
     let x = x87_add(x87_load32(e.mem.u32(info)), x87_m32(v[0]));
@@ -55,7 +49,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00c27770
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let s = stream.addr();
-    e.call(FIELD_MODIFIER_SAVE_BINARY, &args![this, s]);
+    typed_call!(
+        FAMILY,
+        0x00c3_21f0,
+        field_modifier::save_binary(e, this, stream)
+    );
     e.with_stack(4, |e, argument_slot| {
         e.mem.set_u32(argument_slot.addr(), s);
         let radial = this.addr().wrapping_add(RADIAL_TYPE);
@@ -65,7 +63,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00c285a0
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(FIELD_MODIFIER_IS_EQUAL, &args![this, other]).bool()
+    typed_call!(
+        FAMILY,
+        0x00c3_2060,
+        field_modifier::is_equal(e, this, other)
+    )
 }
 
 // Typed from 00c285d0
@@ -152,7 +154,11 @@ pub fn update_no_attenuation_no_dir_no_dist(
 // Typed from 00c28760
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let s = stream.addr();
-    e.call(FIELD_MODIFIER_LOAD_BINARY, &args![this, s]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2120,
+        field_modifier::load_binary(e, this, stream)
+    );
     e.with_stack(4, |e, argument_slot| {
         e.mem.set_u32(argument_slot.addr(), s);
         let radial = this.addr().wrapping_add(RADIAL_TYPE);
@@ -291,7 +297,11 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr<NiPSysData>) {
 
 // Typed from 00c28a90
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(FIELD_MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c3_22b0,
+        field_modifier::get_viewer_strings(e, this, strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
     let radial = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(RADIAL_TYPE)));
     let text = viewer_f32_bits(e, LABEL_RADIAL_TYPE, radial);

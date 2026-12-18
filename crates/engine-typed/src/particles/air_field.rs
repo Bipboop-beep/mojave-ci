@@ -65,12 +65,8 @@ const LABEL_COMPONENT_ONLY: u32 = 0x010c_0588;
 const LABEL_ENABLE_SPREAD: u32 = 0x010c_0578;
 const LABEL_SPREAD: u32 = 0x010c_0570;
 
-/// Unconverted callees (`NiPSysFieldModifier` methods in `gamebryo-045` and clone-map lookup).
+/// Unconverted clone-map lookup.
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-const FIELD_MODIFIER_IS_EQUAL: u32 = 0x00c3_2060;
-const FIELD_MODIFIER_LOAD_BINARY: u32 = 0x00c3_2120;
-const FIELD_MODIFIER_SAVE_BINARY: u32 = 0x00c3_21f0;
-const FIELD_MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
 
 fn field_direction(e: &mut Engine, base: u32, product: u32, turned: u32) -> [u32; 3] {
     let unit = base.wrapping_add(UNIT_DIRECTION);
@@ -329,7 +325,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
 
 // Typed from 00c2fb10
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(FIELD_MODIFIER_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        FAMILY,
+        0x00c3_2060,
+        field_modifier::is_equal(e, this, other)
+    ) {
         return false;
     }
     !typed_call!(
@@ -597,7 +597,11 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
     let stream_addr = stream.addr();
-    e.call(FIELD_MODIFIER_LOAD_BINARY, &args![this, stream_addr]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2120,
+        field_modifier::load_binary(e, this, stream)
+    );
     let direction = base.wrapping_add(DIRECTION);
     typed_call!(
         crate::nimain::FAMILY,
@@ -623,7 +627,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
     let stream_addr = stream.addr();
-    e.call(FIELD_MODIFIER_SAVE_BINARY, &args![this, stream_addr]);
+    typed_call!(
+        FAMILY,
+        0x00c3_21f0,
+        field_modifier::save_binary(e, this, stream)
+    );
     let direction = base.wrapping_add(DIRECTION);
     typed_call!(
         crate::nimain::FAMILY,
@@ -646,7 +654,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c303c0
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let base = this.addr();
-    e.call(FIELD_MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c3_22b0,
+        field_modifier::get_viewer_strings(e, this, strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
     for (label, off) in [
         (LABEL_DIRECTION, DIRECTION),
