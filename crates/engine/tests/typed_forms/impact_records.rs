@@ -8918,6 +8918,7 @@ fn records_impact_swap_init_item() {
 fn records_pick_children() {
     Diff::new(entry!(0x004b_2800, impact_records::pick_children(Ptr, Ptr, Ptr, f32, Ptr) -> bool))
         .goes_by_address(RECORDS_CALLS)
+        .goes_by_address(&[PICK_OBJECTS])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)

@@ -1449,7 +1449,7 @@ fn fn_004571c0_picks_and_asks_the_loaded_cells() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490, 0x005f_36f0, 0x004b_2780])
-    .goes_by_address(&[0x0070_5fc0, 0x0045_6fc0])
+    .goes_by_address(&[0x0070_5fc0, 0x0045_6fc0, 0x00e9_8e20])
     .inputs(&[Input::Of(&[0, CONTROL]), Input::Flag])
     .setup(|e, case| {
         let this = grid_world(e);

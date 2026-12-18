@@ -782,7 +782,7 @@ fn tes_pick_runs_the_cell_pick() {
             vec![this, pick_data]
         })
         .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x0055_9450, 0x00c6_6fb0])
-        .goes_by_address(&[0x00c6_6fd0])
+        .goes_by_address(&[0x00c6_6fd0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
         .run()
         .assert_same();
 }
@@ -802,7 +802,7 @@ fn tes_pick_ov2_chooses_the_pick() {
         0x004b_a490,
         0x005f_36f0,
     ])
-    .goes_by_address(&[0x0070_5fc0])
+    .goes_by_address(&[0x0070_5fc0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         map_common(e);
@@ -846,7 +846,7 @@ fn tes_pick_ov2_chooses_the_pick() {
         vec![this, pick, case.word(1)]
     })
     .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x00c6_6fb0])
-    .goes_by_address(&[0x00c6_6fd0])
+    .goes_by_address(&[0x00c6_6fd0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .run()
     .assert_same();
 }
@@ -860,7 +860,7 @@ fn tes_pick_ni_picks_over_the_scene() {
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0084_e3a0, 0x0055_9450])
     .goes_by_address(&[0x0045_8b20, 0x004a_3c90, 0x0050_0940, 0x0096_8670])
-    .goes_by_address(&[0x0070_5fc0])
+    .goes_by_address(&[0x0070_5fc0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONTROL, 0x1000);

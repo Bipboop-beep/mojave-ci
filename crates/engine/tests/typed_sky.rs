@@ -2879,6 +2879,7 @@ fn sun_destructor_and_scalar_deleting_destructor() {
         .family(&SCENE)
         .family(&DISPATCH)
         .family(&DRAW_F)
+        .goes_by_address(&[PICK_DESTRUCT])
         .setup(|e, _| {
             e.register(PICK_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(0x2c);
@@ -2913,6 +2914,7 @@ fn pick_deleting_destructor_frees_on_bit_0() {
     ))
     .family(&SKY)
     .family(&DRAW_F)
+    .goes_by_address(&[PICK_DESTRUCT])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(PICK_DESTRUCT, |_, _| Ret::default());
@@ -3427,7 +3429,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
         })
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0051_cf00])
-        .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00a8_16a0])
+        .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00a8_16a0, 0x00e9_8f20])
         .run()
         .assert_same();
 }

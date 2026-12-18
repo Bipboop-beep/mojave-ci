@@ -187,7 +187,7 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
 
     Diff::new(entry!(0x00a8_4f50, skin_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[CONSTRUCT_ARRAY, NI_STRICMP])
+        .goes_by_address(&[CONSTRUCT_ARRAY, NI_STRICMP, SPHERE_LOAD_BINARY])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_skin_data_world(e);
@@ -231,7 +231,7 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
 
     Diff::new(entry!(0x00a8_5250, skin_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB, TRANSFORM_SAVE])
+        .goes_by_address(&[NOTHING_STUB, TRANSFORM_SAVE, SPHERE_SAVE_BINARY])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_skin_data_world(e);

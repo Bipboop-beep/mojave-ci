@@ -1649,6 +1649,7 @@ fn load_binary() {
     Diff::new(entry!(0x00a6_7ea0, lifecycle::load_binary(Ptr, Ptr)))
         .family(&geometry::GEOMETRY)
         .goes_by_address(crate::SCENE_HELPERS)
+        .goes_by_address(&[0x00a6_9ac0])
         .max_calls(MAX_CALLS)
         .inputs(&[
             Input::Of(FILE_VERSIONS),
@@ -1674,6 +1675,7 @@ fn load_binary_short_reads() {
     Diff::new(entry!(0x00a6_7ea0, lifecycle::load_binary(Ptr, Ptr)))
         .family(&geometry::GEOMETRY)
         .goes_by_address(crate::SCENE_HELPERS)
+        .goes_by_address(&[0x00a6_9ac0])
         .max_calls(MAX_CALLS)
         .inputs(&[
             Input::Of(&[0x1402_0007, 0x0a01_0072, 0x0400_0002]),
@@ -1850,6 +1852,7 @@ fn save_binary() {
     Diff::new(entry!(0x00a6_8520, lifecycle::save_binary(Ptr, Ptr)))
         .family(&geometry::GEOMETRY)
         .goes_by_address(crate::SCENE_HELPERS)
+        .goes_by_address(&[0x00eb_5410])
         .translation_calls_plainly(&[0x00a6_7ae0])
         .max_calls(MAX_CALLS)
         .inputs(&[

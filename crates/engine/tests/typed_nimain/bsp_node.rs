@@ -274,7 +274,7 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
     Diff::new(entry!(0x00a9_a710, bsp_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[ARRAY_SIZE_TO, POINT_DIFFERS])
+        .goes_by_address(&[ARRAY_SIZE_TO, POINT_DIFFERS, PLANE_LOAD])
         .setup(|e, _| {
             setup_world(e);
             e.register(FAKE_READ, |_, a| a[2].into_ret());
@@ -287,7 +287,7 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
     Diff::new(entry!(0x00a9_a740, bsp_node::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&SCENE)
-        .goes_by_address(&[NI_ALLOC, NI_FREE])
+        .goes_by_address(&[NI_ALLOC, NI_FREE, PLANE_SAVE])
         .setup(|e, _| {
             setup_world(e);
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());

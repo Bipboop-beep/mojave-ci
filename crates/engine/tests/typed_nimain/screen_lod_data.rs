@@ -382,6 +382,7 @@ fn screen_lod_data_math_bounds_and_io() {
 
     Diff::new(entry!(0x00a9_60a0, screen_lod_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
+        .goes_by_address(&[BOUND_SAVE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
@@ -398,7 +399,7 @@ fn screen_lod_data_math_bounds_and_io() {
 
     Diff::new(entry!(0x00a9_61d0, screen_lod_data::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[BASE_LOAD, NI_ALLOC, NI_FREE, MEMCPY])
+        .goes_by_address(&[BASE_LOAD, NI_ALLOC, NI_FREE, MEMCPY, BOUND_LOAD])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {

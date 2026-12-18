@@ -517,6 +517,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
 
     Diff::new(entry!(0x00a9_3140, texture_effect::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
+        .goes_by_address(&[PLANE_LOAD_BINARY])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0401_0000, 0x0a03_0000, 0x1402_0007])])
         .setup(|e, c| {
@@ -539,7 +540,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
 
     Diff::new(entry!(0x00a9_32f0, texture_effect::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NOTHING_STUB])
+        .goes_by_address(&[NOTHING_STUB, PLANE_SAVE_BINARY])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
