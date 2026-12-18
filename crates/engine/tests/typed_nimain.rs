@@ -23,6 +23,28 @@ mod back_to_front_accumulator;
 mod billboard_node;
 #[path = "typed_nimain/binary_extra_data.rs"]
 mod binary_extra_data;
+#[path = "typed_nimain/boolean_extra_data.rs"]
+mod boolean_extra_data;
+#[path = "typed_nimain/bound.rs"]
+mod bound;
+#[path = "typed_nimain/bsp_node.rs"]
+mod bsp_node;
+#[path = "typed_nimain/camera.rs"]
+mod camera;
+#[path = "typed_nimain/collision_object.rs"]
+mod collision_object;
+#[path = "typed_nimain/color.rs"]
+mod color;
+#[path = "typed_nimain/color_extra_data.rs"]
+mod color_extra_data;
+#[path = "typed_nimain/culling_property.rs"]
+mod culling_property;
+#[path = "typed_nimain/dds_reader.rs"]
+mod dds_reader;
+#[path = "typed_nimain/default_av_object_palette.rs"]
+mod default_av_object_palette;
+#[path = "typed_nimain/depth_stencil_buffer.rs"]
+mod depth_stencil_buffer;
 #[path = "typed_nimain/directional_light.rs"]
 mod directional_light;
 #[path = "typed_nimain/dither_property.rs"]

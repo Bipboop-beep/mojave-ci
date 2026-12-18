@@ -461,6 +461,30 @@ pub(super) fn stream_read(e: &mut Engine, stream: Ptr, buffer: u32, bytes: u32, 
     });
 }
 
+/// Allocates `strlen(name) + extra_bytes` bytes and formats `count` floats at `this` (widened via
+/// `x87_load32`) with `format` and `name` via `NiSprintf`.
+pub(super) fn format_float_viewer_string(
+    e: &mut Engine,
+    this: Ptr,
+    name: Ptr,
+    count: u32,
+    extra_bytes: u32,
+    format: u32,
+) -> Ptr {
+    let size = u32::try_from(e.mem.cstr(name.addr()).len())
+        .unwrap_or(u32::MAX)
+        .wrapping_add(extra_bytes);
+    let text = ni_alloc(e, size);
+    let mut words = args![text, size, format, name];
+    for component in 0..count {
+        let value =
+            engine_core::x87::x87_load32(e.mem.u32(this.addr().wrapping_add(4 * component)));
+        words.extend(args![value]);
+    }
+    e.call(NI_SPRINTF, &words);
+    Ptr::new(text)
+}
+
 /// Writes `bytes` to `stream` with one element-size slot on a fresh 4-byte stack frame.
 pub(super) fn stream_write(
     e: &mut Engine,

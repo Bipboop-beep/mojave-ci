@@ -1194,15 +1194,13 @@ pub fn fn_00a71080(
     e.with_stack(8, |e, normalised| {
         let out_x = normalised;
         let out_y = normalised.byte_add(4);
-        if !fn_00a6fa30(
-            e,
-            Ptr::new(renderer),
-            pixel_x,
-            pixel_y,
-            out_x,
-            out_y,
-            target_group,
-        ) {
+        if !e
+            .call(
+                0x00a6_fa30,
+                &args![renderer, pixel_x, pixel_y, out_x, out_y, target_group],
+            )
+            .bool()
+        {
             return false;
         }
         let x = e.mem.f32(out_x.addr());
@@ -1226,7 +1224,10 @@ pub fn fn_00a71080(
         let frustum_left = e.get(this, NiCamera::m_kViewFrustum_m_fLeft) as f64;
         let fraction_x = ((x as f64 - left as f64) / (right as f64 - left as f64)) as f32;
         let view_x = (fraction_x as f64 * (frustum_right - frustum_left) + frustum_left) as f32;
-        fn_00a703a0(e, this, view_x, view_y, out_origin, out_direction);
+        e.call(
+            0x00a7_03a0,
+            &args![this, view_x, view_y, out_origin, out_direction],
+        );
         true
     })
 }
@@ -1366,10 +1367,10 @@ pub fn ni_camera_create_clone(
     let block = e.call(NI_ALLOCATE, &args![NI_CAMERA_SIZE]).u32();
     if block != 0 {
         let clone: Ptr<NiCamera> = Ptr::new(e.call(0x00a7_12f0, &args![block]).u32());
-        fn_00a70f60(e, this, clone, copy_process);
+        e.call(0x00a7_0f60, &args![this, clone, copy_process]);
         clone
     } else {
-        fn_00a70f60(e, this, Ptr::NULL, copy_process);
+        e.call(0x00a7_0f60, &args![this, 0u32, copy_process]);
         Ptr::NULL
     }
 }
@@ -1518,9 +1519,9 @@ pub fn ni_camera_get_viewer_strings(e: &mut Engine, this: Ptr<NiCamera>, strings
         )
         .u32();
     add_viewer_string(e, strings, text);
-    let text =
-        ni_rect_float_get_viewer_string(e, Ptr::new(this.addr() + 0x100), Ptr::new(NAME_PORT))
-            .addr();
+    let text = e
+        .call(0x00a7_1020, &args![this.addr() + 0x100, NAME_PORT])
+        .u32();
     add_viewer_string(e, strings, text);
     for (column, name) in [
         (0u32, NAME_WORLD_DIR),
