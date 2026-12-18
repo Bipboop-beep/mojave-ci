@@ -101,7 +101,6 @@ const FIND_BEST_CANDIDATE: u32 = 0x00ce_11f0;
 const FIXED_CONSTRAINT_RTTI: u32 = 0x0126_8628;
 const FIXED_CONSTRAINT_STRENGTH: u32 = 0x0101_7870;
 const FIXED_STRING_EQUALS: u32 = 0x00a3_05e0;
-const FIX_CONSTRAINT: u32 = 0x00cc_81c0;
 const FOOT_ELEMENT_INIT: u32 = 0x00cd_8820;
 const FOOT_HEIGHT_LIMIT: u32 = 0x0126_7dd8;
 const FOOT_HEIGHT_SCALE: u32 = 0x0126_7dc0;
@@ -5880,7 +5879,7 @@ pub fn fix(e: &mut Engine, this: Ptr<BhkRigidBody>) {
                             strength = x87_quiet_bits(e.mem.u32(FIXED_CONSTRAINT_STRENGTH));
                         }
                     }
-                    let fixed = e.call(FIX_CONSTRAINT, &args![item, strength]).u32();
+                    let fixed = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_81c0, crate::havok::constraints_and_entities::bhkfixedconstraint_object::bhk_fixed_constraint_fix_constraint(e,crate::word_as(item),crate::word_as(strength)); registers item, strength).u32();
                     if fixed != 0 {
                         typed_call!(crate::havok::FAMILY, 0x00c8_ef80, crate::havok::ragdoll_motion::add_act_con(e, this, fixed); inline);
                         e.vcall(item, VSLOT_REMOVE, &args![]);

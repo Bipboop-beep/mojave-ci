@@ -89,6 +89,7 @@ pub mod blend_controller;
 pub mod bodies;
 pub mod bounds;
 pub mod box_contacts;
+pub mod constraints_and_entities;
 pub mod streams_and_strings;
 pub mod serialization_and_statistics;
 pub mod world_utilities;
@@ -1665,6 +1666,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(constraints_and_entities::funcs());
     all.extend(streams_and_strings::funcs());
     all.extend(serialization_and_statistics::funcs());
     all.extend(world_utilities::funcs());

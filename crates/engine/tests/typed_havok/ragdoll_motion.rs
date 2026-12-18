@@ -358,6 +358,7 @@ const MOTION_CALLS: &[u32] = &[
     0x00cc_00e0,
     0x00cc_01c0,
     0x00cc_05a0,
+    0x00cc_81c0,
     0x00cd_8a10,
     0x00cd_8d90,
     0x00cd_9fe0,

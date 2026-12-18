@@ -3188,7 +3188,7 @@ pub fn ni_extra_data_destruct(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     e.mem.set_u32(object, OBJECT_VTABLE);
     let (word, saved) = super::actions::enter_scope(e);
-    e.call(0x00cc_1cf0, &args![object + FIELD_C]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_1cf0, crate::havok::constraints_and_entities::bhkextradata_object::remove_all_releases_and_clears_every_entry(e,crate::word_as(object + FIELD_C)));
     e.mem.set_u32(word, saved);
     e.mem.set_u32(object + FIELD_C, ARRAY_DESTRUCTOR_VTABLE);
     let data = e.mem.u32(object + FIELD_10);
@@ -3219,7 +3219,7 @@ pub fn bhkextradata_update_interlocked_increment(e: &mut Engine, this: Ptr, obje
     let used = e.mem.u32(array + FIELD_C);
     if used >= e.mem.u32(array + FIELD_8) {
         let growth = e.mem.u32(array + FIELD_14);
-        e.call(0x00cc_1b40, &args![array, growth.wrapping_add(used)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_1b40, crate::havok::constraints_and_entities::bhkextradata_object::set_size_grows_by_copying_entries_and_adding_references(e,crate::word_as(array),crate::word_as(growth.wrapping_add(used))));
     }
     e.with_stack(FRAME_BYTES, |e, cell| {
         e.mem.set_u32(cell.addr(), object);
@@ -3279,7 +3279,7 @@ pub fn bhk_extra_data_create_clone(e: &mut Engine, this: Ptr, context: u32) -> u
     } else {
         0u32
     };
-    e.call(0x00cc_2120, &args![this, clone, context]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_2120, crate::havok::constraints_and_entities::bhkextradata_object::copy_into_clone_adds_each_entry_clone_and_restores_the_scope(e,crate::word_as(this),crate::word_as(clone),crate::word_as(context)));
     e.mem.set_u32(word, saved);
     clone
 }

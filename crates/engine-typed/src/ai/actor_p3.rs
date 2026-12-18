@@ -19707,7 +19707,6 @@ const HIT_REACH: u32 = 0x0101_8f5c;
 const HIT_ACTOR_WORKER_571530: u32 = 0x0057_1530;
 /// `00cb9320`: cdecl, takes the first object `004aae30` found, a vector and
 /// a word.
-const HIT_APPLY_CB9320: u32 = 0x00cb_9320;
 /// `"Hit At %s\r\n"`.
 const HIT_AT_FORMAT: u32 = 0x0108_4d8c;
 
@@ -20081,7 +20080,7 @@ fn hit_me_ov2_body(
                 );
                 typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words HIT_AT_FORMAT, text);
             }
-            e.call(HIT_APPLY_CB9320, &args![found, copy_a, picked]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9320, crate::havok::constraints_and_entities::bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(e,crate::word_as(found),crate::word_as(copy_a),crate::word_as(picked)));
         }
     }
     if second as f64 != zero && full_hit {
@@ -20118,7 +20117,7 @@ fn hit_me_ov2_body(
         let picked = e
             .call(HIT_ACTOR_WORKER_571530, &args![this, collision, word])
             .u32();
-        e.call(HIT_APPLY_CB9320, &args![found, copy_b, picked]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9320, crate::havok::constraints_and_entities::bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(e,crate::word_as(found),crate::word_as(copy_b),crate::word_as(picked)));
     }
 }
 
