@@ -16,8 +16,8 @@ const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const SWITCH_COPY_MEMBERS: u32 = 0x00a9_3c00;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const RANGE_CONSTRUCT: u32 = 0x00a9_7700;
-const RANGE_SET_NUM: u32 = 0x00a9_78a0;
+const LOD_DATA_CONSTRUCT: u32 = 0x00aa_09a0;
+const MEMCPY: u32 = 0x00ec_44d0;
 const NODE_DESTRUCT: u32 = 0x00a5_e930;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -390,19 +390,22 @@ fn lod_node_streaming_equality_and_viewer_strings() {
 
     Diff::new(entry!(0x00a9_94d0, lod_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW])
+        .goes_by_address(&[NI_NEW, NI_ALLOC, NI_FREE, MEMCPY])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             object_world(e);
             register_stream_doubles(e);
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
-            e.register(RANGE_CONSTRUCT, |_, a| a[0].into_ret());
-            e.register(RANGE_SET_NUM, |e, a| {
-                let list = e.mem.alloc(a[1] * 0x10 + 0x10);
-                e.mem.set_u32(a[0] + 0x20, a[1]);
-                e.mem.set_u32(a[0] + 0x24, list);
-                Ret::default()
+            e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
+            e.register(NI_FREE, |_, _| Ret::default());
+            e.register(LOD_DATA_CONSTRUCT, |_, a| a[0].into_ret());
+            e.register(MEMCPY, |e, a| {
+                if a[2] != 0 {
+                    let bytes = e.mem.bytes(a[1], a[2]);
+                    e.mem.write(a[0], &bytes);
+                }
+                a[0].into_ret()
             });
             let mode = c.word(0);
             let version = if mode == 0 { 0x0a00_010c } else { 0x0a00_010b };

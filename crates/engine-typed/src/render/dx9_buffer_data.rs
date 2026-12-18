@@ -325,7 +325,11 @@ pub fn recreate_additional_depth_stencil(e: &mut Engine, this: Ptr, device: u32)
     if e.mem.u32(base.wrapping_add(0x20)) == 0 {
         return false;
     }
-    recreate_additional_depth_stencil_body(e, this, device)
+    typed_call!(
+        super::FAMILY,
+        0x00e7_cf72,
+        recreate_additional_depth_stencil_body(e, this, device)
+    )
 }
 
 // Typed from 00e7cf72

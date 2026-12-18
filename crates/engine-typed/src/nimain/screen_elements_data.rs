@@ -5,6 +5,7 @@ use super::helpers::{
     append_slot_viewer_text, guarded_alloc_size, low_u16, ni_alloc, ni_free, ni_new,
     ni_sized_delete, same_bytes, stream_io_one, viewer_class_name, viewer_ptr, viewer_u16,
 };
+use super::palette::{memory_allocate, memory_deallocate};
 use super::tri_shape_data;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
@@ -45,9 +46,6 @@ const INDEX_STRIDE: u32 = 2;
 const TRIANGLE_BYTES: u32 = 6;
 const FREE_INDEXER_SENTINEL: u16 = 0xffff;
 
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const MEMORY_FREE: u32 = 0x00aa_4060;
 const NORMAL_DEFAULT: u32 = 0x011a_9484;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 
@@ -62,14 +60,6 @@ const NAMES_COUNTS: [u32; 7] = [
     0x0109_eb54,
     0x0109_eb48,
 ];
-
-fn memory_allocate(e: &mut Engine, size: u32) -> u32 {
-    e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
-}
-
-fn memory_free(e: &mut Engine, block: u32) {
-    e.call(MEMORY_FREE, &args![MEMORY_MANAGER, block]);
-}
 
 fn copy_bytes(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
     typed_call!(
@@ -307,14 +297,14 @@ pub fn insert(
         let old = e.mem.u32(at + FIELD_VERTEX_PTR);
         copy_bytes(e, block, old, old_bytes);
         let old = e.mem.u32(at + FIELD_VERTEX_PTR);
-        memory_free(e, old);
+        memory_deallocate(e, old);
         e.mem.set_u32(at + FIELD_VERTEX_PTR, block);
         if e.mem.u32(at + FIELD_NORMAL_PTR) != 0 {
             let block = memory_allocate(e, guarded_alloc_size(count, VERTEX_STRIDE));
             let old = e.mem.u32(at + FIELD_NORMAL_PTR);
             copy_bytes(e, block, old, old_bytes);
             let old = e.mem.u32(at + FIELD_NORMAL_PTR);
-            memory_free(e, old);
+            memory_deallocate(e, old);
             e.mem.set_u32(at + FIELD_NORMAL_PTR, block);
             let first = e.mem.u16(at + FIELD_MAX_VERTICES);
             if first < capacity {
@@ -348,7 +338,7 @@ pub fn insert(
             let old = e.mem.u32(at + FIELD_COLOR_PTR);
             copy_bytes(e, block, old, old_bytes);
             let old = e.mem.u32(at + FIELD_COLOR_PTR);
-            memory_free(e, old);
+            memory_deallocate(e, old);
             e.mem.set_u32(at + FIELD_COLOR_PTR, block);
         }
         let sets = u32::from(e.mem.u16(at + FIELD_DATA_FLAGS) & 1);
@@ -368,7 +358,7 @@ pub fn insert(
                 );
             }
             let old = e.mem.u32(at + FIELD_TEXTURE_PTR);
-            memory_free(e, old);
+            memory_deallocate(e, old);
             e.mem.set_u32(at + FIELD_TEXTURE_PTR, block);
         }
         e.mem.set_u16(at + FIELD_MAX_VERTICES, capacity);

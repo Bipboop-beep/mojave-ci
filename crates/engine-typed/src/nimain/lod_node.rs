@@ -7,6 +7,7 @@ use super::helpers::{
     add_ref, append_slot_viewer_text, assign_ref_counted, ni_free, ni_new, ni_sized_delete,
     read_u32_stream, release_ref, viewer_class_name,
 };
+use super::range_lod_data;
 use super::switch_node;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
@@ -53,8 +54,6 @@ const SLOT_DATA_CHILD_FOR_LEVEL: u32 = 0x98;
 const SLOT_CHILD_UPDATE: u32 = 0xa4;
 
 /// Callees not yet native.
-const RANGE_DATA_CONSTRUCT: u32 = 0x00a9_7700;
-const RANGE_DATA_SET_NUM_RANGES: u32 = 0x00a9_78a0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -301,7 +300,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     }
     let block = ni_new(e, RANGE_LOD_DATA_SIZE);
     let data = if block != 0 {
-        e.call(RANGE_DATA_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x00a9_7700,
+            range_lod_data::construct(e, Ptr::new(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -323,7 +327,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         if ranges == 0 {
             return;
         }
-        e.call(RANGE_DATA_SET_NUM_RANGES, &args![data, ranges]);
+        let ranges_i32 = i32::from_ne_bytes(ranges.to_ne_bytes());
+        typed_call!(
+            super::FAMILY,
+            0x00a9_78a0,
+            range_lod_data::set_num_ranges(e, Ptr::new(data), ranges_i32)
+        );
         let mut offset = 0u32;
         let mut index = 0u32;
         while index < e.mem.u32(count) {
@@ -332,7 +341,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let near_value = x87_quiet_bits(e.mem.u32(near));
             let far_value = x87_quiet_bits(e.mem.u32(far));
             if index >= e.mem.u32(data + RANGE_COUNT_OFFSET) {
-                e.call(RANGE_DATA_SET_NUM_RANGES, &args![data, index + 1]);
+                let next_count = i32::from_ne_bytes((index + 1).to_ne_bytes());
+                typed_call!(
+                    super::FAMILY,
+                    0x00a9_78a0,
+                    range_lod_data::set_num_ranges(e, Ptr::new(data), next_count)
+                );
             }
             let list = e.mem.u32(data + RANGE_LIST_OFFSET);
             e.mem

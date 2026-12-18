@@ -1025,7 +1025,7 @@ pub fn fn_00e7cf50(e: &mut Engine, this: Ptr, device: u32) -> bool {
     if e.mem.u32(base.wrapping_add(0x20)) == 0 {
         return false;
     }
-    fn_00e7cf72(e, this, device)
+    e.call(0x00e7_cf72, &args![this, device]).bool()
 }
 
 // Translated from 00e7cf72 (decompiled, FalloutNV.exe 1.4.0.525)
