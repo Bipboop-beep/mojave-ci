@@ -580,7 +580,11 @@ pub fn convert_look_at_controller(e: &mut Engine, old: Ptr) {
             e.vcall(controller, SLOT_SET_TARGET, &args![target]);
         }
         if target != 0 {
-            e.call(REMOVE_CONTROLLER, &args![target, old]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_c480,
+                crate::nimain::object_net::remove_controller(e, Ptr::new(target), old)
+            );
         }
         if interpolator != 0 {
             release(e, interpolator);
@@ -645,13 +649,21 @@ pub fn convert_roll_controller(e: &mut Engine, old: Ptr) {
                 });
                 e.vcall(controller, 0xcc, &args![]);
                 e.vcall(interpolator, SLOT_COLLAPSE, &args![]);
-                e.call(REMOVE_CONTROLLER, &args![target, old]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a5_c480,
+                    crate::nimain::object_net::remove_controller(e, Ptr::new(target), old)
+                );
                 return;
             }
         }
         controller = e.mem.u32(controller.wrapping_add(NEXT_CONTROLLER));
     }
-    e.call(REMOVE_CONTROLLER, &args![target, old]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_c480,
+        crate::nimain::object_net::remove_controller(e, Ptr::new(target), old)
+    );
 }
 
 // Typed from 00a42b70
