@@ -28,8 +28,6 @@ const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
 const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
-const TEXTURING_CLAMP_STR: u32 = 0x00a6_9b90;
-const TEXTURING_FILTER_STR: u32 = 0x00a6_9c50;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_STRICMP: u32 = 0x00aa_1360;
@@ -569,8 +567,6 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
     .setup(|e, _| {
         object_world(e);
         all_viewer_doubles(e);
-        e.register(TEXTURING_FILTER_STR, |_, a| (0x6c00_0000 ^ a[1]).into_ret());
-        e.register(TEXTURING_CLAMP_STR, |_, a| (0x6d00_0000 ^ a[1]).into_ret());
         e.map(0x0109_f000, 0x1000);
         for &label in &[0x0109_ff2cu32, 0x0109_ff04] {
             e.mem.write(label, b"lbl\0");

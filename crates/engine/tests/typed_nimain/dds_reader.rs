@@ -11,9 +11,9 @@ const NI_STRICMP: u32 = 0x00aa_1360;
 const NI_NEW: u32 = 0x00aa_13e0;
 const STREAM_READ_WORD: u32 = 0x00a5_75b0;
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
+const FORMAT_COMPONENT_SHIFT: u32 = 0x00a6_2230;
 const FORMAT_EQUALS: u32 = 0x00a7_6540;
 const FORMAT_DIFFERS: u32 = 0x00a7_65c0;
-const PIXEL_BITS_CONSTRUCT: u32 = 0x00a7_79b0;
 
 const FAKE_STREAM_READ: u32 = 0x00ff_6580;
 const FAKE_STREAM_ENDIAN: u32 = 0x00ff_6584;
@@ -54,23 +54,24 @@ fn setup_dds_world(e: &mut Engine) {
     e.register(FAKE_STREAM_ENDIAN, |_, _| Ret::default());
     e.register(FAKE_STREAM_SEEK, |_, _| Ret::default());
     e.register(FORMAT_COMPONENT_MASK, |e, a| {
-        e.mem.u32(a[0] + 0x0c).into_ret()
+        let idx = a[1] as usize;
+        if idx < 4 {
+            let slot_bits = e.mem.u8(a[0] + 0x1c + 0x0c * a[1]);
+            if slot_bits == 0 {
+                e.mem.u32(a[0] + 0x0c).into_ret()
+            } else {
+                [0x00ff_0000u32, 0x0000_ff00, 0x0000_00ff, 0xff00_0000][idx].into_ret()
+            }
+        } else {
+            0u32.into_ret()
+        }
     });
-    e.register(PIXEL_BITS_CONSTRUCT, |e, a| {
-        let bits = a[0];
-        e.mem.set_u32(bits, 0x00ff_0000);
-        e.mem.set_u32(bits + 4, 0x0000_ff00);
-        e.mem.set_u32(bits + 8, 0x0000_00ff);
-        e.mem.set_u32(bits + 0x0c, 0xff00_0000);
-        e.mem.set_u8(bits + 0x10, 16);
-        e.mem.set_u8(bits + 0x11, 8);
-        e.mem.set_u8(bits + 0x12, 0);
-        e.mem.set_u8(bits + 0x13, 24);
-        e.mem.set_u8(bits + 0x14, 0);
-        e.mem.set_u8(bits + 0x15, 0);
-        e.mem.set_u8(bits + 0x16, 0);
-        e.mem.set_u8(bits + 0x17, 0);
-        a[0].into_ret()
+    e.register(FORMAT_COMPONENT_SHIFT, |_, a| {
+        [16u32, 8, 0, 24]
+            .get(a[1] as usize)
+            .copied()
+            .unwrap_or(0)
+            .into_ret()
     });
 }
 
@@ -296,7 +297,17 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             let stream = make_binary_stream(e);
             let data = make_pixel_data(e, 1, 1, 3);
             let mut words = vec![stream, data];
-            words.extend([0u32; 34]);
+            let mut fmt = [0u32; 17];
+            fmt[5] = 0;
+            fmt[7] = 5;
+            fmt[8] = 1;
+            fmt[10] = 6;
+            fmt[11] = 2;
+            fmt[13] = 5;
+            fmt[14] = 3;
+            fmt[16] = 1;
+            words.extend(fmt);
+            words.extend([0u32; 17]);
             words.extend([0u32, 0, 0]);
             words
         })
@@ -318,8 +329,14 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             let data = make_pixel_data(e, 1, 1, 4);
             let mut words = vec![stream, data];
             let mut fmt = [0u32; 17];
-            fmt[5] = 3;
-            fmt[7] = u32::from(c.word(0) == 2);
+            fmt[5] = 0;
+            fmt[7] = 8;
+            fmt[8] = 1;
+            fmt[10] = 8;
+            fmt[11] = 2;
+            fmt[13] = 8;
+            fmt[14] = 3;
+            fmt[16] = if c.word(0) == 2 { 8 } else { 0 };
             words.extend(fmt);
             words.extend([0u32; 17]);
             words.extend([0u32, 0, 0]);
@@ -334,21 +351,19 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         .setup(|e, c| {
             setup_dds_world(e);
             let mode = c.word(0);
-            e.register(PIXEL_BITS_CONSTRUCT, |e, a| {
-                let bits = a[0];
-                e.mem.set_u32(bits, 0xf800);
-                e.mem.set_u32(bits + 4, 0x07e0);
-                e.mem.set_u32(bits + 8, 0x001f);
-                e.mem.set_u32(bits + 0x0c, 0);
-                e.mem.set_u8(bits + 0x10, 11);
-                e.mem.set_u8(bits + 0x11, 5);
-                e.mem.set_u8(bits + 0x12, 0);
-                e.mem.set_u8(bits + 0x13, 0);
-                e.mem.set_u8(bits + 0x14, 3);
-                e.mem.set_u8(bits + 0x15, 2);
-                e.mem.set_u8(bits + 0x16, 3);
-                e.mem.set_u8(bits + 0x17, 7);
-                a[0].into_ret()
+            e.register(FORMAT_COMPONENT_MASK, |_, a| {
+                [0xf800u32, 0x07e0, 0x001f, 0x0001]
+                    .get(a[1] as usize)
+                    .copied()
+                    .unwrap_or(0)
+                    .into_ret()
+            });
+            e.register(FORMAT_COMPONENT_SHIFT, |_, a| {
+                [11u32, 5, 0, 0]
+                    .get(a[1] as usize)
+                    .copied()
+                    .unwrap_or(0)
+                    .into_ret()
             });
             e.register(FORMAT_EQUALS, move |_, a| {
                 let target = if mode == 1 {
@@ -367,7 +382,17 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             let stream = make_binary_stream(e);
             let data = make_pixel_data(e, 1, 1, 4);
             let mut words = vec![stream, data];
-            words.extend([0u32; 34]);
+            let mut fmt = [0u32; 17];
+            fmt[5] = 0;
+            fmt[7] = 5;
+            fmt[8] = 1;
+            fmt[10] = 6;
+            fmt[11] = 2;
+            fmt[13] = 5;
+            fmt[14] = 3;
+            fmt[16] = 1;
+            words.extend(fmt);
+            words.extend([0u32; 17]);
             words.extend([0u32, 0, 0]);
             words
         })

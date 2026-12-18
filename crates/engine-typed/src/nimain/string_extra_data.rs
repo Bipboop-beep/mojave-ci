@@ -118,7 +118,20 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 // Typed from 00a74300
 pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     // Exe inlines allocation and base construction rather than calling 00a74230.
-    let clone = create_object(e).addr();
+    let block = ni_new(e, STRING_EXTRA_DATA_SIZE);
+    let clone = if block == 0 {
+        0
+    } else {
+        typed_call!(
+            super::FAMILY,
+            0x00a7_b2e0,
+            extra_data::construct(e, Ptr::new(block))
+        );
+        e.mem.set_u32(block, STRING_EXTRA_DATA_VTABLE);
+        let empty = empty_fixed_string(e);
+        e.mem.set_u32(block + FIELD_STRING, empty);
+        block
+    };
     typed_call!(
         super::FAMILY,
         0x00a7_b330,

@@ -6,7 +6,7 @@ use super::helpers::{
     copy_words, low_u8, ni_new, ENTER_CRITICAL_SECTION, INITIALIZE_CRITICAL_SECTION,
     LEAVE_CRITICAL_SECTION,
 };
-use super::{pixel_data, pixel_format};
+use super::{dev_image_converter, pixel_data, pixel_format};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ret};
 
@@ -39,7 +39,6 @@ const STREAM_READ_WORD: u32 = 0x00a5_75b0;
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
 const FORMAT_EQUALS: u32 = 0x00a7_6540;
 const FORMAT_DIFFERS: u32 = 0x00a7_65c0;
-const PIXEL_BITS_CONSTRUCT: u32 = 0x00a7_79b0;
 
 const SLOT_READ_HEADER: u32 = 0x0c;
 const STREAM_SLOT_SET_ENDIAN: u32 = 0x10;
@@ -122,11 +121,11 @@ fn component_value(e: &Engine, bits: u32, index: u32, pixel: u32) -> u32 {
     (pixel & e.mem.u32(bits + 4 * index)).wrapping_shr(u32::from(e.mem.u8(bits + 0x10 + index)))
 }
 
-fn component_right(e: &Engine, bits: u32, index: u32) -> u8 {
+pub(super) fn component_right(e: &Engine, bits: u32, index: u32) -> u8 {
     e.mem.u8(bits + 0x14 + index)
 }
 
-fn shl8(value: u8, count: u8) -> u8 {
+pub(super) fn shl8(value: u8, count: u8) -> u8 {
     low_u8(u32::from(value) << (count & 0x1f))
 }
 
@@ -392,7 +391,11 @@ pub fn read_24_bit(e: &mut Engine, words: &[u32]) {
         .wrapping_sub(e.mem.u32(offsets + 4 * w.level));
     with_level_frame(e, w.formats, |e, file, wanted, bits, count| {
         read_binary_stream(e, w.stream, start, size, count, 1);
-        e.call(PIXEL_BITS_CONSTRUCT, &args![bits, file]);
+        typed_call!(
+            super::FAMILY,
+            0x00a7_79b0,
+            dev_image_converter::pixel_bits_construct(e, Ptr::new(bits), Ptr::new(file))
+        );
         let width = e.mem.u32(e.mem.u32(w.data + 0x54) + 4 * w.level);
         let height = e.mem.u32(e.mem.u32(w.data + 0x58) + 4 * w.level);
         if !e.call(FORMAT_DIFFERS, &args![file, wanted]).bool() {
@@ -432,7 +435,11 @@ pub fn read_32_bit(e: &mut Engine, words: &[u32]) {
         .wrapping_sub(e.mem.u32(offsets + 4 * w.level));
     with_level_frame(e, w.formats, |e, file, wanted, bits, count| {
         read_binary_stream(e, w.stream, start, size, count, 1);
-        e.call(PIXEL_BITS_CONSTRUCT, &args![bits, file]);
+        typed_call!(
+            super::FAMILY,
+            0x00a7_79b0,
+            dev_image_converter::pixel_bits_construct(e, Ptr::new(bits), Ptr::new(file))
+        );
         let width = e.mem.u32(e.mem.u32(w.data + 0x54) + 4 * w.level);
         let height = e.mem.u32(e.mem.u32(w.data + 0x58) + 4 * w.level);
         if !e.call(FORMAT_DIFFERS, &args![file, wanted]).bool() {
@@ -477,7 +484,11 @@ pub fn read_16_bit(e: &mut Engine, words: &[u32]) {
     let width = e.mem.u32(e.mem.u32(w.data + 0x54) + 4 * w.level);
     let total = height.wrapping_mul(width).wrapping_mul(2);
     with_level_frame(e, w.formats, |e, file, wanted, bits, count| {
-        e.call(PIXEL_BITS_CONSTRUCT, &args![bits, file]);
+        typed_call!(
+            super::FAMILY,
+            0x00a7_79b0,
+            dev_image_converter::pixel_bits_construct(e, Ptr::new(bits), Ptr::new(file))
+        );
         if total == 0 {
             return;
         }

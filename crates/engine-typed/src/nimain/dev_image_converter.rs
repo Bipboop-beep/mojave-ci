@@ -2,6 +2,7 @@
 //! lifecycle, image reader list, file probing/loading, format selection across DX9/Xenon/PS3,
 //! mipmap & bump-map generation, and pixel row converters.
 
+use super::dds_reader::{component_right as bits_right, shl8};
 use super::helpers::{
     copy_words, enter_spin_lock, low_u16, low_u8, ni_alloc, ni_free, ni_new, ni_sized_delete,
     release_ref,
@@ -101,18 +102,10 @@ fn bits_shift(e: &Engine, bits: u32, index: u32) -> u8 {
     e.mem.u8(bits + 0x10 + index)
 }
 
-fn bits_right(e: &Engine, bits: u32, index: u32) -> u8 {
-    e.mem.u8(bits + 0x14 + index)
-}
-
 fn channel(e: &Engine, bits: u32, index: u32, value: u32) -> u32 {
     let right = u32::from(bits_right(e, bits, index));
     let left = u32::from(bits_shift(e, bits, index));
     value.wrapping_shr(right).wrapping_shl(left) & bits_mask(e, bits, index)
-}
-
-fn shl8(value: u8, count: u8) -> u8 {
-    low_u8(u32::from(value) << (count & 0x1f))
 }
 
 fn shr8(value: u8, count: u8) -> u8 {

@@ -7,7 +7,7 @@ use super::helpers::{
     viewer_class_name,
 };
 use super::quaternion::{dbl, fst, ld, spill};
-use super::{camera, color, dynamic_effect, matrix3, plane, point3};
+use super::{camera, color, dynamic_effect, matrix3, plane, point3, texturing_property};
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -73,8 +73,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const MATRIX_TIMES_FLOAT: u32 = 0x00a8_5520;
 const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
 const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
-const TEXTURING_CLAMP_STRING: u32 = 0x00a6_9b90;
-const TEXTURING_FILTER_STRING: u32 = 0x00a6_9c50;
 
 /// Viewer-string format strings, extra buffer room and field labels.
 const MODE_STRING_EXTRA: u32 = 0x19;
@@ -739,14 +737,18 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         );
         append_slot_viewer_text(e, strings, slot, text);
         let filter = e.mem.u32(base.wrapping_add(FIELD_FILTER));
-        let text = e
-            .call(TEXTURING_FILTER_STRING, &args![TEXT_FILTER, filter])
-            .u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_9c50,
+            texturing_property::viewer_string_filter_mode(e, TEXT_FILTER, filter)
+        );
         append_slot_viewer_text(e, strings, slot, text);
         let clamp = e.mem.u32(base.wrapping_add(FIELD_CLAMP));
-        let text = e
-            .call(TEXTURING_CLAMP_STRING, &args![TEXT_CLAMP, clamp])
-            .u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_9b90,
+            texturing_property::viewer_string_clamp_mode(e, TEXT_CLAMP, clamp)
+        );
         append_slot_viewer_text(e, strings, slot, text);
         let mode = e.mem.u32(base.wrapping_add(FIELD_TEXTURE_MODE));
         let text = typed_call!(

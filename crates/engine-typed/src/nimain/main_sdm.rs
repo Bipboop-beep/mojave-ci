@@ -2,7 +2,7 @@
 
 use super::{
     alpha_property, culling_property, fog_property, image_converter, material_property,
-    old_screen_space, shader_constant_map, texture_effect,
+    old_screen_space, shader_constant_map, stencil_property, texture_effect, texturing_property,
 };
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -18,7 +18,7 @@ const COPIED_POINT: u32 = 0x011f_4288;
 /// Unconverted start-up step callees and `NiStream::RegisterLoader`.
 const REGISTER_LOADER: u32 = 0x00a6_4900;
 const EARLY_STEPS: [u32; 2] = [0x00a5_b630, 0x00a8_13c0];
-const LATE_FIRST_STEPS: [u32; 3] = [0x00a9_ba80, 0x00a6_f450, 0x00a6_b410];
+const STEP_BEFORE_STENCIL: u32 = 0x00a9_ba80;
 const STEP_IMAGE_AFTER_CONVERTER: u32 = 0x00a6_60a0;
 
 /// The 76 `NiStream::RegisterLoader` `(class_name, creator)` pairs in exact registration order.
@@ -133,9 +133,9 @@ pub fn init(e: &mut Engine) {
         0x00a8_1520,
         crate::geometry::nimain_objects::shade_property_build(e)
     );
-    for address in LATE_FIRST_STEPS {
-        e.call(address, &args![]);
-    }
+    e.call(STEP_BEFORE_STENCIL, &args![]);
+    typed_call!(super::FAMILY, 0x00a6_f450, stencil_property::sdm_init(e));
+    typed_call!(super::FAMILY, 0x00a6_b410, texturing_property::sdm_init(e));
     typed_call!(super::FAMILY, 0x00a8_f5b0, culling_property::sdm_init(e));
     let first = e.mem.u32(SHARED_POINT);
     let second = e.mem.u32(SHARED_POINT + 4);
