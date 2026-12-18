@@ -19,6 +19,7 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x0043_9090,
     0x0043_a010,
     0x0043_b300,
+    0x0045_7910,
     0x004a_0c10,
     0x004a_4c90,
     0x004a_fc50,
@@ -27,6 +28,7 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x004b_4500,
     0x004b_4880,
     0x0052_ce40,
+    0x0053_d280,
     0x0060_bef0,
     0x0062_c250,
     0x0065_3290,
@@ -85,11 +87,13 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00a7_4780,
     0x00a7_d330,
     0x00a7_d370,
+    0x00a7_d450,
     0x00a7_d490,
     0x00a7_d510,
     0x00a7_d550,
     0x00a7_d5a0,
     0x00a7_d5e0,
+    0x00a7_f3f0,
     0x00a7_fd90,
     0x00a8_0580,
     0x00a8_0610,
@@ -136,6 +140,7 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00ec_44d0,
     0x00ec_6040,
     0x00ec_61c0,
+    0x00ec_62c0,
     0x00ec_9b00,
     0x00ec_adb8,
 ];
@@ -194,6 +199,8 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x0101_7000,
         0x0101_8000,
         0x0102_2000,
+        0x0102_3000,
+        0x0102_8000,
         0x0102_9000,
         0x0109_6000,
         0x0109_b000,
@@ -204,6 +211,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x011a_9000,
         0x011a_c000,
         0x011a_e000,
+        0x011a_f000,
         0x011f_3000,
         0x011f_4000,
         0x011f_6000,
@@ -221,8 +229,22 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.mem.set_u32(0x0101_6248, 0.5f32.to_bits());
     e.mem.set_u64(0x0101_7a40, 100.0f64.to_bits());
     e.mem.set_u32(0x0101_81bc, 0.05f32.to_bits());
+    e.mem.set_u32(0x0101_1d78, 0.0f32.to_bits());
+    e.mem.set_u32(0x0101_6970, NO_TIME);
     e.mem.set_u32(0x0102_2958, 10000.0f32.to_bits());
+    e.mem
+        .set_u64(0x0102_31b0, f64::from(f32::from_bits(NO_TIME)).to_bits());
+    e.mem.set_u64(0x0102_8338, 512.0f64.to_bits());
     e.mem.set_u64(0x0102_9790, 32767.0f64.to_bits());
+    e.mem.set_u32(0x011a_f218, 1.570_796_4f32.to_bits());
+    e.mem.set_u32(0x011a_f21c, std::f32::consts::TAU.to_bits());
+    words(e, 0x011a_f220, &[NO_TIME, NO_TIME, NO_TIME]);
+    words(e, 0x011f_4288, &[0, 0, 0, 0]);
+    for i in 0..512u32 {
+        let angle = (i as f64) * std::f64::consts::TAU / 512.0;
+        e.mem
+            .set_u32(0x011f_4ae0 + 4 * i, (angle.cos() as f32).to_bits());
+    }
     e.mem.set_u32(0x010b_fe38, f32::MAX.to_bits());
     e.mem.set_u64(0x010b_fee8, (1.0f64 / 30.0f64).to_bits());
     e.mem.set_u16(0x0109_6320, 0xffff);
@@ -259,12 +281,21 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.mem.set_u32(0x0120_2768, 0x010b_fe30);
     e.mem.set_u32(0x0120_2770, 0x010b_ff20);
     e.mem.set_u32(0x0120_2778, 0x010b_ffd8);
+    e.mem.set_u32(0x0120_2780, 0x010c_0080);
+    e.mem.set_u32(0x0120_2788, 0x010c_0120);
+    e.mem.set_u32(0x0120_2790, 0x010c_01e0);
     e.mem.set_u32(0x0120_2798, 0x010c_0310);
+    e.mem.set_u32(0x0120_27a0, 0x010c_03c0);
+    e.mem.set_u32(0x0120_27a8, 0x010c_04c0);
+    e.mem.set_u32(0x0120_27b0, 0x010c_05d0);
+    e.mem.set_u32(0x0120_27b8, 0x010c_06d0);
     e.mem.set_u32(0x0120_27c0, 0x010c_07f0);
     e.mem.set_u32(0x0120_27c8, 0x010c_08c0);
     e.mem.set_u32(0x0120_27d0, 0x010c_09e0);
+    e.mem.set_u32(0x0120_27e8, 0x010c_0c40);
     e.mem.set_u32(0x0120_27f0, 0x010c_0dc0);
     e.mem.set_u32(0x0120_27f8, 0x010c_0e50);
+    e.mem.set_u32(0x0120_2518, 0x010b_da20);
 
     for slot in (0..CP9_VT_SLOTS).step_by(4) {
         e.register(CP9_VT_FN + slot, cp9_vt_handler);
@@ -323,6 +354,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
     // Viewer string makers & string array helpers.
     e.register(0x00a7_d330, |_, a| ret_u32(a[0] ^ 0x1001));
     e.register(0x00a7_d370, |_, a| ret_u32(a[0] ^ (a[1] << 4) ^ 0x2002));
+    e.register(0x00a7_d450, |_, a| ret_u32(a[0] ^ (a[1] << 4) ^ 0x2802));
     e.register(0x00a7_d490, |_, a| ret_u32(a[0] ^ (a[1] << 4) ^ 0x3003));
     e.register(0x00a7_d510, |_, a| ret_u32(a[0] ^ a[1] ^ 0x4004));
     e.register(0x00a7_d550, |_, a| ret_u32(a[0] ^ a[1] ^ 0x5005));
@@ -388,6 +420,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00a6_d450,
         0x00a6_de50,
         0x00a7_4780,
+        0x00a7_f3f0,
         0x00a7_fd90,
         0x00a8_0580,
         0x00a8_0610,
@@ -423,14 +456,6 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00c3_2120,
         0x00c3_21f0,
         0x00c3_22b0,
-        0x00c3_2490,
-        0x00c3_2510,
-        0x00c3_2580,
-        0x00c3_2610,
-        0x00c3_2780,
-        0x00c3_2840,
-        0x00c3_2900,
-        0x00c3_29c0,
         0x00e7_4d40,
         0x00ec_623a,
     ] {
@@ -472,6 +497,27 @@ pub fn setup_cp9_world(e: &mut Engine) {
         ret_f(f64::from(if x >= y { x } else { y }))
     });
     e.register(0x00ec_9b00, |_, a| ret_f(f64_arg(a, 0).powf(f64_arg(a, 2))));
+    e.register(0x00ec_62c0, |_, a| ret_u32(f64_arg(a, 0) as i32 as u32));
+    e.register(0x0045_7910, |e, a| {
+        let x = f32::from_bits(e.mem.u32(a[0]));
+        let y = f32::from_bits(e.mem.u32(a[0] + 4));
+        let z = f32::from_bits(e.mem.u32(a[0] + 8));
+        let len = (x * x + y * y + z * z).sqrt();
+        if len > 0.0 {
+            e.mem.set_u32(a[0], (x / len).to_bits());
+            e.mem.set_u32(a[0] + 4, (y / len).to_bits());
+            e.mem.set_u32(a[0] + 8, (z / len).to_bits());
+        }
+        ret_f(f64::from(len))
+    });
+    e.register(0x0053_d280, |e, a| {
+        let d = f32::from_bits(a[2]);
+        for i in 0..3u32 {
+            let v = f32::from_bits(e.mem.u32(a[0] + 4 * i)) / d;
+            e.mem.set_u32(a[1] + 4 * i, v.to_bits());
+        }
+        ret_u32(a[1])
+    });
     e.register(0x0043_9090, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x34)));
     e.register(0x00a8_6c30, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x38)));
     e.register(0x00a3_6250, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x3c)));
@@ -552,7 +598,6 @@ pub fn setup_cp9_world(e: &mut Engine) {
     });
     e.register(0x00a5_d3f0, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x4c)));
     e.register(0x00a5_d680, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x4c)));
-    e.register(0x00c3_2450, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x50)));
     e.register(0x006e_5cc0, |e, a| {
         let ptr = e.mem.u32(a[1]);
         e.mem.set_u32(a[0], ptr);

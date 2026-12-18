@@ -18,18 +18,7 @@ const VTABLE: u32 = 0x010b_eb0c;
 const OBJECT_SIZE: u32 = 0x100;
 const RTTI: u32 = 0x0120_26c8;
 
-/// Unconverted `NiPSysCollider`, clone map and stream callees.
-const COLLIDER_RESOLVE: u32 = 0x00c3_2450;
-const COLLIDER_UPDATE: u32 = 0x00c3_2490;
-const COLLIDER_COPY_MEMBERS: u32 = 0x00c3_2510;
-const COLLIDER_PROCESS_CLONE: u32 = 0x00c3_2580;
-const COLLIDER_LINK_OBJECT: u32 = 0x00c3_2610;
-const COLLIDER_REGISTER_STREAMABLES: u32 = 0x00c3_2680;
-const COLLIDER_IS_EQUAL: u32 = 0x00c3_26b0;
-const COLLIDER_CONSTRUCT: u32 = 0x00c3_2780;
-const COLLIDER_LOAD_BINARY: u32 = 0x00c3_2840;
-const COLLIDER_SAVE_BINARY: u32 = 0x00c3_2900;
-const COLLIDER_GET_VIEWER_STRINGS: u32 = 0x00c3_29c0;
+/// Unconverted clone map and stream callees.
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -117,13 +106,20 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 
 // Typed from 00c28d00
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(COLLIDER_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2680,
+        super::collider_base::register_streamables(e, this, stream)
+    )
 }
 
 // Typed from 00c27ac0
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(COLLIDER_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2610,
+        super::collider_base::link_object(e, this, stream)
+    );
     let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     e.mem
         .set_u32(this.addr().wrapping_add(COLLIDER_OBJECT), object);
@@ -131,7 +127,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00c29450
 pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    e.call(COLLIDER_PROCESS_CLONE, &args![this, process]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2580,
+        super::collider_base::process_clone(e, this, process)
+    );
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
         let map = e.mem.u32(process.addr());
@@ -153,7 +153,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
 
 // Typed from 00c29770
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(COLLIDER_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2840,
+        super::collider_base::load_binary(e, this, stream)
+    );
     e.call(READ_LINK_ID, &args![stream]);
     e.with_stack(4, |e, count| {
         for offset in [0x30u32, 0x34] {
@@ -208,15 +212,17 @@ pub fn construct(
 ) -> Ptr {
     let a = this.addr();
     let bounce = x87_quiet_bits(bounce.to_bits());
-    e.call(
-        COLLIDER_CONSTRUCT,
-        &args![
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2780,
+        super::collider_base::construct(
+            e,
             this,
-            bounce,
-            spawn_on_collide,
-            die_on_collide,
+            f32::from_bits(bounce),
+            crate::nimain::helpers::low_u8(spawn_on_collide),
+            crate::nimain::helpers::low_u8(die_on_collide),
             spawn_modifier
-        ],
+        )
     );
     e.mem.set_u32(a + 0x30, x87_quiet_bits(width.to_bits()));
     e.mem.set_u32(a + 0x34, x87_quiet_bits(height.to_bits()));
@@ -276,7 +282,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     } else {
         construct_default(e, block)
     };
-    e.call(COLLIDER_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2510,
+        super::collider_base::copy_members(e, this, clone, process)
+    );
     let a = this.addr();
     let c = clone.addr();
     for offset in [0x30u32, 0x34] {
@@ -355,9 +365,16 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr, index: u32) {
             );
         }
     });
-    e.call(
-        COLLIDER_UPDATE,
-        &args![this, x87_quiet_bits(time.to_bits()), data, index],
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2490,
+        super::collider_base::update(
+            e,
+            this,
+            f32::from_bits(x87_quiet_bits(time.to_bits())),
+            data.addr(),
+            index
+        )
     );
 }
 
@@ -526,7 +543,11 @@ pub fn set_resolve_constants(e: &mut Engine, this: Ptr) {
 // Typed from 00c297f0
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let (a, s) = (this.addr(), stream.addr());
-    e.call(COLLIDER_SAVE_BINARY, &args![a, s]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2900,
+        super::collider_base::save_binary(e, this, stream)
+    );
     let object = e.mem.u32(a + COLLIDER_OBJECT);
     e.vcall(s, STREAM_SAVE_LINK_ID, &args![object]);
     e.with_stack(4, |e, argument_slot| {
@@ -549,7 +570,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c29870
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let (a, b) = (this.addr(), other.addr());
-    if !e.call(COLLIDER_IS_EQUAL, &args![a, b]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00c3_26b0,
+        super::collider_base::is_equal(e, this, other)
+    ) {
         return false;
     }
     let mine = e.mem.u32(a + COLLIDER_OBJECT);
@@ -588,7 +613,11 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 // Typed from 00c29b70
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let a = this.addr();
-    e.call(COLLIDER_GET_VIEWER_STRINGS, &args![a, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_29c0,
+        super::collider_base::get_viewer_strings(e, this, strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
     let object = e.mem.u32(a + COLLIDER_OBJECT);
     let name = if object == 0 {
@@ -908,9 +937,18 @@ pub fn resolve(e: &mut Engine, this: Ptr, time: f32, end_time: Ptr, data: Ptr, i
         return a;
     }
     let start = x87_quiet_bits(time.to_bits());
-    let answer = e
-        .call(COLLIDER_RESOLVE, &args![this, start, end_time, data, index])
-        .u32();
+    let answer = typed_call!(
+        super::FAMILY,
+        0x00c3_2450,
+        super::collider_base::resolve(
+            e,
+            this,
+            f32::from_bits(start),
+            end_time.addr(),
+            data.addr(),
+            index
+        )
+    );
     if answer != 0 {
         return answer;
     }

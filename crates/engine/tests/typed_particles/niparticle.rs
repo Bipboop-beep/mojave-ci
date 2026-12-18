@@ -40,6 +40,7 @@ impl ParticleCase for Diff {
             0x00a7_d370,
             0x00a7_d510,
             0x00a7_d550,
+            0x00a7_d5a0,
             0x00a7_d5e0,
             0x00a8_6bf0,
             0x00a8_9af0,
@@ -2338,8 +2339,22 @@ fn collider_stand_ins(e: &mut Engine) {
         ret_word(a[1])
     });
     e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+    e.register(0x00a7_d370, |_, a| ret_word(0x7000_0010 | a[1]));
+    e.register(0x00a7_d5a0, |_, a| ret_word(0x7000_0020 | (a[1] & 0xff)));
     e.register(0x00a7_d5e0, |_, a| ret_word(a[1]));
     e.register(0x00a7_d550, |_, a| ret_word(a[1]));
+    for addr in [
+        0x00a5_d3a0u32,
+        0x00a5_d450,
+        0x00a5_d610,
+        0x00a5_d6e0,
+        0x00a8_9af0,
+    ] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    e.map(0x011f_4000, 0x1000);
+    e.map(0x0120_2000, 0x1000);
+    e.mem.set_u32(0x0120_27e8, 0x0abc_0001);
     e.register(0x0096_ad30, |e, a| {
         e.mem.set_u16(a[0] + 8, a[1] as u16);
         Ret::default()
@@ -2381,7 +2396,7 @@ fn collider_is_equal_compares_objects_and_radii() {
             e,
             &[u32::from(case.word(0) != 0), u32::from(case.word(2) != 0)],
         );
-        e.register(0x00c3_26b0, |e, _| ret_word(e.mem.u32(SCRATCH)));
+        e.register(0x00a5_d470, |e, _| ret_word(e.mem.u32(SCRATCH)));
         let this = e.mem.alloc(0xb0);
         let other = e.mem.alloc(0xb0);
         e.mem.set_u32(this + 0x30, case.word(3));
@@ -2438,9 +2453,16 @@ fn collider_resolve_finds_the_hit_from_outside_and_inside() {
     .setup(|e, case| {
         collider_stand_ins(e);
         scratch(e, &[case.word(3)]);
-        e.register(0x00c3_2450, |e, _| ret_word(e.mem.u32(SCRATCH)));
         let (this, data, _) =
             collider_setup(e, [case.word(0), ONE, 0], [case.word(1), 0xbf80_0001, 0]);
+        if case.word(3) != 0 {
+            let next_vt = e.mem.alloc(0x100);
+            e.mem.set_u32(next_vt + 0x8c, 0x00ff_6048);
+            e.register(0x00ff_6048, |e, _| ret_word(e.mem.u32(SCRATCH)));
+            let next = e.mem.alloc(0x2c);
+            e.mem.set_u32(next, next_vt);
+            e.mem.set_u32(this + 0x28, next);
+        }
         let earliest = e.mem.alloc(4);
         e.mem.set_u32(earliest, case.word(2));
         vec![this, 0u32, earliest, data, 0xabcd_0000u32]
@@ -2466,7 +2488,6 @@ fn collider_update_reflects_and_bounces_the_velocity() {
     ])
     .setup(|e, case| {
         collider_stand_ins(e);
-        e.register(0x00c3_2490, |_, _| Ret::default());
         let (this, data, _) =
             collider_setup(e, [0, 0, 0], [case.word(0), case.word(0), case.word(0)]);
         e.mem.set_u32(this + 0x14, case.word(1));
@@ -2530,9 +2551,13 @@ fn collider_load_binary_reads_the_radius_by_version() {
         .inputs(&[Input::Of(&[0x0a00_0112, 0x0a00_0113])])
         .setup(|e, case| {
             collider_stand_ins(e);
-            e.register(0x00c3_2840, |_, _| Ret::default());
             e.register(0x00a6_45b0, |_, _| Ret::default());
-            let stream = test_stream(e, case.word(0), &2.5f32.to_le_bytes());
+            let mut bytes = [0u8; 10];
+            bytes[0..4].copy_from_slice(&0.75f32.to_le_bytes());
+            bytes[4] = 1;
+            bytes[5] = 0;
+            bytes[6..10].copy_from_slice(&2.5f32.to_le_bytes());
+            let stream = test_stream(e, case.word(0), &bytes);
             vec![e.mem.alloc(0xb0), stream]
         })
         .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
@@ -2547,7 +2572,6 @@ fn collider_save_binary_writes_the_link_and_the_radius() {
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
             collider_stand_ins(e);
-            e.register(0x00c3_2900, |_, _| Ret::default());
             let output = e.mem.alloc(0x10);
             e.mem.set_u32(output + 0xc, 0x00ff_6060);
             e.register(0x00ff_6060, |e, a| {
@@ -2590,7 +2614,6 @@ fn collider_constructor_sets_the_defaults() {
     ])
     .setup(|e, case| {
         collider_stand_ins(e);
-        e.register(0x00c3_2780, |_, _| Ret::default());
         vec![
             e.mem.alloc(0xb0),
             case.word(1),
@@ -2647,8 +2670,6 @@ fn collider_create_clone_and_factory_construct_defaults() {
     .expect_stops(|case| case.word(0) != 0)
     .setup(|e, case| {
         collider_stand_ins(e);
-        e.register(0x00c3_2780, |_, _| Ret::default());
-        e.register(0x00c3_2510, |_, _| Ret::default());
         scratch(e, &[case.word(0)]);
         e.register(0x00aa_13e0, |e, a| {
             if e.mem.u32(SCRATCH) != 0 {
@@ -2669,7 +2690,6 @@ fn collider_create_clone_and_factory_construct_defaults() {
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             collider_stand_ins(e);
-            e.register(0x00c3_2780, |_, _| Ret::default());
             scratch(e, &[case.word(0)]);
             e.register(0x00aa_13e0, |e, a| {
                 if e.mem.u32(SCRATCH) != 0 {
@@ -2697,7 +2717,6 @@ fn collider_viewer_strings_name_the_object_or_none() {
         collider_stand_ins(e);
         e.map(0x0120_26a0 & !0xfff, 0x1000);
         e.mem.set_u32(0x0120_26a0, 0x0abc_0002);
-        e.register(0x00c3_29c0, |_, _| Ret::default());
         let this = e.mem.alloc(0xb0);
         e.mem.set_u32(this + 0x30, 2.0f32.to_bits());
         if case.word(0) != 0 {
@@ -2733,7 +2752,6 @@ fn volume_stand_ins(e: &mut Engine) {
     e.register(0x00a6_98a0, |_, _| Ret::default());
     e.register(0x00a5_d470, |_, _| ret_word(1));
     e.register(0x00a6_3430, |_, _| ret_word(0x6600));
-    e.register(0x00c2_d6d0, |_, _| Ret::default());
     e.register(0x00a5_3c30, |e, a| {
         let key = a[1];
         if key == e.mem.u32(a[0] + 12) {

@@ -407,7 +407,7 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
-        let stream = make_stream(e, 0x1401_0001, &[f(5.0), f(3.5)]);
+        let stream = make_stream(e, 0x1401_0001, &[f(0.75), 0x0001_0101, f(5.0), f(3.5)]);
         vec![e.mem.alloc(0x100), stream]
     })
     .run()
@@ -557,7 +557,7 @@ fn planar_collider_lifecycle_and_io_match_translation() {
         0x00c2_9b70,
         planar_collider::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .inputs(&[Input::Flag, Input::Of(&[0, 12])])
+    .inputs(&[Input::Flag, Input::Of(&[0, 20])])
     .setup(|e, case| {
         setup_cp9_world(e);
         let col = make_planar_collider(e);
@@ -697,8 +697,10 @@ fn planar_collider_math_methods_match_translation() {
                 ([0.5, -0.5, 1.0], [0.25, 0.5, -3.0])
             }
             6 => {
-                // Crossing from positive side, `COLLIDER_RESOLVE` returns non-zero override.
-                e.mem.set_u32(CP9_SCRATCH + 0x50, 0x9999);
+                // Crossing from positive side, next collider's `Resolve` returns non-zero override.
+                let next = cp9_object(e, 0x2c);
+                cp9_set_slot_answer(e, next, 0x8c, 0x9999);
+                e.mem.set_u32(col + 0x28, next);
                 ([0.5, -0.5, 1.0], [0.25, 0.5, -3.0])
             }
             7 => {

@@ -170,7 +170,7 @@ pub fn ni_p_sys_bound_update_modifier_create_clone(
     }
     e.call(MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
     let skip = e.get(this, NiPSysBoundUpdateModifier::m_sUpdateSkip) as u16;
-    fn_00c2d720(e, clone, u32::from(skip));
+    e.call(0x00c2_d720, &args![clone, u32::from(skip)]);
     clone
 }
 
@@ -373,7 +373,7 @@ pub fn ni_p_sys_bound_update_modifier_load_binary(
             u32::from(e.mem.u16(field))
         }
     });
-    fn_00c2d720(e, this, skip);
+    e.call(0x00c2_d720, &args![this, skip]);
 }
 
 use crate::units::niparticle::nipsysdata::{add_viewer_string, stream_write};
@@ -498,7 +498,7 @@ pub fn fn_00c2d880(
     let active = u32::from(e.get(data, NiPSysData::m_usActive));
     if e.get(this, B::m_sUpdateSkip) == -1 {
         let vertices = u32::from(e.get(data, NiPSysData::m_usVertices));
-        fn_00c2d720(e, this, vertices / 10 + 1);
+        e.call(0x00c2_d720, &args![this, vertices / 10 + 1]);
     }
     let step = bound_step(e.get(this, B::m_sUpdateSkip), active, 10);
     let first = e.get(data, NiPSysData::m_pkVertex);
@@ -644,7 +644,7 @@ pub fn fn_00c2dce0(
     let root = e.mem.u32(data.addr() + MESH_DATA_ROOT);
     if e.get(this, B::m_sUpdateSkip) == -1 {
         let vertices = u32::from(e.get(data, NiPSysData::m_usVertices));
-        fn_00c2d720(e, this, vertices / 20 + 1);
+        e.call(0x00c2_d720, &args![this, vertices / 20 + 1]);
     }
     let step = bound_step(e.get(this, B::m_sUpdateSkip), active, 20);
     e.with_stack(0x10, |e, bound| {

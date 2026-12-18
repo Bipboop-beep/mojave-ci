@@ -25,14 +25,14 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
 }
 
-/// `00c2f4f0` (named `NiPSysAirFieldModifier::RegisterStreamables` in the engine map): the
-/// base body the wrapper forwards to; `thiscall`, `this` plus one stack word (`RET 4`).
-const REGISTER_STREAMABLES_BASE: u32 = 0x00c2_f4f0;
-
 // Typed from 00c61f60
 /// Forward registration to the modifier's stream thunk and preserve its low byte.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u8 {
-    e.call(REGISTER_STREAMABLES_BASE, &args![this, stream]).u8()
+    u8::from(engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_f4f0,
+        super::air_field::register_streamables(e, this, stream)
+    ))
 }
 
 // Typed from 00c61f80

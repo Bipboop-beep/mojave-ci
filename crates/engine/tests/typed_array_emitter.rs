@@ -26,6 +26,7 @@ const EXTERNAL: &[u32] = &[
     0x0096_a610,
     0x00a5_bdd0,
     0x00a5_9c60,
+    0x00a5_d2f0,
     0x00a5_d3a0,
     0x00a5_d3d0,
     0x00a5_d430,
@@ -123,7 +124,7 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     e.mem.set_u32(0x0120_43c4, kind & 1);
     // Base class operations, stream and viewer calls, and allocator releases.
     for addr in [
-        0x00c2_f4f0,
+        0x00a5_d2f0,
         0x00a5_d3a0,
         0x00a5_d3d0,
         0x00a5_d430,
@@ -138,7 +139,6 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         0x00a6_9800,
         0x00a6_98a0,
         0x00a8_9af0,
-        0x00c2_d6d0,
         0x00a6_3430,
         0x004a_4c90,
         0x00aa_10f0,

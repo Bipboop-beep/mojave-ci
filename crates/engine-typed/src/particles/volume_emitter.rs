@@ -17,8 +17,6 @@ const OBJECT_NAME: u32 = 0x08;
 /// The class's vtable and `NiRTTI` record.
 const VTABLE: u32 = 0x010c_0a8c;
 const RTTI: u32 = 0x0120_27d8;
-/// The modifier link thunk (`00c2d6d0`).
-const MODIFIER_LINK_OBJECT_THUNK: u32 = 0x00c2_d6d0;
 /// The order the constructor passes on in place of its second word.
 const EMITTER_ORDER: u32 = 0x3e8;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`), `00a645b0` (which reads a link id into the
@@ -96,7 +94,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `NiPSysVolumeEmitter::LinkObject`: the modifier link step (through its jump), then the linked
 /// object becomes the emitter object.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(MODIFIER_LINK_OBJECT_THUNK, &args![this, stream]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_d6d0,
+        super::bound_update::link_object(e, this, stream)
+    );
     let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     e.mem.set_u32(this.addr() + EMITTER_OBJECT, object);
 }

@@ -133,6 +133,34 @@ pub(super) fn copy_global_point3(e: &mut Engine, to: u32, source: u32) {
     }
 }
 
+/// Reads three 32-bit words (`NiPoint3`) from `addr`.
+pub(super) fn read_point(e: &Engine, addr: u32) -> [u32; 3] {
+    [
+        e.mem.u32(addr),
+        e.mem.u32(addr.wrapping_add(4)),
+        e.mem.u32(addr.wrapping_add(8)),
+    ]
+}
+
+/// Writes three 32-bit words (`NiPoint3`) to `addr`.
+pub(super) fn write_point(e: &mut Engine, addr: u32, words: [u32; 3]) {
+    e.mem.set_u32(addr, words[0]);
+    e.mem.set_u32(addr.wrapping_add(4), words[1]);
+    e.mem.set_u32(addr.wrapping_add(8), words[2]);
+}
+
+/// Compares two optional `NiObject` pointers: equal when both are null, or both are non-null and
+/// `ours`'s `IsEqual` (vtable `+0x5c`) returns true for `theirs`.
+pub(super) fn same_optional_object(e: &mut Engine, ours: u32, theirs: u32) -> bool {
+    if ours != 0 {
+        if theirs == 0 {
+            return false;
+        }
+        return e.vcall(ours, 0x5c, &args![theirs]).bool();
+    }
+    theirs == 0
+}
+
 /// Appends the class heading from the `NiRTTI` record at `rtti` to `strings`.
 pub(super) fn push_viewer_class_name(e: &mut Engine, strings: Ptr, rtti: u32) {
     let name = e.global::<u32>(rtti);

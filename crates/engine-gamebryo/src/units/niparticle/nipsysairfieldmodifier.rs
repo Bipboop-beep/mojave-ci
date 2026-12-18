@@ -327,7 +327,7 @@ pub fn fn_00c2f5c0(
             let axis = x87_load32(e.global::<u32>(DEFAULT_AXIS + 4 * i));
             e.mem.set_u32(local.addr() + 4 * i, x87_store32(-axis));
         }
-        fn_00c2f500(e, this, local.addr());
+        e.call(0x00c2_f500, &args![this, local.addr()]);
     });
     let position = [
         e.global::<u32>(NO_POSITION),
@@ -350,7 +350,7 @@ pub fn fn_00c2f630(e: &mut Engine) -> Ptr<NiPSysAirFieldModifier> {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00c2f5c0(e, Ptr::new(block))
+    Ptr::new(e.call(0x00c2_f5c0, &args![block]).u32())
 }
 
 // Translated from 00c2f650 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -493,11 +493,11 @@ pub fn ni_p_sys_air_field_modifier_create_clone(
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00c2f5c0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c2_f5c0, &args![block]).u32())
     };
     e.call(FIELD_MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
     let direction = this.addr() + NiPSysAirFieldModifier::m_kDirection.off;
-    fn_00c2f500(e, clone, direction);
+    e.call(0x00c2_f500, &args![clone, direction]);
     clone
 }
 
@@ -556,11 +556,11 @@ pub fn ni_p_sys_air_field_modifier_update(
         && 0.0 == x87_m32(e.get(this, M::m_fInheritVelocity))
         && e.get(this, M::m_bEnableSpread) == 0
     {
-        let time = f32::from_bits(x87_quiet_bits(time.to_bits()));
+        let time = x87_quiet_bits(time.to_bits());
         if e.mem.u8(this.addr() + USE_MAX_DISTANCE) != 0 {
-            fn_00c2f650(e, this, time, data);
+            e.call(0x00c2_f650, &args![this, time, data]);
         } else {
-            fn_00c2f8d0(e, this, time, data);
+            e.call(0x00c2_f8d0, &args![this, time, data]);
         }
         return;
     }
@@ -755,7 +755,7 @@ pub fn ni_p_sys_air_field_modifier_load_binary(
     e.call(FIELD_MODIFIER_LOAD_BINARY, &args![this, stream]);
     let direction = this.addr() + M::m_kDirection.off;
     e.call(POINT_LOAD_BINARY, &args![direction, stream]);
-    fn_00c2f500(e, this, direction);
+    e.call(0x00c2_f500, &args![this, direction]);
     e.with_stack(8, |e, locals| {
         let (byte, slot) = (locals.addr(), locals.addr() + 4);
         for field in [M::m_fAirFriction, M::m_fInheritVelocity] {

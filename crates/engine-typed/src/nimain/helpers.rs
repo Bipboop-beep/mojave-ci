@@ -230,6 +230,18 @@ pub(crate) fn viewer_u16(e: &mut Engine, label: u32, value: u16) -> u32 {
     .addr()
 }
 
+/// Formats a signed short field via `NiGetViewerString(const char*, short)` (`00a7d450`).
+pub(crate) fn viewer_i16(e: &mut Engine, label: u32, value: i16) -> u32 {
+    let raw = u32::from(u16::from_ne_bytes(value.to_ne_bytes()));
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d450,
+        viewer_strings::i16_value(e, Ptr::new(label), value);
+        words label, raw
+    )
+    .addr()
+}
+
 /// Formats the low 16 bits of `word` via `NiGetViewerString(const char*, unsigned short)` (`00a7d490`).
 pub(super) fn viewer_u16_word(e: &mut Engine, label: u32, word: u32) -> u32 {
     viewer_u16(e, label, low_u16(word))
