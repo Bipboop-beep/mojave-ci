@@ -97,7 +97,7 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
             e.mem.set_u32(vis + 4, 1);
             let culler = e.mem.alloc(0x10);
             e.mem.set_u32(culler + 8, vis);
-            e.register(NODE_ON_VISIBLE, move |e, _| {
+            e.register_double(NODE_ON_VISIBLE, move |e, _| {
                 e.mem.set_u32(vis + 4, 3);
                 Ret::default()
             });
@@ -155,7 +155,7 @@ fn sort_adjust_node_equality_and_streaming() {
         e.register_double(MATRIX_EQ, move |_, _| u32::from(mode != 0).into_ret());
         e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
         let rtti = make_rtti(e, b"NiSortAdjustNode", 0);
-        e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+        e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
         let vt = e.mem.alloc(0x10);
         e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
         let a = e.mem.alloc(0xb0);
@@ -202,7 +202,7 @@ fn sort_adjust_node_equality_and_streaming() {
             register_stream_doubles(e);
             e.register(CHILD_ARRAY_SET_SIZE, |_, _| Ret::default());
             let mode_val = if c.word(0) == 2 { 5u32 } else { 1u32 };
-            e.register(FAKE_READ, move |e, a| {
+            e.register_double(FAKE_READ, move |e, a| {
                 if a[2] == 4 {
                     e.mem.set_u32(a[1], mode_val);
                 } else if a[2] == 2 {

@@ -644,7 +644,7 @@ fn render_state_defaults_construct_and_accessors() {
         .family(&SHADER)
         .goes_by_address(&[NI_DELETE])
         .inputs(&[Input::Flag])
-        .setup(|e, c| vec![setup_destruct_rs(e, c.word(0) != 0)])
+        .setup(move |e, c| vec![setup_destruct_rs(e, c.word(0) != 0)])
         .run()
         .assert_same();
 
@@ -655,7 +655,7 @@ fn render_state_defaults_construct_and_accessors() {
     .family(&SHADER)
     .goes_by_address(&[NI_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, c| vec![setup_destruct_rs(e, true), c.word(0)])
+    .setup(move |e, c| vec![setup_destruct_rs(e, true), c.word(0)])
     .run()
     .assert_same();
 }

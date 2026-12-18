@@ -42,7 +42,7 @@ fn material_rtti_and_unload_all() {
             e.mem.set_u32(EMPTY_FIXED_STRING, empty_str);
 
             let map_vt = e.mem.alloc(0x10);
-            e.register(FAKE_MAP_HASH, move |_, a| {
+            e.register_double(FAKE_MAP_HASH, move |_, a| {
                 if a[1] == empty_str { 1u32 } else { 2u32 }.into_ret()
             });
             e.mem.set_u32(map_vt + 4, FAKE_MAP_HASH);

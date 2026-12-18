@@ -214,7 +214,7 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
             let mode = c.word(0);
             let calls = std::rc::Rc::new(std::cell::Cell::new(0u32));
             let cc = calls.clone();
-            e.register(PLANE_SIDE, move |_, _| {
+            e.register_double(PLANE_SIDE, move |_, _| {
                 let n = cc.get();
                 cc.set(n + 1);
                 if mode == 0 && n == 0 {
@@ -255,11 +255,11 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
         .setup(|e, c| {
             setup_world(e);
             let mode = c.word(0);
-            e.register(MATRIX_EQ, move |_, _| u32::from(mode != 0).into_ret());
+            e.register_double(MATRIX_EQ, move |_, _| u32::from(mode != 0).into_ret());
             e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
-            e.register(PLANE_COMPARE, move |_, _| u32::from(mode == 1).into_ret());
+            e.register_double(PLANE_COMPARE, move |_, _| u32::from(mode == 1).into_ret());
             let rtti = make_rtti(e, b"NiBSPNode", 0);
-            e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+            e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
             let vt = e.mem.alloc(0x10);
             e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
             let a = e.mem.alloc(0xcc);

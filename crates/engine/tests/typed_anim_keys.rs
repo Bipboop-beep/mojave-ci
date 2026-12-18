@@ -1345,6 +1345,7 @@ fn bd_key_saves() {
         run_00a2bde0::position_keys_save(u32, u32, u32)
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(bd_save_setup(0x10, 0))
     .run()
@@ -2460,6 +2461,7 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_position_keys(Ptr, u32) -> u32
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -2511,6 +2513,7 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_tcb_position_keys(Ptr, u32) -> u32
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .goes_by_address(&[0x00a3_da20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -2707,6 +2710,7 @@ fn anim_key_ops_tcb_load_and_save() {
         anim_keys::key_ops::load_tcb_position_key(Ptr, Ptr)
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .goes_by_address(&[0x00a3_da20])
     .setup(|e, _| {
         let stream = bd_input_stream(e);
@@ -2721,6 +2725,7 @@ fn anim_key_ops_tcb_load_and_save() {
         anim_keys::key_ops::save_tcb_position_key(Ptr, Ptr)
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .setup(|e, _| {
         let stream = bd_output_stream(e);
         let key = bd_keys(e, 1, 0x4c, &[0x1111_2222]);
@@ -2734,6 +2739,7 @@ fn anim_key_ops_tcb_load_and_save() {
         anim_keys::key_ops::save_tcb_position_keys(Ptr, Ptr, u32)
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let stream = bd_output_stream(e);
@@ -3673,6 +3679,7 @@ fn anim_keys_016_stream_io_and_arrays() {
 
     Diff::new(entry!(0x00a2_7430, key_ops::load_pos_key(Ptr, Ptr)))
         .common()
+        .family(&engine_typed::nimain::NIMAIN)
         .family(&DISPATCH)
         .setup(|e, _| {
             let stream = bd_input_stream(e);
@@ -3684,6 +3691,7 @@ fn anim_keys_016_stream_io_and_arrays() {
 
     Diff::new(entry!(0x00a2_7450, key_ops::save_pos_key(Ptr, Ptr)))
         .common()
+        .family(&engine_typed::nimain::NIMAIN)
         .setup(|e, _| {
             e.register(0x00a3_da50, |_, _| Ret::default());
 
@@ -3699,6 +3707,7 @@ fn anim_keys_016_stream_io_and_arrays() {
         key_ops::create_bez_pos_keys(Ptr, u32) -> u32
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .family(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -3715,6 +3724,7 @@ fn anim_keys_016_stream_io_and_arrays() {
         key_ops::save_bez_pos_keys(Ptr, Ptr, u32)
     ))
     .common()
+    .family(&engine_typed::nimain::NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00a3_da50, |_, _| Ret::default());

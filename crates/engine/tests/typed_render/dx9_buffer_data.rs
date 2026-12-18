@@ -464,6 +464,7 @@ fn dx9_recreate_paths() {
     ))
     .family(&RENDER)
     .goes_by_address(&[
+        FORMAT_NAME,
         STORE_BUFFER_PAIR,
         REPORT_MSG,
         XENON_ERROR_STRING,
@@ -715,6 +716,7 @@ fn dx9_creators_and_stage_helpers() {
     ))
     .family(&RENDER)
     .goes_by_address(&[
+        FORMAT_NAME,
         NI_NEW,
         NI_OBJECT_NEW,
         POINTER_ASSIGN,

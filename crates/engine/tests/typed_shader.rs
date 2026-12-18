@@ -147,7 +147,8 @@ fn setup_rsg_pools(e: &mut Engine) {
         let cap = count + 4;
         let elems = e.mem.alloc(cap * 4);
         for i in 0..count {
-            e.mem.set_u32(elems + i * 4, e.mem.alloc(elem_size));
+            let block = e.mem.alloc(elem_size);
+            e.mem.set_u32(elems + i * 4, block);
         }
         let pool = e.mem.alloc(0x18);
         e.mem.set_u32(pool, elems);
@@ -8926,7 +8927,7 @@ fn tall_grass_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     let vt = vtable(e, &[]);
     let this = obj(e, 0x1e0, vt);
     set(e, this + 0x18, w.renderer);
-    set(e, this + 0x1c, w.state);
+    set(e, this + 0x1c, w.cache);
     let t = e.mem.alloc(0x34);
     let words = [
         play_bits(c, 1),
@@ -9366,7 +9367,7 @@ fn tall_grass_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
         set(e, this + 0x1d0 + 4 * k, 0x7777_0000 + k);
     }
     set(e, this + 0x18, w.renderer);
-    set(e, this + 0x1c, w.state);
+    set(e, this + 0x1c, w.cache);
     let array = e.mem.alloc(0x30);
     set(e, this + 0x1a4, array);
     let entry = e.mem.alloc(0x30);

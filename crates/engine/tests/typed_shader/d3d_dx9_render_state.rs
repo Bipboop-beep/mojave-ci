@@ -1,6 +1,6 @@
 //! Differential tests for `d3d_dx9_render_state` (`gamebryo-063`, 21 functions).
 
-use super::d3d_shaders_core::{setup_base, OBJ_VT, VT_BASE};
+use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
 use engine_core::entry;
 use engine_core::prelude::*;
@@ -38,7 +38,7 @@ fn setup_dx9_rs(e: &mut Engine) -> (u32, u32, u32) {
     e.map(0x0126_f000, 0x1000);
     e.set_global(0x0101_e568, 255.0f64);
     e.set_global(0x0107_18c0, 1e-5f32);
-    e.mem.set_u32(0x010f_088c + 0x104, VT_BASE);
+    e.mem.set_u32(0x010f_088c + 0x104, OBJ_SLOT_BASE);
     let mat_rec = e.mem.alloc(0x80);
     e.mem.set_u32(0x011f_4a64, mat_rec);
     for addr in [NI_DELETE, OBJECT_NET_CONSTRUCT, MEMBER_SET_UP] {

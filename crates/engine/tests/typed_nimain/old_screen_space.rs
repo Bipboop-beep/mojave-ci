@@ -288,7 +288,7 @@ fn make_screen_element(
 fn make_polygon(e: &mut Engine, verts: u16, has_tex: bool, has_col: bool, rtti: u32) -> u32 {
     let vt = e.mem.alloc(0x10);
     e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
-    e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+    e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
     let poly = e.mem.alloc(0x1c);
     e.mem.set_u32(poly, vt);
     e.mem.set_u16(poly + 0x0c, verts);
@@ -326,7 +326,7 @@ fn make_polygon(e: &mut Engine, verts: u16, has_tex: bool, has_col: bool, rtti: 
         let pvt = e.mem.u32(prop);
         let rtti_fn = FAKE_PROP_TYPE_BASE + 4 * i;
         let prtti = make_rtti(e, b"NiProperty", 0);
-        e.register(rtti_fn, move |_, _| prtti.into_ret());
+        e.register_double(rtti_fn, move |_, _| prtti.into_ret());
         e.mem.set_u32(pvt + 8, rtti_fn);
         e.mem.set_u32(state + 4 * i, prop);
     }
@@ -337,7 +337,7 @@ fn make_polygon(e: &mut Engine, verts: u16, has_tex: bool, has_col: bool, rtti: 
 fn make_byte_reader(e: &mut Engine, data: Vec<u8>) {
     let pos = Rc::new(Cell::new(0usize));
     let p = pos.clone();
-    e.register(FAKE_READ, move |e, a| {
+    e.register_double(FAKE_READ, move |e, a| {
         let dst = a[1];
         let n = a[2] as usize;
         let cur = p.get();
@@ -458,7 +458,8 @@ fn element_array_and_pool_helpers() {
     .setup(|e, c| {
         setup_world(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
     .run()
@@ -521,7 +522,8 @@ fn element_array_and_pool_helpers() {
     .setup(|e, c| {
         setup_world(e);
         let pool = e.mem.alloc(0x18);
-        e.mem.set_u32(pool, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(pool, block);
         e.mem.set_u32(pool + 8, 3);
         let mode = c.word(0);
         if mode > 0 {
@@ -537,7 +539,8 @@ fn element_array_and_pool_helpers() {
                 e.mem.set_u32(block, 2);
                 e.mem.set_u32(block + 4, vt);
                 e.mem.set_u32(inner, block + 4);
-                e.mem.set_u32(inner + 8, e.mem.alloc(0x0c));
+                let block = e.mem.alloc(0x0c);
+                e.mem.set_u32(inner + 8, block);
             }
             e.mem.set_u32(pool + 0x0c, inner);
         }
@@ -560,10 +563,12 @@ fn element_array_and_pool_helpers() {
             0 => 0,
             1 => 3,
             _ => {
-                e.mem.set_u32(pool, e.mem.alloc(0x20));
+                let block = e.mem.alloc(0x20);
+                e.mem.set_u32(pool, block);
                 e.mem.set_u32(pool + 4, 8);
                 e.mem.set_u32(pool + 8, 1);
-                e.mem.set_u32(pool + 0x0c, e.mem.alloc(0x0c));
+                let block = e.mem.alloc(0x0c);
+                e.mem.set_u32(pool + 0x0c, block);
                 2
             }
         };
@@ -581,7 +586,8 @@ fn element_array_and_pool_helpers() {
     .setup(|e, c| {
         setup_world(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
     .run()
@@ -596,7 +602,8 @@ fn element_array_and_pool_helpers() {
     .setup(|e, c| {
         setup_world(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
     .run()
@@ -833,9 +840,10 @@ fn screen_geometry_data_lifecycle_and_equality() {
             2 => e.mem.set_u8(b + 0x58, 0),
             3 => e.mem.set_u16(b + 0x6c, 1),
             4 => e.mem.set_u16(b + 0x6a, 1),
-            5 => e
-                .mem
-                .set_u32(b_arr, make_screen_element(e, 1, 1, true, true)),
+            5 => {
+                let value = make_screen_element(e, 1, 1, true, true);
+                e.mem.set_u32(b_arr, value);
+            }
             6 => e.mem.set_u32(b_arr + 4, 0),
             7 => e.mem.set_u16(b_elem + 4, 3),
             8 => e.mem.set_u16(b_elem + 6, 1),
@@ -907,9 +915,11 @@ fn screen_geometry_data_lifecycle_and_equality() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
-        e.mem.set_u32(SCREEN_SPACE_POOL_SLOT, e.mem.alloc(0x18));
+        let block = e.mem.alloc(0x18);
+        e.mem.set_u32(SCREEN_SPACE_POOL_SLOT, block);
         let data = e.mem.alloc(0x70);
-        e.mem.set_u32(data + 0x64, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(data + 0x64, block);
         e.mem.set_u16(data + 0x68, 2);
         vec![data, c.word(0)]
     })
@@ -1055,7 +1065,8 @@ fn screen_geometry_data_load_and_save_binary() {
         make_byte_reader(e, bytes);
         let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         let data = e.mem.alloc(0x70);
-        e.mem.set_u32(data + 0x64, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(data + 0x64, block);
         e.mem.set_u16(data + 0x68, 4);
         vec![data, stream]
     })
@@ -1159,7 +1170,7 @@ fn screen_polygon_suite() {
             let obj = make_ref_object(e, 1, FAKE_CREATE_CLONE);
             let vt = e.mem.alloc(0x90);
             e.mem.set_u32(vt + 4, FAKE_DELETE_THIS);
-            e.register(slot_addr, move |_, _| (kind as u32).into_ret());
+            e.register_double(slot_addr, move |_, _| (kind as u32).into_ret());
             e.mem.set_u32(vt + 0x8c, slot_addr);
             e.mem.set_u32(obj, vt);
             obj
@@ -1179,10 +1190,10 @@ fn screen_polygon_suite() {
             vec![0, p_high, existing_same, p_replace, p_insert]
         };
         let count = links.len() as u32;
-        e.register(STREAM_GET_COUNT, move |_, _| count.into_ret());
+        e.register_double(STREAM_GET_COUNT, move |_, _| count.into_ret());
         let idx = Rc::new(Cell::new(0usize));
         let idx_c = idx.clone();
-        e.register(STREAM_GET_OBJECT, move |_, _| {
+        e.register_double(STREAM_GET_OBJECT, move |_, _| {
             let i = idx_c.get();
             idx_c.set(i + 1);
             links.get(i).copied().unwrap_or(0).into_ret()
@@ -1216,7 +1227,7 @@ fn screen_polygon_suite() {
             1 => {
                 let rtti_b = make_rtti(e, b"Other", 0);
                 let vt_b = e.mem.alloc(0x10);
-                e.register(FAKE_PROP_TYPE_BASE + 0x50, move |_, _| rtti_b.into_ret());
+                e.register_double(FAKE_PROP_TYPE_BASE + 0x50, move |_, _| rtti_b.into_ret());
                 e.mem.set_u32(vt_b + 8, FAKE_PROP_TYPE_BASE + 0x50);
                 e.mem.set_u32(b, vt_b);
             }
@@ -1285,7 +1296,7 @@ fn screen_polygon_suite() {
                 // New version, vc = 2, mem_alloc returns 0 on color block.
                 let calls = Rc::new(Cell::new(0u32));
                 let cc = calls.clone();
-                e.register(MEMORY_ALLOCATE, move |e, a| {
+                e.register_double(MEMORY_ALLOCATE, move |e, a| {
                     let n = cc.get();
                     cc.set(n + 1);
                     if n == 2 {
@@ -1408,7 +1419,7 @@ fn screen_space_camera_suite() {
     .setup(|e, c| {
         setup_world(e);
         let rtti = make_rtti(e, b"NiScreenSpaceCamera", 0);
-        e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+        e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
         let vt = e.mem.alloc(0x10);
         e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
         let a = e.mem.alloc(0x134);

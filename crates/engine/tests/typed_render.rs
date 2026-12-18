@@ -1023,6 +1023,16 @@ fn prepare_streams() {
     ])
     .setup(|e, c| {
         let (shader, geometry, buffer, data, _) = stream_world(e, c.word(2) != 0);
+        // Growing from zero streams replaces both arrays before the packer fills them.
+        e.register_double(0x00e8_c1e0, move |e, _| {
+            let chips = e.mem.u32(buffer + 0x28);
+            let strides = e.mem.u32(buffer + 0x24);
+            let chip = e.mem.alloc(0x10);
+            set(e, chip + 8, 0x0400_2000);
+            set(e, chips, chip);
+            set(e, strides, 0x24);
+            ret(1)
+        });
         if c.word(0) == 2 {
             set(e, shader + 0x38, 1);
         }

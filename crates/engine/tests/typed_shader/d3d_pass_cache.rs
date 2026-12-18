@@ -304,7 +304,8 @@ fn d3d_pass_lifecycle_and_rendering() {
             let pass = e.mem.alloc(0x68);
             let grp = e.mem.alloc(0x14);
             e.mem.set_u32(pass + 0x30, grp);
-            e.mem.set_u32(pass + 0x44, make_counted(e, 1));
+            let value = make_counted(e, 1);
+            e.mem.set_u32(pass + 0x44, value);
             e.mem.set_u32(pass + 0x38, 0x3838);
             let stages = e.mem.alloc(4) + 4;
             e.mem.set_u32(pass + 0x24, stages);
@@ -351,7 +352,8 @@ fn d3d_pass_lifecycle_and_rendering() {
             e.mem.set_u32(0x0126_f72c, pool);
             let pass = e.mem.alloc(0x68);
             e.mem.set_u32(pass, OBJ_VT);
-            e.mem.set_u32(pass + 0x34, make_counted(e, 1));
+            let value = make_counted(e, 1);
+            e.mem.set_u32(pass + 0x34, value);
             e.mem.set_u8(pass + 0x61, c.word(0).to_le_bytes()[0]);
             vec![pass]
         })
@@ -618,7 +620,8 @@ fn d3d_program_cache_containers_and_io() {
         if c.word(0) != 0 {
             let existing = e.mem.alloc(0xc);
             e.mem.set_u32(existing + 4, key);
-            e.mem.set_u32(existing + 8, make_counted(e, 1));
+            let value = make_counted(e, 1);
+            e.mem.set_u32(existing + 8, value);
             e.mem.set_u32(tbl + 4 * (key % 4), existing);
         }
         let map = e.mem.alloc(0x10);
@@ -960,7 +963,8 @@ fn d3d_program_cache_lifecycle_and_generate() {
         e.register(0x00ee_9a60, |_, _| Ret::default());
         e.register(0x00aa_1460, |_, _| Ret::default());
         let this = e.mem.alloc(0x48);
-        e.mem.set_u32(this + 0x44, make_fixed_string(e, 2, b"p"));
+        let value = make_fixed_string(e, 2, b"p");
+        e.mem.set_u32(this + 0x44, value);
         vec![this, c.word(0)]
     })
     .run()
@@ -991,7 +995,8 @@ fn d3d_program_cache_lifecycle_and_generate() {
         e.register(0x00a4_7600, |_, _| Ret::default());
         e.register(0x00aa_1460, |_, _| Ret::default());
         let d = e.mem.alloc(0x18);
-        e.mem.set_u32(d + 8, make_counted(e, 1));
+        let value = make_counted(e, 1);
+        e.mem.set_u32(d + 8, value);
         vec![d, c.word(0)]
     })
     .run()

@@ -655,7 +655,7 @@ fn vb_manager_layout_packers_and_lifecycle() {
     ))
     .family(&SHADER)
     .goes_by_address(&[NI_DELETE, MAP_REMOVE_ALL, NI_FREE])
-    .setup(|e, _| vec![setup_vb_mgr(e)])
+    .setup(move |e, _| vec![setup_vb_mgr(e)])
     .run()
     .assert_same();
 
@@ -666,7 +666,7 @@ fn vb_manager_layout_packers_and_lifecycle() {
     .family(&SHADER)
     .goes_by_address(&[NI_DELETE, MAP_REMOVE_ALL, NI_FREE])
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, c| vec![setup_vb_mgr(e), c.word(0)])
+    .setup(move |e, c| vec![setup_vb_mgr(e), c.word(0)])
     .run()
     .assert_same();
 }

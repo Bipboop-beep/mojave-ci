@@ -568,12 +568,12 @@ fn file_probing_and_loading() {
             2 => {
                 attach_readers(e, conv, &[r_yes]);
                 let f = make_file(e, FAKE_FILE_BAD);
-                e.register(NI_FILE_GET_FILE, move |_, _| f.into_ret());
+                e.register_double(NI_FILE_GET_FILE, move |_, _| f.into_ret());
             }
             _ => {
                 attach_readers(e, conv, &[r_yes]);
                 let f = make_file(e, FAKE_FILE_GOOD);
-                e.register(NI_FILE_GET_FILE, move |_, _| f.into_ret());
+                e.register_double(NI_FILE_GET_FILE, move |_, _| f.into_ret());
             }
         }
         let name = e.mem.alloc(16);
@@ -626,15 +626,15 @@ fn file_probing_and_loading() {
             }
             2 => {
                 attach_readers(e, conv, &[r_ok]);
-                e.register(NI_FILE_GET_FILE, move |_, _| f_bad.into_ret());
+                e.register_double(NI_FILE_GET_FILE, move |_, _| f_bad.into_ret());
             }
             3 => {
                 attach_readers(e, conv, &[r_fail]);
-                e.register(NI_FILE_GET_FILE, move |_, _| f_good.into_ret());
+                e.register_double(NI_FILE_GET_FILE, move |_, _| f_good.into_ret());
             }
             _ => {
                 attach_readers(e, conv, &[r_no, r_fail, r_ok]);
-                e.register(NI_FILE_GET_FILE, move |_, _| f_good.into_ret());
+                e.register_double(NI_FILE_GET_FILE, move |_, _| f_good.into_ret());
             }
         }
         let name = e.mem.alloc(16);
@@ -695,7 +695,7 @@ fn file_probing_and_loading() {
             }
             3 => {
                 attach_readers(e, conv, &[r_none, r_ok]);
-                e.register(NI_FILE_GET_FILE, move |_, _| f_good.into_ret());
+                e.register_double(NI_FILE_GET_FILE, move |_, _| f_good.into_ret());
                 0
             }
             4 => {
@@ -1082,7 +1082,8 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         let img0 = make_pixel_data(e, 4, 4, 1, 1, 32, 1, FORMAT_RGBA32, 4);
         let img1 = make_pixel_data(e, 2, 2, 1, 1, 32, 1, FORMAT_RGBA32, 4);
         let img_bad = make_pixel_data(e, 1, 1, 1, 1, 32, 1, FORMAT_RGBA32, 4);
-        e.mem.set_u32(img0 + 0x4c, make_palette(e, 4));
+        let value = make_palette(e, 4);
+        e.mem.set_u32(img0 + 0x4c, value);
         let call_n = Rc::new(Cell::new(0u32));
         let cn = call_n.clone();
         e.register_double(FAKE_CONV_READ_FILE, move |_, _| {
@@ -1141,7 +1142,7 @@ fn convert_pixel_data_and_format() {
             u32::from(mode != 5).into_ret()
         });
         let pal_copy = make_pixel_data(e, 2, 2, 1, 1, 8, 8, FORMAT_PAL8, 1);
-        e.register(FAKE_CONV_PALETTIZE, move |_, _| pal_copy.into_ret());
+        e.register_double(FAKE_CONV_PALETTIZE, move |_, _| pal_copy.into_ret());
         e.mem.set_u32(vt + 0x20, FAKE_CONV_ALPHA);
         e.mem.set_u32(vt + 0x24, FAKE_CONV_NON_ALPHA);
         e.mem.set_u32(vt + 0x30, FAKE_CONV_CONVERT_FMT);

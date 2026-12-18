@@ -116,7 +116,7 @@ fn culling_property_lifecycle_sdm_and_equality() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let base_eq = u32::from(c.word(0) != 0);
-        e.register(PROPERTY_IS_EQUAL, move |_, _| base_eq.into_ret());
+        e.register_double(PROPERTY_IS_EQUAL, move |_, _| base_eq.into_ret());
         let a = e.mem.alloc(0x1c);
         let b = e.mem.alloc(0x1c);
         e.mem.set_u16(a + 0x18, 0x0001);

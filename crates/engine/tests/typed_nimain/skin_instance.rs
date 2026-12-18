@@ -84,7 +84,7 @@ fn skin_instance_factory_streaming_link_and_post_link() {
         .setup(|e, c| {
             setup_skin_instance_world(e);
             let obj = e.mem.alloc(0x10);
-            e.register(0x00a6_3430, move |_, _| obj.into_ret());
+            e.register_double(0x00a6_3430, move |_, _| obj.into_ret());
             e.register(0x00a6_3460, |_, _| 2u32.into_ret());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0x34), stream]
@@ -155,7 +155,7 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let ok = u32::from(c.word(0) != 0);
-        e.register(FAKE_REG_STREAM, move |_, _| ok.into_ret());
+        e.register_double(FAKE_REG_STREAM, move |_, _| ok.into_ret());
         e.register(FAKE_CHILD_REG, |_, _| 1u32.into_ret());
         let svt = e.mem.alloc(0x30);
         e.mem.set_u32(svt + 0x20, FAKE_REG_STREAM);
@@ -195,9 +195,9 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
     .setup(|e, c| {
         setup_skin_instance_world(e);
         let rtti = make_rtti(e, b"NiSkinInstance", 0);
-        e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+        e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
         let eq = u32::from(c.word(0) != 1);
-        e.register(FAKE_CHILD_EQ, move |_, _| eq.into_ret());
+        e.register_double(FAKE_CHILD_EQ, move |_, _| eq.into_ret());
         let vt = e.mem.alloc(0x64);
         e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
         e.mem.set_u32(vt + 0x5c, FAKE_CHILD_EQ);
@@ -228,7 +228,7 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
-        e.register(CLONE_MAP_GET_AT, move |_, a| {
+        e.register_double(CLONE_MAP_GET_AT, move |_, a| {
             let hit = (mode == 1 && a[1] == 0x2000) || (mode == 2 && a[1] == 0x3002);
             u32::from(hit).into_ret()
         });
@@ -283,7 +283,7 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
     .setup(|e, c| {
         setup_skin_instance_world(e);
         let do_clone = c.word(0) != 0;
-        e.register(CLONE_MAP_GET_AT, move |e, a| {
+        e.register_double(CLONE_MAP_GET_AT, move |e, a| {
             if do_clone && a[1] == 0x2000 {
                 e.mem.set_u32(a[2], 0x9000);
                 1u32.into_ret()

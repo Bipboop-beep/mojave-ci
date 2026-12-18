@@ -33,7 +33,7 @@ fn setup_material_world(e: &mut Engine) -> (u32, u32) {
     e.mem.set_u32(EMPTY_FIXED_STRING, empty);
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());
-    e.register(FIXED_STRING_FROM, move |_, _| named.into_ret());
+    e.register_double(FIXED_STRING_FROM, move |_, _| named.into_ret());
     e.register(MATERIAL_DESTRUCT, |_, _| Ret::default());
     e.register(MAP_SET_AT, |_, _| Ret::default());
     e.register(FAKE_DELETE_THIS, |_, _| Ret::default());
@@ -61,7 +61,7 @@ fn single_shader_material_rtti_construct_and_queries() {
         let shader = e.mem.alloc(0x14);
         e.mem.set_u32(shader, svt);
         let ret_shader = if c.word(0) == 2 { shader } else { 0 };
-        e.register(FAKE_RETRIEVE, move |_, _| ret_shader.into_ret());
+        e.register_double(FAKE_RETRIEVE, move |_, _| ret_shader.into_ret());
         let fvt = e.mem.alloc(0x30);
         e.mem.set_u32(fvt + 8, FAKE_RETRIEVE);
         let factory = e.mem.alloc(0x24);
@@ -117,16 +117,16 @@ fn single_shader_material_rtti_construct_and_queries() {
         let svt = e.mem.alloc(0x54);
         let is_init = u32::from(c.word(0) == 4);
         let do_init = u32::from(c.word(0) == 5);
-        e.register(FAKE_IS_INIT, move |_, _| is_init.into_ret());
-        e.register(FAKE_DO_INIT, move |_, _| do_init.into_ret());
+        e.register_double(FAKE_IS_INIT, move |_, _| is_init.into_ret());
+        e.register_double(FAKE_DO_INIT, move |_, _| do_init.into_ret());
         e.mem.set_u32(svt + 0x48, FAKE_IS_INIT);
         e.mem.set_u32(svt + 0x4c, FAKE_DO_INIT);
         let retrieved = e.mem.alloc(0x14);
         e.mem.set_u32(retrieved, svt);
         let ret_ptr = if c.word(0) == 3 { 0 } else { retrieved };
-        e.register(FAKE_RETRIEVE, move |_, _| ret_ptr.into_ret());
+        e.register_double(FAKE_RETRIEVE, move |_, _| ret_ptr.into_ret());
         let is_def = u32::from(c.word(0) == 1);
-        e.register(FAKE_IS_DEFAULT, move |_, _| is_def.into_ret());
+        e.register_double(FAKE_IS_DEFAULT, move |_, _| is_def.into_ret());
         let fvt = e.mem.alloc(0x30);
         e.mem.set_u32(fvt + 8, FAKE_RETRIEVE);
         e.mem.set_u32(fvt + 0x24, FAKE_IS_DEFAULT);
@@ -209,7 +209,7 @@ fn single_shader_material_unload_destructor_and_create() {
     .setup(|e, c| {
         let (_empty, named) = setup_material_world(e);
         let found = if c.word(0) == 0 { 0x6666_7777u32 } else { 0 };
-        e.register(MATERIAL_FIND, move |_, _| found.into_ret());
+        e.register_double(MATERIAL_FIND, move |_, _| found.into_ret());
         if c.word(0) == 1 {
             e.register(NI_NEW, |_, _| 0u32.into_ret());
         }

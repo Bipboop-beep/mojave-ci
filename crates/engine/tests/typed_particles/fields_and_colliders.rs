@@ -722,8 +722,8 @@ fn planar_collider_math_methods_match_translation() {
             }
             6 => {
                 // Crossing from positive side, next collider's `Resolve` returns non-zero override.
-                let next = cp9_object(e, 0x2c);
-                cp9_set_slot_answer(e, next, 0x8c, 0x9999);
+                let next = make_vtable_object(e, 0x2c, 0).0;
+                set_slot_answer(e, e.mem.u32(next), 0x8c, 0x9999);
                 e.mem.set_u32(col + 0x28, next);
                 ([0.5, -0.5, 1.0], [0.25, 0.5, -3.0])
             }

@@ -54,7 +54,7 @@ fn setup_palette_world(e: &mut Engine) -> (u32, u32) {
     e.register(MAP_SET_AT, |_, _| Ret::default());
     e.register(MAP_REMOVE_AT, |_, _| Ret::default());
     e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
-    e.register(FIXED_STRING_FROM, move |_, _| named.into_ret());
+    e.register_double(FIXED_STRING_FROM, move |_, _| named.into_ret());
     e.register(STREAM_SAVE_C_STRING, |_, _| Ret::default());
     e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1].max(1)).into_ret());
     e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
@@ -207,7 +207,7 @@ fn palette_map_helpers_and_recursion() {
                 e.mem.set_u32(arr, child);
                 e.mem.set_u32(root + 0xa0, arr);
                 e.mem.set_u16(root + 0xa6, 1);
-                e.register(FAKE_IS_NODE, move |_, a| {
+                e.register_double(FAKE_IS_NODE, move |_, a| {
                     if a[0] == root { root } else { 0 }.into_ret()
                 });
                 vec![root, pal]
@@ -263,7 +263,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         let scene = e.mem.alloc(0x10);
         let (pal, _) = make_palette_with_item(e, named, obj);
         e.mem.set_u32(pal + 0x18, scene);
-        e.register(CLONE_MAP_GET_AT, move |e, a| {
+        e.register_double(CLONE_MAP_GET_AT, move |e, a| {
             let out = if a[1] == pal {
                 clone
             } else if a[1] == scene {
@@ -290,7 +290,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
     .setup(|e, _| {
         let (_empty, named) = setup_palette_world(e);
         e.register(STREAM_RESOLVE_LINK_ID, |_, _| 0x5555_0001u32.into_ret());
-        e.register(STREAM_LOAD_C_STRING, move |e, a| {
+        e.register_double(STREAM_LOAD_C_STRING, move |e, a| {
             e.mem.set_u32(a[1], named);
             Ret::default()
         });
@@ -334,7 +334,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
     .setup(|e, c| {
         let (_empty, named) = setup_palette_world(e);
         let found_val = u32::from(c.word(0) == 2);
-        e.register(FAKE_GET_AV_OBJECT, move |_, _| found_val.into_ret());
+        e.register_double(FAKE_GET_AV_OBJECT, move |_, _| found_val.into_ret());
         let (a, _) = make_palette_with_item(e, named, 0x1111);
         let pvt = e.mem.alloc(0x94);
         e.mem.set_u32(pvt + 0x8c, FAKE_GET_AV_OBJECT);

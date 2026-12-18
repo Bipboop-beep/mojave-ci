@@ -34,9 +34,12 @@ fn make_full_psys_data(e: &mut Engine, cap: u16, active: u16, with_optionals: bo
     e.mem.set_u32(d + 0x14, 2.0f32.to_bits());
     e.mem.set_u32(d + 0x18, 3.0f32.to_bits());
     e.mem.set_u32(d + 0x1c, 0x7f80_0002); // sNaN bound radius
-    e.mem.set_u32(d + 0x20, e.mem.alloc(0x0c * n));
-    e.mem.set_u32(d + 0x4c, e.mem.alloc(4 * n));
-    e.mem.set_u32(d + 0x54, e.mem.alloc(4 * n));
+    let block = e.mem.alloc(0x0c * n);
+    e.mem.set_u32(d + 0x20, block);
+    let block = e.mem.alloc(4 * n);
+    e.mem.set_u32(d + 0x4c, block);
+    let block = e.mem.alloc(4 * n);
+    e.mem.set_u32(d + 0x54, block);
     let infos = e.mem.alloc(0x1c * n);
     for i in 0..n {
         e.mem
@@ -45,13 +48,20 @@ fn make_full_psys_data(e: &mut Engine, cap: u16, active: u16, with_optionals: bo
     }
     e.mem.set_u32(d + 0x70, infos);
     if with_optionals {
-        e.mem.set_u32(d + 0x24, e.mem.alloc(0x0c * n));
-        e.mem.set_u32(d + 0x28, e.mem.alloc(0x10 * n));
-        e.mem.set_u32(d + 0x58, e.mem.alloc(0x10 * n));
-        e.mem.set_u32(d + 0x5c, e.mem.alloc(4 * n));
-        e.mem.set_u32(d + 0x60, e.mem.alloc(0x0c * n));
-        e.mem.set_u32(d + 0x64, e.mem.alloc(n));
-        e.mem.set_u32(d + 0x68, e.mem.alloc(0x20));
+        let block = e.mem.alloc(0x0c * n);
+        e.mem.set_u32(d + 0x24, block);
+        let block = e.mem.alloc(0x10 * n);
+        e.mem.set_u32(d + 0x28, block);
+        let block = e.mem.alloc(0x10 * n);
+        e.mem.set_u32(d + 0x58, block);
+        let block = e.mem.alloc(4 * n);
+        e.mem.set_u32(d + 0x5c, block);
+        let block = e.mem.alloc(0x0c * n);
+        e.mem.set_u32(d + 0x60, block);
+        let block = e.mem.alloc(n);
+        e.mem.set_u32(d + 0x64, block);
+        let block = e.mem.alloc(0x20);
+        e.mem.set_u32(d + 0x68, block);
         e.mem.set_u8(d + 0x6c, 2);
         let speeds = e.mem.alloc(4 * n);
         for i in 0..n {
@@ -181,9 +191,10 @@ fn color_modifier_all_functions_match_translation() {
         e.mem.set_u32(CP9_SCRATCH + 8, case.word(0));
         let a = e.mem.alloc(0x24);
         let b = e.mem.alloc(0x24);
-        e.mem
-            .set_u32(a + 0x18, make_color_data(e, 1, 0x14, case.word(1)));
-        e.mem.set_u32(b + 0x18, make_color_data(e, 1, 0x14, 1));
+        let value = make_color_data(e, 1, 0x14, case.word(1));
+        e.mem.set_u32(a + 0x18, value);
+        let value = make_color_data(e, 1, 0x14, 1);
+        e.mem.set_u32(b + 0x18, value);
         vec![a, b]
     })
     .run()
@@ -218,7 +229,8 @@ fn color_modifier_all_functions_match_translation() {
         setup_cp9_world(e);
         let m = e.mem.alloc(0x24);
         if case.word(0) != 0 {
-            e.mem.set_u32(m + 0x18, make_color_data(e, 1, 0x14, 0));
+            let value = make_color_data(e, 1, 0x14, 0);
+            e.mem.set_u32(m + 0x18, value);
         }
         vec![m, case.word(1)]
     })
@@ -235,7 +247,8 @@ fn color_modifier_all_functions_match_translation() {
         setup_cp9_world(e);
         let m = e.mem.alloc(0x24);
         if case.word(0) != 0 {
-            e.mem.set_u32(m + 0x18, make_color_data(e, 2, 0x14, 0));
+            let value = make_color_data(e, 2, 0x14, 0);
+            e.mem.set_u32(m + 0x18, value);
         }
         vec![m, e.mem.alloc(0x20)]
     })
@@ -251,7 +264,8 @@ fn color_modifier_all_functions_match_translation() {
     .setup(|e, case| {
         setup_cp9_world(e);
         let m = e.mem.alloc(0x24);
-        e.mem.set_u32(m + 0x18, make_color_data(e, 1, 0x14, 0));
+        let value = make_color_data(e, 1, 0x14, 0);
+        e.mem.set_u32(m + 0x18, value);
         let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
         vec![m, strings]
     })
@@ -597,7 +611,8 @@ fn psys_data_all_functions_match_translation() {
             let (ver, bs_ver, read_words): (u32, u32, &[u32]) = match case.word(0) {
                 0 => {
                     // Old file with rotations -> quaternion to angle/axis + zeroed speeds
-                    e.mem.set_u32(d + 0x58, e.mem.alloc(0x20));
+                    let block = e.mem.alloc(0x20);
+                    e.mem.set_u32(d + 0x58, block);
                     (0x0a03_0004, 10, &[1, 2, 3, 4])
                 }
                 1 => {

@@ -35,11 +35,11 @@ fn setup_map_world(e: &mut Engine) -> (u32, u32) {
         e.mem.alloc(a[1].max(1)).into_ret()
     });
     e.register(CONSTRUCT_ARRAY, |_, _| Ret::default());
-    e.register(FIXED_STRING_CONSTRUCT, move |e, a| {
+    e.register_double(FIXED_STRING_CONSTRUCT, move |e, a| {
         e.mem.set_u32(a[0], named);
         a[0].into_ret()
     });
-    e.register(GET_FIXED_STRING, move |_, a| {
+    e.register_double(GET_FIXED_STRING, move |_, a| {
         if a[0] == 0 { empty } else { named }.into_ret()
     });
     (empty, named)

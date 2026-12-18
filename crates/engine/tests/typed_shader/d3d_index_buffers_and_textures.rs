@@ -1,7 +1,7 @@
 //! Differential tests for `d3d_index_buffers` (12) and `d3d_dx9_textures` (26)
 //! (`gamebryo-063`, 38 functions).
 
-use super::d3d_shaders_core::{setup_base, OBJ_VT, VT_BASE};
+use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
 use crate::configure::Configure;
 use engine_core::entry;
@@ -677,7 +677,7 @@ fn rendered_and_cube_texture_data() {
             e.mem.set_u32(a[2], queried);
             qi_hr.into_ret()
         });
-        e.mem.set_u32(0x010f_02fc, VT_BASE);
+        e.mem.set_u32(0x010f_02fc, OBJ_SLOT_BASE);
         e.mem.set_u32(0x010f_02fc + 0x9c, 0x00f8_7020);
         e.register_double(0x00f8_7020, move |_, _| d3d_tex.into_ret());
         let buf_ret = if mode == 3 { 0u32 } else { 0x5555 };
@@ -720,7 +720,7 @@ fn rendered_and_cube_texture_data() {
     .setup(|e, c| {
         let mode = c.word(0);
         let (rend, _, tex, _, d3d_tex) = setup_texture_rig(e, 0, 0);
-        e.mem.set_u32(0x010f_049c, VT_BASE);
+        e.mem.set_u32(0x010f_049c, OBJ_SLOT_BASE);
         e.mem.set_u32(0x010f_049c + 0x9c, 0x00f8_7030);
         e.register_double(0x00f8_7030, move |_, _| d3d_tex.into_ret());
         e.register_double(MAKE_CUBE_FACE, move |_, a| {
@@ -841,7 +841,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         let (rend, _, tex, _, _) = setup_texture_rig(e, tex_hr, 0);
         e.mem.set_u32(0x011f_4748, rend);
         e.mem.set_u8(rend + 0x6f5, 1);
-        e.mem.set_u32(0x010f_05ec, VT_BASE);
+        e.mem.set_u32(0x010f_05ec, OBJ_SLOT_BASE);
         if mode == 0 {
             e.mem.set_u8(tex + 0x38, 1);
         }

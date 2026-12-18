@@ -41,7 +41,7 @@ fn init_factory_world(e: &mut Engine) -> (u32, u32) {
         e.mem.alloc(a[1].max(1)).into_ret()
     });
     e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
-    e.register(FIXED_STRING_FROM, move |_, _| named.into_ret());
+    e.register_double(FIXED_STRING_FROM, move |_, _| named.into_ret());
     e.register(ENTRY_SET_DATA, |_, _| Ret::default());
     e.register(MAP_SET_AT, |_, _| Ret::default());
     e.register(MAP_REMOVE_ALL, |_, _| Ret::default());

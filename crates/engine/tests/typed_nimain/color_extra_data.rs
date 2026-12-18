@@ -118,7 +118,7 @@ fn color_extra_data_lifecycle_and_equality() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let diff = u32::from(c.word(0) == 2);
-        e.register(COLOR_A_COMPARE, move |_, _| diff.into_ret());
+        e.register_double(COLOR_A_COMPARE, move |_, _| diff.into_ret());
         let a = e.mem.alloc(0x1c);
         let b = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x1c) };
         vec![a, b]

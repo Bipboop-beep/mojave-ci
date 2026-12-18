@@ -594,7 +594,8 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
     .setup(|e, c| {
         setup_world(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(16));
+        let block = e.mem.alloc(16);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
     .run()
@@ -611,7 +612,8 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
     .setup(|e, c| {
         setup_world(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(16));
+        let block = e.mem.alloc(16);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
     .run()

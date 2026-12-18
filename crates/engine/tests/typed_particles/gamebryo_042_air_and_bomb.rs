@@ -139,7 +139,7 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH + 8, c.word(0));
-        vec![e.mem.alloc(0x40), cp9_object(e, 0x20)]
+        vec![e.mem.alloc(0x40), make_vtable_object(e, 0x20, 0).0]
     })
     .run()
     .assert_same();
@@ -195,18 +195,23 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         let ctlr = e.mem.alloc(0x40);
-        let target = cp9_object(e, 0x100);
+        let target = make_vtable_object(e, 0x100, 0).0;
         let name = 0x010c_0500;
         e.mem.set_u32(ctlr + 0x38, name);
         let rtti_psys = 0x0120_24e0;
-        cp9_set_slot_answer(e, target, 8, if c.word(0) == 0 { 0 } else { rtti_psys });
+        set_slot_answer(
+            e,
+            e.mem.u32(target),
+            8,
+            if c.word(0) == 0 { 0 } else { rtti_psys },
+        );
         if c.word(0) >= 2 {
-            let modifier = cp9_object(e, 0x68);
+            let modifier = make_vtable_object(e, 0x68, 0).0;
             e.mem.set_u32(modifier + 8, name);
             let child_rtti = e.mem.alloc(8);
             e.mem
                 .set_u32(child_rtti + 4, if c.word(0) == 3 { 0x0120_27a8 } else { 0 });
-            cp9_set_slot_answer(e, modifier, 8, child_rtti);
+            set_slot_answer(e, e.mem.u32(modifier), 8, child_rtti);
             let node = e.mem.alloc(0x0c);
             e.mem.set_u32(node + 8, modifier);
             e.mem.set_u32(target + 0xc8, node);
@@ -315,7 +320,10 @@ fn air_field_controllers_all_21_functions_match_translation() {
             .inputs(&[Input::Of(&[0, 8])])
             .setup(move |e, c| {
                 setup_cp9_world(e);
-                vec![e.mem.alloc(0x40), make_strings(e, c.word(0) as u16)]
+                vec![
+                    e.mem.alloc(0x40),
+                    make_viewer_strings(e, c.word(0) as u16, 0, 1),
+                ]
             })
     };
     Diff::new(entry!(
@@ -375,7 +383,7 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH + 8, c.word(0));
-        vec![e.mem.alloc(0x68), cp9_object(e, 0x20)]
+        vec![e.mem.alloc(0x68), make_vtable_object(e, 0x20, 0).0]
     })
     .run()
     .assert_same();
@@ -593,7 +601,7 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         let (this, _) = make_air_field_world(e, 1, true, true);
-        vec![this, make_strings(e, c.word(0) as u16)]
+        vec![this, make_viewer_strings(e, c.word(0) as u16, 0, 1)]
     })
     .run()
     .assert_same();
@@ -690,8 +698,8 @@ fn bomb_modifier_all_9_functions_match_translation() {
         e.mem.set_u32(CP9_SCRATCH + 8, u32::from(c.word(0) != 0));
         let a = e.mem.alloc(0x38);
         let b = e.mem.alloc(0x38);
-        let obj = cp9_object(e, 0x10);
-        cp9_set_slot_answer(e, obj, 0x5c, u32::from(c.word(0) != 2));
+        let obj = make_vtable_object(e, 0x10, 0).0;
+        set_slot_answer(e, e.mem.u32(obj), 0x5c, u32::from(c.word(0) != 2));
         if c.word(0) >= 2 {
             e.mem.set_u32(a + 0x18, obj);
             if c.word(0) != 3 {
@@ -756,7 +764,7 @@ fn bomb_modifier_all_9_functions_match_translation() {
         }
         e.mem.set_u32(this + 0x30, c.word(0));
         e.mem.set_u32(this + 0x34, c.word(0));
-        vec![this, make_strings(e, 16)]
+        vec![this, make_viewer_strings(e, 16, 0, 1)]
     })
     .run()
     .assert_same();

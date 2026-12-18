@@ -34,7 +34,7 @@ fn setup_lib_world(e: &mut Engine) -> (u32, u32) {
     let named = e.mem.alloc(16) + 8;
     e.mem.set_u32(named - 8, 5);
     e.mem.set_u32(EMPTY_FIXED_STRING, empty);
-    e.register(GET_FIXED_STRING, move |_, _| named.into_ret());
+    e.register_double(GET_FIXED_STRING, move |_, _| named.into_ret());
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());
     e.register(LIBRARY_BASE_DESTRUCT, |_, _| Ret::default());
@@ -77,12 +77,12 @@ fn register_factory_libs(e: &mut Engine, libs: Vec<u32>) -> u32 {
     let libs_rc = Rc::new(libs);
     let cursor = Rc::new(Cell::new(0usize));
     let (l1, c1) = (Rc::clone(&libs_rc), Rc::clone(&cursor));
-    e.register(FAKE_FIRST_LIB, move |_, _| {
+    e.register_double(FAKE_FIRST_LIB, move |_, _| {
         c1.set(0);
         l1.first().copied().unwrap_or(0).into_ret()
     });
     let (l2, c2) = (Rc::clone(&libs_rc), Rc::clone(&cursor));
-    e.register(FAKE_NEXT_LIB, move |_, _| {
+    e.register_double(FAKE_NEXT_LIB, move |_, _| {
         let next = c2.get() + 1;
         c2.set(next);
         l2.get(next).copied().unwrap_or(0).into_ret()

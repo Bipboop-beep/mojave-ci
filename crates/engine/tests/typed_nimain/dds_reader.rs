@@ -125,7 +125,7 @@ fn dds_reader_basic_methods_and_choose_format() {
     .setup(|e, c| {
         setup_dds_world(e);
         let res = if c.word(0) == 0 { 0i32 } else { 1i32 };
-        e.register(NI_STRICMP, move |_, _| res.into_ret());
+        e.register_double(NI_STRICMP, move |_, _| res.into_ret());
         vec![0, 0x0101_aa24]
     })
     .run()
@@ -212,7 +212,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         };
         let w_rc = Rc::new(words);
         let w_idx = Rc::new(Cell::new(0usize));
-        e.register(FAKE_STREAM_READ, move |e, a| {
+        e.register_double(FAKE_STREAM_READ, move |e, a| {
             let i = w_idx.get();
             w_idx.set(i + 1);
             let v = w_rc.get(i).copied().unwrap_or(0);
@@ -221,7 +221,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         });
         let e_rc = Rc::new(extra);
         let e_idx = Rc::new(Cell::new(0usize));
-        e.register(STREAM_READ_WORD, move |e, a| {
+        e.register_double(STREAM_READ_WORD, move |e, a| {
             let i = e_idx.get();
             e_idx.set(i + 1);
             let v = e_rc.get(i).copied().unwrap_or(0);
@@ -253,7 +253,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
     .setup(|e, c| {
         setup_dds_world(e);
         let mode = c.word(0);
-        e.register(FAKE_READ_HEADER, move |e, a| {
+        e.register_double(FAKE_READ_HEADER, move |e, a| {
             if mode == 0 {
                 return 0u32.into_ret();
             }
@@ -267,7 +267,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             1u32.into_ret()
         });
         let eq = u32::from(mode == 1);
-        e.register(FORMAT_EQUALS, move |_, _| eq.into_ret());
+        e.register_double(FORMAT_EQUALS, move |_, _| eq.into_ret());
         e.register(FORMAT_DIFFERS, |_, _| 0u32.into_ret());
         e.register(FAKE_STREAM_READ, |_, a| a[2].into_ret());
         let vt = e.mem.alloc(0x14);
@@ -287,7 +287,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         .setup(|e, c| {
             setup_dds_world(e);
             let diff = c.word(0);
-            e.register(FORMAT_DIFFERS, move |_, _| diff.into_ret());
+            e.register_double(FORMAT_DIFFERS, move |_, _| diff.into_ret());
             e.register(FAKE_STREAM_READ, |e, a| {
                 e.mem.set_u8(a[1], 0x11);
                 e.mem.set_u8(a[1] + 1, 0x22);
@@ -320,7 +320,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         .setup(|e, c| {
             setup_dds_world(e);
             let diff = u32::from(c.word(0) != 0);
-            e.register(FORMAT_DIFFERS, move |_, _| diff.into_ret());
+            e.register_double(FORMAT_DIFFERS, move |_, _| diff.into_ret());
             e.register(FAKE_STREAM_READ, |e, a| {
                 e.mem.set_u32(a[1], 0x8011_2233);
                 a[2].into_ret()
@@ -366,7 +366,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
                     .unwrap_or(0)
                     .into_ret()
             });
-            e.register(FORMAT_EQUALS, move |_, a| {
+            e.register_double(FORMAT_EQUALS, move |_, a| {
                 let target = if mode == 1 {
                     0x011a_a2a0
                 } else if mode == 2 {

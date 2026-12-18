@@ -119,7 +119,7 @@ fn collision_object_streaming_equality_and_viewer_strings() {
         setup_world(e);
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         let reg_ok = u32::from(c.word(0) != 0);
-        e.register(super::math_world::FAKE_STREAM_REG_OBJ, move |_, _| {
+        e.register_double(super::math_world::FAKE_STREAM_REG_OBJ, move |_, _| {
             reg_ok.into_ret()
         });
         let this = e.mem.alloc(0x10);
@@ -157,7 +157,7 @@ fn collision_object_streaming_equality_and_viewer_strings() {
     .setup(|e, c| {
         setup_world(e);
         let rtti = make_rtti(e, b"NiCollisionObject", 0);
-        e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+        e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
         let vt = e.mem.alloc(0x10);
         e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
         let a = e.mem.alloc(0x10);

@@ -9,6 +9,8 @@ use engine_typed::particles::{
     field_and_rot_ctlrs, field_modifier, gravity_field, gravity_modifier, grow_fade,
 };
 
+const FOUR: u32 = 4.0f32.to_bits();
+
 fn build_rtti_target(e: &mut Engine, mode: u32, expected_rtti: u32) -> (u32, u32) {
     let ctlr = e.mem.alloc(0x40);
     let name_str = e.mem.alloc(8);
@@ -288,12 +290,16 @@ fn gamebryo_045_float_controllers_match_translation() {
 
     let configure = |diff: Diff| {
         cp9_float_diff(diff)
-            .inputs(&[Input::Of(&[
-                0.0f32.to_bits(),
-                2.333_333_3f32.to_bits(),
-                (-1.5f32).to_bits(),
-                0x7f80_0001,
-            ])])
+            .inputs(&[Input::Of(
+                const {
+                    &[
+                        0.0f32.to_bits(),
+                        2.333_333_3f32.to_bits(),
+                        (-1.5f32).to_bits(),
+                        0x7f80_0001,
+                    ]
+                },
+            )])
             .setup(|e, c| {
                 let ctlr = e.mem.alloc(0x40);
                 let modifier = e.mem.alloc(0x40);
@@ -732,8 +738,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
                     200.0f32.to_bits()
                 },
             );
-            words(e, m + 0x30, &[0.0, (-1.0f32).to_bits(), 0.25f32.to_bits()]);
-            words(e, m + 0x3c, &[0.0, (-1.0f32).to_bits(), 0.25f32.to_bits()]);
+            words(e, m + 0x30, &[0, (-1.0f32).to_bits(), 0.25f32.to_bits()]);
+            words(e, m + 0x3c, &[0, (-1.0f32).to_bits(), 0.25f32.to_bits()]);
             vec![m, 2.5f32.to_bits(), data]
         })
         .run()

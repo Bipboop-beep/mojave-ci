@@ -221,10 +221,12 @@ fn static_group_lifecycle_objects_and_chips() {
             let i2 = e.mem.alloc(12);
             e.mem.set_u32(i0, i1);
             e.mem.set_u32(i0 + 4, 10);
-            e.mem.set_u32(i0 + 8, e.mem.alloc(0x34));
+            let block = e.mem.alloc(0x34);
+            e.mem.set_u32(i0 + 8, block);
             e.mem.set_u32(i1 + 4, 11);
             e.mem.set_u32(i2 + 4, 12);
-            e.mem.set_u32(i2 + 8, e.mem.alloc(0x34));
+            let block = e.mem.alloc(0x34);
+            e.mem.set_u32(i2 + 8, block);
             e.mem.set_u32(table, i0);
             e.mem.set_u32(table + 8, i2);
         }

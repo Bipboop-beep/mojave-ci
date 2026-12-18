@@ -554,7 +554,8 @@ fn obb_leaf_triangle_contacts_and_queries() {
         let make_tri = |e: &mut Engine, pts: [[f32; 3]; 3]| {
             let t = e.mem.alloc(12);
             for (i, pt) in pts.iter().enumerate() {
-                e.mem.set_u32(t + 4 * i as u32, alloc_floats(e, pt));
+                let value = alloc_floats(e, pt);
+                e.mem.set_u32(t + 4 * i as u32, value);
             }
             t
         };

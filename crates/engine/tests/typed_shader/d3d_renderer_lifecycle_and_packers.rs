@@ -173,7 +173,8 @@ fn renderer_maps_arrays_and_shutdown() {
     .setup(|e, c| {
         setup_lifecycle(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
     .run()
@@ -364,7 +365,8 @@ fn renderer_transform_draw_and_lifecycle() {
                 e.mem.set_u32(renderer + 0x8bc, obj);
                 e.mem.set_u32(renderer + 0x8c0, obj);
                 e.mem.set_u32(renderer + 0x8c4, obj);
-                e.mem.set_u32(renderer + 0x8c8, e.mem.alloc(0x23c));
+                let block = e.mem.alloc(0x23c);
+                e.mem.set_u32(renderer + 0x8c8, block);
                 let item = e.mem.alloc(0x10);
                 e.mem.set_u32(renderer + 0x620, item);
                 let chain1 = e.mem.alloc(0x24);

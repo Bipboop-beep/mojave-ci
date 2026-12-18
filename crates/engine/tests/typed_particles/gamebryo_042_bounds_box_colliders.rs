@@ -262,7 +262,7 @@ fn bound_update_modifier_all_11_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x20);
         e.mem.set_u16(this + 0x18, c.word(0) as u16);
-        vec![this, make_strings(e, 16)]
+        vec![this, make_viewer_strings(e, 16, 0, 1)]
     })
     .run()
     .assert_same();
@@ -289,7 +289,7 @@ fn box_emitter_all_11_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH + 8, c.word(0));
-        vec![e.mem.alloc(0x64), cp9_object(e, 0x20)]
+        vec![e.mem.alloc(0x64), make_vtable_object(e, 0x20, 0).0]
     })
     .run()
     .assert_same();
@@ -454,7 +454,7 @@ fn box_emitter_all_11_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x64);
         words(e, this + 0x58, &[f(10.0), f(20.0), f(30.0)]);
-        vec![this, make_strings(e, c.word(0) as u16)]
+        vec![this, make_viewer_strings(e, c.word(0) as u16, 0, 1)]
     })
     .run()
     .assert_same();
@@ -483,8 +483,8 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x2c);
         if c.word(0) != 0 {
-            let next = cp9_object(e, 0x2c);
-            cp9_set_slot_answer(e, next, 0x8c, 0x4321);
+            let next = make_vtable_object(e, 0x2c, 0).0;
+            set_slot_answer(e, e.mem.u32(next), 0x8c, 0x4321);
             e.mem.set_u32(this + 0x28, next);
         }
         vec![this, 0x7f80_0001, e.mem.alloc(4), e.mem.alloc(0x80), 2]
@@ -505,12 +505,12 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         e.mem.set_u32(this + 0x20, f(0.5));
         e.mem.set_u8(this + 0x0c, c.word(0) as u8);
         e.mem.set_u8(this + 0x0d, c.word(1) as u8);
-        let spawn = cp9_object(e, 0x20);
+        let spawn = make_vtable_object(e, 0x20, 0).0;
         let manager = e.mem.alloc(0x1c);
         e.mem.set_u32(manager + 0x10, 0x6789);
         e.mem.set_u32(this + 0x10, spawn);
         e.mem.set_u32(this + 0x24, manager);
-        let data = cp9_object(e, 0x80);
+        let data = make_vtable_object(e, 0x80, 0).0;
         let vertices = e.mem.alloc(12 * 4);
         e.mem.set_u32(data + 0x20, vertices);
         vec![this, f(1.25), data, 1]
@@ -532,11 +532,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         e.mem.set_u8(src + 0x0c, 1);
         e.mem.set_u8(src + 0x0d, 1);
         if c.word(0) != 0 {
-            let next = cp9_object(e, 0x2c);
-            let next_clone = cp9_object(e, 0x2c);
-            cp9_set_slot_answer(e, next, 0x48, next_clone);
+            let next = make_vtable_object(e, 0x2c, 0).0;
+            let next_clone = make_vtable_object(e, 0x2c, 0).0;
+            set_slot_answer(e, e.mem.u32(next), 0x48, next_clone);
             e.mem.set_u32(src + 0x28, next);
-            let old_dst_next = cp9_object(e, 0x2c);
+            let old_dst_next = make_vtable_object(e, 0x2c, 0).0;
             e.mem.set_u32(old_dst_next + 4, 1);
             e.mem.set_u32(dst + 0x28, old_dst_next);
         }
@@ -558,7 +558,7 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         if c.word(0) != 0 {
             e.mem.set_u32(this + 0x10, 0x4111);
             e.mem.set_u32(this + 0x24, 0x4222);
-            e.mem.set_u32(this + 0x28, cp9_object(e, 0x2c));
+            e.mem.set_u32(this + 0x28, make_vtable_object(e, 0x2c, 0).0);
         }
         let process = e.mem.alloc(0x10);
         e.mem.set_u32(process, e.mem.alloc(0x10));
@@ -579,7 +579,7 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x2c);
         let linked = if c.word(0) != 0 {
-            cp9_object(e, 0x2c)
+            make_vtable_object(e, 0x2c, 0).0
         } else {
             0
         };
@@ -600,9 +600,9 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         e.mem.set_u32(CP9_SCRATCH + 8, c.word(0));
         let this = e.mem.alloc(0x2c);
         if c.word(1) != 0 {
-            e.mem.set_u32(this + 0x28, cp9_object(e, 0x2c));
+            e.mem.set_u32(this + 0x28, make_vtable_object(e, 0x2c, 0).0);
         }
-        vec![this, cp9_object(e, 0x20)]
+        vec![this, make_vtable_object(e, 0x20, 0).0]
     })
     .run()
     .assert_same();
@@ -625,15 +625,15 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
             e.mem.set_u8(a + 0x0c, 1);
         }
         if c.word(0) == 4 {
-            let sp = cp9_object(e, 0x20);
+            let sp = make_vtable_object(e, 0x20, 0).0;
             e.mem.set_u32(a + 0x10, sp);
         }
         if c.word(0) == 5 {
             e.mem.set_u32(a + 0x24, 0x1111);
         }
         if c.word(0) == 6 {
-            let nx = cp9_object(e, 0x2c);
-            cp9_set_slot_answer(e, nx, 0x5c, 1);
+            let nx = make_vtable_object(e, 0x2c, 0).0;
+            set_slot_answer(e, e.mem.u32(nx), 0x5c, 1);
             e.mem.set_u32(a + 0x28, nx);
             e.mem.set_u32(b + 0x28, nx);
         }
@@ -665,7 +665,7 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x2c);
         if c.word(0) != 0 {
-            let next = cp9_object(e, 0x2c);
+            let next = make_vtable_object(e, 0x2c, 0).0;
             e.mem.set_u32(next + 4, 1);
             e.mem.set_u32(this + 0x28, next);
         }
@@ -723,9 +723,9 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
             e.mem.set_u32(this + 0x10, sp);
         }
         if c.word(1) != 0 {
-            e.mem.set_u32(this + 0x28, cp9_object(e, 0x2c));
+            e.mem.set_u32(this + 0x28, make_vtable_object(e, 0x2c, 0).0);
         }
-        vec![this, make_strings(e, 16)]
+        vec![this, make_viewer_strings(e, 16, 0, 1)]
     })
     .run()
     .assert_same();
@@ -767,9 +767,9 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         e.mem.set_u32(system + 0xd4, f(0.5));
         e.mem.set_u32(this + 0x10, system);
         if c.word(1) != 0 {
-            let col = cp9_object(e, 0x2c);
+            let col = make_vtable_object(e, 0x2c, 0).0;
             if c.word(2) != 0 {
-                cp9_set_slot_answer(e, col, 0x8c, col);
+                set_slot_answer(e, e.mem.u32(col), 0x8c, col);
             }
             e.mem.set_u32(this + 0x18, col);
         }
@@ -792,9 +792,9 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         let src = e.mem.alloc(0x1c);
         let dst = e.mem.alloc(0x1c);
         if c.word(0) != 0 {
-            let col = cp9_object(e, 0x2c);
-            let col_clone = cp9_object(e, 0x2c);
-            cp9_set_slot_answer(e, col, 0x48, col_clone);
+            let col = make_vtable_object(e, 0x2c, 0).0;
+            let col_clone = make_vtable_object(e, 0x2c, 0).0;
+            set_slot_answer(e, e.mem.u32(col), 0x48, col_clone);
             e.mem.set_u32(src + 0x18, col);
         }
         vec![src, dst, e.mem.alloc(0x10)]
@@ -812,7 +812,7 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x1c);
         if c.word(0) != 0 {
-            e.mem.set_u32(this + 0x18, cp9_object(e, 0x2c));
+            e.mem.set_u32(this + 0x18, make_vtable_object(e, 0x2c, 0).0);
         }
         vec![this, e.mem.alloc(0x10)]
     })
@@ -828,7 +828,7 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         let linked = if c.word(0) != 0 {
-            cp9_object(e, 0x2c)
+            make_vtable_object(e, 0x2c, 0).0
         } else {
             0
         };
@@ -849,9 +849,9 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         e.mem.set_u32(CP9_SCRATCH + 8, c.word(0));
         let this = e.mem.alloc(0x1c);
         if c.word(1) != 0 {
-            e.mem.set_u32(this + 0x18, cp9_object(e, 0x2c));
+            e.mem.set_u32(this + 0x18, make_vtable_object(e, 0x2c, 0).0);
         }
-        vec![this, cp9_object(e, 0x20)]
+        vec![this, make_vtable_object(e, 0x20, 0).0]
     })
     .run()
     .assert_same();
@@ -883,8 +883,8 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         let a = e.mem.alloc(0x1c);
         let b = e.mem.alloc(0x1c);
         if c.word(0) >= 2 {
-            let col = cp9_object(e, 0x2c);
-            cp9_set_slot_answer(e, col, 0x5c, u32::from(c.word(0) == 3));
+            let col = make_vtable_object(e, 0x2c, 0).0;
+            set_slot_answer(e, e.mem.u32(col), 0x5c, u32::from(c.word(0) == 3));
             e.mem.set_u32(a + 0x18, col);
             if c.word(0) == 3 {
                 e.mem.set_u32(b + 0x18, col);
@@ -931,7 +931,7 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x1c);
         if c.word(0) != 0 {
-            let col = cp9_object(e, 0x2c);
+            let col = make_vtable_object(e, 0x2c, 0).0;
             e.mem.set_u32(col + 4, 1);
             e.mem.set_u32(this + 0x18, col);
         }
@@ -949,8 +949,8 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         let this = e.mem.alloc(0x1c);
-        e.mem.set_u32(this + 0x18, cp9_object(e, 0x2c));
-        vec![this, make_strings(e, c.word(0) as u16)]
+        e.mem.set_u32(this + 0x18, make_vtable_object(e, 0x2c, 0).0);
+        vec![this, make_viewer_strings(e, c.word(0) as u16, 0, 1)]
     })
     .run()
     .assert_same();

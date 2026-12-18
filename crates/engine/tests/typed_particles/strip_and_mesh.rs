@@ -84,13 +84,13 @@ fn make_mesh_data(e: &mut Engine, pool_count: u16, active: u16, vertices: u16) -
     e.mem.set_u32(meshes + 4, 2);
 
     e.mem.set_u16(data + 8, vertices);
-    e.mem
-        .set_u32(data + 0x20, e.mem.alloc(0x0c * u32::from(vertices).max(1)));
-    e.mem
-        .set_u32(data + 0x4c, e.mem.alloc(4 * u32::from(vertices).max(1)));
+    let block = e.mem.alloc(0x0c * u32::from(vertices).max(1));
+    e.mem.set_u32(data + 0x20, block);
+    let block = e.mem.alloc(4 * u32::from(vertices).max(1));
+    e.mem.set_u32(data + 0x4c, block);
     e.mem.set_u16(data + 0x50, active);
-    e.mem
-        .set_u32(data + 0x54, e.mem.alloc(4 * u32::from(vertices).max(1)));
+    let block = e.mem.alloc(4 * u32::from(vertices).max(1));
+    e.mem.set_u32(data + 0x54, block);
     let infos = e.mem.alloc(0x1c * u32::from(vertices).max(1));
     for i in 0..u32::from(vertices) {
         e.mem
@@ -813,11 +813,9 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
         mesh_system::update_world_data(Ptr<_>, u32)
     ))
     .with(cp9_float_diff)
-    .inputs(&[Input::Of(&[
-        (-2.5f32).to_bits(),
-        1.75f32.to_bits(),
-        (-0.0f32).to_bits(),
-    ])])
+    .inputs(&[Input::Of(
+        const { &[(-2.5f32).to_bits(), 1.75f32.to_bits(), (-0.0f32).to_bits()] },
+    )])
     .setup(|e, case| {
         setup_cp9_world(e);
         let sys = e.mem.alloc(0x118);
@@ -1058,7 +1056,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .setup(|e, case| {
         setup_cp9_world(e);
         let arr = e.mem.alloc(0x10);
-        e.mem.set_u32(arr + 4, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(arr + 4, block);
         vec![arr, case.word(0)]
     })
     .run()

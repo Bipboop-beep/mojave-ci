@@ -151,14 +151,14 @@ fn camera_projection_rays_and_bounds() {
         setup_camera_constants(e);
         let w = if c.word(0) == 0 { 0u32 } else { 1280u32 };
         let h = 720u32;
-        e.register(FAKE_GROUP_WIDTH, move |_, _| w.into_ret());
-        e.register(FAKE_GROUP_HEIGHT, move |_, _| h.into_ret());
+        e.register_double(FAKE_GROUP_WIDTH, move |_, _| w.into_ret());
+        e.register_double(FAKE_GROUP_HEIGHT, move |_, _| h.into_ret());
         let gvt = e.mem.alloc(0x98);
         e.mem.set_u32(gvt + 0x8c, FAKE_GROUP_WIDTH);
         e.mem.set_u32(gvt + 0x90, FAKE_GROUP_HEIGHT);
         let group = e.mem.alloc(0x10);
         e.mem.set_u32(group, gvt);
-        e.register(FAKE_DEFAULT_GROUP, move |_, _| group.into_ret());
+        e.register_double(FAKE_DEFAULT_GROUP, move |_, _| group.into_ret());
         let rvt = e.mem.alloc(0xd0);
         e.mem.set_u32(rvt + 0xc8, FAKE_DEFAULT_GROUP);
         let renderer = e.mem.alloc(0x10);
@@ -179,7 +179,7 @@ fn camera_projection_rays_and_bounds() {
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(pixel_setup)
-    .other_threads()
+    .control_words(&[WORKER_THREAD])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -189,7 +189,8 @@ fn camera_projection_rays_and_bounds() {
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(pixel_setup)
-    .main_thread(4)
+    .control_words(&[MAIN_THREAD])
+    .float_ulps(4)
     .float_abs(2f32.powi(-12))
     .run()
     .assert_same();
@@ -265,7 +266,7 @@ fn camera_projection_rays_and_bounds() {
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(fit_setup)
-    .other_threads()
+    .control_words(&[WORKER_THREAD])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -275,7 +276,8 @@ fn camera_projection_rays_and_bounds() {
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(fit_setup)
-    .main_thread(4)
+    .control_words(&[MAIN_THREAD])
+    .float_ulps(4)
     .float_abs(2f32.powi(-12))
     .run()
     .assert_same();
@@ -335,7 +337,7 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[POINT_NORMALIZE, UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(look_setup)
-    .other_threads()
+    .control_words(&[WORKER_THREAD])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -346,7 +348,8 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[POINT_NORMALIZE, UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(look_setup)
-    .main_thread(4)
+    .control_words(&[MAIN_THREAD])
+    .float_ulps(4)
     .float_abs(2f32.powi(-12))
     .run()
     .assert_same();
@@ -370,7 +373,7 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Flag])
     .setup(ray_setup)
-    .other_threads()
+    .control_words(&[WORKER_THREAD])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -381,7 +384,8 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Flag])
     .setup(ray_setup)
-    .main_thread(4)
+    .control_words(&[MAIN_THREAD])
+    .float_ulps(4)
     .float_abs(2f32.powi(-12))
     .run()
     .assert_same();
@@ -411,7 +415,7 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(ssb_setup)
-    .other_threads()
+    .control_words(&[WORKER_THREAD])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -422,7 +426,8 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[UNIT_CROSS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(ssb_setup)
-    .main_thread(4)
+    .control_words(&[MAIN_THREAD])
+    .float_ulps(4)
     .float_abs(2f32.powi(-12))
     .run()
     .assert_same();
@@ -438,7 +443,7 @@ fn camera_projection_rays_and_bounds() {
             e.mem.set_u32(gvt + 0x90, FAKE_GROUP_HEIGHT);
             let group = e.mem.alloc(0x10);
             e.mem.set_u32(group, gvt);
-            e.register(FAKE_DEFAULT_GROUP, move |_, _| group.into_ret());
+            e.register_double(FAKE_DEFAULT_GROUP, move |_, _| group.into_ret());
             let rvt = e.mem.alloc(0xd0);
             e.mem.set_u32(rvt + 0xc8, FAKE_DEFAULT_GROUP);
             let renderer = e.mem.alloc(0x10);
@@ -456,7 +461,7 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(win_setup)
-    .other_threads()
+    .control_words(&[WORKER_THREAD])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -467,7 +472,8 @@ fn camera_projection_rays_and_bounds() {
     .goes_by_address(&[POINT_NORMALIZE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(win_setup)
-    .main_thread(4)
+    .control_words(&[MAIN_THREAD])
+    .float_ulps(4)
     .float_abs(2f32.powi(-12))
     .run()
     .assert_same();
@@ -502,7 +508,7 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
             e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
             let rtti = make_rtti(e, b"NiCamera", 0);
-            e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+            e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
             let vt = e.mem.alloc(0x10);
             e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
             let a = make_camera(e, false);
@@ -607,12 +613,12 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             e.mem.set_u32(obj + 4, 1);
             let cnt = std::rc::Rc::new(std::cell::Cell::new(0u32));
             let cc = cnt.clone();
-            e.register(STREAM_GET_COUNT, move |_, _| {
+            e.register_double(STREAM_GET_COUNT, move |_, _| {
                 let n = cc.get();
                 cc.set(n + 1);
                 if n < 2 { 0u32 } else { 1u32 }.into_ret()
             });
-            e.register(STREAM_GET_OBJECT, move |_, _| obj.into_ret());
+            e.register_double(STREAM_GET_OBJECT, move |_, _| obj.into_ret());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![make_camera(e, false), stream]
         })

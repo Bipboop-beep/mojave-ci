@@ -84,7 +84,8 @@ fn boolean_extra_data_lifecycle_and_equality() {
         let this = e.mem.alloc(0x10);
         e.mem.set_u8(this + 0x0c, u8::from(c.word(0) != 0));
         let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(cloning, block);
         vec![this, cloning]
     })
     .run()
@@ -117,7 +118,7 @@ fn boolean_extra_data_streaming_and_viewer_strings() {
     .setup(|e, c| {
         setup_world(e);
         let raw = c.word(0).to_le_bytes()[0];
-        e.register(FAKE_READ, move |e, a| {
+        e.register_double(FAKE_READ, move |e, a| {
             e.mem.set_u8(a[1], raw);
             a[2].into_ret()
         });

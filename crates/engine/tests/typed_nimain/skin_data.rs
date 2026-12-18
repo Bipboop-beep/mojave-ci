@@ -146,11 +146,11 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
     .setup(|e, c| {
         setup_skin_data_world(e);
         let rtti = make_rtti(e, b"NiSkinData", 0);
-        e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+        e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
         e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
         e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
         let bdiff = u32::from(c.word(0) == 2);
-        e.register(BOUND_DIFFERS, move |_, _| bdiff.into_ret());
+        e.register_double(BOUND_DIFFERS, move |_, _| bdiff.into_ret());
         let vt = e.mem.alloc(0x10);
         e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
         let mk = |e: &mut Engine, vidx: u16, w: f32| {
@@ -192,7 +192,7 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
         .setup(|e, c| {
             setup_skin_data_world(e);
             let stricmp_res = if c.word(0) == 1 { 1i32 } else { 0i32 };
-            e.register(NI_STRICMP, move |_, _| stricmp_res.into_ret());
+            e.register_double(NI_STRICMP, move |_, _| stricmp_res.into_ret());
             e.mem.set_u32(MESSAGE_CALLBACK, FAKE_MSG_CB);
             let version = match c.word(0) {
                 0 => 0x0401_0009u32, // pre-4.1.0.13 + extra dropped byte
@@ -202,7 +202,7 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
             let has_w: u8 = if c.word(0) == 2 { 0 } else { 1 };
             let read_calls = Rc::new(RefCell::new(0u32));
             let rc = Rc::clone(&read_calls);
-            e.register(FAKE_READ, move |e, a| {
+            e.register_double(FAKE_READ, move |e, a| {
                 let mut n = rc.borrow_mut();
                 *n += 1;
                 match a[2] {

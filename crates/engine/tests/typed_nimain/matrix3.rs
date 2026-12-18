@@ -570,13 +570,17 @@ fn matrix3_scale_matches_translation() {
     Diff::new(entry!(0x00a8_5520, matrix3::scale(Ptr, Ptr, f32) -> Ptr))
         .family(&NIMAIN)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[
-            0.0f32.to_bits(),
-            1.0f32.to_bits(),
-            (-2.333_333_3f32).to_bits(),
-            0.333_333_34f32.to_bits(),
-            0x7f80_0001,
-        ])])
+        .inputs(&[Input::Of(
+            const {
+                &[
+                    0.0f32.to_bits(),
+                    1.0f32.to_bits(),
+                    (-2.333_333_3f32).to_bits(),
+                    0.333_333_34f32.to_bits(),
+                    0x7f80_0001,
+                ]
+            },
+        )])
         .setup(|e, c| {
             let m = e.mem.alloc(0x24);
             let out = e.mem.alloc(0x24);

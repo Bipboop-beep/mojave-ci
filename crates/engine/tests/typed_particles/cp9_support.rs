@@ -189,9 +189,8 @@ pub fn set_slot_answer(e: &mut Engine, vt: u32, slot: u32, answer: u32) {
     e.mem.set_u32(vt + CP9_VT_SLOTS + slot, answer);
 }
 
-fn cp9_vt_handler(e: &mut Engine, a: &[u32]) -> Ret {
+fn cp9_vt_handler(e: &mut Engine, a: &[u32], slot: u32) -> Ret {
     let this = a.first().copied().unwrap_or(0);
-    let slot = e.current_fn.wrapping_sub(CP9_VT_FN);
     let vt = e.mem.u32(this);
     let answer = e.mem.u32(vt.wrapping_add(CP9_VT_SLOTS).wrapping_add(slot));
     log(e, 0xc900 | slot, this);
@@ -330,7 +329,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.mem.set_u32(0x0120_2518, 0x010b_da20);
 
     for slot in (0..CP9_VT_SLOTS).step_by(4) {
-        e.register(CP9_VT_FN + slot, cp9_vt_handler);
+        e.register_double(CP9_VT_FN + slot, move |e, a| cp9_vt_handler(e, a, slot));
     }
 
     // Ref-count imports.

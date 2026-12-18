@@ -318,8 +318,10 @@ fn system_desc_packers_formats_and_rt_helpers() {
             .setup(|e, c| {
                 setup_sys(e);
                 let obj = e.mem.alloc(0x14);
-                e.mem.set_u32(obj + 4, e.mem.alloc(0x10));
-                e.mem.set_u32(obj + 8, e.mem.alloc(0x10));
+                let block = e.mem.alloc(0x10);
+                e.mem.set_u32(obj + 4, block);
+                let block = e.mem.alloc(0x10);
+                e.mem.set_u32(obj + 8, block);
                 vec![obj, c.word(0)]
             })
     };
@@ -350,7 +352,8 @@ fn system_desc_packers_formats_and_rt_helpers() {
             if c.word(0) != 0 {
                 let b = e.mem.alloc(4);
                 let node = e.mem.alloc(0x10);
-                e.mem.set_u32(node + 8, e.mem.alloc(0x48));
+                let block = e.mem.alloc(0x48);
+                e.mem.set_u32(node + 8, block);
                 e.mem.set_u32(b, node);
                 e.mem.set_u32(this + 8 + 4, 1);
                 e.mem.set_u32(this + 8 + 8, b);
@@ -559,7 +562,8 @@ fn system_desc_packers_formats_and_rt_helpers() {
         e.register(OBJ_SLOT_BASE + 0x24, |_, _| 0x8000_4005u32.into_ret());
         e.register(OBJ_SLOT_BASE + 0x28, |_, _| 0x8000_4005u32.into_ret());
         let sd = e.mem.alloc(0x14);
-        e.mem.set_u32(sd + 8, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(sd + 8, block);
         e.mem.set_u16(sd + 0xc, 2);
         let fmts = e.mem.alloc(0xc);
         vec![sd, d3d, fmts]
@@ -736,7 +740,8 @@ fn system_desc_packers_formats_and_rt_helpers() {
         e.mem
             .set_u32(0x0126_f74c, if c.word(0) != 0 { pass } else { 0 });
         let stage = e.mem.alloc(0x68);
-        e.mem.set_u32(stage + 0x10, e.mem.alloc(0xb8));
+        let block = e.mem.alloc(0xb8);
+        e.mem.set_u32(stage + 0x10, block);
         let pool_items = e.mem.alloc(8);
         e.mem.set_u32(pool_items, stage);
         let pool = e.mem.alloc(0x18);
@@ -768,7 +773,8 @@ fn system_desc_packers_formats_and_rt_helpers() {
         e.mem.set_u32(0x011b_f560, 8);
         e.mem.set_u32(0x0126_f734, 1);
         let pass = e.mem.alloc(0x68);
-        e.mem.set_u32(pass + 0x24, e.mem.alloc(0x20));
+        let block = e.mem.alloc(0x20);
+        e.mem.set_u32(pass + 0x24, block);
         e.mem.set_u16(pass + 0x28, 4);
         e.mem.set_u32(pass + 0x64, 2);
         e.register_double(PASS_LOAD, move |e, a| {
@@ -776,7 +782,8 @@ fn system_desc_packers_formats_and_rt_helpers() {
             Ret::default()
         });
         let stage = e.mem.alloc(0x68);
-        e.mem.set_u32(stage + 0x10, e.mem.alloc(0xb8));
+        let block = e.mem.alloc(0xb8);
+        e.mem.set_u32(stage + 0x10, block);
         let pool_items = e.mem.alloc(8);
         e.mem.set_u32(pool_items, stage);
         let pool = e.mem.alloc(0x18);

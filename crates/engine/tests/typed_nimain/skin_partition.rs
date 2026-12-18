@@ -255,7 +255,7 @@ fn make_influence_lists(e: &mut Engine, per_vertex: &[&[(u32, f32)]]) -> u32 {
 fn make_geometry_data(e: &mut Engine, positions: &[[f32; 3]], triangles: &[[u16; 3]]) -> u32 {
     let tris = Rc::new(triangles.to_vec());
     let tris_cb = Rc::clone(&tris);
-    e.register(FAKE_GET_TRIANGLE, move |e, a| {
+    e.register_double(FAKE_GET_TRIANGLE, move |e, a| {
         let tri = tris_cb[a[1] as usize];
         e.mem.set_u16(a[2], tri[0]);
         e.mem.set_u16(a[3], tri[1]);
@@ -282,7 +282,7 @@ fn make_geometry_data(e: &mut Engine, positions: &[[f32; 3]], triangles: &[[u16;
 fn make_stream(e: &mut Engine, version: u32, input_bytes: Vec<u8>) -> u32 {
     let in_buf = Rc::new(RefCell::new((input_bytes, 0usize)));
     let in_cb = Rc::clone(&in_buf);
-    e.register(FAKE_STREAM_READ, move |e, a| {
+    e.register_double(FAKE_STREAM_READ, move |e, a| {
         let (dst, len) = (a[1], a[2] as usize);
         let mut st = in_cb.borrow_mut();
         for i in 0..len {
@@ -294,7 +294,7 @@ fn make_stream(e: &mut Engine, version: u32, input_bytes: Vec<u8>) -> u32 {
     });
     let out_buf: Rc<RefCell<Vec<u8>>> = Rc::new(RefCell::new(Vec::new()));
     let out_cb = Rc::clone(&out_buf);
-    e.register(FAKE_STREAM_WRITE, move |e, a| {
+    e.register_double(FAKE_STREAM_WRITE, move |e, a| {
         let (src, len) = (a[1], a[2] as usize);
         let mut st = out_cb.borrow_mut();
         for i in 0..len {
@@ -404,7 +404,7 @@ fn get_rtti_construct_create_object_and_register_streamables() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let answer = c.word(0);
-        e.register(FAKE_STREAM_REGISTER, move |_, _| answer.into_ret());
+        e.register_double(FAKE_STREAM_REGISTER, move |_, _| answer.into_ret());
         let vt = e.mem.alloc(0x30);
         e.mem.set_u32(vt + 0x20, FAKE_STREAM_REGISTER);
         let stream = e.mem.alloc(0x10);
@@ -581,8 +581,8 @@ fn partition_strip_index_count_and_is_equal() {
         e.mem.set_u32(rtti_a, name_a);
         let rtti_b = e.mem.alloc(8);
         e.mem.set_u32(rtti_b, name_b);
-        e.register(FAKE_GET_RTTI_A, move |_, _| rtti_a.into_ret());
-        e.register(FAKE_GET_RTTI_B, move |_, _| rtti_b.into_ret());
+        e.register_double(FAKE_GET_RTTI_A, move |_, _| rtti_a.into_ret());
+        e.register_double(FAKE_GET_RTTI_B, move |_, _| rtti_b.into_ret());
         let vt_a = e.mem.alloc(0x10);
         e.mem.set_u32(vt_a + 8, FAKE_GET_RTTI_A);
         let vt_b = e.mem.alloc(0x10);
@@ -784,7 +784,7 @@ fn bone_weight_map_operations_and_destructors() {
         skin_partition::bone_weight_map_set_value(Ptr, Ptr, u32, f32)
     ))
     .family(&NIMAIN)
-    .inputs(&[Input::Of(&[0.5f32.to_bits(), 0x7f80_0001u32])])
+    .inputs(&[Input::Of(const { &[0.5f32.to_bits(), 0x7f80_0001u32] })])
     .setup(|e, c| {
         let map = e.mem.alloc(0x10);
         let item = e.mem.alloc(12);

@@ -428,7 +428,8 @@ fn pointer_map_ops_and_shader_queries() {
         e.mem.set_u32(map + 8, buckets);
         let out = e.mem.alloc(4);
         if c.word(1) != 0 {
-            e.mem.set_u32(out, make_counted(e, 1));
+            let value = make_counted(e, 1);
+            e.mem.set_u32(out, value);
         }
         vec![map, 0x55, out]
     })
@@ -449,7 +450,8 @@ fn pointer_map_ops_and_shader_queries() {
         e.register_double(OBJ_SLOT_BASE + 8, move |_, _| hit.into_ret());
         e.register(0x0043_a010, |e, _| e.mem.alloc(0xc).into_ret());
         let item = e.mem.alloc(0xc);
-        e.mem.set_u32(item + 8, make_counted(e, 1));
+        let value = make_counted(e, 1);
+        e.mem.set_u32(item + 8, value);
         let buckets = e.mem.alloc(8);
         e.mem.set_u32(buckets, item);
         let map = e.mem.alloc(0x14);

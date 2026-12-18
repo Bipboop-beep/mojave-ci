@@ -125,7 +125,7 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let ok = c.word(0);
-        e.register(FAKE_REG_STREAM, move |_, _| ok.into_ret());
+        e.register_double(FAKE_REG_STREAM, move |_, _| ok.into_ret());
         e.register(FAKE_PROP_REG, |_, _| 1u32.into_ret());
         let svt = e.mem.alloc(0x30);
         e.mem.set_u32(svt + 0x20, FAKE_REG_STREAM);
@@ -151,7 +151,7 @@ fn screen_texture_link_equality_clone_and_streaming() {
         .setup(|e, _| {
             setup_screen_world(e);
             let prop = e.mem.alloc(0x10);
-            e.register(0x00a6_3430, move |_, _| prop.into_ret());
+            e.register_double(0x00a6_3430, move |_, _| prop.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0x20), stream]
         })
@@ -168,11 +168,11 @@ fn screen_texture_link_equality_clone_and_streaming() {
     .setup(|e, c| {
         setup_screen_world(e);
         let rtti = make_rtti(e, b"NiScreenTexture", 0);
-        e.register(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
+        e.register_double(FAKE_GET_RTTI, move |_, _| rtti.into_ret());
         let color_diff = u32::from(c.word(0) == 2);
-        e.register(COLOR_COMPARE, move |_, _| color_diff.into_ret());
+        e.register_double(COLOR_COMPARE, move |_, _| color_diff.into_ret());
         let prop_eq = u32::from(c.word(0) != 3);
-        e.register(FAKE_PROP_EQ, move |_, _| prop_eq.into_ret());
+        e.register_double(FAKE_PROP_EQ, move |_, _| prop_eq.into_ret());
         let vt = e.mem.alloc(0x64);
         e.mem.set_u32(vt + 8, FAKE_GET_RTTI);
         e.mem.set_u32(vt + 0x5c, FAKE_PROP_EQ);

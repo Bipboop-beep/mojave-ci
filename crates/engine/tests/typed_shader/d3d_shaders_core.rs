@@ -1320,7 +1320,7 @@ fn d3d_shader_lifecycle_and_setup() {
         e.register(VT_FN + 0x2c, |_, _| Ret::default());
         let this = e.mem.alloc(0x40);
         e.mem.set_u32(this + 0x18, w.renderer);
-        e.mem.set_u32(this + 0x1c, w.state);
+        e.mem.set_u32(this + 0x1c, w.cache);
         let mode = c.word(0);
         if mode == 1 || mode == 3 {
             e.mem.set_u32(this + 0x38, 1);

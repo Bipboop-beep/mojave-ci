@@ -204,37 +204,38 @@ fn texture_data_format_matching_and_lifecycle() {
     .run()
     .assert_same();
 
-    let configure = |diff: Diff| {
-        let has_flags = target.0 == 0x00e8_a9e0;
-        diff.family(&SHADER)
-            .goes_by_address(&[NI_OBJECT_DESTRUCT, NI_DELETE])
-            .inputs(&[Input::Flag, Input::Flag])
-            .setup(move |e, c| {
-                setup_tex_light(e);
-                let holder = e.mem.alloc(8);
-                e.mem.set_u32(holder, OBJ_VT);
-                let renderer = e.mem.alloc(0x900);
-                e.mem.set_u32(renderer + 0x8b8, holder);
-                let d3d_tex = e.mem.alloc(8);
-                e.mem.set_u32(d3d_tex, OBJ_VT);
-                let this = e.mem.alloc(0x6c);
-                e.mem.set_u32(this + 0x60, renderer);
-                if c.word(0) != 0 {
-                    e.mem.set_u32(this + 0x64, d3d_tex);
-                }
-                if has_flags {
-                    vec![this, c.word(1)]
-                } else {
-                    vec![this]
-                }
-            })
+    let configure = |has_flags: bool| {
+        move |diff: Diff| {
+            diff.family(&SHADER)
+                .goes_by_address(&[NI_OBJECT_DESTRUCT, NI_DELETE])
+                .inputs(&[Input::Flag, Input::Flag])
+                .setup(move |e, c| {
+                    setup_tex_light(e);
+                    let holder = e.mem.alloc(8);
+                    e.mem.set_u32(holder, OBJ_VT);
+                    let renderer = e.mem.alloc(0x900);
+                    e.mem.set_u32(renderer + 0x8b8, holder);
+                    let d3d_tex = e.mem.alloc(8);
+                    e.mem.set_u32(d3d_tex, OBJ_VT);
+                    let this = e.mem.alloc(0x6c);
+                    e.mem.set_u32(this + 0x60, renderer);
+                    if c.word(0) != 0 {
+                        e.mem.set_u32(this + 0x64, d3d_tex);
+                    }
+                    if has_flags {
+                        vec![this, c.word(1)]
+                    } else {
+                        vec![this]
+                    }
+                })
+        }
     };
     Diff::new(entry!(0x00e8_a2b0, td::texture_data_destruct(Ptr)))
-        .with(configure)
+        .with(configure(false))
         .run()
         .assert_same();
     Diff::new(entry!(0x00e8_a9e0, td::texture_data_deleting_destructor(Ptr, u32) -> Ptr))
-        .with(configure)
+        .with(configure(true))
         .run()
         .assert_same();
 
@@ -626,7 +627,8 @@ fn light_manager_all_sixteen() {
             .setup(|e, c| {
                 setup_tex_light(e);
                 let map = e.mem.alloc(0x14);
-                e.mem.set_u32(map + 8, e.mem.alloc(0x10));
+                let block = e.mem.alloc(0x10);
+                e.mem.set_u32(map + 8, block);
                 vec![map, c.word(0)]
             })
     };

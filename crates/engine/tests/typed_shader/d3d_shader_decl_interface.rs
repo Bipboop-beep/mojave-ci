@@ -516,7 +516,8 @@ fn texture_stage_pool_and_utility_extension() {
         if mode != 0 {
             let elems = e.mem.alloc(8);
             e.mem.set_u32(elems, stage);
-            e.mem.set_u32(elems + 4, e.mem.alloc(0x70));
+            let block = e.mem.alloc(0x70);
+            e.mem.set_u32(elems + 4, block);
             e.mem.set_u32(pool, elems);
             e.mem.set_u32(pool + 4, 2);
             e.mem.set_u32(pool + 8, mode);
