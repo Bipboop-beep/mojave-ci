@@ -253,7 +253,6 @@ const SETTING_INT_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 const SETTING_LOD_DISTANCE_FAR: u32 = 0x011d_877c;
 const SETTING_LOD_DISTANCE_NEAR: u32 = 0x011d_8724;
 const SET_ACTION: u32 = 0x0057_2d50;
-const SET_FALLOFF_RECURSE: u32 = 0x00b6_fa40;
 const SET_REFRACTION_RECURSE: u32 = 0x00b6_8770;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SKY_DEFAULT_WEATHER: u32 = 0x18;
@@ -3323,7 +3322,11 @@ pub fn script_set_target_falloff(e: &mut Engine, a: ScriptArgs) -> bool {
             .vcall(a.this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
             .u32();
         if property != 0 {
-            e.call(SET_FALLOFF_RECURSE, &args![property, colour]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_fa40,
+                crate::shader::unlit::falloff_tree(e, property, base)
+            );
         }
         true
     })

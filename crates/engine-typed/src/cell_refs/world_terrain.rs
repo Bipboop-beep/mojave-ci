@@ -381,7 +381,6 @@ const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
 const NODE_SLOT_AS_GEOMETRY: u32 = 0x18;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const OFFSET_DATA_SIZE: u32 = 0x18;
 const PERSISTENT_REF_LOCK: u32 = 0x011c_a60c;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -3568,7 +3567,7 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         let shader = if memory == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            engine_core::typed_call!(crate::shader::FAMILY,0x00b6_fc90,crate::shader::unlit::construct(e,engine_core::ptr::Ptr::new(memory))).addr()
         };
         engine_core::typed_call!(crate::ai::FAMILY, 0x005a_8060, crate::ai::lifecycle::low_process_set_number_of_items_activated(e, crate::word_as(shader), crate::word_as(BORDER_SHADER_WORD)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

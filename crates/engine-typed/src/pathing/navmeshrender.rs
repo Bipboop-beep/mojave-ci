@@ -106,7 +106,6 @@ const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA(r, g, b, a)`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
-const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
 const SHADER_PROPERTY_SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -385,8 +384,12 @@ fn new_no_lighting_property(e: &mut Engine) -> u32 {
     if memory == 0 {
         return 0;
     }
-    e.call(BS_SHADER_NO_LIGHTING_CONSTRUCT, &args![memory])
-        .u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_fc90,
+        crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(memory))
+    )
+    .addr()
 }
 
 // Typed from 006a2a20

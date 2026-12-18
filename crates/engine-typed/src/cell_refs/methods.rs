@@ -3544,7 +3544,12 @@ pub fn tes_object_refr_debug_display_callback(e: &mut Engine, node: Ptr) {
         crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
     );
     let object = if memory != 0 {
-        e.call(0x00b6_fc90, &args![memory]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_fc90,
+            crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(memory))
+        )
+        .addr()
     } else {
         0u32
     };

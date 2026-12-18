@@ -395,7 +395,6 @@ const NODE_TYPE: u32 = 0x0120_2de8;
 const NOT_STARTED: u32 = 0x0102_d270;
 const NOT_WEATHER_TEXT: u32 = 0x0102_0770;
 const NO_CACHED_RADIUS: u32 = 0x0101_2054;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_WATER_HEIGHT: u32 = 0x0101_5f5c;
 const NULL_TEXT: u32 = 0x0102_d294;
 const OBJECT_FIELD_24: u32 = 0x0059_bb30;
@@ -5026,8 +5025,12 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
         let property = if property_block == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![property_block])
-                .u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_fc90,
+                crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(property_block))
+            )
+            .addr()
         };
         engine_core::typed_call!(
             crate::ai::FAMILY,

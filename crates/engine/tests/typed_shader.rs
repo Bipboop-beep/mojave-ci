@@ -110,6 +110,8 @@ mod tall_grass;
 mod tasks;
 #[path = "typed_shader/tile.rs"]
 mod tile;
+#[path = "typed_shader/unlit.rs"]
+mod unlit;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;

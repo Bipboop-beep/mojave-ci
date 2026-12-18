@@ -64,7 +64,7 @@ fn interlocked(e: &mut Engine) {
 }
 
 /// The base property's callees and the allocations, all stood in.
-fn stand_ins(e: &mut Engine) {
+pub(super) fn stand_ins(e: &mut Engine) {
     pages(e);
     interlocked(e);
     // The vtable's deleting destructor slot.

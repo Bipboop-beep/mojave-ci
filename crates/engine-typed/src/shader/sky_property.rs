@@ -91,7 +91,7 @@ fn word(e: &Engine, at: u32) -> u32 {
 
 /// One read through the stream's reader (`+0x24c`): its function at `+8` called with (reader,
 /// destination, 4, the address of the count word, 1), the answer added to the reader's `+4`.
-fn stream_read_word(e: &mut Engine, stream: u32, dest: u32, count: u32) {
+pub(super) fn stream_read_word(e: &mut Engine, stream: u32, dest: u32, count: u32) {
     let reader = word(e, stream + 0x24c);
     let read = word(e, reader + 8);
     let done = e.call(read, &args![reader, dest, 4u32, count, 1u32]).u32();
@@ -100,14 +100,14 @@ fn stream_read_word(e: &mut Engine, stream: u32, dest: u32, count: u32) {
 }
 
 /// One write through the stream's writer (`+0x250`): its function at `+0xc` called with (writer,
-/// source, 4, the address of a count word holding 4, 1), the answer added to the writer's `+4`.
-fn stream_write_word(e: &mut Engine, stream: u32, source: u32) {
+/// source, size, the address of a count word holding size, 1), the answer added to the writer's `+4`.
+pub(super) fn stream_write(e: &mut Engine, stream: u32, source: u32, size: u32) {
     e.with_stack(4, |e, count| {
         let writer = word(e, stream + 0x250);
         let write = word(e, writer + 0xc);
-        e.mem.set_u32(count.addr(), 4);
+        e.mem.set_u32(count.addr(), size);
         let done = e
-            .call(write, &args![writer, source, 4u32, count, 1u32])
+            .call(write, &args![writer, source, size, count, 1u32])
             .u32();
         let total = word(e, writer + 4).wrapping_add(done);
         e.mem.set_u32(writer + 4, total);
@@ -115,7 +115,7 @@ fn stream_write_word(e: &mut Engine, stream: u32, source: u32) {
 }
 
 /// An `NiPointer` assignment from this property's slot to the clone's, as the copy inlines it.
-fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
+pub(super) fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
     let old = word(e, target);
     if old == word(e, source) {
         return;
@@ -131,7 +131,7 @@ fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
 }
 
 /// Adds `text` at the end of the viewer-string array: grown first when full.
-fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text: u32) {
+pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text: u32) {
     e.mem.set_u32(element, text);
     let size = u32::from(e.mem.u16(strings + 0xa));
     let capacity = u32::from(e.mem.u16(strings + 8));
@@ -350,10 +350,10 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let base = this.addr();
     e.call(BASE_SAVE_BINARY, &args![base, stream]);
-    stream_write_word(e, stream, base + SkyShaderProperty::clamp_mode.off);
+    stream_write(e, stream, base + SkyShaderProperty::clamp_mode.off, 4);
     let name = word(e, base + SkyShaderProperty::texture_name.off);
     e.call(STREAM_SAVE_STRING, &args![stream, name]);
-    stream_write_word(e, stream, base + SkyShaderProperty::so_type.off);
+    stream_write(e, stream, base + SkyShaderProperty::so_type.off, 4);
 }
 
 // Typed from 00baec80

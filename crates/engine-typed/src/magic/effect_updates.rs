@@ -1122,6 +1122,14 @@ fn new_object(e: &mut Engine, size: u32, constructor: u32, extra: &[u32]) -> u32
     if memory == 0 {
         return 0;
     }
+    if constructor == NO_LIGHTING_PROPERTY_CONSTRUCT {
+        return engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_fc90,
+            crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(memory))
+        )
+        .addr();
+    }
     let mut words = vec![memory];
     words.extend_from_slice(extra);
     e.call(constructor, &words).u32()
