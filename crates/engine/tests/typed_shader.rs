@@ -19,6 +19,9 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
 use engine_core::{entry, Engine};
+
+/// Thread x87 control words covering 24-bit (main thread) and 53-bit (worker threads) rounding.
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 use engine_typed::draw::group_c;
 use engine_typed::shader::{
     self, accumulator as acc, batch, constants, geometry, lighting, state, textures,

@@ -1,10 +1,25 @@
 //! Differential tests for `d3d_dx9_render_state` (`gamebryo-063`, 21 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_VT, VT_BASE};
+use super::ROUNDING_BY_THREAD;
 use engine_core::entry;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_dx9_render_state, SHADER};
+
+const BY_ADDR: &[u32] = &[
+    0x0043_a010,
+    0x00a5_c200,
+    0x00aa_13e0,
+    0x00aa_1460,
+    0x00aa_2080,
+    0x00ba_3aa0,
+    0x00e6_8810,
+    0x00e8_0630,
+    0x00ec_44d0,
+    0x00ec_61c0,
+    0x00ec_7f1e,
+];
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_DELETE: u32 = 0x00aa_1460;
@@ -61,6 +76,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::init_shader_state(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -77,6 +93,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::save_vertex_format_and_decl(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -92,6 +109,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::restore_vertex_format_and_decl(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -105,6 +123,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::get_software_vertex_processing(Ptr) -> u8
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -119,6 +138,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::get_vertex_shader(Ptr) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 0x5555])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -133,6 +153,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::restore_vertex_shader(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0x6666])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -147,6 +168,7 @@ fn dx9_render_state_shader_and_fvf_accessors() {
         d3d_dx9_render_state::clear_vertex_shader(Ptr, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -170,6 +192,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::set_fvf(Ptr, u32, u8)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[
         Input::Of(&[0, 0x10, 0x20]),
         Input::Of(&[0, 1]),
@@ -186,6 +209,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
 
     Diff::new(entry!(0x00e9_0f20, d3d_dx9_render_state::get_fvf(Ptr) -> u32))
         .family(&SHADER)
+        .goes_by_address(BY_ADDR)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (rs, _, _) = setup_dx9_rs(e);
@@ -198,6 +222,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
 
     Diff::new(entry!(0x00e9_0f40, d3d_dx9_render_state::restore_fvf(Ptr)))
         .family(&SHADER)
+        .goes_by_address(BY_ADDR)
         .inputs(&[Input::Of(&[0x152])])
         .setup(|e, c| {
             let (rs, _, _) = setup_dx9_rs(e);
@@ -212,6 +237,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::clear_fvf(Ptr, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -233,6 +259,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::get_vertex_declaration(Ptr) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -248,6 +275,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::restore_vertex_declaration(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0x2100])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -262,6 +290,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::clear_vertex_declaration(Ptr, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -281,6 +310,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::get_sampler_state(Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[1, 3]), Input::Of(&[1, 6])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -298,6 +328,7 @@ fn dx9_render_state_fvf_decl_and_sampler_ops() {
         d3d_dx9_render_state::restore_sampler_state(Ptr, u32, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[1, 6])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -318,6 +349,7 @@ fn dx9_render_state_lifecycle_caps_and_init() {
         d3d_dx9_render_state::deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (rs, _, _) = setup_dx9_rs(e);
@@ -331,6 +363,7 @@ fn dx9_render_state_lifecycle_caps_and_init() {
         d3d_dx9_render_state::set_software_vertex_processing(Ptr, u8)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (rs, _, rend) = setup_dx9_rs(e);
@@ -342,47 +375,47 @@ fn dx9_render_state_lifecycle_caps_and_init() {
     .run()
     .assert_same();
 
-    for rounding in ROUNDING_BY_THREAD {
-        Diff::new(entry!(
-            0x00e9_11e0,
-            d3d_dx9_render_state::init_render_states(Ptr)
-        ))
-        .family(&SHADER)
-        .rounding(rounding)
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
-        .setup(|e, c| {
-            let (rs, _, _) = setup_dx9_rs(e);
-            if c.word(0) != 0 {
-                e.mem.set_u32(rs + 0x1138, 0x4000);
-            }
-            if c.word(1) != 0 {
-                e.mem.set_u32(rs + 8, 1);
-            }
-            e.mem.set_u32(rs + 0x38, 5);
-            e.mem.set_u32(rs + 0x3c, 6);
-            let pairs = [
-                (7u32, 1u32),
-                (0xbe, 2),
-                (0xbf, 3),
-                (0xc0, 4),
-                (0x16, 2),
-                (u32::MAX, 0),
-            ];
-            for (i, &(s, v)) in pairs.iter().enumerate() {
-                e.mem.set_u32(0x011b_fce8 + (i as u32) * 8, s);
-                e.mem.set_u32(0x011b_fce8 + (i as u32) * 8 + 4, v);
-            }
-            e.mem.set_u32(0x011f_4998, 0.333_333_34f32.to_bits());
-            e.mem.set_u32(0x011f_499c, 0.666_666_7f32.to_bits());
-            e.mem.set_u32(0x011f_49a0, 0.996_078_43f32.to_bits());
-            vec![rs]
-        })
-        .run()
-        .assert_same();
-    }
+    Diff::new(entry!(
+        0x00e9_11e0,
+        d3d_dx9_render_state::init_render_states(Ptr)
+    ))
+    .family(&SHADER)
+    .goes_by_address(BY_ADDR)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
+    .setup(|e, c| {
+        let (rs, _, _) = setup_dx9_rs(e);
+        if c.word(0) != 0 {
+            e.mem.set_u32(rs + 0x1138, 0x4000);
+        }
+        if c.word(1) != 0 {
+            e.mem.set_u32(rs + 8, 1);
+        }
+        e.mem.set_u32(rs + 0x38, 5);
+        e.mem.set_u32(rs + 0x3c, 6);
+        let pairs = [
+            (7u32, 1u32),
+            (0xbe, 2),
+            (0xbf, 3),
+            (0xc0, 4),
+            (0x16, 2),
+            (u32::MAX, 0),
+        ];
+        for (i, &(s, v)) in pairs.iter().enumerate() {
+            e.mem.set_u32(0x011b_fce8 + (i as u32) * 8, s);
+            e.mem.set_u32(0x011b_fce8 + (i as u32) * 8 + 4, v);
+        }
+        e.mem.set_u32(0x011f_4998, 0.333_333_34f32.to_bits());
+        e.mem.set_u32(0x011f_499c, 0.666_666_7f32.to_bits());
+        e.mem.set_u32(0x011f_49a0, 0.996_078_43f32.to_bits());
+        vec![rs]
+    })
+    .run()
+    .assert_same();
 
     Diff::new(entry!(0x00e9_14e0, d3d_dx9_render_state::read_caps(Ptr)))
         .family(&SHADER)
+        .goes_by_address(BY_ADDR)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let (rs, _, rend) = setup_dx9_rs(e);
@@ -407,6 +440,7 @@ fn dx9_render_state_lifecycle_caps_and_init() {
         d3d_dx9_render_state::create(u32, u32, u8) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (_, _, rend) = setup_dx9_rs(e);

@@ -285,8 +285,8 @@ pub fn strip_bound_update(
         x87_store32(x87_mul(x87_load32(sum[1]), half)),
         x87_store32(x87_mul(half, x87_m32(sum[2]))),
     ];
-    for (i, word) in center.into_iter().enumerate() {
-        e.mem.set_u32(slot.wrapping_add(4 * i as u32), word);
+    for (i, word) in (0u32..).zip(center) {
+        e.mem.set_u32(slot.wrapping_add(4 * i), word);
     }
     let extent: [u32; 3] = std::array::from_fn(|i| x87_store32(x87_sub(high[i], low[i])));
     let extent = extent.map(x87_load32);

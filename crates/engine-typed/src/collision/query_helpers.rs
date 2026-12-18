@@ -55,8 +55,8 @@ pub(super) fn copy_point(e: &mut Engine, to: u32, from: u32) {
 }
 
 pub(super) fn write_point(e: &mut Engine, out: u32, words: [u32; 3]) {
-    for (axis, word) in words.iter().enumerate() {
-        e.mem.set_u32(out.wrapping_add(4 * axis as u32), *word);
+    for (axis, word) in (0u32..).zip(words.iter()) {
+        e.mem.set_u32(out.wrapping_add(4 * axis), *word);
     }
 }
 

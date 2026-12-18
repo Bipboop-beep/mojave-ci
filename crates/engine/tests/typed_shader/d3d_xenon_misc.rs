@@ -2,9 +2,10 @@
 //! 43 functions of `gamebryo-058`, including `ROUNDING_BY_THREAD` cases on both float functions.
 
 use super::d3d_shaders_core::{make_counted, setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::ROUNDING_BY_THREAD;
 use engine_core::entry;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_renderer_misc, d3d_xenon_decl, SHADER};
 
 const ENTER_CS: u32 = 0x00fd_f05c;
@@ -858,7 +859,7 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         d3d_renderer_misc::bs_shader_derived_construct(Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0x4080_0000, // 4.0
         0x4040_0000, // 3.0 (non-terminating reciprocal)
@@ -893,7 +894,7 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         0x00c2_5eb0,
         0x00c2_6350,
     ])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_misc_world(e);

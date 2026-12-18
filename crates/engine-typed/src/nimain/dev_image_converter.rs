@@ -414,9 +414,9 @@ fn copy_bytes(
     for _ in 0..height {
         for _ in 0..width {
             let order = if reversed { [2, 1, 0] } else { [0, 1, 2] };
-            for (index, byte) in order.into_iter().enumerate() {
+            for (index, byte) in (0u32..).zip(order) {
                 let value = e.mem.u8(from.wrapping_add(byte));
-                e.mem.set_u8(to.wrapping_add(index as u32), value);
+                e.mem.set_u8(to.wrapping_add(index), value);
             }
             to = to.wrapping_add(3);
             if let Some(value) = fill {
@@ -545,10 +545,10 @@ fn palette_bytes(
     let mut from = indices;
     for _ in 0..height {
         for _ in 0..width {
-            for (offset, byte) in order.into_iter().enumerate() {
+            for (offset, byte) in (0u32..).zip(order) {
                 let index = u32::from(e.mem.u8(from));
                 let value = e.mem.u8(entries.wrapping_add(4 * index).wrapping_add(byte));
-                e.mem.set_u8(to.wrapping_add(offset as u32), value);
+                e.mem.set_u8(to.wrapping_add(offset), value);
             }
             to = to.wrapping_add(3);
             from = from.wrapping_add(1);

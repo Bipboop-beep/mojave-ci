@@ -1,9 +1,9 @@
 //! Differential tests for `d3d_default_shader` (11), `d3d_geometry_group` (11),
 //! `d3d_hlsl_shaders` (20), and `d3d_shader` (13) — 55 functions of `gamebryo-051`.
 
-use super::{world, VT_FN};
+use super::{world, ROUNDING_BY_THREAD, VT_FN};
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
 use engine_typed::shader::{
     d3d_default_shader, d3d_geometry_group, d3d_hlsl_shaders, d3d_shader, SHADER,
@@ -233,7 +233,7 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::set_texture_transform_matrix(Ptr, Ptr)
     ))
     .family(&SHADER)
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::F32, Input::F32])
     .float_sweep(16)
     .setup(|e, c| {
@@ -1399,7 +1399,7 @@ fn d3d_shader_matrix_packers_rounding() {
     ] {
         Diff::new(target)
             .family(&SHADER)
-            .control_words(&ROUNDING_BY_THREAD)
+            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::F32, Input::F32])
             .float_sweep(12)
             .setup(move |e, c| setup_matrix_args(e, c.f32(0), c.f32(1)))
@@ -1412,7 +1412,7 @@ fn d3d_shader_matrix_packers_rounding() {
         d3d_shader::pack_world_perspective_matrix(u32, u32, u32, u32, u32)
     ))
     .family(&SHADER)
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 0x100, 3]), Input::F32, Input::F32])
     .float_sweep(8)
     .setup(move |e, c| {

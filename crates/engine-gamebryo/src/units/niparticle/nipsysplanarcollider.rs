@@ -229,20 +229,8 @@ fn construct_default(e: &mut Engine, block: u32) -> Ptr {
         e.call(
             0x00c2_9900,
             &args![
-                block,
-                one,
-                0u32,
-                0u32,
-                0u32,
-                0u32,
-                one,
-                one,
-                axes[0],
-                axes[1],
-                axes[2],
-                axes[3],
-                axes[4],
-                axes[5]
+                block, one, 0u32, 0u32, 0u32, 0u32, one, one, axes[0], axes[1], axes[2], axes[3],
+                axes[4], axes[5]
             ],
         )
         .u32(),

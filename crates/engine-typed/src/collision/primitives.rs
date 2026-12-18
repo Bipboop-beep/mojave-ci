@@ -33,8 +33,8 @@ pub fn segment_get_point(e: &mut Engine, this: Ptr, out: Ptr, parameter: f32) ->
         )),
         x87_store32(x87_mul(t, op_f32(e, s.wrapping_add(SEGMENT_DIRECTION + 8)))),
     ];
-    for (axis, word) in along.iter().enumerate() {
-        let offset = 4 * axis as u32;
+    for (axis, word) in (0u32..).zip(along.iter()) {
+        let offset = 4 * axis;
         let sum = x87_store32(x87_add(load_f32(e, s.wrapping_add(offset)), x87_m32(*word)));
         e.mem.set_u32(out.addr().wrapping_add(offset), sum);
     }
@@ -144,8 +144,8 @@ pub fn sphere_tri_pseudodistance(
             x87_store32(x87_add(load_f32(e, triangle + 4), x87_m32(shift[1]))),
             x87_store32(x87_add(load_f32(e, triangle + 8), x87_m32(shift[2]))),
         ];
-        for (axis, word) in corner.iter().enumerate() {
-            e.mem.set_u32(triangle + 4 * axis as u32, *word);
+        for (axis, word) in (0u32..).zip(corner.iter()) {
+            e.mem.set_u32(triangle + 4 * axis, *word);
         }
         let squared = e
             .call(

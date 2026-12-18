@@ -6,9 +6,7 @@ use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
-use engine_typed::shader::{
-    d3d_render_state_group as rsg, d3d_system_desc as sys, FAMILY as SHADER,
-};
+use engine_typed::shader::{d3d_render_state_group as rsg, d3d_system_desc as sys, SHADER};
 
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;

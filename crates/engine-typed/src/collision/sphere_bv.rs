@@ -114,8 +114,8 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, model: Ptr, transform: Ptr) 
     let t = transform.addr();
     let m = model.addr();
     let mut rotated = [0u32; 3];
-    for (row, slot) in rotated.iter_mut().enumerate() {
-        let r = t.wrapping_add(12 * row as u32);
+    for (row, slot) in (0u32..).zip(rotated.iter_mut()) {
+        let r = t.wrapping_add(12 * row);
         let second = x87_mul(load_f32(e, r.wrapping_add(4)), op_f32(e, m.wrapping_add(8)));
         let first = x87_mul(load_f32(e, r), op_f32(e, m.wrapping_add(4)));
         let third = x87_mul(
@@ -132,9 +132,9 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, model: Ptr, transform: Ptr) 
         x87_store32(x87_mul(scale, x87_m32(rotated[2]))),
     ];
     let mut world = [0u32; 3];
-    for (axis, slot) in world.iter_mut().enumerate() {
-        let translation = load_f32(e, t.wrapping_add(XFORM_TRANSLATE + 4 * axis as u32));
-        *slot = x87_store32(x87_add(translation, x87_m32(scaled[axis])));
+    for (axis, slot) in (0u32..).zip(world.iter_mut()) {
+        let translation = load_f32(e, t.wrapping_add(XFORM_TRANSLATE + 4 * axis));
+        *slot = x87_store32(x87_add(translation, x87_m32(scaled[axis as usize])));
     }
     let base = this.addr();
     e.mem.set_u32(base + SPHERE_CENTER, world[0]);
@@ -199,8 +199,8 @@ pub fn sphere_tri_test_intersect(
             e.mem.set_u32(triangle + 0x18 + 4 * axis, x87_store32(edge));
         }
         let mut relative = [0u32; 3];
-        for (axis, slot) in relative.iter_mut().enumerate() {
-            let offset = 4 * axis as u32;
+        for (axis, slot) in (0u32..).zip(relative.iter_mut()) {
+            let offset = 4 * axis;
             let difference = x87_sub(
                 load_f32(e, sphere_velocity.addr().wrapping_add(offset)),
                 op_f32(e, triangle_velocity.addr().wrapping_add(offset)),
@@ -208,8 +208,8 @@ pub fn sphere_tri_test_intersect(
             *slot = x87_store32(difference);
         }
         let mut still = true;
-        for (axis, slot) in relative.iter().enumerate() {
-            let zero = load_f32(e, DEFAULT_ZERO_POINT + 4 * axis as u32);
+        for (axis, slot) in (0u32..).zip(relative.iter()) {
+            let zero = load_f32(e, DEFAULT_ZERO_POINT + 4 * axis);
             if x87_load32(*slot) != zero {
                 still = false;
                 break;
@@ -317,19 +317,21 @@ pub fn sphere_tri_find_intersect(
                 x87_store32(x87_mul(s, op_f32(e, triangle + 0x14))),
             ];
             let mut on_plane = [0u32; 3];
-            for axis in 0..3usize {
-                on_plane[axis] = x87_store32(x87_add(
-                    load_f32(e, triangle + 4 * axis as u32),
-                    x87_m32(along_first[axis]),
+            for axis in 0..3u32 {
+                let idx = axis as usize;
+                on_plane[idx] = x87_store32(x87_add(
+                    load_f32(e, triangle + 4 * axis),
+                    x87_m32(along_first[idx]),
                 ));
             }
-            for axis in 0..3usize {
+            for axis in 0..3u32 {
+                let idx = axis as usize;
                 let point = x87_store32(x87_add(
-                    x87_load32(on_plane[axis]),
-                    x87_m32(along_second[axis]),
+                    x87_load32(on_plane[idx]),
+                    x87_m32(along_second[idx]),
                 ));
                 e.mem
-                    .set_u32(out_point.addr().wrapping_add(4 * axis as u32), point);
+                    .set_u32(out_point.addr().wrapping_add(4 * axis), point);
             }
             if !want_normals {
                 return true;
@@ -354,8 +356,8 @@ pub fn sphere_tri_find_intersect(
         }
 
         let mut moving = [0u32; 3];
-        for (axis, slot) in moving.iter_mut().enumerate() {
-            let offset = 4 * axis as u32;
+        for (axis, slot) in (0u32..).zip(moving.iter_mut()) {
+            let offset = 4 * axis;
             let difference = x87_sub(
                 load_f32(e, sphere_velocity.addr().wrapping_add(offset)),
                 op_f32(e, triangle_velocity.addr().wrapping_add(offset)),
@@ -400,8 +402,8 @@ pub fn sphere_tri_find_intersect(
                 x87_mul(edge0[1], edge1[0]),
             )),
         ];
-        for (axis, word) in normal.iter().enumerate() {
-            e.mem.set_u32(unit + 4 * axis as u32, negated_bits(*word));
+        for (axis, word) in (0u32..).zip(normal.iter()) {
+            e.mem.set_u32(unit + 4 * axis, negated_bits(*word));
         }
         let (a, b, c) = (
             load_f32(e, unit),
@@ -465,8 +467,8 @@ pub fn sphere_tri_find_intersect(
             let radius_bits = x87_quiet_bits(e.mem.u32(sphere_base.wrapping_add(SPHERE_RADIUS)));
             let scaled = scale_point(e, result_a, radius_bits, unit);
             let mut contact = [0u32; 3];
-            for (axis, slot) in contact.iter_mut().enumerate() {
-                let offset = 4 * axis as u32;
+            for (axis, slot) in (0u32..).zip(contact.iter_mut()) {
+                let offset = 4 * axis;
                 *slot = if against {
                     x87_store32(x87_sub(
                         load_f32(e, center + offset),
@@ -500,8 +502,8 @@ pub fn sphere_tri_find_intersect(
             if contact_height > margin {
                 let time_bits = x87_quiet_bits(time.to_bits());
                 let travelled = scale_point(e, result_b, time_bits, velocity);
-                for (axis, word) in contact.iter().enumerate() {
-                    let offset = 4 * axis as u32;
+                for (axis, word) in (0u32..).zip(contact.iter()) {
+                    let offset = 4 * axis;
                     let moved = x87_store32(x87_add(
                         load_f32(e, travelled.wrapping_add(offset)),
                         x87_m32(*word),

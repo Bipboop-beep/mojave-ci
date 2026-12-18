@@ -2,10 +2,98 @@
 //! (`gamebryo-063`, 38 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_VT, VT_BASE};
+use super::ROUNDING_BY_THREAD;
 use engine_core::entry;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_dx9_textures, d3d_index_buffers, SHADER};
+
+const BY_ADDR: &[u32] = &[
+    0x0040_1050,
+    0x0040_fbf0,
+    0x0043_a010,
+    0x004d_cbe0,
+    0x0065_3290,
+    0x00a2_9680,
+    0x00a4_63e0,
+    0x00a5_3c30,
+    0x00a5_b690,
+    0x00a5_b950,
+    0x00a5_bca0,
+    0x00a5_bdd0,
+    0x00a5_be90,
+    0x00a5_c240,
+    0x00a5_d3a0,
+    0x00a5_d3d0,
+    0x00a6_2a10,
+    0x00a6_6960,
+    0x00a6_9d80,
+    0x00a7_6640,
+    0x00a7_7980,
+    0x00a7_cca0,
+    0x00a8_f3e0,
+    0x00a8_f3f0,
+    0x00a8_f440,
+    0x00a9_0180,
+    0x00a9_2960,
+    0x00a9_8110,
+    0x00a9_8170,
+    0x00a9_81d0,
+    0x00a9_84b0,
+    0x00a9_8740,
+    0x00a9_be80,
+    0x00aa_1070,
+    0x00aa_10f0,
+    0x00aa_13e0,
+    0x00aa_1420,
+    0x00aa_1460,
+    0x00aa_1490,
+    0x00aa_2080,
+    0x00aa_4060,
+    0x00b5_7ea0,
+    0x00b5_7f20,
+    0x00b6_01a0,
+    0x00b7_1300,
+    0x00b7_9950,
+    0x00ba_3aa0,
+    0x00c0_6ee0,
+    0x00c0_6f30,
+    0x00c1_d790,
+    0x00e6_8760,
+    0x00e6_87a0,
+    0x00e6_8830,
+    0x00e6_fe30,
+    0x00e7_d250,
+    0x00e7_d390,
+    0x00e7_dd50,
+    0x00e7_ddf0,
+    0x00e7_eb00,
+    0x00e7_ec00,
+    0x00e7_ec90,
+    0x00e7_ecd0,
+    0x00e8_0570,
+    0x00e8_0580,
+    0x00e8_0590,
+    0x00e8_05b0,
+    0x00e8_05f0,
+    0x00e8_0630,
+    0x00e8_12f0,
+    0x00e8_90c0,
+    0x00e8_bfa0,
+    0x00e8_bff0,
+    0x00ec_44d0,
+    0x00ec_5fce,
+    0x00ec_61c0,
+    0x00ec_658f,
+    0x00ec_7f1e,
+    0x00ec_8d5f,
+    0x00ec_adb8,
+    0x00ee_88b0,
+    0x00ee_88d0,
+    0x00ee_8910,
+    0x00ee_89f0,
+    0x00ee_8a10,
+];
 
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
@@ -156,6 +244,7 @@ fn index_buffer_create_and_pack() {
         d3d_index_buffers::create_index_buffer(Ptr, u32, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let create_hr = if c.word(0) == 0 { 0 } else { 0x8876_086c };
@@ -171,6 +260,7 @@ fn index_buffer_create_and_pack() {
         d3d_index_buffers::pack_buffer(Ptr, u32, u32, u32, u32, Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -211,6 +301,7 @@ fn index_buffer_point_and_line_connectivity() {
         d3d_index_buffers::resize_temp_point_connectivity(Ptr, u32, u32, u8, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -240,6 +331,7 @@ fn index_buffer_point_and_line_connectivity() {
         d3d_index_buffers::resize_temp_line_connectivity(Ptr, u32, u32, Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -269,6 +361,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
         d3d_index_buffers::construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (mgr, dev, _, _) = setup_ib_rig(e, 0, 0, 0, [0; 5]);
@@ -282,6 +375,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
         d3d_index_buffers::destroy_default_buffers(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (mgr, _, ib, _) = setup_ib_rig(e, 0, 0, 0, [0; 5]);
@@ -317,6 +411,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
     ] {
         Diff::new(entry!(addr, func(Ptr, u32) -> Ptr))
             .family(&SHADER)
+            .goes_by_address(BY_ADDR)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 setup_common(e);
@@ -358,6 +453,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
 
     Diff::new(entry!(0x00e8_f840, d3d_index_buffers::destruct(Ptr)))
         .family(&SHADER)
+        .goes_by_address(BY_ADDR)
         .inputs(&[Input::Of(&[0])])
         .setup(move |e, _| vec![build_mgr_for_destroy(e)])
         .run()
@@ -368,6 +464,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
         d3d_index_buffers::deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| vec![build_mgr_for_destroy(e), c.word(0)])
     .run()
@@ -378,6 +475,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
         d3d_index_buffers::find_or_create_ib_info(Ptr, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_common(e);
@@ -402,6 +500,7 @@ fn index_buffer_manager_lifecycle_and_maps() {
         d3d_index_buffers::get_index_buffer(Ptr, u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -485,6 +584,7 @@ fn rendered_and_cube_texture_data() {
         d3d_dx9_textures::rendered_texture_data_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (rend, _, tex, _, _) = setup_texture_rig(e, 0, 0);
@@ -499,6 +599,7 @@ fn rendered_and_cube_texture_data() {
         d3d_dx9_textures::rendered_texture_data_destruct(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (rend, _, tex, _, surf) = setup_texture_rig(e, 0, 0);
@@ -525,6 +626,7 @@ fn rendered_and_cube_texture_data() {
     ] {
         Diff::new(entry!(addr, func(Ptr, u32) -> Ptr))
             .family(&SHADER)
+            .goes_by_address(BY_ADDR)
             .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let (rend, _, tex, _, surf) = setup_texture_rig(e, 0, 0);
@@ -544,6 +646,7 @@ fn rendered_and_cube_texture_data() {
         d3d_dx9_textures::rendered_texture_data_create_surf(Ptr, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -570,6 +673,7 @@ fn rendered_and_cube_texture_data() {
         d3d_dx9_textures::rendered_texture_data_create(u32, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -600,6 +704,7 @@ fn rendered_and_cube_texture_data() {
         d3d_dx9_textures::rendered_cube_map_data_create_surf(Ptr, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -621,6 +726,7 @@ fn rendered_and_cube_texture_data() {
         d3d_dx9_textures::rendered_cube_map_data_create(u32, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -648,6 +754,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::dynamic_texture_data_get_surface(Ptr) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 0x1234_5678])])
     .setup(|e, c| {
         let this = e.mem.alloc(0x74);
@@ -662,6 +769,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::dynamic_texture_data_get_flag(Ptr) -> u8
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 0x7f])])
     .setup(|e, c| {
         let this = e.mem.alloc(0x74);
@@ -676,6 +784,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::dynamic_texture_data_set_flag(Ptr, u8)
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 0xff])])
     .setup(|e, c| {
         let this = e.mem.alloc(0x74);
@@ -689,6 +798,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::dynamic_texture_data_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (rend, _, tex, _, _) = setup_texture_rig(e, 0, 0);
@@ -705,6 +815,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::dynamic_texture_data_create_surf(Ptr, u32, u8) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -733,6 +844,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::dynamic_texture_data_create(u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -754,6 +866,7 @@ fn dynamic_texture_data_and_persistent_loader() {
         d3d_dx9_textures::persistent_src_texture_renderer_data_create_object() -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_common(e);
@@ -773,6 +886,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::error_shader_get_rtti(Ptr) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| vec![e.mem.alloc(0x40)])
     .run()
@@ -783,6 +897,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::error_shader_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_common(e);
@@ -795,79 +910,79 @@ fn error_shader_and_texture_manager() {
     .run()
     .assert_same();
 
-    for rounding in ROUNDING_BY_THREAD {
-        Diff::new(entry!(
-            0x00e9_0590,
-            d3d_dx9_textures::error_shader_pre_process_pipeline(
-                Ptr, u32, u32, u32, u32, u32, u32, u32
-            ) -> u32
-        ))
-        .family(&SHADER)
-        .rounding(rounding)
-        .inputs(&[Input::Of(&[0, 1, 2])])
-        .setup(|e, c| {
-            setup_common(e);
-            let mode = c.word(0);
-            let step = e.mem.alloc(4);
-            e.register_double(RAND, move |e, _| {
-                let n = e.mem.u32(step);
-                e.mem.set_u32(step, n + 1);
-                let vals = [0u32, 16383, 32767, 12345, 29111];
-                vals[((n + mode) as usize) % vals.len()].into_ret()
-            });
-            let group = e.mem.alloc(0x14);
-            let holder = e.mem.alloc(0x40);
-            if mode == 1 {
-                e.mem.set_u32(holder + 0x30, group);
-            }
-            let this = e.mem.alloc(0x40);
-            e.mem.set_u32(this + 0x3c, holder);
-            vec![this, 1, 2, 3, 4, 5, 6, 7]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00e9_0590,
+        d3d_dx9_textures::error_shader_pre_process_pipeline(
+            Ptr, u32, u32, u32, u32, u32, u32, u32
+        ) -> u32
+    ))
+    .family(&SHADER)
+    .goes_by_address(BY_ADDR)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        setup_common(e);
+        let mode = c.word(0);
+        let step = e.mem.alloc(4);
+        e.register_double(RAND, move |e, _| {
+            let n = e.mem.u32(step);
+            e.mem.set_u32(step, n + 1);
+            let vals = [0u32, 16383, 32767, 12345, 29111];
+            vals[((n + mode) as usize) % vals.len()].into_ret()
+        });
+        let group = e.mem.alloc(0x14);
+        let holder = e.mem.alloc(0x40);
+        if mode == 1 {
+            e.mem.set_u32(holder + 0x30, group);
+        }
+        let this = e.mem.alloc(0x40);
+        e.mem.set_u32(this + 0x3c, holder);
+        vec![this, 1, 2, 3, 4, 5, 6, 7]
+    })
+    .run()
+    .assert_same();
 
-        Diff::new(entry!(
-            0x00e9_0760,
-            d3d_dx9_textures::error_shader_setup_transformations(
-                Ptr, u32, u32, u32, u32, u32, u32, u32, u32
-            ) -> u32
-        ))
-        .family(&SHADER)
-        .rounding(rounding)
-        .inputs(&[Input::Of(&[0, 1])])
-        .setup(|e, c| {
-            setup_common(e);
-            let mode = c.word(0);
-            let step = e.mem.alloc(4);
-            e.register_double(RAND, move |e, _| {
-                let n = e.mem.u32(step);
-                e.mem.set_u32(step, n + 1);
-                let vals = [777u32, 16384, 32761];
-                vals[((n + mode) as usize) % vals.len()].into_ret()
-            });
-            let rend = e.mem.alloc(0x300);
-            let this = e.mem.alloc(0x40);
-            e.mem.set_u32(this + 0x18, rend);
-            e.mem.set_u32(this + 0x38, 1);
-            let transform = e.mem.alloc(0x34);
-            e.mem.set_u32(transform + 0x24, 1.25f32.to_bits());
-            e.mem.set_u32(transform + 0x28, (-2.5f32).to_bits());
-            e.mem.set_u32(transform + 0x2c, 3.75f32.to_bits());
-            let bound = e.mem.alloc(0x10);
-            e.mem.set_u32(
-                bound + 0xc,
-                if mode == 0 {
-                    10.0f32.to_bits()
-                } else {
-                    13.37f32.to_bits()
-                },
-            );
-            vec![this, 1, 2, 3, 4, 5, 6, transform, bound]
-        })
-        .run()
-        .assert_same();
-    }
+    Diff::new(entry!(
+        0x00e9_0760,
+        d3d_dx9_textures::error_shader_setup_transformations(
+            Ptr, u32, u32, u32, u32, u32, u32, u32, u32
+        ) -> u32
+    ))
+    .family(&SHADER)
+    .goes_by_address(BY_ADDR)
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, c| {
+        setup_common(e);
+        let mode = c.word(0);
+        let step = e.mem.alloc(4);
+        e.register_double(RAND, move |e, _| {
+            let n = e.mem.u32(step);
+            e.mem.set_u32(step, n + 1);
+            let vals = [777u32, 16384, 32761];
+            vals[((n + mode) as usize) % vals.len()].into_ret()
+        });
+        let rend = e.mem.alloc(0x300);
+        let this = e.mem.alloc(0x40);
+        e.mem.set_u32(this + 0x18, rend);
+        e.mem.set_u32(this + 0x38, 1);
+        let transform = e.mem.alloc(0x34);
+        e.mem.set_u32(transform + 0x24, 1.25f32.to_bits());
+        e.mem.set_u32(transform + 0x28, (-2.5f32).to_bits());
+        e.mem.set_u32(transform + 0x2c, 3.75f32.to_bits());
+        let bound = e.mem.alloc(0x10);
+        e.mem.set_u32(
+            bound + 0xc,
+            if mode == 0 {
+                10.0f32.to_bits()
+            } else {
+                13.37f32.to_bits()
+            },
+        );
+        vec![this, 1, 2, 3, 4, 5, 6, transform, bound]
+    })
+    .run()
+    .assert_same();
 
     let setup_stage_and_pass = |e: &mut Engine, drop_to_zero: bool| -> u32 {
         setup_common(e);
@@ -906,6 +1021,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::error_shader_create_stages_and_passes(Ptr) -> u8
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| vec![setup_stage_and_pass(e, c.word(0) != 0)])
     .run()
@@ -916,6 +1032,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::error_shader_construct(Ptr) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(move |e, c| {
         let this = setup_stage_and_pass(e, false);
@@ -954,6 +1071,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::error_shader_create_declaration(Ptr) -> u8
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(move |e, _| vec![setup_decl_shader(e)])
     .run()
@@ -964,6 +1082,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::error_shader_initialize(Ptr) -> bool
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, c| {
         let this = setup_decl_shader(e);
@@ -983,6 +1102,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::texture_manager_construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (rend, _, _, _, _) = setup_texture_rig(e, 0, 0);
@@ -997,6 +1117,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::texture_manager_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let (_, dev, _, _, _) = setup_texture_rig(e, 0, 0);
@@ -1012,6 +1133,7 @@ fn error_shader_and_texture_manager() {
         d3d_dx9_textures::texture_manager_get_format(Ptr, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);

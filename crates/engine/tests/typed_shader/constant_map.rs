@@ -1,9 +1,9 @@
 //! Differential tests for `NiD3DShaderConstantMap` and `NiShaderConstantMapEntry`
 //! (`gamebryo-050`, 43 functions).
 
+use super::ROUNDING_BY_THREAD;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_core::typed::ROUNDING_BY_THREAD;
 use engine_typed::shader::{constant_map, SHADER};
 
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -951,7 +951,7 @@ fn operators_and_operand_setup_rounding() {
         MATRIX_MULTIPLY,
         VEC4_TRANSFORM,
     ])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_world(e);
@@ -991,7 +991,7 @@ fn operators_and_operand_setup_rounding() {
     ))
     .family(&SHADER)
     .goes_by_address(&[MATRIX_INVERSE, MATRIX_TRANSPOSE])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);
@@ -1024,7 +1024,7 @@ fn operators_and_operand_setup_rounding() {
     ] {
         Diff::new((addr, func))
             .family(&SHADER)
-            .control_words(&ROUNDING_BY_THREAD)
+            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
             .setup(|e, c| {
                 setup_world(e);
@@ -1073,7 +1073,7 @@ fn operators_and_operand_setup_rounding() {
     ))
     .family(&SHADER)
     .goes_by_address(&[GET_EXTRA_DATA, IS_EXACTLY])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let empty = setup_world(e);
@@ -1173,7 +1173,7 @@ fn setup_defined_and_dynamic_effect_data() {
         SCENE_CAST,
         SCALE_POINT,
     ])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         1, 8, 12, 26, 30, 38, 66, 75, 78, 86, 87, 97, 100,
     ])])
@@ -1254,7 +1254,7 @@ fn setup_defined_and_dynamic_effect_data() {
         COMPOSE,
         CI_COS,
     ])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 99,
     ])])

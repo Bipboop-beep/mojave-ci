@@ -404,9 +404,9 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
         if moved {
             let last = x87_load32(e.mem.u32(base.wrapping_add(LAST_UPDATE_TIME)));
             if !(last == e.global::<f64>(NO_UPDATE_TIME)) && !(t == last) {
-                let delta: [u32; 3] = std::array::from_fn(|i| {
-                    let previous = x87_m32(e.mem.u32(last_position.wrapping_add(4 * i as u32)));
-                    x87_store32(x87_sub(x87_load32(origin[i]), previous))
+                let delta: [u32; 3] = [0u32, 1, 2].map(|i| {
+                    let previous = x87_m32(e.mem.u32(last_position.wrapping_add(4 * i)));
+                    x87_store32(x87_sub(x87_load32(origin[i as usize]), previous))
                 });
                 let inherit = x87_load32(x87_quiet_bits(
                     e.mem.u32(base.wrapping_add(INHERIT_VELOCITY)),
@@ -584,9 +584,10 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
                 x87_store32(x87_mul(x87_load32(gust[1]), factor)),
                 x87_store32(x87_mul(factor, x87_m32(gust[2]))),
             ];
-            for i in 0..3 {
-                let slot = info.wrapping_add(4 * i as u32);
-                let value = x87_add(x87_load32(change[i]), x87_m32(velocity[i]));
+            for i in 0..3u32 {
+                let slot = info.wrapping_add(4 * i);
+                let idx = i as usize;
+                let value = x87_add(x87_load32(change[idx]), x87_m32(velocity[idx]));
                 e.mem.set_u32(slot, x87_store32(value));
             }
         }

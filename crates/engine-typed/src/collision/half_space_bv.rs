@@ -84,10 +84,10 @@ fn finish_sphere_contact_point(
             x87_m32(motion[2]),
         )),
     ];
-    for axis in 0..3usize {
-        let point = x87_store32(x87_add(x87_load32(moved[axis]), x87_m32(reach[axis])));
-        e.mem
-            .set_u32(out_point.wrapping_add(4 * axis as u32), point);
+    for axis in 0..3u32 {
+        let idx = axis as usize;
+        let point = x87_store32(x87_add(x87_load32(moved[idx]), x87_m32(reach[idx])));
+        e.mem.set_u32(out_point.wrapping_add(4 * axis), point);
     }
 }
 
@@ -241,8 +241,8 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, model: Ptr, transform: Ptr) 
     let t = transform.addr();
     let m = model.addr();
     let mut normal = [0u32; 3];
-    for (row, slot) in normal.iter_mut().enumerate() {
-        let r = t.wrapping_add(12 * row as u32);
+    for (row, slot) in (0u32..).zip(normal.iter_mut()) {
+        let r = t.wrapping_add(12 * row);
         *slot = sum3_bits([
             product_f32(e, r.wrapping_add(4), m.wrapping_add(8)),
             product_f32(e, r, m.wrapping_add(4)),
@@ -306,8 +306,8 @@ pub fn test_box(
     let n = half_space.addr();
     let b = box_volume.addr();
     let mut projected = [0u32; 3];
-    for (axis, slot) in projected.iter_mut().enumerate() {
-        let a = b.wrapping_add(0x10 + 12 * axis as u32);
+    for (axis, slot) in (0u32..).zip(projected.iter_mut()) {
+        let a = b.wrapping_add(0x10 + 12 * axis);
         let along = sum3_bits([
             product_f32(e, a.wrapping_add(4), n.wrapping_add(8)),
             product_f32(e, a, n.wrapping_add(4)),
@@ -315,7 +315,7 @@ pub fn test_box(
         ]);
         *slot = x87_store32(x87_mul(
             x87_load32(along),
-            op_f32(e, b.wrapping_add(0x34 + 4 * axis as u32)),
+            op_f32(e, b.wrapping_add(0x34 + 4 * axis)),
         ));
     }
     let first = abs_bits(projected[1]);
@@ -507,10 +507,10 @@ pub fn find_sphere(
             x87_store32(x87_mul(distance, op_f32(e, n.wrapping_add(0x0c)))),
         ];
         let mut point = [0u32; 3];
-        for (axis, slot) in point.iter_mut().enumerate() {
+        for (axis, slot) in (0u32..).zip(point.iter_mut()) {
             *slot = x87_store32(x87_sub(
-                load_f32(e, c.wrapping_add(4 + 4 * axis as u32)),
-                x87_m32(offset[axis]),
+                load_f32(e, c.wrapping_add(4 + 4 * axis)),
+                x87_m32(offset[axis as usize]),
             ));
         }
         write_point(e, out_point.addr(), point);
@@ -611,10 +611,10 @@ pub fn find_box(
             x87_store32(x87_mul(distance, op_f32(e, n.wrapping_add(0x0c)))),
         ];
         let mut point = [0u32; 3];
-        for (axis, slot) in point.iter_mut().enumerate() {
+        for (axis, slot) in (0u32..).zip(point.iter_mut()) {
             *slot = x87_store32(x87_sub(
-                load_f32(e, b.wrapping_add(4 + 4 * axis as u32)),
-                x87_m32(offset[axis]),
+                load_f32(e, b.wrapping_add(4 + 4 * axis)),
+                x87_m32(offset[axis as usize]),
             ));
         }
         write_point(e, out_point.addr(), point);
@@ -728,10 +728,10 @@ pub fn find_capsule(
             x87_store32(x87_mul(along, op_f32(e, direction.wrapping_add(8)))),
         ];
         let mut point = [0u32; 3];
-        for (axis, slot) in point.iter_mut().enumerate() {
+        for (axis, slot) in (0u32..).zip(point.iter_mut()) {
             *slot = x87_store32(x87_add(
-                load_f32(e, origin.wrapping_add(4 * axis as u32)),
-                x87_m32(offset[axis]),
+                load_f32(e, origin.wrapping_add(4 * axis)),
+                x87_m32(offset[axis as usize]),
             ));
         }
         write_point(e, out_point.addr(), point);

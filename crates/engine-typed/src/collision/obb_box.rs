@@ -73,7 +73,7 @@ fn stored_abs(value: f64) -> f64 {
 }
 
 fn project(e: &Engine, axis: u32, vector: [f64; 3]) -> f64 {
-    let term = |i: usize| x87_mul(load_f32(e, axis + 4 * i as u32), vector[i]);
+    let term = |i: u32| x87_mul(load_f32(e, axis + 4 * i), vector[i as usize]);
     round_f32(x87_add(x87_add(term(0), term(1)), term(2)))
 }
 
@@ -330,8 +330,8 @@ pub fn transform(e: &mut Engine, this: Ptr, transform: Ptr) {
         x87_store32(x87_mul(x87_load32(rotated[1]), scale)),
         x87_store32(x87_mul(scale, x87_m32(rotated[2]))),
     ];
-    for (axis, word) in scaled.iter().enumerate() {
-        let offset = 4 * axis as u32;
+    for (axis, word) in (0u32..).zip(scaled.iter()) {
+        let offset = 4 * axis;
         let center = x87_add(load_f32(e, t + 0x24 + offset), x87_m32(*word));
         e.mem.set_u32(b + 0x3c + offset, x87_store32(center));
     }
@@ -419,10 +419,10 @@ pub fn test_intersection(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         let time = round_f32(load_f32(e, root_a + 4));
         let d = [0u32, 4, 8].map(|i| load_f32(e, d_at + i));
         let v = [0u32, 4, 8].map(|i| load_f32(e, v_at + i));
-        let axis_a = |i: usize| a + 0x48 + 0x0c * i as u32;
-        let axis_b = |j: usize| b + 0x48 + 0x0c * j as u32;
-        let extent_a = |i: usize| a + 0x6c + 4 * i as u32;
-        let extent_b = |j: usize| b + 0x6c + 4 * j as u32;
+        let axis_a = |i: usize| a + 0x48 + [0u32, 0x0c, 0x18][i];
+        let axis_b = |j: usize| b + 0x48 + [0u32, 0x0c, 0x18][j];
+        let extent_a = |i: usize| a + 0x6c + [0u32, 4, 8][i];
+        let extent_b = |j: usize| b + 0x6c + [0u32, 4, 8][j];
         let c = axis_products(e, a, b);
         let start = [0usize, 1, 2].map(|i| project(e, axis_a(i), d));
         let end = [0usize, 1, 2]
@@ -571,10 +571,10 @@ pub fn find_contact(e: &mut Engine, this: Ptr, other: Ptr, out_time: Ptr, out_po
         let time = round_f32(load_f32(e, root_a + 4));
         let d = [0u32, 4, 8].map(|i| load_f32(e, d_at + i));
         let v = [0u32, 4, 8].map(|i| load_f32(e, v_at + i));
-        let axis_a = |i: usize| a + 0x48 + 0x0c * i as u32;
-        let axis_b = |j: usize| b + 0x48 + 0x0c * j as u32;
-        let extent_a = |i: usize| a + 0x6c + 4 * i as u32;
-        let extent_b = |j: usize| b + 0x6c + 4 * j as u32;
+        let axis_a = |i: usize| a + 0x48 + [0u32, 0x0c, 0x18][i];
+        let axis_b = |j: usize| b + 0x48 + [0u32, 0x0c, 0x18][j];
+        let extent_a = |i: usize| a + 0x6c + [0u32, 4, 8][i];
+        let extent_b = |j: usize| b + 0x6c + [0u32, 4, 8][j];
         let c = axis_products(e, a, b);
         let mut first = FirstContact {
             time: 0.0,
@@ -585,23 +585,23 @@ pub fn find_contact(e: &mut Engine, this: Ptr, other: Ptr, out_time: Ptr, out_po
         let end = [0usize, 1, 2]
             .map(|i| round_f32(x87_add(x87_mul(project(e, axis_a(i), v), time), start[i])));
         // Matches FalloutNV.exe: axes 1..3 each test their own radius against start[0]/end[0].
-        for i in [0usize, 1, 2] {
+        for (axis, i) in (1u32..).zip([0usize, 1, 2]) {
             let [p, q, r] =
                 [0usize, 1, 2].map(|j| stored_abs(x87_mul(load_f32(e, extent_b(j)), c[i][j])));
             let sum = round_f32(x87_add(x87_add(p, q), r));
             let radius = round_f32(x87_add(sum, load_f32(e, extent_a(i)).abs()));
-            if !first.take(i as u32 + 1, sweep(start[0], end[0], radius, time)) {
+            if !first.take(axis, sweep(start[0], end[0], radius, time)) {
                 return false;
             }
         }
-        for j in [0usize, 1, 2] {
+        for (axis, j) in (4u32..).zip([0usize, 1, 2]) {
             let s0 = project(e, axis_b(j), d);
             let s1 = round_f32(x87_add(x87_mul(project(e, axis_b(j), v), time), s0));
             let [p, q, r] =
                 [0usize, 1, 2].map(|i| stored_abs(x87_mul(load_f32(e, extent_a(i)), c[i][j])));
             let sum = round_f32(x87_add(x87_add(p, q), r));
             let radius = round_f32(x87_add(sum, load_f32(e, extent_b(j)).abs()));
-            if !first.take(j as u32 + 4, sweep(s0, s1, radius, time)) {
+            if !first.take(axis, sweep(s0, s1, radius, time)) {
                 return false;
             }
         }
@@ -721,9 +721,9 @@ pub fn normal_at(e: &mut Engine, this: Ptr, point: Ptr, normal: Ptr) {
         [0u32, 4, 8].map(|offset| load_f32(e, local.addr() + offset))
     });
     let flat = load_f64(e, FLAT_EXTENT_LIMIT);
-    for (axis, extent) in unitized.iter().enumerate() {
+    for (axis, extent) in (0u32..).zip(unitized.iter()) {
         if *extent <= flat {
-            copy_point(e, out, b + 0x48 + 0x0c * axis as u32);
+            copy_point(e, out, b + 0x48 + 0x0c * axis);
             return;
         }
     }
@@ -771,8 +771,8 @@ pub fn test_intersection_ray(e: &mut Engine, this: Ptr, origin: Ptr, direction: 
         ))
     });
     let parallel = load_f64(e, PARALLEL_RAY_LIMIT);
-    for (index, extent) in extents.iter().enumerate() {
-        let axis = b + 0x48 + 0x0c * index as u32;
+    for (index, extent) in (0u32..).zip(extents.iter()) {
+        let axis = b + 0x48 + 0x0c * index;
         let s = x87_store32(x87_add(
             x87_add(
                 x87_mul(d1, op_f32(e, axis + 4)),

@@ -397,10 +397,11 @@ pub fn fit_box(
             }
         }
         let half = load_f64(e, HALF_DOUBLE);
-        for axis in 0..3 {
-            let size = round_f32(x87_sub(x87_load32(high[axis]), x87_load32(low[axis])));
+        for axis in 0..3u32 {
+            let idx = axis as usize;
+            let size = round_f32(x87_sub(x87_load32(high[idx]), x87_load32(low[idx])));
             let extent = x87_store32(x87_mul(size, half));
-            e.mem.set_u32(n + 0x34 + 4 * axis as u32, extent);
+            e.mem.set_u32(n + 0x34 + 4 * axis, extent);
         }
         let middle = [0usize, 1, 2]
             .map(|axis| round_f32(x87_add(x87_load32(low[axis]), x87_load32(high[axis]))));

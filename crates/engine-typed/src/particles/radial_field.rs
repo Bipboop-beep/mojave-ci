@@ -128,9 +128,9 @@ pub fn update_no_attenuation_no_dir_no_dist(
             if elapsed != 0.0 {
                 let p = position;
                 position = position.wrapping_add(0x0c);
-                for (k, t) in [tx, ty, tz].into_iter().enumerate() {
-                    let offset = x87_sub(x87_load32(e.mem.u32(p.wrapping_add(4 * k as u32))), t);
-                    e.mem.set_u32(at(0x1c + 4 * k as u32), x87_store32(offset));
+                for (k, t) in (0u32..).zip([tx, ty, tz]) {
+                    let offset = x87_sub(x87_load32(e.mem.u32(p.wrapping_add(4 * k))), t);
+                    e.mem.set_u32(at(0x1c + 4 * k), x87_store32(offset));
                 }
                 e.mem
                     .set_u32(at(0x0c), x87_store32(x87_mul(elapsed, magnitude)));

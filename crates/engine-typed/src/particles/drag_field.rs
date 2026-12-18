@@ -332,8 +332,8 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
                     x87_store32(x87_mul(x87_load32(e.mem.u32(info + 4)), drag)),
                     x87_store32(x87_mul(drag, x87_m32(e.mem.u32(info + 8)))),
                 ];
-                for (i, delta) in change.into_iter().enumerate() {
-                    let slot = info + 4 * i as u32;
+                for (i, delta) in (0u32..).zip(change) {
+                    let slot = info + 4 * i;
                     let value = x87_sub(x87_load32(e.mem.u32(slot)), x87_m32(delta));
                     e.mem.set_u32(slot, x87_store32(value));
                 }

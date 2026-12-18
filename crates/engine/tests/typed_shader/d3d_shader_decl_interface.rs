@@ -2,8 +2,9 @@
 //! 45 functions of `gamebryo-055`.
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::ROUNDING_BY_THREAD;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
 use engine_typed::crt::CRT;
 use engine_typed::nimain::NIMAIN;
@@ -336,11 +337,8 @@ fn declaration_integer_to_float_packers_with_rounding() {
         Diff::new(entry_fn)
             .family(&SHADER)
             .family(&CRT)
-            .inputs(&[
-                Input::Of(&[0, 1, 2]),
-                Input::Of(&[1, 3]),
-                ROUNDING_BY_THREAD,
-            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3])])
             .setup(move |e, c| {
                 setup_pack_constants(e);
                 let src = e.mem.alloc(0x20);
@@ -391,11 +389,8 @@ fn declaration_integer_to_float_packers_with_rounding() {
         Diff::new(entry_fn)
             .family(&SHADER)
             .family(&CRT)
-            .inputs(&[
-                Input::Of(&[0, 1, 2]),
-                Input::Of(&[1, 3]),
-                ROUNDING_BY_THREAD,
-            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3])])
             .setup(move |e, c| {
                 setup_pack_constants(e);
                 let src = e.mem.alloc(0x10);
@@ -446,11 +441,8 @@ fn declaration_integer_to_float_packers_with_rounding() {
         Diff::new(entry_fn)
             .family(&SHADER)
             .family(&CRT)
-            .inputs(&[
-                Input::Of(&[0, 1, 2]),
-                Input::Of(&[1, 3]),
-                ROUNDING_BY_THREAD,
-            ])
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3])])
             .setup(move |e, c| {
                 setup_pack_constants(e);
                 let src = e.mem.alloc(8);

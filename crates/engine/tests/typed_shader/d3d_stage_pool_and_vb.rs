@@ -1,9 +1,10 @@
 //! Differential tests for `d3d_stage_state_pool` (24 functions of `gamebryo-064`).
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::ROUNDING_BY_THREAD;
 use engine_core::entry;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_stage_state_pool, SHADER};
 
 const MEM_ALLOC: u32 = 0x00aa_3e40;
@@ -382,7 +383,7 @@ fn vb_manager_layout_packers_and_lifecycle() {
     ))
     .family(&SHADER)
     .goes_by_address(&[REMAKE_CHIP, LOCK_VERTICES, MEMCPY])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32, Input::F32])
     .float_sweep(8)
     .setup(|e, c| {
@@ -461,7 +462,7 @@ fn vb_manager_layout_packers_and_lifecycle() {
         MEMCPY,
         VSNPRINTF,
     ])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32])
     .float_sweep(6)
     .setup(|e, c| {

@@ -773,29 +773,29 @@ pub fn leaves_triangle_contact(
                 if b_time >= a_time {
                     e.mem.set_u32(out_time.addr(), x87_store32(a_time));
                     let shift = motion(e, vb, a_time, MotionOrder::Mixed);
-                    [0usize, 1, 2].map(|axis| {
+                    [0u32, 1, 2].map(|axis| {
                         x87_store32(x87_add(
-                            load_f32(e, point_a + 4 * axis as u32),
-                            x87_m32(shift[axis]),
+                            load_f32(e, point_a + 4 * axis),
+                            x87_m32(shift[axis as usize]),
                         ))
                     })
                 } else {
                     e.mem.set_u32(out_time.addr(), x87_store32(b_time));
                     let shift = motion(e, va, b_time, MotionOrder::Mixed);
-                    [0usize, 1, 2].map(|axis| {
+                    [0u32, 1, 2].map(|axis| {
                         x87_store32(x87_add(
-                            load_f32(e, point_b + 4 * axis as u32),
-                            x87_m32(shift[axis]),
+                            load_f32(e, point_b + 4 * axis),
+                            x87_m32(shift[axis as usize]),
                         ))
                     })
                 }
             } else {
                 e.mem.set_u32(out_time.addr(), x87_store32(a_time));
                 let shift = motion(e, vb, a_time, MotionOrder::Mixed);
-                [0usize, 1, 2].map(|axis| {
+                [0u32, 1, 2].map(|axis| {
                     x87_store32(x87_add(
-                        x87_load32(shift[axis]),
-                        op_f32(e, point_a + 4 * axis as u32),
+                        x87_load32(shift[axis as usize]),
+                        op_f32(e, point_a + 4 * axis),
                     ))
                 })
             }
@@ -803,10 +803,10 @@ pub fn leaves_triangle_contact(
             let b_time = load_f32(e, best_b);
             e.mem.set_u32(out_time.addr(), x87_store32(b_time));
             let shift = motion(e, va, b_time, MotionOrder::Mixed);
-            [0usize, 1, 2].map(|axis| {
+            [0u32, 1, 2].map(|axis| {
                 x87_store32(x87_add(
-                    x87_load32(shift[axis]),
-                    op_f32(e, point_b + 4 * axis as u32),
+                    x87_load32(shift[axis as usize]),
+                    op_f32(e, point_b + 4 * axis),
                 ))
             })
         } else {

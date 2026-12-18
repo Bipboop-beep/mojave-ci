@@ -3,11 +3,11 @@
 //! (`gamebryo-062`, 31 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::ROUNDING_BY_THREAD;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_core::typed::ROUNDING_BY_THREAD;
 use engine_core::{entry, Engine};
-use engine_typed::shader::{d3d_light_manager as lm, d3d_texture_data as td, FAMILY as SHADER};
+use engine_typed::shader::{d3d_light_manager as lm, d3d_texture_data as td, SHADER};
 
 const LOCK_ACQUIRE: u32 = 0x0040_fbf0;
 const ALLOCATE_NODE: u32 = 0x0043_a010;
@@ -563,7 +563,7 @@ fn light_manager_all_sixteen() {
     ))
     .family(&SHADER)
     .goes_by_address(&[MEMSET])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::F32, Input::F32])
     .float_sweep(12)
     .setup(|e, c| {
@@ -740,7 +740,7 @@ fn light_manager_all_sixteen() {
         LOCK_ACQUIRE,
         LIST_REMOVE_TAIL,
     ])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32])
     .float_sweep(10)
     .setup(|e, c| {

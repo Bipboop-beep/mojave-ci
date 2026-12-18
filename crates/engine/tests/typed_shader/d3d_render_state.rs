@@ -1,9 +1,10 @@
 //! Differential tests for `d3d_render_state` (`gamebryo-060`, 40 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_VT};
+use super::ROUNDING_BY_THREAD;
 use engine_core::entry;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input, ROUNDING_BY_THREAD};
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_render_state, SHADER};
 
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -168,7 +169,7 @@ fn render_state_materials_and_properties() {
 
     Diff::new(entry!(0x00e8_7c50, d3d_render_state::set_fog(Ptr, u32)))
         .family(&SHADER)
-        .control_words(&ROUNDING_BY_THREAD)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[0, 1, 3, 5]),
             Input::Flag,
@@ -292,7 +293,7 @@ fn render_state_defaults_construct_and_accessors() {
     ))
     .family(&SHADER)
     .goes_by_address(&[MEMBER_SET_UP, NI_NEW, OBJECT_NET_CONSTRUCT, MEMSET])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::F32])
     .float_sweep(6)
     .setup(|e, c| {
@@ -329,7 +330,7 @@ fn render_state_defaults_construct_and_accessors() {
     ] {
         Diff::new(target)
             .family(&SHADER)
-            .control_words(&ROUNDING_BY_THREAD)
+            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::F32])
             .float_sweep(6)
             .setup(|e, c| {
@@ -347,7 +348,7 @@ fn render_state_defaults_construct_and_accessors() {
         d3d_render_state::set_max_fog_factor(Ptr, f32)
     ))
     .family(&SHADER)
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::F32])
     .float_sweep(8)
     .setup(|e, c| {
@@ -362,7 +363,7 @@ fn render_state_defaults_construct_and_accessors() {
         d3d_render_state::get_camera_near_and_far(Ptr, Ptr, Ptr)
     ))
     .family(&SHADER)
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::F32, Input::F32])
     .float_sweep(6)
     .setup(|e, c| {

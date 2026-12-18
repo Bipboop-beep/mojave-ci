@@ -139,13 +139,10 @@ fn fill_previous_point(e: &mut Engine, strip: u32, point: i32, previous: u32) {
     let maximum = e.mem.i32(strip.wrapping_add(STRIP_MAX_POINT_COUNT));
     let before = wrap_index(point.wrapping_sub(1), maximum) as u32;
     let offset = before.wrapping_mul(POINT_SIZE);
-    for (slot, field) in [POINT_DIR, POINT_NORMAL, POINT_NORMAL_ALT]
-        .into_iter()
-        .enumerate()
-    {
+    for (slot, field) in (0u32..).zip([POINT_DIR, POINT_NORMAL, POINT_NORMAL_ALT]) {
         let points = e.mem.u32(strip.wrapping_add(STRIP_POINTS));
         e.mem.set_u32(
-            previous.wrapping_add(4 * slot as u32),
+            previous.wrapping_add(4 * slot),
             points.wrapping_add(offset).wrapping_add(field),
         );
     }
@@ -319,8 +316,8 @@ pub fn remove_particle(e: &mut Engine, this: Ptr, index: u32) {
     let own = strips.wrapping_add(offset);
     let other = strips.wrapping_add(last << 5);
     let mut saved = [0u32; 8];
-    for (word, slot) in saved.iter_mut().enumerate() {
-        *slot = e.mem.u32(own.wrapping_add(4 * word as u32));
+    for (word, slot) in (0u32..).zip(saved.iter_mut()) {
+        *slot = e.mem.u32(own.wrapping_add(4 * word));
     }
     for word in 0..8u32 {
         let value = e.mem.u32(other.wrapping_add(4 * word));
@@ -330,8 +327,8 @@ pub fn remove_particle(e: &mut Engine, this: Ptr, index: u32) {
         .mem
         .u32(base.wrapping_add(STRIP_LIST))
         .wrapping_add(last << 5);
-    for (word, value) in saved.into_iter().enumerate() {
-        e.mem.set_u32(other.wrapping_add(4 * word as u32), value);
+    for (word, value) in (0u32..).zip(saved) {
+        e.mem.set_u32(other.wrapping_add(4 * word), value);
     }
 }
 

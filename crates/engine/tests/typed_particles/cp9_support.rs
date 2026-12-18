@@ -2,7 +2,8 @@
 //! `gamebryo-046`).
 
 use super::*;
-use engine_core::typed::ROUNDING_BY_THREAD;
+
+const CP9_ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 /// Scratch area for stateful test stand-ins (outside the parent's `LOG` and `SKIP_WORD`).
 pub const CP9_SCRATCH: u32 = 0x0300_5000;
@@ -162,7 +163,7 @@ pub fn cp9_diff(entry: (u32, AbiFn)) -> Diff {
 }
 
 pub fn cp9_float_diff(entry: (u32, AbiFn)) -> Diff {
-    cp9_diff(entry).control_words(ROUNDING_BY_THREAD)
+    cp9_diff(entry).control_words(CP9_ROUNDING_BY_THREAD)
 }
 
 pub fn ret_u32(eax: u32) -> Ret {

@@ -3,13 +3,11 @@
 //! (`gamebryo-061`, 33 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::ROUNDING_BY_THREAD;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_core::typed::ROUNDING_BY_THREAD;
 use engine_core::{entry, AbiFn, Engine};
-use engine_typed::shader::{
-    d3d_renderer_lifecycle as life, d3d_vertex_packers as pack, FAMILY as SHADER,
-};
+use engine_typed::shader::{d3d_renderer_lifecycle as life, d3d_vertex_packers as pack, SHADER};
 
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
@@ -186,7 +184,7 @@ fn renderer_transform_draw_and_lifecycle() {
         life::set_skinned_model_transform(Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&SHADER)
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[3, 4, 5]), Input::F32])
     .float_sweep(8)
     .setup(|e, c| {
