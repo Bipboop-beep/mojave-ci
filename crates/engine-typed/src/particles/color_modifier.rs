@@ -75,11 +75,11 @@ pub fn update(e: &mut Engine, this: Ptr, _time: f32, data: Ptr) {
             let life_span = x87_m32(e.mem.u32(info + INFO_LIFE_SPAN));
             let mut t = x87_store32(x87_div(age, life_span));
             let low = x87_quiet_bits(e.mem.u32(base + LO_KEY_TIME));
-            if !(x87_load32(low) < x87_load32(t)) {
+            if !PartialOrd::lt(&x87_load32(low), &x87_load32(t)) {
                 t = low;
             }
             let high = x87_quiet_bits(e.mem.u32(base + HI_KEY_TIME));
-            if !(x87_load32(high) > x87_load32(t)) {
+            if !PartialOrd::gt(&x87_load32(high), &x87_load32(t)) {
                 t = high;
             }
             e.mem.set_u32(last_index, 0);

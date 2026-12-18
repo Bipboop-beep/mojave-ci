@@ -224,7 +224,10 @@ pub fn get_lod_index(e: &mut Engine, this: Ptr, lod: i32) -> i32 {
             let near_at = ranges.wrapping_add(idx.wrapping_mul(RANGE_SIZE));
             let near = load32(e, near_at);
             let upper_value = x87_load32(upper);
-            if x87_load32(lower) < near && !(upper_value < near) && !upper_value.is_nan() {
+            if x87_load32(lower) < near
+                && !PartialOrd::lt(&upper_value, &near)
+                && !upper_value.is_nan()
+            {
                 let ranges = e.mem.u32(me + FIELD_RANGES);
                 let at = ranges.wrapping_add(idx.wrapping_mul(RANGE_SIZE));
                 lower = x87_quiet_bits(e.mem.u32(at));

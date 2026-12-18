@@ -1028,7 +1028,7 @@ fn dx9_create_gpu_program_caches() {
         e.register_double(0x00fd_f3f0, move |_, _| ret(profile_text));
         e.register_double(0x00fd_f3f4, move |_, _| ret(profile_text));
         e.register_double(0x00a5_b690, move |_, _| ret(str_handle));
-        e.register(0x00ee_8850, |_, a| ret(a[0].wrapping_add(a[1])));
+
         e.register(0x00e8_e450, |e, a| {
             e.mem.set_u32(a[0], a[1]);
             ret(a[0])

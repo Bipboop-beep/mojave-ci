@@ -123,9 +123,9 @@ pub fn build_frame_corners(
             );
             let cosine = x87_load32(x87_store32(dot));
             // FCOM -1.0 takes pi on below/equal/unordered; FLD1; FCOMP takes 0 on >= 1/unordered.
-            let angle = if !(cosine > e.mem.f64(MINUS_ONE_DOUBLE)) {
+            let angle = if !PartialOrd::gt(&cosine, &e.mem.f64(MINUS_ONE_DOUBLE)) {
                 load32(e, PI_FLOAT)
-            } else if !(1.0 > cosine) {
+            } else if !PartialOrd::gt(&1.0, &cosine) {
                 0.0
             } else {
                 let raw = typed_call!(

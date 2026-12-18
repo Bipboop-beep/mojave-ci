@@ -16,7 +16,6 @@ const VERTEX_SHADER_SIZE: u32 = 0x3c;
 const PIXEL_SHADER_SIZE: u32 = 0x30;
 
 const REPORT_ERROR: u32 = 0x00aa_0020;
-const RESOLVE_SHADER_FILE_NAME: u32 = 0x00e9_30a0;
 
 const IMPORT_CREATE_FILE: u32 = 0x00fd_f088;
 const IMPORT_GET_FILE_SIZE: u32 = 0x00fd_f084;
@@ -550,12 +549,11 @@ pub fn asm_load_shader_code_from_file(
         let errors_slot = frame.addr();
         let code_slot = errors_slot.wrapping_add(4);
         let path = errors_slot.wrapping_add(8);
-        let resolved = e
-            .call(
-                RESOLVE_SHADER_FILE_NAME,
-                &args![file, path, PATH_BUFFER_SIZE],
-            )
-            .bool();
+        let resolved = engine_core::typed_call!(
+            super::FAMILY,
+            0x00e9_30a0,
+            super::program_factory::resolve_shader_file_name(e, file, path, PATH_BUFFER_SIZE)
+        );
         if !resolved {
             e.call(REPORT_ERROR, &args![1u32, error, FILE_NOT_FOUND_FMT, file]);
             return false;
@@ -663,13 +661,11 @@ pub fn obj_load_shader_code_from_file(
     e.with_stack(0x108, |e, locals| {
         let read = locals.addr();
         let path = read.wrapping_add(4);
-        if !e
-            .call(
-                RESOLVE_SHADER_FILE_NAME,
-                &args![file, path, PATH_BUFFER_SIZE],
-            )
-            .bool()
-        {
+        if !engine_core::typed_call!(
+            super::FAMILY,
+            0x00e9_30a0,
+            super::program_factory::resolve_shader_file_name(e, file, path, PATH_BUFFER_SIZE)
+        ) {
             e.call(
                 REPORT_ERROR,
                 &args![1u32, recoverable, FILE_NOT_FOUND_FMT, file],

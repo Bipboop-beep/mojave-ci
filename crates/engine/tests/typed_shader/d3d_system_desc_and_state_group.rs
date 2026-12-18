@@ -42,8 +42,6 @@ const POOL_ADD_UNIQUE: u32 = 0x00e7_ec00;
 const STAGE_RELEASE_DEL: u32 = 0x00e7_ecd0;
 const PASS_LOAD: u32 = 0x00e8_04d0;
 const SCM_EXTRA_CONSTRUCT: u32 = 0x00ee_8910;
-const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
-const GET_SHADER_IMPL: u32 = 0x00cc_0760;
 
 fn setup_sys(e: &mut Engine) -> u32 {
     let empty = setup_base(e);
@@ -70,8 +68,6 @@ fn setup_sys(e: &mut Engine) -> u32 {
         DRAW_LIST_REMOVE,
         POOL_ADD_UNIQUE,
         STAGE_RELEASE_DEL,
-        RENDERER_RELEASE_SHADER,
-        GET_SHADER_IMPL,
     ] {
         e.register(addr, |_, _| Ret::default());
     }

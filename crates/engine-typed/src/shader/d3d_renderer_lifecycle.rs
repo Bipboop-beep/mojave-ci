@@ -54,7 +54,6 @@ const USAGE_TABLE_GLOBAL: u32 = 0x011b_eecc;
 const SIZE_TABLE_GLOBAL: u32 = 0x0126_f508;
 
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const RENDERER_INITIALIZE: u32 = 0x00e7_2e60;
 const STREAM_UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
 
@@ -870,15 +869,28 @@ pub fn renderer_create(
     } else {
         0
     };
-    let initialized = e
-        .call(
-            RENDERER_INITIALIZE,
-            &args![
-                renderer, first, second, third, fourth, fifth, sixth, seventh, eighth, ninth,
-                tenth, eleventh, twelfth, thirteenth, fourteenth
-            ],
+    let initialized = typed_call!(
+        super::FAMILY,
+        0x00e7_2e60,
+        super::dx9_renderer_ops::initialize(
+            e,
+            Ptr::new(renderer),
+            first,
+            second,
+            third,
+            fourth,
+            fifth,
+            sixth,
+            seventh,
+            eighth,
+            ninth,
+            tenth,
+            eleventh,
+            twelfth,
+            thirteenth,
+            fourteenth
         )
-        .u8();
+    );
     if initialized == 0 {
         delete_object(e, renderer);
         return 0;

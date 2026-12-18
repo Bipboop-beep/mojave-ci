@@ -536,7 +536,7 @@ pub fn find_sphere(
         return false;
     }
     let moved = x87_add(x87_mul(speed, x87_m32(time.to_bits())), distance);
-    if !(moved >= reach) {
+    if !PartialOrd::ge(&moved, &reach) {
         return false;
     }
     let total = x87_add(distance, load_f32(e, c.wrapping_add(0x10)));
@@ -640,7 +640,7 @@ pub fn find_box(
         return false;
     }
     let moved = x87_add(x87_mul(speed, x87_m32(time.to_bits())), distance);
-    if !(moved >= reach) {
+    if !PartialOrd::ge(&moved, &reach) {
         return false;
     }
     let contact = x87_store32(-x87_div(x87_add(extent, distance), speed));
@@ -804,7 +804,7 @@ pub fn find_capsule(
     }
     let limit = x87_add(x87_mul(speed, x87_m32(time_bits)), op_f32(e, radius));
     let limit = x87_load32(x87_store32(-limit));
-    if !(limit <= start) && !(limit <= finish) {
+    if !PartialOrd::le(&limit, &start) && !PartialOrd::le(&limit, &finish) {
         return false;
     }
     let margin = load_f64(e, END_MARGIN);
@@ -970,7 +970,7 @@ pub fn find_half_space(
         x87_mul(speed, x87_m32(time.to_bits())),
         op_f32(e, b.wrapping_add(FIELD_CONSTANT)),
     );
-    if !(moved >= own_constant) {
+    if !PartialOrd::ge(&moved, &own_constant) {
         return false;
     }
     let total = x87_add(
@@ -1057,7 +1057,10 @@ pub fn find_triangle(
     }
     let time = x87_load32(time.to_bits());
     let moved = x87_load32(x87_store32(x87_mul(-time, speed)));
-    if !(moved <= first) && !(moved <= second) && !(moved <= third) {
+    if !PartialOrd::le(&moved, &first)
+        && !PartialOrd::le(&moved, &second)
+        && !PartialOrd::le(&moved, &third)
+    {
         return false;
     }
     let (vertex, distance) = if first >= second {

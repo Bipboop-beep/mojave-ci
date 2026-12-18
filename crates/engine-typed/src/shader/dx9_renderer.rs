@@ -122,7 +122,6 @@ pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690; // overridable
 const MULTISAMPLE_FROM_MODE: u32 = 0x00b6_c200;
 pub(crate) const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
-pub(crate) const ERROR_STRING: u32 = 0x00e8_9d50;
 pub(crate) const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 pub(crate) const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;
 pub(crate) const DATA_SET_SOURCE_OBJECT: u32 = 0x00e8_f040;

@@ -8,7 +8,6 @@ use engine_core::typed_call;
 const VTABLE_TARRAY: u32 = 0x010f_16dc;
 const VTABLE_PRIMITIVE_ARRAY: u32 = 0x010f_16e4;
 const VTABLE_RESULTS: u32 = 0x010f_16ec;
-const PICK_TRAVERSE: u32 = 0x00e9_c490;
 
 const PICK_TYPE: u32 = 0x00;
 const PICK_SORT_TYPE: u32 = 0x04;
@@ -174,9 +173,11 @@ pub fn pick_objects(e: &mut Engine, this: Ptr, first: u32, second: u32, append: 
         e.mem.set_u32(base + PICK_VALID_RESULTS, 0);
     }
     let root = e.mem.u32(base + PICK_ROOT);
-    let picked = e
-        .call(PICK_TRAVERSE, &args![first, second, base, root])
-        .bool();
+    let picked = typed_call!(
+        super::FAMILY,
+        0x00e9_c490,
+        super::pick_query::pick_object(e, Ptr::new(first), Ptr::new(second), this, Ptr::new(root))
+    );
     if !picked {
         return false;
     }

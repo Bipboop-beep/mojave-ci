@@ -937,7 +937,7 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         e.register(0x00c2_5e70, |_, a| (0x1000 + 0x100 * a[2]).into_ret());
         e.register(0x00c2_5e90, |_, a| (0x2000 + 0x100 * a[2]).into_ret());
         e.register_double(0x00c2_6350, move |_, _| color.into_ret());
-        e.register(0x00e6_9b60, |_, a| (a[1] + 0x28).into_ret());
+
         let indices = e.mem.alloc(0x40);
         let counts = e.mem.alloc(8);
         vec![

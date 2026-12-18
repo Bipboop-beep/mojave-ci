@@ -314,7 +314,7 @@ pub fn pointer_array_remove_all(e: &mut Engine, this: Ptr) {
 
 // Typed from 00b79a60
 pub fn new_pointer_array(e: &mut Engine, count: u32) -> Ptr {
-    let bytes = array_bytes(count, 4).checked_add(4).unwrap_or(u32::MAX);
+    let bytes = array_bytes(count, 4).saturating_add(4);
     let block = e
         .call(
             MEMORY_MANAGER_ALLOCATE,

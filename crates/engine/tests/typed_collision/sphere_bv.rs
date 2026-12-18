@@ -17,13 +17,10 @@ use engine_typed::scene::SCENE;
 const FAKE_TYPE_0: u32 = 0x00fa_2000;
 const FAKE_TYPE_5: u32 = 0x00fa_2004;
 const POINT3_VIEWER_STRING: u32 = 0x00a5_9af0;
-const SQR_DIST_PT: u32 = 0x00eb_5450;
-const SQR_DIST_SEG: u32 = 0x00eb_1d20;
-const INTERSECTOR_CTOR: u32 = 0x00eb_5e30;
 const INTERSECTOR_TYPE: u32 = 0x00be_0aa0;
-const INTERSECTOR_DTOR: u32 = 0x00ea_e6d0;
 const FAKE_PSEUDO: u32 = 0x00fa_2010;
 const FAKE_CONTACT: u32 = 0x00fa_2014;
+const INTERSECTOR_VTABLE: u32 = 0x010f_1b2c;
 
 fn make_sphere_bv(e: &mut Engine, type_fn: u32, center: [f32; 3], radius: f32) -> u32 {
     let vt = e.mem.alloc(0x18);
@@ -197,16 +194,8 @@ fn sphere_bv_tri_test_and_find_intersect() {
     .setup(|e, c| {
         map_collision_globals(e);
         let case = c.word(0);
-        let d = if case & 1 == 0 { 1.0f64 } else { 9.0f64 };
-        e.register_double(SQR_DIST_PT, move |_, _| Ret {
-            st0: d,
-            ..Ret::default()
-        });
-        e.register_double(SQR_DIST_SEG, move |_, _| Ret {
-            st0: d,
-            ..Ret::default()
-        });
-        let sphere = make_sphere_bv(e, FAKE_TYPE_0, [1.0, 2.0, 3.0], 2.0);
+        let height = if case & 1 == 0 { 1.0 } else { 3.0 };
+        let sphere = make_sphere_bv(e, FAKE_TYPE_0, [0.5, 0.75, height], 2.0);
         let sv = alloc_floats(e, &[1.0, 0.0, 0.0]);
         let tv = if case < 2 {
             alloc_floats(e, &[1.0, 0.0, 0.0])
@@ -242,17 +231,9 @@ fn sphere_bv_tri_test_and_find_intersect() {
                 .into_ret()
         });
         e.register(FAKE_CONTACT, |_, _| Ret::default());
-        e.register(INTERSECTOR_DTOR, |_, _| Ret::default());
+
         let case = c.word(0);
-        let init_dist = if case <= 1 { 0.5f64 } else { 25.0f64 };
-        e.register_double(SQR_DIST_PT, move |e, a| {
-            e.mem.set_f32(a[2], 0.25);
-            e.mem.set_f32(a[3], 0.5);
-            Ret {
-                st0: init_dist,
-                ..Ret::default()
-            }
-        });
+
         let kind_ans = if case == 7 { 1u32 } else { 2u32 };
         e.register_double(INTERSECTOR_TYPE, move |_, _| kind_ans.into_ret());
         e.register_double(FAKE_PSEUDO, move |_, a| {
@@ -262,25 +243,9 @@ fn sphere_bv_tri_test_and_find_intersect() {
                 ..Ret::default()
             }
         });
-        e.register(INTERSECTOR_CTOR, |e, a| {
-            let vt = e.mem.alloc(0x18);
-            e.mem.set_u32(vt + 0x0c, FAKE_PSEUDO);
-            e.mem.set_u32(vt + 0x10, FAKE_CONTACT);
-            let obj = a[0];
-            e.mem.set_u32(obj, vt);
-            e.mem.set_u32(obj + 4, a[5]);
-            e.mem.set_u32(obj + 8, a[6]);
-            e.mem.set_f32(obj + 0x0c, 1.0 / f32::from_bits(a[6]));
-            e.mem.set_u32(obj + 0x10, a[7]);
-            e.mem.set_u32(obj + 0x14, a[8]);
-            e.mem.set_f32(obj + 0x20, 1.0);
-            e.mem.set_f32(obj + 0x24, 2.0);
-            e.mem.set_f32(obj + 0x28, 3.0);
-            e.mem.set_f32(obj + 0x2c, 0.0);
-            e.mem.set_f32(obj + 0x30, 0.0);
-            e.mem.set_f32(obj + 0x34, 1.0);
-            obj.into_ret()
-        });
+        e.map(0x010f_1000, 0x1000);
+        e.mem.set_u32(INTERSECTOR_VTABLE + 0xc, FAKE_PSEUDO);
+        e.mem.set_u32(INTERSECTOR_VTABLE + 0x10, FAKE_CONTACT);
         // Triangle in z=0 plane with normal (0,0,1), u = (0,0,-1)
         let v0 = alloc_floats(e, &[0.0, 0.0, 0.0]);
         let v1 = alloc_floats(e, &[2.0, 0.0, 0.0]);
@@ -292,9 +257,7 @@ fn sphere_bv_tri_test_and_find_intersect() {
             3 => ([0.5, 0.5, 5.0], [0.0, 0.0, -1.0], [0.0; 3], false), // against=false, speed<=0 -> false
             4 => ([0.5, 0.5, -5.0], [0.0, 0.0, -1.0], [0.0; 3], false), // against=true, speed>=0 -> false
             5 => ([0.5, 0.5, -5.0], [0.0, 0.0, 0.5], [0.0; 3], false), // clear of plane, fails to reach
-            6 => ([0.5, 0.5, 0.5], [0.0, 0.0, -2.0], [0.0; 3], true), // general test -> hit with normals
-            7 => ([0.5, 0.5, 0.5], [0.0, 0.0, -2.0], [0.0; 3], false), // general test -> miss (kind=1)
-            _ => ([0.5, 0.5, 0.5], [0.0, 0.0, -2.0], [0.0; 3], false), // general test -> hit no normals
+            _ => ([0.5, 0.75, 1.5], [0.0, 0.0, -2.0], [0.0; 3], case == 6),
         };
         let sphere = make_sphere_bv(e, FAKE_TYPE_0, center, 1.0);
         let sv = alloc_floats(e, &sv);

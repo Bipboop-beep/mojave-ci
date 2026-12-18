@@ -9,8 +9,11 @@ use engine_core::{entry, Engine};
 use engine_typed::crt::CRT;
 use engine_typed::shader::{d3d_geometry_buffers, d3d_program_creators, SHADER};
 
+const FILE_ACCESS: u32 = 0x00ff_9000;
+
 fn setup_creator_rig(e: &mut Engine, load_ok: bool, hr: u32) -> (u32, u32) {
     setup_base(e);
+    e.map(0x011a_c000, 0x1000);
     let dev = e.mem.alloc(8);
     e.mem.set_u32(dev, OBJ_VT);
     e.mem.set_u32(0x0126_fa28, dev);
@@ -255,7 +258,8 @@ fn program_creators_asm_xenon_and_obj_loaders() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         e.register(0x0040_4d80, |_, a| a[0].into_ret());
         let mode = c.word(0);
-        e.register_double(0x00e9_30a0, move |_, _| u32::from(mode != 1).into_ret());
+        e.mem.set_u32(0x011a_c228, FILE_ACCESS);
+        e.register_double(FILE_ACCESS, move |_, _| u32::from(mode != 1).into_ret());
         let code_buf = e.mem.alloc(8);
         e.mem.set_u32(code_buf, OBJ_VT);
         let err_buf = e.mem.alloc(8);
@@ -343,7 +347,8 @@ fn program_creators_asm_xenon_and_obj_loaders() {
     .setup(|e, c| {
         let (creator, _) = setup_creator_rig(e, true, 0);
         let mode = c.word(0);
-        e.register_double(0x00e9_30a0, move |_, _| u32::from(mode != 1).into_ret());
+        e.mem.set_u32(0x011a_c228, FILE_ACCESS);
+        e.register_double(FILE_ACCESS, move |_, _| u32::from(mode != 1).into_ret());
         e.register_double(0x00fd_f088, move |_, _| {
             (if mode == 2 { u32::MAX } else { 0x444 }).into_ret()
         });

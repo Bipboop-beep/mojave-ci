@@ -3675,10 +3675,6 @@ fn anim_keys_016_stream_io_and_arrays() {
         .common()
         .family(&DISPATCH)
         .setup(|e, _| {
-            e.register(0x00a5_9be0, |e, a| {
-                e.mem.set_f32(a[0], 1.0);
-                Ret::default()
-            });
             let stream = bd_input_stream(e);
             let key = e.mem.alloc(0x10);
             vec![key, stream]
@@ -3690,7 +3686,7 @@ fn anim_keys_016_stream_io_and_arrays() {
         .common()
         .setup(|e, _| {
             e.register(0x00a3_da50, |_, _| Ret::default());
-            e.register(0x00a6_9780, |_, _| Ret::default());
+
             let stream = bd_output_stream(e);
             let key = e.mem.alloc(0x10);
             vec![stream, key]
@@ -3707,7 +3703,7 @@ fn anim_keys_016_stream_io_and_arrays() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         bd_heap_allocator(e);
-        e.register(0x00a5_9be0, |_, _| Ret::default());
+
         let stream = bd_input_stream(e);
         vec![stream, case.word(0)]
     })
@@ -3722,7 +3718,7 @@ fn anim_keys_016_stream_io_and_arrays() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00a3_da50, |_, _| Ret::default());
-        e.register(0x00a6_9780, |_, _| Ret::default());
+
         let stream = bd_output_stream(e);
         let keys = key_array(e, case.word(0).max(1), 0x40, 0x3f80_0000);
         vec![stream, keys, case.word(0)]

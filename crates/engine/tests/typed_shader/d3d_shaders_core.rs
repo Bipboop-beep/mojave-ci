@@ -702,7 +702,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e6_99c0, |_, _| Ret::default());
+
         let ps = e.mem.alloc(0x38);
         e.mem.set_u32(ps + 0x24, 0x4444);
         e.mem.set_u32(ps + 0x2c, c.word(0));
@@ -718,7 +718,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .family(&SHADER)
     .setup(|e, _| {
         setup_base(e);
-        e.register(0x00e9_2f30, |_, _| 0x5au32.into_ret());
+
         vec![0x1000]
     })
     .run()
@@ -790,9 +790,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00e9_37c0, 0x00e6_99c0, 0x00aa_10f0] {
-            e.register(addr, |_, _| Ret::default());
-        }
+        e.register(0x00aa_10f0, |_, _| Ret::default());
         let ps = e.mem.alloc(0x38);
         e.mem.set_u32(ps + 0x24, 0x4444);
         e.mem.set_u32(ps + 0x2c, c.word(0));
@@ -860,7 +858,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e6_99c0, |_, _| Ret::default());
+
         let ps = e.mem.alloc(0x48);
         if c.word(0) != 0 {
             let tbl = e.mem.alloc(8);
@@ -879,7 +877,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .family(&SHADER)
     .setup(|e, _| {
         setup_base(e);
-        e.register(0x00e9_2f30, |_, _| 0x44u32.into_ret());
+
         vec![0x1000]
     })
     .run()
@@ -1038,7 +1036,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e6_9a00, |_, _| Ret::default());
+
         let vs = e.mem.alloc(0x50);
         if c.word(0) != 0 {
             let tbl = e.mem.alloc(8);
@@ -1268,10 +1266,8 @@ fn d3d_shader_lifecycle_and_setup() {
             let factory = e.mem.alloc(8);
             e.mem.set_u32(factory, OBJ_VT);
             e.mem.set_u32(0x0126_fa0c, factory);
-            e.register(0x00cc_0760, |_, _| 2u32.into_ret());
-            for addr in [0x00e7_5310, 0x00a8_f490] {
-                e.register(addr, |_, _| Ret::default());
-            }
+
+            e.register(0x00a8_f490, |_, _| Ret::default());
             let this = e.mem.alloc(0x40);
             e.register_double(OBJ_SLOT_BASE + 0xc, move |_, _| this.into_ret());
             let name = if c.word(0) != 0 {

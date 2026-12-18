@@ -53,7 +53,7 @@ const WARNING_TITLE: u32 = 0x0109_e600;
 const MESSAGE_CALLBACK: u32 = 0x011a_c2ac;
 
 fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.checked_mul(size).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(size);
     e.call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, bytes])
         .u32()
 }

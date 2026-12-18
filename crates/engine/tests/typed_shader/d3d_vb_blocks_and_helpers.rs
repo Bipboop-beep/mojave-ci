@@ -23,13 +23,8 @@ const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_ADD: u32 = 0x00a6_4330;
 const SPLITPATH_S: u32 = 0x00ec_7f1e;
-const REGISTER_CREATOR: u32 = 0x00e9_3e70;
-const UNREGISTER_CREATOR: u32 = 0x00e9_3260;
 const INIT_RELEASE_FIRST: u32 = 0x00e8_0630;
-const INIT_STEP_00E93DF0: u32 = 0x00e9_3df0;
-const SHUTDOWN_STEP_00E933D0: u32 = 0x00e9_33d0;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const FACTORY_REMOVE_VS: u32 = 0x00e9_3790;
 const RENDERER_PASS_POOL_INIT: u32 = 0x00e7_ec90;
 const GET_FIXED_STRING: u32 = 0x00a2_9680;
 const STRING_RELEASE: u32 = 0x0040_2260;
@@ -49,13 +44,8 @@ fn setup_vb_world(e: &mut Engine) {
         ARRAY_SET_AT,
         ARRAY_ADD,
         SPLITPATH_S,
-        REGISTER_CREATOR,
-        UNREGISTER_CREATOR,
         INIT_RELEASE_FIRST,
-        INIT_STEP_00E93DF0,
-        SHUTDOWN_STEP_00E933D0,
         LIST_REMOVE_ALL,
-        FACTORY_REMOVE_VS,
         RENDERER_PASS_POOL_INIT,
         GET_FIXED_STRING,
         STRING_RELEASE,
@@ -812,12 +802,6 @@ fn renderer_helpers_all_seventeen() {
             let packer_table = e.mem.alloc(0x10);
             e.mem.set_u32(packer_table, OBJ_VT);
             e.mem.set_u32(0x0126_f550, packer_table);
-            e.register(UNREGISTER_CREATOR, |e, a| {
-                if e.mem.u32(0x0126_fa54) == a[0] {
-                    e.mem.set_u32(0x0126_fa54, 0);
-                }
-                Ret::default()
-            });
         }
         vec![]
     })

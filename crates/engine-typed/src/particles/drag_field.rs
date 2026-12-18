@@ -160,7 +160,7 @@ pub fn update_no_attenuation_no_dir(e: &mut Engine, this: Ptr, time: f32, data: 
             let zz = x87_mul(offset[2], offset[2]);
             let squared = x87_store32(x87_add(zz, x87_add(xx, yy)));
             let limit = x87_load32(e.mem.u32(base + MAX_DISTANCE_SQUARED));
-            if !(limit >= x87_load32(squared)) {
+            if !PartialOrd::ge(&limit, &x87_load32(squared)) {
                 continue;
             }
             if 1.0 > drag {
@@ -301,7 +301,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
             let distance = x87_store32(x87_load32(x87_store32(root)));
             if e.mem.u8(base + USE_MAX_DISTANCE) != 0 {
                 let limit = x87_load32(e.mem.u32(base + MAX_DISTANCE));
-                if !(limit >= x87_load32(distance)) {
+                if !PartialOrd::ge(&limit, &x87_load32(distance)) {
                     continue;
                 }
             }

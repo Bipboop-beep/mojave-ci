@@ -291,9 +291,7 @@ pub fn stage_state_block_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00e89460
 pub fn stage_state_alloc_items(e: &mut Engine, count: u32) -> u32 {
-    let total = array_bytes(count, STAGE_STATE_ITEM_SIZE)
-        .checked_add(4)
-        .unwrap_or(u32::MAX);
+    let total = array_bytes(count, STAGE_STATE_ITEM_SIZE).saturating_add(4);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_1420,

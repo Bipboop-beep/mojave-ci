@@ -37,7 +37,7 @@ const SURF_DESC_FN: u32 = 0x00ff_e35c;
 const SHADER_REFUSE_FN: u32 = 0x00ff_e360;
 const GROUP_ADD_FN: u32 = 0x00ff_e364;
 
-trait Dx9OpsDiff {
+pub(super) trait Dx9OpsDiff {
     fn dx9_ops(self) -> Diff;
 }
 
@@ -237,8 +237,6 @@ fn setup_reset_renderer(
         0x00e8_f6d0,
         0x00e8_cd60,
         0x00e7_cc50,
-        0x00e7_cec0,
-        0x00e7_cf00,
         0x00e8_b170,
     ] {
         e.register(stub, |_, _| ret(0));
@@ -652,8 +650,7 @@ fn ops_render_target_group_depth_and_clear() {
                 ret(if mode == 1 { 0 } else { depth })
             });
             set(e, r + 0x888, group);
-            e.register_double(0x00e7_ce10, move |_, _| ret(1));
-            e.register_double(0x00e7_cdf0, move |_, _| ret(if mode == 2 { 1 } else { 0 }));
+
             set(e, r + 0x5e0, 0x8040_c0ff);
             e.mem.set_f32(r + 0x6c0, 0.33333334);
             e.mem.set_f32(r + 0x6c4, 0.6666667);
@@ -2104,6 +2101,128 @@ fn ops_render_now_batch_and_shader_list() {
         .assert_same();
 }
 
+pub(super) fn setup_initialize(e: &mut Engine, mode: u32) -> Vec<u32> {
+    init_ops_env(e);
+    register_report_stubs(e);
+
+    let (r, _, _) = make_renderer(e, &[]);
+    install_heap(e, true);
+    init_pointer_map(e, r + 0x890);
+
+    for (addr, text) in [
+        (0x010e_e20cu32, &b"bad dev"[..]),
+        (0x010e_e1a0, &b"bad adp"[..]),
+        (0x010e_e0e8, &b"not valid"[..]),
+        (0x010e_dfac, &b"no hw"[..]),
+        (0x010e_dedc, &b"no ref"[..]),
+        (0x010e_d924, &b"no caps"[..]),
+        (0x010e_d898, &b"no mt"[..]),
+    ] {
+        write_cstr(e, addr, text);
+    }
+
+    let dev_vt = vtable(e, &[(0x1c, GET_CAPS_FN)]);
+    let created_dev = obj(e, 0x20, dev_vt);
+    e.register_double(GET_CAPS_FN, move |e, a| {
+        let caps = a[1];
+        e.mem.set_u32(caps + 0x94, if mode == 6 { 1 } else { 8 });
+        e.mem.set_u32(caps + 0x98, 8);
+        e.mem.set_u32(caps + 0x3c, 2);
+        e.mem.set_u32(caps + 0xa8, 8);
+        ret(0)
+    });
+
+    let d3d = obj_vt(
+        e,
+        0x20,
+        &[
+            (0x2c, CHECK_MS_FN),
+            (0x40, CREATE_DEV_FN),
+            (0x50, CREATE_DEV_EX_FN),
+        ],
+    );
+    set(e, 0x0126_f0d8, d3d);
+    e.mem.set_u8(0x0126_f0d0, if mode == 7 { 1 } else { 0 });
+    e.register_double(CHECK_MS_FN, |e, a| {
+        e.mem.set_u32(a[6], 2);
+        ret(0)
+    });
+    e.register_double(CREATE_DEV_FN, move |e, a| {
+        if mode == 4 || mode == 9 {
+            return ret(0x8876_086c);
+        }
+        if mode == 5 || mode == 8 {
+            let tries = e.mem.u32(RETS + 0x778);
+            e.mem.set_u32(RETS + 0x778, tries + 1);
+            if tries == 0 {
+                if mode == 5 {
+                    e.mem.set_u32(a[5] + 0xc, 1); // fewer back buffers -> retry succeeds
+                }
+                // Mode 8 leaves back buffers unchanged so initialize advances to next hardware kind.
+                return ret(0x8876_086c);
+            }
+        }
+        e.mem.set_u32(a[6], created_dev);
+        ret(0)
+    });
+    e.register_double(CREATE_DEV_EX_FN, move |e, a| {
+        e.mem.set_u32(a[7], created_dev);
+        ret(0)
+    });
+
+    let dev_desc = e.mem.alloc(0x140);
+    set(e, dev_desc + 4, if mode == 2 { 0 } else { 1 });
+    set(e, dev_desc + 0x18, 2);
+    let adapter_desc = e.mem.alloc(0x460);
+    set(e, adapter_desc + 0x44c, dev_desc);
+    set(e, adapter_desc + 0x450, dev_desc);
+    let sys_desc = e.mem.alloc(0x20);
+    let adp_arr = e.mem.alloc(4);
+    set(e, adp_arr, if mode == 1 { 0 } else { adapter_desc });
+    set(e, sys_desc + 8, adp_arr);
+    e.mem.set_u16(sys_desc + 0xc, 1);
+    set(e, 0x0126_f0e8, sys_desc);
+
+    e.register(0x00b6_c200, |_, _| ret(0));
+    let blocks = e.mem.alloc(0x40);
+    set(e, blocks + 0x30, 1);
+
+    let fmt_buf = e.mem.alloc(0x20);
+    set(e, fmt_buf + 0xc, 0x15);
+    let rtg = obj_vt(e, 0x20, &[(0x9c, GROUP_FMT_FN)]);
+    e.register_double(GROUP_FMT_FN, move |_, _| ret(fmt_buf));
+    e.register_double(0x00ee_8710, move |_, _| ret(rtg));
+    e.register(0x00b6_aed0, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(a[0])
+    });
+    setup_init_texture_defaults(e, r, 0x20);
+    let rstate = obj_vt(e, 0x20, &[]);
+    e.register_double(0x00e9_1590, move |_, _| ret(rstate));
+    e.register(0x00e8_1940, |_, _| ret(0));
+    e.register(0x00e8_d0e0, |_, a| ret(a[0]));
+    e.register(0x00e8_fb20, |_, a| ret(a[0]));
+    e.register(0x00e9_0a80, |_, a| ret(a[0]));
+    let ggm = obj_vt(e, 0x20, &[]);
+    e.register_double(0x00e8_8eb0, move |_, _| ret(ggm));
+    e.register(0x00e8_8c20, |_, _| ret(0));
+    e.register(0x00e8_bae0, |_, a| ret(a[0]));
+    e.register(0x00a9_fff0, |_, _| ret(0));
+    let def_sh = obj_vt(e, 0x40, &[]);
+    e.register_double(0x00e9_09e0, move |_, _| ret(def_sh));
+
+    let dev_kind = match mode {
+        0 => 99, // invalid device kind
+        4 => 4,  // reference device fails immediately
+        _ => 1,
+    };
+    let width = if mode == 7 { 1280 } else { 800 };
+    let height = if mode == 7 { 720 } else { 600 };
+    vec![
+        r, width, height, 0x60, 0x101, 0x102, 0, dev_kind, 2, 0x4b, 1, 2, 0, 2, 60,
+    ]
+}
+
 #[test]
 fn ops_window_map_callback_arrays_and_init_reset_recreate() {
     Diff::new(entry!(
@@ -2189,134 +2308,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
     .dx9_ops()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
-    .setup(|e, c| {
-        init_ops_env(e);
-        register_report_stubs(e);
-        let mode = c.word(0);
-        let (r, _, _) = make_renderer(e, &[]);
-        install_heap(e, true);
-        init_pointer_map(e, r + 0x890);
-
-        for (addr, text) in [
-            (0x010e_e20cu32, &b"bad dev"[..]),
-            (0x010e_e1a0, &b"bad adp"[..]),
-            (0x010e_e0e8, &b"not valid"[..]),
-            (0x010e_dfac, &b"no hw"[..]),
-            (0x010e_dedc, &b"no ref"[..]),
-            (0x010e_d924, &b"no caps"[..]),
-            (0x010e_d898, &b"no mt"[..]),
-        ] {
-            write_cstr(e, addr, text);
-        }
-
-        let dev_vt = vtable(e, &[(0x1c, GET_CAPS_FN)]);
-        let created_dev = obj(e, 0x20, dev_vt);
-        e.register_double(GET_CAPS_FN, move |e, a| {
-            let caps = a[1];
-            e.mem.set_u32(caps + 0x94, if mode == 6 { 1 } else { 8 });
-            e.mem.set_u32(caps + 0x98, 8);
-            e.mem.set_u32(caps + 0x3c, 2);
-            e.mem.set_u32(caps + 0xa8, 8);
-            ret(0)
-        });
-
-        let d3d = obj_vt(
-            e,
-            0x20,
-            &[
-                (0x2c, CHECK_MS_FN),
-                (0x40, CREATE_DEV_FN),
-                (0x50, CREATE_DEV_EX_FN),
-            ],
-        );
-        set(e, 0x0126_f0d8, d3d);
-        e.mem.set_u8(0x0126_f0d0, if mode == 7 { 1 } else { 0 });
-        e.register_double(CHECK_MS_FN, |e, a| {
-            e.mem.set_u32(a[6], 2);
-            ret(0)
-        });
-        e.register_double(CREATE_DEV_FN, move |e, a| {
-            if mode == 4 || mode == 9 {
-                return ret(0x8876_086c);
-            }
-            if mode == 5 || mode == 8 {
-                let tries = e.mem.u32(RETS + 0x778);
-                e.mem.set_u32(RETS + 0x778, tries + 1);
-                if tries == 0 {
-                    if mode == 5 {
-                        e.mem.set_u32(a[5] + 0xc, 1); // fewer back buffers -> retry succeeds
-                    }
-                    // Mode 8 leaves back buffers unchanged so initialize advances to next hardware kind.
-                    return ret(0x8876_086c);
-                }
-            }
-            e.mem.set_u32(a[6], created_dev);
-            ret(0)
-        });
-        e.register_double(CREATE_DEV_EX_FN, move |e, a| {
-            e.mem.set_u32(a[7], created_dev);
-            ret(0)
-        });
-
-        let dev_desc = e.mem.alloc(0x140);
-        set(e, dev_desc + 4, if mode == 2 { 0 } else { 1 });
-        set(e, dev_desc + 0x18, 2);
-        let adapter_desc = e.mem.alloc(0x460);
-        set(e, adapter_desc + 0x44c, dev_desc);
-        set(e, adapter_desc + 0x450, dev_desc);
-        let sys_desc = e.mem.alloc(0x20);
-        let adp_arr = e.mem.alloc(4);
-        set(e, adp_arr, if mode == 1 { 0 } else { adapter_desc });
-        set(e, sys_desc + 8, adp_arr);
-        e.mem.set_u16(sys_desc + 0xc, 1);
-        set(e, 0x0126_f0e8, sys_desc);
-
-        e.register(0x00b6_c200, |_, _| ret(0));
-        let blocks = e.mem.alloc(0x40);
-        set(e, blocks + 0x30, 1);
-        e.register_double(0x00e7_d6b0, move |e, a| {
-            e.mem.set_u32(a[2], 0x9100);
-            ret(blocks)
-        });
-        e.register(0x00e7_d850, |e, a| {
-            e.mem.set_u32(a[1], 0x9200);
-            ret(0)
-        });
-        let fmt_buf = e.mem.alloc(0x20);
-        set(e, fmt_buf + 0xc, 0x15);
-        let rtg = obj_vt(e, 0x20, &[(0x9c, GROUP_FMT_FN)]);
-        e.register_double(GROUP_FMT_FN, move |_, _| ret(fmt_buf));
-        e.register_double(0x00ee_8710, move |_, _| ret(rtg));
-        e.register(0x00b6_aed0, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            ret(a[0])
-        });
-        setup_init_texture_defaults(e, r, 0x20);
-        let rstate = obj_vt(e, 0x20, &[]);
-        e.register_double(0x00e9_1590, move |_, _| ret(rstate));
-        e.register(0x00e8_1940, |_, _| ret(0));
-        e.register(0x00e8_d0e0, |_, a| ret(a[0]));
-        e.register(0x00e8_fb20, |_, a| ret(a[0]));
-        e.register(0x00e9_0a80, |_, a| ret(a[0]));
-        let ggm = obj_vt(e, 0x20, &[]);
-        e.register_double(0x00e8_8eb0, move |_, _| ret(ggm));
-        e.register(0x00e8_8c20, |_, _| ret(0));
-        e.register(0x00e8_bae0, |_, a| ret(a[0]));
-        e.register(0x00a9_fff0, |_, _| ret(0));
-        let def_sh = obj_vt(e, 0x40, &[]);
-        e.register_double(0x00e9_09e0, move |_, _| ret(def_sh));
-
-        let dev_kind = match mode {
-            0 => 99, // invalid device kind
-            4 => 4,  // reference device fails immediately
-            _ => 1,
-        };
-        let width = if mode == 7 { 1280 } else { 800 };
-        let height = if mode == 7 { 720 } else { 600 };
-        vec![
-            r, width, height, 0x60, 0x101, 0x102, 0, dev_kind, 2, 0x4b, 1, 2, 0, 2, 60,
-        ]
-    })
+    .setup(|e, c| setup_initialize(e, c.word(0)))
     .run()
     .assert_same();
 

@@ -18,7 +18,6 @@ const CENTER_NAME: u32 = 0x010f_1898;
 const RADIUS_FORMAT: u32 = 0x010f_1884;
 const RADIUS_SCALE: u32 = 0x0101_7a40;
 
-const SQR_DISTANCE_POINT_TRIANGLE: u32 = 0x00eb_5450;
 const APPROACH_THRESHOLD: u32 = 0x0101_1d78;
 const PLANE_MARGIN: u32 = 0x0101_6978;
 const MINIMUM_MOTION: u32 = 0x0101_dae8;
@@ -292,12 +291,8 @@ pub fn sphere_tri_find_intersect(
             );
             e.mem.set_u32(triangle + 0x18 + 4 * axis, x87_store32(edge));
         }
-        let distance = e
-            .call(
-                SQR_DISTANCE_POINT_TRIANGLE,
-                &args![center, triangle, s_out, t_out],
-            )
-            .f64();
+        let distance = typed_call!(super::FAMILY, 0x00eb_5450,
+            super::distance::point_triangle(e, Ptr::new(center), Ptr::new(triangle), Ptr::new(s_out), Ptr::new(t_out)));
         let difference = x87_store32(x87_sub(distance, x87_load32(radius_squared)));
         if x87_load32(difference) <= 0.0 {
             e.mem.set_u32(out_time.addr(), 0);

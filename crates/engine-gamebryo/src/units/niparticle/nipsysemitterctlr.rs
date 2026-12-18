@@ -737,7 +737,7 @@ pub fn ni_p_sys_emitter_ctlr_create_clone(
 ) -> Ptr<NiPSysEmitterCtlr> {
     let block = e.call(NI_NEW, &args![0x5cu32]).u32();
     if block == 0 {
-        e.call(0x00c1_bd30, &args![this, Ptr::NULL, cloning]);
+        e.call(0x00c1_bd30, &args![this, 0u32, cloning]);
         return Ptr::NULL;
     }
     let clone = Ptr::<NiPSysEmitterCtlr>::new(block);

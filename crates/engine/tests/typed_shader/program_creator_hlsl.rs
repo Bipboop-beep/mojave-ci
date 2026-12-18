@@ -19,12 +19,6 @@ const FILE_ACCESS_CELL: u32 = 0x011a_c228;
 const FILE_ACCESS_FN: u32 = 0x00ff_9000;
 const DEFAULT_ENTRY_POINT: u32 = 0x0109_4d90;
 
-const SHADER_PROGRAM_CONSTRUCT: u32 = 0x00e8_97d0;
-const PIXEL_SHADER_DESTRUCT: u32 = 0x00e8_9970;
-const VERTEX_SHADER_DESTRUCT: u32 = 0x00e8_9b70;
-const HLSL_VERTEX_SHADER_DESTRUCT: u32 = 0x00e9_71d0;
-const CREATE_D3D_VERTEX_SHADER: u32 = 0x00e9_8890;
-const CREATE_D3D_PIXEL_SHADER: u32 = 0x00e9_88d0;
 const D3DX_COMPILE_SHADER: u32 = 0x00ee_6e0a;
 const D3DX_GET_SHADER_CONSTANT_TABLE: u32 = 0x00ee_6e40;
 const IMPORT_COMPILE_FROM_FILE: u32 = 0x00fd_f3e0;
@@ -44,6 +38,8 @@ const SHADER_SET_SLOT: u32 = 0x00ff_9214;
 const SHADER_GET_CODE: u32 = 0x00ff_9218;
 const SHADER_GET_USAGE: u32 = 0x00ff_921c;
 const SHADER_GET_DECL: u32 = 0x00ff_9220;
+const DEVICE_CREATE_VERTEX_SHADER: u32 = 0x00ff_9224;
+const DEVICE_CREATE_PIXEL_SHADER: u32 = 0x00ff_9228;
 
 trait HlslDiff {
     fn hlsl_families(self) -> Diff;
@@ -70,7 +66,24 @@ fn setup_hlsl_world(e: &mut Engine) {
     e.map(0x0109_4000, 0x1000);
     e.mem.set_cstr(DEFAULT_ENTRY_POINT, b"main");
     set(e, UNIVERSAL_CREATION_FLAGS, 0x0002);
-    set(e, CREATOR_DEVICE, 0x0abc_0004);
+    let device = e.mem.alloc(4);
+    let slots = vtable(
+        e,
+        &[
+            (0x16c, DEVICE_CREATE_VERTEX_SHADER),
+            (0x1a8, DEVICE_CREATE_PIXEL_SHADER),
+        ],
+    );
+    set(e, device, slots);
+    set(e, CREATOR_DEVICE, device);
+    for create in [DEVICE_CREATE_VERTEX_SHADER, DEVICE_CREATE_PIXEL_SHADER] {
+        e.register(create, |e, a| {
+            log_word(e, a[1]);
+            let shader = make_com_obj(e);
+            set(e, a[2], shader);
+            ret(0)
+        });
+    }
     set(e, CREATOR_RENDERER, 0x0abc_0000);
 
     e.register(COM_ADD_REF, |e, a| {
@@ -109,26 +122,6 @@ fn setup_hlsl_world(e: &mut Engine) {
     e.put_vtable(HLSL_PIXEL_SHADER_VTABLE, &shader_slots);
     e.put_vtable(HLSL_VERTEX_SHADER_VTABLE, &shader_slots);
 
-    e.register(SHADER_PROGRAM_CONSTRUCT, |e, a| {
-        log_word(e, 0xB300_0000 | a[2]);
-        set(e, a[0] + 4, a[1]);
-        ret(a[0])
-    });
-    e.register(PIXEL_SHADER_DESTRUCT, |e, a| {
-        log_word(e, 0xB400_0001);
-        log_word(e, a[0]);
-        Ret::default()
-    });
-    e.register(VERTEX_SHADER_DESTRUCT, |e, a| {
-        log_word(e, 0xB400_0002);
-        log_word(e, a[0]);
-        Ret::default()
-    });
-    e.register(HLSL_VERTEX_SHADER_DESTRUCT, |e, a| {
-        log_word(e, 0xB400_0003);
-        log_word(e, a[0]);
-        Ret::default()
-    });
     e.register(IMPORT_VS_PROFILE, |e, a| {
         log_word(e, 0xB500_0001);
         log_word(e, a[0]);
@@ -139,16 +132,7 @@ fn setup_hlsl_world(e: &mut Engine) {
         log_word(e, a[0]);
         ret(0x0abc_0020)
     });
-    e.register(CREATE_D3D_VERTEX_SHADER, |e, a| {
-        log_word(e, 0xB600_0001);
-        log_word(e, e.mem.u32(a[2]));
-        ret(0xdead_0001)
-    });
-    e.register(CREATE_D3D_PIXEL_SHADER, |e, a| {
-        log_word(e, 0xB600_0002);
-        log_word(e, a[1]);
-        ret(0xdead_0002)
-    });
+
     e.register(D3DX_GET_SHADER_CONSTANT_TABLE, |_, _| ret(0));
 }
 
@@ -277,9 +261,9 @@ fn setup_recreate(e: &mut Engine, case: &Case, is_vertex: bool) -> Vec<u32> {
     set(e, shader + 0x38, 0x99);
     if mode == 1 {
         if is_vertex {
-            e.register(CREATE_D3D_VERTEX_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_VERTEX_SHADER, |_, _| ret(0x8000_4005));
         } else {
-            e.register(CREATE_D3D_PIXEL_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_PIXEL_SHADER, |_, _| ret(0x8000_4005));
         }
     }
     let table_obj = make_com_obj(e);
@@ -827,7 +811,7 @@ fn create_vertex_and_pixel_shader_from_d3dx_buffer() {
             }
         });
         if mode == 2 {
-            e.register(CREATE_D3D_VERTEX_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_VERTEX_SHADER, |_, _| ret(0x8000_4005));
         }
         let name = alloc_cstr(e, b"vs_buf");
         let ep = if mode == 3 {
@@ -869,7 +853,7 @@ fn create_vertex_and_pixel_shader_from_d3dx_buffer() {
             }
         });
         if mode == 2 {
-            e.register(CREATE_D3D_PIXEL_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_PIXEL_SHADER, |_, _| ret(0x8000_4005));
         }
         let name = alloc_cstr(e, b"ps_buf");
         let ep = if mode == 3 {
@@ -923,7 +907,7 @@ fn create_vertex_and_pixel_shader_from_file_and_buffer() {
             ret(0)
         });
         if mode == 2 {
-            e.register(CREATE_D3D_VERTEX_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_VERTEX_SHADER, |_, _| ret(0x8000_4005));
         }
         let file = alloc_cstr(e, b"a.hlsl");
         let name = alloc_cstr(e, b"vs_f");
@@ -977,7 +961,7 @@ fn create_vertex_and_pixel_shader_from_file_and_buffer() {
             }
         });
         if mode == 2 {
-            e.register(CREATE_D3D_VERTEX_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_VERTEX_SHADER, |_, _| ret(0x8000_4005));
         }
         let src = alloc_cstr(e, b"vs_src");
         let name = alloc_cstr(e, b"vs_b");
@@ -1015,7 +999,7 @@ fn create_vertex_and_pixel_shader_from_file_and_buffer() {
             ret(0)
         });
         if mode == 2 {
-            e.register(CREATE_D3D_PIXEL_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_PIXEL_SHADER, |_, _| ret(0x8000_4005));
         }
         let file = alloc_cstr(e, b"p.hlsl");
         let name = alloc_cstr(e, b"ps_f");
@@ -1058,7 +1042,7 @@ fn create_vertex_and_pixel_shader_from_file_and_buffer() {
             }
         });
         if mode == 2 {
-            e.register(CREATE_D3D_PIXEL_SHADER, |_, _| ret(0));
+            e.register(DEVICE_CREATE_PIXEL_SHADER, |_, _| ret(0x8000_4005));
         }
         let src = alloc_cstr(e, b"ps_src");
         let name = alloc_cstr(e, b"ps_b");

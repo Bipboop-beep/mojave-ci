@@ -256,7 +256,7 @@ fn air_update_without_attenuation(e: &mut Engine, base: u32, time: f32, data: u3
                 let zz = x87_mul(offset[2], offset[2]);
                 let squared = x87_store32(x87_add(x87_add(yy, xx), zz));
                 let limit = x87_load32(e.mem.u32(base.wrapping_add(MAX_DISTANCE_SQUARED)));
-                if !(limit >= x87_load32(squared)) {
+                if !PartialOrd::ge(&limit, &x87_load32(squared)) {
                     continue;
                 }
             }
@@ -271,7 +271,7 @@ fn air_update_without_attenuation(e: &mut Engine, base: u32, time: f32, data: u3
             } else {
                 0.0
             };
-            if !(x87_load32(dot) < zero) {
+            if !PartialOrd::lt(&x87_load32(dot), &zero) {
                 continue;
             }
             let friction = x87_load32(x87_quiet_bits(e.mem.u32(base.wrapping_add(AIR_FRICTION))));
@@ -507,7 +507,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
             let limited = e.mem.u8(base.wrapping_add(USE_MAX_DISTANCE));
             if limited != 0 {
                 let limit = x87_load32(e.mem.u32(base.wrapping_add(MAX_DISTANCE_SQUARED)));
-                if !(limit >= x87_load32(distance_squared)) {
+                if !PartialOrd::ge(&limit, &x87_load32(distance_squared)) {
                     continue;
                 }
             }
@@ -545,7 +545,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
                 x87_mul(x87_load32(relative[0]), f[0]),
             );
             let dot = x87_store32(x87_add(along, x87_mul(x87_load32(relative[2]), f[2])));
-            if !(0.0 > x87_load32(dot)) {
+            if !PartialOrd::gt(&0.0, &x87_load32(dot)) {
                 continue;
             }
             let mut factor = x87_quiet_bits(elapsed);

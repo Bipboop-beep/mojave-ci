@@ -1187,7 +1187,7 @@ fn fragment_shader_passes_samplers_and_constants() {
     .setup(|e, c| {
         let empty = setup_base(e);
         e.register(NI_DELETE, |_, _| Ret::default());
-        e.register(0x00e7_5310, |_, _| Ret::default());
+
         let this = e.mem.alloc(0x54);
         e.mem.set_u32(this + 0x0c, empty);
         let desc_name = if c.word(0) != 0 {

@@ -18,7 +18,6 @@ const OBJECT_KIND_TABLE: u32 = 0x011f_5f90;
 const PREDEFINED_TYPE_TABLE: u32 = 0x011f_5fb4;
 const CONSTANT_TYPE_TABLE: u32 = 0x011f_5fc4;
 const AMBIENT_VECTOR: u32 = 0x011f_4998;
-const EXTRA_DATA_TIME_NAME: u32 = 0x011b_f65c;
 const ORIGIN_POINT: u32 = 0x011f_426c;
 const WORLD_ORIGIN: u32 = 0x011f_474c;
 const TWO_TO_32: u32 = 0x0109_9378;
@@ -69,7 +68,6 @@ const NI_FREE: u32 = 0x00aa_10f0;
 const NI_STRICMP: u32 = 0x00aa_1360;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const D3D_FROM_NI: u32 = 0x00b7_99a0;
 const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -183,13 +181,7 @@ fn setup_world(e: &mut Engine) -> u32 {
     e.register(REGISTER_GLOBAL, |_, _| 1u32.into_ret());
     e.register(RELEASE_GLOBAL, |_, _| 1u32.into_ret());
     e.register(REPORT_ERROR, |_, _| 0u32.into_ret());
-    e.register(D3D_FROM_NI, |e, a| {
-        for i in 0..16u32 {
-            e.mem
-                .set_f32(a[0] + i * 4, if i % 5 == 0 { 1.0 } else { 0.0 });
-        }
-        Ret::default()
-    });
+
     for addr in [
         MATRIX_INVERSE,
         MATRIX_TRANSPOSE,

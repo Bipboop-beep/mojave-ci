@@ -18,7 +18,6 @@ const INTERSECTOR_PARAM1: u32 = 0x68;
 const INTERSECTOR_STACK_BYTES: u32 = 0x30;
 const TRI_BYTES: u32 = 0x24;
 
-const SQR_DISTANCE_POINT_TRIANGLE: u32 = 0x00eb_5450;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 
 // Typed from 00eb6090
@@ -147,17 +146,17 @@ pub fn sphere_tri_pseudodistance(
         for (axis, word) in (0u32..).zip(corner.iter()) {
             e.mem.set_u32(triangle + 4 * axis, *word);
         }
-        let squared = e
-            .call(
-                SQR_DISTANCE_POINT_TRIANGLE,
-                &args![
-                    point,
-                    triangle,
-                    base + INTERSECTOR_PARAM0,
-                    base + INTERSECTOR_PARAM1
-                ],
+        let squared = typed_call!(
+            super::FAMILY,
+            0x00eb_5450,
+            super::distance::point_triangle(
+                e,
+                Ptr::new(point),
+                Ptr::new(triangle),
+                Ptr::new(base + INTERSECTOR_PARAM0),
+                Ptr::new(base + INTERSECTOR_PARAM1)
             )
-            .f64();
+        );
         let scaled = x87_mul(squared, op_f32(e, base + INTERSECTOR_INV_RADIUS_SQR));
         let one = e.mem.f64(ONE_DOUBLE);
         x87_load32(x87_store32(x87_sub(scaled, one)))

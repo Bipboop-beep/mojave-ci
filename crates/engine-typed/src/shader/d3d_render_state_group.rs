@@ -272,9 +272,7 @@ pub fn entry_pool_block_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00e7f0a0
 pub fn alloc_state_block_array(e: &mut Engine, count: u32) -> u32 {
-    let total = array_bytes(count, STATE_BLOCK_SIZE)
-        .checked_add(4)
-        .unwrap_or(u32::MAX);
+    let total = array_bytes(count, STATE_BLOCK_SIZE).saturating_add(4);
     let block = ni_array_alloc(e, total);
     if block == 0 {
         return 0;

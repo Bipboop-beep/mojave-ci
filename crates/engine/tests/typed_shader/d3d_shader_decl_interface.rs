@@ -639,16 +639,14 @@ fn shader_interface_methods() {
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00e7_e8d0, 0x00e9_2f70, 0x00a2_9680] {
+        for addr in [0x00e7_e8d0, 0x00a2_9680] {
             e.register(addr, |_, _| Ret::default());
         }
         let mode = c.word(0);
         e.register_double(0x00aa_13e0, move |e, a| {
             (if mode == 0 { 0 } else { e.mem.alloc(a[0]) }).into_ret()
         });
-        e.register_double(0x00e9_3ad0, move |_, _| {
-            (if mode == 2 { 0x7777u32 } else { 0 }).into_ret()
-        });
+
         let factory = e.mem.alloc(8);
         e.mem.set_u32(factory, OBJ_VT);
         e.mem
@@ -672,7 +670,7 @@ fn shader_interface_methods() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00aa_0000, 0x00e7_e8d0, 0x00e9_2ec0, 0x00e9_2f70] {
+        for addr in [0x00aa_0000, 0x00e7_e8d0] {
             e.register(addr, |_, _| Ret::default());
         }
         let factory = e.mem.alloc(8);
@@ -861,7 +859,7 @@ fn shader_program_and_vertex_shader_methods() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e6_9a00, |_, _| Ret::default());
+
         let vs = e.mem.alloc(0x3c);
         e.mem.set_u32(vs + 0x24, 0x7000);
         e.mem.set_u32(vs + 0x34, c.word(0));
@@ -928,9 +926,7 @@ fn shader_program_and_vertex_shader_methods() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00e9_3790, 0x00e6_9a00, 0x00aa_10f0] {
-            e.register(addr, |_, _| Ret::default());
-        }
+        e.register(0x00aa_10f0, |_, _| Ret::default());
         let vs = e.mem.alloc(0x3c);
         e.mem.set_u32(vs + 0x24, 0x7000);
         e.mem.set_u32(vs + 0x34, c.word(0));

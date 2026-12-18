@@ -328,9 +328,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 MEMORY_MANAGER_ALLOCATE,
                 &args![
                     MEMORY_MANAGER_OBJECT,
-                    count
-                        .checked_mul(SHARED_NORMAL_ENTRY_SIZE)
-                        .unwrap_or(u32::MAX)
+                    count.saturating_mul(SHARED_NORMAL_ENTRY_SIZE)
                 ],
             )
             .u32();

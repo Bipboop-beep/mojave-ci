@@ -599,11 +599,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     stream_read(e, stream, base + FIELD_PARTITIONS, 4, 4);
     let count = e.mem.u32(base + FIELD_PARTITIONS);
-    let bytes = count
-        .checked_mul(PARTITION_SIZE)
-        .unwrap_or(u32::MAX)
-        .checked_add(4)
-        .unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(PARTITION_SIZE).saturating_add(4);
     let block = e
         .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, bytes])
         .u32();
@@ -970,7 +966,7 @@ pub fn collect_triangle_weights(e: &mut Engine, _this: Ptr, map: Ptr, corners: P
                         .u32(list)
                         .wrapping_add(index.wrapping_mul(INFLUENCE_PAIR_STRIDE));
                     let weight = x87_load32(e.mem.u32(pair + 4));
-                    keep = !(weight > held);
+                    keep = !PartialOrd::gt(&weight, &held);
                     break;
                 }
                 item = e.mem.u32(item);

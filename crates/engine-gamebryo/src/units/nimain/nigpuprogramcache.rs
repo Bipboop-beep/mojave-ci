@@ -804,7 +804,7 @@ pub fn ni_gpu_program_cache_save(e: &mut Engine, this: Ptr) -> bool {
     let profile = e.vcall(t, 0x54, &args![]).u32();
     let profile = e.mem.u32(profile);
     e.call(0x00ee_9230, &args![file, profile]);
-    let map = Ptr::new(t + CACHED_PROGRAMS);
+    let map: Ptr = Ptr::new(t + CACHED_PROGRAMS);
     let first = e.call(0x00ee_8ac0, &args![map]).u32();
     e.with_stack(0xc, |e, locals| {
         // +0 the key, +4 the value, +8 the position.
@@ -983,7 +983,7 @@ pub fn ni_gpu_program_cache_find_cached_program(
         let l = locals.addr();
         e.mem.set_u32(l, handle);
         e.mem.set_u32(l + 4, 0);
-        let map = Ptr::new(t + CACHED_PROGRAMS);
+        let map: Ptr = Ptr::new(t + CACHED_PROGRAMS);
         if !e.call(0x00ee_8e90, &args![map, l, l + 4]).bool() {
             let desc = e.mem.u32(l + 4);
             release_object(e, desc);

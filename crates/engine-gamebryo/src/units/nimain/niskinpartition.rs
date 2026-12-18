@@ -504,8 +504,8 @@ pub fn ni_skin_partition_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool
     let mut index = 0u32;
     while index < count {
         let offset = index.wrapping_mul(PARTITION_SIZE);
-        let a = Ptr::new(mine.wrapping_add(offset));
-        let b = Ptr::new(theirs.wrapping_add(offset));
+        let a: Ptr = Ptr::new(mine.wrapping_add(offset));
+        let b: Ptr = Ptr::new(theirs.wrapping_add(offset));
         if !e.call(0x00a8_1c90, &args![a, b]).bool() {
             return false;
         }

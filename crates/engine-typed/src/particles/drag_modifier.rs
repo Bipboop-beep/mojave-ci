@@ -124,7 +124,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
 // Typed from 00c2c170
 pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr) {
     let base = this.addr();
-    if !(0.0 < x87_m32(e.mem.u32(base + PERCENTAGE))) {
+    if !PartialOrd::lt(&0.0, &x87_m32(e.mem.u32(base + PERCENTAGE))) {
         return;
     }
     let data = data.addr();

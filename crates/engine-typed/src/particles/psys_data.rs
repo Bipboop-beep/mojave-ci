@@ -61,7 +61,7 @@ const LABEL_NUM_ADDED: u32 = 0x010b_e318;
 const LABEL_ADDED_BASE: u32 = 0x010b_e304;
 
 fn memory_allocate(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.checked_mul(size).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(size);
     e.call(ALLOCATE, &args![MEMORY_MANAGER, bytes]).u32()
 }
 

@@ -1,6 +1,7 @@
 //! Differential tests for `d3d_shader_factory` (`gamebryo-052`, 47 functions).
 
 use super::d3d_shaders_core::{make_counted, setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::program_factory::{self, FactoryDiff};
 use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
@@ -91,43 +92,49 @@ fn sprintf_versions_and_program_directories() {
     .run()
     .assert_same();
 
-    let configure = |diff: Diff| {
-        diff.family(&SHADER).inputs(&[Input::Flag]).setup(|e, c| {
-            setup_factory_world(e);
-            let pf = if c.word(0) != 0 { 0xfac0u32 } else { 0 };
-            e.register_double(0x00e9_2eb0, move |_, _| pf.into_ret());
-            for callee in [0x00e9_2fe0, 0x00e9_3000, 0x00e9_3960, 0x00e9_3bb0] {
-                e.register(callee, |_, _| 0x42u32.into_ret());
-            }
-            vec![0, 0x1234]
-        })
+    let configure = |position: bool| {
+        move |diff: Diff| {
+            diff.factory_families()
+                .inputs(&[Input::Of(&[0, 1, 2])])
+                .setup(move |e, c| {
+                    let factory = directory_factory(e, c.word(0));
+                    let arg = if position {
+                        let pos = e.mem.alloc(4);
+                        e.mem.set_u32(pos, e.mem.u32(factory + 8));
+                        pos
+                    } else {
+                        program_factory::alloc_cstr(e, b"shaders")
+                    };
+                    vec![0, arg]
+                })
+        }
     };
     Diff::new(entry!(
         0x00e9_1f20,
         d3d_shader_factory::get_first_program_directory(Ptr, u32) -> u32
     ))
-    .with(configure)
+    .with(configure(true))
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00e9_1f40,
         d3d_shader_factory::get_next_program_directory(Ptr, u32) -> u32
     ))
-    .with(configure)
+    .with(configure(true))
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00e9_1f60,
         d3d_shader_factory::add_program_directory(Ptr, u32) -> u32
     ))
-    .with(configure)
+    .with(configure(false))
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00e9_1f80,
         d3d_shader_factory::remove_program_directory(Ptr, u32) -> u32
     ))
-    .with(configure)
+    .with(configure(false))
     .run()
     .assert_same();
 
@@ -135,17 +142,28 @@ fn sprintf_versions_and_program_directories() {
         0x00e9_1fa0,
         d3d_shader_factory::remove_all_program_directories(Ptr) -> u32
     ))
-    .family(&SHADER)
-    .inputs(&[Input::Flag])
+    .factory_families()
+    .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
-        setup_factory_world(e);
-        let pf = if c.word(0) != 0 { 0xfac0u32 } else { 0 };
-        e.register_double(0x00e9_2eb0, move |_, _| pf.into_ret());
-        e.register(0x00e9_3cc0, |_, _| 0x77u32.into_ret());
+        directory_factory(e, c.word(0));
         vec![0]
     })
     .run()
     .assert_same();
+}
+
+fn directory_factory(e: &mut Engine, mode: u32) -> u32 {
+    program_factory::setup_world(e);
+    let factory = e.mem.alloc(0x1c);
+    if mode != 0 {
+        e.mem.set_u32(program_factory::FACTORY_INSTANCE, factory);
+    }
+    if mode == 2 {
+        let name = program_factory::alloc_cstr(e, b"shaders");
+        let other = program_factory::alloc_cstr(e, b"other");
+        program_factory::make_pointer_list(e, factory + 8, &[name, other]);
+    }
+    factory
 }
 
 #[test]
@@ -499,7 +517,7 @@ fn pointer_map_ops_and_shader_queries() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
-        e.register(0x00e7_5380, |_, _| Ret::default());
+
         let this = e.mem.alloc(0x40);
         e.mem.set_u32(this + 0x24, c.word(0));
         vec![this]
@@ -636,7 +654,7 @@ fn retrieve_release_restore_and_library_ops() {
     .setup(|e, c| {
         setup_factory_world(e);
         e.register(0x00aa_0020, |_, _| 0u32.into_ret());
-        e.register(0x00e7_52b0, |_, _| Ret::default());
+
         let log = e.mem.alloc(8);
         e.mem.set_u32(log, OBJ_VT);
         e.mem.set_u32(0x011f_6388, log);
@@ -686,7 +704,7 @@ fn retrieve_release_restore_and_library_ops() {
         e.mem.set_u32(lib, OBJ_VT);
         e.register_double(OBJ_SLOT_BASE + 0x38, move |_, _| lib.into_ret());
         e.register(OBJ_SLOT_BASE + 0x10, |_, _| 1u32.into_ret());
-        e.register(0x00cc_0760, |_, _| 1u32.into_ret());
+
         let this = e.mem.alloc(0x100);
         e.mem.set_u32(this, OBJ_VT);
         let name = if mode == 0 {
@@ -713,7 +731,7 @@ fn retrieve_release_restore_and_library_ops() {
         let name_slot = e.mem.alloc(4);
         e.mem.set_u32(name_slot, 0x4444);
         e.register_double(0x00a6_2660, move |_, _| name_slot.into_ret());
-        e.register(0x00cc_0760, |_, _| 1u32.into_ret());
+
         let sh = 0x5adeu32;
         let mode = c.word(0);
         e.register_double(OBJ_SLOT_BASE + 0xc, move |_, a| {
@@ -745,7 +763,7 @@ fn retrieve_release_restore_and_library_ops() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
-        e.register(0x00e7_52b0, |_, _| Ret::default());
+
         let sh = e.mem.alloc(0x30);
         e.mem.set_u32(sh, OBJ_VT);
         let renderer = e.mem.alloc(0x900);

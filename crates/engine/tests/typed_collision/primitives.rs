@@ -127,7 +127,6 @@ fn trigon_get_normal_and_sphere_tri_pseudodistance() {
     .run()
     .assert_same();
 
-    const SQR_DIST: u32 = 0x00eb_5450;
     Diff::new(entry!(
         0x00eb_5bf0,
         primitives::sphere_tri_pseudodistance(Ptr, Ptr, Ptr, f32) -> f64
@@ -150,19 +149,12 @@ fn trigon_get_normal_and_sphere_tri_pseudodistance() {
             .set_f32(this + 0x60, if c.word(0) == 1 { 0.333_333_34 } else { 0.5 });
         let v0 = alloc_floats(e, &[0.7, -1.1, 0.3]);
         let v1 = alloc_floats(e, &[-0.5, 0.9, 1.2]);
-        let dist = match c.word(0) {
-            0 => 4.25f64,
-            1 => 0.123_456_789f64,
-            _ => 0.0f64,
-        };
-        e.register_double(SQR_DIST, move |e, a| {
-            e.mem.set_f32(a[2], 0.25);
-            e.mem.set_f32(a[3], 0.5);
-            Ret {
-                st0: dist,
-                ..Ret::default()
+        if c.word(0) == 2 {
+            for axis in [0, 4, 8] {
+                e.mem
+                    .set_u32(sphere + 4 + axis, e.mem.u32(this + 0x3c + axis));
             }
-        });
+        }
         let t = if c.word(0) == 2 { 0.0f32 } else { 0.75f32 };
         vec![this, v0, v1, t.to_bits()]
     })

@@ -5,7 +5,9 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::collision::{pick_results, COLLISION};
 
-const PICK_TRAVERSE: u32 = 0x00e9_c490;
+const PICK_GEOMETRY: u32 = 0x00e9_b4f0;
+const IS_NODE: u32 = 0x00ff_5240;
+const IS_GEOMETRY: u32 = 0x00ff_5244;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 
 fn make_results(e: &mut Engine, distances: &[f32], size: u16, esize: u16) -> u32 {
@@ -174,7 +176,14 @@ fn pick_objects_and_destructors() {
         e.mem.set_u32(this, pick_type);
         e.mem.set_u32(this + 4, sort);
         e.mem.set_u32(this + 8, intersect);
-        e.mem.set_u32(this + 0x14, 0x7700);
+        let root = super::object(e, 0xd0);
+        let bound = super::query_support::alloc_floats(e, &[2.0, 0.0, 0.0, 1.0]);
+        e.mem.set_u32(root + 0x20, bound);
+        super::set_slot(e, root, 0xc, IS_NODE);
+        super::set_slot(e, root, 0x1c, IS_GEOMETRY);
+        e.register(IS_NODE, |_, _| 0u32.into_ret());
+        e.register(IS_GEOMETRY, |_, a| a[0].into_ret());
+        e.mem.set_u32(this + 0x14, root);
         let data = e.mem.alloc(0x10);
         let r0 = e.mem.alloc(0x44);
         let r1 = e.mem.alloc(0x44);
@@ -186,13 +195,15 @@ fn pick_objects_and_destructors() {
         e.mem.set_u16(this + 0x22, 2);
         e.mem.set_u16(this + 0x24, 2);
         e.mem.set_u32(this + 0x28, 2);
-        e.register_double(PICK_TRAVERSE, move |e, a| {
+        e.register_double(PICK_GEOMETRY, move |e, a| {
             if !append {
                 e.mem.set_u32(a[2] + 0x28, valid);
             }
             u32::from(ok).into_ret()
         });
-        vec![this, 0x11, 0x22, u32::from(append)]
+        let origin = super::bv_harness::alloc_pt(e, [0.0; 3]);
+        let direction = super::bv_harness::alloc_pt(e, [1.0, 0.0, 0.0]);
+        vec![this, origin, direction, u32::from(append)]
     })
     .run()
     .assert_same();

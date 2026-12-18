@@ -609,7 +609,7 @@ pub(super) fn resize_lod_array(
 /// Overflow-guarded byte count matching the exe's `MUL; SETO; NEG; OR` allocation size check.
 #[inline]
 pub(super) fn guarded_alloc_size(count: u32, element_size: u32) -> u32 {
-    count.checked_mul(element_size).unwrap_or(u32::MAX)
+    count.saturating_mul(element_size)
 }
 
 /// Word-then-byte equality matching the compiler's inlined `memcmp`.

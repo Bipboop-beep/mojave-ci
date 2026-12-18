@@ -520,7 +520,7 @@ pub fn ni_p_sys_data_create_clone(
 ) -> Ptr<NiPSysData> {
     let clone = Ptr::<NiPSysData>::new(e.call(NI_NEW, &args![0x7cu32]).u32());
     if clone.is_null() {
-        e.call(0x00c2_4f20, &args![this, Ptr::NULL, process]);
+        e.call(0x00c2_4f20, &args![this, 0u32, process]);
         return Ptr::NULL;
     }
     e.call(PARTICLES_DATA_CONSTRUCTOR, &args![clone]);

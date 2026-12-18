@@ -9,7 +9,7 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::shader::program_factory as pf;
 use engine_typed::{crt, dispatch, draw, draw_f, game_update, scene_node, shader};
 
-const FACTORY_INSTANCE: u32 = 0x0126_fa10;
+pub(super) const FACTORY_INSTANCE: u32 = 0x0126_fa10;
 const CREATOR_MAP_SLOT: u32 = 0x0126_fa14;
 const FACTORY_DEVICE: u32 = 0x0126_fa18;
 
@@ -30,8 +30,6 @@ const NI_SPRINTF: u32 = 0x00a3_05b0;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
 const REPORT_ERROR: u32 = 0x00aa_0020;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
-const SPLIT_PATH: u32 = 0x00e9_83f0;
-const GET_FILE_EXTENSION: u32 = 0x00e9_8430;
 const POOL_REFILL: u32 = 0x0043_a080;
 
 /// Synthetic test callback addresses past `.text`.
@@ -61,7 +59,7 @@ pub(crate) fn alloc_cstr(e: &mut Engine, bytes: &[u8]) -> u32 {
     p
 }
 
-trait FactoryDiff {
+pub(super) trait FactoryDiff {
     fn factory_families(self) -> Diff;
 }
 
@@ -288,19 +286,6 @@ pub(crate) fn setup_world(e: &mut Engine) {
         Ret::default()
     });
 
-    e.register(SPLIT_PATH, |e, a| {
-        let src = e.mem.cstr(a[0]);
-        let (name_part, ext_part) = match src.iter().rposition(|&b| b == b'.') {
-            Some(dot) => (&src[..dot], &src[dot..]),
-            None => (src.as_slice(), &b""[..]),
-        };
-        e.mem.set_cstr(a[1], b"");
-        e.mem.set_cstr(a[2], b"");
-        e.mem.set_cstr(a[3], name_part);
-        e.mem.set_cstr(a[4], ext_part);
-        Ret::default()
-    });
-
     e.register(NI_SPRINTF, |e, a| {
         let dst = a[0];
         let fmt = e.mem.cstr(a[2]);
@@ -317,19 +302,9 @@ pub(crate) fn setup_world(e: &mut Engine) {
         e.mem.set_cstr(dst, &out);
         ret(out.len() as u32)
     });
-
-    e.register(GET_FILE_EXTENSION, |e, a| {
-        let src = e.mem.cstr(a[0]);
-        let ext = match src.iter().rposition(|&b| b == b'.') {
-            Some(dot) => &src[dot..],
-            None => &b""[..],
-        };
-        e.mem.set_cstr(a[1], ext);
-        Ret::default()
-    });
 }
 
-fn make_string_map(
+pub(super) fn make_string_map(
     e: &mut Engine,
     vtable_addr: u32,
     buckets: u32,
@@ -356,7 +331,7 @@ fn make_string_map(
     map
 }
 
-fn make_pointer_list(e: &mut Engine, list_addr: u32, elements: &[u32]) {
+pub(super) fn make_pointer_list(e: &mut Engine, list_addr: u32, elements: &[u32]) {
     let mut prev = 0u32;
     let mut head = 0u32;
     for &elem in elements {

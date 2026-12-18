@@ -245,27 +245,27 @@ pub fn strip_bound_update(
             let reach = x87_load32(x87_store32(x87_mul(other, factor)));
             let x = x87_load32(e.mem.u32(point));
             let t = x87_store32(x87_sub(x, reach));
-            if !(x87_load32(t) > x87_load32(low[0])) {
+            if !PartialOrd::gt(&x87_load32(t), &x87_load32(low[0])) {
                 low[0] = t;
             }
             let t = x87_store32(x87_add(x87_load32(e.mem.u32(point)), reach));
-            if !(x87_load32(t) < x87_load32(high[0])) {
+            if !PartialOrd::lt(&x87_load32(t), &x87_load32(high[0])) {
                 high[0] = t;
             }
             let t = x87_store32(x87_sub(x87_load32(e.mem.u32(point + 4)), reach));
-            if !(x87_load32(t) > x87_load32(low[1])) {
+            if !PartialOrd::gt(&x87_load32(t), &x87_load32(low[1])) {
                 low[1] = t;
             }
             let t = x87_store32(x87_add(reach, x87_m32(e.mem.u32(point + 4))));
-            if !(x87_load32(t) < x87_load32(high[1])) {
+            if !PartialOrd::lt(&x87_load32(t), &x87_load32(high[1])) {
                 high[1] = t;
             }
             let t = x87_store32(x87_sub(x87_load32(e.mem.u32(point + 8)), reach));
-            if !(x87_load32(t) > x87_load32(low[2])) {
+            if !PartialOrd::gt(&x87_load32(t), &x87_load32(low[2])) {
                 low[2] = t;
             }
             let t = x87_store32(x87_add(reach, x87_m32(e.mem.u32(point + 8))));
-            if !(x87_load32(t) < x87_load32(high[2])) {
+            if !PartialOrd::lt(&x87_load32(t), &x87_load32(high[2])) {
                 high[2] = t;
             }
             point_index = point_index.wrapping_add(1);

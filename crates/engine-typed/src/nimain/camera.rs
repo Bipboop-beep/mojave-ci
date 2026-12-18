@@ -176,7 +176,7 @@ fn world_pt_to_screen_pt_in<R: Real>(
     let py = ld::<R>(e, point + 4);
     let pz = ld::<R>(e, point + 8);
     let w_bits = transform_row_in::<R>(e, base, 3, px, py, pz).store();
-    if !(min_w < f32::from_bits(w_bits)) {
+    if !PartialOrd::lt(&min_w, &f32::from_bits(w_bits)) {
         return false;
     }
     let inv_bits = (R::ONE / R::load(w_bits)).store();
@@ -191,10 +191,10 @@ fn world_pt_to_screen_pt_in<R: Real>(
     let nx_f = e.mem.f32(out_x);
     let ny_f = e.mem.f32(out_y);
     let minus_one = e.global::<f32>(MINUS_ONE_FLOAT);
-    if !(minus_one <= nx_f) || !(nx_f <= 1.0) {
+    if !PartialOrd::le(&minus_one, &nx_f) || !PartialOrd::le(&nx_f, &1.0) {
         return false;
     }
-    if !(minus_one <= ny_f) || !(ny_f <= 1.0) {
+    if !PartialOrd::le(&minus_one, &ny_f) || !PartialOrd::le(&ny_f, &1.0) {
         return false;
     }
     let half = R::narrow(e.global::<f64>(HALF_DOUBLE));
@@ -396,7 +396,7 @@ fn projected_ranges_in<R: Real>(
     };
     let project = |e: &Engine, p: [R; 3], row: u32| -> Option<u32> {
         let w_bits = transform_row_in::<R>(e, base, 3, p[0], p[1], p[2]).store();
-        if !(min_w < f32::from_bits(w_bits)) {
+        if !PartialOrd::lt(&min_w, &f32::from_bits(w_bits)) {
             return None;
         }
         let numerator = transform_row_in::<R>(e, base, row, p[0], p[1], p[2]);

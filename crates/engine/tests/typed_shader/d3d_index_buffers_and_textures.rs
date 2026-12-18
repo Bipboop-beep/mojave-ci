@@ -125,7 +125,6 @@ const RELEASE_GROUP: u32 = 0x00e7_ecd0;
 const SHADER_IFACE_INIT: u32 = 0x00e8_0570;
 const SOURCE_CAST: u32 = 0x0065_3290;
 const PERSISTENT_CONSTRUCT: u32 = 0x00a9_81d0;
-const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
 const NI_SHADER_DESTRUCT: u32 = 0x00a8_f3a0;
 
 const SLOT_BASE_DEV: u32 = 0x00f8_2000;
@@ -175,7 +174,6 @@ fn setup_common(e: &mut Engine) {
         SET_SAMPLER_STATE_LEAF,
         RELEASE_GROUP,
         PERSISTENT_CONSTRUCT,
-        RENDERER_RELEASE_SHADER,
         NI_SHADER_DESTRUCT,
     ] {
         e.register(addr, |_, _| Ret::default());

@@ -116,10 +116,7 @@ pub(super) const PARALLEL_LIMIT: u32 = 0x0109_59f4;
 
 /// `NiIntersector` methods used by bounding volume find/test helpers.
 pub(super) const INTERSECTOR_TEST: u32 = 0x00ea_e6e0;
-pub(super) const INTERSECTOR_CONTACT_TIME: u32 = 0x00ea_e6f0;
-pub(super) const INTERSECTOR_CONTACT_POINT: u32 = 0x00ea_e700;
 pub(super) const INTERSECTOR_CONTACT_NORMAL: u32 = 0x00ea_e710;
-pub(super) const INTERSECTOR_FIND: u32 = 0x00ea_e7a0;
 
 /// `NiSegment::GetPoint` (`00eb6090`, `thiscall(segment, out, param)`).
 pub(super) const NI_SEGMENT_GET_POINT: u32 = 0x00eb_6090;

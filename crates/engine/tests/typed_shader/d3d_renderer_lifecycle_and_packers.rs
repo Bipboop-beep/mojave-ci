@@ -3,6 +3,7 @@
 //! (`gamebryo-061`, 33 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use super::dx9_renderer_ops::{setup_initialize, Dx9OpsDiff};
 use super::ROUNDING_BY_THREAD;
 use crate::configure::Configure;
 use engine_core::prelude::*;
@@ -32,21 +33,16 @@ const RELEASE_DEPTH_BUFFERS: u32 = 0x00e7_cec0;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const UNREGISTER_ALL_SHADERS: u32 = 0x00aa_0000;
 const RELEASE_INIT_RENDERER: u32 = 0x00e7_e8d0;
-const PROGRAM_FACTORY_SHUTDOWN: u32 = 0x00e9_2ec0;
-const PROGRAM_FACTORY_SET_RENDERER: u32 = 0x00e9_2f70;
 
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const FREE_LIBRARY: u32 = 0x00fd_f0a8;
-const CREATE_D3D9: u32 = 0x00e6_9460;
-const FINISH_CONSTRUCT: u32 = 0x00e6_b990;
-const RENDERER_INIT: u32 = 0x00e7_2e60;
-const PURGE_SHADERS: u32 = 0x00e7_5380;
 const STREAM_UNREG: u32 = 0x00a6_3520;
 const STREAM_REG: u32 = 0x00a6_4900;
 const PACKER_OUTER_TABLE: u32 = 0x0126_f550;
 
 fn setup_lifecycle(e: &mut Engine) {
     setup_base(e);
+    super::dx9_renderer::map_dx9_pages(e);
     e.map(0x011b_e000, 0x2000);
     e.map(0x011f_4000, 0x1000);
     e.map(0x0126_f000, 0x1000);
@@ -67,12 +63,8 @@ fn setup_lifecycle(e: &mut Engine) {
         ARRAY_SET_AT,
         UNREGISTER_ALL_SHADERS,
         RELEASE_INIT_RENDERER,
-        PROGRAM_FACTORY_SHUTDOWN,
-        PROGRAM_FACTORY_SET_RENDERER,
         LIST_REMOVE_ALL,
         FREE_LIBRARY,
-        FINISH_CONSTRUCT,
-        PURGE_SHADERS,
         STREAM_UNREG,
         STREAM_REG,
     ] {
@@ -425,29 +417,27 @@ fn renderer_transform_draw_and_lifecycle() {
         .assert_same();
 
     Diff::new((0x00e7_6210, life::renderer_create_entry as AbiFn))
-        .family(&SHADER)
-        .goes_by_address(&[
-            STRNCPY_S,
-            REPORT_EMPTY,
-            NI_NEW,
-            NI_ALLOC,
-            MEMSET,
-            RENDERER_BASE_CONSTRUCT,
-        ])
+        .dx9_ops()
+        .goes_by_address(&[0x00a6_22d0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
-            setup_lifecycle(e);
             let mode = c.word(0);
-            e.register_double(CREATE_D3D9, move |_, _| {
-                (if mode == 0 { u32::MAX } else { 0 }).into_ret()
-            });
-            e.register_double(RENDERER_INIT, move |e, a| {
-                if mode == 1 {
-                    e.mem.set_u32(a[0], OBJ_VT);
-                }
-                u32::from(mode == 2).into_ret()
-            });
-            vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+            let mut args = setup_initialize(e, if mode == 2 { 3 } else { 0 });
+            let renderer = args.remove(0);
+            let vt = e.mem.u32(renderer);
+            let renderer_vtable = 0x010e_e4bc;
+            for offset in (0..0x200).step_by(4) {
+                e.mem
+                    .set_u32(renderer_vtable + offset, e.mem.u32(vt + offset));
+            }
+            args.push(0);
+            if mode == 0 {
+                e.mem.set_u32(0x0126_f0d8, 0);
+                e.register(0x00fd_f0b0, |_, _| 0u32.into_ret());
+            }
+            e.register(STREAM_UNREG, |_, _| Ret::default());
+            e.register(STREAM_REG, |_, _| Ret::default());
+            args
         })
         .run()
         .assert_same();

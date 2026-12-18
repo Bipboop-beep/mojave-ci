@@ -1023,7 +1023,7 @@ pub fn ni_p_sys_mesh_emitter_process_clone(e: &mut Engine, this: Ptr, process: P
         e.mem.set_u32(slot.addr(), 0);
         let map = e.mem.u32(process.addr());
         e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
-        let clone = Ptr::new(e.mem.u32(slot.addr()));
+        let clone: Ptr = Ptr::new(e.mem.u32(slot.addr()));
         let mut i: u32 = 0;
         while i < u32::from(e.mem.u16(this.addr() + 0x60)) {
             let base = e.mem.u32(this.addr() + 0x58);
@@ -2084,8 +2084,8 @@ pub fn fn_00c1e080(
         for base in [0x1c, 0x28, 0x34, 0x40, 0x4c, 0x58] {
             copy_words(e, ORIGIN, at(base), 3);
         }
-        let skin = Ptr::new(skin);
-        let entry_ptr = Ptr::new(entry);
+        let skin: Ptr = Ptr::new(skin);
+        let entry_ptr: Ptr = Ptr::new(entry);
         for (point, normal, slot) in [(0x1c, 0x40, 0x74), (0x28, 0x4c, 0x78), (0x34, 0x58, 0x10)] {
             let corner = e.mem.u32(at(slot));
             e.call(
@@ -2256,8 +2256,8 @@ pub fn fn_00c1e4e0(
         for base in [0x1c, 0x28, 0x34, 0x40] {
             copy_words(e, ORIGIN, at(base), 3);
         }
-        let skin = Ptr::new(skin);
-        let entry_ptr = Ptr::new(entry);
+        let skin: Ptr = Ptr::new(skin);
+        let entry_ptr: Ptr = Ptr::new(entry);
         for (point, normal, corner) in [(0x1c, 0x34, first), (0x28, 0x40, second)] {
             e.call(
                 0x00c1_d230,

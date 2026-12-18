@@ -516,7 +516,7 @@ pub fn ni_mesh_p_sys_data_remove_from_pool(e: &mut Engine, this: Ptr, index: u32
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), index);
-        let removed = Ptr::new(e.call(0x00c2_0fd0, &args![pool, slot]).u32());
+        let removed: Ptr = Ptr::new(e.call(0x00c2_0fd0, &args![pool, slot]).u32());
         e.call(POINTER_ASSIGN, &args![result, removed]);
         let temporary = e.mem.u32(slot.addr());
         if temporary != 0 {

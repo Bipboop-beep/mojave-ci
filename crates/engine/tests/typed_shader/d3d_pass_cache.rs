@@ -858,9 +858,9 @@ fn d3d_program_cache_containers_and_io() {
         e.register_double(OBJ_SLOT_BASE + 0x54, move |_, _| extra.into_ret());
         e.register(OBJ_SLOT_BASE + 0x24, |_, _| 0x5adeu32.into_ret());
         e.register(OBJ_SLOT_BASE + 0x28, |_, _| 0x5adfu32.into_ret());
-        e.register(0x00e9_2eb0, |_, _| 0xfac0u32.into_ret());
-        e.register(0x00e9_37f0, |_, _| Ret::default());
-        e.register(0x00e9_3820, |_, _| Ret::default());
+        let factory = e.mem.alloc(0x1c);
+        e.mem.set_u32(0x0126_fa10, factory);
+
         e.register(OBJ_SLOT_BASE + 0x30, |e, a| {
             if a[2] == 4 {
                 e.mem.set_u32(a[1], 0x20);
@@ -1033,8 +1033,18 @@ fn d3d_program_cache_lifecycle_and_generate() {
             3u32.into_ret()
         });
         let prog = make_counted(e, 0);
-        e.register_double(0x00e9_3850, move |_, _| prog.into_ret());
-        e.register_double(0x00e9_38e0, move |_, _| prog.into_ret());
+        let factory = e.mem.alloc(0x1c);
+        e.mem
+            .set_u32(super::program_factory::FACTORY_INSTANCE, factory);
+        for offset in [0x14, 0x18] {
+            let map = super::program_factory::make_string_map(e, OBJ_VT, 1, 0, &[(b"src", prog)]);
+            e.mem.set_u32(factory + offset, map);
+        }
+        e.register(OBJ_SLOT_BASE + 4, |_, _| 0u32.into_ret());
+        e.register(OBJ_SLOT_BASE + 8, |e, a| {
+            (e.mem.cstr(a[1]) == e.mem.cstr(a[2])).into_ret()
+        });
+
         e.register(0x00a5_f860, |e, a| {
             e.mem.set_u32(a[0], a[1]);
             if a[1] != 0 {

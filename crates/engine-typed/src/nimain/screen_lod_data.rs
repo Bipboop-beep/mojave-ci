@@ -166,7 +166,7 @@ pub fn get_lod_level(e: &mut Engine, this: Ptr, camera: Ptr, _unused_1: u32) -> 
     if radius > distance {
         return 0;
     }
-    if !(ld(e, DISTANCE_EPSILON) < distance) && !distance.is_nan() {
+    if !PartialOrd::lt(&ld(e, DISTANCE_EPSILON), &distance) && !distance.is_nan() {
         return 0;
     }
     let scale = if e.mem.u8(cam + CAMERA_FRUSTUM_ORTHO) != 0 {

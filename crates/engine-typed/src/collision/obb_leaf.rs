@@ -414,7 +414,7 @@ pub fn edge_plane_crossing(
         (s0, s2, p0, MotionOrder::Mixed),
         (s1, s3, p1, MotionOrder::Late),
     ] {
-        if !(x87_mul(there, here) <= 0.0) {
+        if !PartialOrd::le(&x87_mul(there, here), &0.0) {
             continue;
         }
         if here == 0.0 && there == 0.0 {
@@ -555,7 +555,7 @@ pub fn edge_triangle_contact(
                 x87_mul(k, op_f32(e, time_b)),
                 x87_mul(load_f32(e, time_a), rest),
             ));
-            if !(load_f32(e, best) > at) {
+            if !PartialOrd::gt(&load_f32(e, best), &at) {
                 return 1;
             }
             e.mem.set_u32(best, x87_store32(at));
@@ -587,11 +587,11 @@ pub fn edge_triangle_contact(
             }
             let (k, rest) = cut(0, b0);
             let second = round_f32(x87_add(x87_mul(load_f32(e, b[1]), k), x87_mul(a[1], rest)));
-            if !(second >= 0.0) {
+            if !PartialOrd::ge(&second, &0.0) {
                 return 0;
             }
             let third = round_f32(x87_add(x87_mul(load_f32(e, b[2]), k), x87_mul(a[2], rest)));
-            if !(third >= 0.0) {
+            if !PartialOrd::ge(&third, &0.0) {
                 return 0;
             }
             return keep(e, k, rest, false);
@@ -603,11 +603,11 @@ pub fn edge_triangle_contact(
             }
             let (k, rest) = cut(1, b1);
             let first = round_f32(x87_add(x87_mul(k, op_f32(e, b[0])), x87_mul(a[0], rest)));
-            if !(first >= 0.0) {
+            if !PartialOrd::ge(&first, &0.0) {
                 return 0;
             }
             let third = round_f32(x87_add(x87_mul(load_f32(e, b[2]), k), x87_mul(a[2], rest)));
-            if !(third >= 0.0) {
+            if !PartialOrd::ge(&third, &0.0) {
                 return 0;
             }
             return keep(e, k, rest, true);
@@ -619,17 +619,17 @@ pub fn edge_triangle_contact(
             }
             let (k, rest) = cut(2, b2);
             let first = round_f32(x87_add(x87_mul(k, op_f32(e, b[0])), x87_mul(a[0], rest)));
-            if !(first >= 0.0) {
+            if !PartialOrd::ge(&first, &0.0) {
                 return 0;
             }
             let second = round_f32(x87_add(x87_mul(load_f32(e, b[1]), k), x87_mul(a[1], rest)));
-            if !(second >= 0.0) {
+            if !PartialOrd::ge(&second, &0.0) {
                 return 0;
             }
             return keep(e, k, rest, true);
         }
         let at = load_f32(e, time_a);
-        if !(load_f32(e, best) > at) {
+        if !PartialOrd::gt(&load_f32(e, best), &at) {
             return 1;
         }
         e.mem.set_u32(best, x87_store32(at));

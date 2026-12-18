@@ -604,7 +604,7 @@ enum ProfileAdd {
 
 /// Adds the profile names at +0x28 in order, each the way `how` says.
 fn add_profiles(e: &mut Engine, this: Ptr, names: &[u32], how: ProfileAdd) {
-    let array = Ptr::new(this.addr().wrapping_add(0x28));
+    let array: Ptr = Ptr::new(this.addr().wrapping_add(0x28));
     for name in names {
         e.with_stack(4, |e, local| match how {
             ProfileAdd::Created => {

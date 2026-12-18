@@ -88,7 +88,7 @@ const FIELD_CAMERA_POLYGONS: u32 = 0x114;
 const FIELD_CAMERA_TEXTURES: u32 = 0x124;
 
 fn block_bytes(count: u32, size: u32) -> u32 {
-    count.checked_mul(size).unwrap_or(u32::MAX)
+    count.saturating_mul(size)
 }
 
 fn destroy_element(e: &mut Engine, element: u32) {
@@ -477,7 +477,7 @@ pub fn element_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 // Typed from 00a90290
 pub fn screen_element_array_new(e: &mut Engine, count: u32) -> Ptr {
     let bytes = block_bytes(count, ELEMENT_SIZE);
-    let size = bytes.checked_add(4).unwrap_or(u32::MAX);
+    let size = bytes.saturating_add(4);
     let block = memory_allocate(e, size);
     if block == 0 {
         return Ptr::NULL;
