@@ -7,6 +7,7 @@ use super::helpers::{
     release_ref, store_viewer_string_inline, stream_io_one, viewer_class_name, viewer_ptr,
     viewer_u16, viewer_u32,
 };
+use super::palette::{memory_allocate, memory_deallocate};
 use super::{
     av_object, camera, color, geometry_data, misc, object, particle_meshes, tri_shape,
     tri_shape_data, viewer_strings,
@@ -21,9 +22,6 @@ const NI_SCREEN_GEOMETRY_DATA_RTTI: u32 = 0x011f_5e54;
 const NI_SCREEN_SPACE_CAMERA_RTTI: u32 = 0x011f_5e6c;
 
 const SCREEN_SPACE_POOL_SLOT: u32 = 0x011f_5e50;
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const D3D_PASS_RELEASE: u32 = 0x00e7_f900;
 const SCREEN_ELEMENT_CONSTRUCT_ADDR: u32 = 0x00a8_ff50;
@@ -92,14 +90,6 @@ const FIELD_POLYGON_COLORS: u32 = 0x18;
 const FIELD_CAMERA_POLYGONS: u32 = 0x114;
 const FIELD_CAMERA_TEXTURES: u32 = 0x124;
 
-fn mem_alloc(e: &mut Engine, size: u32) -> u32 {
-    e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
-}
-
-fn mem_dealloc(e: &mut Engine, block: u32) {
-    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
-}
-
 fn block_bytes(count: u32, size: u32) -> u32 {
     count.checked_mul(size).unwrap_or(u32::MAX)
 }
@@ -107,11 +97,11 @@ fn block_bytes(count: u32, size: u32) -> u32 {
 fn destroy_element(e: &mut Engine, element: u32) {
     let vertices = e.mem.u32(element + 8);
     e.mem.set_u32(element, SCREEN_ELEMENT_VTABLE);
-    mem_dealloc(e, vertices);
+    memory_deallocate(e, vertices);
     let colors = e.mem.u32(element + 0x0c);
-    mem_dealloc(e, colors);
+    memory_deallocate(e, colors);
     let coords = e.mem.u32(element + 0x10);
-    mem_dealloc(e, coords);
+    memory_deallocate(e, coords);
 }
 
 fn same_float(e: &Engine, a: u32, b: u32) -> bool {
@@ -250,7 +240,7 @@ fn pointer_array_scalar_dtor(e: &mut Engine, this: Ptr, flags: u32, vtable: u32)
     e.mem.set_u32(this.addr(), vtable);
     e.call(POINTER_ARRAY_DELETE, &args![block]);
     if flags & 1 != 0 {
-        mem_dealloc(e, this.addr());
+        memory_deallocate(e, this.addr());
     }
     this
 }
@@ -478,7 +468,7 @@ pub fn element_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
     e.mem.set_u32(this.addr(), ELEMENT_ARRAY_VTABLE);
     ni_free(e, block);
     if flags & 1 != 0 {
-        mem_dealloc(e, this.addr());
+        memory_deallocate(e, this.addr());
     }
     this
 }
@@ -487,7 +477,7 @@ pub fn element_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 pub fn screen_element_array_new(e: &mut Engine, count: u32) -> Ptr {
     let bytes = block_bytes(count, ELEMENT_SIZE);
     let size = bytes.checked_add(4).unwrap_or(u32::MAX);
-    let block = mem_alloc(e, size);
+    let block = memory_allocate(e, size);
     if block == 0 {
         return Ptr::NULL;
     }
@@ -522,13 +512,13 @@ pub fn screen_element_vector_deleting_destructor(e: &mut Engine, this: Ptr, flag
             remaining = remaining.wrapping_sub(1);
         }
         if flags & 1 != 0 {
-            mem_dealloc(e, block);
+            memory_deallocate(e, block);
         }
         return Ptr::new(block);
     }
     destroy_element(e, this.addr());
     if flags & 1 != 0 {
-        mem_dealloc(e, this.addr());
+        memory_deallocate(e, this.addr());
     }
     this
 }
@@ -622,10 +612,10 @@ pub fn screen_polygon_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
     let polygon = this.addr();
     let vertices = e.mem.u32(polygon + FIELD_POLYGON_VERTICES);
     e.mem.set_u32(polygon, NI_SCREEN_POLYGON_VTABLE);
-    mem_dealloc(e, vertices);
+    memory_deallocate(e, vertices);
     for field in [FIELD_POLYGON_TEXTURE, FIELD_POLYGON_COLORS] {
         let block = e.mem.u32(polygon + field);
-        mem_dealloc(e, block);
+        memory_deallocate(e, block);
     }
     typed_call!(super::FAMILY, 0x00a5_d3d0, object::destruct(e, this.cast()));
     if flags & 1 != 0 {
@@ -654,7 +644,7 @@ pub fn screen_polygon_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> P
         0x00a5_d450,
         object::copy_members(e, this, Ptr::new(clone), cloning)
     );
-    let block = mem_alloc(e, PROPERTY_STATE_SIZE);
+    let block = memory_allocate(e, PROPERTY_STATE_SIZE);
     let state = if block != 0 {
         let original = e.mem.u32(this.addr() + FIELD_POLYGON_PROPERTIES);
         typed_call!(
@@ -809,7 +799,7 @@ pub fn element_pool_destruct(e: &mut Engine, this: Ptr) {
         if first != 0 {
             let header = first.wrapping_sub(4);
             if e.mem.u32(header) == 0 {
-                mem_dealloc(e, header);
+                memory_deallocate(e, header);
             } else {
                 e.vcall(first, 0, &args![3u32]);
             }
@@ -818,7 +808,7 @@ pub fn element_pool_destruct(e: &mut Engine, this: Ptr) {
         if third != 0 {
             e.call(D3D_PASS_RELEASE, &args![third, 1u32]);
         }
-        mem_dealloc(e, inner);
+        memory_deallocate(e, inner);
     }
     let storage = e.mem.u32(base);
     ni_free(e, storage);
@@ -937,7 +927,7 @@ pub fn screen_polygon_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             2,
         );
         let count = |e: &Engine| u32::from(e.mem.u16(polygon + FIELD_POLYGON_VERTEX_COUNT));
-        let block = mem_alloc(e, block_bytes(count(e), 0x0c));
+        let block = memory_allocate(e, block_bytes(count(e), 0x0c));
         e.mem.set_u32(polygon + FIELD_POLYGON_VERTICES, block);
         let mut index = 0u32;
         while index < count(e) {
@@ -965,7 +955,7 @@ pub fn screen_polygon_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             stream_io_one(e, stream, false, texture_flag, 1, component, 1);
         }
         if e.mem.u8(texture_flag) != 0 {
-            let block = mem_alloc(e, block_bytes(count(e), 8));
+            let block = memory_allocate(e, block_bytes(count(e), 8));
             e.mem.set_u32(polygon + FIELD_POLYGON_TEXTURE, block);
             let mut index = 0u32;
             while index < count(e) {
@@ -995,7 +985,7 @@ pub fn screen_polygon_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         }
         if e.mem.u8(color_flag) != 0 {
             let entries = count(e);
-            let block = mem_alloc(e, block_bytes(entries, 0x10));
+            let block = memory_allocate(e, block_bytes(entries, 0x10));
             if block != 0 {
                 let mut remaining = i32::from_ne_bytes(entries.to_ne_bytes()).wrapping_sub(1);
                 let mut at = block;
@@ -1104,7 +1094,7 @@ pub fn texture_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 // Typed from 00a91120
 pub fn element_pool_grow(e: &mut Engine, this: Ptr, count: u32) {
     let pool = this.addr();
-    let header = mem_alloc(e, POOL_CHUNK_HEADER_SIZE);
+    let header = memory_allocate(e, POOL_CHUNK_HEADER_SIZE);
     if header != 0 {
         e.mem.set_u32(header + 4, count);
         e.mem.set_u32(header + 8, 0);
@@ -1170,7 +1160,7 @@ pub fn screen_geometry_data_destruct(e: &mut Engine, this: Ptr) {
             if element != 0 {
                 for field in [8u32, 0x0c, 0x10] {
                     let block = e.mem.u32(element + field);
-                    mem_dealloc(e, block);
+                    memory_deallocate(e, block);
                 }
                 let pool = e.mem.u32(SCREEN_SPACE_POOL_SLOT);
                 e.mem.set_u32(local.addr(), element);
@@ -1200,7 +1190,7 @@ pub fn screen_geometry_data_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00a91290
 pub fn sdm_init(e: &mut Engine) {
-    let block = mem_alloc(e, POOL_SIZE);
+    let block = memory_allocate(e, POOL_SIZE);
     if block == 0 {
         e.mem.set_u32(SCREEN_SPACE_POOL_SLOT, 0);
         return;
@@ -1419,7 +1409,7 @@ pub fn sdm_shutdown(e: &mut Engine) {
             0x00a9_0ac0,
             element_pool_destruct(e, Ptr::new(obj))
         );
-        mem_dealloc(e, obj);
+        memory_deallocate(e, obj);
     }
 }
 
@@ -1490,12 +1480,12 @@ pub fn screen_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
             let mut colors = 0u32;
             stream_io_one(e, stream, false, byte, 1, component, 1);
             if e.mem.u8(byte) != 0 {
-                points = mem_alloc(e, block_bytes(vc, 8));
+                points = memory_allocate(e, block_bytes(vc, 8));
                 stream_io_one(e, stream, false, points, vc.wrapping_mul(8), component, 8);
             }
             stream_io_one(e, stream, false, byte, 1, component, 1);
             if e.mem.u8(byte) != 0 {
-                let block = mem_alloc(e, block_bytes(vc, 0x10));
+                let block = memory_allocate(e, block_bytes(vc, 0x10));
                 if block != 0 {
                     typed_call!(
                         crate::dispatch::FAMILY,
@@ -1517,7 +1507,7 @@ pub fn screen_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
             let mut coords = 0u32;
             if set_count != 0 {
                 let total = u32::from(set_count).wrapping_mul(vc);
-                coords = mem_alloc(e, block_bytes(total, 8));
+                coords = memory_allocate(e, block_bytes(total, 8));
                 stream_io_one(
                     e,
                     stream,
@@ -1547,14 +1537,14 @@ pub fn screen_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
             e.mem.set_u32(free, last);
             let old = e.mem.u32(element + 8);
             e.mem.set_u32(element_slot, element);
-            mem_dealloc(e, old);
+            memory_deallocate(e, old);
             e.mem.set_u16(element + 4, low_u16(vc));
             e.mem.set_u32(element + 8, points);
             let old = e.mem.u32(element + 0x0c);
-            mem_dealloc(e, old);
+            memory_deallocate(e, old);
             e.mem.set_u32(element + 0x0c, colors);
             let old = e.mem.u32(element + 0x10);
-            mem_dealloc(e, old);
+            memory_deallocate(e, old);
             e.mem.set_u32(element + 0x10, coords);
             e.mem.set_u16(element + 6, set_count);
             typed_call!(

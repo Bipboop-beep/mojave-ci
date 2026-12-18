@@ -122,7 +122,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             viewer_strings::bool_value(e, Ptr::new(LABEL_VALUE), value != 0);
             words LABEL_VALUE, value
         )
-        .u32();
+        .addr();
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
 }

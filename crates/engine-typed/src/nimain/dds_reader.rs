@@ -329,7 +329,7 @@ pub fn read_header(
                 );
                 words b + 0x3c, bits, red, green, blue, alpha
             )
-            .u32();
+            .addr();
             copy_words(e, format, made, PIXEL_FORMAT_WORDS);
             copy_words(e, base + FIELD_FORMAT, made, PIXEL_FORMAT_WORDS);
             let mut words = vec![base, b + 0x3c];

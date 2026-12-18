@@ -112,7 +112,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             viewer_strings::bool_value(e, Ptr::new(LABEL_CULL_FLAG), flag != 0);
             words LABEL_CULL_FLAG, word
         )
-        .u32();
+        .addr();
         append_slot_viewer_text(e, strings, slot, text);
     });
 }
