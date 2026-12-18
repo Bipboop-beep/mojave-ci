@@ -47,6 +47,49 @@ fn sorts(e: &Engine, this: u32, geometry: u32) -> bool {
     (e.mem.u32(geometry.wrapping_add(GEOMETRY_FLAGS)) >> 6) & 1 == 0
 }
 
+// Typed from 00a9b480
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    typed_call!(
+        super::FAMILY,
+        0x00aa_0f00,
+        back_to_front_accumulator::construct(e, this.cast())
+    );
+    e.mem.set_u8(base + SORT_BY_CLOSEST_POINT, 0);
+    e.mem.set_u8(base + INTERFACE_SORT, 0);
+    e.mem.set_u32(base, NI_ALPHA_ACCUMULATOR_VTABLE);
+    e.mem.set_u8(base + OBSERVE_NO_SORT_HINT, 1);
+    this
+}
+
+// Typed from 00a9b4a0
+pub fn destruct(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), NI_ALPHA_ACCUMULATOR_VTABLE);
+    typed_call!(
+        super::FAMILY,
+        0x00aa_0dc0,
+        back_to_front_accumulator::destruct(e, this.cast())
+    );
+}
+
+// Typed from 00a9b4b0
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let block = ni_new(e, NI_ALPHA_ACCUMULATOR_SIZE);
+    if block == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        super::FAMILY,
+        0x00aa_0f00,
+        back_to_front_accumulator::construct(e, Ptr::new(block))
+    );
+    e.mem.set_u32(block, NI_ALPHA_ACCUMULATOR_VTABLE);
+    e.mem.set_u8(block + OBSERVE_NO_SORT_HINT, 1);
+    e.mem.set_u8(block + SORT_BY_CLOSEST_POINT, 0);
+    e.mem.set_u8(block + INTERFACE_SORT, 0);
+    Ptr::new(block)
+}
+
 // Typed from 00a9b530
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
     Ptr::new(NI_ALPHA_ACCUMULATOR_RTTI)
@@ -246,6 +289,9 @@ pub fn sort(e: &mut Engine, this: Ptr) {
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a9_b480, construct(Ptr) -> Ptr),
+        entry!(0x00a9_b4a0, destruct(Ptr)),
+        entry!(0x00a9_b4b0, create_object() -> Ptr),
         entry!(0x00a9_b530, get_rtti() -> Ptr),
         entry!(0x00a9_b4f0, load_binary(Ptr, Ptr)),
         entry!(0x00a9_b500, register_streamables(Ptr, Ptr) -> bool),

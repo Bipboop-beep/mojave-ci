@@ -444,6 +444,7 @@ fn geometry_create_leaves() {
         vec![model, form]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -551,6 +552,7 @@ fn geometry_create_leaves_floats() {
         vec![model, form(e, values, b"Leaf.dds", b"Tree.spt")]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -686,6 +688,7 @@ fn geometry_create_billboard() {
     .goes_by_address(&[0x00aa_13e0])
     .expect_stops(|case| case.word(0) == NO_ALPHA)
     .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }

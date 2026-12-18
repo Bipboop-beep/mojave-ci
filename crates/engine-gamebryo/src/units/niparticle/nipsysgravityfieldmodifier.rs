@@ -166,7 +166,7 @@ pub fn fn_00c2aa50(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00c2a9e0(e, Ptr::new(block)).addr()
+    e.call(0x00c2_a9e0, &args![block]).u32()
 }
 
 // Translated from 00c2aa70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -307,7 +307,7 @@ pub fn ni_p_sys_gravity_field_modifier_create_clone(
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00c2a9e0(e, Ptr::new(block))
+        e.call(0x00c2_a9e0, &args![block]).ptr()
     };
     e.call(FIELD_MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
     let off = NiPSysGravityFieldModifier::m_kDirection.off;
@@ -362,7 +362,7 @@ pub fn ni_p_sys_gravity_field_modifier_update(
     }
     let use_max_distance = e.get(field, NiPSysFieldModifier::m_bUseMaxDistance) != 0;
     if !use_max_distance && 0.0 == x87_m32(e.get(field, NiPSysFieldModifier::m_fAttenuation)) {
-        ni_p_sys_gravity_field_modifier_update_no_attenuation_no_dist(e, this, time, data);
+        e.call(0x00c2_aac0, &args![this, time, data]);
         return;
     }
     e.with_stack(0x108, |e, frame| {

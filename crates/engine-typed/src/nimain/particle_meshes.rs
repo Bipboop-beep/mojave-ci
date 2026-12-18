@@ -29,8 +29,6 @@ layout! {
 
 /// `NiParticleMeshes`'s vtable (`010a0a6c`, RTTI `.?AVNiParticleMeshes@@`).
 const NI_PARTICLE_MESHES_VTABLE: u32 = 0x010a_0a6c;
-/// `00a9b120` (`thiscall`, no stack words): the constructor body the creation functions run.
-const BASE_CONSTRUCT: u32 = 0x00a9_b120;
 /// The model data's object at +0x70.
 const MESH_DATA: u32 = 0x70;
 /// The slots of the object at model data +0x70 the meshes call: +0xa0 (selective update flags),
@@ -44,7 +42,6 @@ const SLOT_PURGE_RENDERER_DATA: u32 = 0xd8;
 const VIEWER_NAME_RTTI: u32 = 0x011f_5f64;
 /// `NiGetViewerString` (`00a7d330`), and the `NiTArray<char *>` resize (`0096ad30`) and
 /// `SetAt` (`0096ae90`).
-const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// The object the meshes forward to (model data +0xb8, then its +0x70).
@@ -134,7 +131,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshes> {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(BASE_CONSTRUCT, &args![object]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b120,
+        particles::construct(e, Ptr::new(object))
+    );
     e.mem.set_u32(object, NI_PARTICLE_MESHES_VTABLE);
     e.mem.set_u8(object + 0xc8, 1);
     Ptr::new(object)
@@ -173,7 +174,11 @@ pub fn create_clone(
         crate::crt::ni_file::allocate(e, 0xccu32)
     );
     if clone != 0 {
-        e.call(BASE_CONSTRUCT, &args![clone]);
+        typed_call!(
+            super::FAMILY,
+            0x00a9_b120,
+            particles::construct(e, Ptr::new(clone))
+        );
         e.mem.set_u32(clone, NI_PARTICLE_MESHES_VTABLE);
         e.mem.set_u8(clone + 0xc8, 1);
     }
@@ -295,7 +300,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshes>, strings: 
         particles::get_viewer_strings(e, this.cast(), strings)
     );
     let name = e.mem.u32(VIEWER_NAME_RTTI);
-    let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(name));
     let list = strings.addr();
     let index = u32::from(e.mem.u16(list + 0xa));
     if index >= u32::from(e.mem.u16(list + 8)) {

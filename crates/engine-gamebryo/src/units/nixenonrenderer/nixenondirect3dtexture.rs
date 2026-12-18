@@ -73,7 +73,7 @@ pub fn ni_texture_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
     if renderer_data != 0 {
         e.vcall(renderer_data, 0, &[1]);
     }
-    ni_texture_destructor(e, this);
+    e.call(0x00a5_f800, &args![this]);
     e.call(BASE_DESTRUCTOR_00A5C240, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x30u32]);
@@ -160,6 +160,7 @@ mod tests {
             order,
             vec![
                 0x0066_0000,
+                0x00a5_f800,
                 ENTER_CRITICAL_SECTION,
                 LEAVE_CRITICAL_SECTION,
                 BASE_DESTRUCTOR_00A5C240,
@@ -167,7 +168,7 @@ mod tests {
             ]
         );
         assert_eq!(log[1].1, vec![data, 1]);
-        assert_eq!(log[5].1, vec![texture, 0x30]);
+        assert_eq!(log[6].1, vec![texture, 0x30]);
         // No renderer data and no free.
         e.mem.set_u32(texture + 0x24, 0);
         e.call_log = Some(vec![]);

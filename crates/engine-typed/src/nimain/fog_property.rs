@@ -3,9 +3,9 @@
 
 use super::helpers::{
     append_slot_bool_viewer, append_slot_viewer_text, assign_ref_counted, format_viewer_string,
-    ni_new, release_ref, stream_io_one, VIEWER_STRING_FLOAT, VIEWER_STRING_NAME,
+    ni_new, release_ref, stream_io_one,
 };
-use super::{object, object_net, property};
+use super::{color, object, object_net, property};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -43,11 +43,6 @@ const TEXT_DEPTH: u32 = 0x010a_0eb4;
 const TEXT_FUNCTION: u32 = 0x010a_0ea8;
 const TEXT_COLOR: u32 = 0x010a_0ea0;
 
-/// `NiColor` callees not yet native.
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-const COLOR_GET_VIEWER_STRING: u32 = 0x00a6_96c0;
-
 /// Initializes an `NiFogProperty` in place: `NiObjectNET` base, vtable, default flags,
 /// depth 1.0 and default color from `FOG_DEFAULT_COLOR`.
 fn init_fog_property(e: &mut Engine, object: u32) {
@@ -66,6 +61,25 @@ fn init_fog_property(e: &mut Engine, object: u32) {
     for offset in [0u32, 4, 8] {
         let word = e.mem.u32(FOG_DEFAULT_COLOR + offset);
         e.mem.set_u32(object + FIELD_COLOR + offset, word);
+    }
+}
+
+// Typed from 00a99e00
+pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning_process: Ptr) {
+    let source = this.addr();
+    let target = clone.addr();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_d7a0,
+        crate::dispatch::forward::forward_29(e, this, clone, cloning_process)
+    );
+    let flags = e.mem.u16(source + FIELD_FLAGS);
+    e.mem.set_u16(target + FIELD_FLAGS, flags);
+    let depth = x87_quiet_bits(e.mem.u32(source + FIELD_DEPTH));
+    e.mem.set_u32(target + FIELD_DEPTH, depth);
+    for offset in [0u32, 4, 8] {
+        let word = e.mem.u32(source + FIELD_COLOR + offset);
+        e.mem.set_u32(target + FIELD_COLOR + offset, word);
     }
 }
 
@@ -212,7 +226,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         }
         stream_io_one(e, stream, false, base + FIELD_DEPTH, 4, size_slot.addr(), 4);
     });
-    e.call(COLOR_LOAD_BINARY, &args![base + FIELD_COLOR, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_9be0,
+        color::color_load_binary(e, Ptr::new(base + FIELD_COLOR), stream)
+    );
 }
 
 // Typed from 00a9a230
@@ -227,7 +245,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         stream_io_one(e, stream, true, base + FIELD_FLAGS, 2, size_slot.addr(), 2);
         stream_io_one(e, stream, true, base + FIELD_DEPTH, 4, size_slot.addr(), 4);
     });
-    e.call(COLOR_SAVE_BINARY, &args![base + FIELD_COLOR, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_9780,
+        color::color_save_binary(e, Ptr::new(base + FIELD_COLOR), stream)
+    );
 }
 
 // Typed from 00a9a2a0
@@ -240,12 +262,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let base = this.addr();
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(FOG_PROPERTY_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let enable = e.mem.u8(base + FIELD_FLAGS) & ENABLE_BIT;
         append_slot_bool_viewer(e, strings, slot.addr(), TEXT_ENABLE, enable);
         let depth = x87_quiet_bits(e.mem.u32(base + FIELD_DEPTH));
-        let text = e.call(VIEWER_STRING_FLOAT, &args![TEXT_DEPTH, depth]).u32();
+        let text = super::helpers::viewer_f32_bits(e, TEXT_DEPTH, depth);
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let function = (u32::from(e.mem.u16(base + FIELD_FLAGS)) >> 1) & 3;
         let text = typed_call!(
@@ -255,12 +277,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         )
         .addr();
         append_slot_viewer_text(e, strings, slot.addr(), text);
-        let text = e
-            .call(
-                COLOR_GET_VIEWER_STRING,
-                &args![base + FIELD_COLOR, TEXT_COLOR],
-            )
-            .u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_96c0,
+            color::color_get_viewer_string(e, Ptr::new(base + FIELD_COLOR), Ptr::new(TEXT_COLOR))
+        )
+        .addr();
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
 }
@@ -268,6 +290,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a9_9e00, copy_members(Ptr, Ptr, Ptr)),
         entry!(0x00a9_9e50, get_viewer_string(Ptr, u32) -> Ptr),
         entry!(0x00a9_9ed0, construct(Ptr) -> Ptr),
         entry!(0x00a9_9f60, create_clone(Ptr, Ptr) -> Ptr),

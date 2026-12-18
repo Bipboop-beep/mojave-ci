@@ -4980,7 +4980,7 @@ pub fn surgery_menu_set_animation(e: &mut Engine, this: Ptr, animation: u32) {
     }
     let me = e.mem.u32(SURGERY_MENU_ME);
     let frame = e.mem.u32(me + FIELD_E0);
-    e.call(0x00a6_d2d0, &args![frame]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(frame)); registers frame);
 }
 
 // Typed from 007e6320
@@ -6161,7 +6161,11 @@ let pick = component_local(frame, ARGUMENT_3);
 let mut found = false;
 engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0068_15c0, engine_core::typed::leaf::same_word(e, origin));
 engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0068_15c0, engine_core::typed::leaf::same_word(e, direction));
-e.call(0x00e9_8f20, &args![pick, 0u32, ARGUMENT_4]);
+engine_core::typed_call!(
+    crate::collision::FAMILY,
+    0x00e9_8f20,
+    crate::collision::pick_results::pick_construct(e, crate::word_as(pick), 0u32, ARGUMENT_4)
+);
 let camera = if engine_core::typed_call!(crate::ai::FAMILY, 0x008b_6200, crate::ai::actor_limbs::part_path(e, crate::word_as(this))) != 0 { engine_core::typed_call!(crate::ai::FAMILY, 0x008b_6200, crate::ai::actor_limbs::part_path(e, crate::word_as(this))) } else { let object = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e)); engine_core::typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(object))) };
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8b30, crate::cell_refs::tes_p2::fn_00458b30(e, crate::word_as(pick), 1u8); words pick, 1u32);
 let geometry = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055_9450, engine_core::typed::leaf::word_at_0(e, base + FIELD_4));
@@ -6172,8 +6176,19 @@ let first = engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2760, crat
 let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, first))).u32();
 let second = engine_core::typed_call!(crate::ai::FAMILY, 0x009a_9350, crate::ai::combat_utilities::sectors::float_at_38(e, crate::word_as(interface)); registers interface).f64();
 let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, second))).u32();
-e.call(0x00a7_1080, &args![camera, second, first, origin, direction, 0u32]);
-if e.call(0x00e9_8e20, &args![pick, origin, direction, 0u32]).bool() {
+{ let arg0 = camera; let arg1 = second; let arg2 = first; let arg3 = origin; let arg4 = direction; let arg5 = 0u32; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1080, crate::nimain::camera::window_point_to_ray(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5)); registers arg0, arg1, arg2, arg3, arg4, arg5) };
+if engine_core::typed_call!(
+    crate::collision::FAMILY,
+    0x00e9_8e20,
+    crate::collision::pick_results::pick_objects(
+        e,
+        crate::word_as(pick),
+        crate::word_as(origin),
+        crate::word_as(direction),
+        false,
+    );
+    words pick, origin, direction, 0u32
+) {
 let results = engine_core::typed_call!(crate::scripts::FAMILY, 0x0050_0940, crate::scripts::run::plus_18(e, crate::word_as(pick)));
 let record = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0096_8670, crate::dispatch::refs::array_item(e, crate::word_as(results), 0u32));
 if record != 0 {
@@ -6204,7 +6219,11 @@ found = true;
 }
 }
 }
-e.call(0x00e9_8fa0, &args![pick]);
+engine_core::typed_call!(
+    crate::collision::FAMILY,
+    0x00e9_8fa0,
+    crate::collision::pick_results::pick_destruct(e, crate::word_as(pick))
+);
 found
 })
 }

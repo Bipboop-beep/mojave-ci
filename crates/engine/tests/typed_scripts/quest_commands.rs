@@ -8040,6 +8040,7 @@ fn execute_script_show_special_book_menu() {
         2 => prepare_show_special_book_menu_picks_the_variant_by_the_parse(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -8232,6 +8233,7 @@ fn execute_script_show_caravan_menu() {
             5 => prepare_show_caravan_menu_opens_on_the_menu_target(e, 5),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -9237,6 +9239,7 @@ fn execute_script_play_magic_effect() {
             10 => prepare_play_magic_effect_destroys_a_model_hit_effect_that_fails(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -9290,6 +9293,7 @@ fn execute_place_pick_marker() {
 fn execute_script_dump_texture_palette() {
     Diff::new(entry!(0x005c_5a70, quest_commands::script_dump_texture_palette(ScriptArgs) -> bool))
         .goes_by_address(EXECUTE_CALLS)
+        .goes_by_address(&[D3D_FORMAT_ID])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
         .max_calls(0x800 * 32)

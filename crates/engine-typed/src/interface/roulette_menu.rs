@@ -2899,7 +2899,7 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             )
         );
         let table = e.mem.u32(base.wrapping_add(TABLE_GEOMETRY));
-        e.call(START_ANIMATIONS, &args![table]);
+        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(table)); registers table);
     }
     if e.mem.u32(CAMERA_NODE) == 0 {
         let camera = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, crate::word_as(this)); words this)).u32();

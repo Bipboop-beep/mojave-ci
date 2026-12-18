@@ -45,7 +45,7 @@ const VIEW_PROJECTION: u32 = 0xa00;
 const INVERSE_VIEW: u32 = 0xa40;
 
 /// `FLD dword` then `FSTP dword` of the float at `at`: its bits, a signalling NaN quieted.
-fn copy_float(e: &Engine, at: u32) -> u32 {
+pub(crate) fn copy_float(e: &Engine, at: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(at))
 }
 
@@ -78,7 +78,7 @@ fn invert_transpose(e: &mut Engine, matrix: u32, inverse: bool, transpose: bool)
 }
 
 /// Four float bit patterns at `at`.
-fn store_vector(e: &mut Engine, at: u32, values: [u32; 4]) {
+pub(crate) fn store_vector(e: &mut Engine, at: u32, values: [u32; 4]) {
     for (i, value) in (0u32..).zip(values) {
         e.set_global(at.wrapping_add(4 * i), value);
     }
@@ -86,7 +86,7 @@ fn store_vector(e: &mut Engine, at: u32, values: [u32; 4]) {
 
 /// A 32-bit dimension as `FILD` takes it (2^32 added, `FADD` of the float at `01099378`, when negative as a signed
 /// word), stored as a float.
-fn unsigned_to_float(e: &Engine, word: u32) -> u32 {
+pub(crate) fn unsigned_to_float(e: &Engine, word: u32) -> u32 {
     #[allow(clippy::cast_possible_wrap)]
     let signed = word as i32;
     let mut value = f64::from(signed);
@@ -223,19 +223,21 @@ fn defined_constant_now(
             if map != 0 {
                 let transform = e.global::<u32>(map.wrapping_add(0xc));
                 if transform != 0 {
-                    matrix = e.call(UPDATE_MATRIX, &args![transform]).u32();
+                    matrix = engine_core::typed_call!(crate::nimain::FAMILY, UPDATE_MATRIX, crate::nimain::texture_transform::update_matrix(e, crate::word_as(transform)); registers transform).u32();
                     (inverse, transpose) = flags(first);
                 }
             }
-            e.call(
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
                 SETUP_TEXTURE_TRANSFORM,
-                &args![
-                    second_matrix,
-                    matrix,
-                    u32::from(inverse),
-                    u32::from(transpose),
-                    4u32
-                ],
+                crate::shader::constant_map::setup_texture_transform_matrix(
+                    e,
+                    Ptr::new(second_matrix),
+                    Ptr::new(matrix),
+                    u8::from(inverse),
+                    u8::from(transpose),
+                    4
+                )
             );
             second_matrix
         };

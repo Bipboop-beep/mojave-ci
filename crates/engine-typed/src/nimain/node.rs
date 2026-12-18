@@ -1,7 +1,9 @@
 //! `NiNode`: the remaining streaming, cloning, equality, viewer strings, child insertion,
 //! renderer purge and `ApplyTransform` functions.
 
-use super::helpers::{add_ref, ni_new, release_ref, write_u32_stream, VIEWER_STRING_NAME};
+use super::helpers::{
+    add_ref, ni_new, release_ref, viewer_bool, viewer_class_name, write_u32_stream,
+};
 use super::particles_data::append_viewer_string;
 use super::quaternion::{fst, ld, spill};
 use super::{av_object, geometry, matrix3};
@@ -49,7 +51,6 @@ const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
 const TEXT_VISUAL: u32 = 0x0109_b6ac;
 
 fn child_count(e: &Engine, node: u32) -> u32 {
@@ -333,14 +334,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     );
     e.with_stack(4, |e, slot| {
         let name = e.mem.u32(NI_NODE_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = viewer_class_name(e, Ptr::new(name));
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, Ptr::new(strings), slot.addr());
         let bound = e.mem.u32(node + AV_WORLD_BOUND);
         let visual = bound != 0 && f32::from_bits(e.mem.u32(bound + 0xc)) != 0.0;
-        let text = e
-            .call(VIEWER_STRING_BOOL, &args![TEXT_VISUAL, u32::from(visual)])
-            .u32();
+        let text = viewer_bool(e, TEXT_VISUAL, visual);
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, Ptr::new(strings), slot.addr());
     });
@@ -456,6 +455,27 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
     clone
 }
 
+// Typed from 00a5f030
+pub fn create_object(e: &mut Engine) -> u32 {
+    let block = ni_new(e, NI_NODE_SIZE);
+    if block == 0 {
+        return 0;
+    }
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00a5_aa20,
+        crate::scene::node::object_new(e, Ptr::new(block))
+    );
+    e.mem.set_u32(block, NI_NODE_VTABLE);
+    e.mem.set_u16(block + CHILDREN_CAPACITY, 0);
+    e.mem.set_u16(block + CHILDREN_ESIZE, 0);
+    e.mem.set_u32(block + CHILDREN_BASE, 0);
+    e.mem.set_u16(block + CHILDREN_GROW_BY, 1);
+    e.mem.set_u16(block + CHILDREN_SIZE, 0);
+    e.mem.set_u32(block + CHILDREN, CHILD_ARRAY_BASE_VTABLE);
+    block
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
@@ -472,5 +492,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a5_ebe0, child_array_insert_at(Ptr, u32, Ptr) -> u32),
         entry!(0x00a5_edc0, insert_child_at(Ptr, u32, u32)),
         entry!(0x00a5_efa0, create_clone(Ptr, u32) -> u32),
+        entry!(0x00a5_f030, create_object() -> u32),
     ]
 }

@@ -1377,16 +1377,12 @@ const TEXTURE_DESTRUCT: u32 = 0x0045_cec0;
 const VALUES_EMPTY: u32 = 0x0064_db00;
 const VALUES_BEGIN: u32 = 0x0044_a170;
 /// `NiDevImageConverter`: constructor, destructor, `GenerateMipmapLevels`.
-const CONVERTER_CONSTRUCT: u32 = 0x00a7_b110;
-const CONVERTER_DESTRUCT: u32 = 0x00a7_aff0;
-const CONVERTER_MIPMAPS: u32 = 0x00a7_8090;
 const FORMAT_THREE_CHANNELS: u32 = 0x011a_a2e8;
 const FORMAT_FOUR_CHANNELS: u32 = 0x011a_a2a0;
 const PIXEL_BYTES: u32 = 0x0064_dac0;
 const MIPMAP_SETTING_OBJECT: u32 = 0x011d_59ac;
 const DEBUG_TEXTURE_FLAG: u32 = 0x011f_94b0;
 const DEBUG_TEXTURE: u32 = 0x00b6_b940;
-const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
 const TEXTURE_RESIZE: u32 = 0x00b6_bbd0;
 
@@ -1571,7 +1567,7 @@ pub fn get_compressed_image(
             let made = converter + 0xa7c;
             let iterator = made + 4;
             let scratch = iterator + 8;
-            e.call(CONVERTER_CONSTRUCT, &args![converter]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b110, crate::nimain::dev_image_converter::construct(e, crate::word_as(converter)); registers);
             e.call(TEXTURE_CONSTRUCT, &args![made, 0u32]);
             let begin = e.call(VALUES_BEGIN, &args![values, scratch]).u32();
             let word = e.mem.u32(begin);
@@ -1623,8 +1619,7 @@ pub fn get_compressed_image(
                 crate::cell_refs::tes::fn_00454af0(e, crate::word_as(MIPMAP_SETTING_OBJECT))
             ) != 0
             {
-                let mipmaps = e
-                    .call(CONVERTER_MIPMAPS, &args![converter, pixel_data, 0u32])
+                let mipmaps = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_8090, crate::nimain::dev_image_converter::generate_mipmap_levels(e, crate::word_as(converter), crate::word_as(pixel_data), crate::word_as(0u32)); registers)
                     .u32();
                 if pixel_data != 0 {
                     e.vcall(pixel_data, 0, &args![1u32]);
@@ -1636,11 +1631,7 @@ pub fn get_compressed_image(
             if e.mem.u8(DEBUG_TEXTURE_FLAG) != 0 {
                 e.call(DEBUG_TEXTURE, &args![source]);
             }
-            let created = e
-                .call(
-                    SOURCE_TEXTURE_CREATE,
-                    &args![source, 0u32, TEXTURE_PREFERENCES],
-                )
+            let created = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(source), crate::word_as(0u32), crate::word_as(TEXTURE_PREFERENCES)); registers)
                 .u32();
             e.call(TEXTURE_SET, &args![made, created]);
             let query = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, size));
@@ -1655,7 +1646,7 @@ pub fn get_compressed_image(
                 e.call(TEXTURE_ASSIGN, &args![texture, made]);
             }
             e.call(TEXTURE_DESTRUCT, &args![made]);
-            e.call(CONVERTER_DESTRUCT, &args![converter]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_aff0, crate::nimain::dev_image_converter::destruct(e, crate::word_as(converter)); registers);
         });
     }
     pointer_get(e, texture)

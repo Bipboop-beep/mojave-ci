@@ -152,13 +152,7 @@ pub fn ni_default_av_object_palette_process_clone(e: &mut Engine, this: Ptr, clo
         while e.mem.u32(position) != 0 {
             let empty = empty_handle(e);
             e.mem.set_u32(key, empty);
-            fn_00a8f770(
-                e,
-                Ptr::new(t + 8),
-                Ptr::new(position),
-                Ptr::new(key),
-                Ptr::new(value),
-            );
+            e.call(0x00a8_f770, &args![t + 8, position, key, value]);
             let object = e.mem.u32(value);
             if e.mem.u32(key) != 0 && object != 0 {
                 let map = e.mem.u32(cloning_process.addr());
@@ -196,7 +190,7 @@ pub fn recurse_and_add_objects_to_palette(e: &mut Engine, object: Ptr, palette: 
     let mut index = 0u32;
     while index < u32::from(e.mem.u16(node + 0xa6)) {
         let child = e.mem.u32(e.mem.u32(node + 0xa0) + index * 4);
-        recurse_and_add_objects_to_palette(e, Ptr::new(child), palette);
+        e.call(0x00a6_e870, &args![child, palette]);
         index += 1;
     }
 }
@@ -219,7 +213,7 @@ pub fn recurse_and_remove_objects_from_palette(e: &mut Engine, object: Ptr, pale
     let mut index = 0u32;
     while index < u32::from(e.mem.u16(node + 0xa6)) {
         let child = e.mem.u32(e.mem.u32(node + 0xa0) + index * 4);
-        recurse_and_remove_objects_from_palette(e, Ptr::new(child), palette);
+        e.call(0x00a6_e8e0, &args![child, palette]);
         index += 1;
     }
 }
@@ -326,13 +320,7 @@ pub fn ni_default_av_object_palette_link_object(e: &mut Engine, this: Ptr, strea
         while e.mem.u32(position) != 0 {
             let empty = empty_handle(e);
             e.mem.set_u32(key, empty);
-            fn_00a8f770(
-                e,
-                Ptr::new(t + 8),
-                Ptr::new(position),
-                Ptr::new(key),
-                Ptr::new(value),
-            );
+            e.call(0x00a8_f770, &args![t + 8, position, key, value]);
             let old = e.mem.u32(key);
             let object = e.mem.u32(value);
             if old != 0 && object != 0 {
@@ -352,13 +340,7 @@ pub fn ni_default_av_object_palette_link_object(e: &mut Engine, this: Ptr, strea
         while e.mem.u32(position) != 0 {
             let empty = empty_handle(e);
             e.mem.set_u32(key, empty);
-            fn_00a8f770(
-                e,
-                Ptr::new(m),
-                Ptr::new(position),
-                Ptr::new(key),
-                Ptr::new(value),
-            );
+            e.call(0x00a8_f770, &args![m, position, key, value]);
             let old = e.mem.u32(key);
             let name = e.mem.u32(value);
             if old != 0 && name != 0 {
@@ -541,13 +523,7 @@ pub fn ni_default_av_object_palette_save_binary(e: &mut Engine, this: Ptr, strea
         loop {
             let empty = empty_handle(e);
             e.mem.set_u32(slot, empty);
-            fn_00a8f770(
-                e,
-                Ptr::new(t + 8),
-                Ptr::new(position),
-                Ptr::new(slot),
-                Ptr::new(value),
-            );
+            e.call(0x00a8_f770, &args![t + 8, position, slot, value]);
             let key = e.mem.u32(slot);
             e.call(STREAM_SAVE_C_STRING, &args![stream, key]);
             let object = e.mem.u32(value);
@@ -591,13 +567,7 @@ pub fn ni_default_av_object_palette_is_equal(e: &mut Engine, this: Ptr, other: P
         loop {
             let empty = empty_handle(e);
             e.mem.set_u32(slot, empty);
-            fn_00a8f770(
-                e,
-                Ptr::new(map),
-                Ptr::new(position),
-                Ptr::new(slot),
-                Ptr::new(value),
-            );
+            e.call(0x00a8_f770, &args![map, position, slot, value]);
             let found = e.vcall(other.addr(), 0x8c, &args![slot]).u32();
             let key = e.mem.u32(slot);
             release(e, key);
@@ -690,13 +660,7 @@ pub fn ni_default_av_object_palette_get_viewer_strings(e: &mut Engine, this: Ptr
         loop {
             let empty = empty_handle(e);
             e.mem.set_u32(slot, empty);
-            fn_00a8f770(
-                e,
-                Ptr::new(map),
-                Ptr::new(position),
-                Ptr::new(slot),
-                Ptr::new(value),
-            );
+            e.call(0x00a8_f770, &args![map, position, slot, value]);
             let text = e
                 .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x60u32])
                 .u32();

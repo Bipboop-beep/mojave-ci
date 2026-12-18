@@ -112,7 +112,7 @@ fn facegen_coords_sum() {
     // The translation copies a single source plainly; the typed sum through `typed_call!`.
     .translation_calls_plainly(&[0x0065_29a0])
     .family(&engine_typed::scripts::SCRIPTS)
-    .goes_by_address(&[0x0043_b1d0, 0x0044_dee0, 0x0060_b980])
+    .goes_by_address(&[0x0043_b1d0, 0x0044_dee0, 0x0060_b980, 0x00a5_ff10])
     .goes_by_address(&[0x0060_b340, 0x0060_b3f0, 0x0060_b980])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -334,7 +334,7 @@ fn control_doubles(e: &mut Engine) {
 fn facegen_coords_last_statistic() {
     Diff::new(entry!(0x0065_21b0, coords::last_statistic(u32, u32) -> i32))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_1b30, 0x0065_7a30])
+        .goes_by_address(&[0x0065_1b30, 0x0065_7a30, 0x00a5_ff10])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -398,6 +398,7 @@ fn facegen_coords_set_statistic() {
         0x0065_2230,
         0x0065_7a50,
         0x0044_9680,
+        0x00a5_ff10,
     ])
     .translation_calls_plainly(&[0x0065_2230])
     .inputs(&[
@@ -440,7 +441,7 @@ fn facegen_coords_control_value() {
         coords::control_value(u32, u32, u32) -> f64
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_1b30])
+    .goes_by_address(&[0x0065_1b30, 0x00a5_ff10])
     .inputs(&[
         Input::Of(&[0x100, 0x7000]),
         Input::Of(&[0, 1, 5]),
@@ -463,7 +464,7 @@ fn facegen_coords_set_control() {
         coords::set_control(u32, u32, u32, f32) -> u32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_2440, 0x0065_24e0])
+    .goes_by_address(&[0x0065_2440, 0x0065_24e0, 0x00a5_ff10])
     .inputs(&[
         Input::Of(&[0x100, 0x7003]),
         // Either slot, or neither (both values asked).
@@ -488,7 +489,7 @@ fn facegen_coords_set_controls() {
         coords::set_controls(u32, u32, u32) -> u32
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_1b30])
+    .goes_by_address(&[0x0065_1b30, 0x00a5_ff10])
     .inputs(&[Input::Of(&[0x100, 0x7003]), Input::Of(&[0, 3])])
     .setup(|e, case: &Case| {
         globals(e);
@@ -506,7 +507,7 @@ fn facegen_coords_set_controls() {
 fn facegen_coords_controls_step() {
     Diff::new(entry!(0x0065_2fc0, coords::controls_step(f32, u32, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0065_1b30])
+        .goes_by_address(&[0x0065_1b30, 0x00a5_ff10])
         .inputs(&[
             Input::Of(&[0, 0x3f00_0000, 0x7f80_0001]),
             Input::Of(&[0, 0x100]),
@@ -664,6 +665,7 @@ fn facegen_coords_debug_sweep() {
             0x0065_2320,
             0x0065_2e00,
             0x0065_a970,
+            0x00a5_ff10,
         ])
         .translation_calls_plainly(&[0x0065_2230])
         .goes_by_address(&[0x005d_9fb0, 0x0060_1800, 0x0060_3ad0, 0x0060_7310])

@@ -294,6 +294,13 @@ fn resizable_rtti() {
         .shapes()
         .inputs(&[Input::Word])
         .setup(receiver)
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00a7_45c0,
+            0x00a7_4690,
+            0x00a7_d330,
+            0x00a7_d510,
+        ])
         .run()
         .assert_same();
 }
@@ -304,6 +311,13 @@ fn segmented_rtti() {
         .shapes()
         .inputs(&[Input::Word])
         .setup(receiver)
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00a7_45c0,
+            0x00a7_4690,
+            0x00a7_d330,
+            0x00a7_d510,
+        ])
         .run()
         .assert_same();
 }
@@ -314,6 +328,13 @@ fn accumulator_rtti() {
         .shapes()
         .inputs(&[Input::Word])
         .setup(receiver)
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00a7_45c0,
+            0x00a7_4690,
+            0x00a7_d330,
+            0x00a7_d510,
+        ])
         .run()
         .assert_same();
 }
@@ -327,6 +348,13 @@ fn resizable_world_bound() {
     .shapes()
     .inputs(&[Input::Word])
     .setup(|_, c| vec![c.word(0)])
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -340,6 +368,13 @@ fn resizable_link_object() {
     .shapes()
     .inputs(THUNK_INPUTS)
     .setup(thunk_words)
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -353,6 +388,13 @@ fn resizable_register_streamables() {
     .shapes()
     .inputs(THUNK_INPUTS)
     .setup(thunk_words)
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -366,6 +408,13 @@ fn resizable_is_equal() {
     .shapes()
     .inputs(THUNK_INPUTS)
     .setup(thunk_words)
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -394,6 +443,13 @@ fn resizable_set_local_bound() {
             c.word(3),
         ]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -410,6 +466,13 @@ fn resizable_delete() {
         world(e, c.word(0), false);
         vec![resizable(e, c.word(0), true), c.word(1)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -430,6 +493,13 @@ fn segmented_delete() {
         world(e, c.word(0), false);
         vec![segmented(e, c.word(2), 1, 3, 1), c.word(1)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -446,6 +516,13 @@ fn accumulator_delete() {
         world(e, c.word(0), false);
         vec![patterned(e, 0xc), c.word(1)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -462,6 +539,13 @@ fn resizable_new_with_data() {
         world(e, c.word(0), false);
         vec![resizable(e, c.word(0), true), 0x0d00_0000 + c.word(0)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -478,6 +562,13 @@ fn resizable_render_immediate() {
         world(e, c.word(0), false);
         vec![resizable(e, c.word(0), true), 0x0e00_0000 + c.word(0)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -504,6 +595,13 @@ fn resizable_only_render_immediate() {
         }
         vec![shape, r.renderer]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -522,6 +620,13 @@ fn resizable_create_clone() {
         world(e, c.word(0), c.word(1) != 0);
         vec![resizable(e, c.word(0), true), 0x0f00_0000 + c.word(0)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -535,6 +640,13 @@ fn resizable_save_binary() {
     .shapes()
     .inputs(&[Input::Of(SEEDS)])
     .setup(count_stream_words)
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -548,6 +660,13 @@ fn resizable_load_binary() {
     .shapes()
     .inputs(&[Input::Of(SEEDS)])
     .setup(count_stream_words)
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -567,6 +686,13 @@ fn resizable_viewer_strings() {
         let s = strings(e, c.word(1));
         vec![resizable(e, c.word(0), true), s]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -587,6 +713,13 @@ fn resizable_update_world_bound() {
         }
         vec![resizable(e, c.word(0), c.word(1) != 0)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -597,6 +730,13 @@ fn enable_segment() {
         .shapes()
         .inputs(SWITCH_INPUTS)
         .setup(switch_words)
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00a7_45c0,
+            0x00a7_4690,
+            0x00a7_d330,
+            0x00a7_d510,
+        ])
         .run()
         .assert_same();
 }
@@ -610,6 +750,13 @@ fn disable_segment() {
     .shapes()
     .inputs(SWITCH_INPUTS)
     .setup(switch_words)
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -634,6 +781,13 @@ fn segmented_render_immediate() {
             0x0e10_0000,
         ]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -647,6 +801,13 @@ fn segmented_new() {
             world(e, c.word(0), c.word(1) != 0);
             vec![]
         })
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00a7_45c0,
+            0x00a7_4690,
+            0x00a7_d330,
+            0x00a7_d510,
+        ])
         .run()
         .assert_same();
 }
@@ -671,6 +832,13 @@ fn segmented_copy_members() {
         let clone = segmented(e, if c.word(2) != 0 { 2 } else { u32::MAX }, 3, 3, 0);
         vec![this, clone, 0x0c10_0000 + c.word(0)]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -688,6 +856,13 @@ fn segmented_create_clone() {
         world(e, c.word(0), c.word(2) != 0);
         vec![segmented(e, c.word(1), 0b101, 0b110, 1), 0x0c20_0000]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -711,6 +886,13 @@ fn segmented_load_binary() {
         let s = stream(e, c.word(0));
         vec![segmented(e, c.word(1), 1, 3, 0), s]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -728,6 +910,13 @@ fn segmented_save_binary() {
         let s = stream(e, 0);
         vec![segmented(e, c.word(0), 0b101, 0b11011, 1), s]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -804,6 +993,13 @@ fn segmented_viewer_strings() {
         let s = strings(e, c.word(2));
         vec![segmented(e, c.word(0), c.word(1), 0b110110, 1), s]
     })
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_45c0,
+        0x00a7_4690,
+        0x00a7_d330,
+        0x00a7_d510,
+    ])
     .run()
     .assert_same();
 }
@@ -821,6 +1017,13 @@ fn enable_all_segments() {
             world(e, 0, false);
             vec![segmented(e, c.word(0), c.word(1), c.word(2), 1)]
         })
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00a7_45c0,
+            0x00a7_4690,
+            0x00a7_d330,
+            0x00a7_d510,
+        ])
         .run()
         .assert_same();
 }

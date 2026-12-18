@@ -1,9 +1,9 @@
 //! `NiIntegerExtraData`: cloning and viewer strings (`00a99c80`, `00a99d70`).
 
 use super::extra_data;
-use super::helpers::{append_viewer_class_name, append_viewer_text, ni_new, VIEWER_STRING_INT};
+use super::helpers::{append_viewer_class_name, append_viewer_text, ni_new, viewer_i32_word};
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiIntegerExtraData` vtable, size, RTTI, field offset and viewer label.
 const INTEGER_EXTRA_DATA_VTABLE: u32 = 0x010a_0d24;
@@ -43,7 +43,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, INTEGER_EXTRA_DATA_RTTI, strings);
     let value = e.mem.u32(this.addr() + FIELD_VALUE);
-    let text = e.call(VIEWER_STRING_INT, &args![LABEL_VALUE, value]).u32();
+    let text = viewer_i32_word(e, LABEL_VALUE, value);
     append_viewer_text(e, strings, text);
 }
 

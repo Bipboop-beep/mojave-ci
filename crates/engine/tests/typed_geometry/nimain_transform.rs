@@ -160,6 +160,7 @@ fn texture_transform_load_and_save() {
         e.mem.write(this, &[0xaa; 0x48]);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_8c80, 0x00a6_8ce0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -181,6 +182,7 @@ fn texture_transform_load_and_save() {
         }
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_8c80, 0x00a6_8ce0])
     .run()
     .assert_same();
 }

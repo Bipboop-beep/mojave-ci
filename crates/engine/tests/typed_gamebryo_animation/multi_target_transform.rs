@@ -194,6 +194,7 @@ fn is_equal_compares_the_counts_and_the_targets() {
         let other = target_controller(e, &theirs);
         vec![this, other]
     })
+    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -229,6 +230,7 @@ fn destructor_deletes_the_array_and_frees_the_table() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -445,6 +447,7 @@ fn member_copy_copies_the_base_then_each_interpolator() {
         let destination = e.mem.alloc(0x40);
         vec![this, destination, 0x7777]
     })
+    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
 }
@@ -482,6 +485,7 @@ fn process_clone_stores_the_clones_of_the_targets() {
         e.mem.set_u32(process, map);
         vec![this, process]
     })
+    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -557,6 +561,7 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -623,6 +628,7 @@ fn create_clone_makes_an_empty_controller_and_copies_into_it() {
         vec![this, 0x7777]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -660,6 +666,7 @@ fn load_binary_reads_the_count_and_resolves_the_links() {
         let this = e.mem.alloc(0x40);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }
@@ -694,6 +701,7 @@ fn save_binary_writes_the_count_then_each_target_link() {
         let this = target_controller(e, &targets);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -729,6 +737,7 @@ fn get_viewer_strings_appends_the_class_name_and_the_count() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d490])
     .run()
     .assert_same();
 }

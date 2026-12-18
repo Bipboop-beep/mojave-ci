@@ -275,6 +275,8 @@ fn link_object_builds_sequences_or_maps_linked_ones() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d500])
+    .goes_by_address(&[MAP_SET_AT])
     .run()
     .assert_same();
 }
@@ -323,6 +325,7 @@ fn fn_00a4da20_constructs_the_manager() {
             vec![manager]
         })
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -358,6 +361,7 @@ fn keyframe_manager_scalar_deleting_destructor_tears_down_the_map() {
     .translation_calls_plainly(&[0x00a4_d660])
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -414,6 +418,7 @@ fn fn_00a4dac0_adds_the_found_sequence() {
         };
         vec![manager, 0x11, second, 0]
     })
+    .goes_by_address(&[MAP_SET_AT])
     .run()
     .assert_same();
 }
@@ -443,6 +448,7 @@ fn create_object_allocates_and_constructs() {
     .translation_calls_plainly(&[0x00a4_da20])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -514,6 +520,7 @@ fn load_binary_reads_sequences_or_the_old_link_table() {
     .goes_by_address(&[0x00a4_dac0, 0x00a4_d780])
     .translation_calls_plainly(&[0x00a4_dac0, 0x00a4_d780])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }

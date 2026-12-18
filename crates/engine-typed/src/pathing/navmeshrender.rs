@@ -2491,21 +2491,7 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
     let shape = if memory == 0 {
         0
     } else {
-        e.call(
-            NI_TRI_SHAPE_CONSTRUCT,
-            &args![
-                memory,
-                a_count & 0xffff,
-                points,
-                0u32,
-                colours,
-                0u32,
-                0u32,
-                0u32,
-                triangle_count & 0xffff,
-                build.index_buffer
-            ],
-        )
+        engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(memory), crate::word_as(a_count & 0xffff), crate::word_as(points), crate::word_as(0u32), crate::word_as(colours), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count & 0xffff), crate::word_as(build.index_buffer)); registers memory, a_count & 0xffff, points, 0u32, colours, 0u32, 0u32, 0u32, triangle_count & 0xffff, build.index_buffer)
         .u32()
     };
     pointer_construct(e, frame + F_TRI_SHAPE, shape);

@@ -143,7 +143,7 @@ pub fn fn_00e7cac0(
         set_stage_state(e, stage, 1, 2);
         set_stage_state(e, stage, 4, 2);
     }
-    fn_00e7ca20(e, this, Ptr::new(texture));
+    e.call(0x00e7_ca20, &args![this, texture]);
     0
 }
 

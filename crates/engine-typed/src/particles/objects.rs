@@ -27,14 +27,11 @@ const LIFE_SPAN_VAR: u32 = 0x4c;
 const SCALE: u32 = 0x50;
 
 /// The `NiPSysModifier` constructor (`00c31720`) and member copy (`00c31780`).
-const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
-const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
 /// `NiPSysEmitter`'s vtable and the initial colour the constructor reads (`011a9be0`, four
 /// floats).
 const EMITTER_VTABLE: u32 = 0x010b_de84;
 const DEFAULT_COLOR: u32 = 0x011a_9be0;
-/// `NiPSysData`'s base constructor (`00a963f0`) and vtable.
-const PSYS_DATA_BASE_CONSTRUCTOR: u32 = 0x00a9_63f0;
+/// `NiPSysData`'s vtable.
 const PSYS_DATA_VTABLE: u32 = 0x010b_e254;
 
 // Typed from 00c21910
@@ -66,7 +63,11 @@ pub fn update_wrapper(e: &mut Engine, this: Ptr, update: Ptr, value: u32) {
 /// colour from `011a9be0`, the initial radius and the scale one, the radius variation, the life
 /// span and its variation zero. Answers `this`.
 pub fn emitter_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MODIFIER_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1720,
+        super::modifier_base::construct(e, Ptr::new(this.addr()))
+    );
     let zero = 0.0f32.to_bits();
     let one = 1.0f32.to_bits();
     e.mem.set_u32(this.addr() + SPEED, zero);
@@ -99,7 +100,16 @@ pub fn emitter_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 /// and its variation, and the radius variation (last); each float is quieted through the x87. The
 /// scale is not copied.
 pub fn emitter_copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
-    e.call(MODIFIER_COPY_MEMBERS, &args![this, dest, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1780,
+        super::modifier_base::copy_members(
+            e,
+            Ptr::new(this.addr()),
+            Ptr::new(dest.addr()),
+            process
+        )
+    );
     let copy_float = |e: &mut Engine, field: u32| {
         let value = super::data::quiet(e.mem.u32(this.addr() + field));
         e.mem.set_u32(dest.addr() + field, value);
@@ -129,7 +139,11 @@ pub fn emitter_copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) 
 /// +0x70 and +0x74 and the 16-bit counts at +0x78 and +0x7a cleared, the class's vtable set (between
 /// the two count clears, as the exe stores it). Answers `this`.
 pub fn psys_data_constructor(e: &mut Engine, this: Ptr<NiPSysData>) -> Ptr<NiPSysData> {
-    e.call(PSYS_DATA_BASE_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_63f0,
+        crate::nimain::particles_data::construct(e, this.cast())
+    );
     let t = this.addr();
     e.mem.set_u32(t + 0x70, 0);
     e.mem.set_u32(t + 0x74, 0);

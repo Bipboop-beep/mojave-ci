@@ -5,7 +5,7 @@
 use super::helpers::{
     add_ref, append_viewer_class_name, append_viewer_text, assign_ref_counted, empty_fixed_string,
     enter_spin_lock, leave_spin_lock, name_release, ni_new, ni_sized_delete, release_ref,
-    stream_io_one, VIEWER_STRING_POINTER, VIEWER_STRING_TEXT, VIEWER_STRING_UNSIGNED,
+    stream_io_one,
 };
 use super::quaternion::{fst, ld};
 use super::{av_object, geometry_data, matrix3, object, object_net};
@@ -889,17 +889,13 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, GEOMETRY_RTTI, strings);
     let data = e.mem.u32(base + FIELD_MODEL_DATA);
-    let text = e
-        .call(VIEWER_STRING_POINTER, &args![TEXT_GEOM_DATA, data])
-        .u32();
+    let text = super::helpers::viewer_ptr(e, TEXT_GEOM_DATA, data);
     append_viewer_text(e, strings, text);
     let shader = e.mem.u32(base + FIELD_SHADER);
     if shader != 0 {
         let handle = e.vcall(shader, SLOT_GET_RTTI, &args![]).u32();
         let handle = e.mem.u32(handle);
-        let text = e
-            .call(VIEWER_STRING_TEXT, &args![TEXT_SHADER, handle])
-            .u32();
+        let text = super::helpers::viewer_str(e, TEXT_SHADER, Ptr::new(handle));
         append_viewer_text(e, strings, text);
     }
     let skin = e.mem.u32(base + FIELD_SKIN_INSTANCE);
@@ -907,9 +903,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let partitions = e.mem.u32(skin + SKIN_PARTITIONS);
         if partitions != 0 {
             let count = e.mem.u32(partitions + PARTITIONS_COUNT);
-            let text = e
-                .call(VIEWER_STRING_UNSIGNED, &args![TEXT_SKIN_PARTITIONS, count])
-                .u32();
+            let text = super::helpers::viewer_u32(e, TEXT_SKIN_PARTITIONS, count);
             append_viewer_text(e, strings, text);
         }
     }

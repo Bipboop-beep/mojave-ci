@@ -202,7 +202,7 @@ pub fn ni_tri_strips_data_destructor(e: &mut Engine, this: Ptr) {
 /// destructor, then the sized delete of 0x50 bytes when bit 0 of `flags`
 /// is set. Answers `this`.
 pub fn ni_tri_strips_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    ni_tri_strips_data_destructor(e, this);
+    e.call(0x00a7_6040, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0x50u32]);
     }

@@ -21,6 +21,7 @@ fn conditions_from_00800700() {
             ],
             true,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x0080_09d0, methods::set_offset(Ptr)))
@@ -40,6 +41,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x0080_41c0, methods::update_form_type(Ptr, u32)))
@@ -66,6 +68,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x0083_da30, methods::object_get(Ptr, u32) -> u32))
@@ -85,6 +88,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x0083_de60, methods::get_limit(Ptr) -> bool))
@@ -105,6 +109,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x0084_fd30, methods::initialize_globals()))
@@ -119,6 +124,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -150,6 +156,7 @@ fn conditions_from_00800700() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x0085_2700, methods::get_offset(Ptr) -> bool))
@@ -165,6 +172,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -189,6 +197,7 @@ fn conditions_from_00800700() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x009f_cfe0, methods::close_handle_destruct(Ptr)))
@@ -205,6 +214,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_d0a0, methods::e_pointer_update_co_task_mem_alloc(Ptr, Ptr) -> u32))
@@ -227,6 +237,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_d180, methods::get_step(Ptr) -> u32))
@@ -243,6 +254,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_94f0, methods::initialize_globals_3() -> u32))
@@ -265,6 +277,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a3_0330, methods::ni_interp_controller_construct_2() -> Ptr))
@@ -280,9 +293,10 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a4_11c0, methods::create_blend_interpolator_query_operator_new(u32, u32, u32, u32, u32, u32) -> Ptr)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x00a4_0520, &[Sample(7)])]], true).run().assert_same();
+    Diff::new(entry!(0x00a4_11c0, methods::create_blend_interpolator_query_operator_new(u32, u32, u32, u32, u32, u32) -> Ptr)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x00a4_0520, &[Sample(7)])]], true).goes_by_address(&[0x00a6_d220, 0x00a6_d290]).run().assert_same();
     Diff::new(entry!(0x00a4_11f0, methods::ni_float_extra_data_controller_construct() -> Ptr))
         .family(&DISPATCH)
         .with_paths(
@@ -297,6 +311,7 @@ fn conditions_from_00800700() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -317,6 +332,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_40d0, methods::destruct(u32, u32) -> u32))
@@ -338,6 +354,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_4370, methods::remove_all_destruct(u32, u32) -> u32))
@@ -359,6 +376,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_4410, methods::ni_t_array_destruct(u32, u32) -> u32))
@@ -378,9 +396,10 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a5_7750, methods::ni_blend_bool_interpolator_construct(Ptr, u32, u32, u32, f32, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x00a5_6560, &[Sample(7)])]], true).run().assert_same();
+    Diff::new(entry!(0x00a5_7750, methods::ni_blend_bool_interpolator_construct(Ptr, u32, u32, u32, f32, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x00a5_6560, &[Sample(7)])]], true).goes_by_address(&[0x00a7_b690, 0x00a8_a970]).run().assert_same();
     Diff::new(entry!(
         0x00a5_f7b0,
         methods::ni_source_texture_construct(Ptr)
@@ -416,6 +435,7 @@ fn conditions_from_00a537f0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -440,6 +460,7 @@ fn conditions_from_00a537f0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
     .run()
     .assert_same();
     Diff::new(entry!(0x00a6_ea00, methods::remove_all_destruct_2(u32, u32) -> u32))
@@ -461,9 +482,10 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a7_24e0, methods::ni_additional_geometry_data_ni_agd_data_block(Ptr, u32) -> Ptr)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), Bits(1)]), Region(0,4), Answer(0x00aa_4060, &[Sample(3)])], &[Arguments(&[At(0), Zero]), Region(0,4)]], false).run().assert_same();
+    Diff::new(entry!(0x00a7_24e0, methods::ni_additional_geometry_data_ni_agd_data_block(Ptr, u32) -> Ptr)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), Bits(1)]), Region(0,4), Answer(0x00aa_4060, &[Sample(3)])], &[Arguments(&[At(0), Zero]), Region(0,4)]], false).goes_by_address(&[0x00a7_b690, 0x00a8_a970]).run().assert_same();
     Diff::new(entry!(0x00a7_5ec0, methods::ni_tri_strips_data_install_table_and_call() -> u32))
         .family(&DISPATCH)
         .with_paths(
@@ -478,6 +500,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_b790, methods::ni_tri_shape_data_create_object() -> Ptr))
@@ -494,6 +517,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(
@@ -512,6 +536,7 @@ fn conditions_from_00a537f0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
     .run()
     .assert_same();
     Diff::new(entry!(0x00a9_9a10, methods::ni_integers_extra_data_install_table_and_call() -> u32))
@@ -528,6 +553,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a9_9cd0, methods::ni_integer_extra_data_construct() -> Ptr))
@@ -544,6 +570,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a9_aea0, methods::ni_bsp_node_construct() -> u32))
@@ -562,6 +589,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_02b0, methods::destruct_2(u32, u32) -> u32))
@@ -583,6 +611,7 @@ fn conditions_from_00a537f0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
 }
@@ -867,6 +896,7 @@ fn conditions_from_00aa1a70() {
         .assert_same();
     Diff::new(entry!(0x00b7_9930, methods::update_release_target(Ptr)))
         .family(&DISPATCH)
+        .goes_by_address(&[0x00e8_0190])
         .with_paths(
             &[
                 &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -931,6 +961,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(
@@ -953,9 +984,10 @@ fn conditions_from_00bc3350() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
-    Diff::new(entry!(0x00bc_3930, methods::volumetric_fog_shader_property_test_color_compare(Ptr, u32) -> bool)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), Sample(1)]), Answer(0x004a_4c90, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1)]), Answer(0x004a_4c90, &[Zero]), Answer(0x00c9_a420, &[Sample(3)])]], false).run().assert_same();
+    Diff::new(entry!(0x00bc_3930, methods::volumetric_fog_shader_property_test_color_compare(Ptr, u32) -> bool)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), Sample(1)]), Answer(0x004a_4c90, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1)]), Answer(0x004a_4c90, &[Zero]), Answer(0x00c9_a420, &[Sample(3)])]], false).goes_by_address(&[0x00a6_d290]).run().assert_same();
     Diff::new(entry!(0x00c0_4d60, methods::is_active_get_offset(Ptr) -> bool))
         .family(&DISPATCH)
         .with_paths(
@@ -974,6 +1006,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_4d80, methods::initialize_offset_2(Ptr, u8)))
@@ -993,6 +1026,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_5350, methods::is_active_get_bool(Ptr) -> bool))
@@ -1011,6 +1045,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_5880, methods::ni_rtti_construct(Ptr) -> Ptr))
@@ -1032,6 +1067,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_58c0, methods::destruct_5(Ptr, u32) -> Ptr))
@@ -1052,6 +1088,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c1_a450, methods::destruct_6(Ptr, u32) -> Ptr))
@@ -1070,6 +1107,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c1_ad50, methods::initialize(Ptr) -> Ptr))
@@ -1085,6 +1123,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5710, methods::attach_point_array_deleting_dtor(Ptr, u32) -> Ptr))
@@ -1104,6 +1143,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5760, methods::attach_point_array_ctor(Ptr, u16, u16) -> Ptr))
@@ -1118,6 +1158,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ca_9840, methods::set_offset_2(Ptr, u32)))
@@ -1138,6 +1179,7 @@ fn conditions_from_00bc3350() {
             ],
             true,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1162,6 +1204,7 @@ fn conditions_from_00bc3350() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x00cc_1710, methods::destruct_7(Ptr, u32) -> Ptr))
@@ -1179,6 +1222,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00cc_19e0, methods::destruct_8(Ptr, u32) -> Ptr))
@@ -1198,6 +1242,7 @@ fn conditions_from_00bc3350() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -1798,6 +1843,7 @@ fn slots_from_00802260() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1833,6 +1879,7 @@ fn slots_from_00802260() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x0085_27d0, methods::initialize_globals_2()))
@@ -1848,6 +1895,7 @@ fn slots_from_00802260() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1867,6 +1915,7 @@ fn slots_from_00802260() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_8170, methods::query_extra_list(Ptr) -> u8))
@@ -1891,6 +1940,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_ceb0, methods::e_pointer_get_e_pointer(Ptr, Ptr) -> u32))
@@ -1907,6 +1957,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1ee0, methods::bs_simple_array_update_array_resize(Ptr) -> u32))
@@ -1943,6 +1994,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_f860, methods::interlocked_decrement_initialize(Ptr, Ptr) -> Ptr))
@@ -1985,6 +2037,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_1a90, methods::ni_file_get_seek_origin(u32, u32) -> u32))
@@ -1998,6 +2051,7 @@ fn slots_from_00802260() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2045,6 +2099,7 @@ fn slots_from_00802260() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x00be_08c0, methods::invoke_get_property(Ptr, Ptr)))
@@ -2058,6 +2113,7 @@ fn slots_from_00802260() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_12a0, methods::interlocked_decrement_destruct_2(Ptr) -> u32))
@@ -2104,6 +2160,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(
@@ -2122,6 +2179,7 @@ fn slots_from_00802260() {
         ]],
         false,
     )
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
     Diff::new(entry!(0x00cb_f3c0, methods::hk_array_clear(Ptr)))
@@ -2149,6 +2207,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d5_a4e0, methods::destroy_and_free_sized_block(Ptr, u8) -> Ptr))
@@ -2172,6 +2231,7 @@ fn slots_from_00802260() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -2192,6 +2252,7 @@ fn writes_from_00a25f60() {
         ]],
         false,
     )
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(0x00a2_f8c0, methods::ni_interp_controller_construct(Ptr) -> Ptr))
@@ -2204,6 +2265,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_f1e0, methods::ni_vertex_color_property_construct(u32) -> u32))
@@ -2216,6 +2278,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_f4d0, methods::ni_z_buffer_property_construct(u32) -> u32))
@@ -2228,6 +2291,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a9_9950, methods::ni_extra_data_destruct(u32) -> u32))
@@ -2240,6 +2304,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a9_9980, methods::ni_extra_data_construct(u32, u32, u32) -> u32))
@@ -2253,6 +2318,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220, 0x00a7_b2e0, 0x00a9_9800])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_0390, methods::construct(Ptr) -> Ptr))
@@ -2266,6 +2332,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2277,6 +2344,7 @@ fn writes_from_00a25f60() {
         &[&[Arguments(&[]), Set32(Global(0x011f_9168), Sample(0))]],
         false,
     )
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(0x00bc_3040, methods::set_inner(Ptr, u32)))
@@ -2291,6 +2359,7 @@ fn writes_from_00a25f60() {
             ]],
             true,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2315,6 +2384,7 @@ fn writes_from_00a25f60() {
         ]],
         false,
     )
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(0x00ca_9580, methods::construct_2(Ptr, u32, u32) -> Ptr))
@@ -2329,6 +2399,7 @@ fn writes_from_00a25f60() {
             ]],
             true,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00cf_4190, methods::bhk_position_constraint_motor_ctor(Ptr) -> Ptr))
@@ -2341,6 +2412,7 @@ fn writes_from_00a25f60() {
             ]],
             true,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_3020, methods::ni_t_map_base_construct(Ptr, u32) -> Ptr))
@@ -2353,6 +2425,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_3cdf, methods::unwind_nested_frames(Ptr, Ptr)))
@@ -2364,6 +2437,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_3f87, methods::create_frame_info(Ptr, u32) -> Ptr))
@@ -2378,6 +2452,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2393,6 +2468,7 @@ fn writes_from_00a25f60() {
         ]],
         false,
     )
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }

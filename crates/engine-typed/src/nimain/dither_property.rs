@@ -1,11 +1,9 @@
 //! `NiDitherProperty`: RTTI, factory, cloning, binary load and viewer strings.
 
-use super::helpers::{
-    append_slot_bool_viewer, append_slot_viewer_text, ni_new, stream_io_one, VIEWER_STRING_NAME,
-};
+use super::helpers::{append_slot_bool_viewer, append_slot_viewer_text, ni_new, stream_io_one};
 use super::{object_net, property};
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiDitherProperty` vtable, size, RTTI record and field offset.
 const DITHER_PROPERTY_VTABLE: u32 = 0x010a_0f6c;
@@ -94,7 +92,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(DITHER_PROPERTY_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let dither = e.mem.u8(this.addr() + FIELD_FLAGS) & 1;
         append_slot_bool_viewer(e, strings, slot.addr(), TEXT_M_B_DITHER, dither);

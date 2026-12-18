@@ -125,7 +125,6 @@ const MATRIX_SECOND_DIMENSION: u32 = 0x0044_1110;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
-const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
 const FIRST_TEXTURE_NAME: u32 = 0x0106_56cc;
 const SECOND_TEXTURE_NAME: u32 = 0x0106_56ac;
@@ -690,11 +689,7 @@ fn keep_texture(e: &mut Engine, data: u32, name: u32, slot: u32) {
             0x0043_b1b0,
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(string))
         );
-        let texture = e
-            .call(
-                SOURCE_TEXTURE_CREATE,
-                &args![data, chars, TEXTURE_PREFERENCES],
-            )
+        let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(data), crate::word_as(chars), crate::word_as(TEXTURE_PREFERENCES)); registers)
             .u32();
         e.call(POINTER_ASSIGN, &args![slot, texture]);
         typed_call!(

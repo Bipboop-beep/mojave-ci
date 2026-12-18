@@ -382,8 +382,17 @@ pub fn bhk_constraint_register_streamables(e: &mut Engine, this: Ptr, stream: u3
             e.vcall(owner, 0x54, &args![stream]);
         }
     }
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        NI_OBJECT_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00c89920
@@ -930,7 +939,7 @@ pub fn hk_constraint_cinfo_get_viewer_strings(
     ] {
         let text = e.with_stack(0x20, |e, buffer| {
             e.call(FORMAT_TEXT, &args![buffer, 0x20u32, 0x010c_4430u32, entity]);
-            e.call(VIEWER_STRING_TEXT, &args![label, buffer]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(label), crate::word_as(buffer)); registers label, buffer).u32()
         });
         add_viewer_string(e, list, text);
     }

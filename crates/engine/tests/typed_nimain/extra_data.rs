@@ -288,13 +288,15 @@ fn extra_data_stream_equality_and_viewer_strings() {
         extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);
         all_viewer_doubles(e);
         let this = e.mem.alloc(0x0c);
-        e.mem.set_u32(this + 8, 0x0e00_0040);
+        let name = e.mem.alloc(8);
+        e.mem.set_cstr(name, b"Extra");
+        e.mem.set_u32(this + 8, name);
         let strings = make_viewer_strings(e, 1, 2);
         vec![this, strings]
     })

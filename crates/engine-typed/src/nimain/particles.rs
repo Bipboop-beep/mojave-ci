@@ -1,5 +1,6 @@
 //! `NiParticles`: its RTTI, consistency, clone and viewer strings.
 
+use super::helpers::ni_new;
 use super::{geometry, geometry_data, lines};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -8,9 +9,31 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const NI_PARTICLES_RTTI: u32 = 0x011f_5f64;
 /// `NiParticles`'s vtable (its RTTI names `NiParticles`).
 const NI_PARTICLES_VTABLE: u32 = 0x010a_11d4;
+const NI_PARTICLES_SIZE: u32 = 0xc4;
 /// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
+
+// Typed from 00a9b120
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(super::FAMILY, 0x00a8_0540, geometry::construct(e, this));
+    e.mem.set_u32(this.addr(), NI_PARTICLES_VTABLE);
+    this
+}
+
+// Typed from 00a9b150
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let block = ni_new(e, NI_PARTICLES_SIZE);
+    if block == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0540,
+        geometry::construct(e, Ptr::new(block))
+    );
+    e.mem.set_u32(block, NI_PARTICLES_VTABLE);
+    Ptr::new(block)
+}
 
 // Typed from 00a9b1b0
 /// `NiParticles::GetRTTI` (Xbox PDB): the address of the class's `NiRTTI` record.
@@ -66,7 +89,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         geometry::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(NI_PARTICLES_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     if size >= u32::from(e.mem.u16(strings.addr() + 8)) {
         let step = u32::from(e.mem.u16(strings.addr() + 0xe));
@@ -90,6 +113,8 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a9_b120, construct(Ptr) -> Ptr),
+        entry!(0x00a9_b150, create_object() -> Ptr),
         entry!(0x00a9_b230, calculate_consistency(Ptr, u32) -> u32),
         entry!(0x00a9_b250, create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00a9_b1b0, get_rtti() -> Ptr),

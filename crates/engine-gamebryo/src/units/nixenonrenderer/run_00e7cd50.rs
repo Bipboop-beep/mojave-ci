@@ -462,7 +462,7 @@ pub fn fn_00e7d220(_e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor, `thiscall` with the flags: the destructor (`00e7d1b0`), then with bit 0 the
 /// 0x24 bytes freed (`00aa1460`). Answers `this`.
 pub fn fn_00e7d230(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e7d1b0(e, this);
+    e.call(0x00e7_d1b0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![this, 0x24u32]);
     }
@@ -590,7 +590,7 @@ pub fn fn_00e7d550(_e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor, `thiscall` with the flags: the destructor (`00e7d4e0`), then with bit 0 the
 /// 0x5c bytes freed (`00aa1460`). Answers `this`.
 pub fn fn_00e7d690(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e7d4e0(e, this);
+    e.call(0x00e7_d4e0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![this, 0x5cu32]);
     }
@@ -716,7 +716,7 @@ pub fn fn_00e7d9d0(
     }
     let block = e.call(NEW_BUFFER_OBJECT, &args![0x28u32]).u32();
     let data = if block != 0 {
-        fn_00e7d940(e, Ptr::new(block)).addr()
+        e.call(0x00e7_d940, &args![block]).u32()
     } else {
         0
     };
@@ -827,7 +827,7 @@ pub fn fn_00e7dbc0(e: &mut Engine, this: Ptr) {
 /// deleting destructor, `thiscall` with the flags: the destructor (`00e7dbc0`), then with
 /// bit 0 the 0x28 bytes freed (`00aa1460`). Answers `this`.
 pub fn fn_00e7dc40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e7dbc0(e, this);
+    e.call(0x00e7_dbc0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![this, 0x28u32]);
     }
@@ -1025,7 +1025,7 @@ pub fn fn_00e7cf50(e: &mut Engine, this: Ptr, device: u32) -> bool {
     if e.mem.u32(base.wrapping_add(0x20)) == 0 {
         return false;
     }
-    fn_00e7cf72(e, this, device)
+    e.call(0x00e7_cf72, &args![this, device]).bool()
 }
 
 // Translated from 00e7cf72 (decompiled, FalloutNV.exe 1.4.0.525)

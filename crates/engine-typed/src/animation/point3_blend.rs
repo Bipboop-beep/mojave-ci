@@ -93,10 +93,11 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// the point value.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(0x00a3_7ec0, &args![this, stream]);
-    e.call(
-        0x00a6_9780,
-        &args![this.addr().wrapping_add(POINT_VALUE), stream],
-    );
+    {
+        let arg0 = this.addr().wrapping_add(POINT_VALUE);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00a55b00
@@ -149,7 +150,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let t = this.addr();
     e.call(0x00a3_7980, &args![this, stream]);
-    e.call(0x00a5_9be0, &args![t.wrapping_add(POINT_VALUE), stream]);
+    {
+        let arg0 = t.wrapping_add(POINT_VALUE);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let same = (0..3).all(|lane| {
         x87_load32(e.mem.u32(t.wrapping_add(POINT_VALUE + 4 * lane)))
             == x87_load32(e.mem.u32(NO_POINT.wrapping_add(4 * lane)))
@@ -188,7 +193,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = e.call(0x00a7_d330, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string(e, strings, slot, text);
         let text = e
             .call(

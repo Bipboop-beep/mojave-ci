@@ -74,6 +74,7 @@ fn bool_interp_controller_construct() {
         e.mem.set_u32(this + INTERPOLATOR, case.word(0) * 0x2222);
         vec![this]
     })
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -158,6 +159,7 @@ fn bool_interp_controller_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 3);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
     .run()
     .assert_same();
 }

@@ -24,10 +24,36 @@ use engine_typed::{culling, dispatch, pathing};
 /// them).
 const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
 
+#[path = "typed_particles/cp9_support.rs"]
+mod cp9_support;
 #[path = "typed_particles/emission.rs"]
 mod emission;
+#[path = "typed_particles/emitter_ctlr_ops.rs"]
+mod emitter_ctlr_ops;
+#[path = "typed_particles/fields_and_colliders.rs"]
+mod fields_and_colliders;
+#[path = "typed_particles/gamebryo_042_air_and_bomb.rs"]
+mod gamebryo_042_air_and_bomb;
+#[path = "typed_particles/gamebryo_042_bounds_box_colliders.rs"]
+mod gamebryo_042_bounds_box_colliders;
+#[path = "typed_particles/gamebryo_044_data.rs"]
+mod gamebryo_044_data;
+#[path = "typed_particles/gamebryo_044_drag_and_ctlrs.rs"]
+mod gamebryo_044_drag_and_ctlrs;
+#[path = "typed_particles/gamebryo_045_ctlrs_and_gravity.rs"]
+mod gamebryo_045_ctlrs_and_gravity;
+#[path = "typed_particles/gamebryo_045_mesh_emitter.rs"]
+mod gamebryo_045_mesh_emitter;
+#[path = "typed_particles/gamebryo_048.rs"]
+mod gamebryo_048;
+#[path = "typed_particles/modifiers_and_ctlrs.rs"]
+mod modifiers_and_ctlrs;
 #[path = "typed_particles/niparticle.rs"]
 mod niparticle;
+#[path = "typed_particles/strip_and_mesh.rs"]
+mod strip_and_mesh;
+#[path = "typed_particles/system_and_age_death.rs"]
+mod system_and_age_death;
 
 /// Where the test's virtual functions are registered: past `.text`, one per vtable slot.
 const VT_FN: u32 = 0x00ff_2000;
@@ -162,12 +188,9 @@ fn stand_ins(e: &mut Engine) {
         log(e, 0xae6c, a[1]);
         ret_f(f64_arg(a, 0).exp())
     });
-    // The system reset, the thread id, the hand-off's object, the mesh and strip bound
-    // updates. (`NiParticlesData::RemoveParticle`, the change mark, the update task's set-up and
-    // the pool's take are this family's now and run.)
-    e.register(0x00c1_b120, logged::<0xb120>);
-    e.register(0x00c2_dce0, logged::<0xdce0>);
-    e.register(0x00c2_d880, logged::<0xd880>);
+    // The thread id and the hand-off's object.
+    // (`PerformSystemReset`, `NiParticlesData::RemoveParticle`, the change mark, the update task's
+    // set-up, the pool's take and the mesh/strip bound updates are this family's now and run.)
     e.register(0x00fd_f1d0, |_, _| ret(0x1234));
     // The memory manager: a block, or the free logged.
     e.register(0x00aa_3e40, |e, a| {
@@ -242,7 +265,7 @@ fn set_answer(e: &mut Engine, object: u32, answer: u32) {
 /// ages, life spans, last updates and generations, sizes, radii, rotation angles and speeds and
 /// colours, each from a table mixed with the case's floats from `f` (three of them).
 fn particle_data(e: &mut Engine, case: &Case, count: u32, capacity: u32, f: usize) -> u32 {
-    let d = object(e, 0x7c);
+    let d = object(e, 0x90);
     let n = capacity.max(1);
     let table = [
         ONE,
@@ -814,7 +837,42 @@ fn particles_bound_update() {
         .setup(|e, case| {
             stand_ins(e);
             let count = case.word(0);
-            let d = particle_data(e, case, count, count.max(3), 4);
+            let cap = count.max(3);
+            let d = particle_data(e, case, count, cap, 4);
+            if case.word(3) == MESH_PSYS_DATA_RTTI {
+                let root = e.mem.alloc(0xa8);
+                let target_bound = e.mem.alloc(0x10);
+                let children = e.mem.alloc(4 * cap);
+                for i in 0..cap {
+                    let child = e.mem.alloc(0x28);
+                    if i % 3 != 2 {
+                        let cb = e.mem.alloc(0x10);
+                        words(e, cb, &[ONE, HALF, TWO, ONE]);
+                        e.mem.set_u32(child + 0x20, cb);
+                    }
+                    e.mem.set_u32(children + 4 * i, child);
+                }
+                e.mem.set_u32(root + 0x20, target_bound);
+                e.mem.set_u32(root + 0xa0, children);
+                e.mem.set_u32(d + 0x7c, root);
+                words(e, 0x011f_4288, &[0, 0, 0, 0]);
+            } else if case.word(3) == STRIP_PSYS_DATA_RTTI {
+                let strips = e.mem.alloc(0x20 * cap);
+                for i in 0..cap {
+                    let strip = strips + 0x20 * i;
+                    let pts = e.mem.alloc(0x84 * 2);
+                    words(e, pts + 0x0c, &[ONE, HALF, MINUS_ONE]);
+                    e.mem.set_u32(pts + 0x7c, HALF);
+                    e.mem.set_u32(pts + 0x80, ONE);
+                    words(e, pts + 0x84 + 0x0c, &[TWO, QUARTER, ONE]);
+                    e.mem.set_u32(pts + 0x84 + 0x7c, ONE);
+                    e.mem.set_u32(pts + 0x84 + 0x80, HALF);
+                    e.mem.set_u32(strip, pts);
+                    e.mem.set_u16(strip + 4, if i % 2 == 0 { 2 } else { 1 });
+                    e.mem.set_u32(strip + 0x10, 2);
+                }
+                e.mem.set_u32(d + 0x7c, strips);
+            }
             // The data's RTTI chain: its own record, whose base is the asked one (none for plain data).
             let chain = block(e, 8, &[0x0120_2558, case.word(3)]);
             set_answer(e, d, chain);

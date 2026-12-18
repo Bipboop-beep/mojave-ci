@@ -116,8 +116,6 @@ const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-const TEXTURE_MAP_CONSTRUCT: u32 = 0x00a6_9e00;
-const TEXTURING_PROPERTY_CONSTRUCT: u32 = 0x00a6_aa40;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
@@ -598,10 +596,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
             0
         } else {
             let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, diffuse));
-            e.call(
-                TEXTURE_MAP_CONSTRUCT,
-                &args![memory, texture, 0u32, 3u32, 5u32, 0u32],
-            )
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9e00, crate::nimain::texturing_property::map_construct(e, crate::word_as(memory), crate::word_as(texture), crate::word_as(0u32), crate::word_as(3u32), crate::word_as(5u32), crate::word_as(0u32)); registers)
             .u32()
         };
         let memory = typed_call!(
@@ -612,7 +607,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         let property = if memory == 0 {
             0
         } else {
-            e.call(TEXTURING_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers).u32()
         };
         typed_call!(
             crate::scene::FAMILY,
@@ -2645,23 +2640,7 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
         let colors = e.mem.u32(data.wrapping_add(LoadedLandData::ppColorsA.off));
         let colors = element(e, colors, block);
         let strip_length = u32::from(e.mem.u16(lengths));
-        e.call(
-            TRI_STRIPS_CONSTRUCT,
-            &args![
-                memory,
-                QUADRANT_VERTICES,
-                vertices,
-                normals,
-                colors,
-                coordinates,
-                1u32,
-                0u32,
-                strip_length.wrapping_sub(2),
-                1u32,
-                lengths,
-                indices
-            ],
-        )
+        engine_core::typed_call!(crate::nimain::FAMILY, TRI_STRIPS_CONSTRUCT, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(memory), crate::word_as(QUADRANT_VERTICES), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(strip_length.wrapping_sub(2)), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers memory, QUADRANT_VERTICES, vertices, normals, colors, coordinates, 1u32, 0u32, strip_length.wrapping_sub(2), 1u32, lengths, indices)
         .u32()
     };
     e.with_stack(12, |e, offset| {

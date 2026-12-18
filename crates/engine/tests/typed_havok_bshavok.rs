@@ -861,6 +861,7 @@ mod point_collector {
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[0x00cd_3080])
         .setup(|e, c| vec![add_engine(e, c.word(0)), EVENT])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1379,6 +1380,7 @@ mod capsule_shape {
             }
             vec![this, strings]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }

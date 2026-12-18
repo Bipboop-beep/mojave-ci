@@ -968,7 +968,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 
 // ---- The 3D model update and the target notice ----------------------------------------------
 
-const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const FIRST_PERSON: u32 = 0x004e_af60;
 const SET_SCALE_VALUE: u32 = 0x0056_7490;
@@ -1084,7 +1083,11 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         let head = e.vcall(actor, 0x1b0, &args![0u32]).u32();
         if head != 0 && parent_of(e, head) != 0 {
             e.vcall(process, 0x79c, &args![0u32]);
-            e.call(PALETTE_REMOVE, &args![head, palette]);
+            {
+                let arg0 = head;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             let parent = parent_of(e, head);
             e.vcall(parent, 0xe8, &args![head]);
         }
@@ -1092,7 +1095,11 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         if torso != 0 && parent_of(e, torso) != 0 {
             e.vcall(process, 0x794, &args![0u32]);
             e.vcall(process, 0x7a4, &args![0u32]);
-            e.call(PALETTE_REMOVE, &args![torso, palette]);
+            {
+                let arg0 = torso;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             let parent = parent_of(e, torso);
             e.vcall(parent, 0xe8, &args![torso]);
         }

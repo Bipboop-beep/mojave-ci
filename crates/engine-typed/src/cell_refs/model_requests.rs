@@ -408,7 +408,6 @@ const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
 const CREATE_BILLBOARD_INSTANCES: u32 = 0x00b5_9ae0;
 const CREATE_TEXTURE_FROM_FILE: u32 = 0x00a5_fe30;
-const CREATE_TEXTURE_FROM_FIXED_NAME: u32 = 0x00a6_1040;
 const DATA_HANDLER: u32 = 0x011d_df38;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
 const DATA_MESHES_DIRECTORY: u32 = 0x0101_70c4;
@@ -2230,11 +2229,7 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
                     )
                 )
                 .addr();
-                let texture = e
-                    .call(
-                        CREATE_TEXTURE_FROM_FIXED_NAME,
-                        &args![fixed_name, file, setting, TEXTURE_FORMAT_PREFERENCES],
-                    )
+                let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_1040, crate::nimain::source_cube_map::create_from_file_extra(e, crate::word_as(fixed_name), crate::word_as(file), crate::word_as(setting), crate::word_as(TEXTURE_FORMAT_PREFERENCES)); registers)
                     .u32();
                 engine_core::typed_call!(
                     crate::scene::FAMILY,

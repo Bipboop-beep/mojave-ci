@@ -17,7 +17,8 @@ use engine_typed::nimain::{particle_meshes, NIMAIN};
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
+const POINT_DIFFERS: u32 = 0x0043_9090;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const FAKE_READ: u32 = 0x0330_0200;
@@ -27,7 +28,8 @@ const FAKE_RTTI: u32 = 0x0330_020c;
 const FAKE_SET_MODEL: u32 = 0x0330_0210;
 const NI_NEW: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const BASE_CONSTRUCT: u32 = 0x00a9_b120;
+const AV_OBJECT_NEW: u32 = 0x00a5_aa20;
+const PROP_STATE_NEW: u32 = 0x00a8_9ab0;
 const AV_UPDATE_DOWNWARD: u32 = 0x00a5_9f90;
 const AV_00A59FD0: u32 = 0x00a5_9fd0;
 const AV_UPDATE_WORLD: u32 = 0x00a6_8c60;
@@ -39,7 +41,6 @@ const AV_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a5_a140;
 const STATE_DESTRUCT: u32 = 0x00a8_9890;
 const STATE_COPY: u32 = 0x00a8_9900;
 const SPIN_LOCK_ENTER: u32 = 0x0040_fbf0;
-const VIEWER_NAME: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const MESH_RTTI: u32 = 0x011f_5f64;
@@ -127,12 +128,13 @@ fn particle_meshes_is_equal() {
         particle_meshes::is_equal(Ptr<particle_meshes::NiParticleMeshes>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00aa_10f0, MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         object_world(e);
-        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
+        e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
         let rtti = make_rtti(e, b"NiParticleMeshes", 0);
         e.register_double(FAKE_RTTI, move |_, _| rtti.into_ret());
         let eq_fn = 0x0330_0218;
@@ -271,16 +273,18 @@ fn particle_meshes_create() {
         particle_meshes::create() -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, AV_OBJECT_NEW, PROP_STATE_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
+        object_world(e);
         if c.word(0) == 1 {
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
         } else {
             e.register(NI_NEW, |_, _| 0u32.into_ret());
         }
-        e.register(BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register(AV_OBJECT_NEW, |_, a| a[0].into_ret());
+        e.register(PROP_STATE_NEW, |_, a| a[0].into_ret());
         vec![]
     })
     .run()
@@ -323,7 +327,7 @@ fn particle_meshes_create_clone() {
         ) -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0, CLONE_MAP_SET_AT])
+    .goes_by_address(&[0x00aa_13e0, CLONE_MAP_SET_AT, AV_OBJECT_NEW, PROP_STATE_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -334,7 +338,8 @@ fn particle_meshes_create_clone() {
         } else {
             e.register(NI_NEW, |_, _| 0u32.into_ret());
         }
-        e.register(BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register(AV_OBJECT_NEW, |_, a| a[0].into_ret());
+        e.register(PROP_STATE_NEW, |_, a| a[0].into_ret());
         e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
         e.register(FAKE_SET_MODEL, |_, _| Ret::default());
         let mut slots = vec![0u32; 0x40];
@@ -494,9 +499,7 @@ fn particle_meshes_get_viewer_strings() {
         all_viewer_doubles(e);
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         e.register(0x00a3_05b0, |_, _| Ret::default());
-        e.register(0x00a7_fb20, |_, _| 0x7777_0002u32.into_ret());
-        e.mem.set_u32(MESH_RTTI, 0x0abc_0000);
-        e.register(VIEWER_NAME, |_, _| 0x61u32.into_ret());
+        e.mem.set_u32(MESH_RTTI, 0x5151_0abc);
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());
         let this = e.mem.alloc(0xcc);

@@ -37,7 +37,6 @@ const STREAM_READ_LINK: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJ: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const STREAM_SAVE_FIXED: u32 = 0x00a6_41f0;
-const CONTROLLER_CHAIN_LEN: u32 = 0x00a6_cd00;
 const CONTROLLER_HEAD_ASSIGN: u32 = 0x00a5_f860;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -990,11 +989,13 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         let c2 = e.mem.alloc(0x38);
         e.mem.set_u32(c1, vt);
         e.mem.set_u32(c2, vt);
+        if mode == 4 {
+            let c3 = e.mem.alloc(0x38);
+            e.mem.set_u32(c3, vt);
+            e.mem.set_u32(c2 + 0x30, c3);
+        }
         e.mem.set_u32(this + 0xc, c1);
         e.mem.set_u32(other + 0xc, c2);
-        e.register_double(CONTROLLER_CHAIN_LEN, move |_, a| {
-            if mode == 4 && a[0] == c2 { 2u32 } else { 1u32 }.into_ret()
-        });
         e.register_double(FAKE_IS_EQUAL, move |_, a| {
             let ok = !((mode == 3 && a[0] == x2) || (mode == 5 && a[0] == c1));
             u32::from(ok).into_ret()
@@ -1009,14 +1010,16 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::get_viewer_strings(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, ALLOCATE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let _ = init_world(e);
         object_viewer_doubles(e);
         let obj = e.mem.alloc(0x18);
-        e.mem.set_u32(obj + 8, 0x7000);
+        let name = e.mem.alloc(8);
+        e.mem.set_cstr(name, b"ObjName");
+        e.mem.set_u32(obj + 8, name);
         let strings = e.mem.alloc(0x10);
         e.mem
             .set_u16(strings + 8, if c.word(0) == 0 { 1 } else { 4 });

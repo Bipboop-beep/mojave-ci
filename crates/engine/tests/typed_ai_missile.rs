@@ -367,6 +367,7 @@ fn muzzle_flash_construct() {
         let flash = e.new_object::<MuzzleFlash>();
         vec![flash.addr(), source, 0x600]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

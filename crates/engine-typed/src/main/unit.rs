@@ -4074,13 +4074,31 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     if pointer_get(e, SCREEN_ELEMENT_HOLDER) == 0 {
         let outer = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xc4, |e, block| {
             let data = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x70, |e, data_block| {
-                e.call(
+                typed_call!(
+                    crate::nimain::FAMILY,
                     0x00a8_81e0,
-                    &args![data_block, 0u32, 0u32, 1u32, 1u32, 1u32, 4u32, 1u32, 2u32, 1u32],
+                    crate::nimain::screen_elements_data::construct(
+                        e,
+                        Ptr::new(data_block),
+                        0,
+                        0,
+                        1,
+                        1,
+                        1,
+                        4,
+                        1,
+                        2,
+                        1
+                    )
                 )
-                .u32()
+                .addr()
             });
-            e.call(0x00a8_7810, &args![block, data]).u32()
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a8_7810,
+                crate::nimain::screen_elements::construct(e, Ptr::new(block), Ptr::new(data))
+            )
+            .addr()
         });
         pointer_set(e, SCREEN_ELEMENT_HOLDER, outer);
         let held = pointer_get(e, SCREEN_ELEMENT_HOLDER);
@@ -4131,7 +4149,7 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             )
         );
         let texturing = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x30, |e, block| {
-            e.call(0x00a6_aa40, &args![block]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(block)); registers).u32()
         });
         let held = pointer_get(e, SCREEN_TEXTURE_HOLDER);
         let texture = typed_call!(
@@ -4196,8 +4214,17 @@ pub fn fn_0086e3f0(e: &mut Engine, this: Ptr, first: u16, second: u16, third: u3
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
     )
     .addr();
-    e.call(0x00a8_7ae0, &args![data, first, second, third])
-        .u32()
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_7ae0,
+        crate::nimain::screen_elements_data::insert(
+            e,
+            Ptr::new(data),
+            u32::from(first),
+            u32::from(second),
+            third
+        )
+    )
 }
 
 // Typed from 0086e420
@@ -4218,11 +4245,19 @@ pub fn fn_0086e420(
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
     )
     .addr();
-    e.call(
+    u32::from(typed_call!(
+        crate::nimain::FAMILY,
         0x00a8_8020,
-        &args![data, index, first, second, third, fourth],
-    )
-    .u32()
+        crate::nimain::screen_elements_data::set_rectangle(
+            e,
+            Ptr::new(data),
+            i32::from_ne_bytes(index.to_ne_bytes()),
+            first,
+            second,
+            third,
+            fourth
+        )
+    ))
 }
 
 // Typed from 0086e460
@@ -4245,11 +4280,20 @@ pub fn fn_0086e460(
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
     )
     .addr();
-    e.call(
+    u32::from(typed_call!(
+        crate::nimain::FAMILY,
         0x00a8_8130,
-        &args![data, index, set, first, second, third, fourth],
-    )
-    .u32()
+        crate::nimain::screen_elements_data::set_textures(
+            e,
+            Ptr::new(data),
+            i32::from_ne_bytes(index.to_ne_bytes()),
+            u32::from(set),
+            first,
+            second,
+            third,
+            fourth
+        )
+    ))
 }
 
 // Typed from 0086e4b0
@@ -4261,7 +4305,11 @@ pub fn fn_0086e4b0(e: &mut Engine, this: Ptr) {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
     )
     .addr();
-    e.call(0x00a8_7900, &args![data]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_7900,
+        crate::nimain::screen_elements_data::update_bound(e, Ptr::new(data))
+    );
 }
 
 // Typed from 0086e4d0

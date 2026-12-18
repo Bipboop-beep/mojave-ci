@@ -571,7 +571,18 @@ pub fn interp_array_item_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool
 /// (`00a81fe0`); false when it is false. Unless the interpolator is manager controlled (flag 1),
 /// every item's interpolator registers itself (vtable +0x54). Answers true.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    if !e.call(0x00a8_1fe0, &args![this, stream]).bool() {
+    if !engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_1fe0,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .bool()
+    {
         return false;
     }
     if byte(e, this, FLAGS) & MANAGER_CONTROLLED == 0 {
@@ -986,7 +997,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`SaveLinkID`, the stream's vtable +0x30). The component sizes go into the stream argument's
 /// stack word.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a7_24d0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     let at = |offset: u32| this.addr().wrapping_add(offset);
     e.with_stack(4, |e, argument| {
         let argument = argument.addr();
@@ -1080,7 +1095,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         e.mem.set_u32(local, this.addr());
         e.mem.set_u32(argument, strings.addr());
         let class_name = e.mem.u32(NI_BLEND_INTERPOLATOR_RTTI);
-        let text = e.call(VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string(e, strings, argument, text);
         let size = u32::from(byte(e, this, ARRAY_SIZE));
         let text = e
@@ -1178,7 +1193,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                         (0x0109_6a68, ITEM_EASE_SPINNER),
                     ] {
                         let value = x87_quiet_bits(e.mem.u32(entry(e) + field));
-                        let text = e.call(VIEWER_STRING_FLOAT, &args![name, value]).u32();
+                        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
                         append_viewer_string(e, strings, local, text);
                     }
                     let interpolator = e.mem.u32(entry(e));

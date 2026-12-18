@@ -182,7 +182,7 @@ fn effects_setup() {
         shader::effects::effect_setup(Ptr<_>, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x00ba_3aa0])
+    .goes_by_address(&[0x00ba_3aa0, 0x00a9_0180])
     // A failed allocation is written through as it is by the input set-up: both stop there.
     .expect_stops(|case| case.word(0) == 0)
     .inputs(&[Input::Flag])

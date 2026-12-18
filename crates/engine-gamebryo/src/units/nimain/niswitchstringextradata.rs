@@ -308,7 +308,7 @@ pub fn ni_switch_string_extra_data_create_object(e: &mut Engine) -> Ptr {
 pub fn ni_switch_string_extra_data_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     let object = e.call(NI_NEW, &args![0x18u32]).u32();
     if object == 0 {
-        fn_00a937a0(e, this, Ptr::NULL, cloning);
+        e.call(0x00a9_37a0, &args![this, 0u32, cloning]);
         return Ptr::NULL;
     }
     e.call(EXTRA_DATA_CONSTRUCT_00A7B2E0, &args![object]);
@@ -316,7 +316,7 @@ pub fn ni_switch_string_extra_data_create_clone(e: &mut Engine, this: Ptr, cloni
     e.mem.set_u32(object + VALUES, 0);
     e.mem.set_u32(object + SIZE, 0);
     e.mem.set_u32(object + INDEX, u32::MAX);
-    fn_00a937a0(e, this, Ptr::new(object), cloning);
+    e.call(0x00a9_37a0, &args![this, object, cloning]);
     Ptr::new(object)
 }
 

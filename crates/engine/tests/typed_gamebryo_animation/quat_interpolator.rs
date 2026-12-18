@@ -254,7 +254,7 @@ fn quat_interpolator_save_binary() {
         quat_interpolator::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a6_e4a0])
+    .goes_by_address(&[0x00a6_e4a0, 0x00a7_24d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -538,6 +538,7 @@ fn quat_interpolator_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, step);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
     .run()
     .assert_same();
 }

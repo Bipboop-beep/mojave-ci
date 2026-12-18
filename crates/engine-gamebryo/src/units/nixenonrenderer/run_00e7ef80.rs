@@ -562,7 +562,7 @@ const FREE_00AA10F0: u32 = 0x00aa_10f0;
 /// pool's 0xc-byte block, `thiscall` with the flags: the destructor `00e7f070`, then with bit
 /// 0 set the block given back to the memory manager (`00aa4060`). Answers `this`.
 pub fn fn_00e7f050(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e7f070(e, this);
+    e.call(0x00e7_f070, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }
@@ -580,7 +580,7 @@ pub fn fn_00e7f070(e: &mut Engine, this: Ptr) {
     e.call(NI_ARRAY_FREE_00AA1490, &args![entries, 0x10u32]);
     let next = e.mem.u32(base.wrapping_add(8));
     if next != 0 {
-        fn_00e7f070(e, Ptr::new(next));
+        e.call(0x00e7_f070, &args![next]);
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, next]);
     }
 }
@@ -598,7 +598,7 @@ pub fn fn_00e7f610(e: &mut Engine) {
         let chain = e.mem.u32(pool.wrapping_add(0xc));
         e.mem.set_u32(pool.wrapping_add(8), 0);
         if chain != 0 {
-            fn_00e7f790(e, Ptr::new(chain));
+            e.call(0x00e7_f790, &args![chain]);
             e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, chain]);
         }
         let elements = e.mem.u32(pool);
@@ -614,7 +614,7 @@ pub fn fn_00e7f610(e: &mut Engine) {
             e.call(NI_ARRAY_FREE_00AA1490, &args![entries, 0x10u32]);
             let next = e.mem.u32(chain.wrapping_add(8));
             if next != 0 {
-                fn_00e7f050(e, Ptr::new(next), 1);
+                e.call(0x00e7_f050, &args![next, 1u32]);
             }
             e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, chain]);
         }
@@ -639,7 +639,7 @@ pub fn fn_00e7f750(e: &mut Engine, array: u32) {
     let mut left = count.wrapping_sub(1);
     while (left as i32) >= 0 {
         block = block.wrapping_sub(0x14);
-        fn_00e7f320(e, Ptr::new(block));
+        e.call(0x00e7_f320, &args![block]);
         left = left.wrapping_sub(1);
     }
     e.call(
@@ -656,10 +656,10 @@ pub fn fn_00e7f750(e: &mut Engine, array: u32) {
 pub fn fn_00e7f790(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let blocks = e.mem.u32(base);
-    fn_00e7f750(e, blocks);
+    e.call(0x00e7_f750, &args![blocks]);
     let next = e.mem.u32(base.wrapping_add(8));
     if next != 0 {
-        fn_00e7f790(e, Ptr::new(next));
+        e.call(0x00e7_f790, &args![next]);
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, next]);
     }
 }

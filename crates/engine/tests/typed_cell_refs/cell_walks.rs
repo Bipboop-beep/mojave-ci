@@ -938,6 +938,8 @@ impl WalksCase for Diff {
                 0x0042_1c30,
                 0x0041_9700,
                 0x0048_1f30,
+                0x00a6_9e00,
+                0x00a6_aa40,
             ])
             // Read in place: the cell's list, a form's type, the reference's extra list.
             .ignore_calls(&[0x0096_04f0, 0x0040_1170, 0x005d_43c0])
@@ -1535,6 +1537,8 @@ fn new_marker_reference() {
         0x0041_f020,
         0x00ec_7595,
         0x00ec_75b1,
+        0x00a6_9e00,
+        0x00a6_aa40,
     ])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[

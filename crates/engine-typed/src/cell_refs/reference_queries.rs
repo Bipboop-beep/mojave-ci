@@ -2430,21 +2430,22 @@ pub fn tes_object_cell_create_canopy_shadow_mask_for_cell(
                 crate::word_as(CANOPY_MASK_NAME)
             )
         );
-        let texture = e
-            .call(
-                0x00a7_fc00,
-                &args![
-                    name,
-                    ARGUMENT,
-                    ARGUMENT,
-                    renderer,
-                    MASK_FORMAT,
-                    0u32,
-                    0u32,
-                    0u32
-                ],
+        let texture = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_fc00,
+            crate::nimain::rendered_texture::create(
+                e,
+                name,
+                ARGUMENT,
+                ARGUMENT,
+                Ptr::new(renderer),
+                Ptr::new(MASK_FORMAT),
+                0,
+                0,
+                0
             )
-            .u32();
+        )
+        .addr();
         e.mem.set_u32(texture_out.addr(), texture);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,

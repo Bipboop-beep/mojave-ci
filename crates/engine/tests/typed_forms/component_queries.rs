@@ -6563,6 +6563,7 @@ fn tesnpc_invoke_log_message_paths() {
         component_queries::tesnpc_invoke_log_message(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x00a6_e870])
     .with_paths(
         &[
             &[

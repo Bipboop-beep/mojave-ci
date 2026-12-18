@@ -668,7 +668,7 @@ pub fn bhk_capsule_shape_get_viewer_strings(
         )
     );
     let name = e.mem.u32(CAPSULE_SHAPE_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     leave_scope(e, scope);
 }

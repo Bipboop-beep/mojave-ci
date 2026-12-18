@@ -156,7 +156,7 @@ pub fn ni_bsp_node_update_world_plane(e: &mut Engine, this: Ptr) {
 /// [`ni_bsp_node_update_world_plane`].
 pub fn ni_bsp_node_update_world_data(e: &mut Engine, this: Ptr, word: u32) {
     e.call(AV_OBJECT_UPDATE_WORLD_DATA, &args![this, word]);
-    ni_bsp_node_update_world_plane(e, this);
+    e.call(0x00a9_a760, &args![this]);
 }
 
 /// The model normal turned by the inverse matrix at `inverse` (`n'_j = sum_i N_ij n_i`, in the

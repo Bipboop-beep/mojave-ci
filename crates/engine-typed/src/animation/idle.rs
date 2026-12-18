@@ -36,8 +36,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `LoadAndAttachAddOn(anim object, its +0x18 node, -1, actor, 0)` (`004aeed0`).
 const LOAD_AND_ATTACH_ADD_ON: u32 = 0x004a_eed0;
-const PALETTE_ADD: u32 = 0x00a6_e870;
-const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
 /// The pipboy query (`0047c850`) of `011de45c`, the anim action set (`008a73e0`) and the
 /// process of an actor (`008d8520`, a leaf).
 const PIPBOY_QUERY_OBJECT: u32 = 0x011d_e45c;
@@ -247,7 +245,11 @@ fn anim_idle_attach_add_ons(e: &mut Engine, this: Ptr<AnimIdle>, actor: Ptr) {
                 crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(manager))
             );
             let held = pointer_get(e, a + AnimIdle::spAddOnObj.off + 4 * i);
-            e.call(PALETTE_ADD, &args![held, palette]);
+            {
+                let arg0 = held;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e870, crate::nimain::default_av_object_palette::recurse_and_add_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             typed_call!(
                 FAMILY,
                 0x0049_6960,
@@ -378,7 +380,11 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
                 crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(manager))
             );
             let add_on = pointer_get(e, slot);
-            e.call(PALETTE_REMOVE, &args![add_on, palette]);
+            {
+                let arg0 = add_on;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             let animation = e
                 .vcall(actor.addr(), super::helpers::SLOT_ACTOR_ANIMATION, &args![])
                 .u32();

@@ -69,10 +69,8 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiRefObject::DeleteThis`, virtual slot 4.
 const SLOT_DELETE_THIS: u32 = 0x04;
-/// The base `RegisterStreamables` (`00a81fe0`), `IsEqual` (`00ba87d0`) and `SaveBinary`
-/// (`00a724d0`); `thiscall`, one word each.
+/// The base `RegisterStreamables` (`00a81fe0`) and `IsEqual` (`00ba87d0`); `thiscall`, one word each.
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
-const BASE_SAVE_BINARY: u32 = 0x00a7_24d0;
 /// `NiInterpolator::GetViewerStrings` (`00a570b0`; `thiscall`, one word).
 const INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
 /// `NiGetViewerString` (`00a7d330`, `cdecl (text)`) and its float overload (`00a7d550`,
@@ -442,7 +440,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiBSplineInterpolator>, stream: Ptr
 /// word: the stream): the base `SaveBinary` (`00a724d0`), the start and end times (one 4-byte
 /// write each), then the data's and the basis data's link ids (the stream's vtable +0x30).
 pub fn save_binary(e: &mut Engine, this: Ptr<NiBSplineInterpolator>, stream: Ptr) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this.cast(), stream)
+    );
     write_word(e, stream, this.addr().wrapping_add(0xc));
     write_word(e, stream, this.addr().wrapping_add(0x10));
     let data = e.get(this, NiBSplineInterpolator::m_spData);
@@ -480,7 +482,7 @@ pub fn scalar_deleting_destructor(
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiBSplineInterpolator>, strings: Ptr) {
     e.call(INTERPOLATOR_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name: u32 = e.global(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings.addr(), text);
     let start = x87_quiet_bits(e.get(this, NiBSplineInterpolator::m_fStartTime));
     let text = e

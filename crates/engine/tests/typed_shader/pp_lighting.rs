@@ -300,6 +300,7 @@ fn pp_lighting_viewer_strings() {
         set(e, strings + 4, base);
         vec![0x900, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

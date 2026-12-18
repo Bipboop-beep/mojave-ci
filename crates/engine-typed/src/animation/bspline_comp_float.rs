@@ -262,7 +262,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(FLOAT_INTERPOLATOR_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));

@@ -230,6 +230,7 @@ fn create_object_builds_a_controller_or_answers_null() {
         vec![]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -278,6 +279,7 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -334,7 +336,7 @@ fn create_clone_builds_and_copies() {
         0x00a4_fb80,
         color_extra_controller::create_clone(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_72a0, 0x00c3_12f0])
+    .goes_by_address(&[0x00a3_8ef0, 0x00a5_72a0, 0x00c3_12f0])
     .inputs(&[Input::Flag, Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -368,6 +370,7 @@ fn create_clone_builds_and_copies() {
         vec![this, case.word(1)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -380,7 +383,7 @@ fn link_object_of_an_old_file_wraps_the_colour_data() {
         0x00a4_fc00,
         color_extra_controller::link_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_bd10])
+    .goes_by_address(&[0x00a3_bd10, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -523,7 +526,7 @@ fn update_hands_the_colour_to_the_extra_data() {
         0x00a4_fce0,
         color_extra_controller::update(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_6250])
+    .goes_by_address(&[0x00a3_6250, 0x00a8_93b0])
     .inputs(&[
         Input::Of(&[0x00, 0x08, 0x20, 0x28, 0x48, 0x88, 0xc8]),
         Input::Of(&[ONE, NAN, LOWEST]),
@@ -652,6 +655,7 @@ fn get_viewer_strings_appends_the_class_name() {
             .set_u16(strings.wrapping_add(0xe), case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

@@ -13,10 +13,10 @@ use engine_typed::scene::SCENE;
 
 const MEMORY_MANAGER_ALLOC: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
+const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const CONSTRUCT_ARRAY: u32 = 0x0040_1050;
-const BLOCK_ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const BLOCK_IS_EQUAL: u32 = 0x00a7_2440;
 const STREAM_ELEMENT_SIZES: u32 = 0x00a7_2330;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -43,6 +43,7 @@ fn register_mem_doubles(e: &mut Engine, alloc_ok: bool) {
         .into_ret()
     });
     e.register(MEMORY_MANAGER_FREE, |_, _| Ret::default());
+    e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
     e.register(NI_FREE, |_, _| Ret::default());
     e.register_double(NI_NEW, move |e, a| {
         if alloc_ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
@@ -230,9 +231,11 @@ fn agd_block_helpers_and_accessors() {
         additional_geometry_data::set_data_block_count(Ptr, u32)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
-        e.register(BLOCK_ARRAY_SET_SIZE, |_, _| Ret::default());
+        e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+        e.register(NI_FREE, |_, _| Ret::default());
         vec![e.mem.alloc(0x2c), 4]
     })
     .run()
@@ -341,6 +344,7 @@ fn agd_stream_block_mutation_and_lifecycle() {
     .family(&NIMAIN)
     .family(&CRT)
     .family(&SCENE)
+    .goes_by_address(&[NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -350,12 +354,8 @@ fn agd_stream_block_mutation_and_lifecycle() {
         e.register_double(FAKE_CREATE_BLOCK, move |_, _| {
             if mode == 0 { 0 } else { new_blk }.into_ret()
         });
-        e.register(BLOCK_ARRAY_SET_SIZE, |e, a| {
-            let new_base = e.mem.alloc(a[1] * 4);
-            e.mem.set_u32(a[0] + 4, new_base);
-            e.mem.set_u16(a[0] + 8, a[1] as u16);
-            Ret::default()
-        });
+        e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+        e.register(NI_FREE, |_, _| Ret::default());
         let avt = e.mem.alloc(0xa0);
         e.mem.set_u32(avt + 0x90, FAKE_CREATE_BLOCK);
         let agd = e.mem.alloc(0x2c);
@@ -645,7 +645,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::load_binary(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CONSTRUCT_ARRAY])
+    .goes_by_address(&[CONSTRUCT_ARRAY, NI_ALLOC, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -654,12 +654,6 @@ fn agd_equality_streaming_and_viewer_strings() {
         let bvt = make_block_vtable(e);
         let blk = make_block(e, bvt, 0, 0, 0);
         e.register_double(FAKE_CREATE_BLOCK, move |_, _| blk.into_ret());
-        e.register(BLOCK_ARRAY_SET_SIZE, |e, a| {
-            let base = e.mem.alloc(a[1].max(1) * 4);
-            e.mem.set_u32(a[0] + 4, base);
-            e.mem.set_u16(a[0] + 8, a[1] as u16);
-            Ret::default()
-        });
         let mode = c.word(0);
         let step = std::rc::Rc::new(std::cell::Cell::new(0u32));
         let st = step.clone();
@@ -735,7 +729,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::stream_get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610])
+    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[
@@ -760,7 +754,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::block_get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         all_viewer_doubles(e);
@@ -777,7 +771,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610])
+    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {

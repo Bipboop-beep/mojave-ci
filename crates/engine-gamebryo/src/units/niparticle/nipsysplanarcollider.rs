@@ -225,22 +225,15 @@ fn construct_default(e: &mut Engine, block: u32) -> Ptr {
         word(e, SECOND_AXIS + 4),
         word(e, SECOND_AXIS + 8),
     ];
-    ni_p_sys_planar_collider_ni_p_sys_planar_collider(
-        e,
-        Ptr::new(block),
-        one,
-        0,
-        0,
-        0,
-        0,
-        one,
-        one,
-        axes[0],
-        axes[1],
-        axes[2],
-        axes[3],
-        axes[4],
-        axes[5],
+    Ptr::new(
+        e.call(
+            0x00c2_9900,
+            &args![
+                block, one, 0u32, 0u32, 0u32, 0u32, one, one, axes[0], axes[1], axes[2], axes[3],
+                axes[4], axes[5]
+            ],
+        )
+        .u32(),
     )
 }
 

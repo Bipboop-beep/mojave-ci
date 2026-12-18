@@ -171,6 +171,7 @@ fn anim_group_sequence_get_viewer_strings() {
         vec![case.word(0), case.word(1)]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }

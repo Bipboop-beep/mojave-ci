@@ -596,7 +596,7 @@ pub fn fn_00e8fa80(e: &mut Engine, this: Ptr, usage: u32, format: u32, pool: u32
 /// destructor, `thiscall` with the flags: the destructor ([`fn_00e8f840`]), then with bit 0
 /// the 0x4c bytes freed (`00aa1460`). Answers `this`.
 pub fn fn_00e8fc30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e8f840(e, this);
+    e.call(0x00e8_f840, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![this, 0x4cu32]);
     }
@@ -630,7 +630,7 @@ pub fn fn_00e8fc50(
         return 0;
     }
     let mut answer = 0;
-    let info = fn_00e8fa80(e, this, usage, format, pool);
+    let info = e.call(0x00e8_fa80, &args![this, usage, format, pool]).u32();
     if info == 0 {
         return answer;
     }
@@ -662,15 +662,12 @@ pub fn fn_00e8fc50(
         e.mem.set_u32(entry.wrapping_add(0x20), 0);
     }
     if e.mem.u32(entry.wrapping_add(0x20)) == 0 {
-        let buffer = fn_00e8f190(
-            e,
-            this,
-            length,
-            usage,
-            format,
-            pool,
-            entry.wrapping_add(0x24),
-        );
+        let buffer = e
+            .call(
+                0x00e8_f190,
+                &args![this, length, usage, format, pool, entry.wrapping_add(0x24)],
+            )
+            .u32();
         e.mem.set_u32(entry.wrapping_add(0x20), buffer);
         e.mem.set_u32(entry.wrapping_add(0x14), length);
         e.mem.set_u32(entry.wrapping_add(0x18), format);
@@ -872,7 +869,7 @@ pub fn fn_00e8ff60(e: &mut Engine, texture: u32, word: u32, kind: u32) -> u32 {
     } else {
         0
     };
-    if fn_00e8fe10(e, Ptr::new(data), texture, kind) == 0 {
+    if e.call(0x00e8_fe10, &args![data, texture, kind]).u32() == 0 {
         if data != 0 {
             e.vcall(data, 0, &args![1u32]);
         }
@@ -999,7 +996,7 @@ pub fn fn_00e90a50(e: &mut Engine, this: Ptr) -> bool {
         {
             return false;
         }
-        fn_00e90970(e, this);
+        e.call(0x00e9_0970, &args![this]);
     }
     true
 }
@@ -1644,7 +1641,12 @@ pub fn fn_00e8f520(
         }
     }
     if buffer == 0 {
-        buffer = fn_00e8f190(e, this, size, usage, FORMAT_INDEX16, pool, 0);
+        buffer = e
+            .call(
+                0x00e8_f190,
+                &args![this, size, usage, FORMAT_INDEX16, pool, 0u32],
+            )
+            .u32();
         if buffer == 0 {
             e.call(REPORT_00A29680, &args![LINE_CONNECTIVITY_FAILED_010F0258]);
             return 0;
@@ -1834,7 +1836,7 @@ pub fn fn_00e90080(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let texture = e.mem.u32(base.wrapping_add(8));
     e.mem.set_u32(base, NI_DX9_RENDERED_CUBE_MAP_DATA_VTABLE);
     e.vcall(renderer, 0x158, &args![texture]);
-    fn_00e8fd80(e, this);
+    e.call(0x00e8_fd80, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![base, 0x70u32]);
     }
@@ -1945,13 +1947,13 @@ fn count_target_memory(e: &mut Engine, bytes: u32) {
 pub fn fn_00e901a0(e: &mut Engine, texture: u32, renderer: u32) -> u32 {
     let block = e.call(NEW_OBJECT, &args![0x70u32]).u32();
     let data = if block != 0 {
-        fn_00e8fd60(e, Ptr::new(block), texture, renderer, 0);
+        e.call(0x00e8_fd60, &args![block, texture, renderer, 0u32]);
         e.mem.set_u32(block, NI_DX9_RENDERED_CUBE_MAP_DATA_VTABLE);
         block
     } else {
         0
     };
-    let format = fn_00e900c0(e, Ptr::new(data), texture);
+    let format = e.call(0x00e9_00c0, &args![data, texture]).u32();
     if format == 0 {
         if data != 0 {
             e.vcall(data, 0, &args![1u32]);
@@ -2161,7 +2163,10 @@ pub fn fn_00e904c0(e: &mut Engine, texture: u32) -> u32 {
         0
     };
     let flag = e.mem.u8(renderer.wrapping_add(0x6f5));
-    if fn_00e90340(e, Ptr::new(data), texture, flag) == 0 {
+    if e.call(0x00e9_0340, &args![data, texture, u32::from(flag)])
+        .u32()
+        == 0
+    {
         if data != 0 {
             e.vcall(data, 0, &args![1u32]);
         }

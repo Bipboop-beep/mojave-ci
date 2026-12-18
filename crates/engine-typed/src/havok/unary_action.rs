@@ -288,12 +288,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
         )
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = e.call(VIEWER_STRING, &args![class_text]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     let entity = target_entity(e, this);
     let text = e.with_stack(0x20, |e, buffer| {
         e.call(FORMAT_TEXT, &args![buffer, 0x20u32, POINTER_FORMAT, entity]);
-        e.call(VIEWER_STRING_TEXT, &args![TARGET_NAME, buffer])
+        engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(TARGET_NAME), crate::word_as(buffer)); registers TARGET_NAME, buffer)
             .u32()
     });
     add_viewer_string(e, list, text);

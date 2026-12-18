@@ -3452,6 +3452,7 @@ fn invoke_flag_paths() {
             ],
             true,
         )
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

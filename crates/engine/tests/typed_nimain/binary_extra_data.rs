@@ -192,7 +192,7 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
         binary_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);

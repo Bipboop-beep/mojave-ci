@@ -47,8 +47,6 @@ const MIN_SIZE: u32 = 0x010c_09c0;
 /// `Allocate` `00aa3e40` and `Deallocate` `00aa4060`, both `thiscall` with one word).
 const MESH_PSYS_DATA_RTTI: u32 = 0x0120_27c0;
 const STRIP_PSYS_DATA_RTTI: u32 = 0x0120_2680;
-const MESH_BOUND_UPDATE: u32 = 0x00c2_dce0;
-const STRIP_BOUND_UPDATE: u32 = 0x00c2_d880;
 const HALF: u32 = 0x0101_1588;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
@@ -687,18 +685,29 @@ fn bound_update_in<R: Real>(
         e.set(this, NiPSysBoundUpdateModifier::m_usUpdateCount, 0);
         return;
     }
-    for (rtti, special) in [
-        (MESH_PSYS_DATA_RTTI, MESH_BOUND_UPDATE),
-        (STRIP_PSYS_DATA_RTTI, STRIP_BOUND_UPDATE),
-    ] {
-        let mut class = super::data::data_rtti_slot(e, data.addr());
-        while class != 0 {
-            if class == rtti {
-                e.call(special, &args![this, time.to_bits(), data]);
-                return;
-            }
-            class = e.mem.u32(class + 4);
+    let mut class = super::data::data_rtti_slot(e, data.addr());
+    while class != 0 {
+        if class == MESH_PSYS_DATA_RTTI {
+            typed_call!(
+                super::FAMILY,
+                0x00c2_dce0,
+                super::bound_update::mesh_bound_update(e, this, time, data)
+            );
+            return;
         }
+        class = e.mem.u32(class + 4);
+    }
+    let mut class = super::data::data_rtti_slot(e, data.addr());
+    while class != 0 {
+        if class == STRIP_PSYS_DATA_RTTI {
+            typed_call!(
+                super::FAMILY,
+                0x00c2_d880,
+                super::bound_update::strip_bound_update(e, this, time, data)
+            );
+            return;
+        }
+        class = e.mem.u32(class + 4);
     }
     if e.get(this, NiPSysBoundUpdateModifier::m_sUpdateSkip) == -1 {
         let capacity = i32::from(e.get(data, NiPSysData::m_usVertices));

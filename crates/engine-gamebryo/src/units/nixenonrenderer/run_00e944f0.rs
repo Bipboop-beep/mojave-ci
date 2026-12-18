@@ -112,7 +112,7 @@ pub fn fn_00e94580(e: &mut Engine, this: Ptr, size: u32) -> u32 {
         }
         let mut chip = e.mem.u32(FREE_CHIPS_0126FA30);
         if chip == 0 {
-            fn_00e944f0(e);
+            e.call(0x00e9_44f0, &args![]);
             chip = e.mem.u32(FREE_CHIPS_0126FA30);
         }
         let next = e.mem.u32(chip.wrapping_add(0x3c));

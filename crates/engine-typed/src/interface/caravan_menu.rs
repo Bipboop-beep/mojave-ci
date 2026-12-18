@@ -2204,7 +2204,7 @@ fn load_new_money(
                 e.mem.set_u32(sequence_slot, sequence);
                 let one = 1.0f32.to_bits();
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager.addr()), crate::word_as(sequence), 0u8, 0u8, crate::word_as(one), crate::word_as(0u32), 0u32); words manager.addr(), sequence, 0u32, 0u32, one, 0u32, 0u32);
-                e.call(START_ANIMATIONS, &args![clone]);
+                engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(clone)); registers clone);
             }
         }
         engine_core::typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(this.addr() + list), crate::word_as(clone_slot)));
@@ -4795,7 +4795,7 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
             )
         );
         let table = word_at(e, menu, TABLE_GEOMETRY);
-        e.call(START_ANIMATIONS, &args![table]);
+        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(table)); registers table);
     }
     let table = word_at(e, menu, TABLE_GEOMETRY);
     let camera = engine_core::typed_call!(
@@ -5157,7 +5157,7 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
             )
         );
         let object = word_at(e, menu, model);
-        e.call(START_ANIMATIONS, &args![object]);
+        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(object)); registers object);
     }
     for index in 0..0x60 {
         e.mem.set_u32(menu + DECK_FACE_SHADERS + 4 * index, 0);

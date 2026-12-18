@@ -175,7 +175,7 @@ pub fn ni_shader_factory_destructor(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(value, 0);
                 e.call(MAP_GET_NEXT, &args![map, position, key, value]);
                 if e.mem.u32(value) != 0 {
-                    ni_shader_factory_release_global_shader_constant(e, Ptr::new(key));
+                    e.call(0x00aa_04e0, &args![key]);
                 }
                 let name = e.mem.u32(key);
                 if name != e.global::<u32>(FIXED_STRING_EMPTY) {
@@ -427,7 +427,9 @@ pub fn ni_shader_factory_register_global_shader_constant(
         return false;
     }
     let handle = e.mem.u32(name.addr());
-    let entry = fn_00aa00d0(e, Ptr::new(block), Ptr::new(handle), kind, data_size, data).addr();
+    let entry = e
+        .call(0x00aa_00d0, &args![block, handle, kind, data_size, data])
+        .u32();
     if entry == 0 {
         return false;
     }

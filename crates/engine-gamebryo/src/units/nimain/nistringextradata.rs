@@ -95,7 +95,16 @@ pub fn ni_string_extra_data_scalar_deleting_destructor(
 /// (counted, its old one released) when the two differ. The clone is read even when the
 /// allocation failed, as the exe does. Answers the clone.
 pub fn ni_string_extra_data_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
-    let clone = fn_00a74230(e).addr();
+    let block = e.call(ALLOCATE, &args![0x10u32]).u32();
+    let clone = if block == 0 {
+        0
+    } else {
+        e.call(EXTRA_DATA_CONSTRUCTOR, &args![block]);
+        e.mem.set_u32(block, STRING_EXTRA_DATA_VTABLE);
+        let empty = e.mem.u32(EMPTY_FIXED_STRING);
+        e.mem.set_u32(block + STRING, empty);
+        block
+    };
     e.call(EXTRA_DATA_COPY_MEMBERS, &args![this, clone, cloning]);
     let string = e.mem.u32(this.addr() + STRING);
     let held = clone.wrapping_add(STRING);

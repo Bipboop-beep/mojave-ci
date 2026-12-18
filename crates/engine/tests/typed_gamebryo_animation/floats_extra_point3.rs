@@ -191,6 +191,7 @@ fn create_clone_copies_the_members() {
         vec![this, 0x9000]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -215,6 +216,7 @@ fn create_object_builds_the_controller() {
         vec![]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -242,6 +244,7 @@ fn scalar_deleting_destructor_uncounts_the_id() {
         vec![this, case.word(0) & 1]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -342,6 +345,7 @@ fn load_binary_reads_the_index() {
         floats_extra_point3::load_binary(Ptr<_>, Ptr<_>)
     ))
     .local_at(0x00ee_a200, 3, 4)
+    .goes_by_address(&[0x00a5_71a0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         exe_data(e);
@@ -397,6 +401,7 @@ fn get_viewer_strings_adds_the_name_and_index() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0])
     .run()
     .assert_same();
 }

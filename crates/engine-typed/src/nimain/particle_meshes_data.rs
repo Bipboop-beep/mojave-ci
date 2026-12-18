@@ -2,7 +2,7 @@
 //! RTTI, the constructor and destructor body, particle removal, the mesh update, creation, link
 //! and viewer strings.
 
-use super::lines_data;
+use super::{lines_data, particles_data};
 use crate::native::float_precision;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
@@ -45,7 +45,6 @@ const NODE_DETACH_CHILD_AT: u32 = 0xf0;
 const NODE_SET_AT: u32 = 0xf8;
 /// `NiParticleMeshesData`'s vtable (its RTTI names `NiParticleMeshesData`).
 const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
-const PARTICLES_DATA_CONSTRUCTOR: u32 = 0x00a9_63f0;
 /// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
 const READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -55,7 +54,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word); the viewer-string array's set-size
 /// (`0096ad30`) and set-at (`0096ae90`).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// `value`'s low 16 bits, as the exe keeps an index.
@@ -166,7 +164,11 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 // Typed from 00a98b10
 pub fn constructor(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> Ptr<NiParticleMeshesData> {
     let base = this.addr();
-    e.call(PARTICLES_DATA_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_63f0,
+        particles_data::construct(e, this.cast())
+    );
     e.mem.set_u32(base, NI_PARTICLE_MESHES_DATA_VTABLE);
     e.mem.set_u32(base + 0x70, 0);
     let block = typed_call!(
@@ -371,7 +373,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticleMeshesData>, strin
         )
     );
     let class_name = e.global::<u32>(NI_PARTICLE_MESHES_DATA_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
         let count = u32::from(e.mem.u16(strings.addr() + 0xa));

@@ -91,9 +91,6 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 /// `NiString`'s constructor from a C string, `ToFloat` and destructor.
 const STRNCMP: u32 = 0x00ec_8a19;
 const STRNCPY: u32 = 0x00ec_c7b0;
-const NI_STRING_CONSTRUCTOR: u32 = 0x00a8_8b80;
-const NI_STRING_TO_FLOAT: u32 = 0x00a8_8c00;
-const NI_STRING_DESTRUCTOR: u32 = 0x00a8_8bc0;
 /// The strings the text key is matched with: `"LookIK"`, `"Start"`, `"Stop"`.
 const LOOK_IK_TEXT: u32 = 0x0109_7d1c;
 const START_TEXT: u32 = 0x0104_77f4;
@@ -126,14 +123,13 @@ pub fn parse_text_key(e: &mut Engine, this: Ptr, key: Ptr) -> bool {
             return false;
         }
         e.call(STRNCPY, &args![local, text.wrapping_add(7), 4u32]);
-        e.call(NI_STRING_CONSTRUCTOR, &args![argument, local]);
-        if !e
-            .call(NI_STRING_TO_FLOAT, &args![argument, object + GAIN])
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8b80, crate::nimain::string::construct(e, crate::word_as(argument), crate::word_as(local)); registers);
+        if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8c00, crate::nimain::string::to_float(e, crate::word_as(argument), crate::word_as(object + GAIN)); registers)
             .bool()
         {
             answer = false;
         }
-        e.call(NI_STRING_DESTRUCTOR, &args![argument]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8bc0, crate::nimain::string::destruct(e, crate::word_as(argument)); registers);
         if !answer || e.mem.u8(text.wrapping_add(0xb)) != b' ' {
             return answer;
         }
@@ -234,10 +230,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let gain = engine_core::x87::x87_quiet_bits(e.mem.u32(object + GAIN));
-        let made = e.call(VIEWER_STRING_FLOAT, &args![GAIN_NAME, gain]).u32();
+        let made = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(GAIN_NAME), crate::word_as(gain)); registers GAIN_NAME, gain).u32();
         append_viewer_string(e, strings, slot, made);
         let text = |e: &mut Engine, value: u32| {
-            let made = e.call(VIEWER_STRING_TEXT, &args![STATE_NAME, value]).u32();
+            let made = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(STATE_NAME), crate::word_as(value)); registers STATE_NAME, value).u32();
             append_viewer_string(e, strings, slot, made);
         };
         let state = e.mem.u32(object + STATE);

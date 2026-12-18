@@ -117,10 +117,6 @@ const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const MAP_GET_AT: u32 = 0x0085_3130;
-const SET_REALLOC: u32 = 0x00e8_e3a0;
-const SET_ADD: u32 = 0x00e8_ea60;
-const ARRAY_ALLOCATE: u32 = 0x00c1_d790;
-const PALETTE_ITEM_SET: u32 = 0x00a6_e550;
 const PALETTE_MAP_REMOVE_AT: u32 = 0x00aa_0250;
 
 /// Virtual slots.
@@ -240,7 +236,7 @@ fn read_stream(e: &mut Engine, input: Ptr, data: u32, size: u32) {
 /// active sequences, the sequence-name map with 0x25 buckets, the cumulative flag `cumulative`,
 /// no temporary blend sequences and no palette.
 fn construct_manager_fields(e: &mut Engine, this: Ptr, cumulative: u8) {
-    e.call(TIME_CONTROLLER_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     let a = this.addr();
     e.mem.set_u32(a, NI_CONTROLLER_MANAGER_VTABLE);
     e.mem.set_u32(a + 0x38, 0);
@@ -385,7 +381,7 @@ pub fn controller_manager_post_link_object(e: &mut Engine, this: Ptr, stream: Pt
 /// at the same index must be both null and the same, or both set and accepted by the first one's
 /// `IsEqual`.
 pub fn controller_manager_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(TIME_CONTROLLER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
@@ -968,7 +964,7 @@ pub fn detach_all_sequences(e: &mut Engine, this: Ptr) {
 /// through the stream's output stream, saves the link id of each non-null sequence with the
 /// stream's virtual slot 0x30 (`SaveLinkID`) and then that of the object palette (`+0x78`).
 pub fn controller_manager_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let output = Ptr::new(e.mem.u32(stream.addr() + NISTREAM_OSTR));
     let cumulative = e.mem.u8(this.addr() + CUMULATIVE);
     e.with_stack(8, |e, data| {
@@ -1007,7 +1003,7 @@ pub fn controller_manager_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`+0xd8` of the stream), makes the object palette (`+0x78`) the object `ResolveLinkID`
 /// answers, as a pointer assignment.
 pub fn controller_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let input = Ptr::new(e.mem.u32(stream.addr() + NISTREAM_ISTR));
     let flag = e.with_stack(8, |e, data| {
         read_stream(e, input, data.addr(), 1);
@@ -1116,7 +1112,7 @@ pub fn controller_manager_destructor(e: &mut Engine, this: Ptr) {
         0x00a4_7600,
         super::sequence_native::controllers_delete_storage(e, Ptr::new(elements))
     );
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a2ec50
@@ -1358,7 +1354,7 @@ pub fn controller_manager_construct_with_target(
     cumulative: u8,
 ) -> Ptr {
     construct_manager_fields(e, this, cumulative);
-    e.call(TIME_CONTROLLER_SET_TARGET, &args![this, target]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     let palette = new_palette(e, target.addr(), 0x4f);
     assign_pointer(e, this.addr() + OBJECT_PALETTE, palette);
     construct_listener(e, this);
@@ -1492,7 +1488,11 @@ pub fn get_temp_blend_sequence(e: &mut Engine, this: Ptr, source: Ptr, extra: u3
             if temp != 0 {
                 add_ref(e, temp);
             }
-            e.call(SET_ADD, &args![pool, local]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_ea60,
+                crate::shader::d3d_program_cache::resource_set_add(e, Ptr::new(pool), local.addr(),)
+            );
             if temp != 0 {
                 release(e, temp);
             }
@@ -1548,7 +1548,11 @@ fn next_set_slot(e: &mut Engine, set: Ptr) -> u32 {
         } else {
             alloced.wrapping_add(alloced)
         };
-        e.call(SET_REALLOC, &args![set, new_size]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_e3a0,
+            crate::shader::d3d_program_cache::resource_set_realloc(e, set, new_size)
+        );
     }
     let used = e.mem.u32(set.addr() + SET_USED);
     let base = e.mem.u32(set.addr() + SET_BASE);
@@ -1563,10 +1567,7 @@ fn next_set_slot(e: &mut Engine, set: Ptr) -> u32 {
 /// it to the destination through `00a2f0c0` (name `011f49e0`, no stored targets), and clones
 /// the palette (`+0x78`) into the destination's as a pointer assignment.
 pub fn controller_manager_copy_members(e: &mut Engine, this: Ptr, destination: Ptr, process: Ptr) {
-    e.call(
-        TIME_CONTROLLER_COPY_MEMBERS,
-        &args![this, destination, process],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(process)); registers this, destination, process);
     let cumulative = e.mem.u8(this.addr() + CUMULATIVE);
     e.mem.set_u8(destination.addr() + CUMULATIVE, cumulative);
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
@@ -1612,7 +1613,7 @@ pub fn controller_manager_copy_members(e: &mut Engine, this: Ptr, destination: P
 /// (`+0x6c` of the clone, grown first when full), or, when it has none, the sequence itself;
 /// finally runs the palette's `ProcessClone` (virtual slot 0x68).
 pub fn controller_manager_process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    e.call(TIME_CONTROLLER_PROCESS_CLONE, &args![this, process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
     let mut index = 0u32;
     if 0 < e.get(sequences, NiTArray::m_usSize) {
@@ -1761,7 +1762,7 @@ pub fn controller_manager_create(e: &mut Engine) -> Ptr {
 /// is the empty string, and it is appended to the sequence array (through a counted local) and
 /// entered in the name map.
 pub fn controller_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
     typed_call!(
@@ -1881,7 +1882,12 @@ pub fn sequence_array_set_size(e: &mut Engine, this: Ptr, new_size: u32) {
     let old_storage = e.get(this, NiTArray::m_pBase);
     e.set(this, NiTArray::m_usMaxSize, low);
     if new_size != 0 {
-        let storage = e.call(ARRAY_ALLOCATE, &args![u32::from(low)]).u32();
+        let storage = typed_call!(
+            crate::particles::FAMILY,
+            0x00c1_d790,
+            crate::particles::mesh_emitter_ops::alloc_ref_array_elements(e, u32::from(low))
+        )
+        .addr();
         e.set(this, NiTArray::m_pBase, storage);
         let mut index = 0u16;
         if 0 < e.get(this, NiTArray::m_usSize) {
@@ -1945,13 +1951,25 @@ pub fn fixed_string_map_set_at(e: &mut Engine, this: Ptr, key: Ptr, value: Ptr) 
     let mut item = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
     while item != 0 {
         if handle == e.mem.u32(item + 4) {
-            e.call(PALETTE_ITEM_SET, &args![this, item, key, value]);
+            {
+                let arg0 = this;
+                let arg1 = item;
+                let arg2 = key;
+                let arg3 = value;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e550, crate::nimain::default_av_object_palette::map_set_item(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+            };
             return;
         }
         item = e.mem.u32(item);
     }
     let created = e.vcall(this.addr(), SLOT_NEW_ITEM, &args![]).u32();
-    e.call(PALETTE_ITEM_SET, &args![this, created, key, value]);
+    {
+        let arg0 = this;
+        let arg1 = created;
+        let arg2 = key;
+        let arg3 = value;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e550, crate::nimain::default_av_object_palette::map_set_item(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+    };
     let table = e.mem.u32(this.addr() + MAP_HASH_TABLE);
     let head = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
     e.mem.set_u32(created, head);

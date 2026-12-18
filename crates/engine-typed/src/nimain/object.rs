@@ -2,9 +2,9 @@
 //! deep copy, viewer strings and `NiTMapBase<..., NiObject*, bool>::SetAt`.
 
 use super::helpers::{
-    add_ref, cstr_equal, ni_free, ni_sized_delete, read_u32_stream, release_ref,
-    INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT, NI_REF_OBJECT_VTABLE, REF_OBJECT_COUNT,
-    VIEWER_STRING_NAME,
+    add_ref, cstr_equal, ni_free, ni_sized_delete, read_u32_stream, release_ref, viewer_class_name,
+    viewer_ptr, viewer_u32, INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT, NI_REF_OBJECT_VTABLE,
+    REF_OBJECT_COUNT,
 };
 use super::layout::{NiObject, NiTPointerMap};
 use super::particles_data::append_viewer_string;
@@ -56,9 +56,7 @@ const STREAM_LOAD_FROM_BUFFER: u32 = 0x00a6_32f0;
 const STREAM_DESTRUCT: u32 = 0x00a6_5300;
 const STREAM_GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
 
-/// Viewer-string builders and labels `"this"` / `"m_uiRefCount"`.
-const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
+/// Viewer-string labels `"this"` / `"m_uiRefCount"`.
 const TEXT_THIS: u32 = 0x0104_08ec;
 const TEXT_REF_COUNT: u32 = 0x0109_b580;
 
@@ -272,16 +270,14 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr<NiTArray>) {
     e.with_stack(4, |e, slot| {
         let name = e.mem.u32(NI_OBJECT_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = viewer_class_name(e, Ptr::new(name));
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings.cast(), slot.addr());
-        let text = e.call(VIEWER_STRING_POINTER, &args![TEXT_THIS, this]).u32();
+        let text = viewer_ptr(e, TEXT_THIS, this.addr());
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings.cast(), slot.addr());
         let count = e.mem.u32(this.addr() + 4);
-        let text = e
-            .call(VIEWER_STRING_UNSIGNED, &args![TEXT_REF_COUNT, count])
-            .u32();
+        let text = viewer_u32(e, TEXT_REF_COUNT, count);
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings.cast(), slot.addr());
     });

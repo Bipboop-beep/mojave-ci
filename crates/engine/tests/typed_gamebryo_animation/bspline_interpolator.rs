@@ -536,6 +536,7 @@ fn save_binary_writes_the_times_and_links() {
         bspline_interpolator::save_binary(Ptr<NiBSplineInterpolator>, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[BASE_SAVE])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 4, 0xffff_ffff]),
@@ -641,6 +642,7 @@ fn viewer_strings_append_the_name_the_times_and_the_children() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }

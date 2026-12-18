@@ -64,9 +64,6 @@ const STREAM_OUTPUT: u32 = 0x250;
 const VERSION_WITH_PAD: u32 = 0x1402_0006;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word), its `unsigned int` overload `_ov8`
 /// and its string overload `_ov11` (`cdecl`, name and value).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
-const GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 /// The viewer-string names and values.
 const NAME_WIDTH: u32 = 0x0109_dc8c;
 const NAME_HEIGHT: u32 = 0x0109_dc84;
@@ -446,7 +443,7 @@ pub fn get_viewer_strings(
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PERSISTENT_SRC_TEXTURE_RENDERER_DATA_RTTI);
-        let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
         let face_size = |e: &Engine| {
@@ -467,7 +464,7 @@ pub fn get_viewer_strings(
                 ),
                 _ => (NAME_FACE_SIZE, face_size(e)),
             };
-            let text = e.call(GET_VIEWER_STRING_UINT, &args![name, value]).u32();
+            let text = super::helpers::viewer_u32(e, name, value);
             e.mem.set_u32(slot, text);
             append_viewer_string(e, strings, slot);
         }
@@ -480,9 +477,7 @@ pub fn get_viewer_strings(
         };
         match platform {
             Some(text) => {
-                let text = e
-                    .call(GET_VIEWER_STRING_TEXT, &args![NAME_TARGET_PLATFORM, text])
-                    .u32();
+                let text = super::helpers::viewer_str(e, NAME_TARGET_PLATFORM, Ptr::new(text));
                 e.mem.set_u32(slot, text);
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
@@ -495,12 +490,8 @@ pub fn get_viewer_strings(
                 );
             }
             None => {
-                let text = e
-                    .call(
-                        GET_VIEWER_STRING_TEXT,
-                        &args![NAME_TARGET_PLATFORM, PLATFORM_UNKNOWN],
-                    )
-                    .u32();
+                let text =
+                    super::helpers::viewer_str(e, NAME_TARGET_PLATFORM, Ptr::new(PLATFORM_UNKNOWN));
                 e.mem.set_u32(slot, text);
                 append_viewer_string(e, strings, slot);
             }

@@ -417,7 +417,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = e.mem.u32(NI_COLOR_DATA_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let num_keys = e.mem.u32(this.addr().wrapping_add(NUM_KEYS));
     let text = e

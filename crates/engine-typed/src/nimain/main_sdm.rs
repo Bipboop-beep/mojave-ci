@@ -1,6 +1,12 @@
 //! `NiMainSDM`: module start-up initializer and constructor (`00a89cc0`, `00a8a5f0`).
 
-use super::{alpha_property, fog_property, image_converter, material_property};
+use super::helpers::{
+    assign_ref_counted, low_u16, name_release, ENTER_CRITICAL_SECTION, LEAVE_CRITICAL_SECTION,
+};
+use super::{
+    alpha_property, culling_property, fog_property, image_converter, material_property,
+    old_screen_space, shader_constant_map, stencil_property, texture_effect, texturing_property,
+};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
@@ -14,10 +20,29 @@ const COPIED_POINT: u32 = 0x011f_4288;
 
 /// Unconverted start-up step callees and `NiStream::RegisterLoader`.
 const REGISTER_LOADER: u32 = 0x00a6_4900;
-const EARLY_STEPS: [u32; 4] = [0x00a5_b630, 0x00a8_13c0, 0x00a9_c2a0, 0x00a9_27e0];
-const LATE_FIRST_STEPS: [u32; 4] = [0x00a9_ba80, 0x00a6_f450, 0x00a6_b410, 0x00a8_f5b0];
+const EARLY_STEPS: [u32; 2] = [0x00a5_b630, 0x00a8_13c0];
 const STEP_IMAGE_AFTER_CONVERTER: u32 = 0x00a6_60a0;
-const STEP_POST_LOADERS_FIRST: u32 = 0x00a9_1290;
+
+/// Startup index tables and ready flags.
+const TABLE_DWORD_14: u32 = 0x011f_5fc4;
+const TABLE_BYTE_14: u32 = 0x011f_5fb4;
+const TABLE_FIRST_READY: u32 = 0x011f_6000;
+const TABLE_WORD_9: u32 = 0x011f_5f7c;
+const TABLE_DWORD_9: u32 = 0x011f_5f90;
+const TABLE_SECOND_READY: u32 = 0x011f_6001;
+
+/// Sequence array shutdown lock, global array, static null pointer and metrics array vtable.
+const SEQUENCE_LOCK: u32 = 0x011f_600c;
+const SEQUENCE_ARRAY: u32 = 0x011a_c040;
+const NULL_POINTER: u32 = 0x011f_6004;
+const NULL_POINTER_GUARD: u32 = 0x011f_6008;
+const NULL_POINTER_DESTRUCTOR: u32 = 0x00fd_b230;
+const METRICS_ARRAY_VTABLE: u32 = 0x010a_1458;
+const ARRAY_FREE: u32 = 0x00a4_7600;
+const MEMORY_MANAGER: u32 = 0x011f_6238;
+const DEALLOCATE: u32 = 0x00aa_4060;
+const FIRST_STRING_PAIR_ARRAY: u32 = 0x011f_602c;
+const SECOND_STRING_PAIR_ARRAY: u32 = 0x011f_6024;
 
 /// The 76 `NiStream::RegisterLoader` `(class_name, creator)` pairs in exact registration order.
 const LOADERS: [(u32, u32); 76] = [
@@ -108,6 +133,8 @@ pub fn init(e: &mut Engine) {
     for address in EARLY_STEPS {
         e.call(address, &args![]);
     }
+    typed_call!(super::FAMILY, 0x00a9_c2a0, shader_constant_map::sdm_init(e));
+    typed_call!(super::FAMILY, 0x00a9_27e0, texture_effect::sdm_init(e));
     typed_call!(
         super::FAMILY,
         0x00a5_cef0,
@@ -129,9 +156,10 @@ pub fn init(e: &mut Engine) {
         0x00a8_1520,
         crate::geometry::nimain_objects::shade_property_build(e)
     );
-    for address in LATE_FIRST_STEPS {
-        e.call(address, &args![]);
-    }
+    typed_call!(super::FAMILY, 0x00a9_ba80, init_tables(e));
+    typed_call!(super::FAMILY, 0x00a6_f450, stencil_property::sdm_init(e));
+    typed_call!(super::FAMILY, 0x00a6_b410, texturing_property::sdm_init(e));
+    typed_call!(super::FAMILY, 0x00a8_f5b0, culling_property::sdm_init(e));
     let first = e.mem.u32(SHARED_POINT);
     let second = e.mem.u32(SHARED_POINT + 4);
     let third = e.mem.u32(SHARED_POINT + 8);
@@ -144,7 +172,7 @@ pub fn init(e: &mut Engine) {
     for (name, creator) in LOADERS {
         e.call(REGISTER_LOADER, &args![name, creator]);
     }
-    e.call(STEP_POST_LOADERS_FIRST, &args![]);
+    typed_call!(super::FAMILY, 0x00a9_1290, old_screen_space::sdm_init(e));
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a6_2110,
@@ -191,10 +219,156 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
+// Typed from 00a9b8b0
+pub fn init_first_tables(e: &mut Engine) {
+    for index in 0..14u8 {
+        e.mem
+            .set_u32(TABLE_DWORD_14 + 4 * u32::from(index), u32::from(index));
+    }
+    for index in 0..14u8 {
+        e.mem.set_u8(TABLE_BYTE_14 + u32::from(index), index);
+    }
+    e.mem.set_u8(TABLE_FIRST_READY, 1);
+}
+
+// Typed from 00a9b9b0
+pub fn init_second_tables(e: &mut Engine) {
+    for index in 0..9u16 {
+        e.mem
+            .set_u16(TABLE_WORD_9 + 2 * u32::from(index), index * 0x100);
+    }
+    for index in 0..9u32 {
+        e.mem.set_u32(TABLE_DWORD_9 + 4 * index, index);
+    }
+    e.mem.set_u8(TABLE_SECOND_READY, 1);
+}
+
+// Typed from 00a9ba80
+pub fn init_tables(e: &mut Engine) {
+    typed_call!(super::FAMILY, 0x00a9_b8b0, init_first_tables(e));
+    typed_call!(super::FAMILY, 0x00a9_b9b0, init_second_tables(e));
+}
+
+// Typed from 00a9ba90
+pub fn sequence_array_set_at(e: &mut Engine, this: Ptr, index: u32, value: Ptr) {
+    let base = this.addr();
+    if e.mem.u8(NULL_POINTER_GUARD) & 1 == 0 {
+        let guard = e.mem.u32(NULL_POINTER_GUARD) | 1;
+        e.mem.set_u32(NULL_POINTER_GUARD, guard);
+        e.mem.set_u32(NULL_POINTER, 0);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, Ptr::new(NULL_POINTER_DESTRUCTOR))
+        );
+    }
+    let value = value.addr();
+    if index >= u32::from(e.mem.u16(base + 0xa)) {
+        e.mem.set_u16(base + 0xa, low_u16(index.wrapping_add(1)));
+        if e.mem.u32(value) != e.mem.u32(NULL_POINTER) {
+            let count = e.mem.u16(base + 0xc).wrapping_add(1);
+            e.mem.set_u16(base + 0xc, count);
+        }
+    } else {
+        let null = e.mem.u32(NULL_POINTER);
+        let element = e.mem.u32(e.mem.u32(base + 4).wrapping_add(4 * index));
+        if e.mem.u32(value) != null {
+            if element == null {
+                let count = e.mem.u16(base + 0xc).wrapping_add(1);
+                e.mem.set_u16(base + 0xc, count);
+            }
+        } else if element != null {
+            let count = e.mem.u16(base + 0xc).wrapping_add(0xffff);
+            e.mem.set_u16(base + 0xc, count);
+        }
+    }
+    let slot = e.mem.u32(base + 4).wrapping_add(4 * index);
+    let new = e.mem.u32(value);
+    assign_ref_counted(e, slot, new);
+}
+
+// Typed from 00a9bb60
+pub fn shutdown_sequences(e: &mut Engine) {
+    e.call(ENTER_CRITICAL_SECTION, &args![SEQUENCE_LOCK]);
+    e.with_stack(4, |e, word| {
+        let mut index = 0u32;
+        if e.mem.u16(SEQUENCE_ARRAY + 0xa) > 0 {
+            e.mem.set_u32(word.addr(), 0);
+            loop {
+                typed_call!(
+                    super::FAMILY,
+                    0x00a9_ba90,
+                    sequence_array_set_at(e, Ptr::new(SEQUENCE_ARRAY), index, word)
+                );
+                index = index.wrapping_add(1);
+                if index >= u32::from(e.mem.u16(SEQUENCE_ARRAY + 0xa)) {
+                    break;
+                }
+            }
+        }
+    });
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7770,
+        crate::animation::controller_manager::sequence_array_set_size(
+            e,
+            Ptr::new(SEQUENCE_ARRAY),
+            0u32
+        )
+    );
+    e.call(LEAVE_CRITICAL_SECTION, &args![SEQUENCE_LOCK]);
+}
+
+// Typed from 00a9bbc0
+pub fn metrics_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    let data = e.mem.u32(this.addr() + 4);
+    e.mem.set_u32(this.addr(), METRICS_ARRAY_VTABLE);
+    e.call(ARRAY_FREE, &args![data]);
+    if flags & 1 != 0 {
+        e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
+    }
+    this
+}
+
+fn free_string_pair_array(e: &mut Engine, elements: u32) {
+    let block = elements.wrapping_sub(4);
+    let count = e.mem.u32(block);
+    let mut cursor = elements.wrapping_add(count.wrapping_mul(8)).wrapping_add(4);
+    let mut remaining = i32::from_ne_bytes(count.wrapping_sub(1).to_ne_bytes());
+    while remaining >= 0 {
+        let handle = e.mem.u32(cursor.wrapping_sub(8));
+        cursor = cursor.wrapping_sub(8);
+        name_release(e, handle);
+        remaining = remaining.wrapping_sub(1);
+    }
+    e.call(DEALLOCATE, &args![MEMORY_MANAGER, block]);
+}
+
+// Typed from 00a9fda0
+pub fn shutdown_string_pair_arrays(e: &mut Engine) {
+    for array_slot in [FIRST_STRING_PAIR_ARRAY, SECOND_STRING_PAIR_ARRAY] {
+        let elements = e.mem.u32(array_slot);
+        if elements != 0 {
+            free_string_pair_array(e, elements);
+        }
+        e.mem.set_u32(array_slot, 0);
+    }
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00a8_9cc0, init()),
         entry!(0x00a8_a5f0, construct(Ptr) -> Ptr),
+        entry!(0x00a9_b8b0, init_first_tables()),
+        entry!(0x00a9_b9b0, init_second_tables()),
+        entry!(0x00a9_ba80, init_tables()),
+        entry!(0x00a9_ba90, sequence_array_set_at(Ptr, u32, Ptr)),
+        entry!(0x00a9_bb60, shutdown_sequences()),
+        entry!(
+            0x00a9_bbc0,
+            metrics_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
+        ),
+        entry!(0x00a9_fda0, shutdown_string_pair_arrays()),
     ]
 }

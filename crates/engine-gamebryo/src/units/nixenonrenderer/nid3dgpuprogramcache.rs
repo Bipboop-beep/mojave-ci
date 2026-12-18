@@ -95,7 +95,7 @@ pub fn ni_t_set_material_resource_add(e: &mut Engine, this: Ptr, element: u32) {
         } else {
             1
         };
-        ni_t_set_material_resource_realloc(e, this, grown);
+        e.call(0x00e8_e3a0, &args![this, grown]);
     }
     let used = e.mem.u32(set + 8);
     let slot = e.mem.u32(set).wrapping_add(used.wrapping_mul(4));
@@ -518,13 +518,13 @@ pub fn fn_00e8e1d0(e: &mut Engine, this: Ptr, key: u32, value: u32) {
         if value != 0 {
             add_ref_object(e, value);
         }
-        fn_00e8ded0(e, this, item, key, value);
+        e.call(0x00e8_ded0, &args![this, item, key, value]);
     } else {
         let item = e.vcall(map, 4, &args![]).u32();
         if value != 0 {
             add_ref_object(e, value);
         }
-        fn_00e8ded0(e, this, item, key, value);
+        e.call(0x00e8_ded0, &args![this, item, key, value]);
         let table = e.mem.u32(map.wrapping_add(8));
         let head = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
         e.mem.set_u32(item, head);
@@ -582,7 +582,7 @@ pub fn fn_00e8e330(e: &mut Engine, this: Ptr, text: u32) {
         } else {
             1
         };
-        fn_00e8e290(e, this, grown);
+        e.call(0x00e8_e290, &args![this, grown]);
     }
     let used = e.mem.u32(array.wrapping_add(8));
     let slot = e.mem.u32(array).wrapping_add(used.wrapping_mul(4));
@@ -610,18 +610,18 @@ fn add_profiles(e: &mut Engine, this: Ptr, names: &[u32], how: ProfileAdd) {
             ProfileAdd::Created => {
                 let text = e.call(FIXED_STRING_FROM_TEXT, &args![*name]).u32();
                 e.mem.set_u32(local.addr(), text);
-                fn_00e8e330(e, array, local.addr());
+                e.call(0x00e8_e330, &args![array, local.addr()]);
                 string_release(e, text);
             }
             ProfileAdd::Constructed => {
                 let at = e.call(FIXED_STRING_CONSTRUCT, &args![local, *name]).u32();
-                fn_00e8e330(e, array, at);
+                e.call(0x00e8_e330, &args![array, at]);
                 let text = e.mem.u32(local.addr());
                 string_release(e, text);
             }
             ProfileAdd::Destructed => {
                 let at = e.call(FIXED_STRING_CONSTRUCT, &args![local, *name]).u32();
-                fn_00e8e330(e, array, at);
+                e.call(0x00e8_e330, &args![array, at]);
                 e.call(FIXED_STRING_DESTRUCT, &args![local]);
             }
         });
@@ -847,7 +847,7 @@ pub fn ni_gpu_program_desc_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     let base = this.addr();
-    fn_00e8de70(e, Ptr::new(base + 0xc));
+    e.call(0x00e8_de70, &args![base + 0xc]);
     let array = e.mem.u32(base + 0xc);
     e.call(POINTER_ARRAY_DELETE_00A47600, &args![array]);
     let program = e.mem.u32(base + 8);
@@ -970,12 +970,12 @@ pub fn ni_d3d_gpu_program_cache_generate_program(
             let description = if block == 0 {
                 0
             } else {
-                fn_00e8ead0(e, Ptr::new(block)).addr()
+                e.call(0x00e8_ead0, &args![block]).u32()
             };
             let mut index = 0u32;
             while index < e.mem.u32(resources.wrapping_add(8)) {
                 let element = e.mem.u32(resources).wrapping_add(index.wrapping_mul(4));
-                ni_t_set_material_resource_add(e, Ptr::new(description.wrapping_add(0xc)), element);
+                e.call(0x00e8_ea60, &args![description.wrapping_add(0xc), element]);
                 index = index.wrapping_add(1);
             }
             let held = e.mem.u32(description.wrapping_add(8));
@@ -1000,7 +1000,7 @@ pub fn ni_d3d_gpu_program_cache_generate_program(
             if description != 0 {
                 add_ref_object(e, description);
             }
-            fn_00e8e1d0(e, Ptr::new(base + 8), key_slot, description);
+            e.call(0x00e8_e1d0, &args![base + 8, key_slot, description]);
             let key = e.mem.u32(key_slot);
             string_release(e, key);
             program = e.mem.u32(program_slot);
@@ -1010,7 +1010,7 @@ pub fn ni_d3d_gpu_program_cache_generate_program(
             release_object(e, program);
             program
         } else {
-            fn_00e8de70(e, Ptr::new(resources));
+            e.call(0x00e8_de70, &args![resources]);
             0
         }
     })

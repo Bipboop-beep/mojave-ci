@@ -326,7 +326,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
         )
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = e.call(VIEWER_STRING, &args![class_text]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     leave_scope(e, saved);
 }

@@ -50,7 +50,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiColorKey::GenInterp` (`00a296c0`).
 const COLOR_KEY_GEN_INTERP: u32 = 0x00a2_96c0;
 /// `NiColorA::SaveBinary` (`00a698a0`) and `GetViewerString` (`00a69720`).
-const COLOR_SAVE_BINARY: u32 = 0x00a6_98a0;
 const COLOR_GET_VIEWER_STRING: u32 = 0x00a6_9720;
 /// `NiColorData::GuaranteeKeysAtStartAndEnd` (`00a3d0e0`) and `GetSequenceData` (`00a3d270`).
 const COLOR_DATA_GUARANTEE_KEYS: u32 = 0x00a3_d0e0;
@@ -240,10 +239,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a9_5ca0,
         forwarding::bs_grab_ik_note_link_object(e, this, stream)
     );
-    e.call(
-        COLOR_SAVE_BINARY,
-        &args![base.wrapping_add(COLOR_VALUE), stream],
-    );
+    {
+        let arg0 = base.wrapping_add(COLOR_VALUE);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let data = e.mem.u32(base.wrapping_add(COLOR_DATA));
     e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![data]);
 }
@@ -579,7 +579,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let text = e
         .call(

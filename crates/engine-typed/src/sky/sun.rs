@@ -12,8 +12,6 @@ use crate::{crt, dispatch, draw_f, game_update, scene};
 const SUN_VTABLE: u32 = 0x0104_f298;
 /// `BSShaderAccumulator::BSShaderAccumulator` (`00b660d0`, three words; 0x280 bytes).
 const ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
-/// `NiPick::~NiPick` (`00e98fa0`).
-const PICK_DESTRUCT: u32 = 0x00e9_8fa0;
 /// The scope timer's file name.
 const SUN_SOURCE_FILE_NAME: u32 = 0x0104_f2ac;
 
@@ -106,7 +104,11 @@ pub fn sun_destructor(e: &mut Engine, this: Ptr) {
 /// `NiPick`'s scalar deleting destructor as compiled here: `NiPick::~NiPick`, then
 /// `operator delete` when `flags & 1`. Answers `this`.
 pub fn pick_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(PICK_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00e9_8fa0,
+        crate::collision::pick_results::pick_destruct(e, this)
+    );
     if flags & 1 != 0 {
         typed_call!(
             draw_f::FAMILY,
@@ -174,9 +176,7 @@ const LIGHT_COLOR: u32 = 0x011a_9b7c;
 /// bytes.
 const SHADER_DATA_CONSTRUCT: u32 = 0x00ba_f3c0;
 const SHADER_DATA_CONVERT: u32 = 0x00bb_0180;
-/// `NiPick`'s constructor (`00e98f20`) and the four setters `Initialize` calls with 1
-/// (`00537e90`, `00403550`, `00632d20`, `00458b30`).
-const PICK_CONSTRUCT: u32 = 0x00e9_8f20;
+/// The setter `Initialize` calls with 1 (`00632d20`).
 const PICK_SET_C: u32 = 0x0063_2d20;
 /// The element constructors the arrays are given (`006815c0` points and texture
 /// coordinates, `004a7800` colours) and the `NiColorA` one.
@@ -337,21 +337,7 @@ fn quad_shape(e: &mut Engine, arrays: [u32; 5]) -> u32 {
         return 0;
     }
     let [points, normals, colors, coordinates, triangles] = arrays;
-    e.call(
-        TRI_SHAPE_CONSTRUCT,
-        &args![
-            block,
-            4u32,
-            points,
-            normals,
-            colors,
-            coordinates,
-            1u32,
-            0u32,
-            2u32,
-            triangles
-        ],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(points), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, points, normals, colors, coordinates, 1u32, 0u32, 2u32, triangles)
     .u32()
 }
 
@@ -535,7 +521,12 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     )
     .addr();
     let pick = if block != 0 {
-        e.call(PICK_CONSTRUCT, &args![block, 0u32, 8u32]).u32()
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8f20,
+            crate::collision::pick_results::pick_construct(e, Ptr::new(block), 0u32, 8u32)
+        )
+        .addr()
     } else {
         0
     };

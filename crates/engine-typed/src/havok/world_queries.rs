@@ -3253,27 +3253,27 @@ pub fn bhk_world_get_viewer_strings(e: &mut Engine, this: Ptr<BhkWorld>, strings
     );
     e.with_stack(4, |e, slot| {
         let name = e.mem.u32(0x0126_7824);
-        let text = e.call(0x00a7_d330, &args![name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot);
 
         let enabled = e.mem.u8(this.addr() + BhkWorld::bEnabled.off);
         e.mem.set_u8(slot.addr(), enabled);
         let word = e.mem.u32(slot.addr());
-        let text = e.call(0x00a7_d370, &args![0x0109_c7d8u32, word]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d370, crate::nimain::viewer_strings::bool_value(e, crate::word_as(0x0109_c7d8u32), crate::word_as(word)); registers 0x0109_c7d8u32, word).u32();
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot);
 
         let attached = !e.get(this, BhkWorld::pDebugger).is_null();
         e.mem.set_u8(slot.addr(), attached as u8);
         let word = e.mem.u32(slot.addr());
-        let text = e.call(0x00a7_d370, &args![0x010c_41ecu32, word]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d370, crate::nimain::viewer_strings::bool_value(e, crate::word_as(0x010c_41ecu32), crate::word_as(word)); registers 0x010c_41ecu32, word).u32();
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot);
 
         for (label, counter) in COUNTERS {
             let value = e.mem.u32(counter);
-            let text = e.call(0x00a7_d510, &args![label, value]).u32();
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e, crate::word_as(label), crate::word_as(value)); registers label, value).u32();
             e.mem.set_u32(slot.addr(), text);
             append_viewer_string(e, strings, slot);
         }

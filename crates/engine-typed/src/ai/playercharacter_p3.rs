@@ -116,8 +116,6 @@ impl Frame {
 
 const EXTRA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 
-const PICK_OBJECTS: u32 = 0x00e9_8e20;
-
 const GUN_WOBBLE_GET_MATRIX: u32 = 0x008d_6970;
 
 const SOUND_HANDLE_SIZE: u32 = 0xc;
@@ -305,10 +303,18 @@ fn pick_blocks(e: &mut Engine, picker: u32, origin: u32, direction: u32, scratch
         )
     )
     .addr();
-    if !e
-        .call(PICK_OBJECTS, &args![picker, probe, direction, 0u32])
-        .bool()
-    {
+    if !typed_call!(
+        crate::collision::FAMILY,
+        0x00e9_8e20,
+        crate::collision::pick_results::pick_objects(
+            e,
+            Ptr::new(picker),
+            probe,
+            direction,
+            false,
+        );
+        words picker, probe, direction, 0u32
+    ) {
         return false;
     }
     let results = typed_call!(

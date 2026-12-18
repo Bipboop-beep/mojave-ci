@@ -90,7 +90,7 @@ fn dither_property_rtti_factory_clone_load_and_viewer_strings() {
         dither_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {

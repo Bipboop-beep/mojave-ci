@@ -6435,7 +6435,7 @@ fn command_script_modify_face_gen() {
 _=>unreachable!(),
 }
         })
-        .goes_by_address(&[0x0061_41f0, 0x0060_7420])
+        .goes_by_address(&[0x0061_41f0, 0x0060_7420, 0x00a6_e8e0])
         .run()
         .assert_same();
 }
@@ -7396,7 +7396,9 @@ fn command_script_test_local_map() {
             0x0055_6ef0,
             0x0057_5d10,
             0x0057_5d70,
+            0x00a6_aa40,
         ])
+        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }
@@ -7406,6 +7408,7 @@ fn command_script_output_mem_stats() {
     Diff::new(entry!(0x005b_5e60, command_queries::script_output_mem_stats(ScriptArgs) -> bool))
         .goes_by_address(COMMAND_CALLS)
         .goes_by_address(&[0x00e7_a9a0])
+        .goes_by_address(&[D3D_FORMAT_ID])
         .inputs(&[Input::Of(&[0, 1, 2])])
         // Each of the three textures shifts up to 2047 pointer slots before the output scan.
         .max_calls(32_768)

@@ -198,7 +198,7 @@ pub fn ni_p_sys_modifier_ctlr_post_link_object(
         NiTimeController::m_pkTarget,
     ) != 0
     {
-        fn_00c31400(e, this);
+        e.call(0x00c3_1400, &args![this]);
     }
 }
 
@@ -388,7 +388,7 @@ pub fn ni_p_sys_modifier_ctlr_set_target(
         NiTimeController::m_pkTarget,
     ) != 0
     {
-        fn_00c31400(e, this);
+        e.call(0x00c3_1400, &args![this]);
     }
 }
 

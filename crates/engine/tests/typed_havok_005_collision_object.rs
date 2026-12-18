@@ -78,6 +78,7 @@ mod collision_object {
             e.register(0x00c6_c330, nothing);
             vec![e.mem.alloc(0x14), e.mem.alloc(0x300)]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_0fd0])
         .run()
         .assert_same();
     }
@@ -94,6 +95,7 @@ mod collision_object {
             e.register(0x00c6_bb70, nothing);
             vec![e.mem.alloc(0x14), e.mem.alloc(0x300)]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_0ff0])
         .run()
         .assert_same();
     }
@@ -110,6 +112,7 @@ mod collision_object {
             e.register(0x00c6_c380, nothing);
             vec![e.mem.alloc(0x14), e.mem.alloc(0x300)]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_1040])
         .run()
         .assert_same();
     }
@@ -120,7 +123,7 @@ mod collision_object {
             0x00c8_7fa0,
             co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00c6_b730])
+        .goes_by_address(&[0x00c6_b730, 0x00a8_1010])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b730, |_, _| answer(1));
@@ -132,7 +135,7 @@ mod collision_object {
             0x00c8_7fb0,
             co::bhk_collision_object_is_equal(Ptr, Ptr) -> u8
         ))
-        .goes_by_address(&[0x00c6_b760])
+        .goes_by_address(&[0x00c6_b760, 0x00a8_1060])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b760, |_, _| answer(1));
@@ -202,6 +205,7 @@ mod collision_object {
                 vec![this]
             }
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -230,6 +234,7 @@ mod collision_object {
             e.register(0x00aa_1000, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -265,6 +270,7 @@ mod collision_object {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -297,6 +303,7 @@ mod collision_object {
             let out = e.mem.alloc(0x10);
             vec![this, out]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -348,6 +355,7 @@ mod collision_object {
             e.mem.set_u32(this + 0x10, body);
             vec![this, c.word(1), 0, c.word(3)]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
         .run()
         .assert_same();
     }
@@ -386,6 +394,7 @@ mod collision_object {
             e.mem.set_u16(strings + 0xe, 4);
             vec![this, strings]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_1160])
         .run()
         .assert_same();
     }

@@ -808,6 +808,7 @@ fn look_at_load_binary() {
 fn look_at_save_binary() {
     // The look-at object and which interpolators are there.
     Diff::new(entry!(0x00a4_c700, look_at::save_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a7_24d0])
         .inputs(&[
             Input::Of(&[0, 0x5000]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -873,6 +874,7 @@ fn look_at_get_viewer_strings() {
                 .set_u16(strings + 0xe, u16::try_from(case.word(2)).unwrap());
             vec![this, strings]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
         .run()
         .assert_same();
 }

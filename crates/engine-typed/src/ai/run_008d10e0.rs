@@ -405,7 +405,7 @@ pub fn arrow_contact(e: &mut Engine, this: Ptr, contact: u32) {
 /// constructor `00a6d220`, the vtable, 0.0 at +0x34 and 0 at +0x38. Returns `this`.
 pub fn construct_distance_controller(e: &mut Engine, this: Ptr) -> Ptr {
     let at = this.addr();
-    e.call(0x00a6_d220, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(at, 0x0108_67fc);
     e.mem.set_u32(at + 0x34, 0.0f32.to_bits());
     e.mem.set_u32(at + 0x38, 0);

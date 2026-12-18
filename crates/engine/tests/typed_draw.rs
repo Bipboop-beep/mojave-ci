@@ -128,27 +128,14 @@ fn stand_ins(e: &mut Engine) {
     slots!(e; 0x04, 0x08, 0x18, 0x1c, 0x28, 0x2c, 0x30, 0x34, 0x70, 0x78, 0x7c, 0x80, 0x84, 0x88,
         0x8c, 0x90, 0x94, 0xa0, 0xa8, 0xac, 0xb0, 0xb4, 0xbc, 0xd4, 0xe0, 0xf8, 0x144, 0x148, 0x158,
         0x190, 0x1a0, 0x1b4, 0x1b8, 0x1bc);
-    // The buffer data's stream count (00e8ef10) and declaration (00e8f040), the index buffer makers
-    // (00e8f360, 00e8fc50), the message function, the entry point, the second matrix builder, the
-    // arrays' and maps' set and get, the record's lock and the chip maker, the element adder, the
-    // stream's chip maker, the packers, RemoveIB.
-    e.register(0x00e8_ef10, answer_at::<0x600>);
-    e.register(0x00e8_f040, answer_at::<0x604>);
-    e.register(0x00e8_f360, answer_at::<0x608>);
-    e.register(0x00e8_fc50, answer_at::<0x60c>);
     e.register(0x00a9_0180, answer_at::<0x61c>);
     e.register(0x00ba_3aa0, answer_at::<0x620>);
     e.register(0x0053_7d60, answer_at::<0x62c>);
-    e.register(0x00e7_6660, answer_at::<0x630>);
     e.register(0x00e7_a200, answer_at::<0x638>);
     e.register(0x00a8_55f0, answer_at::<0x63c>);
-    e.register(0x00e8_eee0, answer_at::<0x640>);
-    e.register(0x00e8_c820, answer_at::<0x644>);
-    e.register(0x00e8_f200, answer_at::<0x648>);
     e.register(0x00e8_c1e0, answer_at::<0x64c>);
     e.register(0x0043_b300, answer_at::<0x650>);
     e.register(0x00a7_b850, answer_at::<0x654>);
-    e.register(0x00e6_d760, answer_at::<0x658>);
     // The map's `GetAt` (00a53c30): found as the table says, the value written through its third word.
     e.register(0x00a5_3c30, |e, a| {
         mark(e, a);
@@ -200,14 +187,6 @@ fn stand_ins(e: &mut Engine) {
         let block = e.mem.u32(RETS + 0x700);
         e.mem.set_u32(a[3], block);
         ret(e.mem.u32(RETS + 0x704))
-    });
-    // The buffer record's lock (00e987c0, `thiscall(record, size, offset out, second out, flag, key)`): the
-    // offset and the second word written, the locked buffer from the table.
-    e.register(0x00e9_87c0, |e, a| {
-        mark(e, a);
-        e.mem.set_u32(a[2], 0x60);
-        e.mem.set_u32(a[3], 0x0b0f_0003);
-        ret(e.mem.u32(RETS + 0x628))
     });
     // `CreateVertexDeclaration` (`(device, elements, out)`): the out word written, the answer from the
     // table.
@@ -318,7 +297,7 @@ fn renderer_world(e: &mut Engine, real: &[(u32, u32)]) -> Renderer {
     set(e, renderer + 0x8b8, state);
     let vertex_manager = obj(e, 0x90, vt);
     set(e, renderer + 0x8bc, vertex_manager);
-    let index_manager = obj(e, 0x10, vt);
+    let index_manager = obj(e, 0x4c, vt);
     set(e, renderer + 0x8c0, index_manager);
     let manager = obj(e, 0x10, vt);
     let group = obj(e, 0x10, vt);
@@ -401,6 +380,7 @@ fn particles_render_immediate() {
         0x00a9_b1f0,
         shapes::particles_render_immediate(Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(IMMEDIATE_INPUTS)
     .setup(|e, c| {
@@ -864,13 +844,15 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
     let r = renderer_world(e, &[]);
     e.mem
         .set_u8(r.renderer + 0x6fc, u8::from(switches & POINTS_SKIPPED != 0));
+    let vt = vtable(e, &[]);
     if switches & POINTS_DECLARED != 0 {
-        set(e, r.renderer + 0x280, 0x0de0_0280);
-        set(e, r.renderer + 0x284, 0x0de0_0284);
+        let decl_a = obj(e, 0x10, vt);
+        let decl_b = obj(e, 0x10, vt);
+        set(e, r.renderer + 0x280, decl_a);
+        set(e, r.renderer + 0x284, decl_b);
     }
     // The property state the renderer points at: the alpha property (blending when bit 0 of +0x18
     // is set) and the third word's float +0x3c.
-    let vt = vtable(e, &[]);
     let alpha = obj(e, 0x20, vt);
     e.mem.set_u16(
         alpha + 0x18,
@@ -955,7 +937,8 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
     set(e, chips, chip);
     // CreateChip (the group's slot 0x18 stand-in) answers the same chip.
     set(e, RETS + 0x18, chip);
-    set(e, buffer + 0x10, 0x1010);
+    let old_decl = obj(e, 0x10, vt);
+    set(e, buffer + 0x10, old_decl);
     let vertex_block = e.mem.alloc(0x28 * 4 * n);
     set(e, RETS + 0x700, vertex_block);
     set(
@@ -967,19 +950,34 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
             0
         },
     );
-    // The index buffer: kept in the buffer data, or made by 00e8fc50 (none kept); `00e8f360` answers
-    // one for the plain run.
-    let index_buffer = obj(e, 0x10, lock_vt);
+    // The index buffer: kept in the buffer data, or returned by the real index buffer manager
+    // (`00e8f360` via kept +0xc, `00e8fc50` via the map lookup entry); leaving the manager's device
+    // (+8) null makes both return 0.
+    const IB_DESC_FN: u32 = 0x00ff_3060;
+    e.register(IB_DESC_FN, |e, a| {
+        set(e, a[1], 0x65);
+        set(e, a[1] + 4, 7);
+        set(e, a[1] + 8, 0);
+        set(e, a[1] + 0xc, 1);
+        set(e, a[1] + 0x10, 0x1000);
+        ret(0)
+    });
+    let ib_vt = vtable(e, &[(0x2c, LOCK_FN), (0x34, IB_DESC_FN)]);
+    let index_buffer = obj(e, 0x10, ib_vt);
     if switches & POINTS_NEW_INDEX_BUFFER == 0 {
         set(e, buffer + 0x34, index_buffer);
     }
-    let made = if switches & POINTS_NO_INDEX_BUFFER != 0 {
-        0
-    } else {
-        index_buffer
-    };
-    set(e, RETS + 0x60c, made);
-    set(e, RETS + 0x608, made);
+    let index_manager = e.mem.u32(r.renderer + 0x8c0);
+    if switches & POINTS_NO_INDEX_BUFFER == 0 {
+        let dev = e.mem.u32(r.renderer + 0x288);
+        set(e, index_manager + 8, dev);
+        set(e, index_manager + 0xc, index_buffer);
+        let ib_info = e.mem.alloc(0x1c);
+        let ib_entry = e.mem.alloc(0x38);
+        set(e, ib_entry + 0x20, index_buffer);
+        set(e, ib_info + 8, ib_entry);
+        set(e, RETS + 0x65c, ib_info);
+    }
     // The property: one pass, none, or two.
     e.register(PASSES_FN, |e, _| ret(e.mem.u32(RETS + 0x7a0)));
     e.register(NEXT_PASS_FN, |e, _| {
@@ -1034,6 +1032,7 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
 #[test]
 fn draw_points() {
     Diff::new(entry!(0x00e7_0140, packed::draw_points(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a9_0180])
         .common()
         .inputs(&[
             Input::Of(&[
@@ -1507,8 +1506,8 @@ fn remake_chip() {
         0x00e8_bfa0,
         packing::remake_chip(Ptr<_>, Ptr<_>, u32) -> bool
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
-    .translation_calls_plainly(&[0x00e9_5230])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 3]),
@@ -1622,8 +1621,8 @@ fn create_chip() {
         0x00e9_5550,
         packing::create_chip(Ptr<_>, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
-    .translation_calls_plainly(&[0x00e9_5230])
     .inputs(&[
         Input::Of(&[1, 2, 3]),
         Input::Of(&[0, 1, 5]),
@@ -1650,8 +1649,13 @@ fn create_chip() {
             set(e, data + 0xc, 0);
         }
         // The map answers a record (or none), the chip map a chip (or none).
+        let dev = e.mem.u32(group + 8);
         let record = e.mem.alloc(0x18);
+        set(e, record + 8, 0x800);
+        set(e, record + 0xc, dev);
         let chip = e.mem.alloc(0x18);
+        set(e, chip + 8, 0x800);
+        set(e, chip + 0xc, dev);
         set(
             e,
             RETS + 0x65c,
@@ -1661,7 +1665,6 @@ fn create_chip() {
                 _ => chip,
             },
         );
-        set(e, RETS + 0x628, 0x0b0f_0000);
         set(e, RETS + 0x62c, chip);
         // The arrays: the slot at the cursor filled or not, the cursor at `c.word(5)`.
         if c.word(4) != 0 {
@@ -1795,7 +1798,14 @@ fn declaration_world(
         let elements = e.mem.alloc(8 * capacity);
         set(e, declaration + 0x2c, elements);
     }
-    set(e, RETS + 0x630, 0xc);
+    if !e.mem.is_mapped(0x011b_ee68) {
+        e.map(0x011b_e000, 0x1000);
+    }
+    if !e.mem.is_mapped(0x0126_f508) {
+        e.map(0x0126_f000, 0x1000);
+    }
+    set(e, 0x011b_ee68 + 8, 2);
+    set(e, 0x0126_f508 + 8, 0xc);
     declaration
 }
 
@@ -1848,7 +1858,7 @@ fn pack_stream() {
         packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00e7_a200])
+    .goes_by_address(&[0x00e7_a200, 0x00a9_0180])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[1, 0]),
@@ -1863,7 +1873,9 @@ fn pack_stream() {
     .max_cases(800)
     .setup(|e, c| {
         let declaration = declaration_world(e, 2, 5, &[0, 3, 4, 7, 15, 13, 14, 1, 0, 16], 0, 0, 0);
-        set(e, RETS + 0x708, c.word(1) * 0x0bd0_0002);
+        let decl_vt = vtable(e, &[]);
+        let built_decl = obj(e, 0x10, decl_vt);
+        set(e, RETS + 0x708, if c.word(1) != 0 { built_decl } else { 0 });
         let renderer = e.mem.u32(declaration + 8);
         e.mem.set_u8(renderer + 0x5d4, c.word(2) as u8);
         set(e, RETS + 0xa8, 0x77);
@@ -1950,6 +1962,7 @@ fn pack_skinned() {
         0x00e6_d780,
         packing::pack_skinned(Ptr<_>, Ptr<_>, Ptr<_>, u32, Ptr<_>, Ptr<_>, u8) -> bool
     ))
+    .goes_by_address(&[0x00a9_0180, 0x00a6_6960])
     .common()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -1957,41 +1970,104 @@ fn pack_skinned() {
         Input::Of(TWO_WAYS),
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
-        Input::Of(&[0, 0x0e13_0000, 0x0e1b_0034]),
+        Input::Of(&[0, 1, 2]),
     ])
     .max_cases(400)
     .setup(|e, c| {
+        const DESC_FN: u32 = 0x00ff_3060;
         stand_ins(e);
+        e.set_global(0x0101_e568, 255.0f64);
+        set(e, 0x011b_f558, 4);
         let r = renderer_world(e, &[]);
+        let staging = e.mem.alloc(0x400);
+        set(e, r.vertex_manager + 0x40, staging);
+        set(e, r.vertex_manager + 0x44, 0x400);
+        let locked_mem = e.mem.alloc(0x400);
+        set(e, RETS + 0x700, locked_mem);
+        let fmt = if c.word(2) != 0 { 0x152u32 } else { 0x112 };
+        e.register_double(DESC_FN, move |e, a| {
+            set(e, a[1], 0x64);
+            set(e, a[1] + 0x10, 0x1000);
+            set(e, a[1] + 0x14, fmt);
+            ret(0)
+        });
+        let uvs = e.mem.alloc(0x80);
+        e.register_double(0x00a6_6960, move |_, _| ret(uvs));
         // The buffer data: packed (a stream with a buffer) or not, its streams owner.
         let b = e.mem.alloc(0x60);
         let vt = vtable(e, &[]);
+        let buf_vt = vtable(e, &[(0x2c, LOCK_FN), (0x34, DESC_FN)]);
         let owner = obj(e, 0x10, vt);
         set(e, b + 8, owner);
+        let strides = e.mem.alloc(8);
+        set(e, b + 0x24, strides);
         let chips = e.mem.alloc(8);
         let chip = e.mem.alloc(0x18);
         set(e, chips, chip);
         set(e, b + 0x28, chips);
         if c.word(0) & 1 != 0 {
+            let vb = obj(e, 0x10, buf_vt);
             set(e, b + 0x20, 1);
-            set(e, chip + 8, 0x0e00_0008);
+            set(e, chip + 8, vb);
         }
         e.mem.set_u8(b + 0x14, (c.word(0) >> 1) as u8);
+        let ib_locked = e.mem.alloc(0x100);
+        const IB_LOCK_FN: u32 = 0x00ff_3070;
+        const IB_DESC_FN: u32 = 0x00ff_3074;
+        const IB_CREATE_FN: u32 = 0x00ff_3078;
+        e.register_double(IB_LOCK_FN, move |e, a| {
+            set(e, a[3], ib_locked);
+            ret(0)
+        });
+        let reuse_old = c.word(5) == 2;
+        e.register_double(IB_DESC_FN, move |e, a| {
+            if reuse_old {
+                set(e, a[1], 0x65);
+                set(e, a[1] + 4, 7);
+                set(e, a[1] + 8, 0);
+                set(e, a[1] + 0xc, 1);
+                set(e, a[1] + 0x10, 0x1000);
+                ret(0)
+            } else {
+                ret(0x8000_4005)
+            }
+        });
+        let ib_vt = vtable(e, &[(0x2c, IB_LOCK_FN), (0x34, IB_DESC_FN)]);
+        let old_ib = obj(e, 0x10, ib_vt);
+        let new_ib = obj(e, 0x10, ib_vt);
+        e.register_double(IB_CREATE_FN, move |e, a| {
+            set(e, a[5], new_ib);
+            ret(0)
+        });
+        let ib_dev_vt = vtable(e, &[(0x6c, IB_CREATE_FN)]);
+        let ib_dev = obj(e, 0x10, ib_dev_vt);
+        let index_manager = e.mem.u32(r.renderer + 0x8c0);
+        if c.word(5) != 0 {
+            set(e, index_manager + 8, ib_dev);
+        }
         set(e, b + 0x30, 0x30);
-        set(e, b + 0x34, 0x0e1b_0034);
+        set(e, b + 0x34, old_ib);
         // The geometry data's flags.
         let g = e.mem.alloc(0x40);
         e.mem.set_u16(g + 0xe, c.word(1) as u16);
         e.mem.set_u16(g + 0xc, 0x1001);
-        set(e, g + 0x24, 1);
-        set(e, g + 0x28, c.word(2));
+        let normals = e.mem.alloc(0x80);
+        set(e, g + 0x24, normals);
+        if c.word(2) != 0 {
+            let colours = e.mem.alloc(0x100);
+            set(e, g + 0x28, colours);
+        }
         // The partition's counts.
         let s = e.mem.alloc(0x30);
-        set(e, s + 0x14, 0x0e14_0014);
+        let indices = e.mem.alloc(0x20);
+        let ib_src = e.mem.alloc(0x80);
+        set(e, s + 0x0c, indices);
+        set(e, s + 0x14, ib_src);
         set(e, s + 0x18, 0x0e18_0018);
         e.mem.set_u16(s + 0x1c, 9);
         e.mem.set_u16(s + 0x1e, 4);
         e.mem.set_u16(s + 0x22, (c.word(0) & 2) as u16);
+        set(e, s + 0x28, b);
         // The packer: none, a stand-in slot, the typed stream pack (which then finds nothing to
         // pack: the slot 0xb0 answers none), with one or two streams.
         let packer = match c.word(3) {
@@ -2009,8 +2085,9 @@ fn pack_skinned() {
         };
         set(e, RETS + 0x708, 0);
         set(e, RETS + 0xac, c.word(4) & 1);
-        set(e, RETS + 0x644, c.word(4) >> 1);
-        set(e, RETS + 0x648, c.word(5));
+        if (c.word(4) >> 1) == 0 {
+            set(e, RETS + 0x30, 0x8000_4005);
+        }
         let geometry = if c.word(4) == 2 && c.word(3) == 0 {
             0
         } else {

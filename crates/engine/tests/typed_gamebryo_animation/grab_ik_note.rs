@@ -141,6 +141,7 @@ fn parse_text_key_reads_arm_gain_and_state() {
         grab_ik_note::parse_text_key(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a8_8b80, 0x00a8_8bc0, 0x00a8_8c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let texts = [
@@ -338,6 +339,7 @@ fn get_viewer_strings_falls_through_the_switches() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a5_d6e0])
+    .goes_by_address(&[0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

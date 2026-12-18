@@ -6,15 +6,18 @@ fn construction_from_00802860() {
     Diff::new(entry!(0x0080_2860, lifecycle::construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x44)], &[], &[], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0080_2b20, lifecycle::construct_2(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x0080_2b80], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0081_5300, lifecycle::construct_3(Ptr) -> Ptr))
         .with_method(&[Object(0xc)], &[], &[0x0045_34f0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0083_da50, lifecycle::menu_topic_construct(Ptr) -> Ptr))
@@ -25,52 +28,62 @@ fn construction_from_00802860() {
             &[0x0040_37b0, 0x0096_a2d0, 0x0040_37f0],
             false,
         )
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0084_fda0, lifecycle::bs_string_t_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x34)], &[], &[0x0040_37b0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
-    Diff::new(entry!(0x0097_ce90, lifecycle::combat_action_activate_combat_item_construct(Ptr, u32) -> Ptr)).with_method(&[Object(4), Word], &[], &[0x0097_9bd0, 0x0098_4390, 0x0097_adc0], false).run().assert_same();
+    Diff::new(entry!(0x0097_ce90, lifecycle::combat_action_activate_combat_item_construct(Ptr, u32) -> Ptr)).with_method(&[Object(4), Word], &[], &[0x0097_9bd0, 0x0098_4390, 0x0097_adc0], false).goes_by_address(&[0x00a7_1cc0]).run().assert_same();
     Diff::new(entry!(0x009f_cfc0, lifecycle::construct_5(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x00fd_f0cc], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_7640, lifecycle::ni_float_interp_controller_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4)], &[], &[0x00a3_8e00], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a5_7790, lifecycle::ni_bool_interp_controller_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4)], &[], &[0x00a3_8e00], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_4c90, lifecycle::ni_skin_data_bone_data_bone_data(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x4c)], &[], &[], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_f440, lifecycle::ni_shader_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x14)], &[0x0109_b220], &[0x00fd_f1c0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a9_be80, lifecycle::ni_shader_constant_map_construct(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0xc), Word], &[], &[0x00fd_f1c0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_1d10, lifecycle::ni_mem_stream_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x10)], &[], &[], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00af_e9f0, lifecycle::construct_8(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x006b_3eb0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(
@@ -78,21 +91,25 @@ fn construction_from_00802860() {
     )
     .family(&DISPATCH)
     .with_method(&[Object(0x1c)], &[], &[], false)
+    .goes_by_address(&[0x00a7_1cc0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00ba_8630, lifecycle::ni_rtti_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x5c)], &[], &[0x00b6_6f50], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00be_08f0, lifecycle::ni_d3_d_pixel_shader_construct(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x30), Word], &[], &[0x00e8_97d0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_4d20, lifecycle::effect_cinematic_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x68)], &[], &[0x00ba_4080], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_5420, lifecycle::effect_refraction_construct(Ptr) -> Ptr))
@@ -103,11 +120,13 @@ fn construction_from_00802860() {
             &[0x00ba_4080, 0x00ec_782f, 0x00a9_0180],
             false,
         )
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c1_a480, lifecycle::ni_tri_strips_ov2(Ptr, Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x00a7_1cc0], false)
+        .goes_by_address(&[0x00a7_1cc0])
         .run()
         .assert_same();
 }
@@ -117,16 +136,19 @@ fn construction_from_00c1a660() {
     Diff::new(entry!(0x00c1_a660, lifecycle::tall_grass_tri_shape_construct(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x00a7_4480], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d2_c7e0, lifecycle::hkp_action_construct(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x18), Word], &[], &[0x00cb_0a70], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d8_7910, lifecycle::hk_semaphore_clear(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4)], &[], &[], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(
@@ -134,30 +156,36 @@ fn construction_from_00c1a660() {
     )
     .family(&DISPATCH)
     .with_method(&[Object(0x84), Word, Word], &[], &[0x00e8_a260], false)
+    .goes_by_address(&[0x00a7_4480, 0x00e8_a260])
     .run()
     .assert_same();
     Diff::new(entry!(0x00ec_3093, lifecycle::out_of_range_ctor(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x0044_a310], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_3246, lifecycle::mutex_ctor(Ptr) -> Ptr))
         .with_method(&[Object(4)], &[], &[0x0040_1000, 0x00ec_3acf], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_35ff, lifecycle::locimp_ctor(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0x1c), Word], &[], &[0x0044_a4c0], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_3a4f, lifecycle::construct_9(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(4), Word], &[], &[0x00ad_0630, 0x00ac_fc10], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_78e0, lifecycle::construct_10(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(&[Object(0xc)], &[], &[], false)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }

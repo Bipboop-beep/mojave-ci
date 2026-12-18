@@ -1740,7 +1740,11 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(head_a), crate::word_as(0x011a_9448u32)); registers head_a, 0x011a_9448u32);
             e.vcall(attach, 0xdc, &args![head_a, 1u32]);
             e.mem.set_u32(head_a + 0xe8, actor.addr());
-            e.call(0x00a6_e870, &args![head_a, palette]);
+            {
+                let arg0 = head_a;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e870, crate::nimain::default_av_object_palette::recurse_and_add_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
         }
         if head_b != 0 {
             let no_a = head_a == 0;
@@ -1757,7 +1761,11 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
             );
             e.vcall(root, 0xdc, &args![head_b, 1u32]);
             e.mem.set_u32(head_b + 0xe8, actor.addr());
-            e.call(0x00a6_e870, &args![head_b, palette]);
+            {
+                let arg0 = head_b;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e870, crate::nimain::default_av_object_palette::recurse_and_add_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             e.vcall(head_b, 0x128, &args![root, 1u32]);
         }
         let mut target = if head_a != 0 {
@@ -11194,7 +11202,11 @@ pub fn load_legacy_face_data(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
                     crate::ai::actor_frame::word_at_18(e, crate::word_as(head))
                 ) != 0
             {
-                e.call(0x00a6_e8e0, &args![head, palette]);
+                {
+                    let arg0 = head;
+                    let arg1 = palette;
+                    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+                };
                 let parent = engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0096_11e0,
@@ -11375,7 +11387,7 @@ pub fn swap_eyes(e: &mut Engine, this: Ptr<TESNPC>, eyes: Ptr) {
                     }
                     let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x30u32));
                     let property = if memory != 0 {
-                        e.call(0x00a6_aa40, &args![memory]).u32()
+                        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers).u32()
                     } else {
                         0
                     };

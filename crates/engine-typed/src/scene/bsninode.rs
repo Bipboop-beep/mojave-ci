@@ -216,7 +216,7 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
         while controller != 0 {
             let next = e.mem.u32(controller.wrapping_add(CONTROLLER_NEXT));
             if is_controller_manager(e, controller) {
-                e.call(NI_TIME_CONTROLLER_SET_TARGET, &args![controller, this]);
+                engine_core::typed_call!(crate::nimain::FAMILY, NI_TIME_CONTROLLER_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(controller), crate::word_as(this)); registers controller, this);
             } else {
                 e.vcall(controller, SLOT_CONTROLLER_SET_TARGET, &args![this]);
             }

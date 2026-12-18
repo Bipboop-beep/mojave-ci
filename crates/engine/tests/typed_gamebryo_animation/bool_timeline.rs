@@ -104,6 +104,7 @@ fn bool_timeline_construct_with_data() {
         e.mem.write(this, &[0xcd; THIS_SIZE as usize]);
         vec![this, data]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -168,6 +169,7 @@ fn bool_timeline_create_clone() {
         vec![this, case.word(2)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -193,6 +195,7 @@ fn bool_timeline_create_object() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -222,6 +225,7 @@ fn bool_timeline_get_viewer_strings() {
         let this = e.mem.alloc(THIS_SIZE);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
     .run()
     .assert_same();
 }

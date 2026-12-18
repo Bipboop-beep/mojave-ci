@@ -75,7 +75,6 @@ const NI_INTERPOLATOR_LOAD_BINARY: u32 = 0x00a8_8a40;
 const NI_INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
 const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_1000;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
-const BASE_SAVE_BINARY: u32 = 0x00a7_24d0;
 const QUAT_TRANSFORM_EQUALS: u32 = 0x00a3_91c0;
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 const QUAT_TRANSFORM_SAVE_BINARY: u32 = 0x00a3_8b60;
@@ -1020,7 +1019,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// object's link ID (the stream's slot `0x30`), the name (`SaveFixedString`), the transform
 /// (`NiQuatTransform::SaveBinary`) and the three interpolators' link IDs.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     let object = this.addr();
     let stream = stream.addr();
     e.with_stack(4, |e, slot| {
@@ -1070,7 +1073,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let slot = slot.addr();
         e.mem.set_u32(slot, strings);
         let class_name = e.mem.u32(NI_LOOK_AT_INTERPOLATOR_RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let look_at = e.mem.u32(object.wrapping_add(LOOK_AT));

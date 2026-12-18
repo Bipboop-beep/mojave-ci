@@ -4932,6 +4932,7 @@ fn lc_handle_func() {
 fn setlocale() {
     Diff::new(entry!(0x00ed_036e, glue::setlocale(u32, u32) -> u32))
         .by_address()
+        .goes_by_address(&[0x00ec_bf20])
         .max_cases(512)
         .inputs(&[
             Input::Of(&[0, 2, 5, 6, 0xffff_ffff]),

@@ -734,7 +734,16 @@ pub fn ni_skin_data_construct(
     }
     e.mem.set_u32(this + FIELD_44, bones);
     e.mem.set_u32(this + FIELD_40, bone_data);
-    e.call(0x00a8_53c0, &args![this, vertices]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_53c0,
+        crate::nimain::skin_data::compute_bone_bounds(
+            e,
+            crate::word_as(this),
+            crate::word_as(vertices)
+        );
+        registers this, vertices
+    );
     this
 }
 
@@ -1044,7 +1053,7 @@ pub fn get_viewer_strings_update_base_get_viewer_strings(
     const FRAME_BYTES: u32 = 4;
     e.call(0x00b6_90d0, &args![this, strings]);
     let name = e.mem.u32(SPEEDTREE_BILLBOARD_RTTI);
-    let text = e.call(0x00a7_d330, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let size = u32::from(e.mem.u16(strings.byte_add(M_US_SIZE).addr()));
     let max = u32::from(e.mem.u16(strings.byte_add(M_US_MAX_SIZE).addr()));
     if size >= max {
@@ -1192,7 +1201,11 @@ pub fn effect_motion_blur_construct(e: &mut Engine, this: Ptr) -> Ptr {
     for offset in [FIELD_6C, FIELD_70, FIELD_74] {
         e.mem.set_u32(base + offset, 0);
     }
-    e.call(0x00a9_0180, &args![base + EFFECT_TEXTURES, ARGUMENT]);
+    {
+        let arg0 = base + EFFECT_TEXTURES;
+        let arg1 = ARGUMENT;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(TABLE));
     e.mem.set_u32(base + FIELD_58, zero);
     e.mem.set_u32(base + FIELD_5C, value);
@@ -1534,7 +1547,11 @@ pub fn ni_fixed_string_update_body(e: &mut Engine, this: Ptr) {
     const OBJECT: u32 = 0x0126_f6cc;
     let base = this.addr();
     if e.mem.u8(base.wrapping_add(STEP)) == 0 {
-        e.call(0x00e7_de30, &args![this]);
+        engine_core::typed_call!(
+            crate::render::FAMILY,
+            0x00e7_de30,
+            crate::render::dx9_buffer_data::texture_stage_destruct(e, this)
+        );
         engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00aa_1460,
@@ -1546,9 +1563,23 @@ pub fn ni_fixed_string_update_body(e: &mut Engine, this: Ptr) {
         let local = local.addr();
         e.mem.set_u32(base.wrapping_add(STEP_2), 0);
         let object = e.mem.u32(base.wrapping_add(STEP_3));
-        e.call(0x00e8_91f0, &args![object]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_91f0,
+            crate::shader::d3d_stage_state_pool::stage_state_clear_render_states(
+                e,
+                Ptr::new(object)
+            )
+        );
         let object = e.mem.u32(base.wrapping_add(STEP_3));
-        e.call(0x00e8_9220, &args![object]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_9220,
+            crate::shader::d3d_stage_state_pool::stage_state_clear_sampler_states(
+                e,
+                Ptr::new(object)
+            )
+        );
         let constant = e.mem.u32(base.wrapping_add(STEP_4));
         if constant != 0 {
             let name = e.mem.u32(constant.wrapping_add(STEP_2));
@@ -1557,7 +1588,15 @@ pub fn ni_fixed_string_update_body(e: &mut Engine, this: Ptr) {
             }
             let name = e.mem.u32(constant.wrapping_add(STEP_2));
             e.mem.set_u32(local, name);
-            e.call(0x00aa_04e0, &args![local]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00aa_04e0,
+                crate::nimain::shader_factory::release_global_shader_constant(
+                    e,
+                    crate::word_as(local)
+                );
+                registers local
+            );
             let name = e.mem.u32(local);
             if name != e.mem.u32(NULL_NAME) {
                 e.call(0x00fd_f1c4, &args![name.wrapping_sub(STEP_2)]);
@@ -3752,7 +3791,7 @@ pub fn bs_attach_points_get_viewer_strings(e: &mut Engine, this: Ptr, list: Ptr)
         let text = locals.addr();
         let buffer = text + FIELD_8;
         let class_name = e.mem.u32(CLASS_NAME_WORD);
-        let line = e.call(0x00a7_d330, &args![class_name]).u32();
+        let line = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(text, line);
         engine_core::typed_call!(
             crate::ai::FAMILY,

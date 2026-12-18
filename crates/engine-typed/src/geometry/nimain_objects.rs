@@ -216,7 +216,7 @@ pub fn tri_strips_data_construct(
 /// lengths and the strip lists cleared and the vtable. Answers `this`.
 pub fn tri_strips_data_default(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(TRI_BASED_GEOM_DATA_DEFAULT, &args![base]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_BASED_GEOM_DATA_DEFAULT, crate::nimain::tri_based_geom_data::construct(e, crate::word_as(base)); registers base);
     e.mem.set_u16(base.wrapping_add(STRIPS), 0);
     e.mem.set_u32(base.wrapping_add(STRIP_LENGTHS), 0);
     e.mem.set_u32(base.wrapping_add(STRIP_LISTS), 0);
@@ -369,7 +369,7 @@ const BASE_COPY_MEMBERS: u32 = 0x00a6_8d40;
 /// copy (`00a68d40`), then the float at +0xC4 through the x87 stack (`FLD`/`FSTP`, a
 /// signalling NaN comes out quiet) and the words +0xC8 to +0xE8 as they are.
 pub fn light_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BASE_COPY_MEMBERS, crate::nimain::dynamic_effect::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     let source = this.addr();
     let target = clone.addr();
     let first = engine_core::x87::x87_quiet_bits(e.mem.u32(source + 0xc4));
@@ -603,8 +603,6 @@ pub fn compare_halfwords(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 }
 
 /// `NiMatrix3::SaveBinary` (`00a59a90`) and the three-float save (`00a69780`).
-const THREE_FLOATS_SAVE_BINARY: u32 = 0x00a6_9780;
-
 // Typed from 00a86cd0
 /// A transform's stream save (`thiscall`, the stream; `RET 4`): the rotation matrix at +0
 /// (`00a59a90`), the three floats at +0x24 (`00a69780`), then the 4-byte scale at +0x30
@@ -613,7 +611,11 @@ const THREE_FLOATS_SAVE_BINARY: u32 = 0x00a6_9780;
 pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
     let this = this.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a90, crate::nimain::matrix3::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    e.call(THREE_FLOATS_SAVE_BINARY, &args![this + 0x24, stream]);
+    {
+        let arg0 = this + 0x24;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.with_stack(4, |e, count| {
         let count = count.addr();
         e.mem.set_u32(count, stream.addr());

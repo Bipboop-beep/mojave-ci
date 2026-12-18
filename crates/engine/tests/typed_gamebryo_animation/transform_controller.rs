@@ -130,6 +130,7 @@ fn destructor_body_releases_the_interpolator() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -527,7 +528,7 @@ fn create_clone_copies_the_members() {
         let this = e.mem.alloc(0x38);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
     .run()
     .assert_same();
 }
@@ -578,6 +579,7 @@ fn get_viewer_strings_appends_the_class_name() {
         e.mem.set_u16(strings.wrapping_add(0xe), 2);
         vec![0x5000, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

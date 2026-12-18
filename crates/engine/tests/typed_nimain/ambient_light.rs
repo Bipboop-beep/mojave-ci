@@ -2,7 +2,7 @@
 
 use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world, pool_world,
-    register_stream_doubles,
+    register_stream_doubles, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -17,11 +17,9 @@ const LOCK_TAKE: u32 = 0x0040_fbf0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const COLORS_DIFFER: u32 = 0x0043_9090;
-const CAMERA_REG_STREAMABLES: u32 = 0x00a6_ff10;
-const COLOR_VIEWER: u32 = 0x00a6_96c0;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
+const MATRIX_EQ: u32 = 0x004d_9ae0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -62,9 +60,11 @@ fn ambient_light_rtti_and_thunks() {
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
+        object_world(e);
         let ans = c.word(0);
-        e.register_double(CAMERA_REG_STREAMABLES, move |_, _| ans.into_ret());
-        vec![e.mem.alloc(0xf0), e.mem.alloc(0x40)]
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        e.register_double(FAKE_STREAM_REG_OBJ, move |_, _| ans.into_ret());
+        vec![e.mem.alloc(0xf0), stream]
     })
     .run()
     .assert_same();
@@ -104,12 +104,12 @@ fn ambient_light_rtti_and_thunks() {
         ambient_light::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[COLORS_DIFFER, 0x00aa_10f0])
+    .goes_by_address(&[COLORS_DIFFER, MATRIX_EQ, 0x00aa_10f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         object_world(e);
-        e.register(TRANSFORM_DIFFERS, |_, _| 0u32.into_ret());
+        e.register(MATRIX_EQ, |_, _| 1u32.into_ret());
         e.register(COLORS_DIFFER, |_, _| 0u32.into_ret());
         let rtti = make_rtti(e, b"NiAmbientLight", 0);
         e.register_double(FAKE_RTTI, move |_, _| rtti.into_ret());
@@ -182,7 +182,6 @@ fn ambient_light_destructor_clone_and_viewer_strings() {
     .setup(|e, _| {
         object_world(e);
         all_viewer_doubles(e);
-        e.register(COLOR_VIEWER, |_, a| (0x6c00_0000 ^ a[1]).into_ret());
         let this = e.mem.alloc(0xf0);
         let strings = make_viewer_strings(e, 16, 4);
         vec![this, strings]

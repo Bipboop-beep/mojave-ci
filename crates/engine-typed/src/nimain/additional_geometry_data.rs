@@ -3,10 +3,10 @@
 
 use super::helpers::{
     append_slot_bool_viewer, append_slot_viewer_text, ni_free, ni_new, store_viewer_string_inline,
-    stream_io, stream_io_one, VIEWER_STRING_INT, VIEWER_STRING_NAME, VIEWER_STRING_POINTER,
-    VIEWER_STRING_SHORT, VIEWER_STRING_TEXT, VIEWER_STRING_UNSIGNED,
+    stream_io, stream_io_one,
 };
 use super::object;
+use super::old_screen_space;
 use super::palette::{memory_allocate, memory_deallocate};
 use crate::geometry::low_half;
 use engine_core::ptr::Ptr;
@@ -64,7 +64,6 @@ const BLOCK_ARRAY_VTABLE: u32 = 0x0102_e474;
 const BLOCK_ARRAY_BASE_VTABLE: u32 = 0x0102_e46c;
 
 /// Callees not yet native.
-const BLOCK_ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const BLOCK_IS_EQUAL: u32 = 0x00a7_2440;
 const STREAM_ELEMENT_SIZES: u32 = 0x00a7_2330;
 const STREAM_CONSTRUCT: u32 = 0x0063_9940;
@@ -656,9 +655,14 @@ pub fn set_data_block(
     }
     if index >= u32::from(e.mem.u16(base + BLOCKS_MAX_SIZE)) {
         let grow_by = u32::from(e.mem.u16(base + BLOCKS_GROW_BY));
-        e.call(
-            BLOCK_ARRAY_SET_SIZE,
-            &args![base + BLOCKS, grow_by.wrapping_add(index)],
+        typed_call!(
+            super::FAMILY,
+            0x00a9_0180,
+            old_screen_space::element_array_set_size(
+                e,
+                Ptr::new(base + BLOCKS),
+                grow_by.wrapping_add(index)
+            )
         );
     }
     e.with_stack(4, |e, element| {
@@ -675,7 +679,11 @@ pub fn set_data_block(
 
 // Typed from 00a72ca0
 pub fn set_data_block_count(e: &mut Engine, this: Ptr, count: u32) {
-    e.call(BLOCK_ARRAY_SET_SIZE, &args![this.addr() + BLOCKS, count]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_0180,
+        old_screen_space::element_array_set_size(e, Ptr::new(this.addr() + BLOCKS), count)
+    );
 }
 
 // Typed from 00a72cb0
@@ -910,7 +918,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(block_count, 0);
         stream_io_one(e, stream_ptr, false, block_count, 4, sizes, 4);
         let blocks = e.mem.u32(block_count);
-        e.call(BLOCK_ARRAY_SET_SIZE, &args![base + BLOCKS, blocks]);
+        typed_call!(
+            super::FAMILY,
+            0x00a9_0180,
+            old_screen_space::element_array_set_size(e, Ptr::new(base + BLOCKS), blocks)
+        );
         let mut i = 0u32;
         while i < e.mem.u32(block_count) {
             stream_io_one(e, stream_ptr, false, flag_word + 3, 1, sizes, 1);
@@ -1071,7 +1083,7 @@ pub fn stream_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         let kind = e.mem.u32(entry + STREAM_TYPE);
         match stream_type_name(kind) {
             Some(name) => {
-                let text = e.call(VIEWER_STRING_TEXT, &args![TEXT_TYPE, name]).u32();
+                let text = super::helpers::viewer_str(e, TEXT_TYPE, Ptr::new(name));
                 e.mem.set_u32(local, text);
                 typed_call!(
                     crate::ai::FAMILY,
@@ -1080,9 +1092,7 @@ pub fn stream_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
                 );
             }
             None => {
-                let text = e
-                    .call(VIEWER_STRING_TEXT, &args![TEXT_TYPE, TEXT_UNKNOWN_TYPE])
-                    .u32();
+                let text = super::helpers::viewer_str(e, TEXT_TYPE, Ptr::new(TEXT_UNKNOWN_TYPE));
                 append_slot_viewer_text(e, strings_ptr, local, text);
             }
         }
@@ -1094,7 +1104,7 @@ pub fn stream_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             (TEXT_BLOCK_OFFSET, STREAM_BLOCK_OFFSET),
         ] {
             let value = e.mem.u32(entry + field);
-            let text = e.call(VIEWER_STRING_UNSIGNED, &args![label, value]).u32();
+            let text = super::helpers::viewer_u32(e, label, value);
             append_slot_viewer_text(e, strings_ptr, argument, text);
         }
         let keep = e.mem.u8(entry + STREAM_FLAGS) & 1;
@@ -1104,9 +1114,7 @@ pub fn stream_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         } else {
             TEXT_STATIC
         };
-        let text = e
-            .call(VIEWER_STRING_TEXT, &args![TEXT_CONSISTENCY, consistency])
-            .u32();
+        let text = super::helpers::viewer_str(e, TEXT_CONSISTENCY, Ptr::new(consistency));
         append_slot_viewer_text(e, strings_ptr, argument, text);
     });
 }
@@ -1120,14 +1128,10 @@ pub fn block_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         let argument = frame.addr() + 4;
         e.mem.set_u32(argument, strings);
         let size = e.mem.u32(block + BLOCK_DATA_SIZE);
-        let text = e
-            .call(VIEWER_STRING_UNSIGNED, &args![TEXT_DATA_BLOCK_SIZE, size])
-            .u32();
+        let text = super::helpers::viewer_u32(e, TEXT_DATA_BLOCK_SIZE, size);
         append_slot_viewer_text(e, strings_ptr, local, text);
         let data = e.mem.u32(block + BLOCK_DATA);
-        let text = e
-            .call(VIEWER_STRING_POINTER, &args![TEXT_DATA_BLOCK, data])
-            .u32();
+        let text = super::helpers::viewer_ptr(e, TEXT_DATA_BLOCK, data);
         append_slot_viewer_text(e, strings_ptr, argument, text);
     });
 }
@@ -1154,28 +1158,19 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             object::get_viewer_strings(e, this, strings_ptr.cast())
         );
         let class_name = e.global::<u32>(CLASS_NAME);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings_ptr, argument, text);
         let vertices = u32::from(e.mem.u16(base + VERTEX_COUNT));
-        let text = e
-            .call(VIEWER_STRING_SHORT, &args![TEXT_VERTEX_COUNT, vertices])
-            .u32();
+        let text = super::helpers::viewer_u16_word(e, TEXT_VERTEX_COUNT, vertices);
         append_slot_viewer_text(e, strings_ptr, argument, text);
         let count = e.mem.u32(base + STREAM_COUNT);
-        let text = e
-            .call(
-                VIEWER_STRING_UNSIGNED,
-                &args![TEXT_DATA_STREAM_COUNT, count],
-            )
-            .u32();
+        let text = super::helpers::viewer_u32(e, TEXT_DATA_STREAM_COUNT, count);
         append_slot_viewer_text(e, strings_ptr, argument, text);
         let mut i = 0u32;
         if e.mem.u32(base + STREAM_COUNT) != 0 {
             e.mem.set_u32(argument, 0);
             loop {
-                let text = e
-                    .call(VIEWER_STRING_UNSIGNED, &args![TEXT_DATA_STREAM_INDEX, i])
-                    .u32();
+                let text = super::helpers::viewer_u32(e, TEXT_DATA_STREAM_INDEX, i);
                 store_viewer_string_inline(e, strings, text);
                 let offset = e.mem.u32(argument);
                 let entry = e.mem.u32(base + STREAMS).wrapping_add(offset);
@@ -1192,18 +1187,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             }
         }
         let blocks = u32::from(e.mem.u16(base + BLOCKS_SIZE));
-        let text = e
-            .call(
-                VIEWER_STRING_UNSIGNED,
-                &args![TEXT_DATA_BLOCKS_SIZE, blocks],
-            )
-            .u32();
+        let text = super::helpers::viewer_u32(e, TEXT_DATA_BLOCKS_SIZE, blocks);
         store_viewer_string_inline(e, strings, text);
         let mut j = 0u32;
         while j < u32::from(e.mem.u16(base + BLOCKS_SIZE)) {
-            let text = e
-                .call(VIEWER_STRING_UNSIGNED, &args![TEXT_DATA_BLOCK_INDEX, j])
-                .u32();
+            let text = super::helpers::viewer_u32(e, TEXT_DATA_BLOCK_INDEX, j);
             store_viewer_string_inline(e, strings, text);
             let block = e.mem.u32(
                 e.mem
@@ -1217,13 +1205,9 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
                     block_get_viewer_strings(e, Ptr::new(block), strings)
                 );
             } else {
-                let text = e
-                    .call(VIEWER_STRING_INT, &args![TEXT_DATA_BLOCK_SIZE, 0u32])
-                    .u32();
+                let text = super::helpers::viewer_i32_word(e, TEXT_DATA_BLOCK_SIZE, 0u32);
                 store_viewer_string_inline(e, strings, text);
-                let text = e
-                    .call(VIEWER_STRING_TEXT, &args![TEXT_DATA_BLOCK, TEXT_NULL])
-                    .u32();
+                let text = super::helpers::viewer_str(e, TEXT_DATA_BLOCK, Ptr::new(TEXT_NULL));
                 store_viewer_string_inline(e, strings, text);
             }
             j = j.wrapping_add(1);

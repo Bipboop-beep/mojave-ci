@@ -14,7 +14,6 @@ const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const AV_DESTRUCT: u32 = 0x00a5_a390;
 const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 const LIGHT_COPY_MEMBERS: u32 = 0x00a7_1ec0;
-const COLOR_VIEWER: u32 = 0x00a6_96c0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
@@ -121,7 +120,6 @@ fn directional_light_all_six_functions() {
     .setup(|e, c| {
         object_world(e);
         all_viewer_doubles(e);
-        e.register(COLOR_VIEWER, |_, a| (0x6c00_0000 ^ a[1]).into_ret());
         let this = e.mem.alloc(0xfc);
         let strings = make_viewer_strings(e, if c.word(0) == 0 { 0 } else { 16 }, 4);
         vec![this, strings]

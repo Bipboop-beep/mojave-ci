@@ -55,7 +55,7 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
 /// The members a new roll controller gets after the `NiTimeController` constructor: no float
 /// data, last key index 0, the class's vtable.
 fn init_roll_controller(e: &mut Engine, object: u32) {
-    e.call(TIME_CONTROLLER_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object.wrapping_add(FLOAT_DATA), 0);
     e.mem.set_u32(object.wrapping_add(LAST_INDEX), 0);
     e.mem.set_u32(object, VTABLE);
@@ -209,10 +209,10 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// record at `011f3f58`) appended: the array grown by its step when full, then `SetAt` at the
 /// old size with the address of the string's stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(TIME_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let strings = strings.addr();
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));

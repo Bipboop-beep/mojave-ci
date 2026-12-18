@@ -77,7 +77,6 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 const PIXEL_REVISION: u32 = 0x68;
 const TEXTURE_MAPS: u32 = 0x1c;
 const MAP_OBJECT_SIZE: u32 = 0x10;
-const CONSTRUCT_TEXTURE_MAP: u32 = 0x00a6_9dd0;
 const CLAMP_MASK: u32 = 0x3000;
 const CLAMP_SHIFT: u32 = 12;
 const GET_MUSIC_SLOT: u32 = 0x28;
@@ -185,7 +184,6 @@ const MASK_CHANNELS: u32 = 4;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const RANDOM_BYTE_MAX: u32 = 0x0102_3cd8;
 const MASK_PROPERTY_SIZE: u32 = 0x30;
-const MASK_PROPERTY_CONSTRUCT: u32 = 0x00a6_abb0;
 const MASK_NAME: u32 = 0x0102_3cbc;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FORMAT_PREFS_SIZE: u32 = SECOND_WORD * 3;
@@ -1218,7 +1216,7 @@ pub fn default_full_mask(e: &mut Engine) -> Ptr {
             let text = e
                 .call(FIXED_STRING_CONSTRUCT, &args![name, MASK_NAME])
                 .u32();
-            e.call(MASK_PROPERTY_CONSTRUCT, &args![block, pixels, text, frame])
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_abb0, crate::nimain::texturing_property::construct_from_file(e, crate::word_as(block), crate::word_as(pixels), crate::word_as(text), crate::word_as(frame)); registers)
                 .u32()
         };
         typed_call!(
@@ -3272,7 +3270,7 @@ pub fn set_base_clamp_mode(e: &mut Engine, this: Ptr, mode: u32) {
             map = if block.is_null() {
                 0
             } else {
-                e.call(CONSTRUCT_TEXTURE_MAP, &args![block]).u32()
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(block)); registers).u32()
             };
             e.mem.set_u32(slot.addr(), map);
             typed_call!(

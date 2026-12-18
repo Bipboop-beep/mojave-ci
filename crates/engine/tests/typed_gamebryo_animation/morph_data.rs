@@ -642,7 +642,7 @@ fn load_binary_loads_targets_from_new_and_old_files() {
         .setup(load_binary_setup)
         .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
         .goes_by_address(&[0x0052_ce40])
-        .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a5_d610, 0x00a5_9be0])
         .run()
         .assert_same();
 }
@@ -717,6 +717,7 @@ fn get_viewer_strings_lists_counts_and_names() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a5_d6e0])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

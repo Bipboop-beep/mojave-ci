@@ -1696,9 +1696,10 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
-    Diff::new(entry!(0x008d_1740, operations::bs_player_distance_check_controller_create_clone(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Zero]), Answer(0x008d_17d0, &[Sample(4)])], &[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x008d_15d0, &[Sample(3)]), Answer(0x008d_17d0, &[Sample(4)])]], false).run().assert_same();
+    Diff::new(entry!(0x008d_1740, operations::bs_player_distance_check_controller_create_clone(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Zero]), Answer(0x008d_17d0, &[Sample(4)])], &[Arguments(&[Sample(0), Sample(1)]), Answer(0x00aa_13e0, &[Bits(1)]), Answer(0x008d_15d0, &[Sample(3)]), Answer(0x008d_17d0, &[Sample(4)])]], false).goes_by_address(&[0x00a6_cfe0, 0x00a6_d220]).run().assert_same();
     Diff::new(entry!(
         0x0090_5dc0,
         operations::lip_task_cancel(Ptr, u32, u32)
@@ -1719,6 +1720,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1777,6 +1779,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(
@@ -1799,6 +1802,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1828,6 +1832,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(
@@ -1844,6 +1849,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(
@@ -1857,6 +1863,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1901,6 +1908,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1969,6 +1977,7 @@ fn conditions_from_008ca7c0() {
         ],
         true,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(0x0094_c680, operations::player_character_add_spell(Ptr, Ptr) -> u8))
@@ -1986,6 +1995,7 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(0x0094_c7a0, operations::playercharacter_remove_spell(Ptr, Ptr) -> u8))
@@ -2006,9 +2016,10 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
-    Diff::new(entry!(0x0095_08b0, operations::playercharacter_damage_equipment(Ptr, u32, f32, u8) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Zero]), Answer(0x0089_1360, &[Sample(5)])]], true).run().assert_same();
+    Diff::new(entry!(0x0095_08b0, operations::playercharacter_damage_equipment(Ptr, u32, f32, u8) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Answer(0x0095_26b0, &[Zero]), Answer(0x0089_1360, &[Sample(5)])]], true).goes_by_address(&[0x00a6_cfe0, 0x00a6_d220]).run().assert_same();
     Diff::new(entry!(0x0095_0be0, operations::player_character_get_current_3d(Ptr) -> u32))
         .family(&AI)
         .family(&LEAVES)
@@ -2027,6 +2038,7 @@ fn conditions_from_008ca7c0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2105,6 +2117,7 @@ fn conditions_from_008ca7c0() {
         ],
         true,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2126,6 +2139,7 @@ fn conditions_from_008ca7c0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }

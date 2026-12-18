@@ -567,7 +567,7 @@ pub fn bs_strip_p_sys_data_scalar_deleting_destructor(
     this: Ptr<BSStripPSysData>,
     flags: u32,
 ) -> Ptr<BSStripPSysData> {
-    fn_00c25ef0(e, this);
+    e.call(0x00c2_5ef0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE, &args![this, BS_STRIP_P_SYS_DATA_SIZE]);
     }
@@ -591,7 +591,7 @@ pub fn bs_strip_p_sys_data_create_clone(
         e.mem.set_u32(clone, BS_STRIP_P_SYS_DATA_VTABLE);
         e.mem.set_u32(clone + 0x7c, 0);
     }
-    bs_strip_p_sys_data_copy_members(e, this, Ptr::new(clone), cloning);
+    e.call(0x00c2_6000, &args![this, clone, cloning]);
     clone
 }
 

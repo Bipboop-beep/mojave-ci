@@ -61,7 +61,6 @@ const FLOAT_KEY_AFTER_LOAD_TABLE: u32 = 0x011f_3780;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const TARGET_NAME_FORMAT: u32 = 0x0109_7788;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// The interpolator's virtual slot that collapses it onto its keys.
 const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 /// The interlocked import slots and `NiRefObject::DeleteThis` (virtual slot 1).
@@ -636,10 +635,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     .u32();
                 let mut vertex = 0u32;
                 while vertex < e.mem.u32(object.wrapping_add(NUM_VERTS_PER_TARGET)) {
-                    e.call(
-                        COLOR_LOAD_BINARY,
-                        &args![vertices.wrapping_add(vertex.wrapping_mul(12)), stream],
-                    );
+                    { let arg0 = vertices.wrapping_add(vertex.wrapping_mul(12)); let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     vertex += 1;
                 }
                 let target = e
@@ -715,7 +711,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let slot = slot.addr();
         e.mem.set_u32(slot, strings);
         let class_name = e.mem.u32(NI_MORPH_DATA_RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let count = e.mem.u32(data.wrapping_add(NUM_TARGETS));

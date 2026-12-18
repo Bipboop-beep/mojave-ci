@@ -541,14 +541,18 @@ pub fn ni_color_a_invoke_load_base(e: &mut Engine, this: Ptr, stream: Ptr) {
             crate::word_as(stream)
         )
     );
-    e.call(0x00a6_9800, &args![this.addr() + OFFSET_4, stream]);
+    {
+        let arg0 = this.addr() + OFFSET_4;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00a29660
 pub fn ni_color_a_query_save_base(e: &mut Engine, stream: Ptr, key: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
     e.call(0x00a3_da50, &args![stream, key]);
-    e.call(0x00a6_98a0, &args![key.addr() + OFFSET_4, stream])
+    { let arg0 = key.addr() + OFFSET_4; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
 
@@ -938,7 +942,7 @@ pub fn volumetric_fog_shader_property_query_shader_property_load(
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
     e.call(0x00ba_92c0, &args![this, stream]);
-    e.call(0x00a6_9800, &args![this.addr() + OFFSET_60, stream])
+    { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
 
@@ -950,7 +954,7 @@ pub fn volumetric_fog_shader_property_query_shader_property_save(
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
     e.call(0x00ba_9380, &args![this, stream]);
-    e.call(0x00a6_98a0, &args![this.addr() + OFFSET_60, stream])
+    { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
 
@@ -978,7 +982,16 @@ pub fn ni_d3_d_pixel_shader_construct(e: &mut Engine, this: Ptr, program: u32) -
     const PIXEL_SHADER_KIND: u32 = 2;
     const PIXEL_SHADER_VTABLE: u32 = 0x010e_f7d4;
     const PIXEL_SHADER_EXTRA: u32 = 0x2c;
-    e.call(0x00e8_97d0, &args![this, program, PIXEL_SHADER_KIND]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_97d0,
+        crate::shader::d3d_shader_interface::program_construct(
+            e,
+            this,
+            Ptr::new(program),
+            PIXEL_SHADER_KIND
+        )
+    );
     e.mem.set_u32(this.addr(), PIXEL_SHADER_VTABLE);
     e.mem.set_u32(this.addr() + PIXEL_SHADER_EXTRA, 0);
     this
@@ -1039,7 +1052,11 @@ pub fn effect_refraction_construct(e: &mut Engine, this: Ptr) -> Ptr {
             TEXTURE_DESTRUCT
         ],
     );
-    e.call(0x00a9_0180, &args![base + EFFECT_TEXTURES, ARGUMENT_2_2]);
+    {
+        let arg0 = base + EFFECT_TEXTURES;
+        let arg1 = ARGUMENT_2_2;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     this
 }
 
@@ -1052,7 +1069,7 @@ pub fn get_rtti_get_ptr(_e: &mut Engine) -> Ptr {
 // Typed from 00c1a480
 pub fn ni_tri_strips_ov2(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
     const VTABLE: u32 = 0x010b_cc90;
-    e.call(0x00a7_1cc0, &args![this, data]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1cc0, crate::nimain::tri_strips::construct_with_data(e, crate::word_as(this), crate::word_as(data)); registers this, data);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -1072,7 +1089,7 @@ pub fn tall_grass_tri_shape_get_grass_shape_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00c1a660
 pub fn tall_grass_tri_shape_construct(e: &mut Engine, this: Ptr, data: u32) -> Ptr {
     const GRASS_SHAPE_VTABLE: u32 = 0x010b_cdc8;
-    e.call(0x00a7_4480, &args![this, data]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4480, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(this), crate::word_as(data)); registers this, data);
     e.mem.set_u32(this.addr(), GRASS_SHAPE_VTABLE);
     this
 }
@@ -1215,7 +1232,16 @@ pub fn ni_dx9_source_texture_data_construct(
     const M_UI_LEVELS_SKIPPED: u32 = 0x78;
     const M_UI_SOURCE_REV_ID: u32 = 0x7c;
     const M_UI_PAL_REV_ID: u32 = 0x80;
-    e.call(0x00e8_a260, &args![this, texture, renderer]);
+    let _: Ptr = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_a260,
+        crate::shader::d3d_texture_data::texture_data_construct(
+            e,
+            this,
+            texture.addr(),
+            renderer.addr(),
+        )
+    );
     e.mem.set_u8(this.addr() + M_B_REPLACEMENT_DATA, 0);
     e.mem.set_u8(this.addr() + M_B_MIPMAP, 0);
     e.mem.set_u32(this.addr() + M_UI_FORMATTED_SIZE, 0);
@@ -1869,7 +1895,17 @@ pub fn fld1_initialize(e: &mut Engine) {
     const ARGUMENT_2: u32 = 0x3f80_0000;
     const ARGUMENT_3: u32 = 0x011f_426c;
     const ARGUMENT_1_2: u32 = 0x00fd_e3c0;
-    e.call(0x00ea_b8a0, &args![ARGUMENT_1, ARGUMENT_2, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00ea_b8a0,
+        crate::collision::sphere_bv::construct(
+            e,
+            Ptr::new(ARGUMENT_1),
+            f32::from_bits(ARGUMENT_2),
+            Ptr::new(ARGUMENT_3),
+        );
+        words ARGUMENT_1, ARGUMENT_2, ARGUMENT_3
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_658f,

@@ -157,6 +157,7 @@ fn is_equal() {
         vec![buffer(e, vtable, 0), case.word(0)]
     })
     .goes_by_address(&[0x00a5_d470])
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -233,6 +234,7 @@ fn set_renderer_data() {
         };
         vec![buffer(e, vtable, old), new]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -247,6 +249,7 @@ fn construct() {
             vec![patterned(e, BUFFER_SIZE)]
         })
         .goes_by_address(&[0x00a5_d3a0])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -271,6 +274,7 @@ fn destructor() {
             vec![buffer(e, vtable, data)]
         })
         .goes_by_address(&[0x00a5_d3d0])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -289,6 +293,7 @@ fn scalar_deleting_destructor() {
         vec![buffer(e, vtable, data), case.word(1)]
     })
     .goes_by_address(&[0x00a5_d3d0])
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -338,6 +343,7 @@ fn create_renderer_data() {
             0x22 + case.word(0),
         ]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -360,6 +366,7 @@ fn create() {
         // A failed allocation writes the sides through 0.
         .expect_stops(|case| case.word(2) == 1)
         .goes_by_address(&[0x00a5_d3a0])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -387,6 +394,7 @@ fn create_with_data() {
     })
     .expect_stops(|case| case.word(0) == 2 && case.word(1) == 1)
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -411,6 +419,7 @@ fn get_viewer_strings() {
             vec![patterned(e, 0x40), strings]
         })
         .goes_by_address(&[0x00a5_d6e0])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }

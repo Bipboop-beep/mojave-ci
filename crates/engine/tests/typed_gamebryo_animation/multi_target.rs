@@ -167,6 +167,7 @@ fn factory_builds_the_controller() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -189,6 +190,7 @@ fn clone_copies_the_base_members() {
             vec![0x100, 0x200]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -359,6 +361,7 @@ fn destructor_frees_the_arrays_then_runs_the_base() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -557,6 +560,7 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
     })
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }

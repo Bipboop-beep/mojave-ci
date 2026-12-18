@@ -52,15 +52,11 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const SET_REALLOC: u32 = 0x00a3_11e0;
-/// `00e7f900` (unnamed, `thiscall`, one word): the D3D pass release of the object at +8 of the
-/// pool's.
-const D3D_PASS_RELEASE: u32 = 0x00e7_f900;
 /// The byte at `011f5b08`: while set, `DoTask` skips the system update.
 const SKIP_UPDATE: u32 = 0x011f_5b08;
 /// The target's update slot (+0xf4) and the task's own slot +0x94.
 const SYSTEM_UPDATE_SLOT: u32 = 0xf4;
 const TASK_AFTER_SLOT: u32 = 0x94;
-const PARTICLE_SYSTEM_CONSTRUCTOR: u32 = 0x00c1_b5c0;
 /// The `BSStripParticleSystem` and `BSStripPSysData` vtables.
 const STRIP_PARTICLE_SYSTEM_VTABLE: u32 = 0x010b_e35c;
 const STRIP_PSYS_DATA_VTABLE: u32 = 0x010b_e514;
@@ -242,7 +238,15 @@ pub fn pool_cleanup(e: &mut Engine) {
         }
         let member = e.mem.u32(object.wrapping_add(8));
         if member != 0 {
-            e.call(D3D_PASS_RELEASE, &args![member, 1u32]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e7_f900,
+                crate::shader::d3d_pass::chain_node_scalar_deleting_destructor(
+                    e,
+                    Ptr::new(member),
+                    1,
+                )
+            );
         }
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, object]);
     }
@@ -338,7 +342,11 @@ pub fn strip_particle_system(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(PARTICLE_SYSTEM_CONSTRUCTOR, &args![block]);
+    typed_call!(
+        FAMILY,
+        0x00c1_b5c0,
+        super::particle_system::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, STRIP_PARTICLE_SYSTEM_VTABLE);
     Ptr::new(block)
 }

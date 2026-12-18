@@ -42,6 +42,7 @@ const BATCH_NATIVES: &[u32] = &[
     0x0043_8170,
     0x0044_b130,
     0x0082_f1f0,
+    0x00a5_ff10,
 ];
 
 trait FaceGenCase {
@@ -1135,7 +1136,7 @@ fn manager_construction() {
     .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .goes_by_address(UNIT)
-    .goes_by_address(&[0x00a7_c190, 0x0094_db80])
+    .goes_by_address(&[0x00a7_c190, 0x0094_db80, 0x00a5_ff10])
     .goes_by_address(&[0x0043_93c0, 0x0043_b1b0])
     .goes_by_address(&[0x0043_81b0, 0x0043_91c0, 0x0043_93e0, 0x0060_b340])
     .inputs(&[Input::Of(&[1, 2, 0]), Input::Of(&[0, 1, 2])])

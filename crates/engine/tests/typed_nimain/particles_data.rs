@@ -11,9 +11,6 @@ const RTTI: u32 = 0x011f_5ef0;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
 const GEOMETRY_DATA_SAVE: u32 = 0x00a6_8520;
-const COLOR_A_SAVE: u32 = 0x00a6_98a0;
-const COLOR_A_LOAD: u32 = 0x00a6_9800;
-const COLOR_LOAD: u32 = 0x00a5_9be0;
 const DESTRUCTOR_BODY: u32 = 0x00a9_6800;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
@@ -21,10 +18,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const GEOMETRY_DATA_LOAD: u32 = 0x00a6_7ea0;
 const READ_FLOATS: u32 = 0x00a4_1770;
 const MEMSET: u32 = 0x00ec_61c0;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const GET_VIEWER_STRING_USHORT: u32 = 0x00a7_d490;
-const GET_VIEWER_STRING_UCHAR: u32 = 0x00a7_d410;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const GET_RTTI_TARGET: u32 = 0x0330_0300;
@@ -218,7 +211,6 @@ fn particles_data_save_binary() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.register(GEOMETRY_DATA_SAVE, |_, _| Ret::default());
-        e.register(COLOR_A_SAVE, |_, _| Ret::default());
         let stream = stream_world(e);
         let this = e.mem.alloc(0x70);
         for field in [0x4cu32, 0x54, 0x58, 0x5c, 0x60, 0x64] {
@@ -268,8 +260,6 @@ fn particles_data_load_binary() {
             }
             Ret::default()
         });
-        e.register(COLOR_A_LOAD, |_, _| Ret::default());
-        e.register(COLOR_LOAD, |_, _| Ret::default());
         e.register(MEMSET, |e, a| {
             for i in 0..a[2] {
                 e.mem.set_u8(a[0] + i, 0);
@@ -301,21 +291,13 @@ fn particles_data_get_viewer_strings() {
         particles_data::get_viewer_strings(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         object_world(e);
         all_viewer_doubles(e);
         e.mem.set_u32(RTTI, 0x0109_d000);
-        e.register(GET_VIEWER_STRING, |_, _| 0x5000u32.into_ret());
-        for helper in [
-            GET_VIEWER_STRING_POINTER,
-            GET_VIEWER_STRING_USHORT,
-            GET_VIEWER_STRING_UCHAR,
-        ] {
-            e.register(helper, |_, a| (a[1] ^ 0x5000).into_ret());
-        }
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());
         let this = e.mem.alloc(0x70);

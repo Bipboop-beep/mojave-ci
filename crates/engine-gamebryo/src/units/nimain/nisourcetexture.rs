@@ -220,7 +220,7 @@ fn load_at_once(e: &mut Engine, texture: Ptr<NiSourceTexture>) -> Ptr<NiSourceTe
 fn new_texture(e: &mut Engine) -> Ptr<NiSourceTexture> {
     let memory = e.call(NEW_OBJECT, &args![0x48u32]).u32();
     if memory != 0 {
-        ni_source_texture_ni_source_texture(e, Ptr::new(memory))
+        Ptr::new(e.call(0x00a5_fc10, &args![memory]).u32())
     } else {
         Ptr::new(0)
     }
@@ -492,7 +492,7 @@ pub fn ni_source_texture_create_ov2(
         let handle = e.call(FIXED_STRING_FROM, &args![name]).u32();
         e.with_stack(4, |e, temporary| {
             e.mem.set_u32(temporary.addr(), handle);
-            ni_source_texture_set_filename(e, texture, temporary);
+            e.call(0x00a5_fba0, &args![texture, temporary]);
         });
         release_fixed_string(e, handle);
     }
@@ -507,7 +507,7 @@ pub fn fn_00a60070(e: &mut Engine) -> Ptr<NiSourceTexture> {
     if memory == 0 {
         return Ptr::new(0);
     }
-    ni_source_texture_ni_source_texture(e, Ptr::new(memory))
+    Ptr::new(e.call(0x00a5_fc10, &args![memory]).u32())
 }
 
 /// One read through the input stream: `bytes` into `buffer`, with the component sizes at

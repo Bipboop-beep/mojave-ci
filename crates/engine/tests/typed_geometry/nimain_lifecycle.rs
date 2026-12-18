@@ -48,6 +48,7 @@ fn built_object_and_instance() {
             e.register(BUILD_OBJECT, |_, _| 0x0abc_def0u32.into_ret());
             vec![]
         })
+        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_e940, lifecycle::free_object()))
@@ -60,6 +61,7 @@ fn built_object_and_instance() {
             vec![]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_f810, lifecycle::instance_construct(Ptr) -> Ptr))
@@ -69,6 +71,7 @@ fn built_object_and_instance() {
             globals(e);
             vec![e.mem.alloc(8)]
         })
+        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_f820, lifecycle::instance_destruct(Ptr)))
@@ -79,6 +82,7 @@ fn built_object_and_instance() {
             e.mem.set_u32(INSTANCE, 0x1234);
             vec![e.mem.alloc(8)]
         })
+        .goes_by_address(&[0x00a5_9b50])
         .run()
         .assert_same();
 }
@@ -218,6 +222,7 @@ fn table_object_build_and_library_create() {
                 });
                 vec![]
             })
+            .goes_by_address(&[0x00a8_fce0])
             .run()
             .assert_same();
     }
@@ -347,6 +352,7 @@ fn growth_size() {
         .family(&geometry::GEOMETRY)
         .inputs(&[Input::Word])
         .setup(|_e, c| vec![c.word(0)])
+        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
         .run()
         .assert_same();
 }
@@ -596,6 +602,7 @@ fn block_chains_and_shutdown() {
             e.mem.set_u32(0x011c_5f58, 0x55);
             vec![]
         })
+        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a240, lifecycle::free_second_chain()))
@@ -613,6 +620,7 @@ fn block_chains_and_shutdown() {
             e.mem.set_u32(0x011f_6038, 0x55);
             vec![]
         })
+        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
@@ -624,11 +632,25 @@ fn block_chains_and_shutdown() {
             e.mem.set_u8(0x011f_5b80, 0);
             vec![]
         })
+        .goes_by_address(&[
+            0x00a6_2ae0,
+            0x00a6_32b0,
+            0x00a9_28b0,
+            0x00a6_a6f0,
+            0x00a6_f4d0,
+        ])
+        .goes_by_address(&[
+            0x00a8_fcc0,
+            0x00a8_f620,
+            0x00a9_1930,
+            0x00a9_bb60,
+            0x00a9_fda0,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00a5_b660, 0x00a6_2280])
+        .goes_by_address(&[0x00a5_b660, 0x00a6_2280, 0x00a6_a6f0, 0x00a6_f4d0])
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             shutdown_globals(e);
@@ -637,6 +659,14 @@ fn block_chains_and_shutdown() {
         })
         .goes_by_address(&[0x00aa_10f0])
         .goes_by_address(&[0x00a5_cf60, 0x00a7_5a40, 0x00a7_6b30, 0x00a9_a120])
+        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
+        .goes_by_address(&[
+            0x00a8_fcc0,
+            0x00a8_f620,
+            0x00a9_1930,
+            0x00a9_bb60,
+            0x00a9_fda0,
+        ])
         .run()
         .assert_same();
 }

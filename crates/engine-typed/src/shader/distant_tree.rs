@@ -239,7 +239,7 @@ pub fn get_render_passes(
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     e.call(GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(NO_LIGHTING_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let size = u32::from(e.mem.u16(strings + 0xa));
     let capacity = u32::from(e.mem.u16(strings + 8));
     e.with_stack(4, |e, element| {

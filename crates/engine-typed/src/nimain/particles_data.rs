@@ -1,9 +1,11 @@
 //! `NiParticlesData`: its creation functions, RTTI, deleting destructor, equality, binary load
 //! and save, and viewer strings.
 
+use super::helpers::ni_free;
+use super::{color, geometry_data};
 use engine_core::layout;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, AbiFn, Engine};
+use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `NiParticlesData::ms_RTTI` (the class's `NiRTTI` record).
 const NI_PARTICLES_DATA_RTTI: u32 = 0x011f_5ef0;
@@ -16,6 +18,7 @@ layout! {
         0x20 m_pkVertex: u32,
         0x24 m_pkNormal: u32,
         0x28 m_pkColor: u32,
+        0x3c m_bSaveVertexData: u8,
         0x40 m_bIsOldRotatingParticlesObject: u8,
         0x44 m_ausRenderOrder: u32,
         0x48 m_afDepths: u32,
@@ -39,10 +42,6 @@ const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 /// `00aa1070` (unnamed in the engine map; `cdecl`, one word): the block allocation
 /// `LoadBinary` uses for its float and byte arrays.
 const NI_ALLOC: u32 = 0x00aa_1070;
-/// `NiColorA::LoadBinary` (`00a69800`) and `NiColor::LoadBinary` (`00a59be0`), `thiscall` on
-/// the element, the stream as the argument.
-const COLOR_A_LOAD_BINARY: u32 = 0x00a6_9800;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// The four words a rotation without data starts as (`.data`).
 const DEFAULT_ROTATION: u32 = 0x011a_9ea4;
 /// The `NiRTTI` record whose objects keep old rotation data.
@@ -109,13 +108,32 @@ fn fill_ones(e: &mut Engine, this: u32, array_field: u32) {
 /// Runs `load` (`thiscall` on the element, the stream as the argument) on each of the
 /// 16-bit-counted elements of `size` bytes in the array at `array_field`, while the index is
 /// below the particle count.
-fn load_elements(e: &mut Engine, this: u32, stream: u32, array_field: u32, size: u32, load: u32) {
+fn load_elements(
+    e: &mut Engine,
+    this: u32,
+    stream: u32,
+    array_field: u32,
+    size: u32,
+    is_color_a: bool,
+) {
     let mut i = 0u16;
     if i < e.mem.u16(this.wrapping_add(0x08)) {
         loop {
             let array = e.mem.u32(this.wrapping_add(array_field));
             let element = array.wrapping_add(u32::from(i).wrapping_mul(size));
-            e.call(load, &args![element, stream]);
+            if is_color_a {
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_9800,
+                    color::color_a_load_binary(e, Ptr::new(element), Ptr::new(stream))
+                );
+            } else {
+                typed_call!(
+                    super::FAMILY,
+                    0x00a5_9be0,
+                    color::color_load_binary(e, Ptr::new(element), Ptr::new(stream))
+                );
+            }
             i = i.wrapping_add(1);
             if i >= e.mem.u16(this.wrapping_add(0x08)) {
                 break;
@@ -126,15 +144,6 @@ fn load_elements(e: &mut Engine, this: u32, stream: u32, array_field: u32, size:
 
 /// `NiParticlesData`'s vtable (its RTTI names `NiParticlesData`).
 const NI_PARTICLES_DATA_VTABLE: u32 = 0x010a_05e4;
-/// `NiColorA::SaveBinary` (Xbox PDB, `thiscall` on the colour, the stream).
-const COLOR_A_SAVE_BINARY: u32 = 0x00a6_98a0;
-/// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its pointer (`_ov10`),
-/// `unsigned short` (`_ov6`) and `unsigned char` (`_ov4`) overloads (`cdecl`, name and
-/// value word).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const GET_VIEWER_STRING_USHORT: u32 = 0x00a7_d490;
-const GET_VIEWER_STRING_UCHAR: u32 = 0x00a7_d410;
 /// `0096ad30` (`thiscall`, new capacity) and `0096ae90` (`thiscall`, index, pointer to the
 /// element): the viewer-string array's set-size and set-at.
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
@@ -344,8 +353,12 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
             e.mem.set_u32(count, 0);
             loop {
                 let offset = e.mem.u32(count);
-                let color = e.mem.u32(me + 0x68).wrapping_add(offset);
-                e.call(COLOR_A_SAVE_BINARY, &args![color, stream]);
+                let entry = e.mem.u32(me + 0x68).wrapping_add(offset);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_98a0,
+                    color::color_a_save_binary(e, Ptr::new(entry), stream)
+                );
                 let total = u32::from(e.mem.u8(me + 0x6c));
                 e.mem.set_u32(count, offset.wrapping_add(0x10));
                 i += 1;
@@ -391,27 +404,32 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticlesData>, strings: P
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PARTICLES_DATA_RTTI);
-        let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
+        #[derive(Clone, Copy)]
+        enum Kind {
+            Pointer,
+            U16,
+            U8,
+        }
         let items = [
-            (GET_VIEWER_STRING_POINTER, NAME_RADII, 0x4cu32),
-            (GET_VIEWER_STRING_USHORT, NAME_ACTIVE, 0x50),
-            (GET_VIEWER_STRING_POINTER, NAME_SIZES, 0x54),
-            (GET_VIEWER_STRING_POINTER, NAME_ROTATIONS, 0x58),
-            (GET_VIEWER_STRING_POINTER, NAME_ROTATION_ANGLES, 0x5c),
-            (GET_VIEWER_STRING_POINTER, NAME_ROTATION_AXES, 0x60),
-            (GET_VIEWER_STRING_POINTER, NAME_TEXTURE_INDICES, 0x64),
-            (GET_VIEWER_STRING_UCHAR, NAME_SUB_TEXTURE_OFFSET_COUNT, 0x6c),
-            (GET_VIEWER_STRING_POINTER, NAME_SUB_TEXTURE_OFFSETS, 0x68),
+            (Kind::Pointer, NAME_RADII, 0x4cu32),
+            (Kind::U16, NAME_ACTIVE, 0x50),
+            (Kind::Pointer, NAME_SIZES, 0x54),
+            (Kind::Pointer, NAME_ROTATIONS, 0x58),
+            (Kind::Pointer, NAME_ROTATION_ANGLES, 0x5c),
+            (Kind::Pointer, NAME_ROTATION_AXES, 0x60),
+            (Kind::Pointer, NAME_TEXTURE_INDICES, 0x64),
+            (Kind::U8, NAME_SUB_TEXTURE_OFFSET_COUNT, 0x6c),
+            (Kind::Pointer, NAME_SUB_TEXTURE_OFFSETS, 0x68),
         ];
-        for (function, name, field) in items {
-            let value = match function {
-                GET_VIEWER_STRING_USHORT => u32::from(e.mem.u16(me + field)),
-                GET_VIEWER_STRING_UCHAR => u32::from(e.mem.u8(me + field)),
-                _ => e.mem.u32(me + field),
+        for (kind, name, field) in items {
+            let text = match kind {
+                Kind::U16 => super::helpers::viewer_u16(e, name, e.mem.u16(me + field)),
+                Kind::U8 => super::helpers::viewer_u8(e, name, e.mem.u8(me + field)),
+                Kind::Pointer => super::helpers::viewer_ptr(e, name, e.mem.u32(me + field)),
             };
-            let text = e.call(function, &args![name, value]).u32();
             e.mem.set_u32(slot, text);
             append_viewer_string(e, strings, slot);
         }
@@ -514,9 +532,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
                 if count(e) != 0 {
                     loop {
                         let rotations = e.mem.u32(this.wrapping_add(0x58));
-                        e.call(
-                            COLOR_A_LOAD_BINARY,
-                            &args![rotations.wrapping_add(i * 16), stream],
+                        typed_call!(
+                            super::FAMILY,
+                            0x00a6_9800,
+                            color::color_a_load_binary(
+                                e,
+                                Ptr::new(rotations.wrapping_add(i * 16)),
+                                Ptr::new(stream)
+                            )
                         );
                         i += 1;
                         if i >= u32::from(count(e)) {
@@ -544,7 +567,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
                 let rotations = allocate_elements(e, u32::from(count(e)), 16);
                 e.mem.set_u32(this.wrapping_add(0x58), rotations);
                 if user_version(e) < 0x13 {
-                    load_elements(e, this, stream, 0x58, 16, COLOR_A_LOAD_BINARY);
+                    load_elements(e, this, stream, 0x58, 16, true);
                 }
                 if version(e) <= 0x0a00_0100 {
                     let mut rtti = e.vcall(this, SLOT_GET_RTTI, &args![]).u32();
@@ -591,7 +614,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
                 let axes = allocate_elements(e, u32::from(count(e)), 12);
                 e.mem.set_u32(this.wrapping_add(0x60), axes);
                 if user_version(e) < 0x13 {
-                    load_elements(e, this, stream, 0x60, 12, COLOR_LOAD_BINARY);
+                    load_elements(e, this, stream, 0x60, 12, false);
                 }
             }
         }
@@ -632,9 +655,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
                 if e.mem.u8(offset_count) != 0 {
                     loop {
                         let array = e.mem.u32(this.wrapping_add(0x68));
-                        e.call(
-                            COLOR_A_LOAD_BINARY,
-                            &args![array.wrapping_add(u32::from(i) << 4), stream],
+                        typed_call!(
+                            super::FAMILY,
+                            0x00a6_9800,
+                            color::color_a_load_binary(
+                                e,
+                                Ptr::new(array.wrapping_add(u32::from(i) << 4)),
+                                Ptr::new(stream)
+                            )
                         );
                         i = i.wrapping_add(1);
                         if i >= u16::from(e.mem.u8(offset_count)) {
@@ -647,9 +675,70 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
     });
 }
 
+fn replace_array(e: &mut Engine, this: Ptr<NiParticlesData>, offset: u32, array: u32) {
+    let old = e.mem.u32(this.addr() + offset);
+    ni_free(e, old);
+    e.mem.set_u32(this.addr() + offset, array);
+}
+
+// Typed from 00a963f0
+pub fn construct(e: &mut Engine, this: Ptr<NiParticlesData>) -> Ptr<NiParticlesData> {
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7c00,
+        geometry_data::construct(e, this.cast())
+    );
+    e.mem.set_u32(this.addr(), NI_PARTICLES_DATA_VTABLE);
+    e.set(this, NiParticlesData::m_pfRadii, 0);
+    e.set(this, NiParticlesData::m_usActive, 0);
+    e.set(this, NiParticlesData::m_pfSizes, 0);
+    e.set(this, NiParticlesData::m_pkRotations, 0);
+    e.set(this, NiParticlesData::m_pfRotationAngles, 0);
+    e.set(this, NiParticlesData::m_pkRotationAxes, 0);
+    e.set(this, NiParticlesData::m_pucTextureIndices, 0);
+    e.set(this, NiParticlesData::m_pkSubTextureOffsets, 0);
+    e.set(this, NiParticlesData::m_ucSubTextureOffsetCount, 0);
+    e.set(this, NiParticlesData::m_bIsOldRotatingParticlesObject, 0);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7050,
+        geometry_data::set_consistency(e, this.cast(), 0u32)
+    );
+    e.set(this, NiParticlesData::m_bSaveVertexData, 0);
+    this
+}
+
+// Typed from 00a96440
+pub fn set_radii(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pfRadii.off, array);
+}
+
+// Typed from 00a96460
+pub fn set_sizes(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pfSizes.off, array);
+}
+
+// Typed from 00a96480
+pub fn set_rotation_angles(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pfRotationAngles.off, array);
+}
+
+// Typed from 00a964a0
+pub fn set_texture_indices(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pucTextureIndices.off, array);
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x00a9_63f0,
+            construct(Ptr<NiParticlesData>) -> Ptr<NiParticlesData>
+        ),
+        entry!(0x00a9_6440, set_radii(Ptr<NiParticlesData>, u32)),
+        entry!(0x00a9_6460, set_sizes(Ptr<NiParticlesData>, u32)),
+        entry!(0x00a9_6480, set_rotation_angles(Ptr<NiParticlesData>, u32)),
+        entry!(0x00a9_64a0, set_texture_indices(Ptr<NiParticlesData>, u32)),
         entry!(0x00a9_6600, create() -> Ptr<NiParticlesData>),
         entry!(0x00a9_6660, create_rotating() -> Ptr<NiParticlesData>),
         entry!(

@@ -125,10 +125,10 @@ pub fn ni_vb_set_free_chip(e: &mut Engine, this: Ptr, index: u32, chip_index: u3
     if free_before == e.mem.u32(block + BLOCK_FREE_BYTES) {
         return;
     }
-    fn_00e94150(e, this, block);
+    e.call(0x00e9_4150, &[set, block]);
     if e.mem.u32(block + BLOCK_TOTAL_FREE_BYTES) == e.mem.u32(block + BLOCK_SIZE) {
         e.call(ARRAY_REMOVE_AT, &[set + SET_BLOCKS, index]);
-        fn_00e94330(e, this, block);
+        e.call(0x00e9_4330, &[set, block]);
         return;
     }
     e.call(SET_INSERT_BLOCK_00E94220, &[set, block]);

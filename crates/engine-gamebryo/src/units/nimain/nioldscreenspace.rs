@@ -244,7 +244,7 @@ pub fn fn_00a90ac0(e: &mut Engine, this: Ptr) {
 pub fn fn_00a91930(e: &mut Engine) {
     let object = e.mem.u32(SCREEN_SPACE_OBJECT_SLOT);
     if object != 0 {
-        fn_00a90ac0(e, Ptr::new(object));
+        e.call(0x00a9_0ac0, &args![object]);
         e.call(
             MEMORY_MANAGER_DEALLOCATE,
             &args![MEMORY_MANAGER_OBJECT, object],
@@ -346,8 +346,6 @@ const POOL_RELEASE: u32 = 0x00e7_ec00;
 /// `00a311e0` (`thiscall` on the element pool's free array, the new capacity; engine map
 /// `NiTSet<NiNode *,..>::Realloc`, folded).
 const FREE_LIST_REALLOC: u32 = 0x00a3_11e0;
-/// The `SetAt` of one of the camera's object arrays (`00a908b0`, `00a90980`).
-type SetAt = fn(&mut Engine, Ptr, u32, Ptr);
 /// `NiPropertyState`'s copy constructor (`00a89810`, `thiscall`, the state).
 const PROPERTY_STATE_COPY: u32 = 0x00a8_9810;
 /// Points and colors (`thiscall` on the value, the stream): `NiColor::LoadBinary`
@@ -1033,7 +1031,7 @@ pub fn fn_00a90b20(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    fn_00a90a50(e, Ptr::new(object))
+    Ptr::new(e.call(0x00a9_0a50, &args![object]).u32())
 }
 
 // Translated from 00a90b40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1262,7 +1260,7 @@ pub fn fn_00a91120(e: &mut Engine, this: Ptr, count: u32) {
         e.mem.set_u32(header + 4, count);
         e.mem.set_u32(header + 8, 0);
         let block = if count > 0 {
-            fn_00a90290(e, count).addr()
+            e.call(0x00a9_0290, &args![count]).u32()
         } else {
             0
         };
@@ -1333,7 +1331,7 @@ pub fn ni_screen_geometry_data_destruct(e: &mut Engine, this: Ptr) {
             index += 1;
         }
     });
-    fn_00a90180(e, Ptr::new(data + ELEMENTS), 0);
+    e.call(0x00a9_0180, &args![data + ELEMENTS, 0u32]);
     let block = e.mem.u32(data + ELEMENTS + 4);
     e.mem.set_u32(data + ELEMENTS, ELEMENT_ARRAY_VTABLE);
     e.call(FREE, &args![block]);
@@ -1455,14 +1453,14 @@ pub fn fn_00a915d0(e: &mut Engine, this: Ptr) {
         let polygons = camera + CAMERA_POLYGONS;
         let mut index = 0u32;
         while index < u32::from(e.mem.u16(polygons + 0xa)) {
-            fn_00a908b0(e, Ptr::new(polygons), index, null);
+            e.call(0x00a9_08b0, &args![polygons, index, null]);
             index += 1;
         }
         e.call(POINTER_ARRAY_00A2E620, &args![polygons]);
         let textures = camera + CAMERA_TEXTURES;
         let mut index = 0u32;
         while index < u32::from(e.mem.u16(textures + 0xa)) {
-            fn_00a90980(e, Ptr::new(textures), index, null);
+            e.call(0x00a9_0980, &args![textures, index, null]);
             index += 1;
         }
         e.call(POINTER_ARRAY_00A2E620, &args![textures]);
@@ -1488,7 +1486,7 @@ fn copy_pointer_array(
     clone: u32,
     cloning: Ptr,
     offset: u32,
-    set_at: SetAt,
+    set_at: u32,
     temporary: Ptr,
 ) {
     let (source, target) = (this + offset, clone.wrapping_add(offset));
@@ -1502,7 +1500,7 @@ fn copy_pointer_array(
         let original = e.mem.u32(base.wrapping_add(4 * index));
         if original == 0 {
             e.mem.set_u32(temporary.addr(), 0);
-            set_at(e, Ptr::new(target), index, temporary);
+            e.call(set_at, &args![target, index, temporary]);
         } else {
             acquire(e, original);
             let copy = e.vcall(original, SLOT_CREATE_CLONE, &args![cloning]).u32();
@@ -1510,7 +1508,7 @@ fn copy_pointer_array(
             if copy != 0 {
                 acquire(e, copy);
             }
-            set_at(e, Ptr::new(target), index, temporary);
+            e.call(set_at, &args![target, index, temporary]);
             if copy != 0 {
                 release(e, copy);
             }
@@ -1534,7 +1532,7 @@ pub fn fn_00a916a0(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
             clone.addr(),
             cloning,
             CAMERA_POLYGONS,
-            fn_00a908b0,
+            0x00a9_08b0,
             temporary,
         );
         copy_pointer_array(
@@ -1543,7 +1541,7 @@ pub fn fn_00a916a0(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
             clone.addr(),
             cloning,
             CAMERA_TEXTURES,
-            fn_00a90980,
+            0x00a9_0980,
             temporary,
         );
     });
@@ -1585,7 +1583,7 @@ pub fn ni_screen_geometry_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_screen_geometry_data_destruct(e, this);
+    e.call(0x00a9_11d0, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0x70u32]);
     }
@@ -1645,7 +1643,7 @@ pub fn ni_screen_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream: Pt
             return;
         }
         let array = data + ELEMENTS;
-        fn_00a90180(e, Ptr::new(array), elements);
+        e.call(0x00a9_0180, &args![array, elements]);
         for index in 0..elements {
             e.mem.set_u32(vertices, 0);
             read(e, s, vertices, 2, component, 2);
@@ -1685,7 +1683,7 @@ pub fn ni_screen_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream: Pt
             let pool = e.mem.u32(SCREEN_SPACE_OBJECT_SLOT);
             if e.mem.u32(pool + 8) == 0 {
                 let chunk = e.mem.u32(pool + 0x10);
-                fn_00a91120(e, Ptr::new(pool), chunk);
+                e.call(0x00a9_1120, &args![pool, chunk]);
                 let doubled = e.mem.u32(pool + 0x10).wrapping_add(e.mem.u32(pool + 0x10));
                 e.mem.set_u32(pool + 0x10, doubled);
             }
@@ -1767,7 +1765,7 @@ pub fn ni_screen_space_camera_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a915d0(e, this);
+    e.call(0x00a9_15d0, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0x134u32]);
     }
@@ -1781,11 +1779,11 @@ pub fn ni_screen_space_camera_scalar_deleting_destructor(
 pub fn ni_screen_space_camera_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let block = e.call(NI_NEW, &args![0x134u32]).u32();
     let clone = if block != 0 {
-        ni_screen_space_camera_ni_screen_space_camera(e, Ptr::new(block))
+        Ptr::new(e.call(0x00a9_1d80, &args![block]).u32())
     } else {
         Ptr::NULL
     };
-    fn_00a916a0(e, this, clone, cloning);
+    e.call(0x00a9_16a0, &args![this, clone, cloning]);
     clone
 }
 
@@ -1798,7 +1796,7 @@ pub fn fn_00a91ee0(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    ni_screen_space_camera_ni_screen_space_camera(e, Ptr::new(object))
+    Ptr::new(e.call(0x00a9_1d80, &args![object]).u32())
 }
 
 // Translated from 00a91f00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1810,9 +1808,9 @@ pub fn fn_00a91ee0(e: &mut Engine) -> Ptr {
 pub fn ni_screen_space_camera_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let camera = this.addr();
     e.call(CAMERA_LINK_OBJECT, &args![this, stream]);
-    let arrays: [(u32, SetAt); 2] = [
-        (CAMERA_POLYGONS, fn_00a908b0),
-        (CAMERA_TEXTURES, fn_00a90980),
+    let arrays: [(u32, u32); 2] = [
+        (CAMERA_POLYGONS, 0x00a9_08b0),
+        (CAMERA_TEXTURES, 0x00a9_0980),
     ];
     for (offset, set_at) in arrays {
         let array = camera + offset;
@@ -1825,7 +1823,7 @@ pub fn ni_screen_space_camera_link_object(e: &mut Engine, this: Ptr, stream: Ptr
                 let grow = u32::from(e.mem.u16(array + 0xe));
                 e.call(POINTER_ARRAY_SET_SIZE, &args![array, grow + size]);
             }
-            set_at(e, Ptr::new(array), size, Ptr::new(entry));
+            e.call(set_at, &args![array, size, entry]);
         }
         e.call(POINTER_ARRAY_00A2E620, &args![array]);
     }

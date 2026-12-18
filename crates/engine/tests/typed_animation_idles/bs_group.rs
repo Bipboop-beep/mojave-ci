@@ -140,6 +140,7 @@ fn reset_frees_the_replay_delays() {
         0x0049_bb70,
         bs_group::fn_0049bb70(Ptr<Animation>, u32)
     ))
+    .goes_by_address(&[0x00a6_e8e0])
     .runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {

@@ -127,6 +127,7 @@ fn four_float_comparisons() {
             let other = block(e, words);
             vec![this, other]
         })
+        .goes_by_address(&[0x00a8_a970])
         .run()
         .assert_same();
 }
@@ -305,6 +306,7 @@ mod objects {
                 w.wrapping_add(0x200),
             ]
         })
+        .goes_by_address(&[0x00a8_a970])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -325,6 +327,7 @@ mod objects {
             e.mem.set_u32(this + 0x4c, 0x5678);
             vec![this]
         })
+        .goes_by_address(&[0x00a8_a970])
         .run()
         .assert_same();
     }
@@ -478,6 +481,7 @@ mod objects {
             e.register(VECTOR_EXTRA_DATA_BASE, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00a6_8d40])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -497,6 +501,7 @@ mod objects {
             vec![this]
         })
         .goes_by_address(&[0x00a5_d3a0])
+        .goes_by_address(&[0x00a6_8d40])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -516,6 +521,7 @@ mod objects {
             vec![this]
         })
         .goes_by_address(&[0x00a5_d3d0])
+        .goes_by_address(&[0x00a6_8d40])
         .run()
         .assert_same();
     }
@@ -567,6 +573,7 @@ mod objects_more {
             e.mem.set_u32(this + 0xc4, 0x7f80_0001);
             vec![this, clone, 0x3000]
         })
+        .goes_by_address(&[0x00a6_8d40])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -586,6 +593,7 @@ mod objects_more {
             e.mem.set_u32(this + 0xf8, 0x7f80_0001);
             vec![this, clone, 0x77]
         })
+        .goes_by_address(&[0x00a6_8d40])
         .run()
         .assert_same();
     }
@@ -823,7 +831,7 @@ mod objects_more {
             }
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_9a90])
+        .goes_by_address(&[0x00a5_9a90, 0x00a6_9780])
         .run()
         .assert_same();
         Diff::new(entry!(

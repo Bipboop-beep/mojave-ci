@@ -632,7 +632,7 @@ fn tes_set_world_space_switches_the_world() {
         tes_p2::tes_set_world_space(Ptr<TES>, Ptr)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
     .goes_by_address(&[
         0x0040_8d60,
         0x0045_3940,
@@ -782,7 +782,7 @@ fn tes_pick_runs_the_cell_pick() {
             vec![this, pick_data]
         })
         .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x0055_9450, 0x00c6_6fb0])
-        .goes_by_address(&[0x00c6_6fd0])
+        .goes_by_address(&[0x00c6_6fd0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
         .run()
         .assert_same();
 }
@@ -802,7 +802,7 @@ fn tes_pick_ov2_chooses_the_pick() {
         0x004b_a490,
         0x005f_36f0,
     ])
-    .goes_by_address(&[0x0070_5fc0])
+    .goes_by_address(&[0x0070_5fc0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         map_common(e);
@@ -846,7 +846,7 @@ fn tes_pick_ov2_chooses_the_pick() {
         vec![this, pick, case.word(1)]
     })
     .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x00c6_6fb0])
-    .goes_by_address(&[0x00c6_6fd0])
+    .goes_by_address(&[0x00c6_6fd0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .run()
     .assert_same();
 }
@@ -860,7 +860,7 @@ fn tes_pick_ni_picks_over_the_scene() {
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0084_e3a0, 0x0055_9450])
     .goes_by_address(&[0x0045_8b20, 0x004a_3c90, 0x0050_0940, 0x0096_8670])
-    .goes_by_address(&[0x0070_5fc0])
+    .goes_by_address(&[0x0070_5fc0, 0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONTROL, 0x1000);
@@ -2587,7 +2587,13 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         tes_p2::tes_init_distant_texture_blending(Ptr<TES>)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0043_d4d0, 0x0045_cb90, 0x004b_a490])
+    .goes_by_address(&[
+        0x0043_d4d0,
+        0x0045_cb90,
+        0x004b_a490,
+        0x00a6_9e00,
+        0x00a6_aa40,
+    ])
     .goes_by_address(&[0x004f_d3e0, 0x0058_6170])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -2701,7 +2707,13 @@ fn fn_0045a520_releases_the_preloaded_models() {
 #[test]
 fn fn_0045a370_queues_the_default_models() {
     Diff::new(entry!(0x0045_a370, tes_p2::fn_0045a370(Ptr<TES>)))
-        .goes_by_address(&[0x0040_3df0, 0x0040_4eb0, 0x0040_4ee0, 0x0045_68c0])
+        .goes_by_address(&[
+            0x0040_3df0,
+            0x0040_4eb0,
+            0x0040_4ee0,
+            0x0045_68c0,
+            0x00a5_fd70,
+        ])
         .goes_by_address(&[0x0044_4040])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -2759,6 +2771,7 @@ fn fn_0045a600_preloads_the_water_textures() {
             0x0045_a730,
             0x0068_15c0,
             0x0072_6070,
+            0x00a5_fd70,
         ])
         .goes_by_address(&[
             0x0040_4eb0,
@@ -3270,7 +3283,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
     ))
     .family(&CELL_REFS)
     .family(&engine_typed::crt::CRT)
-    .goes_by_address(&[0x0085_3130])
+    .goes_by_address(&[0x0085_3130, 0x00a5_fd70])
     .goes_by_address(&[
         0x0043_d4d0,
         0x0040_fbe0,

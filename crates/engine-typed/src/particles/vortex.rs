@@ -9,7 +9,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use super::shared::{field_in_system_space, push_viewer_string};
-use super::FAMILY;
+use super::{field_modifier, FAMILY};
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
@@ -34,11 +34,6 @@ const INFO_LAST_UPDATE: u32 = 0x14;
 const VTABLE: u32 = 0x010b_e604;
 const RTTI: u32 = 0x0120_2688;
 const POINT_ZERO: u32 = 0x011f_426c;
-const FIELD_CONSTRUCTOR: u32 = 0x00c3_1ff0;
-const FIELD_COPY_MEMBERS: u32 = 0x00c3_2020;
-const FIELD_LOAD_BINARY: u32 = 0x00c3_2120;
-const FIELD_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// `NiPoint3::UnitCross` (`0053d1a0`), the point equality (`004390c0`), `NiTransform::Invert`
 /// (`004b4880`), the transform product (`0062c250`), the matrix-times-point (`004b4500`),
 /// `NiPoint3::Unitize` (`004a0c10`), `NiPoint3::Length` (`00457990`), `NiPoint3::operator*=`
@@ -70,7 +65,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(FIELD_CONSTRUCTOR, &args![block]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1ff0,
+        super::field_modifier::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, VTABLE);
     for i in 0..3 {
         let value = e.global::<u32>(POINT_ZERO + 4 * i);
@@ -83,8 +82,16 @@ pub fn factory(e: &mut Engine) -> Ptr {
 /// `NiPSysVortexFieldModifier::LoadBinary`: the field-modifier part, then the direction
 /// (`NiColor::LoadBinary`, three floats).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(FIELD_LOAD_BINARY, &args![this, stream]);
-    e.call(COLOR_LOAD_BINARY, &args![this.addr() + DIRECTION, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2120,
+        field_modifier::load_binary(e, this, stream)
+    );
+    {
+        let arg0 = this.addr() + DIRECTION;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00c26820
@@ -156,14 +163,22 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x3cu32)
     );
     if block != 0 {
-        e.call(FIELD_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00c3_1ff0,
+            super::field_modifier::construct(e, Ptr::new(block))
+        );
         e.mem.set_u32(block, VTABLE);
         for i in 0..3 {
             let value = e.global::<u32>(POINT_ZERO + 4 * i);
             e.mem.set_u32(block + DIRECTION + 4 * i, value);
         }
     }
-    e.call(FIELD_COPY_MEMBERS, &args![this, block, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_2020,
+        super::field_modifier::copy_members(e, this, Ptr::new(block), process)
+    );
     for i in 0..3 {
         let value = e.mem.u32(this.addr() + DIRECTION + 4 * i);
         e.mem.set_u32(block.wrapping_add(DIRECTION + 4 * i), value);
@@ -533,9 +548,13 @@ fn update_attenuation<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr) 
 /// `NiPSysVortexFieldModifier::GetViewerStrings`: the field-modifier strings, then the class name
 /// and the direction (`NiPoint3::GetViewerString` with "Direction").
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(FIELD_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c3_22b0,
+        field_modifier::get_viewer_strings(e, this, strings)
+    );
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let text = e
         .call(

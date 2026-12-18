@@ -44,7 +44,7 @@ fn refresh(e: &mut Engine, node: u32, owner: u32, stamp: u32) {
 /// the node destructor (`fn_00eb8ab0`), then the memory manager frees `this` when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn ni_obb_leaf_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00eb8ab0(e, this);
+    e.call(0x00eb_8ab0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -400,39 +400,35 @@ pub fn fn_00eb7dc0(
         let (time_a, time_b) = (base + 4, base + 8);
         let (point_a, point_b) = (base + 0xc, base + 0x18);
         let (weights_b, weights_a) = (base + 0x24, base + 0x30);
-        let found = fn_00eb7440(
-            e,
-            f32::from_bits(x87_quiet_bits(time.to_bits())),
-            normal,
-            f32::from_bits(x87_quiet_bits(constant.to_bits())),
-            velocity,
-            p0,
-            p1,
-            Ptr::new(time_a),
-            Ptr::new(point_a),
-            Ptr::new(time_b),
-            Ptr::new(point_b),
-        );
+        let found = e
+            .call(
+                0x00eb_7440,
+                &args![
+                    x87_quiet_bits(time.to_bits()),
+                    normal,
+                    x87_quiet_bits(constant.to_bits()),
+                    velocity,
+                    p0,
+                    p1,
+                    time_a,
+                    point_a,
+                    time_b,
+                    point_b
+                ],
+            )
+            .u32();
         if found == 0 {
             return 0;
         }
         let t = triangle.addr();
-        let vertices = [e.mem.u32(t), e.mem.u32(t + 4), e.mem.u32(t + 8)].map(Ptr::new);
-        fn_00eb72b0(
-            e,
-            vertices[0],
-            vertices[1],
-            vertices[2],
-            Ptr::new(point_a),
-            Ptr::new(weights_a),
+        let vertices = [e.mem.u32(t), e.mem.u32(t + 4), e.mem.u32(t + 8)];
+        e.call(
+            0x00eb_72b0,
+            &args![vertices[0], vertices[1], vertices[2], point_a, weights_a],
         );
-        fn_00eb72b0(
-            e,
-            vertices[0],
-            vertices[1],
-            vertices[2],
-            Ptr::new(point_b),
-            Ptr::new(weights_b),
+        e.call(
+            0x00eb_72b0,
+            &args![vertices[0], vertices[1], vertices[2], point_b, weights_b],
         );
         let a = [
             load(e, weights_a),
@@ -592,18 +588,22 @@ pub fn fn_00eb8250(
         }
         let mut found = 0u32;
         for (from, to) in [(a[0], a[1]), (a[0], a[2]), (a[1], a[2])] {
-            found |= fn_00eb7dc0(
-                e,
-                Ptr::new(from),
-                Ptr::new(to),
-                second,
-                n,
-                constant,
-                velocity,
-                time,
-                best_time,
-                best_point,
-            );
+            found |= e
+                .call(
+                    0x00eb_7dc0,
+                    &args![
+                        from,
+                        to,
+                        second,
+                        n,
+                        constant.to_bits(),
+                        velocity,
+                        time.to_bits(),
+                        best_time,
+                        best_point
+                    ],
+                )
+                .u32();
         }
         found
     })
@@ -634,27 +634,21 @@ pub fn fn_00eb83b0(e: &mut Engine, first: Ptr, second: Ptr, out_time: Ptr, out_p
         e.mem.set_u32(best_a, no_contact);
         let rel = difference3(e, va, vb);
         write_point(e, relative, rel);
-        let found_a = fn_00eb8250(
-            e,
-            Ptr::new(verts_a),
-            Ptr::new(verts_b),
-            Ptr::new(relative),
-            f32::from_bits(span),
-            Ptr::new(best_a),
-            Ptr::new(point_a),
-        );
+        let found_a = e
+            .call(
+                0x00eb_8250,
+                &args![verts_a, verts_b, relative, span, best_a, point_a],
+            )
+            .u32();
         e.mem.set_u32(best_b, no_contact);
         let rel = difference3(e, vb, va);
         write_point(e, relative, rel);
-        let found_b = fn_00eb8250(
-            e,
-            Ptr::new(verts_b),
-            Ptr::new(verts_a),
-            Ptr::new(relative),
-            f32::from_bits(span),
-            Ptr::new(best_b),
-            Ptr::new(point_b),
-        );
+        let found_b = e
+            .call(
+                0x00eb_8250,
+                &args![verts_b, verts_a, relative, span, best_b, point_b],
+            )
+            .u32();
         let point = if found_a != 0 {
             let a_time = load(e, best_a);
             if found_b != 0 {
@@ -740,7 +734,9 @@ pub fn fn_00eb85d0(
         e.mem.set_u32(r + 0x3c, 0);
         e.mem.set_u32(r, first);
         e.mem.set_u32(r + 0xc, fourth);
-        let found = fn_00eb83b0(e, this, other, Ptr::new(r + 0x10), Ptr::new(r + 0x14));
+        let found = e
+            .call(0x00eb_83b0, &args![this, other, r + 0x10, r + 0x14])
+            .u32();
         if found == 0 {
             return 0;
         }
@@ -799,7 +795,12 @@ pub fn ni_obb_leaf_find_collisions(
     };
     if e.vcall(o, 4, &args![]).bool() {
         if (limit as i32) < 0 && (depth as i32) < 0 {
-            return fn_00eb85d0(e, this, other, first, second, this_owner, other_owner, hit);
+            return e
+                .call(
+                    0x00eb_85d0,
+                    &args![this, other, first, second, this_owner, other_owner, hit],
+                )
+                .u32();
         }
         return box_box(e);
     }

@@ -131,6 +131,13 @@ fn sky_property_life() {
         set(e, 0x011a_9bec, 0);
         vec![property(e)]
     })
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
     // The RTTI getter.
@@ -143,6 +150,13 @@ fn sky_property_life() {
         let this = e.mem.alloc(0x90);
         vec![this]
     })
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
     // The clamp setter.
@@ -157,6 +171,13 @@ fn sky_property_life() {
         set(e, this + 0x7c, 0x55);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
     // The destructor: blend texture none / counted / last reference; base map none / counted;
@@ -195,6 +216,13 @@ fn sky_property_life() {
             vec![this]
         })
         .goes_by_address(&[0x00a5_c240])
+        .goes_by_address(&[
+            0x00a7_d330,
+            0x00a7_d4d0,
+            0x00a7_d550,
+            0x00a7_d5a0,
+            0x00a7_d5e0,
+        ])
         .run()
         .assert_same();
     // The factory and the deleting destructor: the allocation succeeds or fails; the flag word.
@@ -212,6 +240,13 @@ fn sky_property_life() {
             set(e, 0x011a_9bec, 0);
             Vec::new()
         })
+        .goes_by_address(&[
+            0x00a7_d330,
+            0x00a7_d4d0,
+            0x00a7_d550,
+            0x00a7_d5a0,
+            0x00a7_d5e0,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -226,6 +261,13 @@ fn sky_property_life() {
         vec![property(e), case.word(0)]
     })
     .goes_by_address(&[0x00a5_c240])
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
 }
@@ -269,6 +311,13 @@ fn sky_property_clone() {
         set(e, this + 0x7c, 7);
         vec![this, 0x33]
     })
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
 }
@@ -315,6 +364,13 @@ fn sky_property_copy_members() {
         set(e, this + 0x7c, 7);
         vec![this, clone, 0x44]
     })
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
 }
@@ -350,6 +406,13 @@ fn sky_property_load_save() {
         vec![this, STREAM]
     })
     .goes_by_address(&[0x0040_37f0, 0x00aa_10f0])
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
     // The stream word written.
@@ -372,6 +435,13 @@ fn sky_property_load_save() {
         vec![this, STREAM]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
 }
@@ -429,6 +499,13 @@ fn sky_property_viewer_strings() {
             set(e, strings + 4, STRINGS);
             vec![this, strings]
         })
+        .goes_by_address(&[
+            0x00a7_d330,
+            0x00a7_d4d0,
+            0x00a7_d550,
+            0x00a7_d5a0,
+            0x00a7_d5e0,
+        ])
         .run()
         .assert_same();
     }

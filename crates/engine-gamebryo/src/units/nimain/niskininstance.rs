@@ -325,14 +325,14 @@ pub fn fn_00a862d0(e: &mut Engine, this: Ptr, cloning: Ptr) -> bool {
 /// parent and bones are their clones where there is one.
 pub fn ni_skin_instance_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let base = this.addr();
-    if !fn_00a862d0(e, this, cloning) {
+    if !e.call(0x00a8_62d0, &args![this, cloning]).bool() {
         return this;
     }
     let clone = e.call(NI_ALLOCATE, &args![0x34u32]).u32();
     if clone != 0 {
         construct_skin_instance(e, clone);
     }
-    fn_00a86660(e, this, Ptr::new(clone), cloning);
+    e.call(0x00a8_6660, &args![this, clone, cloning]);
     e.with_stack(4, |e, out| {
         let out = out.addr();
         let root = e.mem.u32(base + ROOT_PARENT);

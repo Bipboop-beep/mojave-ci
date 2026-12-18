@@ -409,7 +409,7 @@ fn palette_get_viewer_strings() {
         palette::get_viewer_strings(Ptr<palette::NiPalette>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         base(e);

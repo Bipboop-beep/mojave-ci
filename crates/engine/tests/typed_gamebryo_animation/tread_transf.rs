@@ -301,7 +301,7 @@ fn channel_posed_asks_its_slot_and_answers_false() {
 #[test]
 fn save_binary_writes_the_links_and_the_data_link() {
     Diff::new(entry!(0x00a4_3600, tread_transf::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a9_5ca0])
+        .goes_by_address(&[0x00a9_5ca0, 0x00a7_24d0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             // The base SaveBinary is a folded thunk to 0x00a724d0; then the link writers.

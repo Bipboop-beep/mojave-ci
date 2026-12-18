@@ -1023,3 +1023,20 @@ fn collision_consolidate_sim_islands() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_collision/half_space_bv.rs"]
+mod half_space_bv;
+#[path = "typed_collision/intersector_base.rs"]
+mod intersector_base;
+#[path = "typed_collision/obb_box.rs"]
+mod obb_box;
+#[path = "typed_collision/obb_node_leaf.rs"]
+mod obb_node_leaf;
+#[path = "typed_collision/pick_results.rs"]
+mod pick_results;
+#[path = "typed_collision/primitives.rs"]
+mod primitives;
+#[path = "typed_collision/query_support.rs"]
+mod query_support;
+#[path = "typed_collision/sphere_bv.rs"]
+mod sphere_bv;

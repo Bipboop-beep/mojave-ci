@@ -2,7 +2,7 @@
 
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, empty_fixed_string, name_add_ref, name_release,
-    ni_alloc, ni_new, ni_sized_delete, stream_io_one, VIEWER_STRING_TEXT,
+    ni_alloc, ni_new, ni_sized_delete, stream_io_one,
 };
 use super::object;
 use engine_core::ptr::Ptr;
@@ -214,9 +214,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     append_viewer_class_name(e, EXTRA_DATA_RTTI, strings);
     let handle = e.mem.u32(this.addr() + EXTRA_DATA_NAME);
-    let text = e
-        .call(VIEWER_STRING_TEXT, &args![TEXT_M_PC_NAME, handle])
-        .u32();
+    let text = super::helpers::viewer_str(e, TEXT_M_PC_NAME, Ptr::new(handle));
     append_viewer_text(e, strings, text);
 }
 

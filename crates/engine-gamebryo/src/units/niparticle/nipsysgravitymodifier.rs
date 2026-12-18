@@ -128,7 +128,7 @@ pub fn fn_00c22ad0(e: &mut Engine) -> Ptr<NiPSysGravityModifier> {
     if object.is_null() {
         return Ptr::NULL;
     }
-    fn_00c22a80(e, object)
+    e.call(0x00c2_2a80, &args![object]).ptr()
 }
 
 // Translated from 00c22b00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -148,7 +148,7 @@ pub fn ni_p_sys_gravity_modifier_create_clone(
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00c22a80(e, Ptr::new(block))
+        e.call(0x00c2_2a80, &args![block]).ptr()
     };
     e.call(MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
     for word in 0..3 {

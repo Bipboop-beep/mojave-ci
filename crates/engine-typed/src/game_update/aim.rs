@@ -73,7 +73,6 @@ const TES: u32 = 0x011d_ea10;
 const LISTS: u32 = 0x0071_7e50;
 const COUNT: u32 = 0x005b_e5c0;
 const PROCESS_TYPE: u32 = 0x0093_1850;
-const BOUND_TO_SCREEN: u32 = 0x00a7_05f0;
 const PICK_DATA_NEW: u32 = 0x004a_3c20;
 const FILTER_NEW: u32 = 0x0062_a190;
 const Z_ROTATION: u32 = 0x004a_0c90;
@@ -83,7 +82,6 @@ const PICK_TO: u32 = 0x004a_3eb0;
 const LAYER_OF: u32 = 0x0093_1ed0;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
-const WINDOW_RAY: u32 = 0x00a7_1080;
 const BASE_FORM: u32 = 0x0041_81e0;
 const CURRENT_WEAPON: u32 = 0x008a_1710;
 const JIP_SET_PC_TARGET: u32 = 0x0096_4675;
@@ -210,16 +208,14 @@ fn candidate(
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, actor_node));
     copy_words(e, bound, f.at(0xffff_ff6c), 4);
     let epsilon = e.mem.f32(EPSILON);
-    e.call(
-        BOUND_TO_SCREEN,
-        &args![
-            camera,
-            f.at(0xffff_ff6c),
-            f.at(0xffff_ff88),
-            f.at(0xffff_ff7c),
-            epsilon
-        ],
-    );
+    {
+        let arg0 = camera;
+        let arg1 = f.at(0xffff_ff6c);
+        let arg2 = f.at(0xffff_ff88);
+        let arg3 = f.at(0xffff_ff7c);
+        let arg4 = epsilon;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_05f0, crate::nimain::camera::screen_space_bound_bound(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4)); registers arg0, arg1, arg2, arg3, arg4)
+    };
     let radius_at = e.vcall(actor, 0x1dc, &args![f.at(0xffff_ff60)]).u32();
     let radius = e.mem.f32(radius_at);
     typed_call!(
@@ -232,16 +228,14 @@ fn candidate(
         )
     );
     let epsilon = e.mem.f32(EPSILON);
-    e.call(
-        BOUND_TO_SCREEN,
-        &args![
-            camera,
-            f.at(0xffff_ff6c),
-            f.at(0xffff_ffa0),
-            f.at(0xffff_ff94),
-            epsilon
-        ],
-    );
+    {
+        let arg0 = camera;
+        let arg1 = f.at(0xffff_ff6c);
+        let arg2 = f.at(0xffff_ffa0);
+        let arg3 = f.at(0xffff_ff94);
+        let arg4 = epsilon;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_05f0, crate::nimain::camera::screen_space_bound_bound(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4)); registers arg0, arg1, arg2, arg3, arg4)
+    };
     let low = e.mem.f32(f.at(0xffff_ffcc));
     let high = e.mem.f32(f.at(0xffff_ffd0));
     let minus_one = e.mem.f64(MINUS_ONE);
@@ -310,7 +304,15 @@ fn window_ray(e: &mut Engine, origin: u32, direction: u32) {
     let x = float_to_int(e, x);
     let holder = e.mem.u32(WORLD_ROOT);
     let camera = e.mem.u32(holder.wrapping_add(0xac));
-    e.call(WINDOW_RAY, &args![camera, x, y, origin, direction, 0u32]);
+    {
+        let arg0 = camera;
+        let arg1 = x;
+        let arg2 = y;
+        let arg3 = origin;
+        let arg4 = direction;
+        let arg5 = 0u32;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1080, crate::nimain::camera::window_point_to_ray(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5)); registers arg0, arg1, arg2, arg3, arg4, arg5)
+    };
 }
 
 /// `008cfbc0(node, origin xyz, end xyz, &distance, 0)`.

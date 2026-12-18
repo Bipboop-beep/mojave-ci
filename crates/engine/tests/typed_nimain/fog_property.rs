@@ -16,7 +16,6 @@ const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
 const PROPERTY_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
 const COLORS_DIFFER: u32 = 0x0043_9090;
-const COLOR_GET_VIEWER_STRING: u32 = 0x00a6_96c0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FOG_DEFAULT_SLOT: u32 = 0x011f_5f3c;
 const FOG_DEFAULT_COLOR: u32 = 0x011f_4998;
@@ -260,7 +259,6 @@ fn fog_property_equality_streaming_and_viewer_strings() {
         e.mem.write(TEXT_FUNCTION, b"Function\0");
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(NI_SPRINTF, |_, _| Ret::default());
-        e.register(COLOR_GET_VIEWER_STRING, |_, _| 0x6b00_0005u32.into_ret());
         let this = e.mem.alloc(0x2c);
         e.mem.set_u16(this + 0x18, c.word(0) as u16);
         e.mem.set_f32(this + 0x1c, 0.5);

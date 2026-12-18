@@ -32,20 +32,35 @@ fn creators_shader_18() {
     .common()
     // A null shader is used as it is, and its slot call reads the zero page: both stop there.
     .expect_stops(|case| case.word(0) == 0)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_9000, 0x1000);
+        e.map(0x010e_e000, 0x1000);
         e.map(DECLARATION, 0x2000);
         e.map(SHADER, 0x1000);
-        set(e, 0x011f_9508, 0x1234);
-        e.register(0x00e7_6700, |_, _| ret(DECLARATION));
-        let block = if case.word(0) != 0 { SHADER } else { 0 };
-        e.register_double(0x00aa_13e0, move |_, _| ret(block));
-        e.register(0x00ba_53f0, |_, a| ret(a[0]));
-        slots(e, &[0x8c, 0x94, 0xb4, 0x4c, 0x13c, 0x140, 0x11c, 0xc0]);
+        slots(
+            e,
+            &[0x04, 0x8c, 0x94, 0xb4, 0x4c, 0x13c, 0x140, 0x11c, 0xc0],
+        );
         let vt = vtable(e, &[]);
-        set(e, DECLARATION, vt);
+        let device = e.mem.alloc(8);
+        set(e, device, vt);
+        let renderer = e.mem.alloc(0x8c0);
+        set(e, renderer + 0x288, device);
+        set(e, renderer + 0x6e8, 4);
+        set(e, 0x011f_9508, renderer);
+        let block = if case.word(0) != 0 { SHADER } else { 0 };
+        e.register_double(0x00aa_13e0, move |_, a| {
+            ret(if a[0] == 0x38 { DECLARATION } else { block })
+        });
+        e.register(0x00aa_1420, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x0040_1050, |_, _| Ret::default());
+        e.register(0x00ee_88b0, |_, a| ret(a[0]));
+        e.register(0x00ba_53f0, |_, a| ret(a[0]));
+        for slot in [0x8c, 0x94, 0xb4] {
+            set(e, 0x010e_e70c + slot, super::VT_FN + slot);
+        }
         if block != 0 {
             set(e, SHADER, vt);
         }

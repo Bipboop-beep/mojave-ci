@@ -102,6 +102,7 @@ fn point3_blend_create() {
 #[test]
 fn point3_blend_save_binary() {
     Diff::new(entry!(0x00a5_5ad0, point3_blend::save_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_9780])
         .setup(|e, _| {
             world(e);
             e.register(0x00a3_7ec0, |_, _| Ret::default());
@@ -182,6 +183,7 @@ fn point3_blend_load_binary() {
     // The point the stream gives, lane by lane: the invalid point's lanes, NaNs, zeros, ordinary
     // values.
     Diff::new(entry!(0x00a5_5e60, point3_blend::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a5_9be0])
         .inputs(&[
             Input::Of(&[LOWEST, NAN, SNAN, 0, ONE]),
             Input::Of(&[LOWEST, NAN, SNAN, 0, HALF]),
@@ -286,6 +288,7 @@ fn point3_blend_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }

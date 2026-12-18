@@ -1810,6 +1810,7 @@ fn bhk_rigid_body_register_streamables_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a8_1fe0])
     .run()
     .assert_same();
 }

@@ -850,6 +850,7 @@ fn scene_node_add_unique() {
             }
             vec![graph, object]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -910,6 +911,7 @@ fn scene_node_set_point_position() {
         let l = block(e, 0x250, &[]);
         vec![l, case.word(0), case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -929,6 +931,7 @@ fn scene_node_compare_luminance() {
         let b = block(e, 0x10, &[0, 0, 0, case.f32(1).to_bits()]);
         vec![block(e, 4, &[a]), block(e, 4, &[b])]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -950,6 +953,7 @@ fn scene_node_indexed_child() {
             e.mem.set_u32(n + 0xb0, case.word(0));
             vec![n]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -962,6 +966,7 @@ fn scene_node_get_rtti() {
             world(e);
             vec![]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1003,6 +1008,7 @@ fn scene_node_reserve_slot() {
             ][case.word(0) as usize];
             vec![array(e, count, capacity, buffer)]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1019,6 +1025,7 @@ fn scene_node_grow() {
             let a = array(e, 2, 4, case.word(0) != 0);
             vec![a, case.word(2), case.word(1)]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1041,6 +1048,7 @@ fn scene_node_find() {
         let a = array(e, 4, 4, case.word(2) == 0);
         vec![a, case.word(0), case.word(1), COMPARE]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1075,6 +1083,7 @@ fn scene_node_remove_at() {
             // An index below the count (past it the exe's move runs away, as the exe would).
             vec![a, case.word(1).min(count - 1), case.word(2)]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1088,6 +1097,7 @@ fn scene_node_remove_run() {
             world(e);
             vec![array(e, 8, 8, true), case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1101,6 +1111,7 @@ fn scene_node_clear() {
             world(e);
             vec![array(e, 3, 4, case.word(0) == 0), case.word(1)]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1121,6 +1132,7 @@ fn scene_node_move_after() {
                 items[case.word(1) as usize],
             ]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1835,6 +1847,7 @@ fn scene_node_delete() {
         .inputs(&seeds_and(&[Input::Of(&[0, 1, 2, 3])]))
         .setup(|e, case| vec![doomed_world(e, case.word(0)), case.word(1)])
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1927,6 +1940,7 @@ fn pointer_list_free_item() {
             let items = numbered_list(e, at, 3);
             vec![at, items[case.word(0) as usize]]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1945,6 +1959,7 @@ fn pointer_list_remove_head() {
         numbered_list(e, at, case.word(0));
         vec![at]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1963,6 +1978,7 @@ fn pointer_list_remove_tail() {
         numbered_list(e, at, case.word(0));
         vec![at]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1983,6 +1999,7 @@ fn pointer_list_remove_at() {
         let item = items[(case.word(1) as usize).min(items.len() - 1)];
         vec![at, block(e, 4, &[item])]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2002,6 +2019,7 @@ fn pointer_list_remove_element() {
         numbered_list(e, at, case.word(0));
         vec![at, block(e, 4, &[0x0e00_0000 + case.word(1)])]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2053,6 +2071,7 @@ fn pointer_list_fence_all_lights() {
                 case.word(2),
             )]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -2074,6 +2093,7 @@ fn pointer_list_remove_fenced_lights() {
             case.word(2),
         ]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2340,6 +2360,7 @@ fn scene_node_on_visible() {
             }
             vec![node, culler]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }

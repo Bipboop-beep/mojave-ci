@@ -97,6 +97,7 @@ fn constructor_sets_the_class_and_the_empty_name() {
         e.mem.set_u32(this + 0x3c, 0x5678);
         vec![this]
     })
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -146,6 +147,7 @@ fn process_clone_assigns_the_cloned_extra_data() {
         e.mem.set_u32(cloning, map);
         vec![this, cloning]
     })
+    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -219,6 +221,7 @@ fn extra_data_lookup_replaces_the_pointer() {
             e.register_double(GET_EXTRA_DATA, move |_, _| word(answer));
             vec![this]
         })
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -252,6 +255,7 @@ fn destructor_releases_the_members() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -278,6 +282,7 @@ fn set_target_drops_the_extra_data_and_looks_it_up_again() {
         let target = if case.word(0) != 0 { 0x7000 } else { 0 };
         vec![this, target]
     })
+    .goes_by_address(&[0x00a6_d290, 0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -300,6 +305,7 @@ fn post_link_object_looks_up_only_with_a_target() {
         }
         vec![this, 0x5000]
     })
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -375,6 +381,7 @@ fn get_viewer_strings_adds_the_name_and_the_extra_data_name() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

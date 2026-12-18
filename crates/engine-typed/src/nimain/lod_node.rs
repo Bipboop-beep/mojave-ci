@@ -2,10 +2,13 @@
 //! equality, cloning, destructors and viewer strings (`00a99110`..`00a99760`).
 
 use super::billboard_node;
+use super::color;
 use super::helpers::{
     add_ref, append_slot_viewer_text, assign_ref_counted, ni_free, ni_new, ni_sized_delete,
-    read_u32_stream, release_ref, VIEWER_STRING_NAME,
+    read_u32_stream, release_ref, viewer_class_name,
 };
+use super::range_lod_data;
+use super::switch_node;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -51,21 +54,16 @@ const SLOT_DATA_CHILD_FOR_LEVEL: u32 = 0x98;
 const SLOT_CHILD_UPDATE: u32 = 0xa4;
 
 /// Callees not yet native.
-const SWITCH_ON_VISIBLE: u32 = 0x00a9_3ef0;
-const SWITCH_IS_EQUAL: u32 = 0x00a9_4000;
-const SWITCH_CONSTRUCT: u32 = 0x00a9_4360;
-const SWITCH_LOAD_BINARY: u32 = 0x00a9_4570;
-const SWITCH_SAVE_BINARY: u32 = 0x00a9_4610;
-const SWITCH_GET_VIEWER_STRINGS: u32 = 0x00a9_4680;
-const RANGE_DATA_CONSTRUCT: u32 = 0x00a9_7700;
-const RANGE_DATA_SET_NUM_RANGES: u32 = 0x00a9_78a0;
-const POINT3_LOAD_BINARY: u32 = 0x00a5_9be0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
 /// Initializes a freshly allocated `NiLODNode` block.
 fn initialize(e: &mut Engine, node: u32) {
-    e.call(SWITCH_CONSTRUCT, &args![node]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4360,
+        switch_node::construct(e, Ptr::new(node))
+    );
     e.mem.set_u32(node, LOD_NODE_VTABLE);
     e.mem.set_u32(node + FIELD_LOD_DATA, 0);
     e.mem.set_u32(node + FIELD_SWITCH_INDEX, 0);
@@ -121,7 +119,11 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: Ptr) {
             }
         }
     }
-    e.call(SWITCH_ON_VISIBLE, &args![this, culler]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_3ef0,
+        switch_node::on_visible(e, this.cast(), culler.addr())
+    );
 }
 
 // Typed from 00a991d0
@@ -193,7 +195,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 
 // Typed from 00a99310
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(SWITCH_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4610,
+        switch_node::save_binary(e, this.cast(), stream.addr())
+    );
     let lod = e.mem.u32(this.addr() + FIELD_LOD_DATA);
     e.vcall(stream.addr(), SLOT_STREAM_SAVE_LINK_ID, &args![lod]);
 }
@@ -229,7 +235,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 
 // Typed from 00a99400
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(SWITCH_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a9_4000,
+        switch_node::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     let mine = e.mem.u32(this.addr() + FIELD_LOD_DATA);
@@ -279,21 +289,34 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let node = this.addr();
     let s = stream.addr();
-    e.call(SWITCH_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4570,
+        switch_node::load_binary(e, this.cast(), stream.addr())
+    );
     if e.mem.u32(s + STREAM_FILE_VERSION) >= LOD_LINK_VERSION {
         e.call(STREAM_READ_LINK_ID, &args![stream]);
         return;
     }
     let block = ni_new(e, RANGE_LOD_DATA_SIZE);
     let data = if block != 0 {
-        e.call(RANGE_DATA_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x00a9_7700,
+            range_lod_data::construct(e, Ptr::new(block))
+        )
+        .addr()
     } else {
         0
     };
     e.with_stack(0x20, |e, frame| {
         let f = frame.addr();
         let (component, count, near, far, center) = (f, f + 4, f + 8, f + 0x0c, f + 0x10);
-        e.call(POINT3_LOAD_BINARY, &args![center, stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a5_9be0,
+            color::color_load_binary(e, Ptr::new(center), stream)
+        );
         for word in 0..3 {
             let value = e.mem.u32(center + 4 * word);
             e.mem
@@ -304,7 +327,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         if ranges == 0 {
             return;
         }
-        e.call(RANGE_DATA_SET_NUM_RANGES, &args![data, ranges]);
+        let ranges_i32 = i32::from_ne_bytes(ranges.to_ne_bytes());
+        typed_call!(
+            super::FAMILY,
+            0x00a9_78a0,
+            range_lod_data::set_num_ranges(e, Ptr::new(data), ranges_i32)
+        );
         let mut offset = 0u32;
         let mut index = 0u32;
         while index < e.mem.u32(count) {
@@ -313,7 +341,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let near_value = x87_quiet_bits(e.mem.u32(near));
             let far_value = x87_quiet_bits(e.mem.u32(far));
             if index >= e.mem.u32(data + RANGE_COUNT_OFFSET) {
-                e.call(RANGE_DATA_SET_NUM_RANGES, &args![data, index + 1]);
+                let next_count = i32::from_ne_bytes((index + 1).to_ne_bytes());
+                typed_call!(
+                    super::FAMILY,
+                    0x00a9_78a0,
+                    range_lod_data::set_num_ranges(e, Ptr::new(data), next_count)
+                );
             }
             let list = e.mem.u32(data + RANGE_LIST_OFFSET);
             e.mem
@@ -374,11 +407,15 @@ pub fn create_object(e: &mut Engine) -> Ptr {
 
 // Typed from 00a99760
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(SWITCH_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_4680,
+        switch_node::get_viewer_strings(e, this.cast(), strings.cast())
+    );
     e.with_stack(4, |e, slot| {
         let s = slot.addr();
         let name = e.global::<u32>(LOD_NODE_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = viewer_class_name(e, Ptr::new(name));
         append_slot_viewer_text(e, strings, s, text);
         let lod = e.mem.u32(this.addr() + FIELD_LOD_DATA);
         if lod != 0 {

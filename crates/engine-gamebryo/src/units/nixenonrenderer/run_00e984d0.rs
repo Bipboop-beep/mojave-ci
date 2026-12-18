@@ -206,7 +206,7 @@ pub fn fn_00e98660(e: &mut Engine, this: Ptr, size: u32) -> u32 {
     }
     let mut chunk = e.mem.u32(CHAIN_0126FA58);
     if chunk == 0 {
-        fn_00e985a0(e);
+        e.call(0x00e9_85a0, &args![]);
         chunk = e.mem.u32(CHAIN_0126FA58);
     }
     let next = e.mem.u32(chunk.wrapping_add(0x18));

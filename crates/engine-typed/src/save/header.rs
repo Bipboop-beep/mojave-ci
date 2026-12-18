@@ -858,7 +858,6 @@ const IMAGE_FORMAT: u32 = 0x011a_a2e8;
 const IMAGE_FORMAT_SIZE: u32 = 0x44;
 const IMAGE_OBJECT_SIZE: u32 = 0x74;
 const IMAGE_NAME: u32 = 0x0107_f79c;
-const IMAGE_FINISH: u32 = 0x00a5_ff10;
 
 // Typed from 0084dda0
 /// `BGSSaveLoadHeader::LoadHeaderScreenshot` (Xbox PDB): moves `file` to `position`, builds an
@@ -942,7 +941,7 @@ pub fn load_header_screenshot(
             0x0043_b1b0,
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
         );
-        let result = e.call(IMAGE_FINISH, &args![image, text, record]).u32();
+        let result = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(image), crate::word_as(text), crate::word_as(record)); registers).u32();
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,

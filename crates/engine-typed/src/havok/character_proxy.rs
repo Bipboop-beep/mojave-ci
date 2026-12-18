@@ -226,8 +226,17 @@ pub fn bhk_character_proxy_register_streamables(
             }
         }
     }
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        NI_OBJECT_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00cac0b0
@@ -542,7 +551,7 @@ pub fn bhk_character_proxy_get_viewer_strings(
         )
     );
     let class_name = e.global::<u32>(PROXY_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     e.with_stack(12, |e, point| {
         let mut source = DEFAULT_VECTOR;

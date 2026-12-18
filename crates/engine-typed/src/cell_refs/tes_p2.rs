@@ -48,9 +48,6 @@ const DATA_HANDLER_CREATE_CELL: u32 = 0x0046_1c20;
 const HUD_MODE_SET: u32 = 0x0077_1700;
 const SKY_SET: u32 = 0x0063_e010;
 const FORM_SLOT_NAME: u32 = 0x130;
-const NI_PICK_CTOR: u32 = 0x00e9_8f20;
-const NI_PICK_DTOR: u32 = 0x00e9_8fa0;
-const NI_PICK_PICK: u32 = 0x00e9_8e20;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const BS_TEMP_NODE_VTABLE: u32 = 0x0101_7d24;
@@ -879,7 +876,11 @@ pub fn tes_pick_ni(e: &mut Engine, this: Ptr<TES>, pick: Ptr) -> u32 {
             let value = e.mem.u32(delta + 4 * word);
             e.mem.set_u32(direction.addr() + 4 * word, value);
         }
-        e.call(NI_PICK_CTOR, &args![ni_pick, 0u32, 8u32]);
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8f20,
+            crate::collision::pick_results::pick_construct(e, ni_pick, 0u32, 8u32)
+        );
         let root = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         typed_call!(
             crate::interface::FAMILY,
@@ -892,9 +893,18 @@ pub fn tes_pick_ni(e: &mut Engine, this: Ptr<TES>, pick: Ptr) -> u32 {
         );
         typed_call!(FAMILY, 0x0045_8b30, fn_00458b30(e, ni_pick, 1));
         let mut result = 0;
-        if e.call(NI_PICK_PICK, &args![ni_pick, origin, direction, 0u32])
-            .bool()
-        {
+        if typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8e20,
+            crate::collision::pick_results::pick_objects(
+                e,
+                ni_pick,
+                origin.addr(),
+                direction.addr(),
+                false,
+            );
+            words ni_pick, origin, direction, 0u32
+        ) {
             let results = typed_call!(
                 crate::scripts::FAMILY,
                 0x0050_0940,
@@ -907,7 +917,11 @@ pub fn tes_pick_ni(e: &mut Engine, this: Ptr<TES>, pick: Ptr) -> u32 {
             );
             result = typed_call!(FAMILY, 0x0045_8b50, fn_00458b50(e, Ptr::new(first)));
         }
-        e.call(NI_PICK_DTOR, &args![ni_pick]);
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8fa0,
+            crate::collision::pick_results::pick_destruct(e, ni_pick)
+        );
         result
     })
 }

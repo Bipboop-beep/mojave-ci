@@ -360,7 +360,7 @@ pub fn ni_mesh_particle_system_purge_renderer_data(e: &mut Engine, this: Ptr, re
         if meshes != 0 {
             e.vcall(meshes, 0xd8, &args![renderer]);
         }
-        ni_mesh_p_sys_data_purge_renderer_data_for_pools(e, Ptr::new(data), renderer);
+        e.call(0x00c2_1a10, &args![data, renderer]);
     }
     let mut item = e.mem.u32(this.addr() + MODIFIER_HEAD);
     while item != 0 {

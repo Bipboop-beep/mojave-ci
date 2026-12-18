@@ -156,7 +156,7 @@ pub fn resizable_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00a86dd0
 /// `BSResizableTriShape`'s constructor with the geometry data, `thiscall(this, data)`, `RET 4`.
 pub fn resizable_new_with_data(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
-    e.call(TRI_SHAPE_NEW_WITH_DATA, &args![this, data]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_NEW_WITH_DATA, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(this), crate::word_as(data)); registers this, data);
     e.mem.set_u32(this.addr(), RESIZABLE_VTABLE);
     e.mem.set_u32(this.addr() + NUM_PRIMITIVES, 0);
     this
@@ -180,7 +180,7 @@ fn copy_bound_to_world(e: &mut Engine, this: u32) {
 /// copied, then a jump to `NiTriShape::RenderImmediate` (`00a745c0`).
 pub fn resizable_render_immediate(e: &mut Engine, this: Ptr, renderer: Ptr) {
     copy_bound_to_world(e, this.addr());
-    e.call(TRI_SHAPE_RENDER_IMMEDIATE, &args![this, renderer]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_RENDER_IMMEDIATE, crate::nimain::tri_shape::render_immediate(e, crate::word_as(this), crate::word_as(renderer)); registers this, renderer);
 }
 
 // Typed from 00a86e40
@@ -309,7 +309,7 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
 
 /// A viewer string made by `NiGetViewerString_ov8` from `label` and `word`, held in `slot` and added.
 fn add_unsigned_string(e: &mut Engine, strings: u32, slot: u32, label: u32, word: u32) {
-    let text = e.call(VIEWER_STRING_UNSIGNED, &args![label, word]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_UNSIGNED, crate::nimain::viewer_strings::u32_value(e, crate::word_as(label), crate::word_as(word)); registers label, word).u32();
     e.mem.set_u32(slot, text);
     add_viewer_string(e, strings, slot);
 }
@@ -317,7 +317,7 @@ fn add_unsigned_string(e: &mut Engine, strings: u32, slot: u32, label: u32, word
 /// The class name (the first word of its `NiRTTI`) held in `slot` and added.
 fn add_class_name(e: &mut Engine, strings: u32, slot: u32, rtti: u32) {
     let class_name = e.mem.u32(rtti);
-    let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_NAME, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     e.mem.set_u32(slot, text);
     add_viewer_string(e, strings, slot);
 }
@@ -326,7 +326,7 @@ fn add_class_name(e: &mut Engine, strings: u32, slot: u32, rtti: u32) {
 /// `BSResizableTriShape::GetViewerStrings` (Xbox PDB), `thiscall(this, strings)`, `RET 4`: the
 /// base's strings, the class name and `uiNumPrimitives`, each held in the argument's stack word.
 pub fn resizable_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(TRI_SHAPE_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_VIEWER_STRINGS, crate::nimain::tri_shape::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(WORD_SIZE, |e, slot| {
         add_class_name(e, strings.addr(), slot.addr(), RESIZABLE_RTTI);
         let count = e.mem.u32(this.addr() + NUM_PRIMITIVES);
@@ -437,7 +437,7 @@ pub fn disable_segment(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, index: u3
 /// merged, then a jump to `NiTriShape::RenderImmediate` (`00a745c0`).
 pub fn segmented_render_immediate(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, renderer: Ptr) {
     typed_call!(FAMILY, 0x00a8_7040, shapes::merge_enabled_segments(e, this));
-    e.call(TRI_SHAPE_RENDER_IMMEDIATE, &args![this, renderer]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_RENDER_IMMEDIATE, crate::nimain::tri_shape::render_immediate(e, crate::word_as(this), crate::word_as(renderer)); registers this, renderer);
 }
 
 /// A new shape's own fields: the class's vtable, no segments, not changed.
@@ -676,7 +676,7 @@ pub fn segmented_save_binary(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, str
 /// other strings and the running segment offset share the argument's stack word.
 pub fn segmented_viewer_strings(e: &mut Engine, this: Ptr<BSSegmentedTriShape>, strings: Ptr) {
     let list = strings.addr();
-    e.call(TRI_SHAPE_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_VIEWER_STRINGS, crate::nimain::tri_shape::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     // The empty count (+0), the segment string (+4) and the argument word (+8).
     e.with_stack(3 * WORD_SIZE, |e, frame| {
         let empty = frame.addr();

@@ -12,6 +12,21 @@ const NI_AMBIENT_LIGHT_VTABLE: u32 = 0x010a_12cc;
 const NI_AMBIENT_LIGHT_SIZE: u32 = 0xf0;
 const AMBIENT_FLAG_OFFSET: u32 = 0x9d;
 
+// Typed from 00a9b330
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let block = ni_new(e, NI_AMBIENT_LIGHT_SIZE);
+    if block != 0 {
+        typed_call!(
+            super::FAMILY,
+            0x00a7_1f60,
+            light::construct(e, Ptr::new(block))
+        );
+        e.mem.set_u32(block, NI_AMBIENT_LIGHT_VTABLE);
+        e.mem.set_u8(block + AMBIENT_FLAG_OFFSET, 0);
+    }
+    Ptr::new(block)
+}
+
 // Typed from 00a9b390
 pub fn get_rtti(_e: &mut Engine) -> Ptr {
     Ptr::new(NI_AMBIENT_LIGHT_RTTI)
@@ -100,6 +115,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a9_b330, create_object() -> Ptr),
         entry!(0x00a9_b390, get_rtti() -> Ptr),
         entry!(0x00a7_5c00, load_binary(Ptr, Ptr)),
         entry!(0x00a7_5c10, register_streamables(Ptr, Ptr) -> bool),

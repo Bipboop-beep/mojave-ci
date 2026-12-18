@@ -20,7 +20,6 @@ const FLAGS_IN_SUBCLASS_VERSION: u32 = 0x0a00_0102;
 const NI_PROPERTY_RTTI: u32 = 0x011f_4420;
 /// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`) and set-at
 /// (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00a5d7f0
@@ -60,7 +59,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         object_net::get_viewer_strings(e, this.cast(), strings)
     );
     let class_name = e.global::<u32>(NI_PROPERTY_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     if size >= u32::from(e.mem.u16(strings.addr() + 8)) {
         let step = u32::from(e.mem.u16(strings.addr() + 0xe));

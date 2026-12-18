@@ -18,15 +18,38 @@ impl ParticleCase for Diff {
             0x0043_9180,
             0x0045_7990,
             0x004a_0c10,
+            0x004a_4c90,
             0x004b_4500,
             0x004b_4880,
             0x0062_c250,
             0x0063_c8a0,
             0x0096_ae90,
             0x00a3_6250,
+            0x00a5_9af0,
             0x00a5_c000,
+            0x00a5_d2f0,
+            0x00a5_d3a0,
+            0x00a5_d3d0,
+            0x00a5_d3f0,
+            0x00a5_d430,
+            0x00a5_d450,
+            0x00a5_d470,
+            0x00a5_d610,
+            0x00a5_d6e0,
+            0x00a6_9720,
+            0x00a6_9800,
+            0x00a6_98a0,
+            0x00a7_d330,
+            0x00a7_d370,
+            0x00a7_d510,
+            0x00a7_d550,
+            0x00a7_d5a0,
+            0x00a7_d5e0,
+            0x00a8_5520,
             0x00a8_6bf0,
             0x00a8_9af0,
+            0x00a9_63f0,
+            0x00a9_b120,
             0x00aa_13e0,
             0x00aa_1420,
             0x00aa_1460,
@@ -58,6 +81,34 @@ fn words_at(e: &mut Engine, at: u32, w: &[u32]) {
     for (i, v) in (0u32..).zip(w) {
         e.mem.set_u32(at + 4 * i, *v);
     }
+}
+
+fn modifier_base_stand_ins(e: &mut Engine) {
+    e.map(0x0109_b000, 0x1000);
+    e.map(0x0120_2000, 0x1000);
+    e.mem.set_u32(0x0120_27d0, 0x0abc_0001);
+    for addr in [
+        0x00a5_d3a0u32,
+        0x00a5_d3d0,
+        0x00a5_d430,
+        0x00a5_d450,
+        0x00a5_d470,
+        0x00a5_d610,
+        0x00a5_d6e0,
+        0x00a6_41f0,
+        0x00a6_45b0,
+        0x00a6_4df0,
+        0x00a6_4ea0,
+        0x00a8_9af0,
+        0x00fd_f1c0,
+        0x00fd_f1c4,
+    ] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+    e.register(0x00a7_d370, |_, a| ret_word(0x6000_0000 | a[1]));
+    e.register(0x00a7_d510, |_, a| ret_word(0x4000_0000 | a[1]));
+    e.register(0x00a7_d5e0, |_, a| ret_word(0x3000_0000 | a[1]));
 }
 
 /// An object of `size` bytes whose vtable has `slots` entries, each set to `slot_fn(slot)`.
@@ -124,6 +175,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![e.mem.alloc(0x38), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -136,6 +198,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -148,6 +221,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -160,6 +244,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![e.mem.alloc(0x38), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -185,6 +280,17 @@ fn reset_on_loop_deleting_destructor_deletes_with_bit_0() {
         reset_stand_ins(e);
         vec![e.mem.alloc(0x38), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -203,6 +309,17 @@ fn reset_on_loop_create_clone_starts_with_no_last_time() {
         e.mem.set_u32(0x0101_5f5c, 0xff7f_ffff);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -246,6 +363,17 @@ fn reset_on_loop_update_flags_the_target_when_the_time_loops() {
             e.mem.set_u32(time, case.word(1));
             vec![this, time]
         })
+        .goes_by_address(&[
+            0x00a6_cc80,
+            0x00a6_cfe0,
+            0x00a6_d0f0,
+            0x00a6_d220,
+            0x00a6_d290,
+            0x00a6_d5e0,
+            0x00a6_d730,
+            0x00a6_d830,
+            0x00a7_d330,
+        ])
         .run()
         .assert_same();
 }
@@ -305,6 +433,17 @@ fn reset_on_loop_viewer_strings_append_the_class_name() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![case.word(0), strings]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -378,6 +517,14 @@ fn update_ctlr_deleting_destructor_deletes_with_bit_0() {
         update_ctlr_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cfe0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -394,6 +541,14 @@ fn update_ctlr_create_clone_clears_the_key_times() {
         update_ctlr_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cfe0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -435,6 +590,14 @@ fn update_ctlr_set_target_moves_the_controller_to_the_end() {
             }
             vec![this, target]
         })
+        .goes_by_address(&[
+            0x00a6_cfe0,
+            0x00a6_d220,
+            0x00a6_d290,
+            0x00a6_d450,
+            0x00a6_d830,
+            0x00a7_d330,
+        ])
         .run()
         .assert_same();
 }
@@ -456,6 +619,14 @@ fn update_ctlr_viewer_strings_append_the_class_name() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![case.word(0), strings]
     })
+    .goes_by_address(&[
+        0x00a6_cfe0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -497,10 +668,7 @@ fn objects_emitter_constructor_sets_the_defaults() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
-        e.register(0x00c3_1720, |e, a| {
-            e.mem.set_u32(a[0] + 0x18, 0xdead_beef);
-            Ret::default()
-        });
+        modifier_base_stand_ins(e);
         e.map(0x011a_9be0 & !0xfff, 0x1000);
         for (i, value) in [0.1f32, 0.2, 0.3, 0.4].iter().enumerate() {
             e.mem.set_f32(0x011a_9be0 + 4 * i as u32, *value);
@@ -525,7 +693,7 @@ fn objects_emitter_copy_members_copies_all_but_the_scale() {
         Input::Of(&[0x7f80_0001, 0x3f80_0000, 0xffc0_0002]),
     ])
     .setup(|e, case| {
-        e.register(0x00c3_1780, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         let this = e.mem.alloc(0x54);
         for off in (0x18..0x54).step_by(4) {
             e.mem.set_u32(this + off, 0x4000_0000 + off);
@@ -610,7 +778,9 @@ fn task_stand_ins(e: &mut Engine) {
         Ret::default()
     });
     e.register(0x00e7_f900, |_, _| Ret::default());
-    e.register(0x00c1_b5c0, |_, _| Ret::default());
+    e.map(0x0101_5000, 0x1000);
+    e.mem.set_u32(0x0101_5f5c, NO_TIME);
+    e.register(0x00a9_b120, |_, _| Ret::default());
     e.register(0x00a9_63f0, |_, _| Ret::default());
     e.register(0x00ff_6000, |_, _| Ret::default());
     e.register(0x00ff_6010, |_, _| Ret::default());
@@ -771,6 +941,7 @@ fn update_task_pool_cleanup_frees_the_pool_object() {
     // its member at +8 (none or one).
     Diff::new(entry!(0x00c2_5ac0, update_task::pool_cleanup()))
         .ni_particle()
+        .goes_by_address(&[0x00e7_f900])
         .inputs(&[Input::Flag, Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -847,7 +1018,9 @@ fn update_task_strip_particle_system_constructs_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c1_b5c0, |_, _| Ret::default());
+            e.map(0x0101_5000, 0x1000);
+            e.mem.set_u32(0x0101_5f5c, NO_TIME);
+            e.register(0x00a9_b120, |_, _| Ret::default());
             vec![]
         })
         .run()
@@ -984,7 +1157,7 @@ fn rotation_copy_members_copies_the_fields() {
         Input::Of(&[0x7f80_0001, 0x3f80_0000, 0xffc0_0002, 1]),
     ])
     .setup(|e, case| {
-        e.register(0x00c3_1780, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         let fields = [
             case.word(3),
             case.word(3),
@@ -1016,7 +1189,7 @@ fn rotation_factory_constructs_the_defaults() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c3_1720, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
             e.map(0x011a_946c & !0xfff, 0x1000);
             words_at(e, 0x011a_946c, &[ONE, 0, HALF]);
             vec![]
@@ -1047,8 +1220,7 @@ fn rotation_create_clone_constructs_then_copies() {
                 e.mem.alloc(a[0]).into_ret()
             }
         });
-        e.register(0x00c3_1720, |_, _| Ret::default());
-        e.register(0x00c3_1780, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         e.map(0x011a_946c & !0xfff, 0x1000);
         words_at(e, 0x011a_946c, &[ONE, 0, HALF]);
         let fields = [
@@ -1125,7 +1297,7 @@ fn rotation_is_equal_compares_fields_in_order() {
             e,
             &[u32::from(case.word(0) != 0), u32::from(case.word(3) != 0)],
         );
-        e.register(0x00c3_1830, |e, _| ret_word(e.mem.u32(SCRATCH)));
+        e.register(0x00a5_d470, |e, _| ret_word(e.mem.u32(SCRATCH)));
         e.register(0x0043_9090, |e, _| ret_word(e.mem.u32(SCRATCH + 4)));
         let fields = [
             case.word(4),
@@ -1152,12 +1324,14 @@ fn rotation_is_equal_compares_fields_in_order() {
 fn rotation_load_binary_reads_by_version() {
     // The file version (old, new), the bytes to read.
     Diff::new(entry!(0x00c2_0ae0, rotation::load_binary(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a5_9be0])
         .ni_particle()
         .inputs(&[Input::Of(&[0x1400_0001, 0x1400_0002]), Input::Of(&[1, 2])])
         .setup(|e, case| {
-            e.register(0x00c3_18b0, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
             e.register(0x00a5_9be0, |_, _| Ret::default());
-            let mut bytes = 1.0f32.to_le_bytes().to_vec();
+            let mut bytes = vec![0u8, 0, 0, 0, 1];
+            bytes.extend_from_slice(&1.0f32.to_le_bytes());
             if case.word(1) == 2 {
                 for v in [2.0f32, 3.0, 4.0] {
                     bytes.extend_from_slice(&v.to_le_bytes());
@@ -1176,10 +1350,11 @@ fn rotation_load_binary_reads_by_version() {
 #[test]
 fn rotation_save_binary_writes_the_fields() {
     Diff::new(entry!(0x00c2_0c00, rotation::save_binary(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a6_9780])
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1])])
         .setup(|e, case| {
-            e.register(0x00c3_1950, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
             e.register(0x00a6_9780, |_, _| Ret::default());
             let output = e.mem.alloc(0x10);
             e.mem.set_u32(output + 0xc, 0x00ff_6030);
@@ -1187,7 +1362,8 @@ fn rotation_save_binary_writes_the_fields() {
                 e.mem.set_u32(a[3], a[2]);
                 ret_word(a[2])
             });
-            let stream = e.mem.alloc(0x260);
+            e.register(0x00ff_6034, |_, _| Ret::default());
+            let stream = object_with_vtable(e, 0x260, 0x10, |_| 0x00ff_6034);
             e.mem.set_u32(stream + 0x250, output);
             let this = rotation_modifier(e, &[ONE, TWO, HALF, QUARTER, 0, TEN, 0]);
             e.mem.set_u8(this + 0x34, case.word(1) as u8);
@@ -1207,12 +1383,9 @@ fn rotation_viewer_strings_append_every_field() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1])])
     .setup(|e, case| {
-        e.map(0x0120_2528 & !0xfff, 0x1000);
+        modifier_base_stand_ins(e);
         e.mem.set_u32(0x0120_2528, 0x0abc_0002);
-        e.register(0x00c3_19e0, |_, _| Ret::default());
-        e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
         e.register(0x00a7_d550, |_, a| ret_word(a[1]));
-        e.register(0x00a7_d370, |_, a| ret_word(0x6000_0000 | a[1]));
         e.register(0x00a5_9af0, |_, _| ret_word(0x5000_0001));
         e.register(0x0096_ad30, |e, a| {
             e.mem.set_u16(a[0] + 8, a[1] as u16);
@@ -1228,10 +1401,11 @@ fn rotation_viewer_strings_append_every_field() {
         let this = rotation_modifier(e, &[0x7f80_0001, TWO, 0, HALF, 0, ONE, 0]);
         e.mem.set_u8(this + 0x34, case.word(1) as u8);
         e.mem.set_u8(this + 0x35, 1);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1271,7 +1445,7 @@ fn spawn_factory_constructs_the_defaults_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c3_1720, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
             vec![]
         })
         .run()
@@ -1291,7 +1465,7 @@ fn spawn_is_equal_compares_every_field() {
         ])
         .setup(|e, case| {
             scratch(e, &[u32::from(case.word(0) != 0)]);
-            e.register(0x00c3_1830, |e, _| ret_word(e.mem.u32(SCRATCH)));
+            e.register(0x00a5_d470, |e, _| ret_word(e.mem.u32(SCRATCH)));
             let fields = [2, HALF, 1, 3, TWO, HALF, ONE, QUARTER];
             let this = spawn_modifier(e, &fields);
             let mut other_fields = fields;
@@ -1383,8 +1557,7 @@ fn spawn_create_clone_copies_every_field() {
                 e.mem.alloc(a[0]).into_ret()
             }
         });
-        e.register(0x00c3_1720, |_, _| Ret::default());
-        e.register(0x00c3_1780, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         let fields = [2, HALF, 1, 3, TWO, HALF, ONE, QUARTER];
         let this = spawn_modifier(e, &fields);
         vec![this, case.word(1)]
@@ -1399,8 +1572,8 @@ fn spawn_load_binary_reads_every_field() {
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
-            e.register(0x00c3_18b0, |_, _| Ret::default());
-            let mut bytes = vec![2u8, 0];
+            modifier_base_stand_ins(e);
+            let mut bytes = vec![0u8, 0, 0, 0, 1, 2, 0];
             bytes.extend_from_slice(&0.5f32.to_le_bytes());
             bytes.extend_from_slice(&[3, 0, 4, 0]);
             for v in [1.0f32, 2.0, 3.0, 4.0] {
@@ -1420,14 +1593,15 @@ fn spawn_save_binary_writes_every_field() {
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
-            e.register(0x00c3_1950, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
             let output = e.mem.alloc(0x10);
             e.mem.set_u32(output + 0xc, 0x00ff_6030);
             e.register(0x00ff_6030, |e, a| {
                 e.mem.set_u32(a[3], a[2]);
                 ret_word(a[2])
             });
-            let stream = e.mem.alloc(0x260);
+            e.register(0x00ff_6034, |_, _| Ret::default());
+            let stream = object_with_vtable(e, 0x260, 0x10, |_| 0x00ff_6034);
             e.mem.set_u32(stream + 0x250, output);
             let fields = [2, HALF, 1, 3, TWO, HALF, ONE, QUARTER];
             let this = spawn_modifier(e, &fields);
@@ -1446,10 +1620,8 @@ fn spawn_viewer_strings_append_every_field() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
-        e.map(0x0120_2550 & !0xfff, 0x1000);
+        modifier_base_stand_ins(e);
         e.mem.set_u32(0x0120_2550, 0x0abc_0002);
-        e.register(0x00c3_19e0, |_, _| Ret::default());
-        e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
         e.register(0x00a7_d490, |_, a| ret_word(a[1]));
         e.register(0x00a7_d550, |_, a| ret_word(a[1]));
         e.register(0x0096_ad30, |e, a| {
@@ -1465,10 +1637,11 @@ fn spawn_viewer_strings_append_every_field() {
         });
         let fields = [2, 0x7f80_0001, 1, 3, TWO, HALF, ONE, QUARTER];
         let this = spawn_modifier(e, &fields);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d490, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1493,6 +1666,7 @@ fn update_ctlr_factory_constructs_or_answers_null() {
             e.register(0x00a6_d220, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -1623,7 +1797,7 @@ fn turbulence_deleting_destructor_deletes_with_bit_0() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00c3_1750, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![e.mem.alloc(0x3c), case.word(1)]
     })
@@ -1644,8 +1818,9 @@ fn turbulence_is_equal_compares_the_frequency() {
         Input::Of(&[0x3f80_0000, 0x7fc0_0000, 0]),
     ])
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
         scratch(e, &[u32::from(case.word(0) != 0)]);
-        e.register(0x00c3_2060, |e, _| ret_word(e.mem.u32(SCRATCH)));
+        e.register(0x00a5_d470, |e, _| ret_word(e.mem.u32(SCRATCH)));
         let this = e.mem.alloc(0x3c);
         let other = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x30, case.word(1));
@@ -1721,12 +1896,15 @@ fn turbulence_load_binary_reads_the_frequency() {
         .by(particles_both)
         .inputs(&[Input::Of(&[0x3f80_0000, 0x4000_0000, 0, 0x3a83_126f])])
         .setup(|e, case| {
+            modifier_base_stand_ins(e);
+            e.register(0x00a5_d3f0, |_, _| Ret::default());
             e.map(0x0103_2980, 8);
             e.mem.set_u64(0x0103_2980, 0.0001f64.to_bits());
             e.map(0x0102_2958, 4);
             e.mem.set_u32(0x0102_2958, 10000.0f32.to_bits());
-            e.register(0x00c3_2120, |_, _| Ret::default());
-            let stream = test_stream(e, 0x1400_0002, &case.word(0).to_le_bytes());
+            let mut bytes = vec![0u8; 18];
+            bytes.extend_from_slice(&case.word(0).to_le_bytes());
+            let stream = test_stream(e, 0x1400_0002, &bytes);
             let this = e.mem.alloc(0x3c);
             vec![this, stream]
         })
@@ -1748,6 +1926,7 @@ fn turbulence_create_clone_copies_and_sets_the_interval() {
     ])
     .expect_stops(|case| case.word(1) != 0)
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
         e.map(0x0103_2980, 8);
         e.mem.set_u64(0x0103_2980, 0.0001f64.to_bits());
         e.map(0x0102_2958, 4);
@@ -1762,8 +1941,6 @@ fn turbulence_create_clone_copies_and_sets_the_interval() {
                 e.mem.alloc(a[0]).into_ret()
             }
         });
-        e.register(0x00c3_1ff0, |_, _| Ret::default());
-        e.register(0x00c3_2020, |_, _| Ret::default());
         let this = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x30, case.word(0));
         vec![this, 0x7000u32]
@@ -1809,11 +1986,11 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
-        e.map(0x0120_2698 & !0xfff, 0x1000);
+        modifier_base_stand_ins(e);
         e.mem.set_u32(0x0120_2698, 0x0abc_0002);
-        e.register(0x00c3_22b0, |_, _| Ret::default());
-        e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+        e.mem.set_u32(0x0120_27e0, 0x0abc_0003);
         e.register(0x00a7_d550, |_, a| ret_word(a[1]));
+        e.register(0x00a7_d5a0, |_, a| ret_word(a[1]));
         e.register(0x0096_ad30, |e, a| {
             e.mem.set_u16(a[0] + 8, a[1] as u16);
             Ret::default()
@@ -1827,10 +2004,11 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
         });
         let this = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x30, 0x7f80_0001);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1899,6 +2077,7 @@ fn vortex_factory_constructs_or_answers_null() {
         .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
+            modifier_base_stand_ins(e);
             scratch(e, &[case.word(0)]);
             e.register(0x00aa_13e0, |e, a| {
                 if e.mem.u32(SCRATCH) != 0 {
@@ -1907,7 +2086,6 @@ fn vortex_factory_constructs_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c3_1ff0, |_, _| Ret::default());
             e.map(0x011f_426c, 12);
             words_at(e, 0x011f_426c, &[ONE, 0, HALF]);
             vec![]
@@ -1919,12 +2097,15 @@ fn vortex_factory_constructs_or_answers_null() {
 #[test]
 fn vortex_load_binary_reads_the_field_then_the_direction() {
     Diff::new(entry!(0x00c2_67d0, vortex::load_binary(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a5_9be0])
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
-            e.register(0x00c3_2120, |_, _| Ret::default());
+            modifier_base_stand_ins(e);
+            e.register(0x00a5_d3f0, |_, _| Ret::default());
             e.register(0x00a5_9be0, |_, _| Ret::default());
-            vec![e.mem.alloc(0x3c), 0x7000u32]
+            let stream = test_stream(e, 0x1400_0002, &[0u8; 24]);
+            vec![e.mem.alloc(0x3c), stream]
         })
         .run()
         .assert_same();
@@ -1969,10 +2150,9 @@ fn vortex_create_clone_constructs_and_copies_the_direction() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0x7000, 0])])
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
         e.map(0x011f_426c, 12);
         e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0]).into_ret());
-        e.register(0x00c3_1ff0, |_, _| Ret::default());
-        e.register(0x00c3_2020, |_, _| Ret::default());
         let this = e.mem.alloc(0x3c);
         for i in 0..3 {
             e.mem.set_u32(this + 0x30 + 4 * i, ONE + i);
@@ -2099,10 +2279,11 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
-        e.map(0x0120_2688 & !0xfff, 0x1000);
+        modifier_base_stand_ins(e);
         e.mem.set_u32(0x0120_2688, 0x0abc_0002);
-        e.register(0x00c3_22b0, |_, _| Ret::default());
-        e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+        e.mem.set_u32(0x0120_27e0, 0x0abc_0003);
+        e.register(0x00a7_d550, |_, a| ret_word(a[1]));
+        e.register(0x00a7_d5a0, |_, a| ret_word(a[1]));
         e.register(0x00a5_9af0, |_, a| ret_word(a[1]));
         e.register(0x0096_ad30, |e, a| {
             e.mem.set_u16(a[0] + 8, a[1] as u16);
@@ -2115,10 +2296,11 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
             e.mem.set_u16(a[0] + 0xa, index as u16 + 1);
             Ret::default()
         });
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![e.mem.alloc(0x3c), strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -2170,8 +2352,22 @@ fn collider_stand_ins(e: &mut Engine) {
         ret_word(a[1])
     });
     e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
+    e.register(0x00a7_d370, |_, a| ret_word(0x7000_0010 | a[1]));
+    e.register(0x00a7_d5a0, |_, a| ret_word(0x7000_0020 | (a[1] & 0xff)));
     e.register(0x00a7_d5e0, |_, a| ret_word(a[1]));
     e.register(0x00a7_d550, |_, a| ret_word(a[1]));
+    for addr in [
+        0x00a5_d3a0u32,
+        0x00a5_d450,
+        0x00a5_d610,
+        0x00a5_d6e0,
+        0x00a8_9af0,
+    ] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    e.map(0x011f_4000, 0x1000);
+    e.map(0x0120_2000, 0x1000);
+    e.mem.set_u32(0x0120_27e8, 0x0abc_0001);
     e.register(0x0096_ad30, |e, a| {
         e.mem.set_u16(a[0] + 8, a[1] as u16);
         Ret::default()
@@ -2213,7 +2409,7 @@ fn collider_is_equal_compares_objects_and_radii() {
             e,
             &[u32::from(case.word(0) != 0), u32::from(case.word(2) != 0)],
         );
-        e.register(0x00c3_26b0, |e, _| ret_word(e.mem.u32(SCRATCH)));
+        e.register(0x00a5_d470, |e, _| ret_word(e.mem.u32(SCRATCH)));
         let this = e.mem.alloc(0xb0);
         let other = e.mem.alloc(0xb0);
         e.mem.set_u32(this + 0x30, case.word(3));
@@ -2270,13 +2466,21 @@ fn collider_resolve_finds_the_hit_from_outside_and_inside() {
     .setup(|e, case| {
         collider_stand_ins(e);
         scratch(e, &[case.word(3)]);
-        e.register(0x00c3_2450, |e, _| ret_word(e.mem.u32(SCRATCH)));
         let (this, data, _) =
             collider_setup(e, [case.word(0), ONE, 0], [case.word(1), 0xbf80_0001, 0]);
+        if case.word(3) != 0 {
+            let next_vt = e.mem.alloc(0x100);
+            e.mem.set_u32(next_vt + 0x8c, 0x00ff_6048);
+            e.register(0x00ff_6048, |e, _| ret_word(e.mem.u32(SCRATCH)));
+            let next = e.mem.alloc(0x2c);
+            e.mem.set_u32(next, next_vt);
+            e.mem.set_u32(this + 0x28, next);
+        }
         let earliest = e.mem.alloc(4);
         e.mem.set_u32(earliest, case.word(2));
         vec![this, 0u32, earliest, data, 0xabcd_0000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2297,7 +2501,6 @@ fn collider_update_reflects_and_bounces_the_velocity() {
     ])
     .setup(|e, case| {
         collider_stand_ins(e);
-        e.register(0x00c3_2490, |_, _| Ret::default());
         let (this, data, _) =
             collider_setup(e, [0, 0, 0], [case.word(0), case.word(0), case.word(0)]);
         e.mem.set_u32(this + 0x14, case.word(1));
@@ -2305,6 +2508,7 @@ fn collider_update_reflects_and_bounces_the_velocity() {
         e.mem.set_u32(this + 8, case.word(3));
         vec![this, 0x7f80_0001u32, data, 0x0001_0000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2347,6 +2551,7 @@ fn collider_set_resolve_constants_rebuilds_a_changed_transform() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2359,11 +2564,16 @@ fn collider_load_binary_reads_the_radius_by_version() {
         .inputs(&[Input::Of(&[0x0a00_0112, 0x0a00_0113])])
         .setup(|e, case| {
             collider_stand_ins(e);
-            e.register(0x00c3_2840, |_, _| Ret::default());
             e.register(0x00a6_45b0, |_, _| Ret::default());
-            let stream = test_stream(e, case.word(0), &2.5f32.to_le_bytes());
+            let mut bytes = [0u8; 10];
+            bytes[0..4].copy_from_slice(&0.75f32.to_le_bytes());
+            bytes[4] = 1;
+            bytes[5] = 0;
+            bytes[6..10].copy_from_slice(&2.5f32.to_le_bytes());
+            let stream = test_stream(e, case.word(0), &bytes);
             vec![e.mem.alloc(0xb0), stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2375,7 +2585,6 @@ fn collider_save_binary_writes_the_link_and_the_radius() {
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
             collider_stand_ins(e);
-            e.register(0x00c3_2900, |_, _| Ret::default());
             let output = e.mem.alloc(0x10);
             e.mem.set_u32(output + 0xc, 0x00ff_6060);
             e.register(0x00ff_6060, |e, a| {
@@ -2396,6 +2605,7 @@ fn collider_save_binary_writes_the_link_and_the_radius() {
             e.mem.set_u32(stream + 0x250, output);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2417,7 +2627,6 @@ fn collider_constructor_sets_the_defaults() {
     ])
     .setup(|e, case| {
         collider_stand_ins(e);
-        e.register(0x00c3_2780, |_, _| Ret::default());
         vec![
             e.mem.alloc(0xb0),
             case.word(1),
@@ -2428,6 +2637,7 @@ fn collider_constructor_sets_the_defaults() {
             case.word(0),
         ]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2456,6 +2666,7 @@ fn collider_deleting_destructor_releases_the_next() {
         vec![this, case.word(2)]
     })
     .goes_by_address(&[0x00a5_d3d0])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2472,8 +2683,6 @@ fn collider_create_clone_and_factory_construct_defaults() {
     .expect_stops(|case| case.word(0) != 0)
     .setup(|e, case| {
         collider_stand_ins(e);
-        e.register(0x00c3_2780, |_, _| Ret::default());
-        e.register(0x00c3_2510, |_, _| Ret::default());
         scratch(e, &[case.word(0)]);
         e.register(0x00aa_13e0, |e, a| {
             if e.mem.u32(SCRATCH) != 0 {
@@ -2486,6 +2695,7 @@ fn collider_create_clone_and_factory_construct_defaults() {
         e.mem.set_u32(this + 0x30, 4.0f32.to_bits());
         vec![this, 0x7000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c2_82a0, collider::factory() -> Ptr<_>))
@@ -2493,7 +2703,6 @@ fn collider_create_clone_and_factory_construct_defaults() {
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             collider_stand_ins(e);
-            e.register(0x00c3_2780, |_, _| Ret::default());
             scratch(e, &[case.word(0)]);
             e.register(0x00aa_13e0, |e, a| {
                 if e.mem.u32(SCRATCH) != 0 {
@@ -2504,6 +2713,7 @@ fn collider_create_clone_and_factory_construct_defaults() {
             });
             vec![]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2520,7 +2730,6 @@ fn collider_viewer_strings_name_the_object_or_none() {
         collider_stand_ins(e);
         e.map(0x0120_26a0 & !0xfff, 0x1000);
         e.mem.set_u32(0x0120_26a0, 0x0abc_0002);
-        e.register(0x00c3_29c0, |_, _| Ret::default());
         let this = e.mem.alloc(0xb0);
         e.mem.set_u32(this + 0x30, 2.0f32.to_bits());
         if case.word(0) != 0 {
@@ -2528,10 +2737,11 @@ fn collider_viewer_strings_name_the_object_or_none() {
             e.mem.set_u32(object + 8, 0x3333);
             e.mem.set_u32(this + 0x2c, object);
         }
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2543,11 +2753,18 @@ use engine_typed::particles::{sphere_emitter, volume_emitter};
 /// The volume emitter's stand-ins: the emitter constructor logs, the modifier link and clone map
 /// work, the transforms copy, the strings helpers work, and the emitter/volume-emitter bases log.
 fn volume_stand_ins(e: &mut Engine) {
-    e.register(0x00c2_23b0, |_, _| Ret::default());
-    e.register(0x00a6_45b0, |_, _| Ret::default());
+    modifier_base_stand_ins(e);
+    e.register(0x00a5_b690, |e, _| {
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(block, 2);
+        ret_word(block + 8)
+    });
+    e.register(0x004a_4c90, |_, _| Ret::default());
+    e.register(0x00a6_9720, |_, a| ret_word(a[1]));
+    e.register(0x00a6_9800, |_, _| Ret::default());
+    e.register(0x00a6_98a0, |_, _| Ret::default());
+    e.register(0x00a5_d470, |_, _| ret_word(1));
     e.register(0x00a6_3430, |_, _| ret_word(0x6600));
-    e.register(0x00c2_d6d0, |_, _| Ret::default());
-    e.register(0x00c3_17e0, |_, _| Ret::default());
     e.register(0x00a5_3c30, |e, a| {
         let key = a[1];
         if key == e.mem.u32(a[0] + 12) {
@@ -2576,12 +2793,6 @@ fn volume_stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[1], value);
         ret_word(a[1])
     });
-    e.register(0x00c2_1fe0, |_, _| Ret::default());
-    e.register(0x00c2_2530, |_, _| Ret::default());
-    e.register(0x00c2_26a0, |_, _| Ret::default());
-    e.register(0x00c2_2780, |_, _| Ret::default());
-    e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
-    e.register(0x00a7_d5e0, |_, a| ret_word(a[1]));
     e.register(0x00a7_d550, |_, a| ret_word(a[1]));
     e.register(0x0096_ad30, |e, a| {
         e.mem.set_u16(a[0] + 8, a[1] as u16);
@@ -2614,7 +2825,7 @@ fn volume_deleting_destructor_deletes_with_bit_0() {
     .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00c3_1750, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![e.mem.alloc(0x58), case.word(0)]
     })
@@ -2629,11 +2840,18 @@ fn volume_load_binary_reads_the_emitter_then_a_link() {
         volume_emitter::load_binary(Ptr<_>, Ptr<_>)
     ))
     .ni_particle()
-    .inputs(&[Input::Of(&[0x5000, 0x6000])])
-    .setup(|e, _case| {
+    .inputs(&[Input::Of(&[0x0a03_0001, 0x0a03_0002])])
+    .setup(|e, case| {
         volume_stand_ins(e);
-        vec![e.mem.alloc(0x58), 0x7000u32]
+        let input = e.mem.alloc(0x10);
+        e.mem.set_u32(input + 8, 0x00ff_6088);
+        e.register(0x00ff_6088, |_, a| ret_word(a[2]));
+        let stream = e.mem.alloc(0x260);
+        e.mem.set_u32(stream + 0xd8, case.word(0));
+        e.mem.set_u32(stream + 0x24c, input);
+        vec![e.mem.alloc(0x58), stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2650,6 +2868,7 @@ fn volume_link_object_takes_the_linked_emitter_object() {
         volume_stand_ins(e);
         vec![e.mem.alloc(0x58), 0x7000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2680,6 +2899,7 @@ fn volume_process_clone_maps_or_keeps_the_emitter_object() {
         e.mem.set_u32(process, map);
         vec![this, process]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2697,12 +2917,17 @@ fn volume_save_binary_writes_the_emitter_object_link() {
         let vtable = e.mem.alloc(0x40);
         e.mem.set_u32(vtable + 0x30, 0x00ff_6090);
         e.register(0x00ff_6090, |_, _| Ret::default());
-        let stream = e.mem.alloc(0x10);
+        let output = e.mem.alloc(0x10);
+        e.mem.set_u32(output + 0x0c, 0x00ff_6094);
+        e.register(0x00ff_6094, |_, a| ret_word(a[2]));
+        let stream = e.mem.alloc(0x260);
         e.mem.set_u32(stream, vtable);
+        e.mem.set_u32(stream + 0x250, output);
         let this = e.mem.alloc(0x58);
         e.mem.set_u32(this + 0x54, 0x4444);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2727,6 +2952,7 @@ fn volume_is_equal_needs_both_or_neither_emitter_object() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2782,6 +3008,7 @@ fn volume_constructor_passes_the_order_and_keeps_the_emitter_object() {
         words.extend([case.word(3), case.word(3), case.word(3), case.word(3)]);
         words
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2804,10 +3031,11 @@ fn volume_viewer_strings_name_the_emitter_object_when_set() {
             e.mem.set_u32(object + 8, 0x3333);
             e.mem.set_u32(this + 0x54, object);
         }
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2830,7 +3058,7 @@ fn sphere_deleting_destructor_deletes_with_bit_0() {
     .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x00c3_1750, |_, _| Ret::default());
+        modifier_base_stand_ins(e);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![e.mem.alloc(0x5c), case.word(0)]
     })
@@ -2852,6 +3080,8 @@ fn sphere_create_clone_constructs_and_copies_the_radius() {
     ])
     .expect_stops(|case| case.word(2) != 0)
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
+        e.map(0x011a_9000, 0x1000);
         scratch(e, &[case.word(2)]);
         e.register(0x00aa_13e0, |e, a| {
             if e.mem.u32(SCRATCH) != 0 {
@@ -2860,8 +3090,6 @@ fn sphere_create_clone_constructs_and_copies_the_radius() {
                 e.mem.alloc(a[0]).into_ret()
             }
         });
-        e.register(0x00c3_1af0, |_, _| Ret::default());
-        e.register(0x00c3_1b10, |_, _| Ret::default());
         let this = e.mem.alloc(0x5c);
         e.mem.set_u32(this + 0x58, 0x7f80_0002);
         vec![this, case.word(1)]
@@ -2876,6 +3104,8 @@ fn sphere_factory_constructs_or_answers_null() {
         .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
+            modifier_base_stand_ins(e);
+            e.map(0x011a_9000, 0x1000);
             scratch(e, &[case.word(0)]);
             e.register(0x00aa_13e0, |e, a| {
                 if e.mem.u32(SCRATCH) != 0 {
@@ -2884,7 +3114,6 @@ fn sphere_factory_constructs_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c3_1af0, |_, _| Ret::default());
             vec![]
         })
         .run()
@@ -2904,6 +3133,7 @@ fn sphere_load_binary_reads_the_radius() {
         let stream = test_stream(e, 0x1400_0002, &2.5f32.to_le_bytes());
         vec![e.mem.alloc(0x5c), stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2935,6 +3165,7 @@ fn sphere_is_equal_needs_the_base_and_equal_radii() {
         e.mem.set_u32(other + 0x58, case.word(2));
         vec![this, other]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2963,6 +3194,7 @@ fn sphere_save_binary_writes_the_radius_after_the_base() {
         e.mem.set_u32(stream + 0x250, output);
         vec![e.mem.alloc(0x5c), stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2981,10 +3213,11 @@ fn sphere_viewer_strings_append_the_name_and_the_radius() {
         e.mem.set_u32(0x0120_2510, 0x0abc_0002);
         let this = e.mem.alloc(0x5c);
         e.mem.set_u32(this + 0x58, 0x7f80_0001);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

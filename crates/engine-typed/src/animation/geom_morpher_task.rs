@@ -52,9 +52,6 @@ const TASK_CONSTRUCT: u32 = 0x00a5_6be0;
 const TASK_DESTRUCT: u32 = 0x00a5_6c10;
 const TASK_ALLOCATE_ARRAY: u32 = 0x00a5_6ce0;
 const SET_REALLOC: u32 = 0x00a3_11e0;
-/// `00e7f900` (`thiscall`, one stack word): the D3D pass
-/// release.
-const D3D_PASS_RELEASE: u32 = 0x00e7_f900;
 /// `EnterCriticalSection` / `LeaveCriticalSection` and `InterlockedIncrement` /
 /// `InterlockedDecrement` (import slots).
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
@@ -243,7 +240,15 @@ pub fn destroy_task_block(e: &mut Engine) {
         }
         let third = e.mem.u32(block.wrapping_add(8));
         if third != 0 {
-            e.call(D3D_PASS_RELEASE, &args![third, 1u32]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e7_f900,
+                crate::shader::d3d_pass::chain_node_scalar_deleting_destructor(
+                    e,
+                    Ptr::new(third),
+                    1,
+                )
+            );
         }
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, block]);
     }

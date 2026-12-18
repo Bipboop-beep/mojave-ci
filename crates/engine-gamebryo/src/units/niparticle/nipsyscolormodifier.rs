@@ -221,7 +221,7 @@ pub fn ni_p_sys_color_modifier_link_object(
 ) {
     e.call(MODIFIER_LINK_OBJECT, &args![this, stream]);
     let color_data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
-    fn_00c2d100(e, this, color_data);
+    e.call(0x00c2_d100, &args![this, color_data]);
 }
 
 // Translated from 00c2d1f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -263,7 +263,7 @@ pub fn ni_p_sys_color_modifier_create_clone(
     };
     e.call(MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
     let color_data = e.get(this, NiPSysColorModifier::m_spColorData);
-    fn_00c2d100(e, clone, color_data);
+    e.call(0x00c2_d100, &args![clone, color_data]);
     clone
 }
 

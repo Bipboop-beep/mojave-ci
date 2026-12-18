@@ -209,7 +209,7 @@ pub fn ni_half_space_bv_set_plane(e: &mut Engine, this: Ptr<NiHalfSpaceBV>, plan
 /// `NiHalfSpaceBV::Copy` (Xbox PDB): `SetPlane` with the other volume's plane (+4); the center
 /// is not copied.
 pub fn ni_half_space_bv_copy(e: &mut Engine, this: Ptr<NiHalfSpaceBV>, other: Ptr<NiHalfSpaceBV>) {
-    ni_half_space_bv_set_plane(e, this, Ptr::new(other.addr().wrapping_add(4)));
+    e.call(0x00e9_cbb0, &args![this, other.addr().wrapping_add(4)]);
 }
 
 // Translated from 00e9cc20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -984,19 +984,22 @@ pub fn fn_00e9da30(
                 });
                 store_point(e, s + 4, center);
             }
-            fn_00e9d2c0(
-                e,
-                f32::from_bits(time_bits),
-                half_space,
-                velocity,
-                sphere,
-                capsule_velocity,
-                out_time,
-                out_point,
-                calculate_normals,
-                first_normal,
-                second_normal,
+            e.call(
+                0x00e9_d2c0,
+                &args![
+                    time_bits,
+                    half_space,
+                    velocity,
+                    sphere,
+                    capsule_velocity,
+                    out_time,
+                    out_point,
+                    u32::from(calculate_normals),
+                    first_normal,
+                    second_normal
+                ],
             )
+            .bool()
         });
     }
     let relative = difference(e, capsule_velocity.addr(), velocity.addr());
@@ -1345,7 +1348,7 @@ pub fn ni_half_space_bv_ni_half_space_bv(
             e.mem.set_u32(plane.addr() + offset, word);
         }
         e.mem.set_u32(plane.addr() + 0xc, constant);
-        ni_half_space_bv_set_plane(e, this, plane);
+        e.call(0x00e9_cbb0, &args![this, plane]);
     });
     this
 }
@@ -1361,11 +1364,12 @@ pub fn ni_half_space_bv_create(e: &mut Engine) -> Ptr<NiHalfSpaceBV> {
     if block == 0 {
         return Ptr::NULL;
     }
-    ni_half_space_bv_ni_half_space_bv(
-        e,
-        Ptr::new(block),
-        Ptr::new(ZERO_POINT_011F426C),
-        Ptr::new(DEFAULT_NORMAL_011A9478),
+    Ptr::new(
+        e.call(
+            0x00e9_e680,
+            &args![block, ZERO_POINT_011F426C, DEFAULT_NORMAL_011A9478],
+        )
+        .u32(),
     )
 }
 
@@ -1383,7 +1387,7 @@ pub fn ni_half_space_bv_clone(e: &mut Engine, this: Ptr<NiHalfSpaceBV>) -> Ptr<N
     let copy: Ptr<NiHalfSpaceBV> = Ptr::new(block);
     e.mem.set_u32(block, NI_HALF_SPACE_BV_VTABLE);
     e.call(NI_PLANE_CONSTRUCTOR, &args![block + 4]);
-    ni_half_space_bv_set_plane(e, copy, Ptr::new(this.addr().wrapping_add(4)));
+    e.call(0x00e9_cbb0, &args![copy, this.addr().wrapping_add(4)]);
     let x = e.get(this, NiHalfSpaceBV::m_kCenter_x);
     e.set(copy, NiHalfSpaceBV::m_kCenter_x, x);
     let y = e.get(this, NiHalfSpaceBV::m_kCenter_y);
@@ -1404,11 +1408,12 @@ pub fn fn_00e9e780(e: &mut Engine, stream: Ptr) -> Ptr<NiHalfSpaceBV> {
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x20u32])
         .u32();
     let volume = if block != 0 {
-        ni_half_space_bv_ni_half_space_bv(
-            e,
-            Ptr::new(block),
-            Ptr::new(ZERO_POINT_011F426C),
-            Ptr::new(DEFAULT_NORMAL_011A9478),
+        Ptr::new(
+            e.call(
+                0x00e9_e680,
+                &args![block, ZERO_POINT_011F426C, DEFAULT_NORMAL_011A9478],
+            )
+            .u32(),
         )
     } else {
         Ptr::NULL

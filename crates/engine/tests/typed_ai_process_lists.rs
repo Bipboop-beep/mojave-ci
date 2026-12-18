@@ -4204,6 +4204,7 @@ fn process_lists_p3_muzzle_flash_list() {
             };
             vec![lists, reference]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     // 00978740: a matching flash is found and started, or a new one is made.
@@ -4232,6 +4233,7 @@ fn process_lists_p3_muzzle_flash_list() {
         append(e, lists + 0x68, flash);
         vec![lists, description, reference]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

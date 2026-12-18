@@ -297,8 +297,17 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
     if linked != 0 {
         e.vcall(linked, 0x54, &args![stream]);
     }
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        NI_OBJECT_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00c85b00
@@ -565,7 +574,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         )
     );
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     add_viewer_string(e, strings, text);
     let filter = filter_word(e, this.addr());
     e.with_stack(4, |e, cell| {

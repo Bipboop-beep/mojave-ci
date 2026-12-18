@@ -51,14 +51,6 @@ const TOLERANCE: u32 = 0x010b_e824;
 /// `NiPSysCollider`'s constructor (`00c32780`), member copy (`00c32510`), `Update` (`00c32490`),
 /// `Resolve` (`00c32450`), `IsEqual` (`00c326b0`), `LoadBinary` (`00c32840`), `SaveBinary`
 /// (`00c32900`) and `GetViewerStrings` (`00c329c0`).
-const COLLIDER_CONSTRUCTOR: u32 = 0x00c3_2780;
-const COLLIDER_COPY_MEMBERS: u32 = 0x00c3_2510;
-const COLLIDER_UPDATE: u32 = 0x00c3_2490;
-const COLLIDER_RESOLVE: u32 = 0x00c3_2450;
-const COLLIDER_IS_EQUAL: u32 = 0x00c3_26b0;
-const COLLIDER_LOAD_BINARY: u32 = 0x00c3_2840;
-const COLLIDER_SAVE_BINARY: u32 = 0x00c3_2900;
-const COLLIDER_GET_VIEWER_STRINGS: u32 = 0x00c3_29c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const TRANSFORM_DIFFERS: u32 = 0x00a8_6c30;
 /// The collider object's `IsEqual` slot (+0x5c), the next collider's `SetResolveConstants` slot
@@ -97,7 +89,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// `NiPSysSphericalCollider::IsEqual`: the collider comparison; then both collider objects null,
 /// or both set and equal (the object's `IsEqual` slot +0x5c); then the radii (NaN unequal).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(COLLIDER_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        super::FAMILY,
+        0x00c3_26b0,
+        super::collider_base::is_equal(e, this, other)
+    ) {
         return false;
     }
     let mine = e.mem.u32(this.addr() + COLLIDER_OBJECT);
@@ -228,12 +224,18 @@ fn resolve_in<R: Real>(
                 .set_u32(t + COLLISION_POINT + 4 * k, point[k as usize]);
         }
     }
-    let base = e
-        .call(
-            COLLIDER_RESOLVE,
-            &args![this, now.store(), earliest, data, index],
+    let base = typed_call!(
+        super::FAMILY,
+        0x00c3_2450,
+        super::collider_base::resolve(
+            e,
+            this,
+            f32::from_bits(now.store()),
+            earliest.addr(),
+            data.addr(),
+            index
         )
-        .u32();
+    );
     if base != 0 {
         base
     } else if hit {
@@ -296,7 +298,11 @@ fn update_in<R: Real>(e: &mut Engine, this: Ptr, time: u32, data: Ptr, index: u3
         (R::load(bounce) * R::narrow(reflected[2])).store(),
     );
     let time = super::data::quiet(time);
-    e.call(COLLIDER_UPDATE, &args![this, time, data, index]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2490,
+        super::collider_base::update(e, this, f32::from_bits(time), data.addr(), index)
+    );
 }
 
 // Typed from 00c27f60
@@ -391,7 +397,11 @@ fn set_resolve_constants_in<R: Real>(e: &mut Engine, this: Ptr) {
 /// `NiPSysSphericalCollider::LoadBinary`: the collider part, the collider object's link id, and
 /// from file version 10.0.1.19 the radius (four bytes; the count word is the argument slot).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(COLLIDER_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2840,
+        super::collider_base::load_binary(e, this, stream)
+    );
     e.call(0x00a6_45b0, &args![stream]);
     if e.mem.u32(stream.addr() + STREAM_VERSION) >= VERSION_RADIUS {
         e.with_stack(4, |e, slot| {
@@ -405,7 +415,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// stream's slot +0x30), then the radius through the stream's output (the count word is the
 /// argument slot).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(COLLIDER_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2900,
+        super::collider_base::save_binary(e, this, stream)
+    );
     let object = e.mem.u32(this.addr() + COLLIDER_OBJECT);
     e.vcall(stream.addr(), SAVE_LINK_ID_SLOT, &args![object]);
     e.with_stack(4, |e, count| {
@@ -453,15 +467,17 @@ pub fn constructor(
 ) -> Ptr {
     let t = this.addr();
     let bounce = super::data::quiet(bounce);
-    e.call(
-        COLLIDER_CONSTRUCTOR,
-        &args![
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2780,
+        super::collider_base::construct(
+            e,
             this,
-            bounce,
-            spawn_on_collide,
-            die_on_collide,
-            spawn_modifier
-        ],
+            f32::from_bits(bounce),
+            crate::nimain::helpers::low_u8(spawn_on_collide),
+            crate::nimain::helpers::low_u8(die_on_collide),
+            spawn_modifier.addr()
+        )
     );
     let one = 1.0f32.to_bits();
     e.mem.set_u32(t + RADIUS, one);
@@ -510,7 +526,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 /// copied (quieted). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let clone = new_default(e);
-    e.call(COLLIDER_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2510,
+        super::collider_base::copy_members(e, this, clone, process)
+    );
     let radius = super::data::quiet(e.mem.u32(this.addr() + RADIUS));
     e.mem.set_u32(clone.wrapping_add(RADIUS), radius);
     Ptr::new(clone)
@@ -528,9 +548,13 @@ pub fn factory(e: &mut Engine) -> Ptr {
 /// Object" with the object's name (its fixed string at +8, or "None"), and "Radius" with the
 /// radius (quieted).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(COLLIDER_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_29c0,
+        super::collider_base::get_viewer_strings(e, this, strings)
+    );
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let object = e.mem.u32(this.addr() + COLLIDER_OBJECT);
     let name = if object != 0 {

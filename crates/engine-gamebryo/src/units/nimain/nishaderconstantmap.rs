@@ -235,8 +235,10 @@ fn set_entry_pair(e: &mut Engine, slot: u32, string: u32, value: u32) {
     e.with_stack(0xc, |e, locals| {
         e.mem.set_u32(locals.addr(), name);
         let entry = locals.addr() + 4;
-        let made = fn_00a9bda0(e, Ptr::new(entry), value, Ptr::new(locals.addr())).addr();
-        fn_00a9be30(e, Ptr::new(slot), Ptr::new(made));
+        let made = e
+            .call(0x00a9_bda0, &args![entry, value, locals.addr()])
+            .u32();
+        e.call(0x00a9_be30, &args![slot, made]);
         let entry_handle = e.mem.u32(entry + 4);
         release_fixed_string(e, entry_handle);
         release_fixed_string(e, name);
@@ -251,8 +253,8 @@ fn set_entry_constructed(e: &mut Engine, slot: u32, string: u32, value: u32) {
             .call(CONSTRUCT_FIXED_STRING, &args![locals.addr(), string])
             .u32();
         let entry = locals.addr() + 4;
-        let made = fn_00a9bda0(e, Ptr::new(entry), value, Ptr::new(text)).addr();
-        fn_00a9be30(e, Ptr::new(slot), Ptr::new(made));
+        let made = e.call(0x00a9_bda0, &args![entry, value, text]).u32();
+        e.call(0x00a9_be30, &args![slot, made]);
         let entry_handle = e.mem.u32(entry + 4);
         release_fixed_string(e, entry_handle);
         let local_handle = e.mem.u32(locals.addr());
@@ -475,7 +477,10 @@ pub fn ni_shader_constant_map_look_up_predefined_mapping(
     index: Ptr,
 ) -> bool {
     e.with_stack(0x104, |e, name| {
-        if !ni_shader_constant_map_parse_key_name(e, key, name.addr(), 0x104, index) {
+        if !e
+            .call(0x00a9_bee0, &args![key, name.addr(), 0x104u32, index])
+            .bool()
+        {
             return false;
         }
         let mut entry = 0u32;
@@ -604,12 +609,7 @@ pub fn ni_shader_constant_map_add_object_entry(
 pub fn ni_shader_constant_map_look_up_predefined_mapping_type_ov2(e: &mut Engine, key: u32) -> u32 {
     e.with_stack(8, |e, locals| {
         let (mapping, index) = (locals.addr(), locals.addr() + 4);
-        if !ni_shader_constant_map_look_up_predefined_mapping(
-            e,
-            key,
-            Ptr::new(mapping),
-            Ptr::new(index),
-        ) {
+        if !e.call(0x00a9_bfd0, &args![key, mapping, index]).bool() {
             return 0;
         }
         let found = e.mem.u32(mapping);
@@ -617,7 +617,7 @@ pub fn ni_shader_constant_map_look_up_predefined_mapping_type_ov2(e: &mut Engine
             return 0;
         }
         let object_type = e.mem.u32(index);
-        ni_shader_constant_map_look_up_predefined_mapping_type(e, found, object_type)
+        e.call(0x00a9_bbf0, &args![found, object_type]).u32()
     })
 }
 

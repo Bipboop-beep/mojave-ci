@@ -23,14 +23,10 @@ const SHADER_RELEASE: u32 = 0x00be_0870;
 const VERTEX_SHADERS: u32 = 0x0120_05d0;
 const PIXEL_SHADERS: u32 = 0x0120_05c8;
 const PASS: u32 = 0x0120_05e0;
-/// The pass delete (`00e80190`).
-const PASS_DELETE: u32 = 0x00e8_0190;
 /// The interlocked imports.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-/// `NiXenonShaderDeclaration::Create` (`00e76700`), the Ni allocation (`00aa13e0`) and the
-/// renderer (`011f9508`).
-const DECLARATION_CREATE: u32 = 0x00e7_6700;
+/// The renderer (`011f9508`).
 const RENDERER: u32 = 0x011f_9508;
 /// The four globals `set_global_floats` writes.
 const FLOAT_STORE_FIRST: u32 = 0x0120_0658;
@@ -65,7 +61,11 @@ fn clear_pass(e: &mut Engine, slot: u32) {
         let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
         e.mem.set_u32(pass + 0x64, left);
         if left == 0 {
-            e.call(PASS_DELETE, &args![pass]);
+            typed_call!(
+                super::FAMILY,
+                0x00e8_0190,
+                super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
+            );
         }
         e.mem.set_u32(slot, 0);
     }
@@ -113,9 +113,12 @@ pub fn shader_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// slots +0x4c, +0x13c, +0x148, +0x11c and +0xc0 with the declaration, and answers the shader.
 pub fn make_shader_1e(e: &mut Engine) -> Ptr {
     let renderer = e.mem.u32(RENDERER);
-    let declaration = e
-        .call(DECLARATION_CREATE, &args![renderer, 3u32, 2u32])
-        .u32();
+    let declaration = typed_call!(
+        FAMILY,
+        0x00e7_6700,
+        super::d3d_xenon_decl::xenon_shader_declaration_create(e, Ptr::new(renderer), 3u32, 2u32)
+    )
+    .addr();
     for entry in [[0u32, 0, 0, 2, 0], [1, 7, 5, 1, 0]] {
         e.vcall(declaration, 0x8c, &entry);
     }
@@ -219,11 +222,7 @@ pub fn start_pass_384(e: &mut Engine, this: Ptr) {
 /// (`00e7edf0`), default set-up (`00be0cf0`), filter mode (`00e7def0`) and set on the pass
 /// (`00e802b0`); the pass's render-state block maker (`00e7f5d0`) and setter (`00e7f430`).
 const NEW_PASS: u32 = 0x00e8_04d0;
-const CREATE_NEW_STAGE: u32 = 0x00e7_edf0;
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-const PASS_SET_STAGE: u32 = 0x00e8_02b0;
-const NEW_RENDER_STATES: u32 = 0x00e7_f5d0;
-const SET_RENDER_STATE: u32 = 0x00e7_f430;
 /// The precipitation pass's render states, in order.
 const PRECIP_RENDER_STATES: [(u32, u32); 6] =
     [(7, 1), (0xe, 0), (0x17, 4), (0x1b, 1), (0x13, 5), (0x14, 6)];
@@ -245,7 +244,7 @@ pub(super) fn assign_pointer(e: &mut Engine, slot: u32, object: u32) {
 }
 
 /// A stage reference dropped: its count at +0x60 lowered, the stage deleted at 0.
-fn stage_release(e: &mut Engine, stage: u32) {
+pub(super) fn stage_release(e: &mut Engine, stage: u32) {
     if stage != 0 {
         let left = e.mem.u32(stage + 0x60).wrapping_sub(1);
         e.mem.set_u32(stage + 0x60, left);
@@ -266,11 +265,25 @@ fn stage_release(e: &mut Engine, stage: u32) {
 /// state, the value and 1.
 fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
     if e.mem.u32(pass + 0x30) == 0 {
-        let block = e.call(NEW_RENDER_STATES, &args![]).u32();
+        let block = typed_call!(
+            super::FAMILY,
+            0x00e7_f5d0,
+            super::d3d_render_state_group::render_state_group_get_free(e)
+        );
         e.mem.set_u32(pass + 0x30, block);
     }
     let block = e.mem.u32(pass + 0x30);
-    e.call(SET_RENDER_STATE, &args![block, state, value, 1u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f430,
+        super::d3d_render_state_group::render_state_group_set_state(
+            e,
+            Ptr::new(block),
+            state,
+            value,
+            1u8,
+        )
+    );
 }
 
 // Typed from 00bb0770
@@ -285,7 +298,11 @@ pub fn precipitation_pass(e: &mut Engine, _this: Ptr) -> bool {
         let local = local.addr();
         e.mem.set_u32(local, 0);
         e.call(NEW_PASS, &args![PASS]);
-        e.call(CREATE_NEW_STAGE, &args![local]);
+        typed_call!(
+            FAMILY,
+            0x00e7_edf0,
+            super::d3d_shader_declaration::create_new_stage(e, Ptr::new(local))
+        );
         let stage = e.mem.u32(local);
         e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 3u32, 2u32, 1u32]);
         let stage = e.mem.u32(local);
@@ -297,7 +314,11 @@ pub fn precipitation_pass(e: &mut Engine, _this: Ptr) -> bool {
         let stage = e.mem.u32(local);
         let pass = e.mem.u32(PASS);
         let position = e.mem.u32(pass + 0x14);
-        e.call(PASS_SET_STAGE, &args![pass, position, stage]);
+        typed_call!(
+            super::FAMILY,
+            0x00e8_02b0,
+            super::d3d_pass::set_stage(e, Ptr::new(pass), position, Ptr::new(stage))
+        );
         let pass = e.mem.u32(PASS);
         let vertex = e.mem.u32(VERTEX_SHADERS);
         assign_pointer(e, pass + 0x5c, vertex);

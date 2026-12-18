@@ -971,6 +971,7 @@ fn projectile_start_in_the_world() {
             vec![this.addr()]
         })
         .max_cases(16)
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1115,6 +1116,7 @@ fn init_3d_scales_and_starts_animations() {
         }
         vec![this.addr()]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -1702,6 +1704,7 @@ fn notifies_the_shooter_of_an_impact() {
             stub(e, 0x0048_cee0, 1);
             vec![this.addr()]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -2216,7 +2219,7 @@ fn launches_a_projectile() {
         ]
     })
     .max_cases(8)
-    .run()
+    .goes_by_address(&[0x00a6_d2d0]).run()
     .assert_same();
 }
 

@@ -557,7 +557,7 @@ fn update_run<R: Real>(e: &mut Engine, node: u32, sequence: u32, blend: f32) {
                 0x0043_d410,
                 game_update::frame::update_data_new(e, record, f32::from_bits(time), 0, 0)
             );
-            e.call(ADD_3D_UPDATE, &args![node, record]);
+            engine_core::typed_call!(crate::nimain::FAMILY, ADD_3D_UPDATE, crate::nimain::misc::update_slot_a8_and_child(e, crate::word_as(node), crate::word_as(record)); registers node, record);
             time = (R::load(time) + R::load(step)).store();
         }
     });

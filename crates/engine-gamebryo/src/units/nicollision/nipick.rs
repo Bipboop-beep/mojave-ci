@@ -202,7 +202,7 @@ pub fn ni_pick_pick_objects(
     }
     if e.mem.u32(base + 4) != 1 && e.mem.u32(base + 8) != 0 && valid > 1 {
         if e.mem.u32(base) == 0 {
-            fn_00e98b40(e, Ptr::new(base + 0x18));
+            e.call(0x00e9_8b40, &args![base + 0x18]);
             return true;
         }
         e.call(RESULTS_SORT_OTHER, &args![base + 0x18]);
@@ -249,7 +249,7 @@ pub fn ni_pick_results_destructor(e: &mut Engine, this: Ptr) {
 /// the root `NiPointer` at +0x14 (the final virtual call is a tail jump).
 pub fn ni_pick_destructor(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    ni_pick_results_destructor(e, Ptr::new(base + 0x18));
+    e.call(0x00e9_8e90, &args![base + 0x18]);
     let root = e.mem.u32(base + 0x14);
     if root != 0 {
         release_reference(e, root);
@@ -325,7 +325,7 @@ pub fn fn_00e98be0(e: &mut Engine, this: Ptr) {
 /// (`00e98e90`) and, when bit 0 of `flags` is set, frees `this` through the memory manager
 /// (`00aa4060`). Answers `this`.
 pub fn ni_pick_results_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    ni_pick_results_destructor(e, this);
+    e.call(0x00e9_8e90, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

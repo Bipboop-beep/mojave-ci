@@ -145,12 +145,12 @@ pub fn fn_00e940d0(e: &mut Engine, this: Ptr, record: u32) {
         copy = e.call(NI_ALLOCATE_00AA13E0, &args![0x48u32]).u32();
         if copy != 0 {
             e.mem.set_u32(copy + 0x44, 0);
-            fn_00e93fb0(e, Ptr::new(copy), record);
+            e.call(0x00e9_3fb0, &args![copy, record]);
         }
         e.mem.set_u32(record.wrapping_add(0x48), copy);
         e.mem.set_u8(base.wrapping_add(4), 1);
     }
-    if fn_00e93fb0(e, Ptr::new(copy), record) {
+    if e.call(0x00e9_3fb0, &args![copy, record]).bool() {
         e.mem.set_u8(base.wrapping_add(4), 1);
     }
     if copy != e.mem.u32(base) {
@@ -165,7 +165,7 @@ pub fn fn_00e940d0(e: &mut Engine, this: Ptr, record: u32) {
 pub fn fn_00e94130(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0);
     let record = e.mem.u32(RECORD_011F4A64);
-    fn_00e940d0(e, this, record);
+    e.call(0x00e9_40d0, &args![this, record]);
     e.mem.set_u8(this.addr().wrapping_add(4), 1);
 }
 

@@ -534,6 +534,7 @@ fn register_streamables_visits_the_items_unless_manager_controlled() {
             .set_u8(this + 0xc, if case.word(1) != 0 { 1 } else { 0 });
         vec![this, 0x1234]
     })
+    .goes_by_address(&[0x00a8_1fe0])
     .run()
     .assert_same();
 }
@@ -878,6 +879,7 @@ fn load_binary_reads_every_format() {
 fn save_binary_writes_everything_unless_manager_controlled() {
     Diff::new(entry!(0x00a37ec0, blend_interp::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a7_24d0])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .translation_calls_plainly(&[0x00a378d0])
         .setup(|e, case| {
@@ -989,6 +991,13 @@ fn get_viewer_strings_lists_the_members_and_the_sequenced_items() {
         vec![this, strings]
     })
     .local_at(0x0096_ae90, 2, 4)
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d370,
+        0x00a7_d4d0,
+        0x00a7_d550,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
 }

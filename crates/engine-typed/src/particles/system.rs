@@ -43,7 +43,6 @@ const HANDOFF_WORD: u32 = 0x011a_e6e0;
 /// (true for the one kept for last) in the data module; a modifier's byte
 /// +0x14 (`m_bActive`), and an object's slot +0x10 (true for one that takes the new-particles flag
 /// `0x400000` at +0x30).
-const PERFORM_SYSTEM_RESET: u32 = 0x00c1_b120;
 const MODIFIER_ACTIVE: u32 = 0x14;
 const SLOT_TAKES_FLAG: u32 = 0x10;
 const NEW_PARTICLES_FLAG: u32 = 0x0040_0000;
@@ -205,7 +204,11 @@ pub fn do_update_system(e: &mut Engine, this: Ptr<NiParticleSystem>, time: f32) 
     if e.get(this, NiParticleSystem::m_bResetSystem) != 0
         || time < f32::from_bits(e.get(this, NiParticleSystem::m_fLastTime))
     {
-        e.call(PERFORM_SYSTEM_RESET, &args![this]);
+        typed_call!(
+            FAMILY,
+            0x00c1_b120,
+            super::particle_system::perform_system_reset(e, this)
+        );
         e.set(this, NiParticleSystem::m_bResetSystem, 0);
     }
     // FCOMP double; TEST AH,0x44; JP: equal (ordered) only.

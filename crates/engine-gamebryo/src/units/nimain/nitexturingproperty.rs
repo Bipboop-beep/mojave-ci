@@ -376,7 +376,7 @@ pub fn fn_00a6ad40(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00a6aa40(e, Ptr::new(block))
+    Ptr::new(e.call(0x00a6_aa40, &args![block]).u32())
 }
 
 // Translated from 00a6a0b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -537,7 +537,8 @@ pub fn fn_00a6abb0(e: &mut Engine, this: Ptr, a1: u32, a2: Ptr, a3: u32) -> Ptr 
     let map = if block == 0 {
         0
     } else {
-        fn_00a69e00(e, Ptr::new(block), texture, 0, 3, 1, 0).addr()
+        e.call(0x00a6_9e00, &args![block, texture, 0u32, 3u32, 1u32, 0u32])
+            .u32()
     };
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), map);
@@ -585,9 +586,9 @@ pub fn ni_texturing_property_create_clone(e: &mut Engine, this: Ptr, cloning: u3
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00a6aa40(e, Ptr::new(block))
+        Ptr::new(e.call(0x00a6_aa40, &args![block]).u32())
     };
-    fn_00a6bb00(e, this, clone, cloning);
+    e.call(0x00a6_bb00, &args![this, clone, cloning]);
     clone
 }
 
@@ -626,7 +627,7 @@ pub fn fn_00a6bb00(e: &mut Engine, this: Ptr, dest: Ptr, cloning: u32) {
                             e.mem.set_u32(local, 0);
                         } else {
                             let source = e.mem.u32(e.mem.u32(from + 0x20) + 0x14);
-                            fn_00a6a8b0(e, Ptr::new(block), Ptr::new(source));
+                            e.call(0x00a6_a8b0, &args![block, source]);
                             e.mem.set_u32(block, SLOT_5_MAP_VTABLE);
                             for at in (0x10..0x28).step_by(4) {
                                 let value = x87_quiet_bits(e.mem.u32(source + at));
@@ -645,7 +646,7 @@ pub fn fn_00a6bb00(e: &mut Engine, this: Ptr, dest: Ptr, cloning: u32) {
                             e.mem.set_u32(local, 0);
                         } else {
                             let source = e.mem.u32(e.mem.u32(from + 0x20) + 0x1c);
-                            fn_00a6a8b0(e, Ptr::new(block), Ptr::new(source));
+                            e.call(0x00a6_a8b0, &args![block, source]);
                             e.mem.set_u32(block, SLOT_7_MAP_VTABLE);
                             let value = x87_quiet_bits(e.mem.u32(source + 0x10));
                             e.mem.set_u32(block + 0x10, value);
@@ -660,7 +661,7 @@ pub fn fn_00a6bb00(e: &mut Engine, this: Ptr, dest: Ptr, cloning: u32) {
                             0
                         } else {
                             let source = e.mem.u32(e.mem.u32(from + 0x20) + 4 * index);
-                            fn_00a6a8b0(e, Ptr::new(block), Ptr::new(source)).addr()
+                            e.call(0x00a6_a8b0, &args![block, source]).u32()
                         };
                         e.mem.set_u32(index_slot, copy);
                         array_reserve(e, array, index);
@@ -701,7 +702,7 @@ pub fn fn_00a6bb00(e: &mut Engine, this: Ptr, dest: Ptr, cloning: u32) {
         } else {
             let base = e.mem.u32(e.mem.u32(from + SHADER_MAPS) + 4);
             let source = e.mem.u32(base + 4 * index);
-            fn_00a6a8b0(e, Ptr::new(block), Ptr::new(source));
+            e.call(0x00a6_a8b0, &args![block, source]);
             e.mem.set_u32(block, SHADER_MAP_VTABLE);
             let word = e.mem.u32(source + 0x10);
             e.mem.set_u32(block + 0x10, word);
@@ -761,7 +762,7 @@ pub fn ni_texturing_property_map_load_binary(e: &mut Engine, this: Ptr, stream: 
                 let transform = if block == 0 {
                     0
                 } else {
-                    fn_00a69b00(e, Ptr::new(block)).addr()
+                    e.call(0x00a6_9b00, &args![block]).u32()
                 };
                 e.mem.set_u32(map + 0xc, transform);
                 e.call(TEXTURE_TRANSFORM_LOAD_BINARY, &args![transform, stream]);
@@ -1303,7 +1304,7 @@ pub fn fn_00a69e60(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// `0109c4d8`; thiscall, `RET 4`): [`fn_00a69e60`] and the six floats at +0x10..+0x24
 /// (`FUCOMPP`: a NaN differs).
 pub fn fn_00a69ed0(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !fn_00a69e60(e, this, other) {
+    if !e.call(0x00a6_9e60, &args![this, other]).bool() {
         return false;
     }
     (0..6).all(|i| {
@@ -1319,7 +1320,7 @@ pub fn fn_00a69ed0(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// Unnamed in the engine map; the body compares two shader maps (vtable `0109c4ec`;
 /// thiscall, `RET 4`): [`fn_00a69e60`] and the same word at +0x10.
 pub fn fn_00a69f50(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !fn_00a69e60(e, this, other) {
+    if !e.call(0x00a6_9e60, &args![this, other]).bool() {
         return false;
     }
     e.mem.u32(this.addr() + MAP_EXTRA) == e.mem.u32(other.addr() + MAP_EXTRA)
@@ -1329,7 +1330,7 @@ pub fn fn_00a69f50(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// Unnamed in the engine map; the body compares two slot-7 maps (vtable `0109c500`;
 /// thiscall, `RET 4`): [`fn_00a69e60`] and the float at +0x10 (`FUCOMPP`: a NaN differs).
 pub fn fn_00a69f80(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    fn_00a69e60(e, this, other)
+    e.call(0x00a6_9e60, &args![this, other]).bool()
         && floats_equal(
             e.mem.u32(this.addr() + MAP_EXTRA),
             e.mem.u32(other.addr() + MAP_EXTRA),
@@ -1445,7 +1446,7 @@ pub fn fn_00a6a150(e: &mut Engine, this: Ptr, index: u32, map: u32) {
             if old != 0 {
                 e.vcall(old, 0, &args![1u32]);
             }
-            fn_00a69b40(e, this, map);
+            e.call(0x00a6_9b40, &args![this, map]);
             return;
         }
         if slot_index >= u32::from(e.mem.u16(at + MAP_CAPACITY)) {
@@ -1457,7 +1458,7 @@ pub fn fn_00a6a150(e: &mut Engine, this: Ptr, index: u32, map: u32) {
         if map != 0 {
             count_one_more_map(e, at);
         }
-        fn_00a69b40(e, this, map);
+        e.call(0x00a6_9b40, &args![this, map]);
     });
 }
 
@@ -1532,9 +1533,9 @@ pub fn ni_texturing_property_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> 
             return false;
         }
         let equal = match i {
-            5 => fn_00a69ed0(e, Ptr::new(a), Ptr::new(b)),
-            7 => fn_00a69f80(e, Ptr::new(a), Ptr::new(b)),
-            _ => fn_00a69e60(e, Ptr::new(a), Ptr::new(b)),
+            5 => e.call(0x00a6_9ed0, &args![a, b]).bool(),
+            7 => e.call(0x00a6_9f80, &args![a, b]).bool(),
+            _ => e.call(0x00a6_9e60, &args![a, b]).bool(),
         };
         if !equal {
             return false;
@@ -1565,7 +1566,7 @@ pub fn ni_texturing_property_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> 
             }
             continue;
         }
-        if b == 0 || !fn_00a69f50(e, Ptr::new(a), Ptr::new(b)) {
+        if b == 0 || !e.call(0x00a6_9f50, &args![a, b]).bool() {
             return false;
         }
     }
@@ -1670,7 +1671,7 @@ pub fn ni_texturing_property_map_save_binary(e: &mut Engine, this: Ptr, stream: 
 /// [`ni_texturing_property_map_load_binary`], then the six floats at +0x10..+0x24, four
 /// bytes each (the component size in the stream argument stack word).
 pub fn ni_texturing_property_bump_map_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    ni_texturing_property_map_load_binary(e, this, stream);
+    e.call(0x00a6_b640, &args![this, stream]);
     e.with_stack(4, |e, argument| {
         for i in 0..6 {
             let field = this.addr() + MAP_EXTRA + 4 * i;
@@ -1684,7 +1685,7 @@ pub fn ni_texturing_property_bump_map_load_binary(e: &mut Engine, this: Ptr, str
 /// [`ni_texturing_property_map_save_binary`], then the six floats at +0x10..+0x24, four
 /// bytes each (the component size in the stream argument stack word).
 pub fn ni_texturing_property_bump_map_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    ni_texturing_property_map_save_binary(e, this, stream);
+    e.call(0x00a6_b830, &args![this, stream]);
     e.with_stack(4, |e, argument| {
         for i in 0..6 {
             let field = this.addr() + MAP_EXTRA + 4 * i;
@@ -1698,7 +1699,7 @@ pub fn ni_texturing_property_bump_map_save_binary(e: &mut Engine, this: Ptr, str
 /// `0109c500`, `0109c4ec`; thiscall, `RET 4`): [`ni_texturing_property_map_load_binary`],
 /// then the word at +0x10 (4 bytes; the component size in the stream argument stack word).
 pub fn fn_00a6ba80(e: &mut Engine, this: Ptr, stream: Ptr) {
-    ni_texturing_property_map_load_binary(e, this, stream);
+    e.call(0x00a6_b640, &args![this, stream]);
     e.with_stack(4, |e, argument| {
         stream_read(
             e,
@@ -1715,7 +1716,7 @@ pub fn fn_00a6ba80(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// thiscall, `RET 4`): [`ni_texturing_property_map_save_binary`], then the word at +0x10
 /// (4 bytes; the component size in the stream argument stack word).
 pub fn fn_00a6bac0(e: &mut Engine, this: Ptr, stream: Ptr) {
-    ni_texturing_property_map_save_binary(e, this, stream);
+    e.call(0x00a6_b830, &args![this, stream]);
     e.with_stack(4, |e, argument| {
         stream_write(
             e,
@@ -1738,11 +1739,11 @@ fn map_strings(e: &mut Engine, map: u32, buffer: u32, add: &mut dyn FnMut(&mut E
     add(e, text);
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_CLAMP_MODE]);
     let clamp = (u32::from(e.mem.u16(map + MAP_FLAGS)) >> 12) & 3;
-    let text = ni_texturing_property_get_viewer_string(e, buffer, clamp);
+    let text = e.call(0x00a6_9b90, &args![buffer, clamp]).u32();
     add(e, text);
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_FILTER_MODE]);
     let filter = u32::from(e.mem.u8(map + MAP_FLAGS + 1)) & 0xf;
-    let text = ni_texturing_property_get_viewer_string_ov2(e, buffer, filter);
+    let text = e.call(0x00a6_9c50, &args![buffer, filter]).u32();
     add(e, text);
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_COORD_INDEX]);
     let coordinates = u32::from(e.mem.u16(map + MAP_FLAGS)) & 0xff;

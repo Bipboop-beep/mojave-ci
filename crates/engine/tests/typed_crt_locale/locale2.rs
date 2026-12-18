@@ -608,6 +608,7 @@ fn locale2_setlocale_nolock() {
         locale2::setlocale_nolock(u32, u32, u32) -> u32
     ))
     .by_address()
+    .goes_by_address(&[0x00ec_bf20])
     .max_calls(40_000)
     .inputs(&[
         Input::Of(&[0, 1, 8, 9, 10, 11, 12, 13, 14, 15, 4, 2, u32::MAX]),

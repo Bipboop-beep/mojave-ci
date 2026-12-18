@@ -741,6 +741,7 @@ const LOADER_CALLS: &[u32] = &[
     0x00a5_9c60,
     0x00a5_9d30,
     0x00a5_ecb0,
+    0x00a6_1040,
     0x00a6_1b90,
     0x00aa_13e0,
     0x00af_4200,

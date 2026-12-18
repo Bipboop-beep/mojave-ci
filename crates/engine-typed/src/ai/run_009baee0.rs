@@ -118,7 +118,7 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
         super::operations::muzzleflash_call_member_projectile_light(e, crate::word_as(this))
     );
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    e.call(START_ANIMATIONS, &args![node]);
+    engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(node)); registers node);
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     typed_call!(
         crate::scene::FAMILY,

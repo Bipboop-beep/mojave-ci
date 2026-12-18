@@ -1,13 +1,13 @@
 //! `NiDynamicEffect`: constructor, destructor, RTTI, equality, node-list draining,
 //! streaming and viewer strings.
 
-use super::av_object;
 use super::helpers::{
     append_viewer_class_name, drain_pointer_list_to_pool, enter_spin_lock, leave_spin_lock,
-    ni_sized_delete, store_viewer_string_inline, stream_io_one, INTERLOCKED_INCREMENT, NI_SPRINTF,
-    POOL_FREE_LIST, POOL_LOCK, POOL_LOCK_COUNT, VIEWER_STRING_POINTER,
+    ni_sized_delete, store_viewer_string_inline, stream_io_one, viewer_ptr, INTERLOCKED_INCREMENT,
+    NI_SPRINTF, POOL_FREE_LIST, POOL_LOCK, POOL_LOCK_COUNT,
 };
 use super::layout::NiTPointerList;
+use super::{av_object, geometry};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
@@ -265,7 +265,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                     NI_SPRINTF,
                     &args![buffer, VIEWER_BUFFER_SIZE, format, index],
                 );
-                e.call(VIEWER_STRING_POINTER, &args![buffer, item]).u32()
+                viewer_ptr(e, buffer, item)
             });
             store_viewer_string_inline(e, strings.addr(), text);
             index = index.wrapping_add(1);
@@ -312,9 +312,37 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     this
 }
 
+/// JIP H05 seam: copies all four bytes at +0x9C (including JIP's two light bytes at +0x9E..+0x9F).
+const JIP_H05_COPY_WORD_SITE: u32 = 0x00a6_8d6b;
+
+// Typed from 00a68d40
+pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, cloning: u32) {
+    let base = this.addr();
+    typed_call!(
+        super::FAMILY,
+        0x00a5_ac90,
+        geometry::av_object_copy_members(e, this, Ptr::new(clone), Ptr::new(cloning))
+    );
+    let push_count = e.mem.u32(base + FIELD_PUSH_COUNT);
+    e.mem.set_u32(clone + FIELD_PUSH_COUNT, push_count);
+    let rev_id = e.mem.u32(base + FIELD_REV_ID);
+    e.mem.set_u32(clone + FIELD_REV_ID, rev_id);
+    // Preserve JIP H05 seam: copy the full word at +0x9C when JIP is installed and the site answers.
+    let copy_word = e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0
+        && e.site(JIP_H05_COPY_WORD_SITE, &[]).is_some();
+    if copy_word {
+        let word = e.mem.u32(base + FIELD_ON);
+        e.mem.set_u32(clone + FIELD_ON, word);
+    } else {
+        let on = e.mem.u8(base + FIELD_ON);
+        e.mem.set_u8(clone + FIELD_ON, on);
+    }
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a6_8d40, copy_members(Ptr, u32, u32)),
         entry!(0x00a6_8d80, is_equal(Ptr, Ptr) -> bool),
         entry!(0x00a6_8e30, clear_unaffected_nodes(Ptr)),
         entry!(0x00a6_8ea0, load_binary(Ptr, Ptr)),

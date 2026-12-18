@@ -62,6 +62,10 @@ const SET_TARGET_BOOL: u32 = 0x00c2_9d60;
 /// run, by address on the main thread's), and the animation family's interpolator bodies the
 /// update's worlds put in their slots.
 const EMISSION_BY_ADDRESS: &[u32] = &[
+    0x0045_7990,
+    0x004a_3760,
+    0x0053_d280,
+    0x0063_9780,
     0x00ec_adb8,
     0x00ec_62c0,
     0x0043_b300,
@@ -129,6 +133,7 @@ fn emission_stand_ins(e: &mut Engine, rands: &[u32]) {
     stand_ins(e);
     for page in [
         0x0101_6000,
+        0x0101_7000,
         0x0101_f000,
         0x0102_8000,
         0x0102_9000,
@@ -150,6 +155,9 @@ fn emission_stand_ins(e: &mut Engine, rands: &[u32]) {
     e.mem.set_u64(0x0101_6ff0, 1.5f64.to_bits());
     e.mem.set_u64(0x0109_9ee0, (1.0f64 / 3.0).to_bits());
     e.mem.set_u32(0x0101_6248, HALF);
+    e.mem.set_u32(0x0101_62c0, TWO);
+    e.mem.set_u32(0x0101_7718, 3.0f32.to_bits());
+    words(e, 0x011f_426c, &[0, 0, 0]);
     e.mem.set_u16(0x010b_e248, 0xffff);
     e.mem.set_u16(0x011a_e75c, 5);
     e.mem.set_u32(0x0109_6324, NO_TIME);
@@ -277,10 +285,34 @@ fn emission_stand_ins(e: &mut Engine, rands: &[u32]) {
         e.mem.set_u32(a[0], n);
         ret(n)
     });
-    // The skinned emissions and the skin partition's constructor and maker.
-    e.register(0x00c1_e080, logged::<0xe080>);
-    e.register(0x00c1_e4e0, logged::<0xe4e0>);
-    e.register(0x00c1_dec0, logged::<0xdec0>);
+    // The skin partition's constructor and maker, and point/random helpers for skinned emission.
+    e.register(0x0045_7990, |e, a| {
+        let [x, y, z] = [e.mem.f32(a[0]), e.mem.f32(a[0] + 4), e.mem.f32(a[0] + 8)];
+        ret_f(f64::from((x * x + y * y + z * z).sqrt()))
+    });
+    e.register(0x004a_3760, |e, a| {
+        let s = f32::from_bits(a[1]);
+        for i in 0..3u32 {
+            let v = e.mem.f32(a[2] + 4 * i) * s;
+            e.mem.set_f32(a[0] + 4 * i, v);
+        }
+        ret(a[0])
+    });
+    e.register(0x0053_d280, |e, a| {
+        let d = f32::from_bits(a[2]);
+        for i in 0..3u32 {
+            let v = e.mem.f32(a[0] + 4 * i) / d;
+            e.mem.set_f32(a[1] + 4 * i, v);
+        }
+        ret(a[1])
+    });
+    e.register(0x0063_9780, |e, _| {
+        let i = e.mem.u32(RAND_SEQ);
+        let n = e.mem.u32(RAND_SEQ + 4).max(1);
+        e.mem.set_u32(RAND_SEQ, i + 1);
+        let r = e.mem.u32(RAND_SEQ + 8 + 4 * (i % n)) as f32 / 32767.0;
+        ret_f(f64::from(r))
+    });
     e.register(0x00a8_1f90, |e, a| {
         log(e, 0x1f90, a[0]);
         ret(a[0])
@@ -1531,9 +1563,29 @@ fn particles_mesh_position_velocity() {
                 let skin_data = block(e, 0x48, &[0; 18]);
                 e.mem.set_u32(skin_data + 0x44, 2);
                 e.mem.set_u32(skin + 8, skin_data);
+                let root = object(e, 0xa0);
+                transform_at(e, root + 0x68, case, 4);
+                e.mem.set_u32(skin + 0x10, root);
                 let skinned = object(e, 0x10);
                 if case.word(2) == 2 {
-                    e.mem.set_u32(skinned + 8, 0x77);
+                    let partitions = object(e, 0x10);
+                    let entry = e.mem.alloc(0x2c);
+                    let vmap = e.mem.alloc(8);
+                    for i in 0..4u16 {
+                        e.mem.set_u16(vmap + 2 * u32::from(i), i);
+                    }
+                    let tris = e.mem.alloc(6);
+                    e.mem.set_u16(tris, 0);
+                    e.mem.set_u16(tris + 2, 1);
+                    e.mem.set_u16(tris + 4, 2);
+                    e.mem.set_u32(entry + 0x0c, vmap);
+                    e.mem.set_u32(entry + 0x14, tris);
+                    e.mem.set_u16(entry + 0x1c, 3);
+                    e.mem.set_u16(entry + 0x1e, 1);
+                    e.mem.set_u16(entry + 0x24, 0);
+                    e.mem.set_u16(partitions + 8, 1);
+                    e.mem.set_u32(partitions + 0x0c, entry);
+                    e.mem.set_u32(skinned + 8, partitions);
                 }
                 let skinned_items = block(e, 8, &[skinned, 0]);
                 e.mem.set_u32(m + 0x68, skinned_items);
@@ -1545,6 +1597,7 @@ fn particles_mesh_position_velocity() {
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0052_4c40])
         .goes_by_address(&[0x0052_5340])
+        .goes_by_address(&[0x00a8_1f90])
         .run()
         .assert_same();
     }
@@ -1846,6 +1899,22 @@ fn particles_skinned_refresh() {
         vec![this, g]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+        0x00a7_d370,
+        0x00a7_d490,
+        0x00a7_d550,
+    ])
+    .goes_by_address(&[0x00a8_1f90])
     .run()
     .assert_same();
 }

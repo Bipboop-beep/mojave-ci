@@ -1787,6 +1787,7 @@ fn moon_initialize_builds_the_quads_and_nodes() {
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0043_9410, 0x0043_fa80])
         .goes_by_address(&[0x0052_4ac0])
+        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }
@@ -1949,6 +1950,7 @@ fn moon_update_moves_and_shows_the_parts() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x0052_4ac0])
+        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }
@@ -2877,6 +2879,7 @@ fn sun_destructor_and_scalar_deleting_destructor() {
         .family(&SCENE)
         .family(&DISPATCH)
         .family(&DRAW_F)
+        .goes_by_address(&[PICK_DESTRUCT])
         .setup(|e, _| {
             e.register(PICK_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(0x2c);
@@ -2911,6 +2914,7 @@ fn pick_deleting_destructor_frees_on_bit_0() {
     ))
     .family(&SKY)
     .family(&DRAW_F)
+    .goes_by_address(&[PICK_DESTRUCT])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(PICK_DESTRUCT, |_, _| Ret::default());
@@ -3425,6 +3429,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
         })
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0051_cf00, 0x00a7_5c20])
+        .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00a8_16a0, 0x00e9_8f20])
         .run()
         .assert_same();
 }
@@ -3810,6 +3815,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
         0x00a7_2bb0,
         0x00a7_2ca0,
     ])
+    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
 }
@@ -3866,6 +3872,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         0x00a7_2bb0,
         0x00a7_2ca0,
     ])
+    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
 }
@@ -3896,6 +3903,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         0x00a7_2bb0,
         0x00a7_2ca0,
     ])
+    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3932,6 +3940,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         0x00a7_2bb0,
         0x00a7_2ca0,
     ])
+    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
 }
@@ -3952,6 +3961,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
         e.register(BUILD_FIRST_CONTROLLER, |_, _| 0u32.into_ret());
         build_child(e, &scene, case.word(0))
     })
+    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
     // An emitter kind nothing handles: the shape is deleted and null answered.
@@ -3975,6 +3985,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
         build_child(e, &scene, case.word(0))
     })
     .goes_by_address(&[0x004d_7d70])
+    .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
     .run()
     .assert_same();
 }

@@ -32,13 +32,13 @@ const FTOL2: u32 = 0x00ec_62c0;
 type Entry = Ptr<PackerEntry>;
 
 /// The packer entry's vertex count, as a converter reads it before each vertex.
-fn vertex_count(e: &Engine, entry: Entry) -> u16 {
+pub(crate) fn vertex_count(e: &Engine, entry: Entry) -> u16 {
     e.get(entry, PackerEntry::usCount)
 }
 
 /// The source element of vertex `vertex` through the 16-bit index array: the index times the source
 /// stride (read here) on from the source.
-fn indexed(e: &Engine, entry: Entry, index: u32, source: u32, vertex: u16) -> u32 {
+pub(crate) fn indexed(e: &Engine, entry: Entry, index: u32, source: u32, vertex: u16) -> u32 {
     let at = u32::from(e.mem.u16(index.wrapping_add(u32::from(vertex) * 2)));
     at.wrapping_mul(e.get(entry, PackerEntry::uiSourceStride))
         .wrapping_add(source)
@@ -47,7 +47,7 @@ fn indexed(e: &Engine, entry: Entry, index: u32, source: u32, vertex: u16) -> u3
 /// A converter without a source: each vertex's slot filled with `byte` (`memset` of the size a vertex,
 /// read before the first and again after each), the destination stepping by its stride. Answers the
 /// bytes written.
-fn fill_vertices(e: &mut Engine, entry: Entry, byte: u32) -> u32 {
+pub(crate) fn fill_vertices(e: &mut Engine, entry: Entry, byte: u32) -> u32 {
     let mut destination = e.get(entry, PackerEntry::pDestination);
     if vertex_count(e, entry) == 0 {
         return 0;
@@ -176,7 +176,7 @@ pub fn copy_narrower(e: &mut Engine, entry: u32) -> u32 {
 }
 
 /// Clears `count` words from `at` on (`REP STOSD`).
-fn zero_words(e: &mut Engine, at: u32, count: u16) {
+pub(crate) fn zero_words(e: &mut Engine, at: u32, count: u16) {
     for word in 0..u32::from(count) {
         e.mem.set_u32(at.wrapping_add(4 * word), 0);
     }
@@ -691,8 +691,6 @@ pub fn copy_strided(
 /// word), the new buffer `00e8bfa0` and the lock `00e8bff0` (above), the skinned positions' pack
 /// `00687d40` (`thiscall` on the skin object: the geometry data, the position and normal destinations,
 /// 0, 0, the stride) and the imported `LeaveCriticalSection` (import slot `00fdf100`).
-const VERTEX_LAYOUT: u32 = 0x00e8_c120;
-const SET_FORMAT: u32 = 0x00e8_f010;
 /// The most texture sets (`011bf558`).
 const TEXTURE_SET_LIMIT: u32 = 0x011b_f558;
 
@@ -748,25 +746,35 @@ pub fn pack_untransformed(
         let description = frame + 0x1c;
         e.mem.set_u32(format_at, 0);
         e.mem.set_u32(stride_at, 0);
-        e.call(
-            VERTEX_LAYOUT,
-            &args![
-                this.addr(),
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_c120,
+            crate::shader::d3d_stage_state_pool::vb_manager_layout_vertex_format(
+                e,
+                this,
                 data.addr(),
                 0u32,
-                format_at,
-                stride_at,
-                position_at,
-                unused_at,
-                normal_at,
-                colour_at,
-                texture_at
-            ],
+                Ptr::new(format_at),
+                Ptr::new(stride_at),
+                Ptr::new(position_at),
+                Ptr::new(unused_at),
+                Ptr::new(normal_at),
+                Ptr::new(colour_at),
+                Ptr::new(texture_at)
+            )
         );
         let buffer_data = e.get(geometry, GeometryData::m_pkBuffData);
         let buffers = Ptr::<GeometryBufferData>::new(buffer_data);
         let format = e.mem.u32(format_at);
-        e.call(SET_FORMAT, &args![buffer_data, format]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f010,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_fvf(
+                e,
+                Ptr::new(buffer_data),
+                format
+            )
+        );
         if e.get(buffers, GeometryBufferData::m_uiStreamCount) > 0 {
             let strides = e.get(buffers, GeometryBufferData::m_puiVertexStride);
             let stride = e.mem.u32(stride_at);

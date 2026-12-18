@@ -47,7 +47,11 @@ pub fn bs_frustum_fov_controller_is_equal(e: &mut Engine, this: Ptr, other: Ptr)
 
 // Typed from 00a95ca0
 pub fn bs_grab_ik_note_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a7_24d0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
 }
 
 // Typed from 00a35840
@@ -206,7 +210,11 @@ pub fn ni_float_interp_controller_load_binary(e: &mut Engine, this: Ptr, stream:
 
 // Typed from 00a4eaf0
 pub fn ni_floats_extra_data_point3_controller_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_7630, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(e, this, stream)
+    );
 }
 
 // Typed from 00a88a40

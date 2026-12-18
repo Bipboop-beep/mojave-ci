@@ -223,6 +223,7 @@ fn set_nine_flags_diff() {
 
             vec![this]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

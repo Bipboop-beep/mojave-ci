@@ -187,7 +187,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(links))
     );
-    e.call(TIME_CONTROLLER_DESTRUCTOR, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCTOR, crate::nimain::time_controller::destruct(e, crate::word_as(object)); registers object);
 }
 
 /// The fields a new controller gets after the base constructor: no links, no interpolators.

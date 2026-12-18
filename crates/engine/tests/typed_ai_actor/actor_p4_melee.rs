@@ -945,6 +945,7 @@ fn actor_p4_melee_swing() {
         .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
         .goes_by_address(&[0x004b_df00, 0x004b_e380, 0x004c_8c10])
         .goes_by_address(&[0x0043_9f50, 0x0064_6310, 0x0064_63e0])
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

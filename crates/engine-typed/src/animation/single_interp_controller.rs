@@ -127,10 +127,7 @@ pub fn set_interpolator(e: &mut Engine, this: Ptr, interpolator: Ptr, _index: u3
 /// ProcessClone`, then the interpolator's own `ProcessClone` (slot +0x68) with the process when
 /// there is one.
 pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    e.call(
-        TIME_CONTROLLER_PROCESS_CLONE,
-        &args![this.addr(), process.addr()],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this.addr()), crate::word_as(process.addr())); registers this.addr(), process.addr());
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     if interpolator != 0 {
         e.vcall(interpolator, SLOT_PROCESS_CLONE, &args![process.addr()]);
@@ -292,7 +289,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         &args![this.addr(), strings.addr()],
     );
     let class_name = e.mem.u32(RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, strings.addr(), text);
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     if interpolator != 0 {

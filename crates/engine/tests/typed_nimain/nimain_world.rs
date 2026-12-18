@@ -51,6 +51,7 @@ pub(super) fn object_world(e: &mut Engine) {
     e.map(0x0109_a000, 0x2000);
     e.mem.set_u32(SNAP_EPSILON, 0x322b_cc77);
     e.map(0x011f_4000, 0x3000);
+    e.map(0x5151_0000, 0x10000);
     e.mem.set_u32(0x0109_b220, 0);
     e.mem.set_u32(0x011f_4400, 10);
     e.mem.set_u32(0x011f_4418, 0x5151_0000);
@@ -84,14 +85,35 @@ pub(super) fn object_world(e: &mut Engine) {
     e.mem.set_u32(0x011f_5f2c, 0x5151_001c);
     e.mem.set_u32(0x011f_5f6c, 0x5151_001d);
     e.mem.set_u32(0x011f_6050, 0x5151_001e);
+    e.mem.set_u32(0x011f_450c, 0x5151_001f);
+    e.mem.set_u32(0x011f_5b70, 0x5151_0020);
+    e.mem.set_u32(0x011f_5b90, 0x5151_0021);
+    e.mem.set_u32(0x011f_4a40, 0x5151_0022);
+    e.mem.set_u32(0x011f_5eac, 0x5151_0023);
+    e.mem.set_u32(0x011f_5eb4, 0x5151_0024);
+    e.mem.set_u32(0x011f_5e94, 0x5151_0025);
+    e.mem.set_u32(0x011f_49e4, 0x5151_0026);
+    e.mem.set_u32(0x011f_4430, 0x5151_0027);
+    e.mem.set_u32(0x011f_443c, 0x5151_0028);
+    e.mem.set_u32(0x011f_5e84, 0x5151_0029);
+    e.mem.set_u32(0x011f_5b78, 0x5151_002a);
+    e.mem.set_u32(0x011f_4a88, 0x5151_002b);
+    e.mem.set_u32(0x011f_5af4, 0x5151_002c);
+    e.mem.set_u32(0x011f_4a20, 0x5151_002d);
+    e.mem.set_u32(0x011f_4a70, 0x5151_002e);
+    e.mem.set_u32(0x011f_5e8c, 0x5151_002f);
 }
 
-/// Registers the viewer-string formatting doubles that `NiObject`/`NiObjectNET::GetViewerStrings` call.
+/// Maps `.rdata` label pages and registers allocator, `NiSprintf` and array-append doubles
+/// needed by native `NiGetViewerString` (`00a7d330`..`00a7d5e0`).
 pub(super) fn object_viewer_doubles(e: &mut Engine) {
-    e.register(0x00a7_d330, |_, a| (0x6000_0000 ^ a[0]).into_ret());
-    e.register(0x00a7_d5a0, |_, a| (0x6100_0000 ^ a[1]).into_ret());
-    e.register(0x00a7_d510, |_, a| (0x6200_0000 ^ a[1]).into_ret());
-    e.register(0x00a7_d5e0, |_, a| (0x6300_0000 ^ a[1]).into_ret());
+    e.map(0x5151_0000, 0x10000);
+    e.map(0x0101_0000, 0x10000);
+    e.map(0x0103_a000, 0x3000);
+    e.map(0x0104_0000, 0x5000);
+    e.map(0x0109_5000, 0xd000);
+    e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+    e.register(0x00a3_05b0, |_, _| Ret::default());
     e.register(0x0096_ad30, |e, a| {
         e.mem.set_u16(a[0] + 8, a[1].to_le_bytes()[0] as u16);
         Ret::default()
@@ -103,22 +125,14 @@ pub(super) fn object_viewer_doubles(e: &mut Engine) {
     });
 }
 
-/// Registers all viewer-string formatting and array-append doubles used by `NiMain` classes.
+/// Registers all viewer-string allocator, array-append and bound-viewer doubles used by `NiMain`.
 pub(super) fn all_viewer_doubles(e: &mut Engine) {
     object_viewer_doubles(e);
-    e.register(0x00a7_d370, |_, a| (0x6400_0000 ^ a[0] ^ a[1]).into_ret());
-    e.register(0x00a7_d410, |_, a| (0x6600_0000 ^ a[0] ^ a[1]).into_ret());
-    e.register(0x00a7_d490, |_, a| (0x6800_0000 ^ a[0] ^ a[1]).into_ret());
-    e.register(0x00a7_d4d0, |_, a| (0x6900_0000 ^ a[0] ^ a[1]).into_ret());
-    e.register(0x00a7_d550, |_, a| (0x6a00_0000 ^ a[0] ^ a[1]).into_ret());
     e.register(0x0096_a610, |e, a| {
         let idx = e.mem.u16(a[0] + 0xa);
         e.mem.set_u16(a[0] + 0xa, idx.wrapping_add(1));
         u32::from(idx).into_ret()
     });
-    e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
-    e.register(0x00a3_05b0, |_, _| Ret::default());
-    e.register(0x00a7_fb20, |_, a| (0x6b00_0000 ^ a[0] ^ a[1]).into_ret());
 }
 
 /// Allocates a minimal `NiTPrimitiveArray<char*>` header suitable for `GetViewerStrings`.
@@ -143,8 +157,6 @@ pub(super) fn register_stream_doubles(e: &mut Engine) {
     e.register(0x00a6_41f0, |_, _| Ret::default());
     e.register(0x00a6_45b0, |_, _| Ret::default());
     e.register(0x00a6_4670, |_, _| Ret::default());
-    e.register(0x00a5_9be0, |_, _| Ret::default());
-    e.register(0x00a6_9780, |_, _| Ret::default());
 }
 
 /// Allocates a `NiStream` with version, binary input/output callbacks, and stream vtable slots.

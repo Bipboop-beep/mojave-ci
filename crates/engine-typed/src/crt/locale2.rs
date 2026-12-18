@@ -28,7 +28,6 @@ const CALLOC_CRT: u32 = 0x00ed_0d24;
 const FREE: u32 = 0x00ec_d291;
 /// `__invoke_watson` (`00ec7b08`, five words) and `strpbrk` (`00ecbf20`), cdecl.
 const INVOKE_WATSON: u32 = 0x00ec_7b08;
-const STRPBRK: u32 = 0x00ec_bf20;
 /// `__strcats` (`00ecf8cd`), whose variable list only a call by address can carry.
 const STRCATS: u32 = 0x00ec_f8cd;
 /// The import slot of `InterlockedDecrement`.
@@ -707,7 +706,7 @@ fn set_each_named(e: &mut Engine, info: u32, locale: u32, buffer: u32) -> u32 {
     let mut counted = 0u32;
     let mut at = locale;
     loop {
-        let mark = e.call(STRPBRK, &args![at, CATEGORY_SEPARATORS]).u32();
+        let mark = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(at), crate::word_as(CATEGORY_SEPARATORS)); registers).u32();
         if mark == 0 {
             return 0;
         }

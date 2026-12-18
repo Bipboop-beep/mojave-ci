@@ -405,7 +405,7 @@ pub fn bhk_ni_collision_object_register_streamables(e: &mut Engine, this: Ptr, s
     if !body.is_null() {
         e.vcall(body.addr(), SLOT, &args![stream]);
     }
-    e.call(0x00a8_1010, &args![this, stream]).u8()
+    { let arg0 = this; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_1010, crate::nimain::collision_object::register_streamables(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.u8()
 }
 
 // Typed from 00c6b760
@@ -413,7 +413,7 @@ pub fn bhk_ni_collision_object_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -
     const SP_WORLD_OBJECT: u32 = 0x10;
     const M_U_FLAGS: u32 = 0xc;
     const SLOT: u32 = 0x5c;
-    if !e.call(0x00a8_1060, &args![this, other]).bool() {
+    if !{ let arg0 = this; let arg1 = other; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_1060, crate::nimain::collision_object::is_equal(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.bool() {
         return 0;
     }
     let body = Ptr::<()>::new(e.mem.u32(this.byte_add(SP_WORLD_OBJECT).addr()));

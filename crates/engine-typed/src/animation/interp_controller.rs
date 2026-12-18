@@ -57,7 +57,7 @@ pub fn reset_time_extrema(e: &mut Engine, this: Ptr) {
 /// bit 5 of the controller's flags when non-zero and clears it otherwise; the stream's position
 /// advances by what the read answered.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION));
     if !(0x0a01_0068..0x0a01_006d).contains(&version) {
         return;
@@ -90,12 +90,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// stored into the low byte of the word that held the class-name string, so that word's upper
 /// bytes go to the bool form), each appended to the array.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(TIME_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let strings = strings.addr();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let managed = (e.mem.u8(this.addr().wrapping_add(FLAGS)) >> 5) & 1;
@@ -130,5 +130,5 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
 /// `NiInterpController::LinkObject` (Xbox PDB): a jump to `NiTimeController::LinkObject`
 /// (`00a6d500`), passing on `this` and the stream.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }

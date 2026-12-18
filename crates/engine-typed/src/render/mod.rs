@@ -32,6 +32,7 @@ use engine_core::{entry, AbiFn};
 
 pub mod buffer_2d;
 pub mod draw;
+pub mod dx9_buffer_data;
 pub mod layout;
 pub mod pass;
 pub mod passes;
@@ -56,7 +57,7 @@ pub static RENDER: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         // The texture stage.
         entry!(0x00e7_eb00, stage::bind(Ptr<_>, u8) -> bool),
         entry!(0x00e7_ea00, stage::apply(Ptr<_>)),
@@ -117,5 +118,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a8_f2c0, buffer_2d::create_with_data(u32, u32, Ptr) -> Ptr<_>),
         entry!(0x00a8_f330, buffer_2d::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>),
         entry!(0x00a8_f380, buffer_2d::get_viewer_strings(Ptr, Ptr)),
-    ]
+    ];
+    all.extend(dx9_buffer_data::funcs());
+    all
 }

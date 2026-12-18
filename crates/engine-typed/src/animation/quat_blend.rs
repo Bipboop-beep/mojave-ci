@@ -112,10 +112,11 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// (`00a69800`).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(0x00a3_7980, &args![this, stream]);
-    e.call(
-        0x00a6_9800,
-        &args![this.addr().wrapping_add(QUATERNION_VALUE), stream],
-    );
+    {
+        let arg0 = this.addr().wrapping_add(QUATERNION_VALUE);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00a554e0
@@ -394,7 +395,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, target: u32, value: Ptr) -> 
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(0x00a3_8080, &args![this, strings]);
     let class_name: u32 = e.global(RTTI);
-    let text = e.call(0x00a7_d330, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let text = e
         .call(

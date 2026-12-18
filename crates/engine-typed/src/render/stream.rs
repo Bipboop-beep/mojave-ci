@@ -23,7 +23,6 @@ pub fn note_head_check() {
 }
 
 /// `00e6d760` (`thiscall` on the renderer, a declaration word): the vertex declaration.
-const DECLARATION: u32 = 0x00e6_d760;
 /// The stream limit (`011bf558`).
 const STREAM_LIMIT: u32 = 0x011b_f558;
 /// The RTTI records the packer tells the data's kind by: the triangle list data (walked up the data's
@@ -35,10 +34,7 @@ const GET_TRI_LIST: u32 = 0x00a7_b850;
 /// `NiD3DHLSLVertexShader::GetEntryPoint` (`00e8bf90`, on the renderer's +0x8bc), the buffer data's
 /// stream count set (`00e8ef10`), `PackUntransformedVB` (`00e8c1e0`), the index buffer maker
 /// (`00e8f200`, on the renderer's +0x8c0) and `NiGeometryBufferData::RemoveIB` (`00e8eee0`).
-const SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 const PACK_UNTRANSFORMED_VB: u32 = 0x00e8_c1e0;
-const INDEX_BUFFER: u32 = 0x00e8_f200;
-const REMOVE_IB: u32 = 0x00e8_eee0;
 /// Whether the device is Direct3D 9Ex (`0126f0d0`, a byte).
 const DIRECT3D_IS_EX: u32 = 0x0126_f0d0;
 /// The render state cache's `SetVertexDeclaration` (slot 0xac, `00e90fc0`).
@@ -129,7 +125,15 @@ pub fn prepare_streams(
             if shader_declaration != 0 && crate::draw::shapes::asks(e, shader_declaration, 0x8c) {
                 let word = e.mem.u32(shader_declaration.wrapping_add(0x2c));
                 let renderer = e.mem.u32(base.wrapping_add(0x18));
-                declaration = Some(e.call(DECLARATION, &args![renderer, word]).u32());
+                declaration = Some(typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e6_d760,
+                    crate::shader::d3d_renderer_misc::renderer_get_built_declaration(
+                        e,
+                        Ptr::new(renderer),
+                        word
+                    )
+                ));
             }
         }
         if declaration.is_none() {
@@ -328,7 +332,15 @@ pub fn pack_geometry_buffer(
     }
     if packed {
         if count != e.mem.u32(b.wrapping_add(0x20)) {
-            e.call(SET_STREAM_COUNT, &args![buffer, count]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_ef10,
+                crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                    e,
+                    Ptr::new(buffer),
+                    count
+                )
+            );
             dirty = 0xfff;
         }
     } else {
@@ -343,7 +355,15 @@ pub fn pack_geometry_buffer(
                 }
             }
         }
-        e.call(SET_STREAM_COUNT, &args![buffer, count]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_ef10,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                e,
+                Ptr::new(buffer),
+                count
+            )
+        );
         e.mem.set_u32(b.wrapping_add(0x38), 0);
         dirty = 0xfff;
     }
@@ -396,28 +416,32 @@ pub fn pack_geometry_buffer(
             let word = e.mem.u32(b.wrapping_add(0x30));
             e.mem.set_u32(s, word);
             let manager = e.mem.u32(this.addr().wrapping_add(0x8c0));
-            let made = e
-                .call(
-                    INDEX_BUFFER,
-                    &args![
-                        manager,
-                        list,
-                        index_count,
-                        index_count,
-                        old,
-                        s,
-                        not_ex,
-                        dynamic
-                    ],
+            let made = typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_f200,
+                crate::shader::d3d_index_buffers::pack_buffer(
+                    e,
+                    Ptr::new(manager),
+                    list,
+                    index_count,
+                    index_count,
+                    old,
+                    slot,
+                    not_ex,
+                    dynamic,
                 )
-                .u32();
+            );
             (made, e.mem.u32(s))
         });
         if index_buffer == 0 {
             return false;
         }
         if old != index_buffer {
-            e.call(REMOVE_IB, &args![buffer]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_eee0,
+                crate::shader::d3d_geometry_buffers::buffer_data_remove_ib(e, Ptr::new(buffer))
+            );
             e.mem.set_u32(b.wrapping_add(0x34), index_buffer);
             e.mem.set_u32(b.wrapping_add(0x2c), index_count);
             e.mem.set_u32(b.wrapping_add(0x30), offset);

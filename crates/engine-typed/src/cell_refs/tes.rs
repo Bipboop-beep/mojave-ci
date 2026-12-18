@@ -3709,8 +3709,7 @@ pub fn tes_create_texture_image(
                 )
             )
             .addr();
-            let texture = e
-                .call(0x00a5_fd70, &args![string, 0x011a_9598u32, 1u32, 0u32])
+            let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(string), crate::word_as(0x011a_9598u32), crate::word_as(1u32), crate::word_as(0u32)); registers)
                 .u32();
             typed_call!(
                 crate::scene::FAMILY,
@@ -3873,9 +3872,17 @@ pub fn fn_004571c0(
         0x0070_5fc0,
         crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(target), 0u32)
     );
-    e.call(
+    typed_call!(
+        crate::collision::FAMILY,
         0x00e9_8e20,
-        &args![target, NI_POINT3_ZERO, NI_POINT3_ZERO, 0u32],
+        crate::collision::pick_results::pick_objects(
+            e,
+            crate::word_as(target),
+            NI_POINT3_ZERO,
+            NI_POINT3_ZERO,
+            false,
+        );
+        words target, NI_POINT3_ZERO, NI_POINT3_ZERO, 0u32
     );
     let tes = tes_singleton(e);
     if typed_call!(

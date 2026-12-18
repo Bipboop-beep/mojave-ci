@@ -158,7 +158,7 @@ pub fn fn_00a7fc00(
     let texture: Ptr<NiRenderedTexture> = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00a7fb80(e, Ptr::new(block))
+        Ptr::new(e.call(0x00a7_fb80, &args![block]).u32())
     };
     let at = texture.addr();
     for word in 0..3 {

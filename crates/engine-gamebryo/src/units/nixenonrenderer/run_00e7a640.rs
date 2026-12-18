@@ -88,7 +88,7 @@ pub fn fn_00e7a760(e: &mut Engine) -> bool {
     for index in 0..0x12u32 {
         let block = e.call(ALLOCATE, &args![0x14u32]).u32();
         let object = if block != 0 {
-            fn_00e7a640(e, Ptr::new(block)).addr()
+            e.call(0x00e7_a640, &args![block]).u32()
         } else {
             0
         };
@@ -128,7 +128,7 @@ pub fn fn_00e7a860(e: &mut Engine) -> bool {
         .u32();
     if block == 0 {
         e.mem.set_u32(OUTER_TABLE_SLOT, 0);
-        return fn_00e7a760(e);
+        return e.call(0x00e7_a760, &args![]).bool();
     }
     e.mem.set_u16(block + 8, 0);
     e.mem.set_u16(block + 0xe, 1);
@@ -137,7 +137,7 @@ pub fn fn_00e7a860(e: &mut Engine) -> bool {
     e.mem.set_u32(block + 4, 0);
     e.mem.set_u32(block, 0x010e_e898);
     e.mem.set_u32(OUTER_TABLE_SLOT, block);
-    fn_00e7a760(e)
+    e.call(0x00e7_a760, &args![]).bool()
 }
 
 // Translated from 00e7a8b0 (decompiled, FalloutNV.exe 1.4.0.525)

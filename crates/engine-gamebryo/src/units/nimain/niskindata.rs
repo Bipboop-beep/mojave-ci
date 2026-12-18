@@ -473,7 +473,7 @@ pub fn ni_skin_data_compute_bone_bounds(e: &mut Engine, this: Ptr, positions: Pt
                 let capacity = e.mem.u32(set + 4);
                 if count == capacity {
                     let size = if capacity != 0 { capacity * 2 } else { 1 };
-                    fn_00a84e70(e, points, size);
+                    e.call(0x00a8_4e70, &args![points, size]);
                     count = e.mem.u32(set + 8);
                 }
                 let to = e.mem.u32(set).wrapping_add(count.wrapping_mul(12));

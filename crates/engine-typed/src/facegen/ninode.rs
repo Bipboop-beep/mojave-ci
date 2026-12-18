@@ -854,7 +854,7 @@ fn add_animation_value(e: &mut Engine, this: Ptr, strings: u32, value: Value, in
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ea70, crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, RTTI));
-    let line = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+    let line = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, line);
     for (offset, format) in VIEWER_FLAGS {
         let buffer = e.call(OPERATOR_NEW, &args![0x20u32]).u32();

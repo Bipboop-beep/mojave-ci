@@ -88,6 +88,7 @@ fn register_streamables_answers_the_parent() {
         0x00a4_61c0,
         light_color_controller::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x00a5_7780])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x00a5_7780, |_, a| (a[0] ^ a[1]).into_ret());
@@ -342,7 +343,7 @@ fn link_object_makes_the_interpolator_of_old_files() {
         0x00a4_d3a0,
         light_color_controller::link_object(Ptr<_>, Ptr<_>)
     ))
-    .goes_by_address(&[0x00a4_95f0])
+    .goes_by_address(&[0x00a4_95f0, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -455,6 +456,7 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -610,6 +612,7 @@ fn get_viewer_strings_appends_the_class_name() {
         });
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

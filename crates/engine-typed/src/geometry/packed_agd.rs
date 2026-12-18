@@ -191,7 +191,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: This, strings: Ptr<NiTArray>) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3e40, crate::nimain::additional_geometry_data::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(CLASS_NAME);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_NAME, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot.addr(), text);
         add_viewer_string(e, strings, slot.addr());
         let index = e.get(

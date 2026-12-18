@@ -118,7 +118,7 @@ pub fn ni_p_sys_collider_manager_create_clone(e: &mut Engine, this: Ptr, process
     } else {
         construct_collider_manager(e, block)
     };
-    fn_00c2d3b0(e, this, clone, process);
+    e.call(0x00c2_d3b0, &args![this, clone, process]);
     clone
 }
 

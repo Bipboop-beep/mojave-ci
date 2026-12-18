@@ -1,10 +1,20 @@
 //! `NiPoint3::UnitizeVectors` and the Xenon fast square root it uses: a table of mantissa
 //! roots indexed by the top mantissa bits, with the exponent halved.
 
+use super::helpers::ni_alloc;
 use super::layout::NiPoint3;
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
-use engine_core::{entry, AbiFn, Engine};
+use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
+use engine_core::{entry, typed_call, AbiFn, Engine};
+
+/// Size and entry count of the fast-sqrt mantissa table allocated by [`build_sqrt_table`].
+const SQRT_TABLE_BYTES: u32 = 0x400;
+const SQRT_TABLE_HALF_ENTRIES: u32 = 0x80;
+const SQRT_TABLE_HIGH_OFFSET: u32 = 0x200;
+const FLOAT_MANTISSA_MASK: u32 = 0x007f_ffff;
+const EXP_ONE_PREFIX: u32 = 0x3f80;
+const EXP_TWO_PREFIX: u32 = 0x4000;
 
 /// `011f4aa8`: the pointer to the square-root mantissa table (256 words, indexed by the top
 /// eight mantissa bits with the exponent's low bit folded in) that the fast square root ORs
@@ -88,10 +98,33 @@ fn unitize_vectors_in<R: Real>(e: &mut Engine, start: u32, count: i32, stride: u
     }
 }
 
+fn root_mantissa(e: &mut Engine, bits: u32) -> u32 {
+    let value = x87_load32(bits);
+    let root = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6040,
+        crate::crt::math::ci_sqrt(e, value)
+    );
+    x87_quiet_bits(x87_store32(root)) & FLOAT_MANTISSA_MASK
+}
+
+// Typed from 00a59b50
+pub fn build_sqrt_table(e: &mut Engine) -> Ptr {
+    let table = ni_alloc(e, SQRT_TABLE_BYTES);
+    for index in 0..SQRT_TABLE_HALF_ENTRIES {
+        let low = root_mantissa(e, (index | EXP_ONE_PREFIX) << 16);
+        e.mem.set_u32(table + index * 4, low);
+        let high = root_mantissa(e, (index | EXP_TWO_PREFIX) << 16);
+        e.mem
+            .set_u32(table + SQRT_TABLE_HIGH_OFFSET + index * 4, high);
+    }
+    Ptr::new(table)
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![entry!(
-        0x00a7_e960,
-        unitize_vectors(Ptr<NiPoint3>, i32, u32)
-    )]
+    vec![
+        entry!(0x00a5_9b50, build_sqrt_table() -> Ptr),
+        entry!(0x00a7_e960, unitize_vectors(Ptr<NiPoint3>, i32, u32)),
+    ]
 }

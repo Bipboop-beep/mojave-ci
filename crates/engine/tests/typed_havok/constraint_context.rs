@@ -854,6 +854,7 @@ fn bhk_shape_collection_get_viewer_strings_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -955,6 +956,7 @@ fn bhk_spring_damper_constraint_motor_get_viewer_strings_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -1881,6 +1883,7 @@ fn bhk_height_field_shape_get_viewer_strings_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

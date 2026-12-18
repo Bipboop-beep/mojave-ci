@@ -58,8 +58,6 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a3_8e00;
-const BASE_REGISTER_STREAMABLES: u32 = 0x00a5_7780;
-const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 const LIGHT_SET_DIFFUSE: u32 = 0x004b_c2e0;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -143,8 +141,11 @@ fn clamp_channel(bits: u32) -> u32 {
 /// `NiLightColorController::RegisterStreamables` (Xbox PDB name in the engine map; thiscall on
 /// `this`, one word): whether the base's `RegisterStreamables` (`00a57780`) succeeded.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(BASE_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7780,
+        crate::particles::modifier_ctlr::register_streamables(e, this, stream)
+    )
 }
 
 // Typed from 00a4b840
@@ -330,7 +331,11 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
 /// of the stream's next link (counted while it is used), make it the interpolator (counted; the
 /// old one released) and collapse it (slot `0xbc`).
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(e, this, stream)
+    );
     let object = this.addr();
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= 0x0a01_0068 {
         return;
@@ -382,7 +387,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     if interpolator != 0 {
         release(e, interpolator);
     }
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -490,7 +495,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));

@@ -928,7 +928,7 @@ pub fn bhk_blend_collision_object_add_viewer_strings(e: &mut Engine, this: Ptr, 
         )
     );
     let class_name = e.global::<u32>(RTTI_CLASS);
-    let mut text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let mut text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, list, text);
     for (offset, prefix) in [(0x18u32, PREFIX_FIRST_FLOAT), (0x1c, PREFIX_SECOND_FLOAT)] {
         let value = x87_quiet_bits(e.mem.u32(me + offset));
@@ -952,7 +952,7 @@ pub fn bhk_blend_collision_object_add_viewer_strings(e: &mut Engine, this: Ptr, 
     let value = e.mem.u32(me + 0x24);
     let text = e.with_stack(0x40, |e, buffer| {
         e.call(FORMAT_TEXT, &args![buffer, 0x40u32, FORMAT_WORD, value]);
-        e.call(NI_GET_VIEWER_STRING_TEXT, &args![PREFIX_TEXT, buffer])
+        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(PREFIX_TEXT), crate::word_as(buffer)); registers PREFIX_TEXT, buffer)
             .u32()
     });
     append_viewer_string(e, list, text);
@@ -1228,7 +1228,7 @@ pub fn bhk_blend_collision_object_add_rotation_add_viewer_strings(
         )
     );
     let class_name = e.global::<u32>(ADD_ROTATION_CLASS_NAME);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, strings.addr(), text);
     let matrix_text = e
         .call(

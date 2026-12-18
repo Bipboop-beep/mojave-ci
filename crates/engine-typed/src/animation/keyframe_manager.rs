@@ -69,7 +69,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 /// the sequence passed counted, by value).
 const SEQUENCE_CONSTRUCT: u32 = 0x00a4_7bd0;
 const SEQUENCE_ADD: u32 = 0x00a4_7a20;
-const MAP_SET_AT: u32 = 0x00e9_27f0;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `DeleteThis` (virtual
 /// slot 1).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -102,9 +101,15 @@ fn release(e: &mut Engine, object: u32) {
 fn add_to_map(e: &mut Engine, manager: u32, sequence: u32) {
     let name = e.mem.u32(sequence.wrapping_add(8));
     e.call(INTERLOCKED_INCREMENT, &args![sequence.wrapping_add(4)]);
-    e.call(
-        MAP_SET_AT,
-        &args![manager.wrapping_add(SEQUENCE_MAP), name, sequence],
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_27f0,
+        crate::shader::d3d_shader_factory::pointer_map_set_at_ref(
+            e,
+            Ptr::new(manager.wrapping_add(SEQUENCE_MAP)),
+            name,
+            sequence,
+        )
     );
 }
 
@@ -278,7 +283,7 @@ pub fn fn_00a4d780(e: &mut Engine, this: Ptr) -> Ptr {
 /// into the map. Then the table's arrays are freed (base vtables stored first) and the table
 /// goes back to the memory manager; the global is cleared.
 pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let manager = this.addr();
     let stream = stream.addr();
     if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) >= 0x0401_0003 {
@@ -406,7 +411,7 @@ pub fn ni_t_string_pointer_map_scalar_deleting_destructor(
 /// bytes from `00aa1070`, count 0, strings not copied, the `NiTStringPointerMap` vtable).
 /// Returns `this`.
 pub fn fn_00a4da20(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(TIME_CONTROLLER_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     let manager = this.addr();
     let map = manager.wrapping_add(SEQUENCE_MAP);
     e.mem.set_u32(manager, NI_KEYFRAME_MANAGER_VTABLE);
@@ -445,7 +450,7 @@ pub fn ni_keyframe_manager_scalar_deleting_destructor(
         0x00a4_d660,
         ni_t_string_template_map_destruct(e, map)
     );
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -487,9 +492,15 @@ pub fn fn_00a4dac0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
         if held != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![held.wrapping_add(4)]);
         }
-        e.call(
-            MAP_SET_AT,
-            &args![this.addr().wrapping_add(SEQUENCE_MAP), name, sequence],
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_27f0,
+            crate::shader::d3d_shader_factory::pointer_map_set_at_ref(
+                e,
+                Ptr::new(this.addr().wrapping_add(SEQUENCE_MAP)),
+                name,
+                sequence,
+            )
         );
         let held = e.mem.u32(slot);
         if held != 0 {
@@ -586,7 +597,7 @@ fn set_at_grow(e: &mut Engine, array: u32, value: u32) {
 /// (string, link ID) pairs read into its arrays. The words and the count byte are read
 /// through the stack words the exe uses (the argument's own word holds the byte).
 pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let stream = stream.addr();
     // Frame (offsets from the stack pointer after the saved registers): words +0x10, +0x14,
     // +0x18, +0x1c, +0x20, +0x28, +0x2c, +0x30, then the argument word +0x38.

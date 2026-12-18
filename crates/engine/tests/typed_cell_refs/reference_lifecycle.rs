@@ -1705,7 +1705,7 @@ fn teswater_query_allocation_scope_construct_paths() {
         ],
         false,
     )
-    .run()
+    .goes_by_address(&[0x00a7_4480]).run()
     .assert_same();
 }
 
@@ -2612,6 +2612,7 @@ fn queued_reference_attach_distant_3d_paths() {
         reference_lifecycle::queued_reference_attach_distant_3d(Ptr, Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x00a6_9e00, 0x00a6_aa40])
     .with_paths(
         &[
             &[

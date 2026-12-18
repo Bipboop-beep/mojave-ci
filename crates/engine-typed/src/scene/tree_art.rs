@@ -147,7 +147,7 @@ fn create_node(e: &mut Engine, this: Ptr<BSTreeModel>, body: u32, scale: f32) ->
             0x0043_d410,
             game_update::frame::update_data_new(e, data.addr(), 0.0, 0, 0)
         );
-        e.call(UPDATE, &args![node, data]);
+        engine_core::typed_call!(crate::nimain::FAMILY, UPDATE, crate::nimain::misc::update_slot_a8_and_child(e, crate::word_as(node), crate::word_as(data)); registers node, data);
     });
     let tree = e.get(this, BSTreeModel::pSpeedTree);
     let scale = f32::from_bits(x87_quiet_bits(scale.to_bits()));

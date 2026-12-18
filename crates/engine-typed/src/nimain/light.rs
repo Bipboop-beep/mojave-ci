@@ -1,11 +1,11 @@
 //! `NiLight`: RTTI, constructor, destructors, streaming, equality and viewer strings
 //! (`00a71f50`..`00a721e0`, `00a90010`).
 
-use super::dynamic_effect;
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, ni_sized_delete, read_u32_stream,
-    write_u32_stream, VIEWER_STRING_FLOAT,
+    viewer_f32_bits, write_u32_stream,
 };
+use super::{camera, color, dynamic_effect};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -23,12 +23,6 @@ const FIELD_RENDERER_DATA: u32 = 0xec;
 /// Viewer-string labels.
 const LABEL_DIMMER: u32 = 0x0109_cf40;
 const LABEL_COLORS: [u32; 3] = [0x0109_cf38, 0x0109_cf30, 0x0109_cf28];
-
-/// Callees not yet native.
-const CAMERA_REGISTER_STREAMABLES: u32 = 0x00a6_ff10;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-const COLOR_GET_VIEWER_STRING: u32 = 0x00a6_96c0;
 
 // Typed from 00a71f50
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
@@ -102,8 +96,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.with_stack(4, |e, slot| {
         read_u32_stream(e, stream, base + FIELD_DIMMER, slot.addr());
     });
-    for color in FIELD_COLORS {
-        e.call(COLOR_LOAD_BINARY, &args![base + color, stream]);
+    for field in FIELD_COLORS {
+        typed_call!(
+            super::FAMILY,
+            0x00a5_9be0,
+            color::color_load_binary(e, Ptr::new(base + field), stream)
+        );
     }
 }
 
@@ -118,8 +116,12 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.with_stack(4, |e, slot| {
         write_u32_stream(e, stream, base + FIELD_DIMMER, slot.addr());
     });
-    for color in FIELD_COLORS {
-        e.call(COLOR_SAVE_BINARY, &args![base + color, stream]);
+    for field in FIELD_COLORS {
+        typed_call!(
+            super::FAMILY,
+            0x00a6_9780,
+            color::color_save_binary(e, Ptr::new(base + field), stream)
+        );
     }
 }
 
@@ -165,22 +167,26 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, LIGHT_RTTI, strings);
     let dimmer = x87_quiet_bits(e.mem.u32(base + FIELD_DIMMER));
-    let text = e
-        .call(VIEWER_STRING_FLOAT, &args![LABEL_DIMMER, dimmer])
-        .u32();
+    let text = viewer_f32_bits(e, LABEL_DIMMER, dimmer);
     append_viewer_text(e, strings, text);
-    for (color, label) in FIELD_COLORS.into_iter().zip(LABEL_COLORS) {
-        let text = e
-            .call(COLOR_GET_VIEWER_STRING, &args![base + color, label])
-            .u32();
+    for (field, label) in FIELD_COLORS.into_iter().zip(LABEL_COLORS) {
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_96c0,
+            color::color_get_viewer_string(e, Ptr::new(base + field), Ptr::new(label))
+        )
+        .addr();
         append_viewer_text(e, strings, text);
     }
 }
 
 // Typed from 00a90010
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(CAMERA_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a6_ff10,
+        camera::register_streamables(e, this, stream)
+    )
 }
 
 /// This unit's functions, by exe address.

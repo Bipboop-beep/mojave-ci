@@ -236,14 +236,8 @@ pub fn draw_partition(e: &mut Engine, this: Ptr, partition: u32, object: u32, _u
 
 // ---- The particles' camera-facing quads. ----
 
-/// The renderer's index buffer maker for points (`00e8f360`, on its +0x8c0: count, second count, two
-/// zeros, the "not Ex" word) and for a size (`00e8fc50`: size, 0, 0x65, the "not Ex" word), the buffer
-/// data's stream count (`00e8ef10`) and declaration (`00e8f040`), the point rotation (`004b3ae0`,
-/// `cdecl(out, point, rotation)`), and the message function (`00a29680`).
-const POINT_INDICES: u32 = 0x00e8_f360;
-const NEW_INDEX_BUFFER: u32 = 0x00e8_fc50;
-const SET_STREAM_COUNT: u32 = 0x00e8_ef10;
-const SET_DECLARATION: u32 = 0x00e8_f040;
+/// The buffer data's stream count (`00e8ef10`) and declaration (`00e8f040`), the point rotation
+/// (`004b3ae0`, `cdecl(out, point, rotation)`), and the message function (`00a29680`).
 const ROTATE_POINT: u32 = 0x004b_3ae0;
 /// The message the index buffer's failed lock prints (`010eddd0`, the index buffer manager's "Failed to
 /// lock index buffer").
@@ -319,7 +313,15 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
         );
         let buffer = e.mem.u32(data.wrapping_add(0x34));
         let vertices = count * 4;
-        e.call(SET_STREAM_COUNT, &args![buffer, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_ef10,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                e,
+                Ptr::new(buffer),
+                1
+            )
+        );
         let radius = x87_quiet_bits(e.mem.u32(f + 0x44));
         own::points_buffer_counts(e, buffer, vertices, second, count);
         let centre = [
@@ -332,22 +334,36 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
         let not_ex = u32::from(e.mem.u8(DIRECT3D_IS_EX) == 0);
         let index_buffer = if packet::point_indices(e, data) == 0 {
             let indices = e.mem.u32(t + 0x8c0);
-            e.call(
-                POINT_INDICES,
-                &args![indices, count, second, 0u32, 0u32, not_ex],
+            typed_call!(
+                shader::FAMILY,
+                0x00e8_f360,
+                shader::d3d_index_buffers::resize_temp_point_connectivity(
+                    e,
+                    Ptr::new(indices),
+                    count,
+                    second,
+                    0u8,
+                    0u32,
+                    not_ex,
+                )
             )
-            .u32()
         } else {
             let mut index_buffer = e.mem.u32(buffer.wrapping_add(0x34));
             let size = second * 12;
             if index_buffer == 0 {
                 let indices = e.mem.u32(t + 0x8c0);
-                index_buffer = e
-                    .call(
-                        NEW_INDEX_BUFFER,
-                        &args![indices, size, 0u32, 0x65u32, not_ex],
+                index_buffer = typed_call!(
+                    shader::FAMILY,
+                    0x00e8_fc50,
+                    shader::d3d_index_buffers::get_index_buffer(
+                        e,
+                        Ptr::new(indices),
+                        size,
+                        0u32,
+                        0x65u32,
+                        not_ex,
                     )
-                    .u32();
+                );
                 own::points_index_buffer(e, buffer, index_buffer, second * 6, size);
                 if index_buffer == 0 {
                     return;
@@ -416,7 +432,15 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
         } else {
             (0x24u32, declaration(e, this))
         };
-        e.call(SET_DECLARATION, &args![buffer, declaration]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f040,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_declaration(
+                e,
+                Ptr::new(buffer),
+                declaration
+            )
+        );
         if e.mem.u32(buffer.wrapping_add(0x20)) > 0 {
             let strides = e.mem.u32(buffer.wrapping_add(0x24));
             e.mem.set_u32(strides, stride);

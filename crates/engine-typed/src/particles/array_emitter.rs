@@ -25,14 +25,14 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
 }
 
-/// `00c2f4f0` (named `NiPSysAirFieldModifier::RegisterStreamables` in the engine map): the
-/// base body the wrapper forwards to; `thiscall`, `this` plus one stack word (`RET 4`).
-const REGISTER_STREAMABLES_BASE: u32 = 0x00c2_f4f0;
-
 // Typed from 00c61f60
 /// Forward registration to the modifier's stream thunk and preserve its low byte.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u8 {
-    e.call(REGISTER_STREAMABLES_BASE, &args![this, stream]).u8()
+    u8::from(engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_f4f0,
+        super::air_field::register_streamables(e, this, stream)
+    ))
 }
 
 // Typed from 00c61f80
@@ -81,12 +81,6 @@ const OBJECTS: u32 = 0x5c;
 /// `NiTPrimitiveArray` vtable (`010c377c`).
 const OBJECTS_VTABLE: u32 = 0x010c_36b8;
 const PRIMITIVE_ARRAY_VTABLE: u32 = 0x010c_377c;
-/// `NiPSysVolumeEmitter`'s constructor (`00c31af0`), member copy (`00c31b10`, `(destination,
-/// cloning)`), `ProcessClone` (`00c31c90`), `LoadBinary` (`00c31b20`) and `GetViewerStrings`
-/// (`00c31db0`); `NiPSysModifier::~NiPSysModifier` (`00c31750`); all `thiscall`.
-const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
-const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
-const MODIFIER_DESTRUCT: u32 = 0x00c3_1750;
 /// The cloning process's object map lookup (`00a53c30`, `thiscall` on the map, `(key,
 /// The global memory manager (`011f6238`), its `Allocate` (`00aa3e40`, `(size)`) and
 /// `Deallocate` (`00aa4060`, `(block)`).
@@ -187,7 +181,11 @@ fn scaled_index(fraction: u32, count: f64) -> u32 {
 // Typed from 00c61b10
 /// Install the emitter and embedded array vtables, with a growth step of one.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(VOLUME_EMITTER_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1af0,
+        super::volume_emitter::construct(e, this)
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(ARRAY_TYPE), 2);
     let array = objects(this);
@@ -232,9 +230,10 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
 // Typed from 00c61c50
 /// Resize the destination once, then copy slots from the end, preserving holes.
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
-    e.call(
-        VOLUME_EMITTER_COPY_MEMBERS,
-        &args![this, destination, cloning],
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1b10,
+        super::volume_emitter::copy_members(e, this, destination, Ptr::new(cloning))
     );
     let mut count = u32::from(e.get(objects(this), NiTArray::m_usSize));
     if count == 0 {
@@ -377,7 +376,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(0xc, |e, slots| {
         let first = slots.addr().wrapping_add(8);
         let name = e.global::<u32>(RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
         e.mem.set_u32(first, text);
         typed_call!(
             crate::ai::FAMILY,
@@ -735,7 +734,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(base))
     );
-    e.call(MODIFIER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1750,
+        super::modifier_base::destruct(e, Ptr::new(this.addr()))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

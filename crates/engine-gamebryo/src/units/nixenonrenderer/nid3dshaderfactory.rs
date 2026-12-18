@@ -88,7 +88,7 @@ pub fn ni_d3d_shader_factory_sdm_init(e: &mut Engine) {
     if e.mem.u32(FACTORY_SLOT) == 0 {
         let block = e.call(ALLOCATE, &args![0x100u32]).u32();
         let factory = if block != 0 {
-            fn_00e92cf0(e, Ptr::new(block)).addr()
+            e.call(0x00e9_2cf0, &args![block]).u32()
         } else {
             0
         };
@@ -289,12 +289,9 @@ pub fn ni_d3d_shader_factory_find_shader(e: &mut Engine, this: Ptr, name: u32, n
         let found = frame.addr();
         let buffer = found + 4;
         e.mem.set_u32(found, 0);
-        ni_sprintf(
-            e,
-            Ptr::new(buffer),
-            0x104,
-            Ptr::new(SHADER_KEY_FORMAT_01094C50),
-            &[name, number],
+        e.call(
+            0x00a3_05b0,
+            &args![buffer, 0x104u32, SHADER_KEY_FORMAT_01094C50, name, number],
         );
         let map = e.mem.u32(this.addr().wrapping_add(0x28));
         let hit = e.call(MAP_LOOKUP_00A53C30, &args![map, buffer, found]).u8();
@@ -394,7 +391,7 @@ pub fn ni_t_string_template_map_shader_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00e92520(e, this);
+    e.call(0x00e9_2520, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }
@@ -500,7 +497,7 @@ pub fn ni_d3d_shader_factory_remove_all_libraries(e: &mut Engine, this: Ptr) {
     if e.mem.u32(base.wrapping_add(0x30)) == 0 {
         return;
     }
-    let mut library = ni_d3d_shader_factory_get_first_library(e, this);
+    let mut library = e.call(0x00e9_2b50, &args![this]).u32();
     while library != 0 {
         let name = e.call(LIBRARY_GET_NAME_00D47A30, &args![library]).u32();
         let map = e.mem.u32(base.wrapping_add(0x30));
@@ -525,7 +522,7 @@ pub fn ni_t_string_template_map_library_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00e925a0(e, this);
+    e.call(0x00e9_25a0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }
@@ -551,7 +548,7 @@ pub fn fn_00e92dc0(e: &mut Engine, this: Ptr) {
     if shaders != 0 {
         e.call(MAP_REMOVE_ALL_00B601A0, &args![shaders]);
     }
-    ni_d3d_shader_factory_remove_all_libraries(e, this);
+    e.call(0x00e9_2c40, &args![this]);
     for offset in [0x28u32, 0x30] {
         let map = e.mem.u32(base.wrapping_add(offset));
         if map != 0 {
@@ -577,7 +574,7 @@ pub fn ni_d3d_shader_factory_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e92dc0(e, this);
+    e.call(0x00e9_2dc0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![this, 0x100u32]);
     }
@@ -917,12 +914,15 @@ pub fn ni_d3d_shader_factory_remove_shader(
         return;
     }
     e.with_stack(0x104, |e, buffer| {
-        ni_sprintf(
-            e,
-            buffer,
-            0x104,
-            Ptr::new(SHADER_KEY_FORMAT_01094C50),
-            &[name, implementation],
+        e.call(
+            0x00a3_05b0,
+            &args![
+                buffer,
+                0x104u32,
+                SHADER_KEY_FORMAT_01094C50,
+                name,
+                implementation
+            ],
         );
         let map = e.mem.u32(base.wrapping_add(0x28));
         e.call(REMOVE_LIBRARY_00E91FD0, &args![map, buffer]);
@@ -1190,12 +1190,15 @@ pub fn ni_d3d_shader_factory_insert_shader(
     e.with_stack(0x104, |e, buffer| {
         let name_at = e.call(NAME_ADDRESS_00A62660, &args![shader]).u32();
         let name = e.mem.u32(name_at);
-        ni_sprintf(
-            e,
-            buffer,
-            0x104,
-            Ptr::new(SHADER_KEY_FORMAT_01094C50),
-            &[name, implementation],
+        e.call(
+            0x00a3_05b0,
+            &args![
+                buffer,
+                0x104u32,
+                SHADER_KEY_FORMAT_01094C50,
+                name,
+                implementation
+            ],
         );
         let map = e.mem.u32(base.wrapping_add(0x28));
         if map != 0 {
@@ -1218,7 +1221,7 @@ pub fn ni_d3d_shader_factory_insert_library(e: &mut Engine, this: Ptr, library: 
     );
     let name = e.call(LIBRARY_GET_NAME_00D47A30, &args![library]).u32();
     let map = e.mem.u32(this.addr().wrapping_add(0x30));
-    fn_00e927f0(e, Ptr::new(map), name, library);
+    e.call(0x00e9_27f0, &args![map, name, library]);
 }
 
 // Translated from 00e92a70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1229,7 +1232,7 @@ pub fn ni_d3d_shader_factory_find_library(e: &mut Engine, this: Ptr, name: u32) 
     let map = e.mem.u32(this.addr().wrapping_add(0x30));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
-        let found = fn_00e92760(e, Ptr::new(map), name, slot);
+        let found = e.call(0x00e9_2760, &args![map, name, slot]).bool();
         let library = e.mem.u32(slot.addr());
         release_reference(e, library);
         if found {
@@ -1250,7 +1253,7 @@ pub fn ni_d3d_shader_factory_remove_library(e: &mut Engine, this: Ptr, name: u32
     let map = e.mem.u32(base.wrapping_add(0x30));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
-        let found = fn_00e92760(e, Ptr::new(map), name, slot);
+        let found = e.call(0x00e9_2760, &args![map, name, slot]).bool();
         let library = e.mem.u32(slot.addr());
         if found && e.mem.u32(library.wrapping_add(4)) == 2 {
             let map = e.mem.u32(base.wrapping_add(0x30));

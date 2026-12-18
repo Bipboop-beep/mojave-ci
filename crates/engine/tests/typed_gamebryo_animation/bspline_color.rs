@@ -451,6 +451,7 @@ fn save_binary_writes_the_handle_through_the_writer() {
     // The writer's byte count (wrapping) and the write's answer.
     const WRITE: u32 = 0x0300_0200;
     Diff::new(entry!(0x00a5_1ca0, bspline_color::save_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_98a0])
         .inputs(&[
             Input::Of(&[0, 0x10, 0xffff_fff0]),
             Input::Of(&[0, 4, 0xffff_ffff]),
@@ -512,6 +513,7 @@ fn load_binary_reads_the_handle_through_the_reader() {
     // The reader's byte count (wrapping) and the read's answer.
     const READ: u32 = 0x0300_0000;
     Diff::new(entry!(0x00a5_1d30, bspline_color::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_9800])
         .inputs(&[
             Input::Of(&[0, 0x10, 0xffff_fff0]),
             Input::Of(&[0, 4, 0xffff_ffff]),
@@ -577,6 +579,7 @@ fn get_viewer_strings_appends_the_class_name_and_handle() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
     .run()
     .assert_same();
 }

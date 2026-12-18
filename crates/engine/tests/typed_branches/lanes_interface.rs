@@ -42,6 +42,7 @@ fn slots_from_00715ec0() {
         ],
         true,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(
@@ -282,6 +283,7 @@ fn slots_from_00715ec0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0078_d5a0, lanes::loading_menu_get_player_level_progress() -> f32))
@@ -322,6 +324,7 @@ fn slots_from_00715ec0() {
             ],
             true,
         )
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x007b_25a0, lanes::racesexmenu_clear(Ptr)))
@@ -442,6 +445,7 @@ fn slots_from_00715ec0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -534,6 +538,7 @@ fn slots_from_00715ec0() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x007d_0550, lanes::startmenu_read_global()))
@@ -601,6 +606,7 @@ fn slots_from_00715ec0() {
             ],
             true,
         )
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x007d_51a0, lanes::start_menu_set_save_game_screenshot(Ptr, u32) -> bool))
@@ -636,6 +642,7 @@ fn slots_from_00715ec0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x007f_3d60, lanes::vats_menu_find_target_part(Ptr, u32) -> u32))
@@ -769,6 +776,7 @@ fn slots_from_00715ec0() {
             ],
             false,
         )
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

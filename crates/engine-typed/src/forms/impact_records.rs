@@ -509,7 +509,6 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 const ONE_HUNDREDTH_DOUBLE: u32 = 0x0101_6408;
 const PICKUP_PUTDOWN_SOUNDS: u32 = 0xE8;
 const PICKUP_PUTDOWN_SOUNDS_INIT_ITEM: u32 = 0x0047b6a0;
-const PICK_OBJECTS: u32 = 0x00e9_8e20;
 const PLATFORM_NAMES: u32 = 0x0118_9038;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -1745,21 +1744,7 @@ fn new_tri_shape(
     if block == 0 {
         return 0;
     }
-    e.call(
-        NI_TRI_SHAPE_CONSTRUCT,
-        &args![
-            block,
-            vertex_count,
-            vertices,
-            0u32,
-            colors,
-            0u32,
-            0u32,
-            0u32,
-            triangle_count,
-            triangles
-        ],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(vertex_count), crate::word_as(vertices), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count), crate::word_as(triangles)); registers block, vertex_count, vertices, 0u32, colors, 0u32, 0u32, 0u32, triangle_count, triangles)
     .u32()
 }
 
@@ -4510,9 +4495,18 @@ pub fn pick_children(
                     crate::word_as(node)
                 )
             );
-            if e.call(PICK_OBJECTS, &args![object, origin, direction, 1u32])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8e20,
+                crate::collision::pick_results::pick_objects(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(origin),
+                    crate::word_as(direction),
+                    true,
+                );
+                words object, origin, direction, 1u32
+            ) {
                 hit = true;
             }
         }

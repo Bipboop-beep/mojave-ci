@@ -41,6 +41,7 @@ fn set_target_forgets_the_map_for_a_new_target() {
         e.register(0x00a6_d450, |_, a| ret(a[1]));
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -78,6 +79,7 @@ fn is_equal_compares_the_map_settings() {
         e.mem.set_u32(other + 0x48, case.word(4));
         vec![this, other]
     })
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -176,6 +178,7 @@ fn get_ctlr_id_formats_once_by_member() {
         vec![this]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -392,6 +395,7 @@ fn update_writes_the_value_into_the_member() {
             e.mem.set_u32(data, case.f32(0).to_bits());
             vec![this, data]
         })
+        .goes_by_address(&[0x00a6_d450])
         .run()
         .assert_same();
 }
@@ -495,6 +499,7 @@ fn construct_finds_the_map_in_the_target() {
         vec![this, target, case.word(2), case.word(3)]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -537,6 +542,7 @@ fn scalar_deleting_destructor_releases_and_frees_on_flag() {
     })
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d290, 0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -586,6 +592,7 @@ fn create_clone_copies_the_members() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -621,6 +628,7 @@ fn create_object_builds_the_controller() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -666,6 +674,7 @@ fn load_binary_reads_flag_index_and_member() {
         e.mem.set_u32(input + 8, 0x0300_0000);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -697,6 +706,7 @@ fn save_binary_writes_the_map_settings() {
         e.mem.set_u32(output + 0xc, 0x0300_0000);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -745,6 +755,7 @@ fn get_viewer_strings_appends_the_class_name_growing_a_full_array() {
         e.mem.set_u32(0x011f_3f20, 0x5151_0001);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d450, 0x00a7_d330])
     .run()
     .assert_same();
 }

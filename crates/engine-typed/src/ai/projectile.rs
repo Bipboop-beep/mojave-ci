@@ -3794,7 +3794,7 @@ pub fn projectile_init_3d(e: &mut Engine, this: Ptr<Projectile>) {
             ));
         }
     }
-    e.call(0x00a6_d2d0, &args![root]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(root)); registers root);
 }
 
 // Typed from 009beae0

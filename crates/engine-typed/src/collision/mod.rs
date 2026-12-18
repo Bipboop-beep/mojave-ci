@@ -44,11 +44,20 @@ pub mod capsule_bv;
 pub mod collision_data;
 pub mod distance;
 pub mod distance_ext;
+pub mod half_space_bv;
+pub mod intersector_base;
 pub mod intersector_ctors;
 pub mod intersectors;
 pub mod islands;
+pub mod obb_box;
+pub mod obb_leaf;
+pub mod obb_node;
 pub mod obb_tree;
 pub mod pick_query;
+pub mod pick_results;
+pub mod primitives;
+mod query_helpers;
+pub mod sphere_bv;
 pub mod union_bv;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -92,5 +101,13 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     out.extend(intersector_ctors::funcs());
     out.extend(distance_ext::funcs());
     out.extend(obb_tree::funcs());
+    out.extend(primitives::funcs());
+    out.extend(intersector_base::funcs());
+    out.extend(pick_results::funcs());
+    out.extend(sphere_bv::funcs());
+    out.extend(half_space_bv::funcs());
+    out.extend(obb_box::funcs());
+    out.extend(obb_node::funcs());
+    out.extend(obb_leaf::funcs());
     out
 }

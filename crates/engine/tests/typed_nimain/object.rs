@@ -1,6 +1,6 @@
 //! Differential tests for `NiObject` (`00a5d2c0`..`00a5d6e0`).
 
-use super::math_world::sync_doubles;
+use super::math_world::{object_viewer_doubles, sync_doubles};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -23,10 +23,7 @@ const STREAM_DESTRUCT: u32 = 0x00a6_5300;
 const STREAM_GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
 const NI_FREE: u32 = 0x00aa_10f0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
-const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
-const STRINGS_GROW: u32 = 0x0096_ad30;
+const NI_ALLOC: u32 = 0x00aa_1070;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_DELETE_THIS: u32 = 0x00ff_2900;
@@ -432,24 +429,13 @@ fn object_is_equal_deleting_dtor_and_viewer_strings() {
         object::get_viewer_strings(Ptr, Ptr<NiTArray>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.map(0x011f_4000, 0x1000);
-        e.mem.set_u32(NI_OBJECT_RTTI, 0x4444_0001);
-        e.register(VIEWER_STRING_NAME, |_, _| 0x5555_0001u32.into_ret());
-        e.register(VIEWER_STRING_POINTER, |_, _| 0x5555_0002u32.into_ret());
-        e.register(VIEWER_STRING_UNSIGNED, |_, _| 0x5555_0003u32.into_ret());
-        e.register(STRINGS_GROW, |e, a| {
-            e.mem.set_u16(a[0] + 8, a[1].to_le_bytes()[0] as u16);
-            Ret::default()
-        });
-        e.register(STRINGS_SET_AT, |e, a| {
-            let next = e.mem.u16(a[0] + 0xa) + 1;
-            e.mem.set_u16(a[0] + 0xa, next);
-            Ret::default()
-        });
+        e.mem.set_u32(NI_OBJECT_RTTI, 0x5151_0000);
+        object_viewer_doubles(e);
         let this = e.mem.alloc(8);
         e.mem.set_u32(this + 4, 3);
         let strings = e.mem.alloc(0x10);

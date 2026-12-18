@@ -242,6 +242,7 @@ fn quat_blend_create() {
 fn quat_blend_load_binary() {
     // The quaternion's four floats (the stream's words).
     Diff::new(entry!(0x00a554c0, quat_blend::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_9800])
         .qb()
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {
@@ -562,6 +563,7 @@ fn quat_blend_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }

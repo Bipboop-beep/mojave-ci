@@ -3093,7 +3093,7 @@ fn animation_idle_and_skin_helpers() {
         0x006e_5cc0,
         0x006f_a820,
     ])
-    .goes_by_address(&[0x0044_54d0])
+    .goes_by_address(&[0x0044_54d0, 0x00a6_e8e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_5430, no_op);
@@ -3995,7 +3995,7 @@ fn animation_object_destruct() {
             0x006e_5cc0,
             0x00ec_5fce,
         ])
-        .goes_by_address(&[0x0044_5430])
+        .goes_by_address(&[0x0044_5430, 0x00a6_e8e0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             animation_object_pages(e);
@@ -4029,6 +4029,7 @@ fn animation_object_setup_null() {
         let word = case.word(0);
         vec![block(e, 0x13c, &[]), word & 1, word & 2, word & 4, 0]
     })
+    .goes_by_address(&[0x00a6_d220, 0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -4063,7 +4064,7 @@ fn animation_update_queued_reload_only() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0084_d030])
-    .goes_by_address(&[0x0049_3830])
+    .goes_by_address(&[0x0049_3830, 0x00a6_e8e0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         animation_object_pages(e);

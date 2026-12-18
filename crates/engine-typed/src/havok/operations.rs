@@ -122,7 +122,11 @@ pub fn bhk_ni_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Pt
     const FIELD_30: u32 = 0x30;
     const MASK: u32 = 0xffff_ffef;
     const MASK_2: u32 = 6;
-    e.call(0x00a8_0ff0, &args![this, stream]);
+    {
+        let arg0 = this;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_0ff0, crate::nimain::collision_object::link_object(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let scene = Ptr::<()>::new(e.mem.u32(this.byte_add(M_PK_SCENE_OBJECT).addr()));
     if !scene.is_null() {
         let flags = e.mem.u32(scene.addr() + FIELD_30);

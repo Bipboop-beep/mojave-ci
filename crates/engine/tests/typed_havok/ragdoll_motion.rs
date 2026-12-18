@@ -258,6 +258,7 @@ const WRAPPED_DATA: u32 = 0x00cd_f6c0;
 const X87_SQRT: u32 = 0x00ec_6040;
 const MOTION_CALLS: &[u32] = &[
     0x0040_6d00,
+    0x00e9_2760,
     0x0043_f8d0,
     0x0044_8e30,
     0x0045_8620,
@@ -6905,6 +6906,7 @@ fn motion_get_viewer_strings() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_describes_the_body_and_its_actions(e))
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

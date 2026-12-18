@@ -1955,7 +1955,7 @@ pub fn teswater_query_allocation_scope_construct(e: &mut Engine, _unused_0: u32,
         let shape = if memory == 0 {
             0u32
         } else {
-            e.call(0x00a7_4480, &args![memory, data]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4480, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(memory), crate::word_as(data)); registers memory, data).u32()
         };
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(scope)));
         shape

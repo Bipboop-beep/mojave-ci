@@ -46,7 +46,6 @@ const NI_POINT3_INTERPOLATOR_RTTI: u32 = 0x011f_3f70;
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 const BASE_CONSTRUCT: u32 = 0x00a5_72a0;
 const BASE_DESTRUCT: u32 = 0x00a5_72d0;
-const BASE_LOAD_BINARY: u32 = 0x00a5_71a0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a5_7420;
 const BASE_COPY_MEMBERS: u32 = 0x00c3_12f0;
 /// The float a forced controller's scaled time becomes (`01096324`).
@@ -355,7 +354,11 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
 /// (`00a571a0`), then the index (4 bytes; the argument's own stack word is the component size
 /// word).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_71a0,
+        crate::particles::modifier_ctlr::load_binary(e, this, stream)
+    );
     let stream = stream.addr();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
@@ -399,7 +402,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let slot = slot.addr();
         e.mem.set_u32(slot, strings);
         let class_name = e.mem.u32(RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let index = e.mem.u32(this.addr().wrapping_add(FLOATS_INDEX));

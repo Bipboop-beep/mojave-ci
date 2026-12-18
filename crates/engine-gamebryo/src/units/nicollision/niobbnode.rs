@@ -305,7 +305,7 @@ pub fn ni_obb_node_box_box_collision(
         e.mem.set_u8(hit.addr(), 1);
         e.call(NI_OBB_BOX_NORMAL_AT, &args![base + 4, r + 0x14, r + 0x20]);
         e.call(NI_OBB_BOX_NORMAL_AT, &args![o + 4, r + 0x14, r + 0x2c]);
-        fn_00eb9a50(e, this, record)
+        e.call(0x00eb_9a50, &args![this, record]).u32()
     })
 }
 
@@ -345,7 +345,11 @@ pub fn ni_obb_node_find_collisions(
         return 0;
     }
     let box_box = |e: &mut Engine| {
-        ni_obb_node_box_box_collision(e, this, other, first, second, this_owner, other_owner, hit)
+        e.call(
+            0x00eb_9b00,
+            &args![this, other, first, second, this_owner, other_owner, hit],
+        )
+        .u32()
     };
     if depth == 0 || other_depth == 0 {
         return box_box(e);
@@ -626,17 +630,9 @@ pub fn fn_00eb94e0(
     e.with_stack(0xc8, |e, frame| {
         let f = frame.addr();
         let covariance = f + 0x70;
-        fn_00eb8ae0(
-            e,
-            this,
-            Ptr::new(covariance),
-            triangles,
-            vertices,
-            areas,
-            centroids,
-            first,
-            last,
-            order,
+        e.call(
+            0x00eb_8ae0,
+            &args![this, covariance, triangles, vertices, areas, centroids, first, last, order],
         );
         e.call(MATRIX_EIGEN, &args![covariance, f + 0x64, axes]);
         let mut low = [0u32; 3];

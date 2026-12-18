@@ -8107,7 +8107,7 @@ fn records_make_triangle() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_make_triangle_takes_its_vertices_by_value(e))
-       .run().assert_same();
+       .goes_by_address(&[0x00a7_4410]).run().assert_same();
 }
 
 #[test]
@@ -8228,7 +8228,7 @@ fn records_make_quad_box() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_make_quad_box_copies_the_eight_corners(e))
-       .run().assert_same();
+       .goes_by_address(&[0x00a7_4410]).run().assert_same();
 }
 
 #[test]
@@ -8711,6 +8711,7 @@ fn records_make_tri_point() {
             2 => prepare_a_failed_shape_allocation_gives_a_null_shape(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }
@@ -8918,6 +8919,7 @@ fn records_impact_swap_init_item() {
 fn records_pick_children() {
     Diff::new(entry!(0x004b_2800, impact_records::pick_children(Ptr, Ptr, Ptr, f32, Ptr) -> bool))
         .goes_by_address(RECORDS_CALLS)
+        .goes_by_address(&[PICK_OBJECTS])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)

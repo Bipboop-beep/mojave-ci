@@ -228,9 +228,6 @@ fn sign_extend_byte(byte: u8) -> u32 {
     i32::from(i8::from_ne_bytes([byte])) as u32
 }
 
-/// The current pass's constants target (`00e7f7c0`, `thiscall(pass)`).
-const PASS_TARGET: u32 = 0x00e7_f7c0;
-
 /// A shader object's shader set (its slot 0x8c or 0x7c, `thiscall(object, shader, lock)`): the
 /// render-state cache's vertex (`00e90e00`) or pixel (`00e88870`) shader set, the shader family's,
 /// directly when the slot holds it.
@@ -261,7 +258,11 @@ fn shader_set(e: &mut Engine, target: u32, object: u32, value: u32) {
 /// pushed 0 stays as the target's last word.
 pub fn begin_done(e: &mut Engine, _this: u32, _unused: u32) {
     let pass = packet::current_pass(e);
-    let object = e.call(PASS_TARGET, &args![pass]).u32();
+    let object = typed_call!(
+        shader::FAMILY,
+        0x00e7_f7c0,
+        shader::d3d_render_state_group::pass_get_render_state(e, Ptr::new(pass))
+    );
     let pass = packet::current_pass(e);
     let source = e.global::<u32>(pass.wrapping_add(0x5c));
     let vtable = e.global::<u32>(object);

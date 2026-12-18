@@ -18,6 +18,7 @@ const EXTERNAL: &[u32] = &[
     0x00aa_1070,
     0x00aa_10f0,
     0x0045_bb20,
+    0x004a_4c90,
     0x004b_4500,
     0x0043_9ef0,
     0x0043_9e90,
@@ -27,6 +28,20 @@ const EXTERNAL: &[u32] = &[
     0x0096_a610,
     0x00a5_bdd0,
     0x00a5_9c60,
+    0x00a5_d2f0,
+    0x00a5_d3a0,
+    0x00a5_d3d0,
+    0x00a5_d430,
+    0x00a5_d450,
+    0x00a5_d470,
+    0x00a5_d610,
+    0x00a5_d6e0,
+    0x00a6_9720,
+    0x00a6_9800,
+    0x00a6_98a0,
+    0x00a7_d370,
+    0x00a7_d510,
+    0x00a7_d550,
     0x00a8_9af0,
     0x0096_ae90,
 ];
@@ -55,7 +70,7 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     let kind = c.word(0);
     let populated = c.word(1) != 0;
     let em = e.mem.alloc(0x100);
-    let ctx = e.mem.alloc(0x100);
+    let ctx = e.mem.alloc(0x260);
     let dst = e.mem.alloc(0x100);
     let arr = em + 0x5c;
     let base = e.mem.alloc(31 * 4);
@@ -96,7 +111,14 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         e.mem.set_u32(slot, obj);
         e.mem.set_u32(em + 0x54, obj);
     }
-    for page in [0x0120_4000, 0x011f_4000, 0x0102_9000, 0x0101_2000] {
+    for page in [
+        0x0120_4000,
+        0x011f_4000,
+        0x011a_9000,
+        0x0109_b000,
+        0x0102_9000,
+        0x0101_2000,
+    ] {
         e.map(page, 4096);
     }
     e.mem.set_f64(0x0102_9790, 32767.0);
@@ -104,37 +126,59 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     e.mem.set_u32(0x0120_43c4, kind & 1);
     // Base class operations, stream and viewer calls, and allocator releases.
     for addr in [
-        0x00c2_f4f0,
-        0x00c3_1af0,
-        0x00c3_1b10,
-        0x00c3_1750,
-        0x00a8_9af0,
-        0x00c2_23b0,
+        0x00a5_d2f0,
+        0x00a5_d3a0,
+        0x00a5_d3d0,
+        0x00a5_d430,
+        0x00a5_d450,
+        0x00a5_d610,
+        0x00a5_d6e0,
+        0x00a6_41f0,
         0x00a6_45b0,
-        0x00c2_d6d0,
+        0x00a6_4df0,
+        0x00a6_4ea0,
+        0x00a6_9720,
+        0x00a6_9800,
+        0x00a6_98a0,
+        0x00a8_9af0,
         0x00a6_3430,
-        0x00c3_17e0,
-        0x00c2_2530,
-        0x00c2_2780,
+        0x004a_4c90,
         0x00aa_10f0,
         0x00aa_1460,
         0x00aa_4060,
         0x00ec_658f,
         0x00a5_9c60,
         0x00a7_d330,
+        0x00a7_d370,
+        0x00a7_d510,
+        0x00a7_d550,
         0x00a7_d5e0,
         0x00ec_6130,
         0x0040_6d00,
         0x00a7_b300,
+        0x00fd_f1c0,
+        0x00fd_f1c4,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
     e.map(0x0120_2000, 4096);
     e.mem.set_u32(ctx, table);
+    let input = e.mem.alloc(0x10);
+    let output = e.mem.alloc(0x10);
+    e.mem.set_u32(input + 8, 0x00ff_3020);
+    e.mem.set_u32(output + 0x0c, 0x00ff_3020);
+    e.register(0x00ff_3020, |_, a| a[2].into_ret());
+    e.mem.set_u32(ctx + 0x24c, input);
+    e.mem.set_u32(ctx + 0x250, output);
     // Viewer strings use ctx as a NiTArray. Reserve space for the base
     // strings, the class and type, and one name per populated slot.
-    e.mem.set_u32(ctx + 4, ctx + 0x20);
-    e.mem.set_u16(ctx + 8, 8);
+    let string_buf = e.mem.alloc(0x100);
+    e.mem.set_u32(ctx + 4, string_buf);
+    e.mem.set_u16(ctx + 8, 32);
+    e.register(0x0096_ad30, |e, a| {
+        e.mem.set_u16(a[0] + 8, a[1] as u16);
+        Ret::default()
+    });
     e.register(0x0096_ae90, |e, a| {
         let index = u16::try_from(a[1]).unwrap();
         store_string(e, a[0], index, a[2]);
@@ -146,7 +190,7 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         Ret::default()
     });
     e.mem.set_u32(table + 0x30, 0x00ff_3010);
-    e.register(0x00c2_26a0, |_, _| true.into_ret());
+    e.register(0x00a5_d470, |_, _| true.into_ret());
     e.register_double(0x00a5_3c30, move |e, a| {
         let found = a[1] == em || (a[1] == obj && kind != 0);
         if found {
@@ -232,6 +276,7 @@ fn construct() {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -250,6 +295,7 @@ fn compute_volume_initial_position_and_velocity() {
         let World { em, pos, vel, .. } = setup(e, c);
         vec![em, 0, pos, vel]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -265,6 +311,7 @@ fn create_clone() {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -283,6 +330,7 @@ fn copy_members() {
         let World { em, dst, ctx, .. } = setup(e, c);
         vec![em, dst, ctx]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -308,6 +356,7 @@ fn process_clone() {
             e.mem.set_u32(dst + 0x60, slots);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -323,6 +372,7 @@ fn create() {
             setup(e, c);
             vec![]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -338,6 +388,7 @@ fn load_binary() {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -356,6 +407,7 @@ fn post_link_object() {
         let World { em, ctx, .. } = setup(e, c);
         vec![em, ctx]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -374,6 +426,7 @@ fn get_viewer_strings() {
         let World { em, ctx, .. } = setup(e, c);
         vec![em, ctx]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -389,6 +442,7 @@ fn get_viewer_string() {
             let World { em, ctx, kind, .. } = setup(e, c);
             vec![em, ctx, kind]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -404,6 +458,7 @@ fn setup_array() {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -422,6 +477,7 @@ fn set_object_pointers() {
         let World { em, obj, .. } = setup(e, c);
         vec![em, obj]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -440,6 +496,7 @@ fn get_a_point() {
         let World { em, pos, vel, .. } = setup(e, c);
         vec![em, pos, vel]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -460,6 +517,7 @@ fn object_point() {
         } = setup(e, c);
         vec![em, obj, pos, vel]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -480,6 +538,7 @@ fn vertex_point() {
         } = setup(e, c);
         vec![em, obj, pos, vel]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -498,6 +557,7 @@ fn set_emitter_obj() {
         let World { em, obj, .. } = setup(e, c);
         vec![em, obj]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -513,6 +573,7 @@ fn scalar_deleting_destructor() {
             let World { em, kind, .. } = setup(e, c);
             vec![em, kind]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -531,6 +592,7 @@ fn destroy_array() {
         let World { arr, .. } = setup(e, c);
         vec![arr]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -549,6 +611,7 @@ fn resize_objects() {
         let World { arr, kind, .. } = setup(e, c);
         vec![arr, kind]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -569,6 +632,7 @@ fn set_at() {
         } = setup(e, c);
         vec![arr, kind, slot]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -590,6 +654,7 @@ fn append() {
         }
         vec![arr, slot]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -608,6 +673,7 @@ fn remove_at() {
         let World { arr, out, kind, .. } = setup(e, c);
         vec![arr, out, kind]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -626,6 +692,7 @@ fn ni_t_array_remove_all() {
         let World { arr, .. } = setup(e, c);
         vec![arr]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -641,6 +708,7 @@ fn compact() {
             let World { arr, .. } = setup(e, c);
             vec![arr]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -662,6 +730,7 @@ fn ni_t_primitive_array_scalar_deleting_destructor() {
         let World { arr, kind, .. } = setup(e, c);
         vec![arr, kind]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -680,6 +749,7 @@ fn init_array() {
         let World { arr, kind, .. } = setup(e, c);
         vec![arr, kind, 2]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -695,6 +765,7 @@ fn delete_extra() {
             let World { em, kind, .. } = setup(e, c);
             vec![em, kind]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -710,6 +781,7 @@ fn extra_rtti() {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -725,6 +797,7 @@ fn emitter_rtti() {
             let World { em, .. } = setup(e, c);
             vec![em]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -740,6 +813,7 @@ fn link_object() {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -755,6 +829,7 @@ fn register_streamables() {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -770,6 +845,7 @@ fn save_binary() {
             let World { em, ctx, .. } = setup(e, c);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -783,8 +859,10 @@ fn is_equal() {
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
+            e.mem.set_u32(ctx + 8, 0);
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -814,6 +892,7 @@ fn selection_crosses_an_index_boundary_only_on_main() {
         e.register(0x00ec_adb8, |_, _| 1057u32.into_ret());
         vec![em, pos, vel]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -847,6 +926,7 @@ fn deleting_destructor_bypasses_array_destructor_override() {
         });
         vec![arr, c.word(0)]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -872,6 +952,7 @@ fn object_point_skips_target_scale_zero_and_one() {
         });
         vec![em, obj, pos, vel]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -893,6 +974,7 @@ fn set_at_clears_occupied_slot() {
         e.mem.set_u32(slot, 0);
         vec![arr, kind, slot]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -905,10 +987,23 @@ fn process_clone_returns_on_emitter_lookup_miss() {
         .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0]), Input::Of(&[0])])
         .setup(|e, c| {
-            let World { em, ctx, .. } = setup(e, c);
-            e.register(0x00a5_3c30, |_, _| false.into_ret());
+            let World { em, ctx, dst, .. } = setup(e, c);
+            // `modifier_base::process_clone` writes `clone + 0x10` unconditionally after its
+            // first lookup, so return `dst` on that first call and miss on `array_emitter`'s.
+            let mut calls = 0u32;
+            e.register_double(0x00a5_3c30, move |e, a| {
+                let n = calls;
+                calls += 1;
+                if n == 0 {
+                    e.mem.set_u32(a[2], dst);
+                    true.into_ret()
+                } else {
+                    false.into_ret()
+                }
+            });
             vec![em, ctx]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -925,6 +1020,7 @@ fn create_returns_null_on_allocation_failure() {
             e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
             vec![]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -944,6 +1040,7 @@ fn create_clone_with_empty_source_on_allocation_failure() {
         e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
         vec![em, ctx]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -963,6 +1060,7 @@ fn resize_objects_keeps_unchanged_capacity() {
         let cap = u32::from(e.mem.u16(arr + 8));
         vec![arr, cap]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

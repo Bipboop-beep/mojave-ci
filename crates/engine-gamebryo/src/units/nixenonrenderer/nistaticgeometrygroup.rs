@@ -305,7 +305,7 @@ pub fn ni_static_geometry_group_scalar_deleting_destructor(
 ) -> Ptr {
     let group = this.addr();
     e.mem.set_u32(group, STATIC_GROUP_VTABLE);
-    ni_static_geometry_group_purge(e, this);
+    e.call(0x00e9_46b0, &[group]);
     let map = group + SETS;
     e.mem.set_u32(map, SET_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &[map]);
@@ -431,7 +431,7 @@ pub fn fn_00e94b80(
     if block == 0 {
         return 0;
     }
-    let set = fn_00e94b00(e, Ptr::new(block)).addr();
+    let set = e.call(0x00e9_4b00, &[block]).u32();
     if set == 0 {
         return 0;
     }
@@ -462,7 +462,7 @@ pub fn fn_00e94c00(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00e94ab0(e, Ptr::new(block)).addr()
+    e.call(0x00e9_4ab0, &[block]).u32()
 }
 
 // Translated from 00e94c20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -509,13 +509,17 @@ pub fn ni_static_geometry_group_create_chip(
             return set;
         }
         let device = e.mem.u32(group + 8);
-        let set = fn_00e94b80(e, 0x10000, device, key, set_flags, 0);
+        let set = e
+            .call(0x00e9_4b80, &[0x10000, device, key, set_flags, 0])
+            .u32();
         e.call(MAP_SET_AT, &[map, key, set]);
         set
     });
     let streams = e.mem.u32(data + 0x20);
     let size = e.mem.u32(data + 0x1c).wrapping_mul(stride);
-    let chip = fn_00e94650(e, Ptr::new(set), size, u8::from(streams > 1));
+    let chip = e
+        .call(0x00e9_4650, &[set, size, u32::from(streams > 1)])
+        .u32();
     let offset = e.mem.u32(chip.wrapping_add(0xc));
     e.mem.set_u32(data + 0x38, offset / stride);
     chip

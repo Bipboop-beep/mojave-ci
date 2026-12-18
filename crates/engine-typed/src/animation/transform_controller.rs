@@ -116,7 +116,6 @@ const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// (00a38ef0).
 const TRANSFORM_CONTROLLER_VTABLE: u32 = 0x0109_687c;
 const SINGLE_INTERP_CONSTRUCT: u32 = 0x00a3_8e00;
-const COPY_MEMBERS: u32 = 0x00a3_8ef0;
 
 /// `NiSingleInterpController::IsEqual` (00a39030) and `GetViewerStrings` (00a390a0).
 const SINGLE_IS_EQUAL: u32 = 0x00a3_9030;
@@ -159,7 +158,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 pub fn fn_00a360d0(e: &mut Engine, this: Ptr) {
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     release(e, interpolator);
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a36100
@@ -517,7 +516,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         e.call(SINGLE_INTERP_CONSTRUCT, &args![block]);
         e.mem.set_u32(block, TRANSFORM_CONTROLLER_VTABLE);
     }
-    e.call(COPY_MEMBERS, &args![this, block, process]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a3_8ef0,
+        crate::particles::modifier_ctlr::copy_members(e, this, Ptr::new(block), process)
+    );
     Ptr::new(block)
 }
 
@@ -546,7 +549,7 @@ pub fn fn_00a36810(e: &mut Engine) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(SINGLE_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(NI_TRANSFORM_CONTROLLER_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let at = strings.addr();
     let size = u32::from(e.mem.u16(at.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(at.wrapping_add(8))) {
