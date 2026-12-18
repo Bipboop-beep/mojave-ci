@@ -16,9 +16,6 @@ const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// `pDepthMapRenderPassList` +0x40.
 const PASSES: u32 = 0x3c;
 const DEPTH_PASSES: u32 = 0x40;
-/// `BSShaderPPLightingProperty::AddTexturePass_1x` (`00bdac00`, `thiscall`,
-/// eleven words).
-const ADD_TEXTURE_PASS_1X: u32 = 0x00bd_ac00;
 /// The RGB equality test.
 const COLOUR_COMPARE_004390C0: u32 = 0x0043_90c0;
 /// The black colour (`011f4998`: three `float`s) the light colours are
@@ -94,7 +91,7 @@ fn last_pass(e: &Engine, this: Ptr) -> u32 {
 
 /// Whether a light's colour (+0xF8 object, +0xD4) is the black at
 /// `011f4998` (`FUCOMPP` on each component, `TEST AH,0x44`: equal).
-fn is_black(e: &Engine, light: u32) -> bool {
+pub(super) fn is_black(e: &Engine, light: u32) -> bool {
     let colour = e.mem.u32(light + 0xf8) + 0xd4;
     (0..3).all(|i| e.global::<f32>(BLACK + 4 * i) == e.mem.f32(colour + 4 * i))
 }
@@ -674,15 +671,7 @@ pub fn add_texture_pass(
     word13: u32,
 ) -> u32 {
     if !on(use_2x) {
-        return e
-            .call(
-                ADD_TEXTURE_PASS_1X,
-                &args![
-                    this, geometry, word2, count, one, first_pass, skip, word7, word8, word9,
-                    word10, word13
-                ],
-            )
-            .u32();
+        return typed_call!(crate::shader::FAMILY,0x00bd_ac00,crate::shader::passes_1x::add_texture(e,this, geometry, word2, Ptr::new(count), low8(one), Ptr::new(first_pass), low8(skip) != 0, word7, low8(word8) != 0, low8(word9) != 0, low8(word10) != 0, low8(word13) != 0); words this, geometry, word2, count, one, first_pass, skip, word7, word8, word9, word10, word13);
     }
     if on(skip) {
         return 0;
@@ -1287,15 +1276,9 @@ pub fn add_depth_map_pass(
 }
 
 /// Additional passes in the 1x lighting unit.
-const PASS_00BD9F00: u32 = 0x00bd_9f00;
-const PASS_00BD9F90: u32 = 0x00bd_9f90;
-const PASS_00BD9E60: u32 = 0x00bd_9e60;
 const PASS_00BD9540: u32 = 0x00bd_9540;
 const PASS_00BD9840: u32 = 0x00bd_9840;
 const PASS_00BD9BC0: u32 = 0x00bd_9bc0;
-const PASS_00BDB380: u32 = 0x00bd_b380;
-const PASS_00BDA030: u32 = 0x00bd_a030;
-const PASS_00BD9DA0: u32 = 0x00bd_9da0;
 const RTTI_01200788: u32 = 0x0120_0788;
 const RTTI_012024C8: u32 = 0x0120_24c8;
 const RTTI_012007A0: u32 = 0x0120_07a0;
@@ -1492,10 +1475,7 @@ pub fn get_render_passes(
             if go {
                 let w14 = f.w(e, 0x14);
                 let w40 = f.w(e, 0x40);
-                e.call(
-                    PASS_00BD9F00,
-                    &args![base, geometry, count, one, f.at(0x1a), w14, w40],
-                );
+                typed_call!(crate::shader::FAMILY,0x00bd_9f00,crate::shader::passes_1x::add_alpha(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(f.at(0x1a)), low8(w14) != 0, low8(w40) != 0); words base, geometry, count, one, f.at(0x1a), w14, w40);
                 if below_one(e, base + 0x2c) || below_one(e, base + 0x28) {
                     hint_last(e, this, 0xe);
                 }
@@ -1507,10 +1487,7 @@ pub fn get_render_passes(
         let extra = e.mem.u32(base + 0xdc);
         if extra != 0 && e.mem.u32(extra + 0x6c) != 0 {
             let w14 = f.w(e, 0x14);
-            e.call(
-                PASS_00BD9F90,
-                &args![base, geometry, count, one, pass_flag, w14],
-            );
+            typed_call!(crate::shader::FAMILY,0x00bd_9f90,crate::shader::passes_1x::add_extra(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0); words base, geometry, count, one, pass_flag, w14);
             hint_last(e, this, 0xe);
         }
         let lights = typed_call!(draw::FAMILY, 0x00b7_07d0, draw::lights::active_non_shadow_light_count(e, this)) & 0xffff;
@@ -1532,19 +1509,13 @@ pub fn get_render_passes(
         if f.b(e, 0x5f) || f.b(e, 0x4c) {
             let w4c = f.w(e, 0x4c);
             let w14 = f.w(e, 0x14);
-            e.call(
-                PASS_00BD9DA0,
-                &args![base, geometry, count, one, pass_flag, w14, w4c],
-            );
+            typed_call!(crate::shader::FAMILY,0x00bd_9da0,crate::shader::passes_1x::add_refraction(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0, low8(w4c) != 0); words base, geometry, count, one, pass_flag, w14, w4c);
             hint_last(e, this, 6);
             return;
         }
         if e.mem.u8(base + 0x24) & 0x40 != 0 {
             let w14 = f.w(e, 0x14);
-            e.call(
-                PASS_00BD9E60,
-                &args![base, geometry, count, one, pass_flag, w14],
-            );
+            typed_call!(crate::shader::FAMILY,0x00bd_9e60,crate::shader::passes_1x::add_flag_pass(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0); words base, geometry, count, one, pass_flag, w14);
             hint_last(e, this, 7);
         }
         if f.b(e, 0x5d) || f.b(e, 0x5e) {
@@ -1937,7 +1908,7 @@ pub fn get_render_passes(
             if f.w(e, 0x84) != 0 {
                 let w3c = f.w(e, 0x3c);
                 let w14 = f.w(e, 0x14);
-                e.call(PASS_00BDB380, &args![base, geometry, count, one, w14, w3c]);
+                typed_call!(crate::shader::FAMILY,0x00bd_b380,crate::shader::passes_1x::add_emittance(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), low8(w14), w3c); words base, geometry, count, one, w14, w3c);
             }
             if !f.b(e, 0x64)
                 && !f.b(e, 0x70)
@@ -1947,7 +1918,7 @@ pub fn get_render_passes(
                 && !f.b(e, 0x38)
             {
                 let w14 = f.w(e, 0x14);
-                e.call(PASS_00BDA030, &args![base, geometry, count, one, w14]);
+                typed_call!(crate::shader::FAMILY,0x00bd_a030,crate::shader::passes_1x::add_si_block(e,Ptr::new(base), geometry, count, low8(one), low8(w14) != 0); words base, geometry, count, one, w14);
             }
         }
         // `00be078f`: the default accumulation hint.
@@ -1981,7 +1952,7 @@ pub fn get_render_passes(
 
 /// A pass of `kind` added to the array at `array` (`RenderPassArray::Add`: geometry, kind,
 /// then six words).
-fn add_pass_to(e: &mut Engine, array: u32, geometry: u32, kind: u32, words: [u32; 6]) {
+pub(super) fn add_pass_to(e: &mut Engine, array: u32, geometry: u32, kind: u32, words: [u32; 6]) {
     e.call(
         RENDER_PASS_ARRAY_ADD,
         &args![array, geometry, kind, words[0], words[1], words[2], words[3], words[4], words[5]],

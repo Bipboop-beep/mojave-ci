@@ -6,7 +6,7 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::{cell_refs, dispatch, draw, render, scripts, shader};
 use shader::passes_2x;
 
-fn append(e: &mut Engine, list: u32, kind: u32, n: u32) {
+pub(super) fn append(e: &mut Engine, list: u32, kind: u32, n: u32) -> u32 {
     let pass = e.mem.alloc(0x10);
     e.mem.set_u16(pass + 4, kind as u16);
     e.mem.set_u8(pass + 9, n as u8);
@@ -15,19 +15,21 @@ fn append(e: &mut Engine, list: u32, kind: u32, n: u32) {
     let items = e.mem.u32(list + 4);
     set(e, items + 4 * size, pass);
     set(e, list + 0x10, size + 1);
+    pass
 }
 
-fn property(e: &mut Engine) -> u32 {
+pub(super) fn property(e: &mut Engine) -> u32 {
     let this = e.mem.alloc(0x108);
-    for at in [0x3c, 0x40, 0x48, 0x54] {
+    for at in [0x3c, 0x40, 0x44, 0x48, 0x4c, 0x54] {
         let list = e.mem.alloc(0x14);
         let items = e.mem.alloc(32 * 4);
         set(e, list + 4, items);
         set(e, this + at, list);
     }
-    e.register(0x00ba_9ee0, |e, a| {
-        append(e, a[0], a[2], a[4]);
-        Ret::default()
+    e.register(0x00ba_9ee0, |e, a| ret(append(e, a[0], a[2], a[4])));
+    e.register(0x0040_6d00, |e, a| {
+        set(e, a[0], a[2]);
+        ret(0)
     });
     this
 }
@@ -41,7 +43,7 @@ fn light(e: &mut Engine, colour: f32) -> u32 {
     light
 }
 
-fn scene(e: &mut Engine, this: u32, n: u32) -> (u32, u32) {
+pub(super) fn scene(e: &mut Engine, this: u32, n: u32) -> (u32, u32) {
     for page in [
         0x011f_4000,
         0x011a_d000,
@@ -80,7 +82,7 @@ fn scene(e: &mut Engine, this: u32, n: u32) -> (u32, u32) {
     (geometry, primary)
 }
 
-trait Lighting {
+pub(super) trait Lighting {
     fn lighting(self) -> Self;
     fn table(self, lights: usize, flags: usize) -> Self;
 }
@@ -214,10 +216,10 @@ fn texture_and_material() {
     Diff::new(entry!(0x00bd_dd80, passes_2x::add_texture_pass(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32) -> u32))
         .family(&shader::SHADER).inputs(&[Input::Flag; 5])
         .setup(|e,c| {
-            e.register(0x00bd_ac00, |_,_| ret(0x817));
+            let geometry = e.mem.alloc(0xc0);
             let count = e.mem.alloc(8);
             set(e,count+4,1);
-            vec![property(e),0x1220,0x3460,count,c.word(0),count+4,c.word(1),0x71,c.word(2),c.word(3),0xac,0xb3,c.word(4),0xd7]
+            vec![property(e),geometry,0x3460,count,c.word(0),count+4,c.word(1),0x71,c.word(2),c.word(3),0xac,0xb3,c.word(4),0xd7]
         }).run().assert_same();
     Diff::new(entry!(0x00bd_e1d0, passes_2x::add_amb_diff_tex_pass(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32) -> u32))
         .lighting().inputs(&[Input::Of(&[0,1,2,3,4,5,6,7]),Input::Flag,Input::Flag,Input::Flag,Input::Flag,Input::Flag,Input::Flag,Input::Flag,Input::Flag])
@@ -330,19 +332,7 @@ fn get_render_passes() {
         set(e, this, vt);
         e.register_double(VT_FN + 8, move |_, _| ret(rtti));
         e.register(VT_FN + 0x114, |_, _| Ret::default());
-        for helper in [
-            0x00bd_9da0,
-            0x00bd_9540,
-            0x00bd_9840,
-            0x00bd_9bc0,
-            0x00bd_9e60,
-            0x00bd_9f00,
-            0x00bd_9f90,
-            0x00bd_b380,
-            0x00bd_a030,
-            0x00bd_f3e0,
-            0x00bd_ac00,
-        ] {
+        for helper in [0x00bd_9540, 0x00bd_9840, 0x00bd_9bc0, 0x00bd_f3e0] {
             e.register_double(helper, move |e, a| {
                 let list = e.mem.u32(a[0] + 0x3c);
                 append(e, list, helper, 0);

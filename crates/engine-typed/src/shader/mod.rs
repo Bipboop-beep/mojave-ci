@@ -80,6 +80,7 @@ pub mod lighting;
 pub mod loaders;
 pub mod misc;
 pub mod particle_property;
+pub mod passes_1x;
 pub mod passes_2x;
 pub mod pp_lighting;
 pub mod program_creator_hlsl;
@@ -1050,6 +1051,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_vertex_packers::funcs());
     all.extend(d3d_xenon_decl::funcs());
     all.extend(image_space::funcs());
+    all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());
     all.extend(tile::funcs());
     all

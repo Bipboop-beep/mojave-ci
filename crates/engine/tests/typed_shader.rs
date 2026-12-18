@@ -88,6 +88,8 @@ mod loaders;
 mod misc;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
+#[path = "typed_shader/passes_1x.rs"]
+mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]
 mod passes_2x;
 #[path = "typed_shader/pp_lighting.rs"]
@@ -3372,7 +3374,6 @@ fn render_stand_ins(e: &mut Engine) {
     for addr in [
         0x00ba_9660u32,
         0x00ba_9740,
-        0x00bd_a060,
         0x00ba_96d0,
         0x00ba_9820,
         0x00b7_0390,
