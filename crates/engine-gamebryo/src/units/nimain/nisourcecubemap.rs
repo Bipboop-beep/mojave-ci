@@ -732,10 +732,17 @@ pub fn ni_source_cube_map_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
             }
         }
         if e.mem.u32(this.addr() + SOURCE_PIXEL_DATA) == 0 {
-            let face = |e: &Engine, index: u32| Ptr::new(e.mem.u32(faces + 4 * index));
-            let (f0, f1, f2) = (face(e, 0), face(e, 1), face(e, 2));
-            let (f3, f4, f5) = (face(e, 3), face(e, 4), face(e, 5));
-            ni_source_cube_map_load_from_pixel_data(e, this, f0, f1, f2, f3, f4, f5);
+            let face = |e: &Engine, index: u32| e.mem.u32(faces + 4 * index);
+            let words = [
+                this.addr(),
+                face(e, 0),
+                face(e, 1),
+                face(e, 2),
+                face(e, 3),
+                face(e, 4),
+                face(e, 5),
+            ];
+            e.call(LOAD_FROM_PIXEL_DATA, &words);
         }
         release_faces(e, faces);
     });
@@ -817,11 +824,19 @@ pub fn ni_source_cube_map_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 e.call(STREAM_READ_LINK_ID, &args![stream]);
             }
             if e.mem.u8(external) != 0 {
-                let search_path = Ptr::new(e.mem.u32(stream_addr + STREAM_SEARCH_PATH));
-                let name = |e: &Engine, index: u32| Ptr::new(e.mem.u32(names + 4 * index));
-                let (n0, n1, n2) = (name(e, 0), name(e, 1), name(e, 2));
-                let (n3, n4, n5) = (name(e, 3), name(e, 4), name(e, 5));
-                ni_source_cube_map_load_from_files(e, this, n0, n1, n2, n3, n4, n5, search_path);
+                let search_path = e.mem.u32(stream_addr + STREAM_SEARCH_PATH);
+                let name = |e: &Engine, index: u32| e.mem.u32(names + 4 * index);
+                let words = [
+                    this.addr(),
+                    name(e, 0),
+                    name(e, 1),
+                    name(e, 2),
+                    name(e, 3),
+                    name(e, 4),
+                    name(e, 5),
+                    search_path,
+                ];
+                e.call(NI_SOURCE_CUBE_MAP_LOAD_FROM_FILES, &words);
             }
         });
         for index in 0..6u32 {

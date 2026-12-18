@@ -82,7 +82,7 @@ pub fn fn_00a88b10(e: &mut Engine, text: Ptr) -> Ptr {
 /// `NiString::NiString` (Xbox PDB; `__thiscall`, a C string): the buffer `00a88b10` makes for
 /// it, its length word (-4) set again from the copied text. Answers `this`.
 pub fn ni_string_ni_string(e: &mut Engine, this: Ptr, text: Ptr) -> Ptr {
-    let data = fn_00a88b10(e, text).addr();
+    let data = e.call(0x00a8_8b10, &args![text]).u32();
     e.mem.set_u32(this.addr(), data);
     if data != 0 {
         let length = string_length(e, data);
@@ -132,7 +132,7 @@ pub fn ni_string_to_float(e: &mut Engine, this: Ptr, result: Ptr) -> bool {
     if text == 0 {
         return false;
     }
-    let found = fn_00ecbf20(e, Ptr::new(text), Ptr::new(MINUS_OR_ZERO)).addr();
+    let found = e.call(0x00ec_bf20, &args![text, MINUS_OR_ZERO]).u32();
     if found == 0 {
         return false;
     }

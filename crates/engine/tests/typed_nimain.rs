@@ -165,6 +165,22 @@ mod skin_instance;
 mod skin_partition;
 #[path = "typed_nimain/sort_adjust_node.rs"]
 mod sort_adjust_node;
+#[path = "typed_nimain/source_cube_map.rs"]
+mod source_cube_map;
+#[path = "typed_nimain/source_texture.rs"]
+mod source_texture;
+#[path = "typed_nimain/specular_property.rs"]
+mod specular_property;
+#[path = "typed_nimain/spot_light.rs"]
+mod spot_light;
+#[path = "typed_nimain/stencil_property.rs"]
+mod stencil_property;
+#[path = "typed_nimain/string.rs"]
+mod string;
+#[path = "typed_nimain/string_extra_data.rs"]
+mod string_extra_data;
+#[path = "typed_nimain/strings_extra_data.rs"]
+mod strings_extra_data;
 #[path = "typed_nimain/switch_node.rs"]
 mod switch_node;
 #[path = "typed_nimain/switch_string_extra_data.rs"]

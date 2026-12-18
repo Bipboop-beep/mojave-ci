@@ -292,14 +292,14 @@ pub fn ni_strings_extra_data_create_object(e: &mut Engine) -> Ptr {
 pub fn ni_strings_extra_data_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     let object = e.call(NI_NEW, &args![0x14u32]).u32();
     if object == 0 {
-        fn_00a94880(e, this, Ptr::NULL, cloning);
+        e.call(0x00a9_4880, &args![this, 0u32, cloning]);
         return Ptr::NULL;
     }
     e.call(EXTRA_DATA_CONSTRUCT_00A7B2E0, &args![object]);
     e.mem.set_u32(object, NI_STRINGS_EXTRA_DATA_VTABLE);
     e.mem.set_u32(object + VALUES, 0);
     e.mem.set_u32(object + SIZE, 0);
-    fn_00a94880(e, this, Ptr::new(object), cloning);
+    e.call(0x00a9_4880, &args![this, object, cloning]);
     Ptr::new(object)
 }
 

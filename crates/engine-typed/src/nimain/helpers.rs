@@ -90,6 +90,25 @@ pub(super) fn assign_ref_counted(e: &mut Engine, slot: u32, new: u32) {
     }
 }
 
+/// Releases the ref-counted object in `slot` (if non-null) and clears `slot` to 0.
+pub(super) fn release_and_clear(e: &mut Engine, slot: u32) {
+    let object = e.mem.u32(slot);
+    if object != 0 {
+        release_ref(e, object);
+        e.mem.set_u32(slot, 0);
+    }
+}
+
+/// Assigns pooled `NiFixedString` handle `new` into `slot`, updating ref counts unless equal.
+pub(super) fn assign_fixed_string(e: &mut Engine, slot: u32, new: u32) {
+    if e.mem.u32(slot) != new {
+        name_add_ref(e, new);
+        let old = e.mem.u32(slot);
+        name_release(e, old);
+        e.mem.set_u32(slot, new);
+    }
+}
+
 /// Enters a Gamebryo spin lock (`0040fbf0` with spin limit 0).
 pub(super) fn enter_spin_lock(e: &mut Engine, lock: u32) {
     typed_call!(

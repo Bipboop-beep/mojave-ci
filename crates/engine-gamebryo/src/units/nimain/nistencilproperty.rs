@@ -400,21 +400,22 @@ pub fn ni_stencil_property_get_viewer_strings(e: &mut Engine, this: Ptr, strings
         append(e, strings, slot, text);
         let flags = |e: &Engine| u32::from(e.mem.u16(this.wrapping_add(STENCIL_FLAGS)));
         let function = flags(e) >> 12;
-        let text =
-            ni_stencil_property_get_viewer_string(e, Ptr::new(LABEL_TEST_FUNCTION), function);
-        append(e, strings, slot, text.addr());
+        let text = e
+            .call(0x00a6_f0b0, &args![LABEL_TEST_FUNCTION, function])
+            .u32();
+        append(e, strings, slot, text);
         for (label, shift) in [
             (LABEL_TEST_FAIL_ACTION, 1u32),
             (LABEL_DEPTH_FAIL_ACTION, 4),
             (LABEL_TEST_PASS_ACTION, 7),
         ] {
             let action = (flags(e) >> shift) & 7;
-            let text = ni_stencil_property_get_viewer_string_ov2(e, Ptr::new(label), action);
-            append(e, strings, slot, text.addr());
+            let text = e.call(0x00a6_f1e0, &args![label, action]).u32();
+            append(e, strings, slot, text);
         }
         let mode = (flags(e) >> 10) & 3;
-        let text = ni_stencil_property_get_viewer_string_ov3(e, Ptr::new(LABEL_DRAW_MODE), mode);
-        append(e, strings, slot, text.addr());
+        let text = e.call(0x00a6_f2d0, &args![LABEL_DRAW_MODE, mode]).u32();
+        append(e, strings, slot, text);
     });
 }
 

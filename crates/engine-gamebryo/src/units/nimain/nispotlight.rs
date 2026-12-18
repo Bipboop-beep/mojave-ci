@@ -170,11 +170,11 @@ pub fn ni_spot_light_update_world_data(e: &mut Engine, this: Ptr, word: u32) {
 pub fn ni_spot_light_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let block = e.call(NI_ALLOCATE, &args![NI_SPOT_LIGHT_SIZE]).u32();
     let clone = if block != 0 {
-        fn_00a94ce0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00a9_4ce0, &args![block]).u32())
     } else {
         Ptr::NULL
     };
-    fn_00a94c00(e, this, clone, cloning);
+    e.call(0x00a9_4c00, &args![this, clone, cloning]);
     clone
 }
 
@@ -189,7 +189,7 @@ pub fn fn_00a94e20(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00a94ce0(e, Ptr::new(block))
+    Ptr::new(e.call(0x00a9_4ce0, &args![block]).u32())
 }
 
 /// One transfer through the stream's input (`side` +0x24c, function +8) or output (+0x250,
