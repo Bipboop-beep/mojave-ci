@@ -66,9 +66,7 @@ const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// (destination, cloning process), `IsEqual`, `RegisterStreamables`, `SaveBinary`, `LinkObject`
 /// and the base destructor.
 const BASE_IS_EQUAL: u32 = 0x00a5_7c10;
-const BASE_REGISTER_STREAMABLES: u32 = 0x00a5_7780;
 const BASE_SAVE_BINARY: u32 = 0x00a5_7c00;
-const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const BASE_DESTRUCT: u32 = 0x00a6_d290;
 /// `004dc540` (`thiscall` on a texturing-property map, `RET 4`: the texture): the map's texture
 /// assignment; `00a463e0` (`thiscall` on an `NiTexturingProperty`, `RET 4`: index): the shader map
@@ -268,10 +266,11 @@ pub fn get_ctlr_id(e: &mut Engine, this: Ptr) -> u32 {
 /// base `RegisterStreamables` (`00a57780`) answers false; otherwise every non-null texture's
 /// `RegisterStreamables` (slot +0x54; the count read once) and true.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    if !e
-        .call(BASE_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
-    {
+    if !typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7780,
+        crate::particles::modifier_ctlr::register_streamables(e, this, stream)
+    ) {
         return false;
     }
     let this = this.addr();
@@ -776,7 +775,11 @@ pub fn create_object(e: &mut Engine) -> Ptr {
 /// (`SetSize`) and each texture taken from the next link (`NiStream::GetObjectFromLinkID`), held
 /// counted in a local and stored with `SetAt(index, &held)`, then the hold released.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(e, this, stream)
+    );
     let object = this.addr();
     if e.mem.u32(object.wrapping_add(TARGET)) == 0 {
         return;

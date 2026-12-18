@@ -36,7 +36,6 @@ const BOTTOM_FACTOR: u32 = 0x0109_7800;
 const VTABLE: u32 = 0x0109_780c;
 const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 const CRT_ATAN: u32 = 0x00ec_9050;
-const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
@@ -111,7 +110,11 @@ pub fn interp_target_is_correct_type(e: &mut Engine, _this: Ptr, target: Ptr) ->
 /// `NiFloatInterpolator` (null when the allocation fails) that becomes the interpolator
 /// (counted; the old one released), and its `Collapse` slot runs.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(e, this, stream)
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= VERSION_WITH_INTERPOLATOR {
         return;
     }

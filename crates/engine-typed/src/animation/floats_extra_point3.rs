@@ -46,7 +46,6 @@ const NI_POINT3_INTERPOLATOR_RTTI: u32 = 0x011f_3f70;
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 const BASE_CONSTRUCT: u32 = 0x00a5_72a0;
 const BASE_DESTRUCT: u32 = 0x00a5_72d0;
-const BASE_LOAD_BINARY: u32 = 0x00a5_71a0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a5_7420;
 const BASE_COPY_MEMBERS: u32 = 0x00c3_12f0;
 /// The float a forced controller's scaled time becomes (`01096324`).
@@ -355,7 +354,11 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
 /// (`00a571a0`), then the index (4 bytes; the argument's own stack word is the component size
 /// word).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_71a0,
+        crate::particles::modifier_ctlr::load_binary(e, this, stream)
+    );
     let stream = stream.addr();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();

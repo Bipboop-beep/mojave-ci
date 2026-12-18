@@ -5465,7 +5465,12 @@ pub fn forward_27(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
 // Typed from 00a57620
 pub fn forward_28(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
     const FORWARD_28_TARGET: u32 = 0x00a3_8ef0;
-    e.call(FORWARD_28_TARGET, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        FORWARD_28_TARGET,
+        crate::particles::modifier_ctlr::copy_members(e, this, first, second);
+        registers this, first, second
+    );
 }
 
 // Typed from 00a5d7a0

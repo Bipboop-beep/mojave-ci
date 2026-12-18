@@ -39,9 +39,7 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 const STREAM_FILE_VERSION: u32 = 0xd8;
 const VERSION_10_1_0_104: u32 = 0x0a01_0068;
 
-/// `LinkObject`'s base (`00a57630`, `thiscall`) and `NiStream::GetObjectFromLinkID`
-/// (`00a63430`, `thiscall` on the stream).
-const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
+/// `NiStream::GetObjectFromLinkID` (`00a63430`, `thiscall` on the stream).
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `00653290` (`thiscall` on an object, `RET 4`: an `NiRTTI` record): the object when it is of that
 /// class (or derived), else 0; `NiColorInterpolator::ms_RTTI` (`011f3730`).
@@ -225,7 +223,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 /// the allocation fails), which becomes the interpolator (counted, the old one released), and its
 /// `Collapse` (slot +0xBC) runs.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(e, this, stream)
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) >= VERSION_10_1_0_104 {
         return;
     }

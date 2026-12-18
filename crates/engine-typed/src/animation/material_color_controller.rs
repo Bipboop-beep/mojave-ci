@@ -48,7 +48,6 @@ const NAME_EMISSIVE: u32 = 0x0109_89f0;
 /// (`00a57d10`), `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow
 /// (`0096ad30`) and store (`0096ae90`).
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_SKIP_LINK: u32 = 0x00a6_45b0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -218,7 +217,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// makes it the interpolator (counted; the old one released) and calls its vtable slot +0xBC.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let t = this.addr();
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(e, this, stream)
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= 0x0a01_0068 {
         return;
     }

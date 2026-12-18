@@ -117,7 +117,6 @@ const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// (00a38ef0).
 const TRANSFORM_CONTROLLER_VTABLE: u32 = 0x0109_687c;
 const SINGLE_INTERP_CONSTRUCT: u32 = 0x00a3_8e00;
-const COPY_MEMBERS: u32 = 0x00a3_8ef0;
 
 /// `NiSingleInterpController::IsEqual` (00a39030) and `GetViewerStrings` (00a390a0).
 const SINGLE_IS_EQUAL: u32 = 0x00a3_9030;
@@ -512,7 +511,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         e.call(SINGLE_INTERP_CONSTRUCT, &args![block]);
         e.mem.set_u32(block, TRANSFORM_CONTROLLER_VTABLE);
     }
-    e.call(COPY_MEMBERS, &args![this, block, process]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a3_8ef0,
+        crate::particles::modifier_ctlr::copy_members(e, this, Ptr::new(block), process)
+    );
     Ptr::new(block)
 }
 
