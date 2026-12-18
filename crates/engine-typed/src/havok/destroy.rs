@@ -91,13 +91,13 @@ pub fn bs_simple_array_constrained_system_scalar_deleting_destructor(
 
 // Typed from 00cba030
 pub fn bhk_cinfo_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00cb_9fd0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9fd0, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::frees_the_buffer_of_a_cinfo_array(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
 // Typed from 00cba080
 pub fn bhk_type_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00cb_a000, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_a000, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::frees_the_buffer_of_a_type_array(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 

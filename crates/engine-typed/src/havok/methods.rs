@@ -2163,7 +2163,7 @@ pub fn bhk_ragdoll_template_data_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x40;
-    e.call(0x00cb_a1d0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_a1d0, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::destroys_a_template_data(e,crate::word_as(this)));
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2181,7 +2181,7 @@ pub fn bhk_ragdoll_template_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x1c;
-    e.call(0x00cb_af90, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_af90, crate::havok::ragdoll_templates::bhkragdolltemplate_service::destroys_a_template(e,crate::word_as(this)));
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

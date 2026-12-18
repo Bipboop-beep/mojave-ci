@@ -822,7 +822,7 @@ pub fn bhkragdolltemplate_query_operator_new(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::<()>::NULL;
     }
-    e.call(0x00cb_a110, &args![Ptr::<()>::new(block)])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_a110, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::constructs_a_template_data(e,crate::word_as(Ptr::<()>::new(block))); registers Ptr::<()>::new(block))
         .ptr::<()>()
 }
 
