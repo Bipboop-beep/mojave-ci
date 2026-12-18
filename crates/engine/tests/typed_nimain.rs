@@ -143,6 +143,26 @@ mod point_light;
 mod property;
 #[path = "typed_nimain/quaternion.rs"]
 mod quaternion;
+#[path = "typed_nimain/range_lod_data.rs"]
+mod range_lod_data;
+#[path = "typed_nimain/render_target_group.rs"]
+mod render_target_group;
+#[path = "typed_nimain/rendered_cube_map.rs"]
+mod rendered_cube_map;
+#[path = "typed_nimain/rendered_texture.rs"]
+mod rendered_texture;
+#[path = "typed_nimain/renderer.rs"]
+mod renderer;
+#[path = "typed_nimain/rtti.rs"]
+mod rtti;
+#[path = "typed_nimain/scm_extra_data.rs"]
+mod scm_extra_data;
+#[path = "typed_nimain/screen_elements.rs"]
+mod screen_elements;
+#[path = "typed_nimain/screen_elements_data.rs"]
+mod screen_elements_data;
+#[path = "typed_nimain/screen_lod_data.rs"]
+mod screen_lod_data;
 #[path = "typed_nimain/screen_texture.rs"]
 mod screen_texture;
 #[path = "typed_nimain/shade_property.rs"]

@@ -516,3 +516,119 @@ pub(super) fn stream_write(
         stream_io_one(e, stream, true, buffer, bytes, sizes.addr(), element_size);
     });
 }
+
+/// Resizes a raw LOD array `(count_addr, array_addr)` of `element_bytes`-byte elements.
+pub(super) fn resize_lod_array(
+    e: &mut Engine,
+    count_addr: u32,
+    array_addr: u32,
+    element_bytes: u32,
+    count: i32,
+) {
+    let target = u32::from_ne_bytes(count.to_ne_bytes());
+    if target == e.mem.u32(count_addr) {
+        return;
+    }
+    if count == 0 {
+        let old = e.mem.u32(array_addr);
+        ni_free(e, old);
+        e.mem.set_u32(array_addr, 0);
+        e.mem.set_u32(count_addr, 0);
+        return;
+    }
+    let array = ni_alloc(e, target.wrapping_mul(element_bytes));
+    let old = e.mem.u32(array_addr);
+    if old != 0 {
+        let current = i32::from_ne_bytes(e.mem.u32(count_addr).to_ne_bytes());
+        let kept = u32::from_ne_bytes(current.min(count).to_ne_bytes());
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_44d0,
+            crate::crt::mem::memcpy(e, array, old, kept.wrapping_mul(element_bytes))
+        );
+    }
+    let old = e.mem.u32(array_addr);
+    ni_free(e, old);
+    e.mem.set_u32(array_addr, array);
+    e.mem.set_u32(count_addr, target);
+}
+
+/// Overflow-guarded byte count matching the exe's `MUL; SETO; NEG; OR` allocation size check.
+#[inline]
+pub(super) fn guarded_alloc_size(count: u32, element_size: u32) -> u32 {
+    count.checked_mul(element_size).unwrap_or(u32::MAX)
+}
+
+/// Word-then-byte equality matching the compiler's inlined `memcmp`.
+pub(super) fn same_bytes(e: &Engine, mut left: u32, mut right: u32, mut size: u32) -> bool {
+    while size >= 4 {
+        if e.mem.u32(left) != e.mem.u32(right) {
+            return false;
+        }
+        size -= 4;
+        right = right.wrapping_add(4);
+        left = left.wrapping_add(4);
+    }
+    if size == 0 {
+        return true;
+    }
+    if e.mem.u8(right) != e.mem.u8(left) {
+        return false;
+    }
+    if size <= 1 {
+        return true;
+    }
+    if e.mem.u8(right.wrapping_add(1)) != e.mem.u8(left.wrapping_add(1)) {
+        return false;
+    }
+    if size <= 2 {
+        return true;
+    }
+    e.mem.u8(right.wrapping_add(2)) == e.mem.u8(left.wrapping_add(2))
+}
+
+/// Initializes the `NiTexture` base fields shared by `NiRenderedTexture` and `NiRenderedCubeMap`.
+pub(super) fn init_texture_base(e: &mut Engine, this: Ptr) {
+    const TEXTURE_VTABLE: u32 = 0x0109_b944;
+    let at = this.addr();
+    typed_call!(
+        super::FAMILY,
+        0x00a5_c200,
+        super::object_net::construct(e, this.cast())
+    );
+    e.mem.set_u32(at, TEXTURE_VTABLE);
+    e.mem.set_u32(at + 0x18, 6);
+    e.mem.set_u32(at + 0x1c, 3);
+    e.mem.set_u32(at + 0x20, 2);
+    e.mem.set_u32(at + 0x24, 0);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_f7b0,
+        crate::dispatch::methods::ni_source_texture_construct(e, this)
+    );
+}
+
+/// Destroys the `NiTexture` and `NiObjectNET` base shared by `NiRenderedTexture` and
+/// `NiRenderedCubeMap` after releasing any subclass buffer fields.
+pub(super) fn destruct_texture_base(e: &mut Engine, this: Ptr) {
+    const TEXTURE_VTABLE: u32 = 0x0109_b944;
+    const TEXTURE_DESTRUCTOR: u32 = 0x00a5_f800;
+    const FIELD_RENDERER_DATA: u32 = 0x24;
+    const FIELD_BUFFER: u32 = 0x30;
+    let at = this.addr();
+    let buffer = e.mem.u32(at + FIELD_BUFFER);
+    if buffer != 0 {
+        release_ref(e, buffer);
+    }
+    let renderer_data = e.mem.u32(at + FIELD_RENDERER_DATA);
+    e.mem.set_u32(at, TEXTURE_VTABLE);
+    if renderer_data != 0 {
+        e.vcall(renderer_data, 0, &args![1u32]);
+    }
+    e.call(TEXTURE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_c240,
+        super::object_net::destruct(e, this.cast())
+    );
+}

@@ -287,7 +287,7 @@ pub fn fn_00a95f20(e: &mut Engine) -> Ptr<NiScreenLODData> {
     if block == 0 {
         return Ptr::new(0);
     }
-    ni_screen_lod_data_ni_screen_lod_data(e, Ptr::new(block))
+    Ptr::new(e.call(0x00a9_5cc0, &args![block]).u32())
 }
 
 /// The body `Duplicate` and `CreateClone` share: a new screen LOD data (null when the
@@ -300,7 +300,7 @@ fn duplicate(e: &mut Engine, this: Ptr<NiScreenLODData>) -> Ptr<NiScreenLODData>
     let copy: Ptr<D> = if block == 0 {
         Ptr::new(0)
     } else {
-        ni_screen_lod_data_ni_screen_lod_data(e, Ptr::new(block))
+        Ptr::new(e.call(0x00a9_5cc0, &args![block]).u32())
     };
     let me = this.addr();
     let to = copy.addr();
@@ -313,7 +313,7 @@ fn duplicate(e: &mut Engine, this: Ptr<NiScreenLODData>) -> Ptr<NiScreenLODData>
     e.mem.set_u32(to.wrapping_add(0x14), radius);
     e.mem.set_u32(to.wrapping_add(0x10), z);
     let count = e.get(this, D::m_uiNumProportions);
-    fn_00a95d60(e, copy, count as i32);
+    e.call(0x00a9_5d60, &args![copy, count]);
     let count = e.get(this, D::m_uiNumProportions);
     let from = e.get(this, D::m_pfProportions);
     let into = e.get(copy, D::m_pfProportions);
@@ -458,7 +458,7 @@ pub fn ni_screen_lod_data_is_equal(e: &mut Engine, this: Ptr<NiScreenLODData>, o
 pub fn ni_screen_lod_data_update_world_data(e: &mut Engine, this: Ptr<NiScreenLODData>, node: Ptr) {
     let radius = x87_m32(e.mem.u32(this.addr() + 0x14));
     if 0.0 == radius {
-        ni_screen_lod_data_auto_set_bound(e, this, node);
+        e.call(0x00a9_5fb0, &args![this, node]);
         return;
     }
     let me = this.addr();
@@ -480,7 +480,7 @@ pub fn ni_screen_lod_data_load_binary(e: &mut Engine, this: Ptr<NiScreenLODData>
         let count = argument + 4;
         stream_transfer(e, stream, false, argument, 4, count, 4);
         let proportions = e.mem.u32(argument);
-        fn_00a95d60(e, this, proportions as i32);
+        e.call(0x00a9_5d60, &args![this, proportions]);
         let mut i = 0u32;
         while i < e.mem.u32(argument) {
             let at = e

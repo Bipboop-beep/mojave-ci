@@ -352,7 +352,7 @@ pub fn ni_range_lod_data_copy_members(
         e.mem.set_u32(clone.addr().wrapping_add(offset), word);
     }
     let count = e.get(this, NiRangeLODData::m_uiNumRanges);
-    ni_range_lod_data_set_num_ranges(e, clone, count as i32);
+    e.call(0x00a9_78a0, &args![clone, count]);
     let count = e.get(this, NiRangeLODData::m_uiNumRanges);
     let from = e.get(this, NiRangeLODData::m_pkRanges);
     let into = e.get(clone, NiRangeLODData::m_pkRanges);
@@ -390,7 +390,7 @@ pub fn ni_range_lod_data_duplicate(
         e.mem.set_u32(block.wrapping_add(offset), word);
     }
     let count = e.get(this, NiRangeLODData::m_uiNumRanges);
-    ni_range_lod_data_set_num_ranges(e, copy, count as i32);
+    e.call(0x00a9_78a0, &args![copy, count]);
     let count = e.get(this, NiRangeLODData::m_uiNumRanges);
     let from = e.get(this, NiRangeLODData::m_pkRanges);
     let into = e.get(copy, NiRangeLODData::m_pkRanges);
@@ -409,11 +409,11 @@ pub fn ni_range_lod_data_create_clone(
 ) -> Ptr<NiRangeLODData> {
     let block = e.call(ALLOCATE, &args![0x28u32]).u32();
     if block == 0 {
-        ni_range_lod_data_copy_members(e, this, Ptr::new(0), cloning_process);
+        e.call(0x00a9_7ba0, &args![this, 0u32, cloning_process]);
         return Ptr::new(0);
     }
     construct(e, block);
-    ni_range_lod_data_copy_members(e, this, Ptr::new(block), cloning_process);
+    e.call(0x00a9_7ba0, &args![this, block, cloning_process]);
     Ptr::new(block)
 }
 
@@ -487,7 +487,7 @@ pub fn ni_range_lod_data_load_binary(e: &mut Engine, this: Ptr<NiRangeLODData>, 
         let second = argument + 8;
         stream_transfer(e, stream, false, argument, 4, first, 4);
         let count = e.mem.u32(argument);
-        ni_range_lod_data_set_num_ranges(e, this, count as i32);
+        e.call(0x00a9_78a0, &args![this, count]);
         let mut i = 0u32;
         let mut offset = 0u32;
         while i < e.mem.u32(argument) {

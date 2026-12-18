@@ -296,7 +296,7 @@ pub fn fn_00ee8710(e: &mut Engine, count: u32, renderer: Ptr) -> Ptr<NiRenderTar
     }
     let memory = e.call(NEW_OBJECT, &args![0x28u32]).u32();
     let group: Ptr<NiRenderTargetGroup> = if memory != 0 {
-        fn_00ee8500(e, Ptr::new(memory))
+        Ptr::new(e.call(0x00ee_8500, &args![memory]).u32())
     } else {
         Ptr::new(0)
     };
@@ -328,7 +328,7 @@ pub fn fn_00ee8760(
     }
     let memory = e.call(NEW_OBJECT, &args![0x28u32]).u32();
     let group: Ptr<NiRenderTargetGroup> = if memory != 0 {
-        fn_00ee8500(e, Ptr::new(memory))
+        Ptr::new(e.call(0x00ee_8500, &args![memory]).u32())
     } else {
         Ptr::new(0)
     };

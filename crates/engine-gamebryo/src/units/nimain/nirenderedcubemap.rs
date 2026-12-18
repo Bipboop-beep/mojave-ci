@@ -148,7 +148,7 @@ pub fn fn_00ee8330(e: &mut Engine, size: u32, renderer: Ptr, format: Ptr) -> Ptr
     let cube = if block == 0 {
         0
     } else {
-        fn_00ee8240(e, Ptr::new(block)).addr()
+        e.call(0x00ee_8240, &args![block]).u32()
     };
     for i in 0..3 {
         let word = e.mem.u32(format.addr() + 4 * i);
