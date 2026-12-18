@@ -420,7 +420,7 @@ fn point_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
 /// One constant map of a shader's `CreateConstantMaps`: 0x44 bytes allocated, the map
 /// constructed in them with the shader's word +0x18 and `kind` (null when the allocation
 /// failed), assigned to the pointer at `this + slot`.
-fn make_constant_map(e: &mut Engine, this: u32, slot: u32, kind: u32) {
+pub(super) fn make_constant_map(e: &mut Engine, this: u32, slot: u32, kind: u32) {
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -447,7 +447,7 @@ fn make_constant_map(e: &mut Engine, this: u32, slot: u32, kind: u32) {
 
 /// One constant entry: the map's vtable slot +8 (the map read through the pointer at
 /// `this + slot`) with the ten words.
-fn add_constant_entry(e: &mut Engine, this: u32, slot: u32, words: [u32; 10]) {
+pub(super) fn add_constant_entry(e: &mut Engine, this: u32, slot: u32, words: [u32; 10]) {
     let map = e.mem.u32(this + slot);
     e.vcall(map, 8, &words);
 }

@@ -90,12 +90,14 @@ mod shader_inline;
 pub mod shadow_maps;
 pub mod sky;
 pub mod sky_property;
+pub mod splatter;
 pub mod state;
 pub mod tall_grass;
 pub mod tasks;
 pub mod textures;
 pub mod tile;
 pub mod unlit;
+pub mod unlit_shader;
 
 use effects::forward_to_effect_0;
 use geometry::{eye_pos_words, lights_words};
@@ -1067,8 +1069,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(image_space::funcs());
     all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());
+    all.extend(splatter::funcs());
     all.extend(tile::funcs());
     all.extend(unlit::funcs());
+    all.extend(unlit_shader::funcs());
     all
 }
 

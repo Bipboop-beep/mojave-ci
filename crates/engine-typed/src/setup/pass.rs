@@ -725,7 +725,11 @@ fn extra_pass(e: &mut Engine, this: u32, world_target: u32, second: bool) {
     );
     let root_pointer = held(e, ROOT);
     let root_child = child(e, root_pointer);
-    e.call(0x00b8_03b0, &args![root_child]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_03b0,
+        crate::shader::splatter::project_light(e, Ptr::new(root_child))
+    );
     let first = if second {
         typed_call!(FAMILY, 0x0087_46b0, held_781c(e))
     } else {

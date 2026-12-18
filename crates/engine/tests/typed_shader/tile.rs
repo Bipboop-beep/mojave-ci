@@ -8,7 +8,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::{crt, dispatch, shader::tile};
 
-fn constructor(e: &mut Engine) {
+pub(super) fn constructor(e: &mut Engine) {
     e.map(0x0120_2000, 0x1000);
     e.register(0x00be_2200, |_, _| Ret::default());
     e.register(0x00ec_782f, |e, a| {
@@ -43,6 +43,33 @@ fn construct_with_declarations() {
         .assert_same();
 }
 
+pub(super) fn declarations(e: &mut Engine, renderer: u32, shader_vt: u32, size: u32, fail: bool) {
+    set(e, renderer + 0x6e8, 4);
+    e.map(0, 0x1000);
+    set(e, 0, shader_vt);
+    for (base, slots) in [
+        (0x010e_e70c, &[0x8c, 0xb4][..]),
+        (shader_vt, &[0x4c, 0x13c, 0x148, 0x14c, 0x11c, 0xc0][..]),
+    ] {
+        e.map(base & !0xfff, 0x1000);
+        for &slot in slots {
+            set(e, base + slot, VT_FN + slot);
+            e.register(VT_FN + slot, |_, _| Ret::default());
+        }
+    }
+
+    e.register_double(0x00aa_13e0, move |e, a| {
+        ret(if fail && a[0] == size {
+            0
+        } else {
+            e.mem.alloc(a[0])
+        })
+    });
+    e.register(0x00aa_1420, |e, a| ret(e.mem.alloc(a[0].max(4))));
+    e.register(0x0040_1050, |_, _| Ret::default());
+    e.register(0x00ee_88b0, |_, a| ret(a[0]));
+}
+
 #[test]
 fn create_shader_and_both_declarations() {
     Diff::new(entry!(0x00bc_ae90, tile::create() -> Ptr))
@@ -52,30 +79,7 @@ fn create_shader_and_both_declarations() {
         .setup(|e, c| {
             constructor(e);
             let w = world(e);
-            set(e, w.renderer + 0x6e8, 4);
-            e.map(0, 0x1000);
-            set(e, 0, 0x010b_b410);
-            for (base, slots) in [
-                (0x010e_e70c, &[0x8c, 0xb4][..]),
-                (0x010b_b410, &[0x4c, 0x13c, 0x148, 0x14c, 0x11c, 0xc0][..]),
-            ] {
-                e.map(base & !0xfff, 0x1000);
-                for &slot in slots {
-                    set(e, base + slot, VT_FN + slot);
-                    e.register(VT_FN + slot, |_, _| Ret::default());
-                }
-            }
-            let fail = c.word(0) != 0;
-            e.register_double(0x00aa_13e0, move |e, a| {
-                ret(if fail && a[0] == 0x90 {
-                    0
-                } else {
-                    e.mem.alloc(a[0])
-                })
-            });
-            e.register(0x00aa_1420, |e, a| ret(e.mem.alloc(a[0].max(4))));
-            e.register(0x0040_1050, |_, _| Ret::default());
-            e.register(0x00ee_88b0, |_, a| ret(a[0]));
+            declarations(e, w.renderer, 0x010b_b410, 0x90, c.word(0) != 0);
             vec![]
         })
         .run()
@@ -99,7 +103,6 @@ fn inverse() {
 }
 
 fn programs(e: &mut Engine, count: u32) -> u32 {
-    loaders::stand_ins(e);
     let shader = e.mem.alloc(0x90);
     if count != 0 {
         for offset in (0x70..0x90).step_by(4) {
@@ -123,7 +126,10 @@ fn compile_all_variants() {
             .common()
             .goes_by_address(&[0x00ec_61c0])
             .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| vec![programs(e, c.word(0))])
+            .setup(|e, c| {
+                loaders::stand_ins(e);
+                vec![programs(e, c.word(0))]
+            })
             .run()
             .assert_same();
     }
@@ -136,7 +142,7 @@ fn update_populated_slots() {
         .family(&dispatch::DISPATCH)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
-            let w = world(e);
+            let w = super::world_named(e, false, true);
             let shader = e.mem.alloc(0x90);
             set(e, shader + 0x28, c.word(0));
             if c.word(1) != 0 {
@@ -163,6 +169,7 @@ fn release_and_delete() {
             .family(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
+                loaders::counted_objects(e);
                 let shader = programs(e, c.word(0));
                 gamebryo_heap(
                     e,
@@ -186,9 +193,9 @@ fn release_and_delete() {
     }
 }
 
-fn stages(e: &mut Engine) -> u32 {
-    let stages = e.mem.alloc(8);
-    for index in 0..2 {
+pub(super) fn stages(e: &mut Engine, count: u32) -> u32 {
+    let stages = e.mem.alloc(4 * count);
+    for index in 0..count {
         let stage = e.mem.alloc(0x70);
         let cache = e.mem.alloc(0xb8);
         set(e, stage + 4, index);
@@ -199,34 +206,38 @@ fn stages(e: &mut Engine) -> u32 {
     stages
 }
 
+pub(super) fn pass_pool(e: &mut Engine, count: u32, limit: u32) {
+    setup_rsg_pools(e);
+    let pool = e.mem.alloc(0x18);
+    let elements = stages(e, count);
+    set(e, pool, elements);
+    set(e, pool + 8, count);
+    set(e, 0x0126_f6cc, pool);
+    set(e, 0x011b_f560, limit);
+    e.register(0x00e8_04d0, |e, a| {
+        let pass = e.mem.alloc(0x80);
+        let array = e.mem.alloc(8);
+        set(e, pass + 0x24, array);
+        e.mem.set_u16(pass + 0x28, 2);
+        set(e, a[0], pass);
+        Ret::default()
+    });
+    e.register(0x00be_0cf0, |e, a| {
+        set(e, a[0] + 4, a[1]);
+        Ret::default()
+    });
+    e.register(VT_FN + 0x10, |_, _| Ret::default());
+}
+
 #[test]
 fn make_two_stage_pass() {
     Diff::new(entry!(0x00bc_a3c0,tile::make_pass(Ptr) -> bool))
         .common()
-        .goes_by_address(&[0x00e7_ecd0])
+        .goes_by_address(&[0x00e7_ecd0, 0x00ec_658f])
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, c| {
             world(e);
-            setup_rsg_pools(e);
-            let pool = e.mem.alloc(0x18);
-            let elements = stages(e);
-            set(e, pool, elements);
-            set(e, pool + 8, 2);
-            set(e, 0x0126_f6cc, pool);
-            set(e, 0x011b_f560, c.word(0));
-            e.register(0x00e8_04d0, |e, a| {
-                let pass = e.mem.alloc(0x80);
-                let array = e.mem.alloc(8);
-                set(e, pass + 0x24, array);
-                e.mem.set_u16(pass + 0x28, 2);
-                set(e, a[0], pass);
-                Ret::default()
-            });
-            e.register(0x00be_0cf0, |e, a| {
-                set(e, a[0] + 4, a[1]);
-                Ret::default()
-            });
-            e.register(VT_FN + 0x10, |_, _| Ret::default());
+            pass_pool(e, 2, c.word(0));
             vec![e.mem.alloc(0x90)]
         })
         .run()
@@ -240,6 +251,7 @@ fn publish_pass_and_constant_block() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.map(0x0126_f000, 0x1000);
+            loaders::counted_objects(e);
             vec![programs(e, c.word(0)), 0x55]
         })
         .run()
@@ -261,7 +273,7 @@ fn select_programs_and_bind_textures() {
             Input::Of(&[0, 1, 2, 3]),
         ])
         .setup(|e, c| {
-            let w = world(e);
+            let w = super::world_named(e, false, true);
             let vt = vtable(e, &[]);
             let shader = obj(e, 0x90, vt);
             for offset in (0x70..0x90).step_by(4) {
@@ -283,14 +295,10 @@ fn select_programs_and_bind_textures() {
                 set(e, property + 0x64, 0xe200);
             }
             let pass = e.mem.alloc(0x70);
-            let array = stages(e);
+            let array = stages(e, 2);
             set(e, pass + 0x24, array);
             set(e, 0x0126_f74c, pass);
             set(e, 0x0126_f728, w.cache);
-            e.register(0x00b8_0600, |e, a| {
-                set(e, a[0] + 0x44, a[1]);
-                Ret::default()
-            });
             e.register(0x00e7_eb00, |e, a| {
                 let texture = e.mem.u32(a[0] + 8);
                 set(e, a[0] + 0x64, texture);
@@ -312,7 +320,6 @@ fn set_and_clear_scissor_and_stencil() {
             .common()
             .family(&crt::CRT)
             .control_words(ROUNDING_BY_THREAD)
-            .translation_calls_plainly(&[0x00b7_1a40])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3]),
                 Input::Of(&[0, 1, 2, 3]),
@@ -330,6 +337,9 @@ fn set_and_clear_scissor_and_stencil() {
                 set(e, 0x011f_91e0, if c.word(0) == 0 { 0 } else { holder });
                 set(e, scene + 0xb8, w.camera);
                 set(e, scene + 0xbc, 0x678);
+                for (at, value) in [(0x8c, 2.5f32), (0x90, -3.25), (0x94, 7.75)] {
+                    e.mem.set_f32(scene + at, value);
+                }
                 set(e, scene + 0x98, 1f32.to_bits());
                 set(e, w.shader + 0x18, w.renderer);
                 let pass = e.mem.alloc(0x70);

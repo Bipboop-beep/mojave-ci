@@ -6,7 +6,7 @@ use super::{
         assign_pointer, clear_pass, clear_pointer, pass_render_state, release_reference,
         stage_release,
     },
-    shader_inline::{compile_indexed, ShaderBuffers},
+    shader_inline::{compile_source, ShaderBuffers},
     state, FAMILY,
 };
 use crate::{
@@ -163,8 +163,16 @@ fn load_tile_shaders(
         if e.mem.u32(block) == 0 {
             continue;
         }
-        let shader = compile_indexed(
-            e, this, frame, &buffers, block, format, index, profile, pixel,
+        let shader = compile_source(
+            e,
+            this,
+            frame,
+            &buffers,
+            block,
+            format,
+            Some(index),
+            profile,
+            pixel,
         );
         assign_pointer(e, this + slots + 4 * index, shader);
     }
@@ -329,8 +337,6 @@ pub fn release(e: &mut Engine, this: Ptr) -> bool {
     true
 }
 
-const RENDER_STATE_SET_00B80600: u32 = 0x00b8_0600;
-
 fn stage_hold(e: &mut Engine, stage: u32) {
     if stage != 0 {
         let count = e.mem.u32(stage + 0x60).wrapping_add(1);
@@ -377,7 +383,11 @@ pub fn bind(e: &mut Engine, this: Ptr, geometry: Ptr) {
         } else {
             e.mem.u32(base + 0x7c)
         };
-        e.call(RENDER_STATE_SET_00B80600, &args![state, pixel]);
+        typed_call!(
+            FAMILY,
+            0x00b8_0600,
+            super::splatter::set_pixel_shader(e, Ptr::new(state), Ptr::new(pixel))
+        );
         let state = e.global::<u32>(RENDER_STATE_0126F74C);
         let source = e.mem.u32(state + 0x44);
         let value = e.vcall(source, 0x7c, &[]).u32();
@@ -396,7 +406,11 @@ pub fn bind(e: &mut Engine, this: Ptr, geometry: Ptr) {
         );
         let pixel = e.mem.u32(base + 0x84);
         let state = e.global::<u32>(RENDER_STATE_0126F74C);
-        e.call(RENDER_STATE_SET_00B80600, &args![state, pixel]);
+        typed_call!(
+            FAMILY,
+            0x00b8_0600,
+            super::splatter::set_pixel_shader(e, Ptr::new(state), Ptr::new(pixel))
+        );
         let state = e.global::<u32>(RENDER_STATE_0126F74C);
         let source = e.mem.u32(state + 0x5c);
         let value = e.vcall(source, 0x84, &[]).u32();

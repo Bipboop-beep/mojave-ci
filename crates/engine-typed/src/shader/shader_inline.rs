@@ -62,19 +62,19 @@ pub(crate) fn set_up_sources(e: &mut Engine, frame: u32, sources: &[ShaderSource
     }
 }
 
-/// One indexed compile of a loader: `MakePath` of the file at `source` into the path
-/// buffer, the compiled name formatted from `format` with `index` (`00406d00`: buffer, 0x104,
+/// One compile of a loader: `MakePath` of the file at `source` into the path
+/// buffer, the compiled name formatted from `format` with an optional `index` (`00406d00`: buffer, 0x104,
 /// format, index), the vertex or pixel compile (`this`, path, the block's macros at +4, profile,
 /// name); answers the compiled shader.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn compile_indexed(
+pub(super) fn compile_source(
     e: &mut Engine,
     this: u32,
     frame: u32,
     buffers: &ShaderBuffers,
     source: u32,
     format: u32,
-    index: u32,
+    index: Option<u32>,
     profile: u32,
     pixel: bool,
 ) -> u32 {
@@ -82,7 +82,11 @@ pub(super) fn compile_indexed(
     let path = frame + buffers.path;
     let name = frame + buffers.name;
     e.call(MAKE_PATH, &args![file, path]);
-    e.call(FORMAT, &args![name, 0x104u32, format, index]);
+    if let Some(index) = index {
+        e.call(FORMAT, &args![name, 0x104u32, format, index]);
+    } else {
+        e.call(FORMAT, &args![name, 0x104u32, format]);
+    }
     let compile = if pixel {
         COMPILE_PIXEL_SHADER
     } else {
@@ -92,7 +96,7 @@ pub(super) fn compile_indexed(
         .u32()
 }
 
-/// The loaders' loop step: a block with a file is compiled ([`compile_indexed`]) into the
+/// The loaders' loop step: a block with a file is compiled ([`compile_source`]) into the
 /// `NiPointer` at `slot`; a block without one clears that pointer (releasing what it held).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn compile_indexed_or_clear(
@@ -111,14 +115,14 @@ pub(crate) fn compile_indexed_or_clear(
         ni_pointer_clear(e, slot);
         return;
     }
-    let shader = compile_indexed(
+    let shader = compile_source(
         e,
         this,
         frame,
         buffers,
         frame + block,
         format,
-        index,
+        Some(index),
         profile,
         pixel,
     );

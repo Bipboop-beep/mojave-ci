@@ -2,7 +2,7 @@
 //! past the shader. Targets and texture dimensions can change during a virtual call.
 
 use super::bs_shader::{assign_pointer, clear_pointer, release_reference};
-use super::shader_inline::{compile_indexed, ShaderBuffers};
+use super::shader_inline::{compile_source, ShaderBuffers};
 use super::{batch, FAMILY};
 use crate::scene;
 use engine_core::prelude::*;
@@ -37,14 +37,14 @@ pub fn load(e: &mut Engine, this: Ptr, vertex: u32, pixel: u32, name: u32, vs: u
         path: 0x104,
     };
     e.with_stack(0x208, |e, frame| {
-        let program = compile_indexed(
+        let program = compile_source(
             e,
             base,
             frame.addr(),
             &buffers,
             vertex,
             0x010b_ca58,
-            name,
+            Some(name),
             vs,
             false,
         );
@@ -52,14 +52,14 @@ pub fn load(e: &mut Engine, this: Ptr, vertex: u32, pixel: u32, name: u32, vs: u
         if ps == 0 {
             clear_pointer(e, base + 0xc8);
         } else {
-            let program = compile_indexed(
+            let program = compile_source(
                 e,
                 base,
                 frame.addr(),
                 &buffers,
                 pixel,
                 0x010b_ca4c,
-                name,
+                Some(name),
                 ps,
                 true,
             );

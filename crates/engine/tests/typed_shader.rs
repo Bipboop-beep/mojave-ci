@@ -104,14 +104,16 @@ mod property;
 mod sky;
 #[path = "typed_shader/sky_property.rs"]
 mod sky_property;
+#[path = "typed_shader/tile.rs"]
+mod splatter;
 #[path = "typed_shader/tall_grass.rs"]
 mod tall_grass;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
-#[path = "typed_shader/tile.rs"]
 mod tile;
 #[path = "typed_shader/unlit.rs"]
 mod unlit;
+mod unlit_shader;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;
