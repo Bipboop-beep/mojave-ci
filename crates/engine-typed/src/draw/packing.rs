@@ -692,9 +692,6 @@ pub fn pack_stream(
 }
 
 /// The buffer data's stream count set (`00e8ef10`, `thiscall`, the count), `RemoveIB` (`00e8eee0`),
-/// the vertex packer (`00e8c820`, on the renderer's +0x8bc, six words) and the index buffer maker
-/// (`00e8f200`, on the renderer's +0x8c0, seven words).
-const INDEX_PACK: u32 = 0x00e8_f200;
 /// The cap on the texture-set count (`011bf558`) and whether the device is Direct3D 9Ex (`0126f0d0`).
 const TEXTURE_SET_LIMIT: u32 = 0x011b_f558;
 const DIRECT3D_IS_EX: u32 = 0x0126_f0d0;
@@ -881,21 +878,21 @@ pub fn pack_skinned(
         let start = e.mem.u32(b.wrapping_add(0x30));
         let (result, slot) = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), start);
-            let result = e
-                .call(
-                    INDEX_PACK,
-                    &args![
-                        index_packer,
-                        word_14,
-                        index_count,
-                        index_count,
-                        old,
-                        slot,
-                        not_ex,
-                        flag_10
-                    ],
+            let result = typed_call!(
+                shader::FAMILY,
+                0x00e8_f200,
+                shader::d3d_index_buffers::pack_buffer(
+                    e,
+                    Ptr::new(index_packer),
+                    word_14,
+                    index_count,
+                    index_count,
+                    old,
+                    slot,
+                    not_ex,
+                    flag_10,
                 )
-                .u32();
+            );
             (result, e.mem.u32(slot.addr()))
         });
         if result == 0 {

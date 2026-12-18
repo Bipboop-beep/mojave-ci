@@ -36,7 +36,6 @@ const GET_TRI_LIST: u32 = 0x00a7_b850;
 /// (`00e8f200`, on the renderer's +0x8c0) and `NiGeometryBufferData::RemoveIB` (`00e8eee0`).
 const GET_ENTRY_POINT: u32 = 0x00e8_bf90;
 const PACK_UNTRANSFORMED_VB: u32 = 0x00e8_c1e0;
-const INDEX_BUFFER: u32 = 0x00e8_f200;
 /// Whether the device is Direct3D 9Ex (`0126f0d0`, a byte).
 const DIRECT3D_IS_EX: u32 = 0x0126_f0d0;
 /// The render state cache's `SetVertexDeclaration` (slot 0xac, `00e90fc0`).
@@ -402,21 +401,21 @@ pub fn pack_geometry_buffer(
             let word = e.mem.u32(b.wrapping_add(0x30));
             e.mem.set_u32(s, word);
             let manager = e.mem.u32(this.addr().wrapping_add(0x8c0));
-            let made = e
-                .call(
-                    INDEX_BUFFER,
-                    &args![
-                        manager,
-                        list,
-                        index_count,
-                        index_count,
-                        old,
-                        s,
-                        not_ex,
-                        dynamic
-                    ],
+            let made = typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_f200,
+                crate::shader::d3d_index_buffers::pack_buffer(
+                    e,
+                    Ptr::new(manager),
+                    list,
+                    index_count,
+                    index_count,
+                    old,
+                    slot,
+                    not_ex,
+                    dynamic,
                 )
-                .u32();
+            );
             (made, e.mem.u32(s))
         });
         if index_buffer == 0 {

@@ -128,11 +128,9 @@ fn stand_ins(e: &mut Engine) {
     slots!(e; 0x04, 0x08, 0x18, 0x1c, 0x28, 0x2c, 0x30, 0x34, 0x70, 0x78, 0x7c, 0x80, 0x84, 0x88,
         0x8c, 0x90, 0x94, 0xa0, 0xa8, 0xac, 0xb0, 0xb4, 0xbc, 0xd4, 0xe0, 0xf8, 0x144, 0x148, 0x158,
         0x190, 0x1a0, 0x1b4, 0x1b8, 0x1bc);
-    // The index buffer makers (00e8f360, 00e8fc50), the message function, the entry point, the
-    // second matrix builder, the arrays' and maps' set and get, the record's lock and the chip
-    // maker, the element adder, the stream's chip maker, the packers.
-    e.register(0x00e8_f360, answer_at::<0x608>);
-    e.register(0x00e8_fc50, answer_at::<0x60c>);
+    // The message function, the entry point, the second matrix builder, the arrays' and maps' set
+    // and get, the record's lock and the chip maker, the element adder, the stream's chip maker,
+    // the packers.
     e.register(0x00e8_bf90, answer_at::<0x614>);
     e.register(0x00e6_b8f0, answer_at::<0x618>);
     e.register(0x00a9_0180, answer_at::<0x61c>);
@@ -142,7 +140,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00e6_9b40, answer_at::<0x634>);
     e.register(0x00e7_a200, answer_at::<0x638>);
     e.register(0x00a8_55f0, answer_at::<0x63c>);
-    e.register(0x00e8_f200, answer_at::<0x648>);
     e.register(0x00e8_c1e0, answer_at::<0x64c>);
     e.register(0x0043_b300, answer_at::<0x650>);
     e.register(0x00a7_b850, answer_at::<0x654>);
@@ -306,7 +303,7 @@ fn renderer_world(e: &mut Engine, real: &[(u32, u32)]) -> Renderer {
     set(e, renderer + 0x8b8, state);
     let vertex_manager = obj(e, 0x90, vt);
     set(e, renderer + 0x8bc, vertex_manager);
-    let index_manager = obj(e, 0x10, vt);
+    let index_manager = obj(e, 0x4c, vt);
     set(e, renderer + 0x8c0, index_manager);
     let manager = obj(e, 0x10, vt);
     let group = obj(e, 0x10, vt);
@@ -959,19 +956,34 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
             0
         },
     );
-    // The index buffer: kept in the buffer data, or made by 00e8fc50 (none kept); `00e8f360` answers
-    // one for the plain run.
-    let index_buffer = obj(e, 0x10, lock_vt);
+    // The index buffer: kept in the buffer data, or returned by the real index buffer manager
+    // (`00e8f360` via kept +0xc, `00e8fc50` via the map lookup entry); leaving the manager's device
+    // (+8) null makes both return 0.
+    const IB_DESC_FN: u32 = 0x00ff_3060;
+    e.register(IB_DESC_FN, |e, a| {
+        set(e, a[1], 0x65);
+        set(e, a[1] + 4, 7);
+        set(e, a[1] + 8, 0);
+        set(e, a[1] + 0xc, 1);
+        set(e, a[1] + 0x10, 0x1000);
+        ret(0)
+    });
+    let ib_vt = vtable(e, &[(0x2c, LOCK_FN), (0x34, IB_DESC_FN)]);
+    let index_buffer = obj(e, 0x10, ib_vt);
     if switches & POINTS_NEW_INDEX_BUFFER == 0 {
         set(e, buffer + 0x34, index_buffer);
     }
-    let made = if switches & POINTS_NO_INDEX_BUFFER != 0 {
-        0
-    } else {
-        index_buffer
-    };
-    set(e, RETS + 0x60c, made);
-    set(e, RETS + 0x608, made);
+    let index_manager = e.mem.u32(r.renderer + 0x8c0);
+    if switches & POINTS_NO_INDEX_BUFFER == 0 {
+        let dev = e.mem.u32(r.renderer + 0x288);
+        set(e, index_manager + 8, dev);
+        set(e, index_manager + 0xc, index_buffer);
+        let ib_info = e.mem.alloc(0x1c);
+        let ib_entry = e.mem.alloc(0x38);
+        set(e, ib_entry + 0x20, index_buffer);
+        set(e, ib_info + 8, ib_entry);
+        set(e, RETS + 0x65c, ib_info);
+    }
     // The property: one pass, none, or two.
     e.register(PASSES_FN, |e, _| ret(e.mem.u32(RETS + 0x7a0)));
     e.register(NEXT_PASS_FN, |e, _| {
@@ -1997,8 +2009,40 @@ fn pack_skinned() {
             set(e, chip + 8, vb);
         }
         e.mem.set_u8(b + 0x14, (c.word(0) >> 1) as u8);
-        let old_ib = obj(e, 0x10, vt);
-        let new_ib = obj(e, 0x10, vt);
+        let ib_locked = e.mem.alloc(0x100);
+        const IB_LOCK_FN: u32 = 0x00ff_3070;
+        const IB_DESC_FN: u32 = 0x00ff_3074;
+        const IB_CREATE_FN: u32 = 0x00ff_3078;
+        e.register_double(IB_LOCK_FN, move |e, a| {
+            set(e, a[3], ib_locked);
+            ret(0)
+        });
+        let reuse_old = c.word(5) == 2;
+        e.register_double(IB_DESC_FN, move |e, a| {
+            if reuse_old {
+                set(e, a[1], 0x65);
+                set(e, a[1] + 4, 7);
+                set(e, a[1] + 8, 0);
+                set(e, a[1] + 0xc, 1);
+                set(e, a[1] + 0x10, 0x1000);
+                ret(0)
+            } else {
+                ret(0x8000_4005)
+            }
+        });
+        let ib_vt = vtable(e, &[(0x2c, IB_LOCK_FN), (0x34, IB_DESC_FN)]);
+        let old_ib = obj(e, 0x10, ib_vt);
+        let new_ib = obj(e, 0x10, ib_vt);
+        e.register_double(IB_CREATE_FN, move |e, a| {
+            set(e, a[5], new_ib);
+            ret(0)
+        });
+        let ib_dev_vt = vtable(e, &[(0x6c, IB_CREATE_FN)]);
+        let ib_dev = obj(e, 0x10, ib_dev_vt);
+        let index_manager = e.mem.u32(r.renderer + 0x8c0);
+        if c.word(5) != 0 {
+            set(e, index_manager + 8, ib_dev);
+        }
         set(e, b + 0x30, 0x30);
         set(e, b + 0x34, old_ib);
         // The geometry data's flags.
@@ -2014,8 +2058,9 @@ fn pack_skinned() {
         // The partition's counts.
         let s = e.mem.alloc(0x30);
         let indices = e.mem.alloc(0x20);
+        let ib_src = e.mem.alloc(0x80);
         set(e, s + 0x0c, indices);
-        set(e, s + 0x14, 0x0e14_0014);
+        set(e, s + 0x14, ib_src);
         set(e, s + 0x18, 0x0e18_0018);
         e.mem.set_u16(s + 0x1c, 9);
         e.mem.set_u16(s + 0x1e, 4);
@@ -2041,15 +2086,6 @@ fn pack_skinned() {
         if (c.word(4) >> 1) == 0 {
             set(e, RETS + 0x30, 0x8000_4005);
         }
-        set(
-            e,
-            RETS + 0x648,
-            match c.word(5) {
-                0 => 0,
-                1 => new_ib,
-                _ => old_ib,
-            },
-        );
         let geometry = if c.word(4) == 2 && c.word(3) == 0 {
             0
         } else {
