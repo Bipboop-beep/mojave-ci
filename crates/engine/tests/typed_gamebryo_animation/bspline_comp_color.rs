@@ -441,7 +441,7 @@ fn save_binary_writes_the_scalars_through_the_writer() {
         bspline_comp_color::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a6_98a0])
+    .goes_by_address(&[0x00a6_98a0, 0x00a7_24d0])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),

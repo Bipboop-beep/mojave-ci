@@ -43,6 +43,8 @@ impl ParticleCase for Diff {
             0x00a7_d5e0,
             0x00a8_6bf0,
             0x00a8_9af0,
+            0x00a9_63f0,
+            0x00a9_b120,
             0x00aa_13e0,
             0x00aa_1420,
             0x00aa_1460,

@@ -536,6 +536,7 @@ fn save_binary_writes_the_times_and_links() {
         bspline_interpolator::save_binary(Ptr<NiBSplineInterpolator>, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[BASE_SAVE])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 4, 0xffff_ffff]),

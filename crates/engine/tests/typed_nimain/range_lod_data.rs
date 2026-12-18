@@ -337,6 +337,7 @@ fn range_lod_data_math_queries_and_io() {
 
     Diff::new(entry!(0x00a9_7d60, range_lod_data::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
+        .goes_by_address(&[BASE_SAVE])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {

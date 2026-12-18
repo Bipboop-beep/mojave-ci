@@ -318,6 +318,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::save_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[BASE_LINK_OBJECT])
     .setup(|e, _| {
         let (_empty, named) = setup_palette_world(e);
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
@@ -358,7 +359,14 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::link_object(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, MEMSET, MAP_SET_AT, MAP_REMOVE_ALL, NI_FREE])
+    .goes_by_address(&[
+        BASE_LINK_OBJECT,
+        NI_ALLOC,
+        MEMSET,
+        MAP_SET_AT,
+        MAP_REMOVE_ALL,
+        NI_FREE,
+    ])
     .setup(|e, _| {
         let (_empty, named) = setup_palette_world(e);
         let obj = e.mem.alloc(0x10);

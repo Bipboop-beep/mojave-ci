@@ -883,6 +883,7 @@ fn load_binary_reads_every_format() {
 fn save_binary_writes_everything_unless_manager_controlled() {
     Diff::new(entry!(0x00a37ec0, blend_interp::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a7_24d0])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .translation_calls_plainly(&[0x00a378d0])
         .setup(|e, case| {

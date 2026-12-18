@@ -2316,7 +2316,7 @@ fn writes_from_00a25f60() {
             ]],
             false,
         )
-        .goes_by_address(&[0x00a6_d220])
+        .goes_by_address(&[0x00a6_d220, 0x00a7_b2e0, 0x00a9_9800])
         .run()
         .assert_same();
     Diff::new(entry!(0x00aa_0390, methods::construct(Ptr) -> Ptr))

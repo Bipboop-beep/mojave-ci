@@ -323,7 +323,7 @@ fn save_binary_writes_the_value_and_the_handle() {
     // The writer's answer; its position; the point value and the handle.
     Diff::new(entry!(0x00a5_0880, bspline_point3::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[0x00a6_9780])
+        .goes_by_address(&[0x00a6_9780, 0x00a7_24d0])
         .inputs(&[
             Input::Of(&[0, 4, 0xffff_ffff]),
             Input::Of(&[0, 8]),

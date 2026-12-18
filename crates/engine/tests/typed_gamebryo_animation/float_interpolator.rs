@@ -371,6 +371,7 @@ fn save_binary_writes_the_value_and_links_the_data() {
         float_interpolator::save_binary(Ptr, Ptr)
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x00a7_24d0])
     .inputs(&[Input::Of(&[0, 1]), Input::F32, Input::Of(&[0, 8])])
     .local_at(0x0270_0104, 3, 4)
     .setup(|e, case| {

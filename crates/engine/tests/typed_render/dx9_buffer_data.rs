@@ -710,7 +710,7 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::implicit_depth_stencil_create(u32, Ptr) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[NI_NEW])
+    .goes_by_address(&[NI_NEW, CREATE_DEPTH_BUFFER])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {

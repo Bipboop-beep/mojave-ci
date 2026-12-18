@@ -254,7 +254,7 @@ fn quat_interpolator_save_binary() {
         quat_interpolator::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[0x00a6_e4a0])
+    .goes_by_address(&[0x00a6_e4a0, 0x00a7_24d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
