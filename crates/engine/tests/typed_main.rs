@@ -34,6 +34,7 @@ impl MainDiff for Diff {
             0x0071_48c0,
             0x007f_ae70,
             0x00b4_f510,
+            0x00bc_2940,
             0x0044_fb00,
             0x0061_cc40,
             0x008d_7dc0,

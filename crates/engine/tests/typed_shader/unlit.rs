@@ -3,7 +3,10 @@
 use super::{ret, set, sky_property::stand_ins, vtable, Common, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::shader::unlit;
+use engine_typed::{
+    draw,
+    shader::{self, unlit},
+};
 
 fn property(e: &mut Engine) -> u32 {
     stand_ins(e);
@@ -355,44 +358,109 @@ fn geometry() {
 }
 
 #[test]
-fn viewer_strings() {
-    Diff::new(entry!(0x00b6_ff20, unlit::viewer_strings(Ptr, u32)))
+fn shader_initialization() {
+    Diff::new(entry!(0x00bc_2940, shader::initialize()))
         .common()
-        .goes_by_address(&[
-            0x00a7_d330,
-            0x00a7_d5a0,
-            0x0096_ae90,
-            0x00a7_d550,
-            0x00a7_d5e0,
-        ])
-        .inputs(&[Input::Flag; 2])
+        .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
-            let o = property(e);
-            let array = e.mem.alloc(0x10);
-            let elements = e.mem.alloc(24);
-            set(e, 0x011f_a05c, 0x500);
-            set(e, array + 4, elements);
-            e.mem.set_u16(array + 14, 3);
-            set(e, o + 0x20, c.word(0) * 64);
-            set(e, o + 0x60, 0x770);
-            let name = c.word(1) * 0x777;
-            e.register_double(0x00c4_bb40, move |_, _| ret(name));
-            for addr in [0x00a7_d330, 0x00a7_d5a0, 0x00a7_d550, 0x00a7_d5e0] {
-                e.register(addr, |_, a| ret(a[0]));
-            }
-            e.register(0x0096_ad30, |e, a| {
-                e.mem.set_u16(a[0] + 8, u16::try_from(a[1]).unwrap());
-                Ret::default()
-            });
-            e.register(0x0096_ae90, |e, a| {
-                let slot = e.mem.u32(a[0] + 4) + 4 * a[1];
-                let value = e.mem.u32(a[2]);
-                set(e, slot, value);
-                e.mem.set_u16(a[0] + 10, u16::try_from(a[1] + 1).unwrap());
-                Ret::default()
-            });
-            vec![o, array]
+            e.map(0x0120_1000, 0x1000);
+            set(e, 0x0120_1f70, 0xff00 | c.word(0));
+            e.register(0x00b4_e270, |_, _| Ret::default());
+            e.register(0x00b6_ba70, |_, _| Ret::default());
+            vec![]
         })
         .run()
         .assert_same();
+    Diff::new(entry!(0x00b7_04c0, shader::lighting::reset_lights(i32)))
+        .common()
+        .inputs(&[Input::Of(&[u32::MAX, 0, 4, 7, 8]), Input::Flag])
+        .setup(|e, c| {
+            for page in [0x011f_a000, 0x011a_9000, 0x0101_7000] {
+                e.map(page, 0x1000);
+            }
+            e.mem.write(0x011f_a060, &[0x6b; 0x240]);
+            set(e, 0x011f_a578, 0x1200 | c.word(1));
+            set(e, 0x0101_7d00, 0x7f80_4321);
+            for offset in [0, 4, 8, 12] {
+                set(e, 0x011a_9bd0 + offset, offset + 1);
+                set(e, 0x011f_a568 + offset, offset + 11);
+            }
+            vec![c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn viewer_strings() {
+    for entry in [
+        entry!(0x00b6_ff20, unlit::viewer_strings(Ptr, u32)),
+        entry!(0x00b8_1520, unlit::splatter_strings(Ptr, u32)),
+        entry!(0x00b7_1450, unlit::lighting_strings(Ptr, u32)),
+    ] {
+        Diff::new(entry)
+            .common()
+            .family(&draw::DRAW)
+            .goes_by_address(&[
+                0x00a7_d330,
+                0x00a7_d490,
+                0x00a7_d510,
+                0x00a7_d5a0,
+                0x0096_ae90,
+                0x00a7_d550,
+                0x00a7_d5e0,
+            ])
+            .inputs(&[Input::Flag; 2])
+            .setup(move |e, c| {
+                let o = property(e);
+                let array = e.mem.alloc(0x10);
+                let elements = e.mem.alloc(24);
+                set(e, 0x011f_a05c, 0x500);
+                e.map(0x011f_f000, 0x1000);
+                set(e, 0x011f_f0f4, 0x600);
+                set(e, 0x011f_a560, 0x700);
+                set(e, array + 4, elements);
+                e.mem.set_u16(array + 14, 3);
+                set(e, o + 0x20, c.word(0) * 64);
+                if entry.0 == 0x00b7_1450 {
+                    let light = e.mem.alloc(0x120);
+                    let data = e.mem.alloc(0x40);
+                    set(e, light + 0xf8, data);
+                    super::light_list(e, o, 2 * c.word(0), light, 0);
+                    if c.word(1) != 0 {
+                        e.mem.set_u16(light + 0x110, 4);
+                    }
+                    set(e, o + 0x68, 0x10002);
+                } else {
+                    set(e, o + 0x60, 0x770);
+                    set(e, o + 0x64, 0x880);
+                }
+                let name = c.word(1) * 0x777;
+                e.register_double(0x00c4_bb40, move |_, _| ret(name));
+                for addr in [
+                    0x00a7_d330,
+                    0x00a7_d490,
+                    0x00a7_d510,
+                    0x00a7_d5a0,
+                    0x00a7_d550,
+                    0x00a7_d5e0,
+                ] {
+                    e.register(addr, |_, a| ret(a[0]));
+                }
+                e.register(0x0096_ad30, |e, a| {
+                    e.mem.set_u16(a[0] + 8, u16::try_from(a[1]).unwrap());
+                    Ret::default()
+                });
+                e.register(0x0096_ae90, |e, a| {
+                    let slot = e.mem.u32(a[0] + 4) + 4 * a[1];
+                    let value = e.mem.u32(a[2]);
+                    set(e, slot, value);
+                    e.mem.set_u16(a[0] + 10, u16::try_from(a[1] + 1).unwrap());
+                    Ret::default()
+                });
+                vec![o, array]
+            })
+            .run()
+            .assert_same();
+    }
 }

@@ -427,11 +427,9 @@ pub fn set_clamp(e: &mut Engine, this: Ptr, mode: u32) {
     e.mem.set_u32(this.addr() + 0x6c, mode);
 }
 
-// Typed from 00b6ff20
-pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    let base = this.addr();
+fn class_string(e: &mut Engine, this: Ptr, strings: u32, rtti: u32) {
     e.call(SHADER_PROPERTY_GET_VIEWER_STRINGS, &args![this, strings]);
-    let class_name = e.mem.u32(RTTI);
+    let class_name = e.mem.u32(rtti);
     let text = typed_call!(
         nimain::FAMILY,
         0x00a7_d330,
@@ -441,7 +439,10 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     e.with_stack(4, |e, slot| {
         add_viewer_string(e, strings, slot.addr(), text)
     });
-    let texture = e.mem.u32(base + 0x60);
+}
+
+fn texture_string(e: &mut Engine, strings: u32, field: u32) {
+    let texture = e.mem.u32(field);
     let name = e.call(GET_TEXTURE_NAME, &args![texture]).u32();
     let text = if name != 0 {
         typed_call!(
@@ -451,7 +452,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         )
         .addr()
     } else {
-        let texture = e.mem.u32(base + 0x60);
+        let texture = e.mem.u32(field);
         typed_call!(
             nimain::FAMILY,
             0x00a7_d5a0,
@@ -466,6 +467,53 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     e.with_stack(4, |e, slot| {
         add_viewer_string(e, strings, slot.addr(), text)
     });
+}
+
+// Typed from 00b81520
+pub fn splatter_strings(e: &mut Engine, this: Ptr, strings: u32) {
+    class_string(e, this, strings, 0x011f_f0f4);
+    for offset in [0x60, 0x64] {
+        texture_string(e, strings, this.addr() + offset);
+    }
+}
+
+// Typed from 00b71450
+pub fn lighting_strings(e: &mut Engine, this: Ptr, strings: u32) {
+    class_string(e, this, strings, 0x011f_a560);
+    let count_string = |e: &mut Engine, label: u32, count: u32| {
+        let text = typed_call!(
+            nimain::FAMILY, 0x00a7_d490,
+            nimain::viewer_strings::u16_value(e, Ptr::new(label), crate::crt::low_half(count));
+            words label, count
+        );
+        e.with_stack(4, |e, slot| {
+            add_viewer_string(e, strings, slot.addr(), text.addr())
+        });
+    };
+    let count = e.mem.u32(this.addr() + 0x68);
+    count_string(e, 0x010a_e89c, count);
+    let active = typed_call!(
+        crate::draw::FAMILY,
+        0x00b7_0790,
+        crate::draw::lights::active_light_count(e, this)
+    );
+    count_string(e, 0x010a_e88c, u32::from(crate::crt::low_half(active)));
+    let reference = e.mem.u32(this.addr() + 0x70);
+    let text = typed_call!(
+        nimain::FAMILY,
+        0x00a7_d510,
+        nimain::viewer_strings::u32_value(e, Ptr::new(0x010a_e87c), reference)
+    );
+    e.with_stack(4, |e, slot| {
+        add_viewer_string(e, strings, slot.addr(), text.addr())
+    });
+}
+
+// Typed from 00b6ff20
+pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
+    let base = this.addr();
+    class_string(e, this, strings, RTTI);
+    texture_string(e, strings, base + 0x60);
     if e.mem.u8(base + 0x20) & 0x40 == 0 {
         return;
     }
@@ -485,6 +533,8 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00b7_1450, lighting_strings(Ptr, u32)),
+        entry!(0x00b8_1520, splatter_strings(Ptr, u32)),
         entry!(0x00b6_f4f0, post_link(Ptr, u32)),
         entry!(0x00b6_f540, copy_members(Ptr, Ptr, u32)),
         entry!(0x00b6_fb20, load_binary(Ptr, u32)),

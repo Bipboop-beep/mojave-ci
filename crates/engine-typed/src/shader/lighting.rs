@@ -42,6 +42,51 @@ const LAST_LIGHT_FLAG: u32 = 0x011f_91a6;
 /// The neutral colour a point light gets below full `scale` (3 words, `011f4998`).
 const DIMMED_COLOUR: u32 = 0x011f_4998;
 
+// Typed from 00b704c0
+pub fn reset_lights(e: &mut Engine, index: i32) {
+    const GUARD: u32 = 0x011f_a578;
+    const DEFAULT: u32 = 0x011f_a568;
+    if e.mem.u8(GUARD) & 1 == 0 {
+        e.mem.set_u32(GUARD, e.mem.u32(GUARD) | 1);
+        let x = engine_core::x87::x87_quiet_bits(e.mem.u32(0x0101_7d00));
+        e.mem.set_u32(DEFAULT, x);
+        for offset in [4, 8, 12] {
+            e.mem.set_u32(DEFAULT + offset, 0);
+        }
+    }
+    if index >= 8 {
+        return;
+    }
+    let alpha = e.mem.u32(ZERO_COLOUR + 12);
+    let y = e.mem.u32(DEFAULT + 4);
+    let start = index.cast_unsigned();
+    let mut kind = LIGHT_KINDS.wrapping_add(start.wrapping_mul(4));
+    for _ in index..8 {
+        e.mem.set_u32(kind, 0);
+        kind = kind.wrapping_add(4);
+    }
+    let w = e.mem.u32(DEFAULT + 12);
+    let z = e.mem.u32(DEFAULT + 8);
+    let x = e.mem.u32(DEFAULT);
+    let mut row = LIGHT_COLOURS.wrapping_add(start.wrapping_mul(16));
+    loop {
+        let direction = row.wrapping_add(LIGHT_DIRECTIONS - LIGHT_COLOURS);
+        e.mem.set_u32(row, e.mem.u32(ZERO_COLOUR));
+        e.mem.set_u32(row + 4, e.mem.u32(ZERO_COLOUR + 4));
+        let blue = e.mem.u32(ZERO_COLOUR + 8);
+        e.mem.set_u32(direction, x);
+        e.mem.set_u32(direction + 4, y);
+        e.mem.set_u32(direction + 8, z);
+        e.mem.set_u32(row + 8, blue);
+        e.mem.set_u32(direction + 12, w);
+        e.mem.set_u32(row + 12, alpha);
+        row = row.wrapping_add(16);
+        if row.cast_signed() >= (LIGHT_COLOURS + 8 * 16).cast_signed() {
+            break;
+        }
+    }
+}
+
 /// A float of a pass light's light (its values, the packet's).
 #[inline(always)]
 pub(crate) fn light_value(e: &Engine, data: u32, offset: u32) -> f32 {

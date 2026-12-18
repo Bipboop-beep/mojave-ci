@@ -656,7 +656,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7920, crate::forms::impact_records::fixed_strings_init_sdm(e); registers )
     };
     e.call(0x00a1_c6f0, &args![]);
-    e.call(0x00bc_2940, &args![]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2940,
+        crate::shader::initialize(e)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_b020,

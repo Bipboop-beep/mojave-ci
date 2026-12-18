@@ -367,6 +367,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b7_c290, textures::stage_fourth_texture(u32, u32, u32)),
         entry!(0x00b7_c2c0, textures::stage_fifth_texture(Ptr<_>, u32, u32)),
         entry!(0x00b7_1b10, textures::stage_clamp(Ptr<_>, u32, u32)),
+        entry!(0x00b7_04c0, lighting::reset_lights(i32)),
+        entry!(0x00bc_2940, initialize()),
         entry!(0x00b7_0820, lighting::light_setup(u32, Ptr<_>, f32)),
         entry!(
             0x00c0_3230,
@@ -1068,6 +1070,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(tile::funcs());
     all.extend(unlit::funcs());
     all
+}
+
+// Typed from 00bc2940
+pub fn initialize(e: &mut engine_core::Engine) {
+    const INITIALIZED: u32 = 0x0120_1f70;
+    if e.global::<u8>(INITIALIZED) == 0 {
+        e.call(0x00b4_e270, &[]);
+        e.call(0x00b6_ba70, &[]);
+        e.set_global(INITIALIZED, 1u8);
+    }
 }
 
 #[cfg(test)]
