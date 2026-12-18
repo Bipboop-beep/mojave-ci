@@ -47,7 +47,11 @@ pub fn bs_frustum_fov_controller_is_equal(e: &mut Engine, this: Ptr, other: Ptr)
 
 // Typed from 00a95ca0
 pub fn bs_grab_ik_note_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a7_24d0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
 }
 
 // Typed from 00a35840

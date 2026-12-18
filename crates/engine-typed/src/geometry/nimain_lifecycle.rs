@@ -573,7 +573,11 @@ pub fn shutdown_module(e: &mut Engine) {
     for name in SHUTDOWN_NAMES {
         e.call(UNREGISTER_NAME, &args![name]);
     }
-    e.call(0x00a9_fda0, &[]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_fda0,
+        crate::nimain::main_sdm::shutdown_string_pair_arrays(e)
+    );
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_28b0, crate::nimain::texture_effect::sdm_shutdown(e); registers);
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_cf60, crate::nimain::alpha_property::release_default(e); registers);
     typed_call!(
@@ -582,7 +586,11 @@ pub fn shutdown_module(e: &mut Engine) {
         crate::nimain::fog_property::shutdown_default(e)
     );
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5a40, crate::nimain::material_property::release_default(e); registers);
-    e.call(0x00a9_bb60, &[]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_bb60,
+        crate::nimain::main_sdm::shutdown_sequences(e)
+    );
     typed_call!(
         crate::geometry::FAMILY,
         0x00a8_1590,

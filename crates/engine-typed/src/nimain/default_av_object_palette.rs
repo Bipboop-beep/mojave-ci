@@ -38,7 +38,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const BASE_LINK_OBJECT: u32 = 0x00a7_24d0;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
@@ -166,7 +165,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
 // Typed from 00a6e6c0
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     let scene = e.mem.u32(base + FIELD_SCENE);
     e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![scene]);
     e.with_stack(0x10, |e, locals| {
@@ -381,7 +384,11 @@ pub fn fixed_string_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
 // Typed from 00a6eb60
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     e.with_stack(0x20, |e, locals| {
         let local_map = locals.addr();
         let position = local_map + 0x10;

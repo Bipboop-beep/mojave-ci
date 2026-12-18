@@ -29,7 +29,6 @@ const NODE_WORLD_TRANSLATE: u32 = 0x8c;
 const NODE_WORLD_SCALE: u32 = 0x98;
 const CAMERA_LOD_ADJUST: u32 = 0xf4;
 
-const BASE_SAVE_STEP: u32 = 0x00a7_24d0;
 const CENTER_DEFAULT: u32 = 0x011f_426c;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const HIGHEST_FLOAT: u32 = 0x010a_0730;
@@ -315,7 +314,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning_process: u32) -> Ptr {
 // Typed from 00a97d60
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
-    e.call(BASE_SAVE_STEP, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     typed_call!(
         super::FAMILY,
         0x00a6_9780,

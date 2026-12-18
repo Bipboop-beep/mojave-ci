@@ -63,7 +63,6 @@ const CONVERT_D3D_FORMAT: u32 = 0x00e7_c500;
 const POOL_ALLOC_STAGE_STATE: u32 = 0x00e8_9630;
 const POOL_RELEASE_STAGE_STATE: u32 = 0x00e8_9670;
 const XENON_ERROR_STRING: u32 = 0x00e8_9d50;
-const CREATE_DEPTH_BUFFER_WITH_DATA: u32 = 0x00a9_ff60;
 
 const SLOT_DELETING_DESTRUCTOR: u32 = 0x00;
 const SLOT_COM_ADD_REF: u32 = 0x04;
@@ -694,9 +693,17 @@ pub fn implicit_depth_stencil_create(e: &mut Engine, device: u32, group_out: Ptr
         let held = e.mem.u32(group_out.addr());
         if held == 0 {
             let (width, height) = (e.mem.u32(desc + 0x18), e.mem.u32(desc + 0x1c));
-            let group = e
-                .call(CREATE_DEPTH_BUFFER_WITH_DATA, &args![width, height, data])
-                .u32();
+            let group = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a9_ff60,
+                crate::nimain::depth_stencil_buffer::create_with_renderer_data(
+                    e,
+                    width,
+                    height,
+                    Ptr::new(data)
+                )
+            )
+            .addr();
             e.mem.set_u32(group_out.addr(), group);
         } else {
             typed_call!(

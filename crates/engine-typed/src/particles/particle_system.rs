@@ -36,8 +36,7 @@ const DATA_ADDED_BASE: u32 = 0x7a;
 const MODIFIER_NAME: u32 = 0x08;
 const MODIFIER_ORDER: u32 = 0x0c;
 
-/// Unconverted base and stream callees.
-const BASE_CONSTRUCT: u32 = 0x00a9_b120;
+/// Unconverted stream and clone-map callees.
 const CLONE_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
@@ -280,7 +279,11 @@ pub fn list_insert_before(
 
 // Typed from 00c1b5c0
 pub fn construct(e: &mut Engine, this: Ptr<NiParticleSystem>) -> Ptr<NiParticleSystem> {
-    e.call(BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_b120,
+        crate::nimain::particles::construct(e, this.cast())
+    );
     let initial = x87_quiet_bits(e.global::<u32>(INITIAL_TIME));
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);

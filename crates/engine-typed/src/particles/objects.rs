@@ -31,8 +31,7 @@ const SCALE: u32 = 0x50;
 /// floats).
 const EMITTER_VTABLE: u32 = 0x010b_de84;
 const DEFAULT_COLOR: u32 = 0x011a_9be0;
-/// `NiPSysData`'s base constructor (`00a963f0`) and vtable.
-const PSYS_DATA_BASE_CONSTRUCTOR: u32 = 0x00a9_63f0;
+/// `NiPSysData`'s vtable.
 const PSYS_DATA_VTABLE: u32 = 0x010b_e254;
 
 // Typed from 00c21910
@@ -140,7 +139,11 @@ pub fn emitter_copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) 
 /// +0x70 and +0x74 and the 16-bit counts at +0x78 and +0x7a cleared, the class's vtable set (between
 /// the two count clears, as the exe stores it). Answers `this`.
 pub fn psys_data_constructor(e: &mut Engine, this: Ptr<NiPSysData>) -> Ptr<NiPSysData> {
-    e.call(PSYS_DATA_BASE_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_63f0,
+        crate::nimain::particles_data::construct(e, this.cast())
+    );
     let t = this.addr();
     e.mem.set_u32(t + 0x70, 0);
     e.mem.set_u32(t + 0x74, 0);

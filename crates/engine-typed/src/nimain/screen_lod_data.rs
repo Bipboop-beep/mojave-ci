@@ -43,7 +43,6 @@ const BOUND_CENTER_DEFAULT: u32 = 0x011f_426c;
 const EMPTY_BOUND: u32 = 0x011f_4288;
 const DISTANCE_EPSILON: u32 = 0x0109_59f4;
 const TWO_DOUBLE: u32 = 0x0101_1590;
-const BASE_SAVE_STEP: u32 = 0x00a7_24d0;
 
 const NAME_BOUND: u32 = 0x010a_05d8;
 const NAME_WORLD_BOUND: u32 = 0x010a_05cc;
@@ -289,7 +288,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, _unused_0: u32) -> Ptr {
 // Typed from 00a960a0
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
-    e.call(BASE_SAVE_STEP, &args![this, stream]);
+    typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     typed_call!(
         crate::collision::FAMILY,
         0x00eb_5410,

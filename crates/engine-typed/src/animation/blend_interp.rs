@@ -964,7 +964,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`SaveLinkID`, the stream's vtable +0x30). The component sizes go into the stream argument's
 /// stack word.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a7_24d0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a7_24d0,
+        crate::particles::emitter_ctlr_data::link_object(e, this, stream)
+    );
     let at = |offset: u32| this.addr().wrapping_add(offset);
     e.with_stack(4, |e, argument| {
         let argument = argument.addr();

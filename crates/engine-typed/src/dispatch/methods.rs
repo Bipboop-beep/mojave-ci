@@ -1023,7 +1023,11 @@ pub fn ni_extra_data_construct(e: &mut Engine, this: u32, count: u32, values: u3
     );
     e.mem.set_u32(this, INTEGERS_EXTRA_DATA_VTABLE);
     e.mem.set_u32(this + FIELD_10, 0);
-    e.call(0x00a9_9800, &args![this, count, values]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_9800,
+        crate::nimain::integers_extra_data::set_array(e, Ptr::new(this), count, Ptr::new(values))
+    );
     this
 }
 
