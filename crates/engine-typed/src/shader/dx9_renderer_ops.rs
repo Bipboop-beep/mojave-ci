@@ -3679,7 +3679,7 @@ pub fn render_geometry_now(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: P
                 group,
                 Ptr::new(data),
                 Ptr::new(skin),
-                skinned,
+                crate::word_as(skinned_word),
                 0u32,
                 0u32
             );
