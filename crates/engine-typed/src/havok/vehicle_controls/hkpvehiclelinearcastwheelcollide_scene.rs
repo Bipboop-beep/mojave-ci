@@ -28,7 +28,6 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-const GET_POINT_VELOCITY: u32 = 0x00ca_0c40;
 
 const MINUS_ONE: f64 = -1.0;
 
@@ -276,8 +275,8 @@ pub fn get_collision_output_from_cast_result(
         let chassis = e.mem.u32(instance_at + 0x18);
         let (va, vb) = e.with_stack(0x20, |e, vectors| {
             let a = vectors.addr();
-            e.call(GET_POINT_VELOCITY, &args![chassis, out, a]);
-            e.call(GET_POINT_VELOCITY, &args![other, out, a + 0x10]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(chassis),crate::word_as(out),crate::word_as(a)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(other),crate::word_as(out),crate::word_as(a + 0x10)));
             (lanes(e, a), lanes(e, a + 0x10))
         });
         let r = crate::native::to_float(MINUS_ONE / f64::from(d));

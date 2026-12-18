@@ -233,7 +233,7 @@ pub fn get_transform_recursive(e: &mut Engine, node: u32, stop: u32, out: u32) {
         return;
     }
     let parent = e.mem.u32(node + 0x18);
-    get_transform_recursive(e, parent, stop, out);
+    e.call(0x00c8_84c0, &args![parent, stop, out]);
     e.with_stack(0x34, |e, result| {
         let product = e
             .call(TRANSFORM_MULTIPLY, &args![out, result, node + 0x34])
@@ -705,7 +705,7 @@ fn build_hinge(
             }
         }
         if kept {
-            weapon_object_update_chain(e, node_a);
+            e.call(0x00c8_8810, &args![node_a]);
         }
         e.mem.set_u32(info, CINFO_ENDED_VTABLE);
         e.call(CINFO_SET_DATA, &args![info, 0u32]);
@@ -775,7 +775,7 @@ fn constrain_found(e: &mut Engine, words: (u32, u32, u32, u32), found: u32) {
         ancestor = 0;
     }
     if found != 0 && ancestor != 0 {
-        weapon_object_constrain(e, create, filter, found, ancestor, mode);
+        e.call(0x00c8_8a40, &args![create, filter, found, ancestor, mode]);
     }
 }
 
@@ -901,7 +901,7 @@ pub fn weapon_object_init(
     let node = e.mem.u32(collision + 8);
     e.call(SET_COLLISION_OBJECT, &args![node, this]);
     e.call(SET_WORLD_OBJECT, &args![this, reference]);
-    weapon_object_update_constraints(e, 1, first, root, last);
+    e.call(0x00c8_9050, &args![1, first, root, last]);
     let held = e.mem.u32(this + 0x10);
     if held != 0 {
         let body = e.mem.u32(held + 8);

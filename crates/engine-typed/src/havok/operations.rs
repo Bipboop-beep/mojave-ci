@@ -319,10 +319,7 @@ pub fn weapon_object_weapon_object(
         crate::havok::blend::fn_00c81600(e, crate::word_as(this))
     );
     e.mem.set_u32(this, WEAPON_VTABLE);
-    e.call(
-        0x00c8_92c0,
-        &args![this, first, root, third, collision, last],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_92c0, crate::havok::triangle_and_weapon_shapes::weaponobject_strip_transforms::weapon_object_init(e,crate::word_as(this),crate::word_as(first),crate::word_as(root),crate::word_as(third),crate::word_as(collision),crate::word_as(last)));
     this
 }
 

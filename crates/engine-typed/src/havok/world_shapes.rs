@@ -1886,6 +1886,10 @@ pub fn hknitristripsshape_update_interlocked_increment(
     this: u32,
     source: u32,
 ) -> u32 {
+    assign_strip_entry(e, this, source)
+}
+
+pub(super) fn assign_strip_entry(e: &mut Engine, this: u32, source: u32) -> u32 {
     const FIELD_4: u32 = 4;
     let old = e.mem.u32(this);
     if old != e.mem.u32(source) {
@@ -1958,7 +1962,7 @@ pub fn bhk_packed_ni_tri_strips_shape_init(e: &mut Engine, this: Ptr, argument: 
     let allocator = component_allocator(e);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let shape = e.call(0x00ca_39f0, &args![block, argument]).u32();
+    let shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_39f0, crate::havok::triangle_and_weapon_shapes::hkpackednitristripsshape_state::hk_packed_ni_tri_strips_shape_hk_packed_ni_tri_strips_shape(e,crate::word_as(block),crate::word_as(argument)); registers block, argument).u32();
     e.vcall(this.addr(), SLOT_2, &args![shape]);
     e.call(0x00c9_05b0, &args![shape]);
     e.vcall(this.addr(), SLOT_3, &args![argument]);
@@ -2090,12 +2094,12 @@ pub fn bhk_ni_tri_strips_shape_link_object(e: &mut Engine, this: Ptr, stream: Pt
     let count = e.call(0x00a6_3460, &args![stream]).u32();
     let array = cinfo + FIELD_8;
     if (e.mem.u32(stream.addr() + FIELD_4)) < LIMIT {
-        e.call(0x00ca_47f0, &args![array, count]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(count)));
         for _ in 0..count {
             let size = e.mem.u32(array + FIELD_C);
             if size >= e.mem.u32(array + FIELD_8) {
                 let step = e.mem.u32(array + FIELD_14);
-                e.call(0x00ca_47f0, &args![array, step + size]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(step + size)));
             }
             e.with_stack(FRAME_BYTES_2, |e, entry| {
                 engine_core::typed_call!(
@@ -3293,7 +3297,7 @@ pub fn bhkspringaction_update_binary_copy_cinfo(e: &mut Engine, this: Ptr, info:
     const FIELD_3C: u32 = 0x3c;
     const FIELD_5D: u32 = 0x5d;
     const FIELD_3D: u32 = 0x3d;
-    e.call(0x00c8_a800, &args![this, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a800, crate::havok::triangle_and_weapon_shapes::support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(e,crate::word_as(this),crate::word_as(info)));
     if this.addr() == 0 {
         return;
     }

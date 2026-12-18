@@ -1507,7 +1507,7 @@ pub fn ni_t_large_array_update_array_remove_all(e: &mut Engine, this: u32, out: 
     let array = out + FIELD_8;
     let length = engine_core::x87::x87_quiet_bits(e.mem.u32(this + FIELD_90));
     e.mem.set_u32(out + FIELD_4, length);
-    e.call(0x00ca_4b20, &args![array]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4b20, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_dispatch::ni_t_large_array_hk_ni_tri_strips_data_remove_all(e,crate::word_as(array)));
     e.call(0x004b_4db0, &args![out + FIELD_20, this + FIELD_80]);
     let mut index = 0u32;
     while (i32::from_ne_bytes(index.to_ne_bytes())) < e.mem.i32(this + FIELD_A0) {
@@ -1518,7 +1518,7 @@ pub fn ni_t_large_array_update_array_remove_all(e: &mut Engine, this: u32, out: 
         let size = e.mem.u32(array + FIELD_C);
         if size >= e.mem.u32(array + FIELD_8) {
             let step = e.mem.u32(array + FIELD_14);
-            e.call(0x00ca_47f0, &args![array, step.wrapping_add(size)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(step.wrapping_add(size))));
         }
         engine_core::typed_call!(
             crate::havok::FAMILY,

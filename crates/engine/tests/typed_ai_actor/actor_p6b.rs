@@ -842,6 +842,7 @@ fn ragdoll_range_rounding_by_thread() {
         vec![w.actor, 1, 0]
     })
     .goes_by_address(&[0x00c7_a8d0])
+    .goes_by_address(&[0x00c7_47d0])
     .run()
     .assert_same();
 }
@@ -996,6 +997,7 @@ fn actor_p6_ragdoll_update_and_controller_flags() {
         },
     )
     .goes_by_address(&[0x00c7_a8d0])
+    .goes_by_address(&[0x00c7_47d0])
     .run()
     .assert_same();
 }

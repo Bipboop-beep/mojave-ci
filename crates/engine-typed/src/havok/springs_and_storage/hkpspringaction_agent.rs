@@ -24,7 +24,6 @@ fn sum3(v: Vec4) -> f32 {
 
 const MINIMUM_LENGTH: u32 = 0x0101_7d00;
 
-const POINT_VELOCITY: u32 = 0x00ca_0c40;
 
 // Typed from 00d4d410
 pub fn hkp_spring_action_set_positions_in_body_space(
@@ -107,8 +106,8 @@ pub fn hkp_spring_action_apply_action(e: &mut Engine, this: Ptr, step_info: Ptr)
         if e.mem.u8(base + 0x5d) == 0 && rest < length {
             return;
         }
-        e.call(POINT_VELOCITY, &args![entity_a, world_a, velocity_a]);
-        e.call(POINT_VELOCITY, &args![entity_b, world_b, velocity_b]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(entity_a),crate::word_as(world_a),crate::word_as(velocity_a)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(entity_b),crate::word_as(world_b),crate::word_as(velocity_b)));
         let relative = sub(load_vec(e, velocity_b), load_vec(e, velocity_a));
         let along = sum3(mul(relative, direction));
         let strength = x87_quiet(e.mem.f32(base + 0x54));

@@ -333,7 +333,7 @@ fn actor_step(e: &mut Engine, actor: u32, delta: f32) {
             );
             let node = e.vcall(actor, SLOT_GET_NODE, &args![]).u32();
             let ragdoll = e.mem.u32(actor + 0xb0);
-            e.call(0x00ca_2ad0, &args![ragdoll, node, value]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(ragdoll),crate::word_as(node),crate::word_as(value)));
         });
     }
     let ragdoll = e.mem.u32(actor + 0xb0);

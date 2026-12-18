@@ -10735,7 +10735,6 @@ const DROP_WEAPON_CHANCE_SETTING: u32 = 0x011d_055c;
 /// `bhkRagdollPenetrationUtil::Clear` (Xbox PDB).
 /// `00ca2ad0`: thiscall on the penetration utility, taking the collision
 /// object and a value.
-const PENETRATION_UTIL_WORKER: u32 = 0x00ca_2ad0;
 /// The `bool` setting that enables the death report.
 const DEATH_REPORT_SETTING: u32 = 0x011d_f690;
 /// `"'%s' (%08X) was killed by '%s' (%08X)."`.
@@ -12003,10 +12002,7 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
                 crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object))
             );
             let collision = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-            e.call(
-                PENETRATION_UTIL_WORKER,
-                &args![penetration, collision, value],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(value)));
         }
         let report = typed_call!(
             game_update::FAMILY,

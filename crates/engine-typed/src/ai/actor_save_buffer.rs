@@ -805,7 +805,7 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
                             crate::word_as(result)
                         )
                     );
-                    e.call(0x00ca_2ad0, &args![controller, node, value]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(controller),crate::word_as(node),crate::word_as(value)));
                 });
             }
             let list = typed_call!(

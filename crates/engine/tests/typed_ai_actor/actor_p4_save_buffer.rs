@@ -577,6 +577,7 @@ fn actor_p4_save_buffer_finish_load_steps() {
         actor_save_buffer::finish_load_game(Ptr, u32)
     ))
     .on_world_by_address(&[1, 2, 3, 4, 6, 11, 16, 20, 22, 27])
+    .goes_by_address(&[0x00ca_2ad0])
     .run()
     .assert_same();
 }

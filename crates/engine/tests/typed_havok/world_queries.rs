@@ -6299,6 +6299,7 @@ fn world_measure_contact_separation() {
         1 => prepare_proxy_measures_how_far_apart_two_contacts_are(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_0c40])
     .run()
     .assert_same();
 }
@@ -6470,6 +6471,7 @@ fn world_hkp_character_proxy_extract_surface_constraint_info() {
         1 => prepare_proxy_extracts_the_surface_constraint_info(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_0c40])
     .run()
     .assert_same();
 }

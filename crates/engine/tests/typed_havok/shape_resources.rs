@@ -4310,6 +4310,7 @@ fn shape_bhk_ni_tri_strips_shape_init() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_builds_the_havok_shape_in_an_aligned_block(e))
+    .goes_by_address(&[0x00ca_4bc0])
     .run()
     .assert_same();
 }
@@ -4432,6 +4433,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_copy_cinfo() {
         2 => prepare_copy_cinfo_asks_the_havok_object_or_sets_the_default_scale(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_3b20])
     .run()
     .assert_same();
 }
@@ -5121,6 +5123,7 @@ fn shape_bhk_ni_tri_strips_shape_save_binary() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c8_4d50])
+    .goes_by_address(&[0x00ca_4b20, 0x00ca_47f0])
     .run()
     .assert_same();
 }
@@ -5167,6 +5170,7 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
     })
     .goes_by_address(&[0x00a5_d610])
     .goes_by_address(&[0x00c8_4d00])
+    .goes_by_address(&[0x00ca_47f0])
     .run()
     .assert_same();
 }

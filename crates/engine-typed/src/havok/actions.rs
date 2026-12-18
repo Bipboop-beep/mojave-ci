@@ -530,7 +530,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`).
 /// `bhkBinaryAction`: the unnamed cinfo copy (`00c8a800`, `(this, cinfo)`) and clone lock.
-const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 /// `hkpAngularDashpotAction::hkpAngularDashpotAction` (Xbox PDB):
 /// `(this, bodyA, bodyB, 0)`; answers the constructed object.
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
@@ -634,7 +633,7 @@ pub fn bhk_angular_dashpot_action_scalar_deleting_destructor(
 
 // Typed from 00cc4220
 pub fn bhk_angular_dashpot_action_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
-    e.call(BINARY_ACTION_COPY_CINFO, &args![this, cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a800, crate::havok::triangle_and_weapon_shapes::support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(e,crate::word_as(this),crate::word_as(cinfo)));
     let action = if this.addr() == 0 {
         0
     } else {

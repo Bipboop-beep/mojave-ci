@@ -18,7 +18,7 @@ fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
 
 // Typed from 00cc3a50
 pub fn bhk_dashpot_action_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
-    e.call(0x00c8_a800, &args![ this.addr(), cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a800, crate::havok::triangle_and_weapon_shapes::support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(e,crate::word_as(this.addr()),crate::word_as(cinfo)));
     let default = e.mem.u32(DEFAULT_VECTOR_FLOAT);
     e.with_stack(0x20, |e, local| {
         let first = local.addr();

@@ -2553,7 +2553,7 @@ pub fn projectile_set_projectile_orientation(e: &mut Engine, this: Ptr<Projectil
 // Typed from 009c6440
 pub fn fn_009c6440(e: &mut Engine, this: Ptr, info: u32, projectile: u32) -> Ptr {
     let base = this.addr();
-    e.call(0x00c7_41e0, &args![this, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_41e0, crate::havok::triangle_and_weapon_shapes::support_21_constructs_a_character_controller_sweep::constructs_a_character_controller(e,crate::word_as(this),crate::word_as(info)));
     e.mem.set_u32(base, 0x0109_0594);
     e.mem.set_u32(base + 0x3e0, 0x0109_0584);
     e.mem.set_u32(base + 0x410, 0x0109_0568);

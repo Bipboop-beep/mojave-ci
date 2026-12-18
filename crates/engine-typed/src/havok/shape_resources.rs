@@ -68,8 +68,6 @@ struct PartSource {
     triangles: u32,
 }
 const ACTION_RTTI: u32 = 0x0126_8420;
-const ARRAY_CLEAR: u32 = 0x00ca_4b20;
-const ARRAY_SET_SIZE: u32 = 0x00ca_47f0;
 const ARRAY_VTABLE: u32 = 0x010c_7600;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CINFO_FLOAT: u32 = 0x010c_72c0;
@@ -111,7 +109,6 @@ const GRAVITY_FLAG: u32 = 0x0126_842c;
 const GRAVITY_SCALE_A: u32 = 0x011b_218c;
 const GRAVITY_SCALE_B: u32 = 0x011b_217c;
 const HALF_FLOAT: u32 = 0x0101_6248;
-const HAVOK_COPY_CINFO: u32 = 0x00ca_3b20;
 const HK_SHAPE_CONSTRUCT: u32 = 0x00d5_69c0;
 const HK_SHAPE_FLOAT: u32 = 0x011b_153c;
 const INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
@@ -122,7 +119,6 @@ const LIST_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIST_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LOGGER: u32 = 0x0126_8360;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MESH_SHAPE_CONSTRUCT: u32 = 0x00ca_4bc0;
 const NAME_ACTIVE: u32 = 0x010c_4418;
 const NAME_COUNT: u32 = 0x010c_41b0;
 const NAME_FACE_DOWN: u32 = 0x010c_43e4;
@@ -2455,7 +2451,7 @@ pub fn bhk_packed_ni_tri_strips_shape_copy_cinfo(
     if !this.is_null() {
         let havok = e.get(this, BhkPackedNiTriStripsShape::phkObject);
         if !havok.is_null() {
-            e.call(HAVOK_COPY_CINFO, &args![havok, destination]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_3b20, crate::havok::triangle_and_weapon_shapes::hkpackednitristripsshape_state::hk_packed_ni_tri_strips_shape_copy_cinfo(e,crate::word_as(havok),crate::word_as(destination)));
             return;
         }
     }
@@ -2782,7 +2778,7 @@ pub fn bhk_ni_tri_strips_shape_get_sub_material_var_type(
 pub fn bhk_ni_tri_strips_shape_init(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, argument: u32) {
     let (word, saved) = enter_scope(e);
     let block = strips_allocate_aligned(e, 0xc0);
-    let strips_shape = e.call(MESH_SHAPE_CONSTRUCT, &args![block, argument]).u32();
+    let strips_shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4bc0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_link::hk_ni_tri_strips_shape_hk_ni_tri_strips_shape(e,crate::word_as(block),crate::word_as(argument)); registers block, argument).u32();
     e.vcall(this.addr(), 0x8c, &args![strips_shape]);
     e.call(STRIPS_HAVOK_RELEASE, &args![strips_shape]);
     e.vcall(this.addr(), 0xbc, &args![argument]);
@@ -2980,7 +2976,7 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
         let size = e.mem.u32(local + 0xc);
         if size >= e.mem.u32(local + 8) {
             let step = e.mem.u32(local + 0x14);
-            e.call(ARRAY_SET_SIZE, &args![local, step + size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(local),crate::word_as(step + size)));
         }
         typed_call!(
             super::FAMILY,
@@ -2991,8 +2987,8 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
         );
     }
     let array = cinfo + 8;
-    e.call(ARRAY_CLEAR, &args![array]);
-    e.call(ARRAY_SET_SIZE, &args![array, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4b20, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_dispatch::ni_t_large_array_hk_ni_tri_strips_data_remove_all(e,crate::word_as(array)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(0u32)));
     let constant = x87_quiet_bits(e.mem.u32(CINFO_FLOAT));
     e.mem.set_u32(cinfo + 4, constant);
     let swap = e.mem.u8(stream_addr + 0x1e4) != 1;
@@ -3078,7 +3074,7 @@ pub fn bhk_ni_tri_strips_shape_load_binary(
             let size = e.mem.u32(array + 0xc);
             if size >= e.mem.u32(array + 8) {
                 let step = e.mem.u32(array + 0x14);
-                e.call(ARRAY_SET_SIZE, &args![array, step + size]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(step + size)));
             }
             let leftover = e.with_stack(8, |e, entry| {
                 e.mem.set_u32(entry.addr(), first);

@@ -217,7 +217,6 @@ const BHK_STREAM_LOADERS: [(u32, u32); 54] = [
     (0x010c_3c60, 0x00cb_a2d0), // "bhkRagdollTemplateData"
     (0x010c_3c50, 0x00cc_1290), // "bhkPoseArray"
 ];
-const BODY_POINT_VELOCITY: u32 = 0x00ca_0c40;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CD_POINT_COLLECTOR_VTABLE: u32 = 0x0104_da3c;
 const COLOUR_CALLBACK: u32 = 0x0126_7b64;
@@ -5321,7 +5320,7 @@ pub fn hkp_character_proxy_extract_surface_constraint_info(
     if owner != 0 {
         let body_type = e.mem.u8(owner + 0xe8);
         if body_type == 5 || body_type == 4 {
-            e.call(BODY_POINT_VELOCITY, &args![owner, hit, r + 0x10]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(owner),crate::word_as(hit),crate::word_as(r + 0x10)));
         } else {
             let factor = x87_quiet(e.mem.f32(owner + 0x14c));
             let linear = scaled(
@@ -5816,7 +5815,7 @@ pub fn measure_contact_separation(
     let first_owner = collidable_owner(e, first_collidable, 1);
     if first_owner != 0 {
         e.with_stack(0x10, |e, out| {
-            e.call(BODY_POINT_VELOCITY, &args![first_owner, hit, out]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(first_owner),crate::word_as(hit),crate::word_as(out)));
             velocity_first = load4(e, out.addr());
         });
     }
@@ -5824,7 +5823,7 @@ pub fn measure_contact_separation(
     let second_owner = collidable_owner(e, second_collidable, 1);
     if second_owner != 0 {
         e.with_stack(0x10, |e, out| {
-            e.call(BODY_POINT_VELOCITY, &args![second_owner, other, out]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(second_owner),crate::word_as(other),crate::word_as(out)));
             velocity_second = load4(e, out.addr());
         });
     }

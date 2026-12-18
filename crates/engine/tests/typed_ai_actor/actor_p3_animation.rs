@@ -307,6 +307,7 @@ fn actor_p3_packages() {
     .in_world(0x0089_8650, &[Arg::This, Arg::Ptr, Arg::Float])
     .goes_by_address(&[0x0055_32a0])
     .goes_by_address(&[0x00ca_20e0])
+    .goes_by_address(&[0x00ca_2ad0])
     .run()
     .assert_same();
     Diff::new(entry!(

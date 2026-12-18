@@ -662,6 +662,7 @@ fn actor_p4_alert_havok_weapon() {
     })
     .goes_by_address(&[0x004b_5260])
     .goes_by_address(&[0x00c8_9540])
+    .goes_by_address(&[0x00c8_91c0, 0x00c8_9050])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -676,6 +677,7 @@ fn actor_p4_alert_havok_weapon() {
     )
     .goes_by_address(&[0x004b_5260])
     .goes_by_address(&[0x00c8_9540])
+    .goes_by_address(&[0x00c8_9050, 0x00c8_91c0])
     .run()
     .assert_same();
 }

@@ -73,22 +73,8 @@ pub fn hkp_simple_constraint_contact_mgr_add_contact_point_impl(
         let body_b = e.mem.u32(mgr + 0x5c) ^ e.mem.u32(mgr + 0x58) ^ body_a;
         let velocity_a = frame + 0x20;
         let velocity_b = frame + 0x30;
-        e.call(
-            0x00ca_0c40,
-            &args![
-                Ptr::<()>::new(body_a),
-                Ptr::<()>::new(contact),
-                Ptr::<()>::new(velocity_a)
-            ],
-        );
-        e.call(
-            0x00ca_0c40,
-            &args![
-                Ptr::<()>::new(body_b),
-                Ptr::<()>::new(contact),
-                Ptr::<()>::new(velocity_b)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(Ptr::<()>::new(body_a)),crate::word_as(Ptr::<()>::new(contact)),crate::word_as(Ptr::<()>::new(velocity_a))));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(Ptr::<()>::new(body_b)),crate::word_as(Ptr::<()>::new(contact)),crate::word_as(Ptr::<()>::new(velocity_b))));
         e.mem.set_u32(properties, 0);
         let normal = [0u32, 1, 2].map(|lane| e.mem.f32(contact + 0x10 + 4 * lane));
         let difference = [0u32, 1, 2]
