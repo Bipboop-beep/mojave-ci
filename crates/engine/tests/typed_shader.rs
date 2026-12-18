@@ -3367,13 +3367,10 @@ fn append_virtual_registers_through_the_typed_slot() {
 fn render_stand_ins(e: &mut Engine) {
     for addr in [
         0x00ba_9660u32,
-        0x00bd_f650,
         0x00ba_9740,
         0x00bd_a060,
         0x00ba_96d0,
-        0x00bd_e170,
         0x00ba_9820,
-        0x00bd_f6c0,
         0x00b7_0390,
         0x00a5_9d30,
         0x005b_f7b0,

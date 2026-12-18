@@ -124,12 +124,7 @@ fn below_one(e: &Engine, addr: u32) -> bool {
 }
 
 // Typed from 00bdbf60
-/// `BSShaderPPLightingProperty::AddEnvmapPass_2x` (Xbox PDB): `thiscall`,
-/// nine words. With the pass word `one` at 1, adds pass 0x249 (`toggle`
-/// set), 0x24B (`second` set), 0x24A (`third` set: no light) or 0x248, with
-/// the byte at `first_pass` as the first-pass flag and one light
-/// (`light_override`, or `light` when that is 0); otherwise raises the `u16`
-/// at `count`. Answers 0.
+/// The third environment variant has no lights. The other three prefer the override.
 #[allow(clippy::too_many_arguments)]
 pub fn add_envmap_pass(
     e: &mut Engine,
@@ -169,12 +164,7 @@ pub fn add_envmap_pass(
 }
 
 // Typed from 00bdc530
-/// Unnamed (engine map unit `bsshaderpplightingproperty_passes_2x.cpp`):
-/// `thiscall`, fourteen words. A pass table of three lights (passes 0xE9 to
-/// 0xFA, first pass, `(light0, light1, light2)`) chosen by the byte flags
-/// `f8` to `f14` (`f11` is not read); with `one` not 1, or a combination
-/// without a pass, the `u16` at `count` is raised (some combinations skip
-/// both). Clears the byte at `flag`; answers 0.
+/// Three lights, with the first-pass bit forced on regardless of the incoming flag.
 #[allow(clippy::too_many_arguments)]
 pub fn add_three_lights(
     e: &mut Engine,
@@ -265,12 +255,7 @@ pub fn add_three_lights(
 }
 
 // Typed from 00bdca60
-/// `BSShaderPPLightingProperty::AddAmbDiffTex2Pass_2x` (Xbox PDB):
-/// `thiscall`, fourteen words. A pass table of two lights (passes 0x116 to
-/// 0x12B, first pass, `(light0, light1)`) chosen by the byte flags `f7`,
-/// `f8`, `f9`, `f11` to `f14` (`f10` is not read); otherwise the `u16` at
-/// `count` is raised (some combinations skip both). Clears the byte at
-/// `flag`; answers 0.
+/// The two-light ambient table starts at 0x116; a skipped leaf consumes no pass.
 #[allow(clippy::too_many_arguments)]
 pub fn add_amb_diff_tex2_pass(
     e: &mut Engine,
@@ -375,11 +360,7 @@ pub fn add_amb_diff_tex2_pass(
 }
 
 // Typed from 00bdd050
-/// `BSShaderPPLightingProperty::AddAmbDiffTexSpecularPass_2x` (Xbox PDB):
-/// `thiscall`, thirteen words. A pass table of one light (passes 0x95 to
-/// 0xAA, first pass) chosen by the byte flags `f6`, `f7`, `f8`, `f10` to
-/// `f13` (`f9` is not read); otherwise the `u16` at `count` is raised (some
-/// combinations skip both). Clears the byte at `flag`; answers 0.
+/// The one-light specular table skips the ninth argument.
 #[allow(clippy::too_many_arguments)]
 pub fn add_amb_diff_tex_specular_pass(
     e: &mut Engine,
@@ -469,12 +450,7 @@ pub fn add_amb_diff_tex_specular_pass(
 }
 
 // Typed from 00bdd520
-/// `BSShaderPPLightingProperty::AddAmbDiffTexSpecular2Pass_2x` (Xbox PDB):
-/// `thiscall`, fourteen words. A pass table (passes 0xAB to 0xC0, first
-/// pass; two lights `(light0, light1)`, one light for 0xB0 and 0xBB) chosen
-/// by the byte flags `f7`, `f8`, `f9`, `f11` to `f14` (`f10` is not read);
-/// otherwise the `u16` at `count` is raised (some combinations skip both).
-/// Clears the byte at `flag`; answers 0.
+/// The two-light specular table drops the second light for 0xb0 and 0xbb.
 #[allow(clippy::too_many_arguments)]
 pub fn add_amb_diff_tex_specular2_pass(
     e: &mut Engine,
@@ -571,11 +547,7 @@ pub fn add_amb_diff_tex_specular2_pass(
 }
 
 // Typed from 00bdda20
-/// `BSShaderPPLightingProperty::AddDiffusePt2Pass_2x` (Xbox PDB): `thiscall`,
-/// eleven words. A pass table of two lights (passes 0x132 to 0x137, the byte
-/// at `flag` as the first-pass flag) chosen by the byte flags `f7`, `f8`,
-/// `f10`, `f11` (`f9` is not read); otherwise the `u16` at `count` is raised
-/// (one combination skips both). Clears the byte at `flag`; answers 0.
+/// The two point lights share the incoming first-pass flag.
 #[allow(clippy::too_many_arguments)]
 pub fn add_diffuse_pt2_pass(
     e: &mut Engine,
@@ -628,12 +600,7 @@ pub fn add_diffuse_pt2_pass(
 }
 
 // Typed from 00bddbc0
-/// `BSShaderPPLightingProperty::AddDiffusePt3Pass_2x` (Xbox PDB): `thiscall`,
-/// twelve words. A pass table of three lights (passes 0x13E to 0x143, the
-/// byte at `flag` as the first-pass flag) chosen by the byte flags `f8`,
-/// `f9`, `f11`, `f12` (`f10` is not read); otherwise the `u16` at `count` is
-/// raised (one combination skips both). Clears the byte at `flag`; answers
-/// 0.
+/// Three diffuse point lights occupy slots 0 through 2 of the pass.
 #[allow(clippy::too_many_arguments)]
 pub fn add_diffuse_pt3_pass(
     e: &mut Engine,
@@ -687,13 +654,7 @@ pub fn add_diffuse_pt3_pass(
 }
 
 // Typed from 00bddd80
-/// `BSShaderPPLightingProperty::AddTexturePass_2x` (Xbox PDB): `thiscall`,
-/// thirteen words. Without `use_2x` the 1x version
-/// (`AddTexturePass_1x`, `00bdac00`) gets the first ten words and the
-/// thirteenth and answers. Otherwise, unless `skip` is set: with the pass
-/// word `one` at 1 pass 0x153 is added (the byte at `first_pass` as the
-/// first-pass flag, no lights), else the `u16` at `count` is raised.
-/// Answers 0.
+/// The 1x fallback receives word 13 immediately after word 10.
 #[allow(clippy::too_many_arguments)]
 pub fn add_texture_pass(
     e: &mut Engine,
@@ -737,11 +698,7 @@ pub fn add_texture_pass(
 }
 
 // Typed from 00bdde10
-/// `BSShaderPPLightingProperty::AddSpecularPt2Pass_2x` (Xbox PDB):
-/// `thiscall`, ten words. A pass table of two lights (passes 0x16C to
-/// 0x171, the byte at `flag` as the first-pass flag) chosen by the byte
-/// flags `f7` to `f10`; otherwise the `u16` at `count` is raised (one
-/// combination skips both). Clears the byte at `flag`; answers 0.
+/// Two specular point lights use the six passes starting at 0x16c.
 #[allow(clippy::too_many_arguments)]
 pub fn add_specular_pt2_pass(
     e: &mut Engine,
@@ -791,11 +748,7 @@ pub fn add_specular_pt2_pass(
 }
 
 // Typed from 00bddfb0
-/// `BSShaderPPLightingProperty::AddSpecularPt3Pass_2x` (Xbox PDB):
-/// `thiscall`, eleven words. A pass table of three lights (passes 0x172 to
-/// 0x177, the byte at `flag` as the first-pass flag) chosen by the byte
-/// flags `f8` to `f11`; otherwise the `u16` at `count` is raised (one
-/// combination skips both). Clears the byte at `flag`; answers 0.
+/// The third light moves the specular selection to the range starting at 0x172.
 #[allow(clippy::too_many_arguments)]
 pub fn add_specular_pt3_pass(
     e: &mut Engine,
@@ -846,17 +799,7 @@ pub fn add_specular_pt3_pass(
 }
 
 // Typed from 00bde1d0
-/// `BSShaderPPLightingProperty::AddAmbDiffTexPass_2x` (Xbox PDB):
-/// `thiscall`, sixteen words. A pass table of one light (passes 0xFB to
-/// 0x115 and 0x235, first pass) chosen by the byte flags `f6`, `f7`, `f8`,
-/// `f10` to `f15` (`f9` is not read). Two leaves depend on the geometry's
-/// material and shader (+0xA4, +0xA8): 0xFC/0xFD (by the shader's flag
-/// 0x22) instead of 0xFB when the material is black (`011ad80d` set), the
-/// shader's alpha (+0x28) is not below 1 and its flag 0x25 is set; 0x102
-/// instead of 0x101 when the material is black, flag 0x25 is set and its
-/// fade alpha (+0x2C) is not below 1. Otherwise the `u16` at `count` is
-/// raised (some combinations skip both). Clears the byte at `flag`;
-/// answers 0.
+/// The two black-material variants test different alpha fields on the shader.
 #[allow(clippy::too_many_arguments)]
 pub fn add_amb_diff_tex_pass(
     e: &mut Engine,
@@ -1071,18 +1014,7 @@ fn specular10_variant(
 }
 
 // Typed from 00bde9b0
-/// `BSShaderPPLightingProperty::AddAmbDiffTexSpecular10Pass_2x` (Xbox PDB):
-/// `thiscall`, ten words. With the pass word `one` set (its low byte), a
-/// pass 0 is added (first pass, no lights) and gets the active non-shadow
-/// lights: `light` first, then as many as the count allows (the count is
-/// the number of such lights plus one, at most 6/5/3 by `f8`, `f9` and
-/// `f10`, unless both `f8` and `f9` are set). Then the pass enum (0xC3 to
-/// 0xD6) comes from the byte flags `f6` to `f9` and whether fewer than five
-/// lights were set, with the material variants 0xCA (over 0xC9) and 0xD1
-/// (over 0xD0); with `one` not 1 the `u16` at `count` is raised. The byte at
-/// `flag` is cleared. Answers the pass. With `one` clear no pass is added
-/// and the exe reads the light count at address 9 (the null pass's +9).
-/// The light iterator lives in the `geometry` argument's stack slot.
+/// Allocate for all lights before applying the variant limit to the active count.
 #[allow(clippy::too_many_arguments)]
 pub fn add_amb_diff_tex_specular10_pass(
     e: &mut Engine,
@@ -1236,13 +1168,7 @@ pub fn add_amb_diff_tex_specular10_pass(
 }
 
 // Typed from 00bdef40
-/// `BSShaderPPLightingProperty::AddSpecularPass_2x` (Xbox PDB): `thiscall`,
-/// eleven words. Nothing (answers 0) for a black light (its +0xF8 object's
-/// colour at +0xD4). Otherwise a pass table of one light (passes 0x15A to
-/// 0x16B, the byte at `flag` as the first-pass flag) chosen by the byte flag
-/// `f6`, the light's byte +0xF4 and `f8` to `f11`; otherwise the `u16` at
-/// `count` is raised (some combinations skip both). Clears the byte at
-/// `flag`; answers 0.
+/// A black light leaves even the first-pass byte untouched.
 #[allow(clippy::too_many_arguments)]
 pub fn add_specular_pass(
     e: &mut Engine,
@@ -1337,10 +1263,7 @@ pub fn add_specular_pass(
 }
 
 // Typed from 00bdf650
-/// `BSShaderPPLightingProperty::AddDepthMapPass_2x` (Xbox PDB): `thiscall`,
-/// four words. Adds to the depth-map list (+0x40) pass 0x10 to 0x13 (by the
-/// byte flags `skinned` and `second`; first pass) with the accumulator's
-/// light (+0x1A0).
+/// The depth list gets the accumulator light, not the first property light.
 pub fn add_depth_map_pass(
     e: &mut Engine,
     this: Ptr,
@@ -1423,27 +1346,7 @@ fn hint_last(e: &mut Engine, this: Ptr, hint: u8) {
 }
 
 // Typed from 00bdf790
-/// `BSShaderPPLightingProperty::GetRenderPasses_2x` (Xbox PDB): `thiscall`,
-/// six words: the geometry, the pass mask word (`mask`: bits 0 to 3), the
-/// address of the `u16` pass count, a kind word (3 counts as bit 5 of the
-/// flags), the accumulator and the pass word. Builds the main pass list
-/// from the flags of the property (+0x20, +0x24), the geometry's property 0
-/// (or its property state), the alpha and fade alpha, the fade distances,
-/// the active lights and the render settings: the translucent pass
-/// (`00bd9f00`), the +0xDC pass (`00bd9f90`), the +0x24 bit-6 pass
-/// (`00bd9e60`), the shadow passes 0x231 to 0x234 (last pass), then one of
-/// the ambient-diffuse tables (`AddAmbDiffTex*Pass_2x`, `00bdc0d0`,
-/// `00bdc530`, `00bd9540`), the point-light passes (`00bd9840`,
-/// `AddDiffusePt2Pass_2x`, `AddDiffusePt3Pass_2x`), the texture pass, the
-/// specular passes (`AddSpecularPass_2x`, `AddSpecularPt2Pass_2x`,
-/// `AddSpecularPt3Pass_2x`), the envmap or landscape passes, the last-pass
-/// mark or `00bd9bc0`, `00bdc030`, `00bdb380` and `00bda030`; finally every
-/// pass without an accumulation hint gets 0xA, 4, 0xE or 1. Two flag
-/// combinations hand over to vtable slot +0x114 or to `00bd9da0` instead.
-/// The exe keeps its many flags as bytes of its stack frame and passes them
-/// as 32-bit reads of it; the translation keeps the same frame (the frame's
-/// other bytes are zero where the exe has whatever its stack held; the
-/// helpers read only the low bytes).
+/// Build the 2x list in draw order. Overlay and delegated passes return before final hinting.
 #[allow(clippy::too_many_arguments)]
 pub fn get_render_passes(
     e: &mut Engine,
@@ -2086,11 +1989,7 @@ fn add_pass_to(e: &mut Engine, array: u32, geometry: u32, kind: u32, words: [u32
 }
 
 // Typed from 00bdc030
-/// Unnamed in the engine map (unit `bsshaderpplightingproperty_passes_2x.cpp`), `thiscall`,
-/// five words (a geometry, a u16 counter, a byte, a byte flag by address, a byte): with the
-/// third word's byte 1 a pass 0x251 (0x250 when the fifth's byte is clear) is added to the
-/// passes (+0x3c) with the flag byte, else the counter goes up; the flag byte is cleared.
-/// Answers 0.
+/// Pass 0x250 or 0x251 consumes the first-pass byte even on the count path.
 pub fn add_extra_pass(
     e: &mut Engine,
     this: Ptr,
@@ -2114,12 +2013,7 @@ pub fn add_extra_pass(
 }
 
 // Typed from 00bdc0d0
-/// Unnamed in the engine map (unit `bsshaderpplightingproperty_passes_2x.cpp`), `thiscall`,
-/// thirteen words: a geometry, two words passed on, a u16 counter, a byte, a byte flag by
-/// address and seven bytes (the tenth word not read). The seventh, eighth, ninth, eleventh,
-/// twelfth and thirteenth bytes pick a pass kind 0xd7 to 0xe8 (some combinations add none and
-/// leave the counter); with the fifth byte 1 that pass is added to the passes (+0x3c) with
-/// (1, 2, the two words, 0, 0), else the counter goes up. The flag byte is cleared. Answers 0.
+/// Two lights. A missing table entry clears the flag without incrementing the count.
 #[allow(clippy::too_many_arguments)]
 pub fn add_two_lights(
     e: &mut Engine,
@@ -2189,9 +2083,7 @@ pub fn add_two_lights(
 }
 
 // Typed from 00bde170
-/// `BSShaderPPLightingProperty::AddLocalMapPass_2x` (Xbox PDB), `thiscall`, three words (a
-/// geometry, two bytes): when the array at +0x48 has no passes (+0x10), adds a pass 0x1ee
-/// (third byte set), 0x1ec (second clear) or 0x1ed to it with (1, 0, 0, 0, 0, 0).
+/// Only the first geometry populates the local map array.
 pub fn add_local_map_pass(e: &mut Engine, this: Ptr, geometry: u32, second: u8, third: u8) {
     let array = e.mem.u32(this.addr() + 0x48);
     if e.mem.u32(array + 0x10) != 0 {
@@ -2208,12 +2100,7 @@ pub fn add_local_map_pass(e: &mut Engine, this: Ptr, geometry: u32, second: u8, 
 }
 
 // Typed from 00bdf6c0
-/// Unnamed in the engine map (unit `bsshaderpplightingproperty_passes_2x.cpp`), `thiscall`,
-/// two words (a geometry, a byte): adds to the array at +0x54 a pass 0x22f (flag 0x4000 of
-/// +0x20), 0x61 (bit 1 of +0x24), or without the byte 0x63 when the geometry's +0x9c has bit 9
-/// of its u16 +0x18 set and else 0x62 (with the byte, none); then with passes in that array
-/// (+0x10) its first pass's byte +6 becomes 10 (bit 1 or 2 of +0x24), 1 or 4 (flag 0x4000000
-/// of +0x20, by bit 21 of +0x24) or 0.
+/// A skipped silhouette can still change the first existing pass’s hint.
 pub fn add_hinted_pass(e: &mut Engine, this: Ptr, geometry: u32, skip: u8) {
     let base = this.addr();
     let kind = if e.mem.u32(base + 0x20) & 0x4000 != 0 {

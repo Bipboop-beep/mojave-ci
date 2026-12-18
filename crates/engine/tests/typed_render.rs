@@ -726,15 +726,21 @@ fn construct_array() {
 /// The untyped callees of `GetRenderPasses` and of the geometry packing: stand-ins answering from the
 /// table (`RETS + 0x600` on), each leaving a mark so a call moved shows in memory.
 fn pass_stand_ins(e: &mut Engine) {
+    e.register(0x00ba_9ee0, |e, a| {
+        let n = e.mem.u32(a[0] + 0x10);
+        let slot = e.mem.u32(a[0] + 4) + 4 * n;
+        let pass = e.mem.u32(slot);
+        e.mem.set_u16(pass + 4, a[2] as u16);
+        e.mem.set_u8(pass + 9, a[4] as u8);
+        set(e, a[0] + 0x10, n + 1);
+        ret(pass)
+    });
     for addr in [
         0x00ba_9660u32,
-        0x00bd_f650,
         0x00ba_9740,
         0x00bd_a060,
         0x00ba_96d0,
-        0x00bd_e170,
         0x00ba_9820,
-        0x00bd_f6c0,
         0x00b7_0390,
         0x00e6_d780,
     ] {
@@ -792,7 +798,8 @@ fn property_world(e: &mut Engine) -> (u32, u32, u32) {
     let geometry_property = e.mem.alloc(0x20);
     e.mem.set_u16(geometry_property + 0x18, 0x201);
     set(e, geometry + 0x9c, geometry_property);
-    let accumulator = e.mem.alloc(0x1a0);
+    let accumulator = e.mem.alloc(0x1a4);
+    set(e, accumulator + 0x1a0, 0x1670_0014);
     let camera = e.mem.alloc(0x200);
     set(e, camera + 0x1f0, 0x3f80_0000);
     set(e, accumulator + 0x194, camera);
@@ -852,8 +859,8 @@ fn render_passes() {
         if c.word(5) != 0 {
             set(e, property + 0x38, (c.word(0) << 8) | 3);
         }
-        // The special arrays (depth map, constant alpha, silhouette): first pass's +9 set, or empty.
-        for at in [0x40, 0x44, 0x54] {
+        // Depth, constant alpha, local map and silhouette: first pass's +9 set, or empty.
+        for at in [0x40, 0x44, 0x48, 0x54] {
             let array = e.mem.u32(property + at);
             match c.word(6) {
                 1 => {
