@@ -316,9 +316,6 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
     })
 }
 
-/// The memory manager (`011f6238`) and the element adder (`00e76660`, `thiscall(declaration, entry,
-/// stream)`, answering the bytes the entry covers).
-const ADD_ELEMENT: u32 = 0x00e7_6660;
 /// `IDirect3DDevice9::CreateVertexDeclaration` (slot 86).
 const DEVICE_CREATE_VERTEX_DECLARATION: u32 = 0x158;
 
@@ -403,7 +400,16 @@ pub fn build_declaration(e: &mut Engine, this: Ptr) -> u32 {
                 let at = e.mem.u32(stream.wrapping_add(8)).wrapping_add(entry_offset);
                 if entry_used(e, at) {
                     e.mem.set_u32(at.wrapping_add(4), total);
-                    let covered = e.call(ADD_ELEMENT, &args![base, at, stream_index]).u32();
+                    let covered = typed_call!(
+                        crate::shader::FAMILY,
+                        0x00e7_6660,
+                        crate::shader::d3d_renderer_lifecycle::declaration_add_element(
+                            e,
+                            Ptr::new(base),
+                            Ptr::new(at),
+                            stream_index,
+                        )
+                    );
                     total = total.wrapping_add(covered);
                 }
                 entry += 1;

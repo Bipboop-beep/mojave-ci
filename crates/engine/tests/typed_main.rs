@@ -5531,7 +5531,7 @@ fn misc_018_screenshot() {
             0x0085_6350,
             0x00aa_13e0,
         ])
-        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0])
+        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0, 0x00e7_bd20])
         .goes_by_address(&[0x004d_e490])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
@@ -5553,7 +5553,7 @@ fn misc_018_screenshot() {
             0x0085_6350,
             0x00aa_13e0,
         ])
-        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0])
+        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0, 0x00e7_bd20])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             m18_screen_world(e);

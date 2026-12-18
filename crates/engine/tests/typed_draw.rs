@@ -136,7 +136,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00a9_0180, answer_at::<0x61c>);
     e.register(0x00ba_3aa0, answer_at::<0x620>);
     e.register(0x0053_7d60, answer_at::<0x62c>);
-    e.register(0x00e7_6660, answer_at::<0x630>);
     e.register(0x00e6_9b40, answer_at::<0x634>);
     e.register(0x00e7_a200, answer_at::<0x638>);
     e.register(0x00a8_55f0, answer_at::<0x63c>);
@@ -1804,7 +1803,14 @@ fn declaration_world(
         let elements = e.mem.alloc(8 * capacity);
         set(e, declaration + 0x2c, elements);
     }
-    set(e, RETS + 0x630, 0xc);
+    if !e.mem.is_mapped(0x011b_ee68) {
+        e.map(0x011b_e000, 0x1000);
+    }
+    if !e.mem.is_mapped(0x0126_f508) {
+        e.map(0x0126_f000, 0x1000);
+    }
+    set(e, 0x011b_ee68 + 8, 2);
+    set(e, 0x0126_f508 + 8, 0xc);
     declaration
 }
 

@@ -5,7 +5,7 @@
 
 use super::d3d_geometry_buffers::{construct_map, delete_map, destruct_map, map_first, map_next};
 use super::d3d_shader_declaration::{bits_to_i32, i32_to_bits, packer_array_delete_with};
-use super::d3d_shader_factory::{map_remove_all, map_remove_at};
+use super::d3d_shader_factory::{map_remove_all, map_remove_at, release_if_non_null};
 use crate::nimain::helpers::{low_u16, ni_alloc, ni_free, ni_new, ni_sized_delete, release_ref};
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
@@ -95,12 +95,6 @@ const SLOT_DEVICE_SET_INDICES: u32 = 0x1a0;
 fn delete_object(e: &mut Engine, object: u32) {
     if object != 0 {
         e.vcall(object, SLOT_DELETE, &args![1u32]);
-    }
-}
-
-fn release_if_set(e: &mut Engine, object: u32) {
-    if object != 0 {
-        release_ref(e, object);
     }
 }
 
@@ -784,7 +778,7 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
         0x00e7_4d40,
         crate::scene_node::lists::remove_all(e, Ptr::new(base + 0x900))
     );
-    release_if_set(e, e.mem.u32(base + 0x8fc));
+    release_if_non_null(e, e.mem.u32(base + 0x8fc));
     destruct_map(
         e,
         base + 0x8ec,
@@ -805,9 +799,9 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
     );
     destruct_map(e, base + 0x890, WINDOW_MAP_VTABLE, WINDOW_MAP_BASE_VTABLE);
     for offset in [0x87cu32, 0x878, 0x874, 0x870] {
-        release_if_set(e, e.mem.u32(base + offset));
+        release_if_non_null(e, e.mem.u32(base + offset));
     }
-    release_if_set(e, e.mem.u32(base + 0x630));
+    release_if_non_null(e, e.mem.u32(base + 0x630));
     destruct_map(
         e,
         base + 0x610,

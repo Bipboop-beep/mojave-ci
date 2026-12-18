@@ -237,7 +237,6 @@ const COMBAT_TEXT_SIZE_STEP: u32 = 0x0101_ffa0;
 const COORD_BLOCK_CONSTRUCT: u32 = 0x0044_9610;
 const COORD_BLOCK_DESTRUCT: u32 = 0x0044_9680;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
-const D3D_FORMAT_ID: u32 = 0x00e7_bd20;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DECAL_DEBUG_FLAGS: u32 = 0x011c_57f4;
 const DECAL_OWNER: u32 = 0x011d_ea0c;
@@ -2475,7 +2474,11 @@ pub fn script_dump_texture_palette(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::scene::frame::member_at_14(e, crate::word_as(d3d_texture))
         )
         .addr();
-        let format_id = e.call(D3D_FORMAT_ID, &args![surface]).u32();
+        let format_id = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_bd20,
+            crate::shader::d3d_system_desc::d3d_format_from_pixel_format(e, Ptr::new(surface))
+        );
         let format_name = e.call(GET_D3D_FORMAT_STRING, &args![format_id]).u32();
         let texture = ni_pointer_get(e, slot);
         let owner = e.vcall(texture, 8, &args![]).u32();

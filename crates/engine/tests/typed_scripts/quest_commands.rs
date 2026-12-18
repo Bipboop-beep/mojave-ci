@@ -9293,6 +9293,7 @@ fn execute_place_pick_marker() {
 fn execute_script_dump_texture_palette() {
     Diff::new(entry!(0x005c_5a70, quest_commands::script_dump_texture_palette(ScriptArgs) -> bool))
         .goes_by_address(EXECUTE_CALLS)
+        .goes_by_address(&[D3D_FORMAT_ID])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
         .max_calls(0x800 * 32)

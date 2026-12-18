@@ -58,8 +58,14 @@ const MSG_CREATE_BACKBUFFER: u32 = 0x010e_f0d8;
 const MSG_CREATE_DEPTH_FAILED: u32 = 0x010e_f1f0;
 
 const FORMAT_NAME: u32 = 0x00e7_a9a0;
-const D3D_FORMAT_OF_PIXEL_FORMAT: u32 = 0x00e7_bd20;
-const CONVERT_D3D_FORMAT: u32 = 0x00e7_c500;
+
+fn convert_d3d_format(e: &mut Engine, format: u32) -> u32 {
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_c500,
+        crate::shader::d3d_system_desc::create_pixel_format_from_d3d(e, format)
+    )
+}
 
 const SLOT_DELETING_DESTRUCTOR: u32 = 0x00;
 const SLOT_COM_ADD_REF: u32 = 0x04;
@@ -275,7 +281,7 @@ pub fn recreate_implicit_depth_stencil(e: &mut Engine, this: Ptr, device: u32) -
             return false;
         }
         let format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+        let converted = convert_d3d_format(e, format);
         let (width, height) = (e.mem.u32(desc + 0x18), e.mem.u32(desc + 0x1c));
         let group = e.mem.u32(base.wrapping_add(8));
         e.mem.set_u32(base.wrapping_add(0x0c), converted);
@@ -375,7 +381,7 @@ pub fn recreate_additional_depth_stencil_body(e: &mut Engine, this: Ptr, device:
                     return false;
                 }
                 let format = e.mem.u32(desc);
-                let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+                let converted = convert_d3d_format(e, format);
                 e.mem.set_u32(base.wrapping_add(0x0c), converted);
                 true
             });
@@ -428,7 +434,7 @@ pub fn recreate_implicit_back_buffer(e: &mut Engine, this: Ptr, device: u32) -> 
             crate::geometry::nimain_lifecycle::store_buffer_pair(e, Ptr::new(group), width, height)
         );
         let format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+        let converted = convert_d3d_format(e, format);
         e.mem.set_u32(base.wrapping_add(0x0c), converted);
         let format = e.mem.u32(desc);
         let name = e.call(FORMAT_NAME, &args![format]).u32();
@@ -515,7 +521,7 @@ pub fn texture_buffer_data_create(
             return 0;
         }
         let format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+        let converted = convert_d3d_format(e, format);
         e.mem.set_u32(data.wrapping_add(0x0c), converted);
         attach_or_create_2d_buffer(e, data, group_out, desc);
         data
@@ -567,7 +573,7 @@ pub fn texture_buffer_data_create_cube_face(
             return 0;
         }
         let format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+        let converted = convert_d3d_format(e, format);
         e.mem.set_u32(data.wrapping_add(0x0c), converted);
         attach_or_create_2d_buffer(e, data, group_out, desc);
         data
@@ -666,7 +672,7 @@ pub fn implicit_buffer_data_create(
             return 0;
         }
         let format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+        let converted = convert_d3d_format(e, format);
         e.mem.set_u32(data.wrapping_add(0x0c), converted);
         let format = e.mem.u32(desc);
         let name = e.call(FORMAT_NAME, &args![format]).u32();
@@ -706,7 +712,7 @@ pub fn implicit_depth_stencil_create(e: &mut Engine, device: u32, group_out: Ptr
             return 0;
         }
         let format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![format]).u32();
+        let converted = convert_d3d_format(e, format);
         e.mem.set_u32(data.wrapping_add(0x0c), converted);
         let held = e.mem.u32(group_out.addr());
         if held == 0 {
@@ -783,9 +789,11 @@ pub fn additional_depth_stencil_create(
     if pixel_format == 0 {
         return 0;
     }
-    let format = e
-        .call(D3D_FORMAT_OF_PIXEL_FORMAT, &args![pixel_format])
-        .u32();
+    let format = typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_bd20,
+        crate::shader::d3d_system_desc::d3d_format_from_pixel_format(e, Ptr::new(pixel_format))
+    );
     if format == 0 {
         return 0;
     }
@@ -870,7 +878,7 @@ pub fn additional_depth_stencil_create(
             return 0;
         }
         let surface_format = e.mem.u32(desc);
-        let converted = e.call(CONVERT_D3D_FORMAT, &args![surface_format]).u32();
+        let converted = convert_d3d_format(e, surface_format);
         e.mem.set_u32(data.wrapping_add(0x0c), converted);
         e.mem.set_u32(data.wrapping_add(0x20), format);
         let group = e.mem.u32(group_out.addr());

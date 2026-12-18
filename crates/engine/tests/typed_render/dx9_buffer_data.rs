@@ -374,7 +374,7 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_implicit_depth_stencil(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[STORE_BUFFER_PAIR])
+    .goes_by_address(&[STORE_BUFFER_PAIR, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -402,7 +402,7 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_additional_depth_stencil(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[REPORT_MSG, XENON_ERROR_STRING])
+    .goes_by_address(&[REPORT_MSG, XENON_ERROR_STRING, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
@@ -436,7 +436,7 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_additional_depth_stencil_body(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[REPORT_MSG, XENON_ERROR_STRING])
+    .goes_by_address(&[REPORT_MSG, XENON_ERROR_STRING, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -464,7 +464,12 @@ fn dx9_recreate_paths() {
         dx9_buffer_data::recreate_implicit_back_buffer(Ptr, u32) -> bool
     ))
     .family(&RENDER)
-    .goes_by_address(&[STORE_BUFFER_PAIR, REPORT_MSG, XENON_ERROR_STRING])
+    .goes_by_address(&[
+        STORE_BUFFER_PAIR,
+        REPORT_MSG,
+        XENON_ERROR_STRING,
+        CONVERT_FORMAT,
+    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -632,6 +637,7 @@ fn dx9_creators_and_stage_helpers() {
         POINTER_ASSIGN,
         REPORT_MSG,
         XENON_ERROR_STRING,
+        CONVERT_FORMAT,
     ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
@@ -664,6 +670,7 @@ fn dx9_creators_and_stage_helpers() {
         POINTER_ASSIGN,
         REPORT_MSG,
         XENON_ERROR_STRING,
+        CONVERT_FORMAT,
     ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
@@ -697,6 +704,7 @@ fn dx9_creators_and_stage_helpers() {
         MEMCPY,
         REPORT_MSG,
         XENON_ERROR_STRING,
+        CONVERT_FORMAT,
     ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
@@ -729,7 +737,7 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::implicit_depth_stencil_create(u32, Ptr) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[NI_NEW, CREATE_DEPTH_BUFFER])
+    .goes_by_address(&[NI_NEW, CREATE_DEPTH_BUFFER, CONVERT_FORMAT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
@@ -755,7 +763,14 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::additional_depth_stencil_create(u32, Ptr, u32, u32) -> u32
     ))
     .family(&RENDER)
-    .goes_by_address(&[NI_NEW, ALLOCATE_NODE, REPORT_MSG, XENON_ERROR_STRING])
+    .goes_by_address(&[
+        NI_NEW,
+        ALLOCATE_NODE,
+        REPORT_MSG,
+        XENON_ERROR_STRING,
+        D3D_FORMAT_OF_PIXEL,
+        CONVERT_FORMAT,
+    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {

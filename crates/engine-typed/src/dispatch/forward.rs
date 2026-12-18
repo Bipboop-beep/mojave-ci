@@ -5594,8 +5594,11 @@ pub fn forward_35(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 
 // Typed from 00be08b0
 pub fn forward_thunk_target(e: &mut Engine, this: Ptr) {
-    const FORWARD_THUNK_TARGET_TARGET: u32 = 0x00e8_14b0;
-    e.call(FORWARD_THUNK_TARGET_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_14b0,
+        crate::shader::d3d_render_state_group::d3d_shader_recreate_renderer_data(e, this)
+    );
 }
 
 // Typed from 00c04950

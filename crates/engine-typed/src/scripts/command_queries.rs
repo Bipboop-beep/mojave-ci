@@ -46,7 +46,6 @@ const CODE_IS_REDEEMED: u32 = 0x00a2_6020;
 const CODE_SET_REDEEMED: u32 = 0x00a2_6090;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const CUSTOM_INI_NAME: u32 = 0x011a_2ff4;
-const D3D_FORMAT_ID: u32 = 0x00e7_bd20;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DEBUG_OBJECT_SECONDS: u32 = 0x0101_8f5c;
 const DEBUG_TEXT_TABLE_LIST: u32 = 0x0080_2880;
@@ -2216,7 +2215,11 @@ pub fn script_output_mem_stats(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::scene::frame::member_at_14(e, crate::word_as(d3d_texture))
         )
         .addr();
-        let format_id = e.call(D3D_FORMAT_ID, &args![surface]).u32();
+        let format_id = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_bd20,
+            crate::shader::d3d_system_desc::d3d_format_from_pixel_format(e, Ptr::new(surface))
+        );
         let format_name = e.call(GET_D3D_FORMAT_STRING, &args![format_id]).u32();
         let texture = ni_pointer_get(e, slot);
         let owner = e.vcall(texture, 8, &args![]).u32();

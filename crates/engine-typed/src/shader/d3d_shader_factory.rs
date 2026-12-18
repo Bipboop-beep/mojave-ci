@@ -69,7 +69,7 @@ const ADD_PROGRAM_DIRECTORY: u32 = 0x00e9_3960;
 const REMOVE_PROGRAM_DIRECTORY: u32 = 0x00e9_3bb0;
 const REMOVE_ALL_PROGRAM_DIRECTORIES: u32 = 0x00e9_3cc0;
 
-fn release_if_non_null(e: &mut Engine, object: u32) {
+pub(super) fn release_if_non_null(e: &mut Engine, object: u32) {
     if object != 0 {
         release_ref(e, object);
     }

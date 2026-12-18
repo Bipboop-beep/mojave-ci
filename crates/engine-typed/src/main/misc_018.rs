@@ -400,8 +400,6 @@ pub fn fn_008783c0(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
 const HOLDER: u32 = 0x10;
 /// The renderer and its device.
 const PIXEL_FORMAT_WORDS: u32 = 0x11;
-/// The Direct3D format of a pixel format (cdecl, one word).
-const D3D_FORMAT_OF: u32 = 0x00e7_bd20;
 /// The device's `GetBackBuffer` slot and the surface's `GetDesc`, `LockRect`, `UnlockRect` and
 /// `Release` slots.
 const GET_BACK_BUFFER: u32 = 0x48;
@@ -489,7 +487,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
             let value = e.mem.u32(source.wrapping_add(4 * word));
             e.mem.set_u32(format + 4 * word, value);
         }
-        e.call(D3D_FORMAT_OF, &args![format]);
+        let _ = typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_bd20,
+            crate::shader::d3d_system_desc::d3d_format_from_pixel_format(e, Ptr::new(format))
+        );
         if e.vcall(
             device,
             GET_BACK_BUFFER,

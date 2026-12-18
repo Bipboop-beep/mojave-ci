@@ -136,7 +136,17 @@ pub fn fn_00e7afc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn fn_00e7b000(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), MAP_VTABLE_010EEC7C);
     e.call(MAP_CLEAN_UP_00B601A0, &args![this]);
-    fn_00e7afc0(e, this, flags)
+    e.mem.set_u32(this.addr(), MAP_BASE_VTABLE_010EEC54);
+    e.call(MAP_CLEAN_UP_00B601A0, &args![this]);
+    let buckets = e.mem.u32(this.addr().wrapping_add(8));
+    e.call(FREE_00AA10F0, &args![buckets]);
+    if flags & 1 != 0 {
+        e.call(
+            MEMORY_MANAGER_DEALLOCATE_00AA4060,
+            &args![MEMORY_MANAGER_OBJECT_011F6238, this],
+        );
+    }
+    this
 }
 
 // Translated from 00e7b040 (decompiled, FalloutNV.exe 1.4.0.525)
