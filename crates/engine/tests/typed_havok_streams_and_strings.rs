@@ -35,7 +35,7 @@ fn hk_stopwatch_get_ticks_per_second() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 clock(e, 0x1_2345_6789, 0x2_0000_0001+u64::from(case.word(0)));
                 assert_eq!(e.call(0x00d6_0570, &args![]).u64(), 0x1_2345_6789);
@@ -66,7 +66,7 @@ fn hk_string_str_cmp() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let l = put_string(e, b"xA");
                 let r = put_string(e, if case.word(0)==0 {b"xB"} else {b"xb"});
@@ -82,7 +82,7 @@ fn hk_string_str_len() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let text = e.mem.alloc(16);
                 e.mem.set_cstr(text, if case.word(0)==0 {b"hello".as_slice()} else {b"".as_slice()});
@@ -172,7 +172,7 @@ fn hk_string_buf_operator_assign() {
         .goes_by_address(&[0x00cb_10d0, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             install(e);
             let this = buffer(e);
@@ -208,7 +208,7 @@ fn hk_string_mem_cmp() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let (left, right, count) = (b"abcdefgh", b"abcdefgh", 8-case.word(0));
 
@@ -289,7 +289,7 @@ fn reserves_one_byte_only_for_a_zero_capacity() {
         .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,_| {
             install(e);
 
@@ -383,7 +383,7 @@ fn hk_string_buf_hk_string_buf() {
         .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             install(e);
             let this = buffer(e);
@@ -409,7 +409,7 @@ fn copy_constructor_allocates_a_block_for_a_large_buffer() {
         .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             install(e);
 
@@ -961,7 +961,7 @@ fn copies_and_swaps_the_header_numbers() {
         .goes_by_address(&[0x00c8_5750, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1263,7 +1263,7 @@ fn hk_stream_statistics_collector_start_object() {
         .goes_by_address(&[0x00cb_10d0, 0x00dd_f370, 0x00c8_5750, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1416,7 +1416,7 @@ fn hk_stream_statistics_collector_add_chunk() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1566,7 +1566,7 @@ fn hk_stream_statistics_collector_push_dir() {
         .goes_by_address(&[0x00cb_10d0, 0x00dd_f370, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1714,7 +1714,7 @@ fn sum_nodes() {
         .goes_by_address(&[0x00dd_f070, 0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1874,7 +1874,7 @@ fn hk_stream_statistics_collector_make_tree() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -2340,7 +2340,7 @@ fn hk_stream_statistics_collector_add_object() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -2537,7 +2537,7 @@ fn hk_stopwatch_get_tick_counter() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 clock(e, 0x1_2345_6789+u64::from(case.word(0)), 0x2_0000_0001);
                 args![].to_vec()
@@ -2582,7 +2582,7 @@ fn hk_stream_reader_skip() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let (this, _log) = reader(e, vec![5+case.word(0)]);
                 args![this, 0i32].to_vec()
@@ -2622,7 +2622,7 @@ fn hk_string_str_casecmp() {
             .goes_by_address(&[0x00cb_0f30])
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.register(MAP_CHARACTER, |_, a| Ret {
                     eax: (a[0] as u8).to_ascii_lowercase() as u32,

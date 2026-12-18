@@ -71,7 +71,7 @@ fn hkp_world_constraint_util_add_constraint() {
         .goes_by_address(&[0x00cb_74d0, 0x00d2_7f50, 0x00c8_5750, 0x00cb_1270])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let master_fixed: bool = false;
 
@@ -199,7 +199,7 @@ fn hkp_world_agent_util_remove_agent() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let entry = e.mem.alloc(0x20);
                 let manager = e.mem.alloc(8);
@@ -287,7 +287,7 @@ fn hkp_world_linear_caster_linear_cast() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0101_6000, 0x1000);
             e.map(0x010e_c000, 0x1000);
@@ -437,7 +437,7 @@ fn add_reference_lock_unchecked() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
@@ -457,7 +457,7 @@ fn lock_enter_takes_the_critical_section_once_and_recurses() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0126_8000, 0x1000);
                 e.map(LOCK, 0x100);
@@ -544,7 +544,7 @@ fn hk_storage_string_map_clear() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             let vtable = e.mem.alloc(0x20);
@@ -630,7 +630,7 @@ fn hkp_wheel_constraint_data_set_in_body_space() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f32(ZERO_F32, 0.0);
@@ -830,7 +830,7 @@ fn hkp_world_snapshot_viewer_step() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log = Rc::new(RefCell::new(Vec::new()));
@@ -930,7 +930,7 @@ fn quaternion_from_rotation() {
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0020_0000);
             e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
@@ -972,7 +972,7 @@ fn hk_quaternion_remove_axis_component() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0020_0000);
             e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
@@ -1058,7 +1058,7 @@ fn sets_up_the_world_space_data() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f32(ZERO_F32, 0.0);
@@ -1182,7 +1182,7 @@ fn hkp_world_memory_util_check_memory_for_integration() {
         .goes_by_address(&[0x00c9_1180, 0x00c9_2b50, 0x00c8_5750, 0x00c9_1190])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let mode: u32 = 0;
 
@@ -1218,7 +1218,7 @@ fn hkp_world_memory_util_try_to_recover_from_memory_errors() {
         .goes_by_address(&[0x00c9_3570])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let mode: u32 = case.word(0);
 
@@ -1305,7 +1305,7 @@ fn hk_quaternion_decompose_rest_axis() {
         .goes_by_address(&[0x00cb_2a50, 0x00c6_6320, 0x00c7_4c20, 0x00ed_2808, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let (quaternion, _expected) = [
                 ([0.0, 0.0, 0.6, 0.8], 1.0f32),
@@ -1449,7 +1449,7 @@ fn hkp_world_agent_util_invalidate_tim() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let container = e.mem.alloc(0x80);
             let elements = e.mem.alloc(0x20);
@@ -1482,7 +1482,7 @@ fn hkp_world_agent_util_warp_time() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let first_chunk = e.mem.alloc(0x200);
             let last_chunk = e.mem.alloc(0x200);
@@ -1633,7 +1633,7 @@ fn hkp_world_constraint_util_update_father_of_moved_atom() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1671,7 +1671,7 @@ fn hkp_world_constraint_util_remove_and_delete_modifier() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1708,7 +1708,7 @@ fn hkp_world_constraint_util_remove_constraint() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -1902,7 +1902,7 @@ fn each_world_entry_goes_to_the_embedded_object() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1934,7 +1934,7 @@ fn dump_writes_each_world_entry_and_hands_the_stream_data_on() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -1996,7 +1996,7 @@ fn hkp_world_object_remove_property() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2017,7 +2017,7 @@ fn hkp_world_object_add_property() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2113,7 +2113,7 @@ fn hkp_world_ray_caster_cast_ray_group() {
         .goes_by_address(&[0x00c8_5750, 0x00cb_f860])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2185,7 +2185,7 @@ fn hkp_world_ray_caster_cast_rays_from_single_point() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2318,7 +2318,7 @@ fn hk_radix_sort_sort16() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let input = [
                 0xa000_0102,
@@ -2378,7 +2378,7 @@ fn remove_reference_lock_unchecked() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
@@ -2558,7 +2558,7 @@ fn hkp_world_constraint_util_add_modifier() {
         .goes_by_address(&[0x00d2_77f0, 0x00cb_74d0])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2609,7 +2609,7 @@ fn hk_rotation_is_orthonormal() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let identity = [
                     [1.0, 0.0, 0.0, 0.0],
@@ -2704,7 +2704,7 @@ fn accepts_unit_quaternions_only() {
         Diff::new(entry!(0x00cb_24c0, hkquaternion_vector::accepts_unit_quaternions_only(Ptr, Ptr) -> Ptr))
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0020_0000);
                 e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
@@ -2759,7 +2759,7 @@ fn hk_quaternion_set_slerp() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0100_0000, 0x0020_0000);
             e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
@@ -2882,7 +2882,7 @@ fn add_reference_locks_only_when_enabled_and_not_owner() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
@@ -2923,7 +2923,7 @@ fn add_references() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);

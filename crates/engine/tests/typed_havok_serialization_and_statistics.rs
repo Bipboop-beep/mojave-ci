@@ -21,7 +21,7 @@ fn allocator() {
         .goes_by_address(&[0x00d2_cc70])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.register(ENTER_CRITICAL_SECTION, |_, _| Ret::default());
             e.register(LEAVE_CRITICAL_SECTION, |_, _| Ret::default());
@@ -59,7 +59,7 @@ fn hk_solver_allocator_buf_free() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let this = e.mem.alloc(0x180);
             let block = e.mem.alloc(80);
@@ -444,7 +444,7 @@ fn forwarding_packfile_listerer_add_data_object_callback() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let handle_class: u32 = 0;
                 let callback = |e: &mut Engine, a: &[u32]| {
@@ -886,7 +886,7 @@ fn saves_through_the_writer_vtable_word() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x010c_f000, 0x1000);
                 e.map(0x011b_7000, 0x1000);
@@ -934,7 +934,7 @@ fn check_tagfile_world() {
 
             .goes_by_address(&[0x00d4_7120,0x00c8_5750]).allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x010c_f000, 0x1000);
                 e.map(0x011b_7000, 0x1000);
@@ -988,7 +988,7 @@ fn hk_structure_layout_layout_rules_operator() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x010c_f000, 0x1000);
                 e.map(0x011b_7000, 0x1000);
@@ -1164,7 +1164,7 @@ fn finds_the_index_of_a_process_by_id() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0126_9000, 0x1000);
                 for address in EXTERNAL {
@@ -1240,7 +1240,7 @@ fn hk_stack_tracer_call_tree_get_call_stack() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 install_reserves(e);
                 let tree = tree(e);
@@ -1351,7 +1351,7 @@ fn hk_statistics_process_hk_statistics_process() {
 
             .goes_by_address(&[0x00e0_c320,0x00d6_0580,0x00cc_06f0,0x00cc_0780,0x00c8_5750]).allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0101_7000, 0x1000);
                 e.map(0x0126_8000, 0x2000);
@@ -1444,7 +1444,7 @@ fn destructor_body_frees_owned_arrays_and_restores_the_base_vtables() {
 
             .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0101_7000, 0x1000);
                 e.map(0x0126_8000, 0x2000);
@@ -2503,7 +2503,7 @@ fn hk_server_process_handler_destructor() {
         .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0126_9000, 0x1000);
             for address in EXTERNAL {
@@ -2651,7 +2651,7 @@ fn hk_statistics_collector_util_add_object() {
         .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0109_4000, 0x1000);
             e.mem.set_cstr(NAME_MEMBER, b"name");
@@ -2746,7 +2746,7 @@ fn hk_statistics_collector_util_add_object_contents() {
         .goes_by_address(&[0x00d4_70f0])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0109_4000, 0x1000);
             e.mem.set_cstr(NAME_MEMBER, b"name");
@@ -3181,7 +3181,7 @@ fn hk_statistics_collector_util_add_array_contents() {
         .goes_by_address(&[0x00d8_6910, 0x00cf_6210, 0x00cf_6030])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0109_4000, 0x1000);
             e.mem.set_cstr(NAME_MEMBER, b"name");
@@ -3299,7 +3299,7 @@ fn hk_statistics_collector_util_add_class_contents() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0109_4000, 0x1000);
             e.mem.set_cstr(NAME_MEMBER, b"name");
@@ -3617,7 +3617,7 @@ fn hk_server_process_handler_register_process() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0126_9000, 0x1000);
                 for address in EXTERNAL {
@@ -3642,7 +3642,7 @@ fn steps_the_processes_last_first_then_consumes_commands() {
 
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0126_9000, 0x1000);
                 for address in EXTERNAL {
@@ -3670,7 +3670,7 @@ fn hk_server_process_handler_constructor() {
 
             .goes_by_address(&[0x00c8_5750,0x00dd_9600,0x00dd_a6e0]).allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0126_9000, 0x1000);
                 for address in EXTERNAL {
@@ -3740,7 +3740,7 @@ fn hk_singleton_init_node_populate() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let map: Rc<RefCell<std::collections::HashMap<Vec<u8>, u32>>> = Rc::new(RefCell::new(std::collections::HashMap::new()));
             e.register(STRING_MAP_CONSTRUCTOR, |_, _| Ret::default());
@@ -3783,7 +3783,7 @@ fn hk_singleton_init_node_depopulate() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let map: Rc<RefCell<std::collections::HashMap<Vec<u8>, u32>>> = Rc::new(RefCell::new(std::collections::HashMap::new()));
             e.register(STRING_MAP_CONSTRUCTOR, |_, _| Ret::default());
@@ -3863,7 +3863,7 @@ fn hk_static_class_name_registry_get_class_by_name() {
 
             .goes_by_address(&[0x00d4_6d40]).allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let (this, _classes) = registry(e, &["hkA", "hkB", "hkB", "hkC"]);
                 let wanted = e.mem.alloc(8);
@@ -4000,7 +4000,7 @@ fn hk_statistics_process_step() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0101_7000, 0x1000);
             e.map(0x0126_8000, 0x2000);
@@ -4542,7 +4542,7 @@ fn hk_serialize_util_detect_format() {
         .goes_by_address(&[0x00d2_cab0, 0x00cb_1280, 0x00cb_1130])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x010c_f000, 0x1000);
             e.map(0x011b_7000, 0x1000);
@@ -4722,7 +4722,7 @@ fn hk_server_process_handler_consume_command() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0126_9000, 0x1000);
             for address in EXTERNAL {
@@ -4820,7 +4820,7 @@ fn hk_socket_reader_adapter_read() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let (adapter, _calls) = socket_with_adapter(e, &[3, 5, 2]);
             args![adapter, 0x1000u32, 10i32-case.word(0) as i32].to_vec()
@@ -4845,7 +4845,7 @@ fn hk_socket_constructor() {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            
+
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 e.map(0x0126_8000, 0x1000);
                 e.map(0x011b_3000, 0x1000);
@@ -4955,7 +4955,7 @@ fn hk_static_class_name_registry_get_classes() {
         .goes_by_address(&[0x00c8_5750])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             let _reserves = install_reserve(e);
             let (this, _) = registry(e, &[]);
@@ -5842,7 +5842,7 @@ fn hk_monitor_stream_string_map_destructor() {
         .goes_by_address(&[0x00c8_5750, 0x00cb_0c00])
         .allow_nan_payloads()
         .max_calls(2000)
-        
+
         .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
             e.map(0x0101_7000, 0x1000);
             e.map(0x0126_8000, 0x2000);

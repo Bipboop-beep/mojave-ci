@@ -76,4 +76,3 @@ crate::image! {
         0x20 fourthWord: u32,
     }
 }
-
