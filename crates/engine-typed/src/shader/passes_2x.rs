@@ -671,7 +671,15 @@ pub fn add_texture_pass(
     word13: u32,
 ) -> u32 {
     if !on(use_2x) {
-        return typed_call!(crate::shader::FAMILY,0x00bd_ac00,crate::shader::passes_1x::add_texture(e,this, geometry, word2, Ptr::new(count), low8(one), Ptr::new(first_pass), low8(skip) != 0, word7, low8(word8) != 0, low8(word9) != 0, low8(word10) != 0, low8(word13) != 0); words this, geometry, word2, count, one, first_pass, skip, word7, word8, word9, word10, word13);
+        return typed_call!(
+            FAMILY, 0x00bd_ac00,
+            super::passes_1x::add_texture(
+                e,this, geometry, word2, Ptr::new(count), low8(one), Ptr::new(first_pass), low8(skip) !=
+                0, word7, low8(word8) != 0, low8(word9) != 0, low8(word10) != 0, low8(word13) != 0
+            );
+            words this, geometry, word2, count, one, first_pass, skip, word7, word8, word9, word10,
+            word13
+        );
     }
     if on(skip) {
         return 0;
@@ -1275,10 +1283,6 @@ pub fn add_depth_map_pass(
     );
 }
 
-/// Additional passes in the 1x lighting unit.
-const PASS_00BD9540: u32 = 0x00bd_9540;
-const PASS_00BD9840: u32 = 0x00bd_9840;
-const PASS_00BD9BC0: u32 = 0x00bd_9bc0;
 const RTTI_01200788: u32 = 0x0120_0788;
 const RTTI_012024C8: u32 = 0x0120_24c8;
 const RTTI_012007A0: u32 = 0x0120_07a0;
@@ -1475,7 +1479,14 @@ pub fn get_render_passes(
             if go {
                 let w14 = f.w(e, 0x14);
                 let w40 = f.w(e, 0x40);
-                typed_call!(crate::shader::FAMILY,0x00bd_9f00,crate::shader::passes_1x::add_alpha(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(f.at(0x1a)), low8(w14) != 0, low8(w40) != 0); words base, geometry, count, one, f.at(0x1a), w14, w40);
+                typed_call!(
+                    FAMILY, 0x00bd_9f00,
+                    super::passes_1x::add_alpha(
+                        e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(f.at(0x1a)),
+                        low8(w14) != 0, low8(w40) != 0
+                    );
+                    words base, geometry, count, one, f.at(0x1a), w14, w40
+                );
                 if below_one(e, base + 0x2c) || below_one(e, base + 0x28) {
                     hint_last(e, this, 0xe);
                 }
@@ -1487,7 +1498,14 @@ pub fn get_render_passes(
         let extra = e.mem.u32(base + 0xdc);
         if extra != 0 && e.mem.u32(extra + 0x6c) != 0 {
             let w14 = f.w(e, 0x14);
-            typed_call!(crate::shader::FAMILY,0x00bd_9f90,crate::shader::passes_1x::add_extra(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0); words base, geometry, count, one, pass_flag, w14);
+            typed_call!(
+                FAMILY, 0x00bd_9f90,
+                super::passes_1x::add_extra(
+                    e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag),
+                    low8(w14) != 0
+                );
+                words base, geometry, count, one, pass_flag, w14
+            );
             hint_last(e, this, 0xe);
         }
         let lights = typed_call!(draw::FAMILY, 0x00b7_07d0, draw::lights::active_non_shadow_light_count(e, this)) & 0xffff;
@@ -1509,13 +1527,27 @@ pub fn get_render_passes(
         if f.b(e, 0x5f) || f.b(e, 0x4c) {
             let w4c = f.w(e, 0x4c);
             let w14 = f.w(e, 0x14);
-            typed_call!(crate::shader::FAMILY,0x00bd_9da0,crate::shader::passes_1x::add_refraction(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0, low8(w4c) != 0); words base, geometry, count, one, pass_flag, w14, w4c);
+            typed_call!(
+                FAMILY, 0x00bd_9da0,
+                super::passes_1x::add_refraction(
+                    e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag),
+                    low8(w14) != 0, low8(w4c) != 0
+                );
+                words base, geometry, count, one, pass_flag, w14, w4c
+            );
             hint_last(e, this, 6);
             return;
         }
         if e.mem.u8(base + 0x24) & 0x40 != 0 {
             let w14 = f.w(e, 0x14);
-            typed_call!(crate::shader::FAMILY,0x00bd_9e60,crate::shader::passes_1x::add_flag_pass(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0); words base, geometry, count, one, pass_flag, w14);
+            typed_call!(
+                FAMILY, 0x00bd_9e60,
+                super::passes_1x::add_flag_pass(
+                    e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag),
+                    low8(w14) != 0
+                );
+                words base, geometry, count, one, pass_flag, w14
+            );
             hint_last(e, this, 7);
         }
         if f.b(e, 0x5d) || f.b(e, 0x5e) {
@@ -1735,7 +1767,16 @@ pub fn get_render_passes(
                     let w33 = f.w(e, 0x33);
                     let w20 = f.w(e, 0x20);
                     if e.mem.u16(f.at(0x50)) <= 1 {
-                        typed_call!(FAMILY, 0x00bd_c0d0, add_two_lights(e, this, geometry, word, light, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14), low8(w3c), low8(w1c), 0u32, low8(w33), low8(w20), low8(w64)); words base, geometry, word, light, count, one, pass_flag, w14, w3c, w1c, 0u32, w33, w20, w64);
+                        typed_call!(
+                            FAMILY, 0x00bd_c0d0,
+                            add_two_lights(
+                                e, this, geometry, word, light, Ptr::new(count), low8(one),
+                                Ptr::new(pass_flag), low8(w14), low8(w3c), low8(w1c), 0u32, low8(w33),
+                                low8(w20), low8(w64)
+                            );
+                            words base, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
+                            0u32, w33, w20, w64
+                        );
                         f.set_w(e, 0x48, 0);
                     } else {
                         f.set_w(e, 0x4c, light);
@@ -1755,9 +1796,13 @@ pub fn get_render_passes(
             let w3c = f.w(e, 0x3c);
             let w40 = f.w(e, 0x40);
             let w14 = f.w(e, 0x14);
-            e.call(
-                PASS_00BD9540,
-                &args![base, geometry, word, count, one, pass_flag, w14, w40, w3c, w64],
+            typed_call!(
+                FAMILY, 0x00bd_9540,
+                super::passes_1x::add_primary(
+                    e, this, geometry, word, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14)
+                    != 0, low8(w40) != 0, low8(w3c) != 0, low8(w64) != 0
+                );
+                words base, geometry, word, count, one, pass_flag, w14, w40, w3c, w64
             );
             stage = 2;
         }
@@ -1766,9 +1811,13 @@ pub fn get_render_passes(
             if f.b(e, 0x32) {
                 let light = if f.b(e, 0x1a) {
                     let w14 = f.w(e, 0x14);
-                    e.call(
-                        PASS_00BD9840,
-                        &args![base, geometry, word, count, one, pass_flag, w14, 0u32, 0u32, w64],
+                    typed_call!(
+                        FAMILY, 0x00bd_9840,
+                        super::passes_1x::add_secondary(
+                            e, this, geometry, word, Ptr::new(count), low8(one), Ptr::new(pass_flag),
+                            low8(w14) != 0, false, 0u32, low8(w64) != 0
+                        );
+                        words base, geometry, word, count, one, pass_flag, w14, 0u32, 0u32, w64
                     );
                     typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)))
                 } else {
@@ -1894,21 +1943,37 @@ pub fn get_render_passes(
             // `00be06cb`.
             let w68 = f.w(e, 0x68);
             let w14 = f.w(e, 0x14);
-            e.call(
-                PASS_00BD9BC0,
-                &args![base, geometry, count, one, pass_flag, w14, w64, w68],
+            typed_call!(
+                FAMILY, 0x00bd_9bc0,
+                super::passes_1x::add_final(
+                    e, this, geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0,
+                    low8(w64) != 0, low8(w68) != 0
+                );
+                words base, geometry, count, one, pass_flag, w14, w64, w68
             );
         }
         if e.mem.u32(base + 0xdc) != 0 {
             let w14 = f.w(e, 0x14);
-            typed_call!(FAMILY, 0x00bd_c030, add_extra_pass(e, this, geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14)); words base, geometry, count, one, pass_flag, w14);
+            typed_call!(
+                FAMILY, 0x00bd_c030,
+                add_extra_pass(
+                    e, this, geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14)
+                );
+                words base, geometry, count, one, pass_flag, w14
+            );
             hint_last(e, this, 1);
         }
         if e.global::<u8>(SETTING_011F9422) != 0 {
             if f.w(e, 0x84) != 0 {
                 let w3c = f.w(e, 0x3c);
                 let w14 = f.w(e, 0x14);
-                typed_call!(crate::shader::FAMILY,0x00bd_b380,crate::shader::passes_1x::add_emittance(e,Ptr::new(base), geometry, Ptr::new(count), low8(one), low8(w14), w3c); words base, geometry, count, one, w14, w3c);
+                typed_call!(
+                    FAMILY, 0x00bd_b380,
+                    super::passes_1x::add_emittance(
+                        e, Ptr::new(base), geometry, Ptr::new(count), low8(one), low8(w14), w3c
+                    );
+                    words base, geometry, count, one, w14, w3c
+                );
             }
             if !f.b(e, 0x64)
                 && !f.b(e, 0x70)
@@ -1918,7 +1983,13 @@ pub fn get_render_passes(
                 && !f.b(e, 0x38)
             {
                 let w14 = f.w(e, 0x14);
-                typed_call!(crate::shader::FAMILY,0x00bd_a030,crate::shader::passes_1x::add_si_block(e,Ptr::new(base), geometry, count, low8(one), low8(w14) != 0); words base, geometry, count, one, w14);
+                typed_call!(
+                    FAMILY, 0x00bd_a030,
+                    super::passes_1x::add_si_block(
+                        e, Ptr::new(base), geometry, count, low8(one), low8(w14) != 0
+                    );
+                    words base, geometry, count, one, w14
+                );
             }
         }
         // `00be078f`: the default accumulation hint.

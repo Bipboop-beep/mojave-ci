@@ -201,6 +201,102 @@ fn add_pass_lit(e: &mut Engine, list: u32, geometry: u32, pass: u32, first: u32,
     add_pass_to(e, list, geometry, pass, [first, n, a, b, c, d]);
 }
 
+// Typed from 00bd9540
+#[allow(clippy::too_many_arguments)]
+pub fn add_primary(
+    e: &mut Engine,
+    this: Ptr,
+    geometry: u32,
+    light: u32,
+    counter: Ptr<u16>,
+    count: u8,
+    first: Ptr<u8>,
+    a: bool,
+    b: bool,
+    c: bool,
+    d: bool,
+) -> u32 {
+    let variant = (u32::from(a) << 2) | (u32::from(b) << 1) | u32::from(c);
+    let kind = if variant == 0 && d {
+        0x60
+    } else {
+        0x58 + variant
+    };
+    if count == 1 {
+        let list = e.mem.u32(this.addr() + 0x3c);
+        add_pass_lit(e, list, geometry, kind, 1, [1, light, 0, 0, 0]);
+    } else {
+        e.mem
+            .set_u16(counter.addr(), e.mem.u16(counter.addr()).wrapping_add(1));
+    }
+    e.mem.set_u8(first.addr(), 0);
+    0
+}
+
+// Typed from 00bd9840
+#[allow(clippy::too_many_arguments)]
+pub fn add_secondary(
+    e: &mut Engine,
+    this: Ptr,
+    geometry: u32,
+    light: u32,
+    counter: Ptr<u16>,
+    count: u8,
+    first: Ptr<u8>,
+    a: bool,
+    b: bool,
+    _unused: u32,
+    c: bool,
+) -> u32 {
+    let pair = if a {
+        0x12e
+    } else if c {
+        0x130
+    } else {
+        0x12c
+    };
+    if count == 1 {
+        let flag = u32::from(e.mem.u8(first.addr()));
+        let list = e.mem.u32(this.addr() + 0x3c);
+        add_pass_lit(
+            e,
+            list,
+            geometry,
+            pair + u32::from(b),
+            flag,
+            [1, light, 0, 0, 0],
+        );
+    } else {
+        e.mem
+            .set_u16(counter.addr(), e.mem.u16(counter.addr()).wrapping_add(1));
+    }
+    e.mem.set_u8(first.addr(), 0);
+    0
+}
+
+// Typed from 00bd9bc0
+#[allow(clippy::too_many_arguments)]
+pub fn add_final(
+    e: &mut Engine,
+    this: Ptr,
+    geometry: u32,
+    counter: Ptr<u16>,
+    count: u8,
+    first: Ptr<u8>,
+    a: bool,
+    b: bool,
+    c: bool,
+) -> u32 {
+    let kind = if b {
+        0x256
+    } else {
+        0x252 + 2 * u32::from(a) + u32::from(c)
+    };
+    add_or_count(e, this, geometry, kind, counter, count, first);
+    e.mem.set_u8(first.addr(), 0);
+    0
+}
+
 // Typed from 00bd9770
 #[allow(clippy::too_many_arguments)]
 pub fn add_two_lights(
@@ -866,9 +962,6 @@ pub fn add_unlit(
 const RTTI_01200788: u32 = 0x0120_0788;
 const RTTI_012024C8: u32 = 0x0120_24c8;
 const RTTI_012007A0: u32 = 0x0120_07a0;
-const PASSES_00BD9540: u32 = 0x00bd_9540;
-const PASSES_00BD9840: u32 = 0x00bd_9840;
-const PASSES_00BD9BC0: u32 = 0x00bd_9bc0;
 /// The globals `GetRenderPasses_1x` reads: a byte (`011f91a7`) and one (`011f9422`), the
 /// flag word it compares its second word with (`010a91d4`) and the three fade distances
 /// (`011f9468`, `011f9460`, `011f9458`, `float`s).
@@ -1088,54 +1181,35 @@ pub fn get_render_passes(
                     );
                 } else {
                     if pass_flags & 1 != 0 {
-                        e.call(
-                            PASSES_00BD9540,
-                            &args![
-                                this,
-                                geometry,
-                                sun,
-                                counter,
-                                pass_count,
-                                first,
-                                fc,
-                                b(f24),
-                                b(f18),
-                                b(f2c)
-                            ],
+                        typed_call!(
+                            FAMILY, 0x00bd_9540,
+                            add_primary(
+                                e, this, geometry, sun, counter_ptr, count, first, alpha_flag, f24, f18,
+                                f2c
+                            );
+                            words this, geometry, sun, counter, pass_count, first, fc, b(f24), b(f18),
+                            b(f2c)
                         );
                     }
                     if light_color_differs(e, sun, 0xd4) {
-                        e.call(
-                            PASSES_00BD9840,
-                            &args![
-                                this,
-                                geometry,
-                                sun,
-                                counter,
-                                pass_count,
-                                first,
-                                fc,
-                                0u32,
-                                0u32,
-                                b(f2c)
-                            ],
+                        typed_call!(
+                            FAMILY, 0x00bd_9840,
+                            add_secondary(
+                                e, this, geometry, sun, counter_ptr, count, first, alpha_flag, false,
+                                0u32, f2c
+                            );
+                            words this, geometry, sun, counter, pass_count, first, fc, 0u32, 0u32, b(f2c)
                         );
                     }
                     if light_color_differs(e, light, 0xd4) {
-                        e.call(
-                            PASSES_00BD9840,
-                            &args![
-                                this,
-                                geometry,
-                                light,
-                                counter,
-                                pass_count,
-                                first,
-                                fc,
-                                1u32,
-                                0u32,
-                                b(f2c)
-                            ],
+                        typed_call!(
+                            FAMILY, 0x00bd_9840,
+                            add_secondary(
+                                e, this, geometry, light, counter_ptr, count, first, alpha_flag, true,
+                                0u32, f2c
+                            );
+                            words this, geometry, light, counter, pass_count, first, fc, 1u32, 0u32,
+                            b(f2c)
                         );
                     }
                 }
@@ -1146,20 +1220,14 @@ pub fn get_render_passes(
                 );
                 while light != 0 {
                     if light_color_differs(e, light, 0xd4) {
-                        e.call(
-                            PASSES_00BD9840,
-                            &args![
-                                this,
-                                geometry,
-                                light,
-                                counter,
-                                pass_count,
-                                first,
-                                fc,
-                                1u32,
-                                0u32,
-                                b(f2c)
-                            ],
+                        typed_call!(
+                            FAMILY, 0x00bd_9840,
+                            add_secondary(
+                                e, this, geometry, light, counter_ptr, count, first, alpha_flag, true,
+                                0u32, f2c
+                            );
+                            words this, geometry, light, counter, pass_count, first, fc, 1u32, 0u32,
+                            b(f2c)
                         );
                     }
                     light = typed_call!(
@@ -1372,38 +1440,23 @@ pub fn get_render_passes(
         } else {
             e.mem.set_u8(first.addr(), 1);
             if pass_flags & 1 != 0 {
-                e.call(
-                    PASSES_00BD9540,
-                    &args![
-                        this,
-                        geometry,
-                        sun,
-                        counter,
-                        pass_count,
-                        first,
-                        fc,
-                        b(f24),
-                        b(f18),
-                        b(f2c)
-                    ],
+                typed_call!(
+                    FAMILY, 0x00bd_9540,
+                    add_primary(
+                        e, this, geometry, sun, counter_ptr, count, first, alpha_flag, f24, f18, f2c
+                    );
+                    words this, geometry, sun, counter, pass_count, first, fc, b(f24), b(f18), b(f2c)
                 );
             }
             if pass_flags & 2 != 0 {
                 if light_color_differs(e, sun, 0xd4) {
-                    e.call(
-                        PASSES_00BD9840,
-                        &args![
-                            this,
-                            geometry,
-                            sun,
-                            counter,
-                            pass_count,
-                            first,
-                            fc,
-                            0u32,
-                            0u32,
-                            b(f2c)
-                        ],
+                    typed_call!(
+                        FAMILY, 0x00bd_9840,
+                        add_secondary(
+                            e, this, geometry, sun, counter_ptr, count, first, alpha_flag, false, 0u32,
+                            f2c
+                        );
+                        words this, geometry, sun, counter, pass_count, first, fc, 0u32, 0u32, b(f2c)
                     );
                 }
                 e.mem.set_u32(iterator, 0);
@@ -1414,20 +1467,14 @@ pub fn get_render_passes(
                 );
                 while light != 0 {
                     if light_color_differs(e, light, 0xd4) {
-                        e.call(
-                            PASSES_00BD9840,
-                            &args![
-                                this,
-                                geometry,
-                                light,
-                                counter,
-                                pass_count,
-                                first,
-                                fc,
-                                1u32,
-                                0u32,
-                                b(f2c)
-                            ],
+                        typed_call!(
+                            FAMILY, 0x00bd_9840,
+                            add_secondary(
+                                e, this, geometry, light, counter_ptr, count, first, alpha_flag, true,
+                                0u32, f2c
+                            );
+                            words this, geometry, light, counter, pass_count, first, fc, 1u32, 0u32,
+                            b(f2c)
                         );
                     }
                     light = typed_call!(
@@ -1650,18 +1697,13 @@ fn rest_passes(
     let counter_ptr = Ptr::<u16>::new(counter);
     let count = low8(pass_count);
     if pass_flags == e.mem.u32(PASS_FLAGS_010A91D4) && !f35 {
-        e.call(
-            PASSES_00BD9BC0,
-            &args![
-                this,
-                geometry,
-                counter,
-                pass_count,
-                first,
-                u32::from(alpha_flag),
-                u32::from(f2c),
-                u32::from(f10)
-            ],
+        typed_call!(
+            FAMILY, 0x00bd_9bc0,
+            add_final(
+                e, this, geometry, counter_ptr, count, first, alpha_flag, f2c, f10
+            );
+            words this, geometry, counter, pass_count, first, u32::from(alpha_flag), u32::from(f2c),
+            u32::from(f10)
         );
     }
     let data = e.mem.u32(this.addr() + 0xdc);
@@ -1700,6 +1742,18 @@ fn rest_passes(
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x00bd_9540,
+            add_primary(Ptr, u32, u32, Ptr<u16>, u8, Ptr<u8>, bool, bool, bool, bool) -> u32
+        ),
+        entry!(
+            0x00bd_9840,
+            add_secondary(Ptr, u32, u32, Ptr<u16>, u8, Ptr<u8>, bool, bool, u32, bool) -> u32
+        ),
+        entry!(
+            0x00bd_9bc0,
+            add_final(Ptr, u32, Ptr<u16>, u8, Ptr<u8>, bool, bool, bool) -> u32
+        ),
         entry!(
             0x00bd_9e60,
             add_flag_pass(Ptr, u32, Ptr<u16>, u8, Ptr<u8>, bool) -> u32

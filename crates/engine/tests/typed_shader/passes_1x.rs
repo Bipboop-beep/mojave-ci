@@ -9,6 +9,28 @@ use engine_typed::shader::{self, passes_1x as single};
 #[test]
 fn pass_tables() {
     Diff::new(entry!(
+        0x00bd_9540,
+        single::add_primary(Ptr, u32, u32, Ptr<u16>, u8, Ptr<u8>, bool, bool, bool, bool) -> u32
+    ))
+    .table(1, 4)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00bd_9840,
+        single::add_secondary(Ptr, u32, u32, Ptr<u16>, u8, Ptr<u8>, bool, bool, u32, bool) -> u32
+    ))
+    .table(1, 4)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00bd_9bc0,
+        single::add_final(Ptr, u32, Ptr<u16>, u8, Ptr<u8>, bool, bool, bool) -> u32
+    ))
+    .table(0, 3)
+    .run()
+    .assert_same();
+
+    Diff::new(entry!(
         0x00bd_9e60,
         single::add_flag_pass(Ptr, u32, Ptr<u16>, u8, Ptr<u8>, bool) -> u32
     ))
@@ -323,12 +345,6 @@ fn get_render_passes() {
             e.mem.set_f32(0x011f_9468, 4.0);
             e.mem
                 .set_f32(this + 0x34, if c.word(3) == 0 { 4.0 } else { f32::NAN });
-            for helper in [0x00bd_9540, 0x00bd_9840, 0x00bd_9bc0] {
-                e.register_double(helper, move |e, a| {
-                    let list = e.mem.u32(a[0] + 0x3c);
-                    ret(append(e, list, helper, 1))
-                });
-            }
             vec![this, geom, c.word(2), e.mem.alloc(4), 0, acc, c.word(3)]
         })
         .run()

@@ -332,7 +332,8 @@ fn get_render_passes() {
         set(e, this, vt);
         e.register_double(VT_FN + 8, move |_, _| ret(rtti));
         e.register(VT_FN + 0x114, |_, _| Ret::default());
-        for helper in [0x00bd_9540, 0x00bd_9840, 0x00bd_9bc0, 0x00bd_f3e0] {
+        {
+            let helper = 0x00bd_f3e0;
             e.register_double(helper, move |e, a| {
                 let list = e.mem.u32(a[0] + 0x3c);
                 append(e, list, helper, 0);

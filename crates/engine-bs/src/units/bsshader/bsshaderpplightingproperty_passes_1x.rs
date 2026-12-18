@@ -1625,15 +1625,7 @@ fn landscape_and_rest(
 ) {
     e.call(
         0x00bd_af10,
-        &args![
-            this,
-            geometry,
-            sun,
-            counter,
-            pass_count as u8,
-            first,
-            false
-        ],
+        &args![this, geometry, sun, counter, pass_count as u8, first, false],
     );
     rest_passes(
         e, this, geometry, pass_flags, counter, pass_count, first, f35, alpha_flag, f2c, f10, f18,
