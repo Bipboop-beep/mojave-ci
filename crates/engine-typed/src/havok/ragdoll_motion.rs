@@ -221,7 +221,6 @@ const TEXT_NOT_ALIGNED: u32 = 0x010c_4d90;
 const TICK_FACTOR: u32 = 0x011a_c39c;
 const TIMER_SECONDS: u32 = 0x011b_02e8;
 const UNIT_QUATERNION: u32 = 0x010c_71b0;
-const UPDATE_SYNC_TRANSFORM: u32 = 0x00c7_aa60;
 const VECTOR_FILL: u32 = 0x0101_1d78;
 const VECTOR_THIRD: u32 = 0x0101_2068;
 const VSLOT_ADD: u32 = 0x9c;
@@ -4618,7 +4617,7 @@ pub fn do_ragdoll_anim(e: &mut Engine, this: Ptr, _unused: u32) {
             typed_call!(crate::havok::FAMILY, 0x00c7_51f0, crate::havok::ragdoll_motion::do_grab_ik(e, this, transform); inline);
         }
         if e.mem.u8(0x0126_7c4c) != 0 && e.mem.u8(base + 0xb3) != 0 {
-            e.call(UPDATE_SYNC_TRANSFORM, &args![base, transform]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_aa60, crate::havok::ragdoll_look_at::bhkragdollcontroller_ragdoll_pose::bhk_ragdoll_controller_do_look_at_ik(e,crate::word_as(base),crate::word_as(transform)));
         }
     }
     let list = e.mem.u32(base + 0x48);

@@ -65,7 +65,7 @@ pub fn bs_simple_array_bone_transf_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_a630, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_a630, crate::havok::ragdoll_look_at::bhkragdollcontroller_viewer::simple_array_destructors_free_the_data_through_the_vtable_slot_and_clear_the_array(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -75,7 +75,7 @@ pub fn bs_simple_array_bhk_skeleton_bone_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_a660, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_a660, crate::havok::ragdoll_look_at::bhkragdollcontroller_viewer::simple_array_destructors_free_the_data_through_the_vtable_slot_and_clear_the_array_ov2(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 

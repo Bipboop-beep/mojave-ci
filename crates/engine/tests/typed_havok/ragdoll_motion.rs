@@ -6727,7 +6727,7 @@ fn motion_do_ragdoll_anim() {
         ragdoll_motion::do_ragdoll_anim(Ptr, u32)
     ))
     .goes_by_address(MOTION_CALLS)
-    .goes_by_address(&[0x00c7_4ed0])
+    .goes_by_address(&[0x00c7_4ed0, UPDATE_SYNC_TRANSFORM])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
