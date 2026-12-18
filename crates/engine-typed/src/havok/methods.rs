@@ -15610,7 +15610,15 @@ pub fn remove_vehicle(e: &mut Engine, this: Ptr, vehicle: Ptr) {
     const FIELD_1C: u32 = 0x1c;
     const FIELD_20: u32 = 0x20;
     const M_TOTAL_NUM_WHEELS: u32 = 0x14;
-    e.call(0x00e4_26b0, &args![this, vehicle]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e4_26b0,
+        crate::havok::vehicle_controls::hkpvehiclemanager_scene::remove_vehicle(
+            e,
+            crate::word_as(this),
+            crate::word_as(vehicle)
+        )
+    );
     let data = e.mem.u32(vehicle.addr() + FIELD_1C);
     let wheels = u16::from(e.mem.u8(data + FIELD_20));
     let total = e.mem.u16(this.byte_add(M_TOTAL_NUM_WHEELS).addr());

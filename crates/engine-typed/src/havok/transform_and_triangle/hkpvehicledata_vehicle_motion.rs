@@ -220,9 +220,6 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
             let sum = product + f64::from(e.mem.f32(sum_address));
             e.mem.set_f32(sum_address, crate::native::to_float(sum));
         }
-        e.call(
-            0x00e5_93f0,
-            &args![Ptr::<()>::new(description), Ptr::<()>::new(data + 0xa4)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_93f0, crate::havok::vehicle_controls::hkpvehiclefrictionsolver_scene::hk_vehicle_friction_description_init_values(e,crate::word_as(Ptr::<()>::new(description)),crate::word_as(Ptr::<()>::new(data + 0xa4))));
     });
 }

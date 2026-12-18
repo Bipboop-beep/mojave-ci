@@ -480,7 +480,6 @@ fn deletion_from_00d4aec0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_2ec0,deletion::hkpweldingviewer_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00d6_2720))
         .run()
         .assert_same();
@@ -493,7 +492,6 @@ fn deletion_from_00d4aec0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3e10,deletion::deleting_destructor_19(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00d6_3cb0))
         .run()
         .assert_same();
@@ -739,7 +737,7 @@ fn deletion_from_00dca720() {
 
 #[test]
 fn deletion_from_00dfbd80() {
-    Diff::new(entry!(0x00df_bd80,deletion::hkpvehiclelinearcastwheelcollideclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00df_bd80,deletion::hkpvehiclelinearcastwheelcollideclass_deleting_destructor(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Body(0x00e3_6b80)).run().assert_same();
     Diff::new(
@@ -816,10 +814,10 @@ fn deletion_from_00dfbd80() {
     .with_delete(0, Base::Native)
     .run()
     .assert_same();
-    Diff::new(entry!(0x00df_eb10,deletion::hkpvehicleraycastwheelcollideclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00df_eb10,deletion::hkpvehicleraycastwheelcollideclass_deleting_destructor(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Body(0x00e4_1fc0)).run().assert_same();
-    Diff::new(entry!(0x00df_eb80,deletion::hkpvehicleraycastbatchingmanagerclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00df_eb80,deletion::hkpvehicleraycastbatchingmanagerclass_deleting_destructor(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Body(0x00e4_2740)).run().assert_same();
     Diff::new(entry!(0x00df_edb0,deletion::hkpvehicledefaulttransmissionclass_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
@@ -1139,22 +1137,22 @@ fn adjustment_from_00d57110() {
     Diff::new(
         entry!(0x00d6_2e90,deletion::hkpweldingviewer_delete_from_secondary_base_1(Ptr,u32) -> u32),
     )
-    .family(&HAVOK)
     .with_delete(0x20, Base::Body(0x00d6_2720))
+    .goes_by_address(&[0x00d6_2ec0])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00d6_2ea0,deletion::hkpweldingviewer_delete_from_secondary_base_2(Ptr,u32) -> u32),
     )
-    .family(&HAVOK)
     .with_delete(0x8, Base::Body(0x00d6_2720))
+    .goes_by_address(&[0x00d6_2ec0])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00d6_2eb0,deletion::hkpweldingviewer_delete_from_secondary_base_3(Ptr,u32) -> u32),
     )
-    .family(&HAVOK)
     .with_delete(0x28, Base::Body(0x00d6_2720))
+    .goes_by_address(&[0x00d6_2ec0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00d6_3230,deletion::delete_from_secondary_base_28(Ptr,u32) -> u32))
@@ -1174,23 +1172,23 @@ fn adjustment_from_00d57110() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3dd0,deletion::delete_from_secondary_base_32(Ptr,u32) -> u32))
-        .family(&HAVOK)
         .with_delete(0x20, Base::Body(0x00d6_3cb0))
+        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3de0,deletion::delete_from_secondary_base_33(Ptr,u32) -> u32))
-        .family(&HAVOK)
         .with_delete(0x8, Base::Body(0x00d6_3cb0))
+        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3df0,deletion::delete_from_secondary_base_34(Ptr,u32) -> u32))
-        .family(&HAVOK)
         .with_delete(0x28, Base::Body(0x00d6_3cb0))
+        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_3e00,deletion::delete_from_secondary_base_35(Ptr,u32) -> u32))
-        .family(&HAVOK)
         .with_delete(0x2c, Base::Body(0x00d6_3cb0))
+        .goes_by_address(&[0x00d6_3e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_4980,deletion::delete_from_secondary_base_36(Ptr,u32) -> u32))

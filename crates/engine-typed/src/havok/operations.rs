@@ -4789,7 +4789,7 @@ pub fn get_buffer_size(e: &mut Engine, this: Ptr, jobs: u32) -> u32 {
     const STRIDE_2: u32 = 0x70;
     const STRIDE_3: u32 = 0x40;
     const SHIFT: u32 = 4;
-    let casts = e.call(0x00e4_2fe0, &args![this]).u32();
+    let casts = engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_2fe0, crate::havok::vehicle_controls::hkpvehiclelinearcastbatchingmanager_scene::the_cast_total_adds_every_colliders_answer(e,crate::word_as(this)); registers this).u32();
     let wheels = u32::from(e.mem.u16(this.byte_add(M_TOTAL_NUM_WHEELS).addr()));
     let wheel_records = wheels.wrapping_mul(STRIDE).wrapping_add(STEP) & MASK;
     let cast_records = casts.wrapping_mul(STRIDE_2).wrapping_add(STEP) & MASK;
@@ -4818,7 +4818,7 @@ pub fn hkpvehiclelinearcastbatchingmanager_update_total_casts(
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     const FIELD_C: u32 = 0xc;
-    let casts = e.call(0x00e4_2fe0, &args![this]).u32();
+    let casts = engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_2fe0, crate::havok::vehicle_controls::hkpvehiclelinearcastbatchingmanager_scene::the_cast_total_adds_every_colliders_answer(e,crate::word_as(this)); registers this).u32();
     let wheels = u32::from(e.mem.u16(this.byte_add(M_TOTAL_NUM_WHEELS).addr()));
     let cast_inputs_at = base.wrapping_add(wheels.wrapping_mul(STRIDE).wrapping_add(STEP) & MASK);
     let cast_records_at =
