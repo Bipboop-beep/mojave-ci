@@ -28,9 +28,6 @@ const STAGE_LIMIT_BLEND: u32 = 0x011b_f558;
 const STAGE_LIMIT_TEXTURES: u32 = 0x011b_f55c;
 const STAGE_LIMIT_SAMPLERS: u32 = 0x011b_f560;
 
-const RELEASE_RENDER_STATE_GROUP: u32 = 0x00e7_f6b0;
-const APPLY_RENDER_STATE_GROUP: u32 = 0x00e7_eed0;
-
 const FIELD_CURRENT_STAGE: u32 = 0x14;
 const FIELD_STAGE_COUNT: u32 = 0x18;
 const FIELD_TEXTURES_PER_PASS: u32 = 0x1c;
@@ -132,7 +129,11 @@ pub fn setup_rendering_pass(
     }
     let group = e.mem.u32(base + FIELD_RENDER_STATE_GROUP);
     if group != 0 {
-        e.call(APPLY_RENDER_STATE_GROUP, &args![group]);
+        typed_call!(
+            super::FAMILY,
+            0x00e7_eed0,
+            super::d3d_render_state_group::render_state_group_apply(e, Ptr::new(group))
+        );
     }
     let mut result = 0u8;
     let count = u32::from(e.mem.u16(base.wrapping_add(FIELD_STAGES_SIZE)));
@@ -537,7 +538,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let group = e.mem.u32(base + FIELD_RENDER_STATE_GROUP);
     e.mem.set_u32(base, PASS_VTABLE);
-    e.call(RELEASE_RENDER_STATE_GROUP, &args![group]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f6b0,
+        super::d3d_render_state_group::render_state_group_release(e, Ptr::new(group))
+    );
     release_and_clear(e, base + 0x34);
     for offset in [0x38u32, 0x3c, 0x40] {
         let text = e.mem.u32(base + offset);
@@ -689,7 +694,11 @@ pub fn delete_or_recycle(e: &mut Engine, this: Ptr) {
         release_and_clear(e, base + offset);
     }
     let group = e.mem.u32(base + FIELD_RENDER_STATE_GROUP);
-    e.call(RELEASE_RENDER_STATE_GROUP, &args![group]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f6b0,
+        super::d3d_render_state_group::render_state_group_release(e, Ptr::new(group))
+    );
     let mut cleared = FIELD_RENDER_STATE_GROUP;
     for offset in [0x38u32, 0x3c, 0x40, 0x50, 0x54, 0x58] {
         let text = e.mem.u32(base + offset);

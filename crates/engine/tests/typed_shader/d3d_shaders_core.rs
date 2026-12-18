@@ -93,10 +93,11 @@ fn default_shader_lifecycle_and_pipeline() {
         d3d_default_shader::default_shader_construct(Ptr) -> Ptr
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00a8_f440])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_base(e);
-        e.register(0x00e8_18a0, |_, a| a[0].into_ret());
+        e.register(0x00a8_f440, |_, a| a[0].into_ret());
         let made = make_fixed_string(e, 1, 8);
         e.register_double(0x00a5_b690, move |_, _| made.into_ret());
         let this = e.mem.alloc(0x60);
@@ -160,7 +161,7 @@ fn default_shader_lifecycle_and_pipeline() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_base(e);
-        for addr in [0x00aa_10f0, 0x00aa_1460, 0x00e7_f6b0, 0x00a8_f490] {
+        for addr in [0x00aa_10f0, 0x00aa_1460, 0x00a8_f490] {
             e.register(addr, |_, _| Ret::default());
         }
         let this = e.mem.alloc(0x60);
@@ -181,7 +182,6 @@ fn default_shader_lifecycle_and_pipeline() {
     .setup(|e, _| {
         setup_base(e);
         e.register(0x00e8_bb70, |_, _| Ret::default());
-        e.register(0x00e8_1170, |_, _| 0x77u32.into_ret());
         e.register(OBJ_SLOT_BASE + 0x6c, |_, _| 0x99u32.into_ret());
         let states = e.mem.alloc(8);
         e.mem.set_u32(states, OBJ_VT);
@@ -204,12 +204,16 @@ fn default_shader_lifecycle_and_pipeline() {
         ) -> u32
     ))
     .family(&SHADER)
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e7_cac0, |_, _| 0x33u32.into_ret());
-        let this = e.mem.alloc(0x20);
+        let this = e.mem.alloc(0x60);
         e.mem.set_u32(this, OBJ_VT);
-        vec![this, 1, 2, 3, 4, 5, 6, 7]
+        let block = if c.word(0) != 0 { e.mem.alloc(0x10) } else { 0 };
+        let desc = e.mem.alloc(0x20);
+        let pass = e.mem.alloc(0x28);
+        e.mem.set_u32(desc + 0x14, pass);
+        vec![this, 1, 2, block, desc, 5, 6, 7]
     })
     .run()
     .assert_same();
@@ -254,14 +258,14 @@ fn default_shader_pass_stages_and_misc() {
         e.mem.set_u32(pass, OBJ_VT);
         e.mem.set_u32(pass + 0x64, c.word(2));
         if c.word(1) != 0 {
-            e.mem.set_u32(pass + 0x30, 0x8800);
+            let grp = e.mem.alloc(0x14);
+            e.mem.set_u32(pass + 0x30, grp);
         }
+        super::setup_rsg_pools(e);
         e.register_double(0x00e8_04d0, move |e, a| {
             e.mem.set_u32(a[0], pass);
             Ret::default()
         });
-        e.register(0x00e7_f5d0, |_, _| 0x9900u32.into_ret());
-        e.register(0x00e7_f430, |_, _| Ret::default());
         let this = e.mem.alloc(0x60);
         vec![this, 0, 0, c.word(0), 1]
     })
@@ -1257,7 +1261,7 @@ fn d3d_shader_lifecycle_and_setup() {
             e.mem.set_u32(factory, OBJ_VT);
             e.mem.set_u32(0x0126_fa0c, factory);
             e.register(0x00cc_0760, |_, _| 2u32.into_ret());
-            for addr in [0x00e7_5310, 0x00e7_f6b0, 0x00a8_f490] {
+            for addr in [0x00e7_5310, 0x00a8_f490] {
                 e.register(addr, |_, _| Ret::default());
             }
             let this = e.mem.alloc(0x40);
@@ -1289,7 +1293,7 @@ fn d3d_shader_lifecycle_and_setup() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let empty = setup_base(e);
-        for addr in [0x00e7_f6b0, 0x00a8_f490, 0x00aa_1460] {
+        for addr in [0x00a8_f490, 0x00aa_1460] {
             e.register(addr, |_, _| Ret::default());
         }
         let this = e.mem.alloc(0x40);
@@ -1309,7 +1313,6 @@ fn d3d_shader_lifecycle_and_setup() {
     .setup(|e, c| {
         let w = world(e);
         e.register(0x00e6_fe30, |_, _| Ret::default());
-        e.register(0x00e6_fda0, |_, _| Ret::default());
         e.register(VT_FN + 0x2c, |_, _| Ret::default());
         let this = e.mem.alloc(0x40);
         e.mem.set_u32(this + 0x18, w.renderer);
@@ -1319,14 +1322,23 @@ fn d3d_shader_lifecycle_and_setup() {
             e.mem.set_u32(this + 0x38, 1);
         }
         e.mem.set_u8(w.renderer + 0x209, c.word(1).to_le_bytes()[0]);
+        let bones = e.mem.alloc(0x30);
+        let matrices = e.mem.alloc(0x100);
+        e.mem.set_u32(bones + 0x28, matrices);
         let part = if mode >= 2 {
             let p = e.mem.alloc(0x2c);
+            let indices = e.mem.alloc(0x10);
+            e.mem.set_u16(indices + 2, 1);
+            e.mem.set_u16(indices + 4, 2);
+            e.mem.set_u16(indices + 6, 3);
+            e.mem.set_u32(p + 4, indices);
+            e.mem.set_u16(p + 0x20, 4);
             e.mem.set_u16(p + 0x24, 3);
             p
         } else {
             0
         };
-        vec![this, 0, 0x2222, part, 0, 0, 0, w.transform, 0]
+        vec![this, 0, bones, part, 0, 0, 0, w.transform, 0]
     })
     .run()
     .assert_same();

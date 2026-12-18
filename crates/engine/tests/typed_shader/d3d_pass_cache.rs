@@ -295,14 +295,15 @@ fn d3d_pass_lifecycle_and_rendering() {
 
     Diff::new(entry!(0x00e7_fea0, d3d_pass::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[0x00aa_10f0, 0x00e7_ecd0])
+        .goes_by_address(&[0x00aa_10f0, 0x00aa_1460, 0x00e7_ecd0])
         .setup(|e, _| {
             setup_world(e);
-            for addr in [0x00e7_f6b0, 0x00aa_10f0, 0x00e7_ecd0, 0x00aa_4060] {
+            for addr in [0x00aa_10f0, 0x00aa_1460, 0x00e7_ecd0, 0x00aa_4060] {
                 e.register(addr, |_, _| Ret::default());
             }
             let pass = e.mem.alloc(0x68);
-            e.mem.set_u32(pass + 0x30, 0x3030);
+            let grp = e.mem.alloc(0x14);
+            e.mem.set_u32(pass + 0x30, grp);
             e.mem.set_u32(pass + 0x44, make_counted(e, 1));
             e.mem.set_u32(pass + 0x38, 0x3838);
             let stages = e.mem.alloc(4) + 4;
@@ -322,7 +323,6 @@ fn d3d_pass_lifecycle_and_rendering() {
     .setup(|e, c| {
         setup_world(e);
         for addr in [
-            0x00e7_f6b0,
             0x00aa_10f0,
             0x00e7_ecd0,
             0x00aa_4060,
@@ -344,7 +344,7 @@ fn d3d_pass_lifecycle_and_rendering() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_world(e);
-            for addr in [0x00e7_f6b0, 0x00aa_10f0, 0x00e7_ecd0, 0x00e7_ec00] {
+            for addr in [0x00aa_10f0, 0x00e7_ecd0, 0x00e7_ec00] {
                 e.register(addr, |_, _| Ret::default());
             }
             let pool = e.mem.alloc(0x10);
@@ -444,12 +444,12 @@ fn d3d_pass_lifecycle_and_rendering() {
     .setup(|e, c| {
         setup_world(e);
         e.mem.set_u32(0x011b_f560, 4);
-        e.register(0x00e7_eed0, |_, _| Ret::default());
         e.register(0x00e7_eb00, |_, _| 1u32.into_ret());
         e.register(0x00e7_dd50, |_, _| Ret::default());
         let state = e.mem.alloc(8);
         e.mem.set_u32(state, OBJ_VT);
         e.mem.set_u32(0x0126_f728, state);
+        e.mem.set_u32(0x0126_f714, state);
         let pass = e.mem.alloc(0x68);
         let stages = e.mem.alloc(0x10);
         let s0 = e.mem.alloc(0x68);
@@ -466,7 +466,12 @@ fn d3d_pass_lifecycle_and_rendering() {
             e.mem.set_u32(pass + 0x5c, vs);
         }
         if c.word(1) != 0 {
-            e.mem.set_u32(pass + 0x30, 0x4444);
+            let grp = e.mem.alloc(0x14);
+            let ent = e.mem.alloc(0x10);
+            e.mem.set_u32(ent, 7);
+            e.mem.set_u32(ent + 4, 1);
+            e.mem.set_u32(grp + 8, ent);
+            e.mem.set_u32(pass + 0x30, grp);
         }
         vec![pass, 0, 0, 0, 0, 0, 0, 0, 0]
     })

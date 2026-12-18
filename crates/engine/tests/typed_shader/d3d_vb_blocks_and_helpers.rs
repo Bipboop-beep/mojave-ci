@@ -18,18 +18,15 @@ const REGISTER_STARTUP: u32 = 0x00aa_2080;
 const ALLOCATE_NODE: u32 = 0x0043_a010;
 const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
+const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_ADD: u32 = 0x00a6_4330;
 const SPLITPATH_S: u32 = 0x00ec_7f1e;
 const REGISTER_CREATOR: u32 = 0x00e9_3e70;
 const UNREGISTER_CREATOR: u32 = 0x00e9_3260;
 const INIT_RELEASE_FIRST: u32 = 0x00e8_0630;
-const INIT_STEP_00E7F2B0: u32 = 0x00e7_f2b0;
-const INIT_STEP_00E7A860: u32 = 0x00e7_a860;
 const INIT_STEP_00E93DF0: u32 = 0x00e9_3df0;
 const SHUTDOWN_STEP_00E933D0: u32 = 0x00e9_33d0;
-const SHUTDOWN_STEP_00E7A6A0: u32 = 0x00e7_a6a0;
-const SHUTDOWN_STEP_00E7F610: u32 = 0x00e7_f610;
-const SHUTDOWN_STEP_00E6EC20: u32 = 0x00e6_ec20;
+const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const FACTORY_REMOVE_VS: u32 = 0x00e9_3790;
 const RENDERER_PASS_POOL_INIT: u32 = 0x00e7_ec90;
 const GET_FIXED_STRING: u32 = 0x00a2_9680;
@@ -53,13 +50,9 @@ fn setup_vb_world(e: &mut Engine) {
         REGISTER_CREATOR,
         UNREGISTER_CREATOR,
         INIT_RELEASE_FIRST,
-        INIT_STEP_00E7F2B0,
-        INIT_STEP_00E7A860,
         INIT_STEP_00E93DF0,
         SHUTDOWN_STEP_00E933D0,
-        SHUTDOWN_STEP_00E7A6A0,
-        SHUTDOWN_STEP_00E7F610,
-        SHUTDOWN_STEP_00E6EC20,
+        LIST_REMOVE_ALL,
         FACTORY_REMOVE_VS,
         RENDERER_PASS_POOL_INIT,
         GET_FIXED_STRING,
@@ -736,6 +729,8 @@ fn renderer_helpers_all_seventeen() {
         NI_NEW,
         MEMSET,
         MAP_REMOVE_ALL,
+        ARRAY_SET_AT,
+        ARRAY_SET_SIZE,
         RENDERER_PASS_POOL_INIT,
         GET_FIXED_STRING,
         STRING_RELEASE,
@@ -743,6 +738,39 @@ fn renderer_helpers_all_seventeen() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_vb_world(e);
+        e.register(ARRAY_SET_SIZE, |e, a| {
+            let arr = a[0];
+            let new_size = a[1];
+            let old = e.mem.u32(arr + 4);
+            let old_len = u32::from(e.mem.u16(arr + 0x0a));
+            let mem = if new_size != 0 {
+                e.mem.alloc(new_size * 4)
+            } else {
+                0
+            };
+            if old != 0 && mem != 0 {
+                for i in 0..old_len.min(new_size) {
+                    let v = e.mem.u32(old + i * 4);
+                    e.mem.set_u32(mem + i * 4, v);
+                }
+            }
+            e.mem.set_u32(arr + 4, mem);
+            e.mem.set_u16(arr + 8, new_size as u16);
+            Ret::default()
+        });
+        e.register(ARRAY_SET_AT, |e, a| {
+            let arr = a[0];
+            let idx = a[1];
+            let val = e.mem.u32(a[2]);
+            let elems = e.mem.u32(arr + 4);
+            if elems != 0 {
+                e.mem.set_u32(elems + idx * 4, val);
+                if idx >= u32::from(e.mem.u16(arr + 0x0a)) {
+                    e.mem.set_u16(arr + 0x0a, (idx + 1) as u16);
+                }
+            }
+            Ret::default()
+        });
         e.mem.set_u8(0x0126_fa00, u8::from(c.word(0) != 0));
         vec![]
     })
@@ -769,6 +797,9 @@ fn renderer_helpers_all_seventeen() {
             e.mem.set_u32(obj, OBJ_VT);
             e.mem.set_u32(0x0126_fa3c, obj);
             e.mem.set_u32(0x0126_fa54, obj);
+            let packer_table = e.mem.alloc(0x10);
+            e.mem.set_u32(packer_table, OBJ_VT);
+            e.mem.set_u32(0x0126_f550, packer_table);
             e.register(UNREGISTER_CREATOR, |e, a| {
                 if e.mem.u32(0x0126_fa54) == a[0] {
                     e.mem.set_u32(0x0126_fa54, 0);

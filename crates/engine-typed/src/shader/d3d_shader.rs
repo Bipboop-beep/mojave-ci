@@ -20,8 +20,6 @@ const TRANSFORM_FLAGS_GLOBAL: u32 = 0x0126_f0e4;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
 const GET_SHADER_IMPL: u32 = 0x00cc_0760;
 const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
-const RELEASE_STATE_BLOCK: u32 = 0x00e7_f6b0;
-const RENDERER_SETUP_SKINNED: u32 = 0x00e6_fda0;
 
 const SHADER_MATRIX_FUNCTIONS: [u32; 5] = [
     0x00e8_0860,
@@ -276,7 +274,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     }
     let block = e.mem.u32(base.wrapping_add(0x2c));
     e.mem.set_u8(base.wrapping_add(0x10), 0);
-    e.call(RELEASE_STATE_BLOCK, &args![block]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f6b0,
+        super::d3d_render_state_group::render_state_group_release(e, Ptr::new(block))
+    );
     e.mem.set_u32(base.wrapping_add(0x38), 0);
     e.mem.set_u32(CURRENT_SHADER_GLOBAL, 0);
     for offset in [0x34u32, 0x30, 0x28] {
@@ -328,9 +330,16 @@ pub fn setup_transform(
         let bones = u32::from(e.mem.u16(partition.wrapping_add(0x24)));
         e.vcall(target, 0x2c, &args![bones]);
         let renderer = e.mem.u32(base.wrapping_add(0x18));
-        e.call(
-            RENDERER_SETUP_SKINNED,
-            &args![renderer, second, partition, seventh],
+        typed_call!(
+            super::FAMILY,
+            0x00e6_fda0,
+            super::d3d_renderer_lifecycle::set_skinned_model_transform(
+                e,
+                Ptr::new(renderer),
+                Ptr::new(second),
+                Ptr::new(partition),
+                Ptr::new(seventh),
+            )
         );
         return 0;
     }

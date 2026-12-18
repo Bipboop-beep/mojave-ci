@@ -24,15 +24,12 @@ const RAND: u32 = 0x00ec_adb8;
 const TEXTURE_DATA_CONSTRUCT: u32 = 0x00e8_a260;
 const TEXTURE_DATA_DESTRUCT: u32 = 0x00e8_a2b0;
 const PICK_FORMAT: u32 = 0x00e8_9ed0;
-const MULTISAMPLE_TYPE: u32 = 0x00e7_ccf0;
 const MAKE_TEX_BUF_DATA: u32 = 0x00e7_d250;
 const MAKE_CUBE_FACE: u32 = 0x00e7_d390;
-const SHADER_CONSTRUCT: u32 = 0x00e8_18a0;
+const NI_SHADER_CONSTRUCT: u32 = 0x00a8_f440;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
 const MAKE_PASS: u32 = 0x00e8_04d0;
-const MAKE_STATE_GROUP: u32 = 0x00e7_f5d0;
-const GROUP_SET_STATE: u32 = 0x00e7_f430;
 const SHADER_RENDER_BASE: u32 = 0x00a8_f3e0;
 const SET_SAMPLER_STATE_LEAF: u32 = 0x00e8_90c0;
 const RELEASE_GROUP: u32 = 0x00e7_ecd0;
@@ -40,7 +37,6 @@ const SHADER_IFACE_INIT: u32 = 0x00e8_0570;
 const SOURCE_CAST: u32 = 0x0065_3290;
 const PERSISTENT_CONSTRUCT: u32 = 0x00a9_81d0;
 const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
-const RELEASE_STATE_BLOCK: u32 = 0x00e7_f6b0;
 const NI_SHADER_DESTRUCT: u32 = 0x00a8_f3a0;
 
 const SLOT_BASE_DEV: u32 = 0x00f8_2000;
@@ -84,19 +80,18 @@ fn setup_common(e: &mut Engine) {
         MAP_SET,
         MAP_REMOVE_ALL,
         TEXTURE_DATA_DESTRUCT,
-        SHADER_CONSTRUCT,
         SET_NAME,
-        GROUP_SET_STATE,
         SHADER_RENDER_BASE,
         SET_SAMPLER_STATE_LEAF,
         RELEASE_GROUP,
         PERSISTENT_CONSTRUCT,
         RENDERER_RELEASE_SHADER,
-        RELEASE_STATE_BLOCK,
         NI_SHADER_DESTRUCT,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
+    e.register(NI_SHADER_CONSTRUCT, |_, a| a[0].into_ret());
+    super::setup_rsg_pools(e);
     e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(MEMSET, |e, a| {
@@ -112,7 +107,6 @@ fn setup_common(e: &mut Engine) {
         }
         a[0].into_ret()
     });
-    e.register(MULTISAMPLE_TYPE, |_, a| (a[0].wrapping_mul(2)).into_ret());
 }
 
 fn setup_ib_rig(
@@ -822,8 +816,7 @@ fn error_shader_and_texture_manager() {
                 let vals = [0u32, 16383, 32767, 12345, 29111];
                 vals[((n + mode) as usize) % vals.len()].into_ret()
             });
-            let group = e.mem.alloc(0x20);
-            e.register_double(MAKE_STATE_GROUP, move |_, _| group.into_ret());
+            let group = e.mem.alloc(0x14);
             let holder = e.mem.alloc(0x40);
             if mode == 1 {
                 e.mem.set_u32(holder + 0x30, group);

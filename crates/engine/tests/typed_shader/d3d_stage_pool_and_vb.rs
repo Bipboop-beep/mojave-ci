@@ -27,7 +27,7 @@ const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
 const SHADER_MAP_AT: u32 = 0x00a4_63e0;
 const STAGE_COORD_INDEX: u32 = 0x00e7_ddf0;
-const BASE_SHADER_CONSTRUCT: u32 = 0x00e8_18a0;
+const NI_SHADER_CONSTRUCT: u32 = 0x00a8_f440;
 const ENTRY_CONSTRUCT: u32 = 0x00ee_89f0;
 const ENTRY_ASSIGN: u32 = 0x00ee_8a10;
 const INIT_CS: u32 = 0x00fd_f054;
@@ -51,7 +51,6 @@ fn setup_stage_world(e: &mut Engine) {
         MEMCPY,
         VSNPRINTF,
         MAP_REMOVE_ALL,
-        BASE_SHADER_CONSTRUCT,
         ENTRY_CONSTRUCT,
         ENTRY_ASSIGN,
         INIT_CS,
@@ -60,6 +59,7 @@ fn setup_stage_world(e: &mut Engine) {
     ] {
         e.register(addr, |_, _| Ret::default());
     }
+    e.register(NI_SHADER_CONSTRUCT, |_, a| a[0].into_ret());
     e.register(MEM_ALLOC, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
     e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(NI_ARRAY_ALLOC, |e, a| {
@@ -730,7 +730,7 @@ fn fragment_shader_stage_setup_and_construct() {
         d3d_stage_state_pool::fragment_shader_construct(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[ENTRY_CONSTRUCT, ENTRY_ASSIGN])
+    .goes_by_address(&[ENTRY_CONSTRUCT, ENTRY_ASSIGN, NI_SHADER_CONSTRUCT])
     .setup(|e, _| {
         setup_stage_world(e);
         let this = e.mem.alloc(0x60);

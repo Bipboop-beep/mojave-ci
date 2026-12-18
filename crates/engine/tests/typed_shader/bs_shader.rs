@@ -266,8 +266,7 @@ fn bs_shader_precipitation_pass() {
         for addr in [0x00e8_04d0, 0x00be_0cf0] {
             e.register(addr, |_, _| Ret::default());
         }
-        e.register(0x00e7_f5d0, |_, _| ret(0x0c06_0000));
-        e.register(0x00e7_f430, |_, _| Ret::default());
+        super::setup_rsg_pools(e);
         e.register(0x00e7_ecd0, |_, _| Ret::default());
         let pass = e.mem.alloc(0x80);
         set(e, pass + 0x14, 2);

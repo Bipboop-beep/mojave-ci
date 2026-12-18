@@ -6,18 +6,13 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-const BASE_CONSTRUCT: u32 = 0x00e8_18a0;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const DEFAULT_NAME: u32 = 0x010e_ee94;
 const DEFAULT_SHADER_VTABLE: u32 = 0x010e_ecac;
 const DEFAULT_SHADER_SIZE: u32 = 0x5c;
 
-const BASE_RENDER: u32 = 0x00e8_1170;
 const RENDER_STATE_SETUP: u32 = 0x00e8_bb70;
 const PASS_LOAD: u32 = 0x00e8_04d0;
-const PASS_MAKE: u32 = 0x00e7_f5d0;
-const PASS_SETUP: u32 = 0x00e7_f430;
-const UPDATE_PIPELINE_TAIL: u32 = 0x00e7_cac0;
 
 const CURRENT_PASS: u32 = 0x0126_f74c;
 const STAGE_LIMIT_BLEND: u32 = 0x011b_f558;
@@ -49,7 +44,11 @@ fn set_stage_state(e: &mut Engine, stage: u32, state: u32, value: u32) {
 // Typed from 00e7c6b0
 pub fn default_shader_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BASE_CONSTRUCT, &args![base]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_18a0,
+        super::d3d_render_state_group::shader_interface_construct(e, this)
+    );
     e.mem.set_u8(base + 0x24, 0);
     e.mem.set_u8(base + 0x25, 0);
     for offset in [0x28u32, 0x2c, 0x30, 0x34, 0x38] {
@@ -186,7 +185,13 @@ pub fn default_shader_setup_rendering_pass(
     let renderer = e.mem.u32(t + 0x18);
     let target = e.mem.u32(renderer + 0x8c8);
     e.call(RENDER_STATE_SETUP, &args![target, f, second, 0u32]);
-    let result = e.call(BASE_RENDER, &args![this, a, b, c, d, f, g, h]).u32();
+    let result = typed_call!(
+        super::FAMILY,
+        0x00e8_1170,
+        super::d3d_render_state_group::d3d_shader_pre_process_pipeline(
+            e, this, a, b, c, d, f, g, h
+        )
+    );
     let states = e.mem.u32(t + 0x1c);
     let value = e.vcall(states, 0x6c, &args![D3DRS_LIGHTING]).u32();
     e.mem.set_u32(t + 0x4c, value);
@@ -212,11 +217,25 @@ pub fn default_shader_open_pass(
         let slot = pass.wrapping_add(0x30);
         e.mem.set_u32(CURRENT_PASS, pass);
         if e.mem.u32(slot) == 0 {
-            let made = e.call(PASS_MAKE, &[]).u32();
+            let made = typed_call!(
+                super::FAMILY,
+                0x00e7_f5d0,
+                super::d3d_render_state_group::render_state_group_get_free(e)
+            );
             e.mem.set_u32(slot, made);
         }
         let object = e.mem.u32(slot);
-        e.call(PASS_SETUP, &args![object, 0xa8u32, 7u32, 1u32]);
+        typed_call!(
+            super::FAMILY,
+            0x00e7_f430,
+            super::d3d_render_state_group::render_state_group_set_state(
+                e,
+                Ptr::new(object),
+                0xa8u32,
+                7u32,
+                1u8,
+            )
+        );
         let (first, second) = (low_u8(first), low_u8(second));
         e.mem.set_u8(t + 0x3c, first);
         e.mem.set_u8(t + 0x3d, second);
@@ -381,8 +400,21 @@ pub fn default_shader_update_pipeline(
     h: u32,
 ) -> u32 {
     e.vcall(this.addr(), 0xec, &[]);
-    e.call(UPDATE_PIPELINE_TAIL, &args![this, a, b, c, d, f, g, h])
-        .u32()
+    typed_call!(
+        super::FAMILY,
+        0x00e7_cac0,
+        super::d3d_system_desc::default_shader_construct_pipeline(
+            e,
+            this,
+            Ptr::new(a),
+            b,
+            Ptr::new(c),
+            Ptr::new(d),
+            f,
+            g,
+            h,
+        )
+    )
 }
 
 // Typed from 00e7ef40

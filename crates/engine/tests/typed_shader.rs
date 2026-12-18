@@ -41,6 +41,8 @@ mod d3d_index_buffers_and_textures;
 mod d3d_pass_cache;
 #[path = "typed_shader/d3d_render_state.rs"]
 mod d3d_render_state;
+#[path = "typed_shader/d3d_renderer_lifecycle_and_packers.rs"]
+mod d3d_renderer_lifecycle_and_packers;
 #[path = "typed_shader/d3d_shader_decl_interface.rs"]
 mod d3d_shader_decl_interface;
 #[path = "typed_shader/d3d_shader_factory.rs"]
@@ -51,6 +53,8 @@ mod d3d_shaders_core;
 mod d3d_stage_pool_and_vb;
 #[path = "typed_shader/d3d_static_fragment.rs"]
 mod d3d_static_fragment;
+#[path = "typed_shader/d3d_system_desc_and_state_group.rs"]
+mod d3d_system_desc_and_state_group;
 #[path = "typed_shader/d3d_vb_blocks_and_helpers.rs"]
 mod d3d_vb_blocks_and_helpers;
 #[path = "typed_shader/d3d_xenon_misc.rs"]
@@ -117,6 +121,30 @@ fn ret(eax: u32) -> Ret {
         eax,
         ..Ret::default()
     }
+}
+
+fn setup_rsg_pools(e: &mut Engine) {
+    if !e.mem.is_mapped(0x0126_f000) {
+        e.map(0x0126_f000, 0x1000);
+    }
+    let make_pool = |e: &mut Engine, count: u32, elem_size: u32| -> u32 {
+        let cap = count + 4;
+        let elems = e.mem.alloc(cap * 4);
+        for i in 0..count {
+            e.mem.set_u32(elems + i * 4, e.mem.alloc(elem_size));
+        }
+        let pool = e.mem.alloc(0x18);
+        e.mem.set_u32(pool, elems);
+        e.mem.set_u32(pool + 4, cap);
+        e.mem.set_u32(pool + 8, count);
+        e.mem.set_u32(pool + 0x10, 4);
+        e.mem.set_u32(pool + 0x14, 4);
+        pool
+    };
+    let block_pool = make_pool(e, 4, 0x14);
+    let entry_pool = make_pool(e, 16, 0x10);
+    e.mem.set_u32(0x0126_f718, block_pool);
+    e.mem.set_u32(0x0126_f71c, entry_pool);
 }
 
 fn slot_answer<const S: u32>(e: &mut Engine, a: &[u32]) -> Ret {
@@ -7485,8 +7513,10 @@ fn begin_done() {
                 let word = e.mem.u32(p.d.w.cache + k);
                 set(e, target + k, word);
             }
-            set(e, RETS + 0x7f8, target);
-            e.register(0x00e7_f7c0, |e, _| ret(e.mem.u32(RETS + 0x7f8)));
+            if !e.mem.is_mapped(0x0126_f728) {
+                e.map(0x0126_f000, 0x1000);
+            }
+            set(e, 0x0126_f728, target);
             if c.word(1) == 0 {
                 set(e, p.pass + 0x44, 0);
             }
@@ -8385,8 +8415,10 @@ fn typed_slot_shader(e: &mut Engine, p: &PassW) -> u32 {
         let word = e.mem.u32(p.d.w.cache + k);
         set(e, target + k, word);
     }
-    set(e, RETS + 0x7f8, target);
-    e.register(0x00e7_f7c0, |e, _| ret(e.mem.u32(RETS + 0x7f8)));
+    if !e.mem.is_mapped(0x0126_f728) {
+        e.map(0x0126_f000, 0x1000);
+    }
+    set(e, 0x0126_f728, target);
     for addr in SETUP_CALLEES {
         e.register(*addr, marked);
     }

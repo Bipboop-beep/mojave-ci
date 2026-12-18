@@ -53,7 +53,9 @@ pub mod d3d_pass;
 pub mod d3d_program_cache;
 pub mod d3d_program_creators;
 pub mod d3d_render_state;
+pub mod d3d_render_state_group;
 pub mod d3d_renderer_helpers;
+pub mod d3d_renderer_lifecycle;
 pub mod d3d_renderer_misc;
 pub mod d3d_shader;
 pub mod d3d_shader_declaration;
@@ -61,7 +63,9 @@ pub mod d3d_shader_factory;
 pub mod d3d_shader_interface;
 pub mod d3d_stage_state_pool;
 pub mod d3d_static_geometry;
+pub mod d3d_system_desc;
 pub mod d3d_vb_blocks;
+pub mod d3d_vertex_packers;
 pub mod d3d_xenon_decl;
 pub mod distant_tree;
 pub mod effects;
@@ -587,7 +591,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_program_cache::funcs());
     all.extend(d3d_program_creators::funcs());
     all.extend(d3d_render_state::funcs());
+    all.extend(d3d_render_state_group::funcs());
     all.extend(d3d_renderer_helpers::funcs());
+    all.extend(d3d_renderer_lifecycle::funcs());
     all.extend(d3d_renderer_misc::funcs());
     all.extend(d3d_shader::funcs());
     all.extend(d3d_shader_declaration::funcs());
@@ -595,7 +601,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_shader_interface::funcs());
     all.extend(d3d_stage_state_pool::funcs());
     all.extend(d3d_static_geometry::funcs());
+    all.extend(d3d_system_desc::funcs());
     all.extend(d3d_vb_blocks::funcs());
+    all.extend(d3d_vertex_packers::funcs());
     all.extend(d3d_xenon_decl::funcs());
     all
 }

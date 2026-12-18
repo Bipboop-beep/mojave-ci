@@ -19,7 +19,6 @@ const GLOBAL_RENDERER: u32 = 0x011f_4748;
 const PROGRAM_FACTORY_SIZE: u32 = 0x80;
 
 const PROGRAM_FACTORY_SET_RENDERER: u32 = 0x00e9_2f70;
-const RENDER_STATE_GROUP_SET_RENDERER: u32 = 0x00e7_eea0;
 const PROGRAM_FACTORY_CONSTRUCT: u32 = 0x00e9_3ad0;
 const PROGRAM_FACTORY_SHUTDOWN: u32 = 0x00e9_2ec0;
 const FACTORY_FAILED_FMT: u32 = 0x010e_f488;
@@ -170,7 +169,11 @@ pub fn initialize_shader_system(e: &mut Engine, renderer: u32) -> u32 {
         0x00e9_3f50,
         super::d3d_vb_blocks::set_active_renderer(e, renderer)
     );
-    e.call(RENDER_STATE_GROUP_SET_RENDERER, &args![renderer]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_eea0,
+        super::d3d_render_state_group::render_state_group_set_renderer(e, renderer)
+    );
     0
 }
 
@@ -206,7 +209,11 @@ pub fn shutdown_shader_system(e: &mut Engine) -> u32 {
         0x00e9_3f50,
         super::d3d_vb_blocks::set_active_renderer(e, 0u32)
     );
-    e.call(RENDER_STATE_GROUP_SET_RENDERER, &args![0u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_eea0,
+        super::d3d_render_state_group::render_state_group_set_renderer(e, 0u32)
+    );
     e.mem.set_u32(SHADER_LIBRARY_GLOBAL, 0);
     0
 }

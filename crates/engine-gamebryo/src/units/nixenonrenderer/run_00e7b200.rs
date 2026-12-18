@@ -424,17 +424,19 @@ pub fn fn_00e7b590(
                                 // reads only the low byte.
                                 let device = e.mem.u32(this_addr);
                                 let back_buffer = mode_format(e);
-                                fn_00e7b260(
-                                    e,
-                                    Ptr::new(block),
-                                    direct3d,
-                                    adapter,
-                                    device,
-                                    back_buffer,
-                                    full_screen,
-                                    windowed,
+                                e.call(
+                                    0x00e7_b260,
+                                    &args![
+                                        block,
+                                        direct3d,
+                                        adapter,
+                                        device,
+                                        back_buffer,
+                                        u32::from(full_screen),
+                                        u32::from(windowed)
+                                    ],
                                 )
-                                .addr()
+                                .u32()
                             } else {
                                 0
                             };
@@ -633,16 +635,18 @@ pub fn fn_00e7b7d0(
         for (device_type, field) in [(1u32, ADAPTER_DEVICE_1), (2u32, ADAPTER_DEVICE_2)] {
             let block = e.call(NEW_OBJECT, &args![DEVICE_DESC_SIZE]).u32();
             let device = if block != 0 {
-                fn_00e7b590(
-                    e,
-                    Ptr::new(block),
-                    direct3d,
-                    adapter,
-                    device_type,
-                    display_format,
-                    formats,
+                e.call(
+                    0x00e7_b590,
+                    &args![
+                        block,
+                        direct3d,
+                        adapter,
+                        device_type,
+                        display_format,
+                        formats
+                    ],
                 )
-                .addr()
+                .u32()
             } else {
                 0
             };
@@ -709,7 +713,7 @@ pub fn fn_00e7bb50(e: &mut Engine, this: Ptr) {
     for field in [ADAPTER_DEVICE_1, ADAPTER_DEVICE_2] {
         let device = e.mem.u32(t.wrapping_add(field));
         if device != 0 {
-            fn_00e7b550(e, Ptr::new(device));
+            e.call(0x00e7_b550, &args![device]);
             e.call(SIZED_DELETE, &args![device, DEVICE_DESC_SIZE]);
         }
     }
@@ -735,7 +739,8 @@ pub fn fn_00e7bbf0(e: &mut Engine, this: Ptr, direct3d: u32, formats: Ptr<NiTPoi
     while index < e.mem.u32(t) {
         let block = e.call(NEW_OBJECT, &args![ADAPTER_DESC_SIZE]).u32();
         let desc = if block != 0 {
-            fn_00e7b7d0(e, Ptr::new(block), direct3d, index, formats).addr()
+            e.call(0x00e7_b7d0, &args![block, direct3d, index, formats])
+                .u32()
         } else {
             0
         };

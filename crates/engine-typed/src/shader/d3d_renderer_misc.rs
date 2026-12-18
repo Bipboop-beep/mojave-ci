@@ -57,7 +57,6 @@ const DECLARATION_TABLE_GLOBAL: u32 = 0x0126_f108;
 const SLOT_BUILD_DECLARATION: u32 = 0xb4;
 
 const DIRECT3D_GLOBAL: u32 = 0x0126_f0d8;
-const D3D_FORMAT_OF: u32 = 0x00e7_bd20;
 const SLOT_CHECK_DEVICE_FORMAT: u32 = 0x28;
 const SLOT_MAP_HASH: u32 = 0x04;
 const PIXEL_FORMAT_COPY_SIZE: u32 = 0x44;
@@ -576,7 +575,11 @@ pub fn renderer_init_sampler_formats(
                 e.mem.set_u32(copy.wrapping_add(offset), value);
             }
         }
-        let format = e.call(D3D_FORMAT_OF, &args![copy]).u32();
+        let format = typed_call!(
+            super::FAMILY,
+            0x00e7_bd20,
+            super::d3d_system_desc::d3d_format_from_pixel_format(e, Ptr::new(copy))
+        );
         if entry == 2 || entry == 22 {
             e.mem.set_u32(copy.wrapping_add(0x0c), format);
             e.mem.set_u32(copy.wrapping_add(0x10), tag);

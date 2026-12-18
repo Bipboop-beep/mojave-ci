@@ -654,7 +654,7 @@ fn shader_interface_methods() {
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00e7_e8d0, 0x00e9_2f70, 0x00e7_eea0, 0x00a2_9680] {
+        for addr in [0x00e7_e8d0, 0x00e9_2f70, 0x00a2_9680] {
             e.register(addr, |_, _| Ret::default());
         }
         let mode = c.word(0);
@@ -687,13 +687,7 @@ fn shader_interface_methods() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [
-            0x00aa_0000,
-            0x00e7_e8d0,
-            0x00e9_2ec0,
-            0x00e9_2f70,
-            0x00e7_eea0,
-        ] {
+        for addr in [0x00aa_0000, 0x00e7_e8d0, 0x00e9_2ec0, 0x00e9_2f70] {
             e.register(addr, |_, _| Ret::default());
         }
         let factory = e.mem.alloc(8);

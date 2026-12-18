@@ -718,9 +718,9 @@ fn renderer_misc_containers_paths_and_creators() {
             0x888u32, 0x8d0, 0xb58, 0x960, 0x9f0, 0xac8, 0x498, 0x4e0, 0x528, 0x408, 0xd08, 0x450,
             0x720, 0x768, 0x6d8, 0x648, 0x5b8, 0x600, 0x690, 0x570,
         ] {
-            e.mem.set_u32(0x011a_a000 + off, 0x100 + (off & 0xff));
+            e.mem
+                .set_u32(0x011a_a000 + off + 0xc, 0x1100 + (off & 0xff));
         }
-        e.register(0x00e7_bd20, |e, a| (e.mem.u32(a[0]) + 0x1000).into_ret());
         e.register(OBJ_SLOT_BASE + 0x28, |_, a| {
             u32::from(a[6] == 0x1160).into_ret()
         });

@@ -41,14 +41,9 @@ const SHUTDOWN_OBJECTS: [u32; 3] = [
 ];
 const UNREGISTER_CREATOR: u32 = 0x00e9_3260;
 
-const INIT_STEP_00E7F2B0: u32 = 0x00e7_f2b0;
-const INIT_STEP_00E7A860: u32 = 0x00e7_a860;
 const INIT_STEP_00E93DF0: u32 = 0x00e9_3df0;
 
 const SHUTDOWN_STEP_00E933D0: u32 = 0x00e9_33d0;
-const SHUTDOWN_STEP_00E7A6A0: u32 = 0x00e7_a6a0;
-const SHUTDOWN_STEP_00E7F610: u32 = 0x00e7_f610;
-const SHUTDOWN_STEP_00E6EC20: u32 = 0x00e6_ec20;
 
 const HLSL_VERTEX_SHADER_VTABLE: u32 = 0x010f_119c;
 
@@ -171,19 +166,31 @@ pub fn renderer_sdm_shutdown(e: &mut Engine) {
         0x00e9_2080,
         super::d3d_shader_factory::sdm_shutdown(e)
     );
-    e.call(SHUTDOWN_STEP_00E7A6A0, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_a6a0,
+        super::d3d_system_desc::packer_table_shutdown(e)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00e8_0630,
         crate::dispatch::lifecycle::invoke_release_first(e)
     );
-    e.call(SHUTDOWN_STEP_00E7F610, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f610,
+        super::d3d_render_state_group::render_state_pools_shutdown(e)
+    );
     typed_call!(
         super::FAMILY,
         0x00e8_9740,
         super::d3d_stage_state_pool::stage_state_pool_shutdown(e)
     );
-    e.call(SHUTDOWN_STEP_00E6EC20, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00e6_ec20,
+        super::d3d_renderer_lifecycle::shutdown_direct3d_globals(e)
+    );
 }
 
 // Typed from 00e91d50
@@ -236,7 +243,11 @@ pub fn renderer_sdm_init(e: &mut Engine) {
     for key in STARTUP_KEYS {
         typed_call!(super::FAMILY, 0x00e9_1d50, format_list_add_unique(e, key));
     }
-    e.call(INIT_STEP_00E7F2B0, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f2b0,
+        super::d3d_render_state_group::render_state_pools_init(e)
+    );
     typed_call!(
         super::FAMILY,
         0x00e8_95f0,
@@ -247,7 +258,11 @@ pub fn renderer_sdm_init(e: &mut Engine) {
         0x00e8_0620,
         super::d3d_pass::init_pass_and_stage_pools(e)
     );
-    e.call(INIT_STEP_00E7A860, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_a860,
+        super::d3d_system_desc::packer_table_init(e)
+    );
     typed_call!(
         super::FAMILY,
         0x00e9_2e60,

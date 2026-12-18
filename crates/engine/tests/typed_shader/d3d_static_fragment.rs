@@ -724,9 +724,11 @@ fn fragment_shader_thunks_and_descriptors() {
         ) -> u32
     ))
     .family(&SHADER)
-    .setup(|e, _| {
-        e.register(0x00e8_1170, |_, a| a[0].wrapping_add(a[7]).into_ret());
-        vec![0x100, 1, 2, 3, 4, 5, 6, 7]
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
+        let this = e.mem.alloc(0x54);
+        e.mem.set_u8(this + 0x10, u8::from(c.word(0) != 0));
+        vec![this, 1, 2, 3, 4, 5, 6, 7]
     })
     .run()
     .assert_same();
@@ -777,7 +779,6 @@ fn fragment_shader_thunks_and_descriptors() {
     .setup(|e, c| {
         setup_static_world(e);
         e.register(0x00e6_fe30, |_, _| Ret::default());
-        e.register(0x00e6_fda0, |_, _| Ret::default());
         let dev = e.mem.alloc(0x10);
         e.mem.set_u32(dev, OBJ_VT);
         let renderer = e.mem.alloc(0x300);
@@ -813,8 +814,13 @@ fn fragment_shader_thunks_and_descriptors() {
     ))
     .family(&SHADER)
     .setup(|e, _| {
-        e.register(0x00e8_11d0, |_, a| a[0].wrapping_add(a[8]).into_ret());
-        vec![0x300, 1, 2, 3, 4, 5, 6, 7, 8]
+        setup_static_world(e);
+        e.register(OBJ_SLOT_BASE + 4, |_, _| 0x42u32.into_ret());
+        let this = e.mem.alloc(0x54);
+        let pass = e.mem.alloc(0x68);
+        e.mem.set_u32(pass, OBJ_VT);
+        e.mem.set_u32(0x0126_f74c, pass);
+        vec![this, 0, 2, 3, 4, 5, 6, 7, 8]
     })
     .run()
     .assert_same();
@@ -894,8 +900,10 @@ fn fragment_shader_thunks_and_descriptors() {
     ))
     .family(&SHADER)
     .setup(|e, _| {
-        e.register(0x00e8_1470, |_, _| Ret::default());
-        vec![0x900]
+        setup_static_world(e);
+        let this = e.mem.alloc(0x54);
+        e.mem.set_u8(this + 0x10, 1);
+        vec![this]
     })
     .run()
     .assert_same();
@@ -1046,14 +1054,12 @@ fn fragment_shader_passes_samplers_and_constants() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_static_world(e);
-        e.register(0x00e7_f5d0, |e, _| e.mem.alloc(0x10).into_ret());
-        e.register(0x00e7_f430, |_, _| Ret::default());
-        e.register(0x00e7_f550, |_, _| Ret::default());
+        super::setup_rsg_pools(e);
         e.register(0x00b7_1a10, |_, _| Ret::default());
         let table = e.mem.alloc(0x40);
         e.mem.set_u32(table + 0x20 + 12, 0x33);
         e.mem.set_u32(table + 0x20 + 20, 0x55);
-        e.register_double(0x00e7_f7c0, move |_, _| table.into_ret());
+        e.mem.set_u32(0x0126_f728, table);
         let pass = e.mem.alloc(0x68);
         if c.word(0) != 1 {
             e.mem.set_u32(0x0126_f74c, pass);
@@ -1077,7 +1083,6 @@ fn fragment_shader_passes_samplers_and_constants() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_static_world(e);
-        e.register(0x00e7_f6b0, |_, _| Ret::default());
         let mode = c.word(0);
         let made = e.mem.alloc(0x68);
         e.mem.set_u32(made + 0x64, if mode == 1 { 1 } else { 2 });
@@ -1190,7 +1195,6 @@ fn fragment_shader_passes_samplers_and_constants() {
         let empty = setup_base(e);
         e.register(NI_DELETE, |_, _| Ret::default());
         e.register(0x00e7_5310, |_, _| Ret::default());
-        e.register(0x00e7_f6b0, |_, _| Ret::default());
         let this = e.mem.alloc(0x54);
         e.mem.set_u32(this + 0x0c, empty);
         let desc_name = if c.word(0) != 0 {

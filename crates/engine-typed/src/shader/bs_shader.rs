@@ -223,8 +223,6 @@ pub fn start_pass_384(e: &mut Engine, this: Ptr) {
 /// (`00e802b0`); the pass's render-state block maker (`00e7f5d0`) and setter (`00e7f430`).
 const NEW_PASS: u32 = 0x00e8_04d0;
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-const NEW_RENDER_STATES: u32 = 0x00e7_f5d0;
-const SET_RENDER_STATE: u32 = 0x00e7_f430;
 /// The precipitation pass's render states, in order.
 const PRECIP_RENDER_STATES: [(u32, u32); 6] =
     [(7, 1), (0xe, 0), (0x17, 4), (0x1b, 1), (0x13, 5), (0x14, 6)];
@@ -267,11 +265,25 @@ pub(super) fn stage_release(e: &mut Engine, stage: u32) {
 /// state, the value and 1.
 fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
     if e.mem.u32(pass + 0x30) == 0 {
-        let block = e.call(NEW_RENDER_STATES, &args![]).u32();
+        let block = typed_call!(
+            super::FAMILY,
+            0x00e7_f5d0,
+            super::d3d_render_state_group::render_state_group_get_free(e)
+        );
         e.mem.set_u32(pass + 0x30, block);
     }
     let block = e.mem.u32(pass + 0x30);
-    e.call(SET_RENDER_STATE, &args![block, state, value, 1u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f430,
+        super::d3d_render_state_group::render_state_group_set_state(
+            e,
+            Ptr::new(block),
+            state,
+            value,
+            1u8,
+        )
+    );
 }
 
 // Typed from 00bb0770

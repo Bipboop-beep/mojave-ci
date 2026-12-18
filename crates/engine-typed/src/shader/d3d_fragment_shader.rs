@@ -36,14 +36,7 @@ const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const PRE_PROCESS_PIPELINE: u32 = 0x00e8_1170;
-const SETUP_SHADER_PROGRAMS: u32 = 0x00e8_11d0;
-const DESTROY_RENDERER_DATA: u32 = 0x00e8_1470;
 const NEW_PASS: u32 = 0x00e8_04d0;
-const RENDER_STATE_GROUP_NEW: u32 = 0x00e7_f5d0;
-const RENDER_STATE_GROUP_SET: u32 = 0x00e7_f430;
-const RENDER_STATE_GROUP_REMOVE: u32 = 0x00e7_f550;
-const STATE_TABLE_GET: u32 = 0x00e7_f7c0;
 const PASS_SET_STATE: u32 = 0x00b7_1a10;
 const PASS_SET_PROGRAM_TYPE_2: u32 = 0x00b8_0600;
 
@@ -75,7 +68,11 @@ fn construct_empty_entry_array(e: &mut Engine, array: u32) {
 fn ensure_pass_render_state_group(e: &mut Engine, pass: u32) -> u32 {
     let slot = pass.wrapping_add(FIELD_PASS_RENDER_STATE_GROUP);
     if e.mem.u32(slot) == 0 {
-        let group = e.call(RENDER_STATE_GROUP_NEW, &args![]).u32();
+        let group = typed_call!(
+            super::FAMILY,
+            0x00e7_f5d0,
+            super::d3d_render_state_group::render_state_group_get_free(e)
+        );
         e.mem.set_u32(slot, group);
     }
     e.mem.u32(slot)
@@ -213,11 +210,13 @@ pub fn fragment_shader_pre_process_pipeline(
     a6: u32,
     a7: u32,
 ) -> u32 {
-    e.call(
-        PRE_PROCESS_PIPELINE,
-        &args![this, a1, a2, a3, a4, a5, a6, a7],
+    typed_call!(
+        super::FAMILY,
+        0x00e8_1170,
+        super::d3d_render_state_group::d3d_shader_pre_process_pipeline(
+            e, this, a1, a2, a3, a4, a5, a6, a7,
+        )
     )
-    .u32()
 }
 
 // Typed from 00e8d230
@@ -317,11 +316,13 @@ pub fn fragment_shader_setup_shader_programs(
     a7: u32,
     a8: u32,
 ) -> u32 {
-    e.call(
-        SETUP_SHADER_PROGRAMS,
-        &args![this, a1, a2, a3, a4, a5, a6, a7, a8],
+    typed_call!(
+        super::FAMILY,
+        0x00e8_11d0,
+        super::d3d_render_state_group::d3d_shader_setup_programs(
+            e, this, a1, a2, a3, a4, a5, a6, a7, a8,
+        )
     )
-    .u32()
 }
 
 // Typed from 00e8d2f0
@@ -411,7 +412,11 @@ pub fn fragment_shader_next_pass(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00e8d340
 pub fn fragment_shader_destroy_renderer_data(e: &mut Engine, this: Ptr) {
-    e.call(DESTROY_RENDERER_DATA, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_1470,
+        super::d3d_render_state_group::d3d_shader_destroy_renderer_data(e, this)
+    );
 }
 
 // Typed from 00e8d350
@@ -524,19 +529,37 @@ pub fn fragment_shader_set_alpha_override(
     }
     if enable == 0 {
         let group = ensure_pass_render_state_group(e, pass);
-        e.call(
-            RENDER_STATE_GROUP_SET,
-            &args![group, D3DRS_ALPHABLENDENABLE, 0u32, 1u32],
+        typed_call!(
+            super::FAMILY,
+            0x00e7_f430,
+            super::d3d_render_state_group::render_state_group_set_state(
+                e,
+                Ptr::new(group),
+                D3DRS_ALPHABLENDENABLE,
+                0u32,
+                1u8,
+            )
         );
         return true;
     }
     let group = ensure_pass_render_state_group(e, pass);
-    e.call(
-        RENDER_STATE_GROUP_SET,
-        &args![group, D3DRS_ALPHABLENDENABLE, 1u32, 1u32],
+    typed_call!(
+        super::FAMILY,
+        0x00e7_f430,
+        super::d3d_render_state_group::render_state_group_set_state(
+            e,
+            Ptr::new(group),
+            D3DRS_ALPHABLENDENABLE,
+            1u32,
+            1u8,
+        )
     );
     // Exe leaves `pass` (`ESI`) in `ECX` for `00e7f7c0`.
-    let table = e.call(STATE_TABLE_GET, &args![pass]).u32();
+    let table = typed_call!(
+        super::FAMILY,
+        0x00e7_f7c0,
+        super::d3d_render_state_group::pass_get_render_state(e, Ptr::new(pass))
+    );
     for (state, keep, index) in [
         (D3DRS_SRCBLEND, keep_source, source),
         (D3DRS_DESTBLEND, keep_destination, destination),
@@ -549,7 +572,15 @@ pub fn fragment_shader_set_alpha_override(
         } else {
             let group = e.mem.u32(pass.wrapping_add(FIELD_PASS_RENDER_STATE_GROUP));
             if group != 0 {
-                e.call(RENDER_STATE_GROUP_REMOVE, &args![group, state]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00e7_f550,
+                    super::d3d_render_state_group::render_state_group_remove_state(
+                        e,
+                        Ptr::new(group),
+                        state,
+                    )
+                );
             }
         }
     }

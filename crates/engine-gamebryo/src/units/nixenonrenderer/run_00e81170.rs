@@ -504,7 +504,7 @@ pub fn fn_00e81510(e: &mut Engine, shader: Ptr, geometry: u32) {
 /// `SetupGeometry` slot, +0x50 in the Xbox PDB): rebuilds the geometry's constant extra data
 /// ([`fn_00e81510`]) and answers `true`.
 pub fn fn_00e81880(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
-    fn_00e81510(e, this, geometry);
+    e.call(0x00e8_1510, &args![this, geometry]);
     true
 }
 

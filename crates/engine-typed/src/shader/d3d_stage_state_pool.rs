@@ -55,7 +55,6 @@ const COLOUR_SCALE_255: u32 = 0x0101_e568;
 const WEIGHT_TOLERANCE_GLOBAL: u32 = 0x0107_18c0;
 const ILLEGAL_WEIGHTS_FORMAT: u32 = 0x010e_fe14;
 
-const BASE_SHADER_CONSTRUCT: u32 = 0x00e8_18a0;
 const FRAGMENT_SHADER_VTABLE: u32 = 0x010e_ff44;
 const INSTANCE_DESCRIPTOR_VTABLE: u32 = 0x010e_fefc;
 
@@ -1172,7 +1171,11 @@ pub fn fragment_shader_setup_texture_stage(
 // Typed from 00e8db90
 pub fn fragment_shader_construct(e: &mut Engine, this: Ptr, descriptor_name: u32) -> Ptr {
     let base = this.addr();
-    e.call(BASE_SHADER_CONSTRUCT, &args![base]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_18a0,
+        super::d3d_render_state_group::shader_interface_construct(e, this)
+    );
     e.mem.set_u8(base.wrapping_add(0x24), 0);
     e.mem.set_u8(base.wrapping_add(0x25), 0);
     for offset in [0x28u32, 0x2c, 0x30, 0x34, 0x38] {

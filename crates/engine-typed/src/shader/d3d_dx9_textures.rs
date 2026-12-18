@@ -49,12 +49,8 @@ const BUFFER_DATA_FAILED_ARG: u32 = 0x0101_1584;
 const TEXTURE_DATA_CONSTRUCT: u32 = 0x00e8_a260;
 const TEXTURE_DATA_DESTRUCT: u32 = 0x00e8_a2b0;
 const PICK_FORMAT: u32 = 0x00e8_9ed0;
-const MULTISAMPLE_TYPE: u32 = 0x00e7_ccf0;
-const SHADER_CONSTRUCT: u32 = 0x00e8_18a0;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const MAKE_PASS: u32 = 0x00e8_04d0;
-const MAKE_STATE_GROUP: u32 = 0x00e7_f5d0;
-const GROUP_SET_STATE: u32 = 0x00e7_f430;
 
 const RENDERER_DEVICE: u32 = 0x288;
 const RENDERED_TEXTURE_DATA_SIZE: u32 = 0x70;
@@ -212,7 +208,11 @@ pub fn rendered_texture_data_create_surf(
         e.mem.set_u32(made, 0);
         let mut surface_result = 0u32;
         if kind != 0 {
-            let samples = e.call(MULTISAMPLE_TYPE, &args![kind]).u32();
+            let samples = typed_call!(
+                super::FAMILY,
+                0x00e7_ccf0,
+                super::d3d_system_desc::multisample_type_from_kind(e, kind)
+            );
             let width = e.mem.u32(base.wrapping_add(0xc));
             let height = e.mem.u32(base.wrapping_add(0x10));
             surface_result = e
@@ -649,11 +649,25 @@ pub fn error_shader_pre_process_pipeline(
     for (state, value) in [(0x3cu32, colour), (0x1d, 0), (0x1b, 0), (0xf, 0), (0x34, 0)] {
         let holder = e.mem.u32(base.wrapping_add(0x3c));
         if e.mem.u32(holder.wrapping_add(0x30)) == 0 {
-            let group = e.call(MAKE_STATE_GROUP, &args![]).u32();
+            let group = typed_call!(
+                super::FAMILY,
+                0x00e7_f5d0,
+                super::d3d_render_state_group::render_state_group_get_free(e)
+            );
             e.mem.set_u32(holder.wrapping_add(0x30), group);
         }
         let group = e.mem.u32(holder.wrapping_add(0x30));
-        e.call(GROUP_SET_STATE, &args![group, state, value, 1u32]);
+        typed_call!(
+            super::FAMILY,
+            0x00e7_f430,
+            super::d3d_render_state_group::render_state_group_set_state(
+                e,
+                Ptr::new(group),
+                state,
+                value,
+                1u8,
+            )
+        );
     }
     typed_call!(
         crate::nimain::FAMILY,
@@ -827,7 +841,11 @@ pub fn error_shader_create_declaration(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 00e909e0
 pub fn error_shader_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(SHADER_CONSTRUCT, &args![base]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_18a0,
+        super::d3d_render_state_group::shader_interface_construct(e, this)
+    );
     e.mem.set_u8(base.wrapping_add(0x24), 0);
     e.mem.set_u8(base.wrapping_add(0x25), 0);
     for offset in [0x28u32, 0x2c, 0x30, 0x34, 0x38] {
