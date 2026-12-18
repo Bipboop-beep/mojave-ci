@@ -834,6 +834,7 @@ const SHADER_CALLED: &[u32] = &[
     0x00b9_7e30,
     0x00b9_7de0,
     0x00e7_de90,
+    0x00e8_07d0,
     0x00e8_26d0,
 ];
 
@@ -8849,7 +8850,7 @@ fn tall_grass_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     e.register(0x00b7_07d0, |e, _| ret(e.mem.u32(TALL_GRASS_SWITCHES + 4)));
     e.register(0x00ba_a720, |_, _| ret(0));
     e.register(0x00ba_a850, |_, _| ret(0));
-    e.register(0x00e8_07d0, |_, _| ret(0x4242));
+    e.register(VT_FN + 0x2c, |_, _| ret(0));
     set(e, TALL_GRASS_SWITCHES, c.word(4));
     set(e, TALL_GRASS_SWITCHES + 4, c.word(6));
     e.mem.set_u8(0x011f_9ef0, c.word(5) as u8);
@@ -8858,6 +8859,7 @@ fn tall_grass_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     let vt = vtable(e, &[]);
     let this = obj(e, 0x1e0, vt);
     set(e, this + 0x18, w.renderer);
+    set(e, this + 0x1c, w.state);
     let t = e.mem.alloc(0x34);
     let words = [
         play_bits(c, 1),
@@ -8896,7 +8898,7 @@ fn tall_grass_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     for (k, v) in (0u32..).zip([ONE, 0xc000_0000, 0x4040_0000]) {
         set(e, light + 0xf0 + 4 * k, v);
     }
-    vec![this, 1, 2, 3, 4, state, 6, t, 8]
+    vec![this, 1, 2, 0, 4, state, 6, t, 8]
 }
 
 /// `TallGrassShader::SetupGeometry` (`00baac10`): main-thread code (`f32`, the exe's 24-bit products
@@ -9276,7 +9278,7 @@ fn tall_grass_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
         e.mem.set_u64(addr, value);
     }
     e.register(VT_FN + 0x60, |_, _| ret(0));
-    e.register(0x00e8_07d0, |_, _| ret(0x4242));
+    e.register(VT_FN + 0x2c, |_, _| ret(0));
     // `_CIfmod` (the CRT family's, its own tests) stands in: the exe's tables it reads through its
     // descriptor are not in the tests' memory. Both sides get `fmod` of the two doubles.
     e.register(0x00ec_913a, |_, a| {
@@ -9297,6 +9299,7 @@ fn tall_grass_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
         set(e, this + 0x1d0 + 4 * k, 0x7777_0000 + k);
     }
     set(e, this + 0x18, w.renderer);
+    set(e, this + 0x1c, w.state);
     let array = e.mem.alloc(0x30);
     set(e, this + 0x1a4, array);
     let entry = e.mem.alloc(0x30);

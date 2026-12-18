@@ -895,6 +895,7 @@ fn conditions_from_00aa1a70() {
         .assert_same();
     Diff::new(entry!(0x00b7_9930, methods::update_release_target(Ptr)))
         .family(&DISPATCH)
+        .goes_by_address(&[0x00e8_0190])
         .with_paths(
             &[
                 &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],

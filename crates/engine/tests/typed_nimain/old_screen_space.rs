@@ -515,7 +515,7 @@ fn element_array_and_pool_helpers() {
         old_screen_space::element_pool_destruct(Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE])
+    .goes_by_address(&[NI_FREE, D3D_PASS_RELEASE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_world(e);

@@ -774,6 +774,7 @@ fn cache_load_save_append_and_entries() {
     .goes_by_address(&[
         BSPLINE_DEGREE3_BASIS,
         RES_GET_18,
+        RESOURCE_GET_FIELD_20,
         HAVOK_ELEM_TYPE,
         RES_GET_28,
     ])
@@ -832,6 +833,8 @@ fn cache_load_save_append_and_entries() {
         RES_SET_20,
         RES_SET_24,
         RES_SET_28,
+        RESOURCE_SET_ADD,
+        MAP_SET_AT,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -884,6 +887,7 @@ fn cache_find_construct_and_destruct() {
         gpu_program_cache::find_cached_program(Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[RESOURCE_SET_ADD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let empty = setup_cache_world(e);

@@ -118,8 +118,6 @@ const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const MAP_GET_AT: u32 = 0x0085_3130;
-const SET_REALLOC: u32 = 0x00e8_e3a0;
-const SET_ADD: u32 = 0x00e8_ea60;
 const ARRAY_FREE: u32 = 0x00a4_7600;
 const ARRAY_REMOVE_AT: u32 = 0x00a4_7540;
 const LISTENER_CONSTRUCT: u32 = 0x00a4_14f0;
@@ -1465,7 +1463,11 @@ pub fn get_temp_blend_sequence(e: &mut Engine, this: Ptr, source: Ptr, extra: u3
             if temp != 0 {
                 add_ref(e, temp);
             }
-            e.call(SET_ADD, &args![pool, local]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_ea60,
+                crate::shader::d3d_program_cache::resource_set_add(e, Ptr::new(pool), local.addr(),)
+            );
             if temp != 0 {
                 release(e, temp);
             }
@@ -1521,7 +1523,11 @@ fn next_set_slot(e: &mut Engine, set: Ptr) -> u32 {
         } else {
             alloced.wrapping_add(alloced)
         };
-        e.call(SET_REALLOC, &args![set, new_size]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_e3a0,
+            crate::shader::d3d_program_cache::resource_set_realloc(e, set, new_size)
+        );
     }
     let used = e.mem.u32(set.addr() + SET_USED);
     let base = e.mem.u32(set.addr() + SET_BASE);

@@ -277,6 +277,7 @@ fn vector_deleting_destructor_destroys_one_or_an_array() {
 fn destroy_task_block_tears_down_the_block_and_copies() {
     Diff::new(entry!(0x00a5_6df0, geom_morpher_task::destroy_task_block()))
         .family(&ANIMATION)
+        .goes_by_address(&[D3D_PASS_RELEASE])
         .inputs(&[
             Input::Flag,
             Input::Flag,

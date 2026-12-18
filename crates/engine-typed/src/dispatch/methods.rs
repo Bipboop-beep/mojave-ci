@@ -1473,7 +1473,11 @@ pub fn update_release_target(e: &mut Engine, this: Ptr) {
     let count = e.mem.u32(object + FIELD_64).wrapping_sub(1);
     e.mem.set_u32(object + FIELD_64, count);
     if count == 0 {
-        e.call(0x00e8_0190, &args![object]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_0190,
+            crate::shader::d3d_pass::delete_or_recycle(e, engine_core::ptr::Ptr::new(object))
+        );
     }
 }
 

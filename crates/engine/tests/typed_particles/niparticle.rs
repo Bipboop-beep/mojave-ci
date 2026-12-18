@@ -939,6 +939,7 @@ fn update_task_pool_cleanup_frees_the_pool_object() {
     // its member at +8 (none or one).
     Diff::new(entry!(0x00c2_5ac0, update_task::pool_cleanup()))
         .ni_particle()
+        .goes_by_address(&[0x00e7_f900])
         .inputs(&[Input::Flag, Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, case| {
             task_stand_ins(e);

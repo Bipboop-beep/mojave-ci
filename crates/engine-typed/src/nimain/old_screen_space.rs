@@ -23,7 +23,6 @@ const NI_SCREEN_SPACE_CAMERA_RTTI: u32 = 0x011f_5e6c;
 
 const SCREEN_SPACE_POOL_SLOT: u32 = 0x011f_5e50;
 
-const D3D_PASS_RELEASE: u32 = 0x00e7_f900;
 const SCREEN_ELEMENT_CONSTRUCT_ADDR: u32 = 0x00a8_ff50;
 const COLOR_CONSTRUCT_ADDR: u32 = 0x004a_7800;
 
@@ -805,7 +804,15 @@ pub fn element_pool_destruct(e: &mut Engine, this: Ptr) {
         }
         let third = e.mem.u32(inner + 8);
         if third != 0 {
-            e.call(D3D_PASS_RELEASE, &args![third, 1u32]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e7_f900,
+                crate::shader::d3d_pass::chain_node_scalar_deleting_destructor(
+                    e,
+                    Ptr::new(third),
+                    1,
+                )
+            );
         }
         memory_deallocate(e, inner);
     }

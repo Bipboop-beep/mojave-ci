@@ -18,10 +18,6 @@ const UP: u32 = 0x0120_0550;
 const LIGHT_DIRECTION: u32 = 0x0120_0510;
 const LIGHT_AMBIENT: u32 = 0x0120_0520;
 const LIGHT_COLOUR: u32 = 0x0120_0570;
-/// What it calls by address: the base `SetupGeometry` (`00e807d0`). Whether a pass is a shadow pass (`00b630f0`), a
-/// property's active non-shadow lights (`00b707d0`), the point lights' set-up (`00baa720`) and the shadow pass's
-/// (`00baa850`) are this family's.
-const BASE_SETUP_GEOMETRY: u32 = 0x00e8_07d0;
 
 /// The rotation's entries and where the matrix keeps each scaled one (the first entry is stored first,
 /// with the pass between).
@@ -155,11 +151,22 @@ pub fn setup_geometry(
             );
         }
     });
-    e.call(
-        BASE_SETUP_GEOMETRY,
-        &args![this, geometry, word_2, word_3, word_4, state, word_6, transform, bound],
+    typed_call!(
+        shader::FAMILY,
+        0x00e8_07d0,
+        shader::d3d_shader::setup_transform(
+            e,
+            Ptr::new(this),
+            geometry,
+            word_2,
+            word_3,
+            word_4,
+            state,
+            word_6,
+            transform,
+            bound,
+        )
     )
-    .u32()
 }
 
 /// Whether the property has active non-shadow lights (`00b707d0`'s count, of which the exe tests the low 16 bits).

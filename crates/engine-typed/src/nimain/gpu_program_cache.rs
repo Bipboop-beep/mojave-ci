@@ -59,10 +59,7 @@ const LOAD_FLAG_BYTE: u32 = 0x00a5_7580;
 const LOAD_VERSION_WORD: u32 = 0x00a5_75b0;
 const SAVE_HEADER_BYTES: u32 = 0x00e9_84d0;
 const RESOURCE_GET_FIELD_1C: u32 = 0x00be_0ad0;
-const RESOURCE_GET_FIELD_20: u32 = 0x00aa_1ac0;
 const RESOURCE_SET_FIELD_1C: u32 = 0x00ee_a540;
-const RESOURCE_SET_ADD: u32 = 0x00e8_ea60;
-const MAP_SET_AT: u32 = 0x00e8_e1d0;
 
 const SLOT_DELETE: u32 = 0x00;
 const SLOT_FILE_IS_GOOD: u32 = 0x04;
@@ -807,7 +804,11 @@ pub fn save_entry(e: &mut Engine, this: Ptr, file: Ptr, desc: Ptr, name: Ptr) ->
 
         let w0 = e.call(RESOURCE_GET_FIELD_1C, &args![resource]).u32();
         write_word(e, f, w0);
-        let w1 = e.call(RESOURCE_GET_FIELD_20, &args![resource]).u32();
+        let w1 = typed_call!(
+            crate::shader::FAMILY,
+            0x00aa_1ac0,
+            crate::shader::d3d_shader::get_field_20(e, Ptr::new(resource))
+        );
         write_word(e, f, w1);
         let w2 = typed_call!(
             crate::havok::FAMILY,
@@ -927,7 +928,11 @@ pub fn find_cached_program(e: &mut Engine, this: Ptr, name: Ptr, resources: Ptr)
         let mut index = 0u32;
         while index < e.mem.u32(desc + 0x14) {
             let entry = e.mem.u32(desc + 0x0c).wrapping_add(index.wrapping_mul(4));
-            e.call(RESOURCE_SET_ADD, &args![resources, entry]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_ea60,
+                crate::shader::d3d_program_cache::resource_set_add(e, resources, entry)
+            );
             index += 1;
         }
         let program = e.mem.u32(desc + 8);
@@ -1204,7 +1209,15 @@ pub fn load_entry(e: &mut Engine, this: Ptr, stream: Ptr, flag: Ptr) -> bool {
                     add_ref(e, resource);
                 }
                 let desc = e.mem.u32(f + 0x18);
-                e.call(RESOURCE_SET_ADD, &args![desc.wrapping_add(0x0c), f + 0x10]);
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e8_ea60,
+                    crate::shader::d3d_program_cache::resource_set_add(
+                        e,
+                        Ptr::new(desc.wrapping_add(0x0c)),
+                        f + 0x10,
+                    )
+                );
                 release_ref(e, resource);
             }
             let next = e.mem.u32(f + 0x1c) + 1;
@@ -1215,7 +1228,16 @@ pub fn load_entry(e: &mut Engine, this: Ptr, stream: Ptr, flag: Ptr) -> bool {
             if e.mem.u32(desc.wrapping_add(8)) != 0 {
                 add_ref(e, desc);
                 let map = e.mem.u32(f + 0x50);
-                e.call(MAP_SET_AT, &args![map, f + 0x2c, desc]);
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e8_e1d0,
+                    crate::shader::d3d_program_cache::program_map_set_at(
+                        e,
+                        Ptr::new(map),
+                        f + 0x2c,
+                        desc,
+                    )
+                );
             }
         }
         let name = e.mem.u32(f + 0x2c);

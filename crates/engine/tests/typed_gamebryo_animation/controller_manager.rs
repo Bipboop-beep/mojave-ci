@@ -1147,6 +1147,7 @@ fn get_temp_blend_sequence_makes_or_reuses_one() {
         0x00a2_f170,
         controller_manager::get_temp_blend_sequence(Ptr, Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00e8_ea60])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[3, 7]),
@@ -1242,6 +1243,7 @@ fn controller_manager_process_clone_shares_or_clones_the_temp_sequences() {
         0x00a2_f420,
         controller_manager::controller_manager_process_clone(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00e8_e3a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         silent_counting(e);

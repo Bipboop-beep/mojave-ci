@@ -1348,7 +1348,14 @@ pub fn ni_d3_d_render_state_group_query_restore_render_states(
     const FIELD_2C: u32 = 0x2c;
     let group = e.mem.u32(this + FIELD_2C);
     if group != 0 {
-        e.call(0x00e7_ef40, &args![group]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_ef40,
+            crate::shader::d3d_default_shader::render_state_group_restore_render_states(
+                e,
+                engine_core::ptr::Ptr::new(group),
+            )
+        );
     }
     0
 }
