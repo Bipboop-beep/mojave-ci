@@ -880,7 +880,11 @@ pub fn ni_default_av_object_palette_invoke_map_remove_all(e: &mut Engine, this: 
         )
     );
     let scene = e.mem.u32(this.addr() + FIELD_18);
-    e.call(0x00a6_e870, &args![scene, this]);
+    {
+        let arg0 = scene;
+        let arg1 = this;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e870, crate::nimain::default_av_object_palette::recurse_and_add_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00a6ea00
@@ -2144,7 +2148,10 @@ pub fn memory_manager_initialize_globals(e: &mut Engine) {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let object = e.mem.u32(GLOBAL_OBJECT);
     if object != 0 {
-        e.call(0x00a9_0ac0, &args![object]);
+        {
+            let arg0 = object;
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0ac0, crate::nimain::old_screen_space::element_pool_destruct(e, crate::word_as(arg0)); registers arg0)
+        };
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, object]);
     }
     e.mem.set_u32(GLOBAL_OBJECT, 0u32);

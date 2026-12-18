@@ -36,8 +36,6 @@ const MODIFIER_LOAD_BINARY: u32 = 0x00c3_18b0;
 const MODIFIER_IS_EQUAL: u32 = 0x00c3_1830;
 const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
 const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
 /// `NiGetViewerString` (`00a7d330`) and its float (`00a7d550`) and bool (`00a7d370`)
 /// overloads, `NiPoint3::GetViewerString` (`00a59af0`), and the names.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -245,7 +243,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let random_axis = u8::from(e.mem.u8(low_local + 3) != 0);
         e.mem.set_u8(this.addr() + RANDOM_AXIS, random_axis);
     });
-    e.call(COLOR_LOAD_BINARY, &args![this.addr() + AXIS, s]);
+    {
+        let arg0 = this.addr() + AXIS;
+        let arg1 = s;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00c20c00
@@ -268,7 +270,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             stream_write(e, stream.addr(), slot, 1, local);
         }
     });
-    e.call(COLOR_SAVE_BINARY, &args![this.addr() + AXIS, stream]);
+    {
+        let arg0 = this.addr() + AXIS;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00c20d00

@@ -113,10 +113,11 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// the color (`NiColorA::SaveBinary`).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(0x00a3_7ec0, &args![this, stream]);
-    e.call(
-        0x00a6_98a0,
-        &args![this.addr().wrapping_add(COLOR_VALUE), stream],
-    );
+    {
+        let arg0 = this.addr().wrapping_add(COLOR_VALUE);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00a56070
@@ -328,7 +329,11 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, target: Ptr, value: Ptr) -> 
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(0x00a3_7980, &args![this, stream]);
     let color = this.addr().wrapping_add(COLOR_VALUE);
-    e.call(0x00a6_9800, &args![color, stream]);
+    {
+        let arg0 = color;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     if engine_core::abi::RetVal::into_ret(typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4c90,

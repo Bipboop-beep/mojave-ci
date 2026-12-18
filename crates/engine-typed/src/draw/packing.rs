@@ -125,7 +125,6 @@ pub fn unlock_vertices(e: &mut Engine, this: Ptr, buffer: u32) -> bool {
 /// `thiscall(record, size, the addresses of the offset and of a word for the chip's +0x10, a flag,
 /// the data's +0xc with its low byte replaced by its +0x14)`) and the chip maker (`00537d60`,
 /// `cdecl`, five words).
-const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
 const NEW_RECORD: u32 = 0x00e9_5230;
@@ -170,8 +169,8 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             (key_word & 0xffff_ff00) | u32::from(e.mem.u8(buffer_data.wrapping_add(0x14)));
         if streams > 1 {
             if u32::from(e.mem.u16(base.wrapping_add(0x34))) < streams {
-                e.call(ARRAY_SET_SIZE, &args![base.wrapping_add(0x2c), streams]);
-                e.call(ARRAY_SET_SIZE, &args![base.wrapping_add(0x3c), streams]);
+                { let arg0 = base.wrapping_add(0x2c); let arg1 = streams; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
+                { let arg0 = base.wrapping_add(0x3c); let arg1 = streams; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
             }
             if e.mem.u32(base.wrapping_add(0x4c)) >= u32::from(e.mem.u16(base.wrapping_add(0x34))) {
                 e.mem.set_u32(base.wrapping_add(0x4c), 0);

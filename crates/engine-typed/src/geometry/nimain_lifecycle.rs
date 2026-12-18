@@ -590,7 +590,7 @@ pub fn shutdown_module(e: &mut Engine) {
     );
     e.call(0x00a6_f4d0, &[]);
     e.call(0x00a6_a6f0, &[]);
-    e.call(0x00a8_f620, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_f620, crate::nimain::culling_property::sdm_shutdown(e); registers);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a7_6b30,
@@ -598,7 +598,7 @@ pub fn shutdown_module(e: &mut Engine) {
     );
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_32b0, crate::nimain::misc::destroy_shutdown_objects(e); registers);
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_2ae0, crate::nimain::misc::clear_renderer_instance(e); registers);
-    e.call(0x00a9_1930, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_1930, crate::nimain::old_screen_space::sdm_shutdown(e); registers);
     e.call(0x00a6_2280, &[]);
     typed_call!(
         crate::geometry::FAMILY,

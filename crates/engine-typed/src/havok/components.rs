@@ -1694,7 +1694,11 @@ pub fn bhknicollisionobject_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00c6b950
 pub fn bhknicollisionobject_construct_2(e: &mut Engine, this: Ptr, scene_object: Ptr) -> Ptr {
-    e.call(0x00a8_10d0, &args![this, scene_object]);
+    {
+        let arg0 = this;
+        let arg1 = scene_object;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_10d0, crate::nimain::collision_object::construct(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     component_finish_construction(e, this)
 }
 

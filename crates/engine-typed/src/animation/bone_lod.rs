@@ -74,7 +74,6 @@ const STREAM_SAVE_LINK_SLOT: u32 = 0x30;
 /// `NiTPointerMap::GetAt` (`00a53c30`), the pointer array's `SetSize` (`00a90180`) and `SetAt`
 /// (`00ba3aa0`), and `NiTSet<NiNode*>::Realloc` (`00a311e0`).
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const SET_REALLOC: u32 = 0x00a3_11e0;
 /// The allocator at `011f6238` whose `00aa3e40` hands out the sets and skin infos and whose
@@ -166,7 +165,11 @@ fn new_skin_info(e: &mut Engine) -> u32 {
 fn array_set_at_inline(e: &mut Engine, array: u32, index: u32, value: u32) {
     if index >= u32::from(e.mem.u16(array.wrapping_add(ARRAY_MAX_SIZE))) {
         let grow_by = u32::from(e.mem.u16(array.wrapping_add(ARRAY_GROW_BY)));
-        e.call(ARRAY_SET_SIZE, &args![array, grow_by.wrapping_add(index)]);
+        {
+            let arg0 = array;
+            let arg1 = grow_by.wrapping_add(index);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
     }
     if index >= u32::from(e.mem.u16(array.wrapping_add(ARRAY_SIZE))) {
         e.mem
@@ -605,10 +608,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
             e.mem.set_u32(set_slot, new);
             if index >= u32::from(e.mem.u16(clone_bones.wrapping_add(ARRAY_MAX_SIZE))) {
                 let grow_by = u32::from(e.mem.u16(clone_bones.wrapping_add(ARRAY_GROW_BY)));
-                e.call(
-                    ARRAY_SET_SIZE,
-                    &args![clone_bones, grow_by.wrapping_add(index)],
-                );
+                { let arg0 = clone_bones; let arg1 = grow_by.wrapping_add(index); engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
             }
             e.call(ARRAY_SET_AT, &args![clone_bones, index, set_slot]);
             if old != 0 {

@@ -603,8 +603,6 @@ pub fn compare_halfwords(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 }
 
 /// `NiMatrix3::SaveBinary` (`00a59a90`) and the three-float save (`00a69780`).
-const THREE_FLOATS_SAVE_BINARY: u32 = 0x00a6_9780;
-
 // Typed from 00a86cd0
 /// A transform's stream save (`thiscall`, the stream; `RET 4`): the rotation matrix at +0
 /// (`00a59a90`), the three floats at +0x24 (`00a69780`), then the 4-byte scale at +0x30
@@ -613,7 +611,11 @@ const THREE_FLOATS_SAVE_BINARY: u32 = 0x00a6_9780;
 pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
     let this = this.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9a90, crate::nimain::matrix3::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    e.call(THREE_FLOATS_SAVE_BINARY, &args![this + 0x24, stream]);
+    {
+        let arg0 = this + 0x24;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.with_stack(4, |e, count| {
         let count = count.addr();
         e.mem.set_u32(count, stream.addr());

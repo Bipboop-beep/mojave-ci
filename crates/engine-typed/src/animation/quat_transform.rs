@@ -31,11 +31,8 @@ const VERSION_WITHOUT_FLAGS: u32 = 0x0a01_006e;
 
 /// `NiColor::LoadBinary` and `NiQuaternion::LoadBinary` (`thiscall`, the stream): three and four
 /// floats read in place, here the translation and the rotation.
-const READ_THREE_FLOATS: u32 = 0x00a5_9be0;
-const READ_FOUR_FLOATS: u32 = 0x00a6_9800;
 /// `NiColor::SaveBinary` and `NiQuaternion::SaveBinary` (`thiscall`, the stream): three and four
 /// floats written in place, here the translation and the rotation.
-const WRITE_THREE_FLOATS: u32 = 0x00a6_9780;
 /// `NiGetViewerString` (`cdecl`, the text), its float overload (`cdecl`, (name, float)), and the
 /// point's and the quaternion's `GetViewerString` (`thiscall` on the value, the name): each answers
 /// a new string.
@@ -109,7 +106,11 @@ fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
 /// answers added to the output's position.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let t = this.addr();
-    e.call(WRITE_THREE_FLOATS, &args![this, stream]);
+    {
+        let arg0 = this;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a6_e4a0,
@@ -132,8 +133,16 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// checked word).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let (t, s) = (this.addr(), stream.addr());
-    e.call(READ_THREE_FLOATS, &args![this, stream]);
-    e.call(READ_FOUR_FLOATS, &args![t.wrapping_add(ROTATE), stream]);
+    {
+        let arg0 = this;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
+    {
+        let arg0 = t.wrapping_add(ROTATE);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     // Two stack words: the byte read and the component-size word.
     e.with_stack(8, |e, slots| {
         let byte = slots.addr();

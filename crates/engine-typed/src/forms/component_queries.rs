@@ -6118,7 +6118,11 @@ pub fn tesnpc_invoke_log_message(
                 )
             );
             e.vcall(attach, SLOT_8, &args![head_a, 1u32]);
-            e.call(0x00a6_e870, &args![head_a, palette]);
+            {
+                let arg0 = head_a;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e870, crate::nimain::default_av_object_palette::recurse_and_add_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
         }
         if head_b != 0 {
             let no_a = head_a == 0;
@@ -6134,7 +6138,11 @@ pub fn tesnpc_invoke_log_message(
                 )
             );
             e.vcall(root, SLOT_8, &args![head_b, 1u32]);
-            e.call(0x00a6_e870, &args![head_b, palette]);
+            {
+                let arg0 = head_b;
+                let arg1 = palette;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e870, crate::nimain::default_av_object_palette::recurse_and_add_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             e.vcall(head_b, SLOT_9, &args![root, 1u32]);
         }
         let mut target = if head_a != 0 {

@@ -48,7 +48,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const OBJECT_CAST: u32 = 0x0065_3290;
 const NI_COLOR_INTERPOLATOR_RTTI: u32 = 0x011f_3730;
 /// `NiColorExtraData::SetValue` (`00a893b0`; `thiscall`: a colour by value, four words).
-const COLOR_EXTRA_DATA_SET_VALUE: u32 = 0x00a8_93b0;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -345,10 +344,7 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
         }
         let [red, green, blue, alpha] =
             [0u32, 4, 8, 12].map(|offset| e.mem.u32(color.wrapping_add(offset)));
-        e.call(
-            COLOR_EXTRA_DATA_SET_VALUE,
-            &args![extra, red, green, blue, alpha],
-        );
+        { let arg0 = extra; let arg1 = red; let arg2 = green; let arg3 = blue; let arg4 = alpha; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_93b0, crate::nimain::color_extra_data::set_value(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4)); registers arg0, arg1, arg2, arg3, arg4) };
     });
 }
 

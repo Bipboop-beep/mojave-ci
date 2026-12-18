@@ -391,14 +391,11 @@ const CAMERA_FAR_SETTING: u32 = 0x0120_3144;
 const CAMERA_FOV_SETTING: u32 = 0x0120_3150;
 const CAMERA_HALF: u32 = 0x0107_0c80;
 const CAMERA_HOLDER: u32 = 0x011d_adb4;
-const CAMERA_LOOK_AT_WORLD_POINT: u32 = 0x00a7_01b0;
 const CAMERA_NAME: u32 = 0x0107_0c70;
 const CAMERA_NAME_TEXT: u32 = 0x0107_0c70;
 const CAMERA_POINTER: u32 = POINTER;
-const CAMERA_RAY: u32 = 0x00a7_1080;
 const CAMERA_SCALE: u32 = 0x0101_6264;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
-const CAMERA_WINDOW_POINT_TO_RAY: u32 = 0x00a7_1080;
 const CAPTION_A: u32 = 0x011d_a70c;
 const CAPTION_B: u32 = 0x011d_a700;
 const CAPTION_C: u32 = 0x011d_a6f4;
@@ -515,7 +512,6 @@ const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_SORT: u32 = 0x0083_fd60;
-const LOOK_AT_WORLD_POINT: u32 = 0x00a7_01b0;
 const LOST_FORMAT: u32 = 0x0101_c178;
 const LOST_ICON: u32 = 0x0102_08a0;
 const LUCK: u32 = 0x007c_58f0;
@@ -598,7 +594,6 @@ const REEL_RESULTS: u32 = 0xe8;
 const REEL_START: u32 = 0xdc;
 const REEL_TEXTURES: u32 = 0x114;
 const REFERENCE_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
-const REMOVE_FROM_PALETTE: u32 = 0x00a6_e8e0;
 const RENDERED_MENU_SETTING: u32 = 0x0040_8d60;
 const RENDERED_MENU_SETTING_OBJECT: u32 = 0x011d_b620;
 const RENDER_CULLING_BEGIN: u32 = 0x00c4_f270;
@@ -1066,7 +1061,6 @@ const WOBBLE: u32 = 0x00c5_d320;
 const WOBBLE_RATE: u32 = 0x0107_76c8;
 const WON_FORMAT: u32 = 0x0107_0d8c;
 const WON_ICON: u32 = 0x0103_a830;
-const WORLD_PT_TO_SCREEN_PT: u32 = 0x00a6_fc50;
 const WOUND_FORMULA: u32 = 0x0064_8d70;
 const XBOX_TEXT: u32 = 0x0101_fd1c;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
@@ -2645,10 +2639,7 @@ fn pick_button(e: &mut Engine, this: Ptr) {
                 0x0055_9450,
                 leaf::word_at_0(e, POINTER)
             );
-            e.call(
-                CAMERA_WINDOW_POINT_TO_RAY,
-                &args![camera, x, y, origin, direction, 0u32],
-            );
+            { let arg0 = camera; let arg1 = x; let arg2 = y; let arg3 = origin; let arg4 = direction; let arg5 = 0u32; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1080, crate::nimain::camera::window_point_to_ray(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5)); registers arg0, arg1, arg2, arg3, arg4, arg5) };
             let mut hit = false;
             if e.call(BOOK_PICK_OBJECTS, &args![pick, origin, direction, 0u32])
                 .bool()
@@ -2917,10 +2908,14 @@ fn screen_point(e: &mut Engine, object: u32, x: u32, y: u32) {
         crate::draw::packet::world_translate(e, crate::word_as(object))
     );
     let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER));
-    e.call(
-        WORLD_PT_TO_SCREEN_PT,
-        &args![camera, point, x, y, tolerance],
-    );
+    {
+        let arg0 = camera;
+        let arg1 = point;
+        let arg2 = x;
+        let arg3 = y;
+        let arg4 = tolerance;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_fc50, crate::nimain::camera::world_pt_to_screen_pt(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4)); registers arg0, arg1, arg2, arg3, arg4)
+    };
 }
 
 fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
@@ -4788,7 +4783,7 @@ pub fn update_head(
                 }
                 let third = e.vcall(player, 0x1b0, &args![0u32]).u32();
                 if third != 0 && engine_core::typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(third))) != 0 {
-                    e.call(REMOVE_FROM_PALETTE, &args![third, palette]);
+                    { let arg0 = third; let arg1 = palette; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     let saved = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
                     e.vcall(saved, 0x79c, &args![0u32]);
                     let owner = engine_core::typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(third)));
@@ -4796,7 +4791,7 @@ pub fn update_head(
                 }
                 let first = e.vcall(player, 0x1ac, &args![0u32]).u32();
                 if first != 0 && engine_core::typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(first))) != 0 {
-                    e.call(REMOVE_FROM_PALETTE, &args![first, palette]);
+                    { let arg0 = first; let arg1 = palette; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     let saved = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
                     e.vcall(saved, 0x794, &args![0u32]);
                     let saved = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
@@ -6037,7 +6032,7 @@ pub fn create_slot_camera(e: &mut Engine, _this: Ptr) -> u32 {
                 1.0f32.to_bits()
             )
         );
-        e.call(LOOK_AT_WORLD_POINT, &args![camera, target, up]);
+        { let arg0 = camera; let arg1 = target; let arg2 = up; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_01b0, crate::nimain::camera::look_at_world_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
         engine_core::typed_call!(crate::interface::FAMILY, 0x0073_3fd0, crate::interface::blackjack_menu::fn_00733fd0(e, crate::word_as(camera), crate::word_as(1.0f32.to_bits())));
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(at(-0x18)), crate::word_as(0.0f32.to_bits()), 0u8, 0u8); words at(-0x18), 0.0f32.to_bits(), 0u32, 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(camera), crate::word_as(at(-0x18))));
@@ -6917,7 +6912,7 @@ pub fn special_book_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
             0x0041_6870,
             leaf::point3_new(e, local(ebp, -0x74), zero, zero, zero)
         );
-        e.call(CAMERA_LOOK_AT_WORLD_POINT, &args![camera, target, up]);
+        { let arg0 = camera; let arg1 = target; let arg2 = up; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_01b0, crate::nimain::camera::look_at_world_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
         engine_core::typed_call!(crate::interface::FAMILY, 0x0073_3fd0, crate::interface::blackjack_menu::fn_00733fd0(e, crate::word_as(camera), crate::word_as(one)));
     });
     with_fixed_string(e, CAMERA_NAME_TEXT, |e, name| {
@@ -8734,10 +8729,7 @@ pub fn surgery_menu_place_decal(e: &mut Engine, _this: Ptr, x: f32, y: f32, good
             0x0055_9450,
             leaf::word_at_0(e, CAMERA_HOLDER)
         );
-        e.call(
-            CAMERA_RAY,
-            &args![camera, column, row, origin, direction, 0u32],
-        );
+        { let arg0 = camera; let arg1 = column; let arg2 = row; let arg3 = origin; let arg4 = direction; let arg5 = 0u32; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1080, crate::nimain::camera::window_point_to_ray(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5)); registers arg0, arg1, arg2, arg3, arg4, arg5) };
         for i in 0..3 {
             let word = e.global::<u32>(DEFAULT_HIT + 4 * i);
             e.mem.set_u32(hit + 4 * i, word);

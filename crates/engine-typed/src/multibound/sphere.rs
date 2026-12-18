@@ -26,8 +26,6 @@ const SPHERE_SIZE: u32 = 0x1c;
 const SPHERE_VTABLE: u32 = 0x0101_ea8c;
 /// A point's `LoadBinary` (`00a59be0`) and `SaveBinary` (`00a69780`); the stream's float load and
 /// save (`00a26df0`, `00a3da50`), cdecl with the float's address.
-const POINT_LOAD_BINARY: u32 = 0x00a5_9be0;
-const POINT_SAVE_BINARY: u32 = 0x00a6_9780;
 const STREAM_LOAD_FLOAT: u32 = 0x00a2_6df0;
 const STREAM_SAVE_FLOAT: u32 = 0x00a3_da50;
 /// `NiGetViewerString` (`00a7d330`), the word at `01203108` it is given, the float overload
@@ -135,10 +133,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c4_f9f0,
         shape::load_binary(e, this.cast(), stream)
     );
-    e.call(
-        POINT_LOAD_BINARY,
-        &args![this.addr().wrapping_add(CENTER), stream],
-    );
+    {
+        let arg0 = this.addr().wrapping_add(CENTER);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(
         STREAM_LOAD_FLOAT,
         &args![stream, this.addr().wrapping_add(RADIUS)],
@@ -164,10 +163,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c4_fa60,
         shape::save_binary_forward(e, this.cast(), stream)
     );
-    e.call(
-        POINT_SAVE_BINARY,
-        &args![this.addr().wrapping_add(CENTER), stream],
-    );
+    {
+        let arg0 = this.addr().wrapping_add(CENTER);
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9780, crate::nimain::color::color_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(
         STREAM_SAVE_FLOAT,
         &args![stream, this.addr().wrapping_add(RADIUS)],

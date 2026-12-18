@@ -38,7 +38,6 @@ const FIELD_CONSTRUCTOR: u32 = 0x00c3_1ff0;
 const FIELD_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_LOAD_BINARY: u32 = 0x00c3_2120;
 const FIELD_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// `NiPoint3::UnitCross` (`0053d1a0`), the point equality (`004390c0`), `NiTransform::Invert`
 /// (`004b4880`), the transform product (`0062c250`), the matrix-times-point (`004b4500`),
 /// `NiPoint3::Unitize` (`004a0c10`), `NiPoint3::Length` (`00457990`), `NiPoint3::operator*=`
@@ -84,7 +83,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
 /// (`NiColor::LoadBinary`, three floats).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(FIELD_LOAD_BINARY, &args![this, stream]);
-    e.call(COLOR_LOAD_BINARY, &args![this.addr() + DIRECTION, stream]);
+    {
+        let arg0 = this.addr() + DIRECTION;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00c26820

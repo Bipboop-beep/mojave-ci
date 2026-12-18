@@ -541,14 +541,18 @@ pub fn ni_color_a_invoke_load_base(e: &mut Engine, this: Ptr, stream: Ptr) {
             crate::word_as(stream)
         )
     );
-    e.call(0x00a6_9800, &args![this.addr() + OFFSET_4, stream]);
+    {
+        let arg0 = this.addr() + OFFSET_4;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00a29660
 pub fn ni_color_a_query_save_base(e: &mut Engine, stream: Ptr, key: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
     e.call(0x00a3_da50, &args![stream, key]);
-    e.call(0x00a6_98a0, &args![key.addr() + OFFSET_4, stream])
+    { let arg0 = key.addr() + OFFSET_4; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
 
@@ -938,7 +942,7 @@ pub fn volumetric_fog_shader_property_query_shader_property_load(
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
     e.call(0x00ba_92c0, &args![this, stream]);
-    e.call(0x00a6_9800, &args![this.addr() + OFFSET_60, stream])
+    { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
 
@@ -950,7 +954,7 @@ pub fn volumetric_fog_shader_property_query_shader_property_save(
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
     e.call(0x00ba_9380, &args![this, stream]);
-    e.call(0x00a6_98a0, &args![this.addr() + OFFSET_60, stream])
+    { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
 
@@ -1039,7 +1043,11 @@ pub fn effect_refraction_construct(e: &mut Engine, this: Ptr) -> Ptr {
             TEXTURE_DESTRUCT
         ],
     );
-    e.call(0x00a9_0180, &args![base + EFFECT_TEXTURES, ARGUMENT_2_2]);
+    {
+        let arg0 = base + EFFECT_TEXTURES;
+        let arg1 = ARGUMENT_2_2;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     this
 }
 

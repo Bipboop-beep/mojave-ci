@@ -62,7 +62,6 @@ const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const TARGET_NAME_FORMAT: u32 = 0x0109_7788;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 /// The interpolator's virtual slot that collapses it onto its keys.
 const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 /// The interlocked import slots and `NiRefObject::DeleteThis` (virtual slot 1).
@@ -629,10 +628,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     .u32();
                 let mut vertex = 0u32;
                 while vertex < e.mem.u32(object.wrapping_add(NUM_VERTS_PER_TARGET)) {
-                    e.call(
-                        COLOR_LOAD_BINARY,
-                        &args![vertices.wrapping_add(vertex.wrapping_mul(12)), stream],
-                    );
+                    { let arg0 = vertices.wrapping_add(vertex.wrapping_mul(12)); let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9be0, crate::nimain::color::color_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     vertex += 1;
                 }
                 let target = e

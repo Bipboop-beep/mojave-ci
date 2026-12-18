@@ -1655,7 +1655,11 @@ pub fn update_effect_step(e: &mut Engine, this: Ptr, manager: Ptr, _unused_2: u3
     const ARGUMENT_3: u32 = 0xc8;
     let base = this.addr();
     e.call(0x00ba_3f90, &args![this, 1u32]);
-    e.call(0x00a9_0180, &args![base + EFFECT_TEXTURES, ARGUMENT]);
+    {
+        let arg0 = base + EFFECT_TEXTURES;
+        let arg1 = ARGUMENT;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let param = component_new_shader_param(e, ARGUMENT_2);
     component_set_effect_param(e, base, 0, param);
     engine_core::typed_call!(

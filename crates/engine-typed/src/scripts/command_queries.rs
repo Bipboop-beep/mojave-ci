@@ -241,7 +241,6 @@ const QUERY_TEXT_OFF: u32 = 0x0103_d034;
 const QUERY_TEXT_ON: u32 = 0x0103_d038;
 const RADIAL_BLUR_INSTANCE: u32 = 0x011c_ae48;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
-const RECURSE_REMOVE_FROM_PALETTE: u32 = 0x00a6_e8e0;
 const REFERENCE_LIST_OWNER: u32 = 0x011e_0e80;
 const REFR_GET_NAME_TEXT: u32 = 0x0055_d520;
 const REFR_GET_TARGET_SLOT: u32 = 0x1d0;
@@ -1257,7 +1256,11 @@ fn rebuild_head(e: &mut Engine, query_reference: u32) {
                 crate::ai::actor_frame::word_at_18(e, crate::word_as(query_object))
             ) != 0
         {
-            e.call(RECURSE_REMOVE_FROM_PALETTE, &args![query_object, skeleton]);
+            {
+                let arg0 = query_object;
+                let arg1 = skeleton;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             let process = typed_call!(
                 leaf::FAMILY,
                 0x008d_8520,
@@ -1281,7 +1284,11 @@ fn rebuild_head(e: &mut Engine, query_reference: u32) {
                 crate::ai::actor_frame::word_at_18(e, crate::word_as(query_object))
             ) != 0
         {
-            e.call(RECURSE_REMOVE_FROM_PALETTE, &args![query_object, skeleton]);
+            {
+                let arg0 = query_object;
+                let arg1 = skeleton;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e8e0, crate::nimain::default_av_object_palette::recurse_and_remove_objects(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             let process = typed_call!(
                 leaf::FAMILY,
                 0x008d_8520,

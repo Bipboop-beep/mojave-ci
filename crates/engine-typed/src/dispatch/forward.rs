@@ -5730,11 +5730,11 @@ pub fn bhk_world_scale_origin(e: &mut Engine, this: Ptr, input: Ptr) {
 
 // Typed from 00c6b5e0
 pub fn bhk_ni_collision_object_set_scene_graph_object(e: &mut Engine, this: Ptr, arg: Ptr) {
-    const BHK_NI_COLLISION_OBJECT_SET_SCENE_GRAPH_OBJECT_TARGET: u32 = 0x00a8_10b0;
-    e.call(
-        BHK_NI_COLLISION_OBJECT_SET_SCENE_GRAPH_OBJECT_TARGET,
-        &args![this, arg],
-    );
+    {
+        let arg0 = this;
+        let arg1 = arg;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_10b0, crate::nimain::collision_object::set_scene_graph_object(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
 }
 
 // Typed from 00c75f40

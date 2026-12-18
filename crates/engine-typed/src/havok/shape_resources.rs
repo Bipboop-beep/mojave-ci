@@ -72,7 +72,6 @@ const ADD_PROPERTY: u32 = 0x00cd_2be0;
 const ARRAY_CLEAR: u32 = 0x00ca_4b20;
 const ARRAY_SET_SIZE: u32 = 0x00ca_47f0;
 const ARRAY_VTABLE: u32 = 0x010c_7600;
-const BASE_ADD_VIEWER_STRINGS: u32 = 0x00a8_1160;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CINFO_FLOAT: u32 = 0x010c_72c0;
 const CINFO_VECTOR_CONSTANT: u32 = 0x0101_2068;
@@ -80,8 +79,6 @@ const CLAMP_HIGH_DOUBLE: u32 = 0x0101_2070;
 const CLAMP_LOW_DOUBLE: u32 = 0x0101_1598;
 const CLASS_RTTI: u32 = 0x0126_82dc;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
-const COLLISION_BASE_LOAD_BINARY: u32 = 0x00a8_0fd0;
-const COLLISION_BASE_SAVE_BINARY: u32 = 0x00a8_1040;
 const COLLISION_CLASS_RTTI: u32 = 0x0126_7b70;
 const COLLISION_EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const COLLISION_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
@@ -2038,7 +2035,11 @@ pub fn bhk_ni_collision_object_load_binary(
     this: Ptr<BhkNiCollisionObject>,
     stream: Ptr,
 ) {
-    e.call(COLLISION_BASE_LOAD_BINARY, &args![this, stream]);
+    {
+        let arg0 = this;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_0fd0, crate::nimain::collision_object::load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let stream_io = e.mem.u32(stream.addr() + 0x24c);
     stream_flags(e, stream_io, 8, this);
     e.call(STREAM_FINISH_BINARY, &args![stream]);
@@ -2050,7 +2051,11 @@ pub fn bhk_ni_collision_object_save_binary(
     this: Ptr<BhkNiCollisionObject>,
     stream: Ptr,
 ) {
-    e.call(COLLISION_BASE_SAVE_BINARY, &args![this, stream]);
+    {
+        let arg0 = this;
+        let arg1 = stream;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_1040, crate::nimain::collision_object::save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let stream_io = e.mem.u32(stream.addr() + 0x250);
     stream_flags(e, stream_io, 0xc, this);
     let body = e.get(this, BhkNiCollisionObject::spWorldObject);
@@ -2065,7 +2070,11 @@ pub fn bhk_ni_collision_object_add_viewer_strings(
 ) {
     let (context, previous) = enter_scope(e);
     let array = strings.addr();
-    e.call(BASE_ADD_VIEWER_STRINGS, &args![this, strings]);
+    {
+        let arg0 = this;
+        let arg1 = strings;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_1160, crate::nimain::collision_object::add_viewer_strings(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let class_name = e.mem.u32(COLLISION_CLASS_RTTI);
     let text = e
         .call(COLLISION_NI_GET_VIEWER_STRING, &args![class_name])

@@ -125,7 +125,6 @@ const ARRAY_FREE: u32 = 0x00a4_7600;
 const ARRAY_REMOVE_AT: u32 = 0x00a4_7540;
 const LISTENER_CONSTRUCT: u32 = 0x00a4_14f0;
 const LISTENER_DESTRUCT: u32 = 0x00a4_1450;
-const PALETTE_ITEM_SET: u32 = 0x00a6_e550;
 const PALETTE_MAP_REMOVE_AT: u32 = 0x00aa_0250;
 
 /// Virtual slots.
@@ -1909,13 +1908,25 @@ pub fn fixed_string_map_set_at(e: &mut Engine, this: Ptr, key: Ptr, value: Ptr) 
     let mut item = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
     while item != 0 {
         if handle == e.mem.u32(item + 4) {
-            e.call(PALETTE_ITEM_SET, &args![this, item, key, value]);
+            {
+                let arg0 = this;
+                let arg1 = item;
+                let arg2 = key;
+                let arg3 = value;
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e550, crate::nimain::default_av_object_palette::map_set_item(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+            };
             return;
         }
         item = e.mem.u32(item);
     }
     let created = e.vcall(this.addr(), SLOT_NEW_ITEM, &args![]).u32();
-    e.call(PALETTE_ITEM_SET, &args![this, created, key, value]);
+    {
+        let arg0 = this;
+        let arg1 = created;
+        let arg2 = key;
+        let arg3 = value;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_e550, crate::nimain::default_av_object_palette::map_set_item(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+    };
     let table = e.mem.u32(this.addr() + MAP_HASH_TABLE);
     let head = e.mem.u32(table.wrapping_add(bucket.wrapping_mul(4)));
     e.mem.set_u32(created, head);

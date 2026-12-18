@@ -1201,7 +1201,11 @@ pub fn effect_motion_blur_construct(e: &mut Engine, this: Ptr) -> Ptr {
     for offset in [FIELD_6C, FIELD_70, FIELD_74] {
         e.mem.set_u32(base + offset, 0);
     }
-    e.call(0x00a9_0180, &args![base + EFFECT_TEXTURES, ARGUMENT]);
+    {
+        let arg0 = base + EFFECT_TEXTURES;
+        let arg1 = ARGUMENT;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(TABLE));
     e.mem.set_u32(base + FIELD_58, zero);
     e.mem.set_u32(base + FIELD_5C, value);

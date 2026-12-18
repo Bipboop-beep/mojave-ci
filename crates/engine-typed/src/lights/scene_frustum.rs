@@ -645,9 +645,7 @@ const FAR_EXTRA: u32 = 0x0106_b178;
 const NEAR_SHARE: u32 = 0x0101_8a90;
 const ACCUMULATOR_SOURCE: u32 = 0x00b5_40f0;
 const NI_CAMERA_CONSTRUCT: u32 = 0x00a7_12f0;
-const LOOK_AT_WORLD_POINT: u32 = 0x00a7_01b0;
 const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
-const FIT_NEAR_FAR: u32 = 0x00a7_0080;
 const DEPTH_PASS_FLAG: u32 = 0x011f_91b0;
 
 /// The light's shadow map and accumulator released (the map handed back to the renderer first).
@@ -945,7 +943,12 @@ fn shadow_camera<R: Real>(
         );
     }
     let camera = e.get(this, ShadowSceneLight::spShadowCamera);
-    e.call(LOOK_AT_WORLD_POINT, &args![camera, l.p, l.u]);
+    {
+        let arg0 = camera;
+        let arg1 = l.p;
+        let arg2 = l.u;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_01b0, crate::nimain::camera::look_at_world_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2)
+    };
     e.call(SET_VIEW_FRUSTUM, &args![camera, l.frustum]);
     typed_call!(
         crate::scene::FAMILY,
@@ -958,7 +961,11 @@ fn shadow_camera<R: Real>(
     let bound = bound_or_null(e, scene);
     let saved_far = x87_quiet_bits(e.mem.u32(l.frustum + 0x14));
     let camera = e.get(this, ShadowSceneLight::spShadowCamera);
-    e.call(FIT_NEAR_FAR, &args![camera, bound]);
+    {
+        let arg0 = camera;
+        let arg1 = bound;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_0080, crate::nimain::camera::fit_near_far_to_bound(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let depth_pass = e.global::<u32>(DEPTH_PASS_FLAG);
     let camera = e.get(this, ShadowSceneLight::spShadowCamera);
     copy_words(e, l.frustum, camera.wrapping_add(CAMERA_FRUSTUM), 7);

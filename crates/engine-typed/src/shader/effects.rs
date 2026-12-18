@@ -25,7 +25,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 /// `Setup`'s callees: the array sizer (`00ba3f90`), the `NiTArray` set-size (`00a90180`), the
 /// parameter's constructor and constant map set-up, and its pixel constant and render state.
 const SIZE_ARRAYS: u32 = 0x00ba_3f90;
-const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const PARAM_CONSTRUCT: u32 = 0x00b8_a9e0;
 const PARAM_INIT_CONSTANT_MAP: u32 = 0x00b8_ab10;
 const PARAM_SET_PIXEL_CONSTANT: u32 = 0x00b8_a790;
@@ -124,7 +123,11 @@ pub fn property_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn effect_setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
     let base = this.addr();
     e.call(SIZE_ARRAYS, &args![base, 1u32]);
-    e.call(ARRAY_SET_SIZE, &args![base + 0x28, 2u32]);
+    {
+        let arg0 = base + 0x28;
+        let arg1 = 2u32;
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     let block = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
         .u32();

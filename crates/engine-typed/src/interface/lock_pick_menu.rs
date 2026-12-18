@@ -170,7 +170,6 @@ const SCREEN_WIDTH_OVERRIDE: u32 = 0x011f_9434;
 /// The renderer's width and height words (`004dc1f0`, `004dc200`).
 const RENDER_WIDTH_WORD: u32 = 0x0118_947c;
 const RENDER_HEIGHT_WORD: u32 = 0x0118_9480;
-const CAMERA_LOOK_AT: u32 = 0x00a7_01b0;
 const NEAR_SETTING: u32 = 0x0120_3144;
 const FOV_SETTING: u32 = 0x0120_3150;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
@@ -1754,7 +1753,7 @@ pub fn lock_pick_menu_create_3d_camera(e: &mut Engine, _this: Ptr) -> u32 {
             ] {
                 e.mem.set_u32(at, x87_quiet_bits(value));
             }
-            e.call(CAMERA_LOOK_AT, &args![camera, point, up]);
+            { let arg0 = camera; let arg1 = point; let arg2 = up; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_01b0, crate::nimain::camera::look_at_world_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
         });
     });
     typed_call!(
