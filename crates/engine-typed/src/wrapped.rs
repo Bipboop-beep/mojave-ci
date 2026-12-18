@@ -5,8 +5,10 @@
 //! and JIP can intercept the muzzle-flash lookup. Callers dispatch by address so
 //! installing one of these hooks leaves the other families' direct calls intact.
 
+use crate::crt::{misc5, misc6, ni_file};
+use crate::render::texture_palette;
 use engine_core::typed::{Family, FamilyId, Threads};
-use engine_core::{entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub const FAMILY: FamilyId = FamilyId::new(42);
 
@@ -43,8 +45,49 @@ pub fn high_process_get_current_muzzle_flash(e: &mut Engine, this: Ptr) -> Ptr {
     Ptr::new(e.mem.u32(this.addr().wrapping_add(FIELD)))
 }
 
+fn retry_allocation(e: &mut Engine, size: u32, allocate: impl Fn(&mut Engine) -> u32) -> u32 {
+    const MAX_WAIT: u32 = 0x0126_fdfc;
+    let mut delay = 0u32;
+    loop {
+        let result = allocate(e);
+        if result != 0 || size == 0 || e.mem.u32(MAX_WAIT) == 0 {
+            return result;
+        }
+        e.call(0x00fd_f104, &args![delay]);
+        delay = delay.wrapping_add(1000);
+        if delay > e.mem.u32(MAX_WAIT) {
+            return 0;
+        }
+    }
+}
+
+// Typed from 00ed0d70
+pub fn realloc_crt(e: &mut Engine, block: u32, size: u32) -> u32 {
+    retry_allocation(e, size, |e| e.call(0x00ec_cf5d, &args![block, size]).u32())
+}
+
+// Typed from 00ed0dbe
+pub fn recalloc_crt(e: &mut Engine, block: u32, count: u32, size: u32) -> u32 {
+    retry_allocation(e, size, |e| {
+        e.call(0x00ee_1700, &args![block, count, size]).u32()
+    })
+}
+
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00ec_89e9, misc5::isalnum(u32) -> u32),
+        entry!(0x00ed_0d70, realloc_crt(u32, u32) -> u32),
+        entry!(0x00ed_0dbe, recalloc_crt(u32, u32, u32) -> u32),
+        entry!(0x00ed_dd7d, misc6::calloc(u32, u32) -> u32),
+        entry!(0x00ee_1700, misc6::recalloc(u32, u32, u32) -> u32),
+        entry!(0x00aa_14d0, ni_file::open(u32, u32, u32, u32) -> u32),
+        entry!(0x00aa_15f0, ni_file::file_size(u32) -> u32),
+        entry!(0x00aa_16d0, ni_file::seek(u32, i32, i32)),
+        entry!(0x00a6_1890, texture_palette::tex_map_remove(Ptr<_>, u32)),
+        entry!(
+            0x00a6_1a60,
+            texture_palette::entry_map_find(Ptr<_>, u32, u32, u32) -> bool
+        ),
         entry!(0x0043_c3b0, file_entry_offset(Ptr) -> u32),
         entry!(0x0045_12a0, set_cell_state(Ptr, u8)),
         entry!(0x005b_5e40, debug_print() -> u32),

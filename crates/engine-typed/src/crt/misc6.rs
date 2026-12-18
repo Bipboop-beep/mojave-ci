@@ -5,9 +5,7 @@
 //! `_calloc_impl`; and the start-up's command line and environment: `_wincmdln`, `parse_cmdline`
 //! and `_setenvp` (LIBCMT of MSVC 2008).
 //!
-//! `calloc` (`00eddd7d`) and `_recalloc` (`00ee1700`) of the same file stay translated: HeapReplacer
-//! overrides them (`overridable.tsv`). So are `_malloc_crt`, `_calloc_crt` and `free`, called here
-//! by address.
+//! HeapReplacer can replace `calloc` and `_recalloc`, so `wrapped` registers their fallbacks.
 //!
 //! The SEH frames of `__DestructExceptionObject` and `_calloc_impl` are not modelled, as in the
 //! translations: no guest exception unwinds through them. `_calloc_impl` calls its heap lock's
@@ -705,7 +703,46 @@ pub fn setenvp(e: &mut Engine) -> i32 {
     0
 }
 
-/// The file's functions, by exe address.
+// Typed from 00eddd7d
+pub fn calloc(e: &mut Engine, count: u32, size: u32) -> u32 {
+    e.with_stack(4, |e, slot| {
+        let error = slot.addr();
+        e.mem.set_u32(error, 0);
+        let block = typed_call!(FAMILY, 0x00ee_15e2, calloc_impl(e, count, size, error));
+        if block == 0 && e.mem.u32(error) != 0 {
+            let first: Ptr = typed_call!(FAMILY, 0x00ec_85e3, super::math::errno(e));
+            if first.addr() != 0 {
+                let target: Ptr = typed_call!(FAMILY, 0x00ec_85e3, super::math::errno(e));
+                e.mem.set_u32(target.addr(), e.mem.u32(error));
+            }
+        }
+        block
+    })
+}
+
+// Typed from 00ee1700
+pub fn recalloc(e: &mut Engine, block: u32, count: u32, size: u32) -> u32 {
+    if count != 0 && size > HEAP_MAX / count {
+        invalid(e, ENOMEM);
+        return 0;
+    }
+    let bytes = count.wrapping_mul(size);
+    let old = if block == 0 {
+        0
+    } else {
+        e.call(0x00ec_d31f, &args![block]).u32()
+    };
+    let result = e.call(0x00ec_cf5d, &args![block, bytes]).u32();
+    if result != 0 && bytes > old {
+        typed_call!(
+            FAMILY,
+            0x00ec_61c0,
+            super::mem::memset(e, result.wrapping_add(old), 0, bytes - old)
+        );
+    }
+    result
+}
+
 pub(crate) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00ee_5a8b, wcsncmp(u32, u32, u32) -> i32),
