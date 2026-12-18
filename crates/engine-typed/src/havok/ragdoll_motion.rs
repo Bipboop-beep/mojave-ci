@@ -375,7 +375,7 @@ fn allocate_from_router(e: &mut Engine, size: u32) -> u32 {
     e.vcall(allocator, 4, &args![size]).u32()
 }
 
-fn andps(a: Lanes, mask: Lanes) -> Lanes {
+pub(super) fn andps(a: Lanes, mask: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| f32::from_bits(a[lane].to_bits() & mask[lane].to_bits()))
 }
 
@@ -1070,7 +1070,7 @@ fn fild_unsigned(e: &Engine, value: u32) -> f64 {
     result
 }
 
-fn find_object_by_name(e: &mut Engine, world: u32, name: u32) -> u32 {
+pub(super) fn find_object_by_name(e: &mut Engine, world: u32, name: u32) -> u32 {
     let copy = if name == 0 {
         e.mem.u32(NULL_STRING)
     } else {
@@ -1088,7 +1088,7 @@ fn find_object_by_name(e: &mut Engine, world: u32, name: u32) -> u32 {
     })
 }
 
-fn first_child(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn first_child(e: &mut Engine, node: u32) -> u32 {
     let group = e.vcall(node, 0xc, &args![]).u32();
     if group != 0 && e.mem.u16(node + 0xa6) != 0 {
         let children = e.mem.u32(node + 0xa0);
@@ -1430,7 +1430,7 @@ fn motor_constraint(e: &mut Engine, controller: u32, index: u32) -> (u32, u32) {
     (entry, data)
 }
 
-fn multiply(a: Lanes, b: Lanes) -> Lanes {
+pub(super) fn multiply(a: Lanes, b: Lanes) -> Lanes {
     [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
 }
 
@@ -2173,10 +2173,11 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f840, crate::havok::strings_and_transforms::hkvector4_conversion::undoes_the_transform_of(e,crate::word_as(result),crate::word_as(transform),crate::word_as(entry + 0x10)));
             e.with_stack(0x90, |e, record| {
                 let r = record.addr();
-                {
-                    let parameters = args![record];
-                    e.inline_helper().call(0x00c7_4ed0, &parameters).ptr::<()>()
-                };
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c7_4ed0,
+                    crate::havok::ragdoll_controller_ops::bhkragdollcontroller_dispatch::fills_the_record_with_defaults(e, record)
+                );
                 copy_quiet(e, entry + 8, r + 0x28);
                 copy_quiet(e, entry + 8, r + 0x2c);
                 let bones = [0, 2, 4].map(|offset| e.mem.u16(triple + offset));
@@ -3880,7 +3881,7 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
     e.with_stack(FOOT_RECORD_SIZE, |e, record| {
         let record = record.addr();
         e.call(FOOT_RECORD_INIT, &args![record]);
-        let succeeded = {let parameters=args![this, record, setup]; e.inline_helper().call(0x00c7_7ac0,&parameters).bool()};
+        let succeeded = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_7ac0, crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::resolve_leg_bones(e,crate::word_as(this),crate::word_as(record),crate::word_as(setup)));
         let mappers = e.mem.u32(base + 0x2a4);
         let skeleton = e.mem.u32(mappers + 0xc);
         if !succeeded {

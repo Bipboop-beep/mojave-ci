@@ -87,7 +87,11 @@ pub fn place(e: &mut Engine, this: Ptr, input: Ptr, out: Ptr, pose: Ptr) {
         e.mem.set_f32(t + 144, blend);
         if blend > e.mem.f32(0x0101_3ea4) {
             let solver = f + 320;
-            e.call(0x00c7_4ed0, &args![ Ptr::<()>::new(solver)]).ptr::<()>();
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_4ed0,
+                crate::havok::ragdoll_controller_ops::bhkragdollcontroller_dispatch::fills_the_record_with_defaults(e, Ptr::new(solver))
+            );
             for off in [0, 2, 4] {
                 e.mem.set_u16(solver + off, e.mem.u16(t + 20 + off));
             }

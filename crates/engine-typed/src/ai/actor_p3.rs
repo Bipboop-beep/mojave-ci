@@ -14260,7 +14260,6 @@ const CONTROLLER_TYPE_11F36AC: u32 = 0x011f_36ac;
 const CONTROLLER_OWNER_SLOT_8C: u32 = 0x8c;
 /// `bhkRagdollController::GetEyeOffset` (Xbox PDB): thiscall on the
 /// controller, fills the 12-byte vector at the pointer; returns a byte.
-const RAGDOLL_GET_EYE_OFFSET: u32 = 0x00c7_57b0;
 /// Global words the eye position starts from (`0x011f426c`, three
 /// `float`s).
 const EYE_POSITION_DEFAULT: u32 = 0x011f_426c;
@@ -14687,8 +14686,7 @@ pub fn fn_008a2fa0(e: &mut Engine, this: Ptr<Actor>, out: Ptr) -> u32 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, eye_offset));
             let ragdoll = e.get(this, Actor::pRagdollController).addr();
             if ragdoll != 0
-                && e.call(RAGDOLL_GET_EYE_OFFSET, &args![ragdoll, eye_offset])
-                    .bool()
+                && engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_57b0, crate::havok::ragdoll_controller_ops::bhkragdollcontroller_sdk::bhk_ragdoll_controller_get_eye_offset(e,crate::word_as(ragdoll),crate::word_as(eye_offset)))
             {
                 let z = e.mem.u32(eye_offset + 8);
                 e.mem.set_u32(position + 8, z);
