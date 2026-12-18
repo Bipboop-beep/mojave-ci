@@ -22,7 +22,6 @@ const SET_LOD_MULTIPLIER_TYPE: u32 = 0x00b4_dec0;
 /// `BSStringT`'s constructor and destructor.
 /// `NiNode::GetViewerStrings`, `NiGetViewerString` (`cdecl`), the string list's append and the
 /// bounded format (`cdecl(buffer, size, format, ..)`).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const FORMAT: u32 = 0x0040_6d00;
 
 const VTABLE: u32 = 0x0106_68e4;
@@ -395,7 +394,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr<BSTreeNode>, strings: u32) {
     // The list takes a string by the address of a pointer to it.
     e.with_stack(8, |e, held| {
         let (class, line) = (held.addr() + 4, held.addr());
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(TEXT_CLASS)); registers TEXT_CLASS).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(TEXT_CLASS)); registers TEXT_CLASS).u32();
         e.mem.set_u32(class, text);
         typed_call!(
             crate::ai::FAMILY,

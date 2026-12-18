@@ -2435,7 +2435,7 @@ pub fn tes_object_cell_create_canopy_shadow_mask_for_cell(
             0x00a7_fc00,
             crate::nimain::rendered_texture::create(
                 e,
-                name,
+                name.addr(),
                 ARGUMENT,
                 ARGUMENT,
                 Ptr::new(renderer),

@@ -169,7 +169,6 @@ const MINUS_ONE: u32 = 0x0101_a6b0;
 const QUAD_NORMAL: u32 = 0x011f_426c;
 /// `NiTriShape::NiTriShape` (`00a74410`), the billboard node's constructor and mode setter
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
-const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
 /// `BSShaderData`'s constructor and convert (`00baf3c0`, `00bb0180`); the local is 0xb8
@@ -337,7 +336,7 @@ fn quad_shape(e: &mut Engine, arrays: [u32; 5]) -> u32 {
         return 0;
     }
     let [points, normals, colors, coordinates, triangles] = arrays;
-    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(points), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, points, normals, colors, coordinates, 1u32, 0u32, 2u32, triangles)
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4410, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(points), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, points, normals, colors, coordinates, 1u32, 0u32, 2u32, triangles)
     .u32()
 }
 

@@ -335,11 +335,17 @@ pub(super) fn run_intersector_find(
     out_normal: Ptr,
     out_normal_negated: Ptr,
 ) -> bool {
-    e.call(
-        INTERSECTOR_FIND,
-        &args![intersector, first_velocity, second_velocity],
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00ea_e7a0,
+        crate::collision::intersector_base::find(
+            e,
+            crate::word_as(intersector),
+            crate::word_as(first_velocity),
+            crate::word_as(second_velocity)
+        )
     );
-    let contact_time = e.call(INTERSECTOR_CONTACT_TIME, &args![intersector]).f64();
+    let contact_time = engine_core::typed_call!(crate::collision::FAMILY, 0x00ea_e6f0, crate::collision::intersector_base::contact_time(e, crate::word_as(intersector)); registers intersector).f64();
     e.mem.set_u32(out_time.addr(), x87_store32(contact_time));
     if !intersector_hit(e, intersector) {
         typed_call!(
@@ -349,7 +355,7 @@ pub(super) fn run_intersector_find(
         );
         return false;
     }
-    let point = e.call(INTERSECTOR_CONTACT_POINT, &args![intersector]).u32();
+    let point = engine_core::typed_call!(crate::collision::FAMILY, 0x00ea_e700, crate::collision::intersector_base::contact_point(e, crate::word_as(intersector)); registers intersector).u32();
     copy_point(e, out_point.addr(), point);
     if want_normals {
         let normal = e

@@ -28,11 +28,6 @@ const TARGET_RESET: u32 = 0xd8;
 /// compared with (`010241b0`): no time yet.
 const NO_TIME_FLOAT: u32 = 0x0101_5f5c;
 const NO_TIME_DOUBLE: u32 = 0x0102_41b0;
-const TIME_CONTROLLER_CONSTRUCTOR: u32 = 0x00a6_d220;
-const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
-const TIME_CONTROLLER_DESTRUCTOR: u32 = 0x00a6_d290;
-const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 // Typed from 00a2f8b0
 /// `NiPSysResetOnLoopCtlr::RegisterStreamables`: a jump to `NiTimeController::RegisterStreamables`
@@ -72,7 +67,7 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// `NiPSysResetOnLoopCtlr::_scalar_deleting_destructor_`: the time controller's destructor body,
 /// then, with bit 0 of `flags`, the sized delete of 0x38 bytes. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCTOR, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -95,12 +90,12 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x38u32)
     );
     if block != 0 {
-        engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCTOR, crate::nimain::time_controller::construct(e, crate::word_as(block)); registers block);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(block)); registers block);
         let no_time = super::data::quiet(e.global::<u32>(NO_TIME_FLOAT));
         e.mem.set_u32(block + LAST_SCALED_TIME, no_time);
         e.mem.set_u32(block, VTABLE);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(block), crate::word_as(process)); registers this, block, process);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cfe0, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(block), crate::word_as(process)); registers this, block, process);
     Ptr::new(block)
 }
 
@@ -162,8 +157,8 @@ pub fn target_is_required_type(e: &mut Engine, this: Ptr<NiTimeController>) -> b
 /// `NiPSysResetOnLoopCtlr::GetViewerStrings`: the time controller's strings, then the class name
 /// appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d830, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
 }

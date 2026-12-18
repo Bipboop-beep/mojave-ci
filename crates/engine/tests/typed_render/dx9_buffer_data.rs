@@ -1,5 +1,6 @@
 //! Differential tests for DX9 buffer data and texture stage helpers (`gamebryo-059`, 35 functions).
 
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -292,12 +293,8 @@ fn dx9_targets_bits_and_list_walks() {
     .run()
     .assert_same();
 
-    for entry_fn in [
-        entry!(0x00e7_cdf0, dx9_buffer_data::has_depth_bits(Ptr) -> bool),
-        entry!(0x00e7_ce10, dx9_buffer_data::has_stencil_bits(Ptr) -> bool),
-    ] {
-        Diff::new(entry_fn)
-            .family(&RENDER)
+    let configure = |diff: Diff| {
+        diff.family(&RENDER)
             .goes_by_address(&[FORMAT_GET_BITS])
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -314,28 +311,18 @@ fn dx9_targets_bits_and_list_walks() {
                 }
                 vec![this]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e7_cdf0, dx9_buffer_data::has_depth_bits(Ptr) -> bool))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_ce10, dx9_buffer_data::has_stencil_bits(Ptr) -> bool))
+        .with(configure)
+        .run()
+        .assert_same();
 
-    for (with_arg, entry_fn) in [
-        (
-            false,
-            entry!(
-                0x00e7_cec0,
-                dx9_buffer_data::release_all_additional_depth_buffers()
-            ),
-        ),
-        (
-            true,
-            entry!(
-                0x00e7_cf00,
-                dx9_buffer_data::recreate_all_additional_depth_buffers(u32)
-            ),
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&RENDER)
+    let configure = |diff: Diff, with_arg: bool| {
+        diff.family(&RENDER)
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(&[0, 2])])
             .setup(move |e, c| {
@@ -362,9 +349,21 @@ fn dx9_targets_bits_and_list_walks() {
                     vec![]
                 }
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_cec0,
+        dx9_buffer_data::release_all_additional_depth_buffers()
+    ))
+    .with(|d| configure(d, false))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_cf00,
+        dx9_buffer_data::recreate_all_additional_depth_buffers(u32)
+    ))
+    .with(|d| configure(d, true))
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -496,41 +495,30 @@ fn dx9_recreate_paths() {
 
 #[test]
 fn dx9_destructors_rttis_and_shutdowns() {
-    for entry_fn in [
-        entry!(0x00e7_d220, dx9_buffer_data::texture_buffer_data_get_rtti(Ptr) -> u32),
-        entry!(0x00e7_d550, dx9_buffer_data::implicit_buffer_data_get_rtti(Ptr) -> u32),
-        entry!(0x00e7_d680, dx9_buffer_data::implicit_depth_stencil_get_rtti(Ptr) -> u32),
-        entry!(0x00e7_d9c0, dx9_buffer_data::additional_depth_stencil_get_rtti(Ptr) -> u32),
-    ] {
-        Diff::new(entry_fn)
-            .family(&RENDER)
+    let configure = |diff: Diff| {
+        diff.family(&RENDER)
             .control_words(&[MAIN_THREAD])
             .setup(|_, _| vec![0x1000])
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e7_d220, dx9_buffer_data::texture_buffer_data_get_rtti(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_d550, dx9_buffer_data::implicit_buffer_data_get_rtti(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_d680, dx9_buffer_data::implicit_depth_stencil_get_rtti(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_d9c0, dx9_buffer_data::additional_depth_stencil_get_rtti(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
-    for entry_fn in [
-        entry!(0x00e7_d180, dx9_buffer_data::release_buffer_surface(Ptr)),
-        entry!(
-            0x00e7_d1b0,
-            dx9_buffer_data::texture_buffer_data_destruct(Ptr)
-        ),
-        entry!(
-            0x00e7_d490,
-            dx9_buffer_data::texture_buffer_data_shutdown(Ptr)
-        ),
-        entry!(
-            0x00e7_d4e0,
-            dx9_buffer_data::implicit_buffer_data_destruct(Ptr)
-        ),
-        entry!(
-            0x00e7_d560,
-            dx9_buffer_data::implicit_buffer_data_shutdown(Ptr)
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&RENDER)
+    let configure = |diff: Diff| {
+        diff.family(&RENDER)
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -545,17 +533,45 @@ fn dx9_destructors_rttis_and_shutdowns() {
                 }
                 vec![this]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_d180,
+        dx9_buffer_data::release_buffer_surface(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_d1b0,
+        dx9_buffer_data::texture_buffer_data_destruct(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_d490,
+        dx9_buffer_data::texture_buffer_data_shutdown(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_d4e0,
+        dx9_buffer_data::implicit_buffer_data_destruct(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_d560,
+        dx9_buffer_data::implicit_buffer_data_shutdown(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
-    for entry_fn in [
-        entry!(0x00e7_d230, dx9_buffer_data::texture_buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00e7_d620, dx9_buffer_data::buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00e7_d690, dx9_buffer_data::implicit_buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(entry_fn)
-            .family(&RENDER)
+    let configure = |diff: Diff| {
+        diff.family(&RENDER)
             .goes_by_address(&[NI_SIZED_DELETE])
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -566,9 +582,10 @@ fn dx9_destructors_rttis_and_shutdowns() {
                 e.mem.set_u32(this + 0x14, com);
                 vec![this, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e7_d230, dx9_buffer_data::texture_buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
+    Diff::new(entry!(0x00e7_d620, dx9_buffer_data::buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
+    Diff::new(entry!(0x00e7_d690, dx9_buffer_data::implicit_buffer_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
 
     Diff::new(entry!(
         0x00e7_d940,

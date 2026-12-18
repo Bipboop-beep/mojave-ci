@@ -24,7 +24,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
 /// `00a6d2d0` (`cdecl`, one word; engine map `NiTimeController::StartAnimations`).
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// The game time `float` (`011c3c08`) and the `double` subtracted from it (`01090008`).
 const GAME_TIME: u32 = 0x011c_3c08;
 const TIME_STEP: u32 = 0x0109_0008;
@@ -118,7 +117,7 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
         super::operations::muzzleflash_call_member_projectile_light(e, crate::word_as(this))
     );
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(node)); registers node);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(node)); registers node);
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
     typed_call!(
         crate::scene::FAMILY,

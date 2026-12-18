@@ -1044,7 +1044,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`00a7d410`, `(name, value)`), the bool form (`00a7d370`), the float form (`00a7d550`), the
 /// signed form (`00a7d4d0`) and the string form (`00a7d5e0`).
 const NI_INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_BYTE: u32 = 0x00a7_d410;
 const VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -1095,7 +1094,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         e.mem.set_u32(local, this.addr());
         e.mem.set_u32(argument, strings.addr());
         let class_name = e.mem.u32(NI_BLEND_INTERPOLATOR_RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string(e, strings, argument, text);
         let size = u32::from(byte(e, this, ARRAY_SIZE));
         let text = e
@@ -1193,7 +1192,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                         (0x0109_6a68, ITEM_EASE_SPINNER),
                     ] {
                         let value = x87_quiet_bits(e.mem.u32(entry(e) + field));
-                        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
+                        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
                         append_viewer_string(e, strings, local, text);
                     }
                     let interpolator = e.mem.u32(entry(e));

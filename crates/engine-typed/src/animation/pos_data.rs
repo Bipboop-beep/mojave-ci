@@ -48,7 +48,6 @@ const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
 /// `NiGetViewerString` (`00a7d330`) and its count overload (`00a7d510`), the viewer-string
 /// array's `SetSize` (`0096ad30`) and `SetAt` (`0096ae90`), and `"m_uiNumKeys"`.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_COUNT: u32 = 0x00a7_d510;
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -380,7 +379,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         add_viewer_string(e, strings, slot, text);
         let count = e.mem.u32(at.wrapping_add(KEY_COUNT));
         let text = e

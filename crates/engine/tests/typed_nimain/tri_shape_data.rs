@@ -5,6 +5,7 @@ use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
     register_stream_doubles,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -28,20 +29,19 @@ const FAKE_READ: u32 = 0x00ff_3354;
 const FAKE_WRITE: u32 = 0x00ff_3358;
 const FAKE_SAVE_LINK: u32 = 0x00ff_335c;
 
-fn shape_diff(target: (u32, AbiFn)) -> Diff {
-    Diff::new(target)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
+fn shape_diff(diff: Diff) -> Diff {
+    diff.family(&NIMAIN).control_words(&[MAIN_THREAD])
 }
 
 #[test]
 fn tri_shape_data_constructors_and_accessors() {
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b630,
         tri_shape_data::construct_with_arrays(
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32
         ) -> Ptr
     ))
+    .with(shape_diff)
     .goes_by_address(&[TRI_BASED_CONSTRUCT_DATA])
     .setup(|e, _| {
         e.register(TRI_BASED_CONSTRUCT_DATA, |e, a| {
@@ -54,10 +54,11 @@ fn tri_shape_data_constructors_and_accessors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b690,
         tri_shape_data::construct_default(Ptr) -> Ptr
     ))
+    .with(shape_diff)
     .goes_by_address(&[GEOM_DATA_CONSTRUCT])
     .setup(|e, _| {
         e.register(GEOM_DATA_CONSTRUCT, |_, a| a[0].into_ret());
@@ -66,10 +67,11 @@ fn tri_shape_data_constructors_and_accessors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b6c0,
         tri_shape_data::replace_triangles(Ptr, u32, u32)
     ))
+    .with(shape_diff)
     .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -86,18 +88,20 @@ fn tri_shape_data_constructors_and_accessors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b700,
         tri_shape_data::set_triangles(Ptr, u32, u32)
     ))
+    .with(shape_diff)
     .setup(|e, _| vec![e.mem.alloc(0x58), 0x0002_0007, 0x4000])
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b720,
         tri_shape_data::get_triangle_indices(Ptr, u32, Ptr, Ptr, Ptr)
     ))
+    .with(shape_diff)
     .inputs(&[Input::Of(&[0, 1, 0x0001_0001])])
     .setup(|e, c| {
         let this = e.mem.alloc(0x58);
@@ -112,10 +116,11 @@ fn tri_shape_data_constructors_and_accessors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b760,
         tri_shape_data::get_strip_data(Ptr, u32, u32, u32, u32)
     ))
+    .with(shape_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x58);
         e.mem.set_u16(this + 0x40, 6);
@@ -129,10 +134,11 @@ fn tri_shape_data_constructors_and_accessors() {
 
 #[test]
 fn tri_shape_data_equality_blocks_and_destructors() {
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b7e0,
         tri_shape_data::is_equal(Ptr, Ptr) -> bool
     ))
+    .with(shape_diff)
     .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -168,10 +174,11 @@ fn tri_shape_data_equality_blocks_and_destructors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b870,
         tri_shape_data::construct_shared_normal_entry(Ptr) -> Ptr
     ))
+    .with(shape_diff)
     .setup(|e, _| {
         let entry = e.mem.alloc(8);
         e.mem.set_u32(entry, 0xffff_ffff);
@@ -181,10 +188,11 @@ fn tri_shape_data_equality_blocks_and_destructors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b880,
         tri_shape_data::delete_sna_memory_block(Ptr, u32) -> Ptr
     ))
+    .with(shape_diff)
     .goes_by_address(&[NI_FREE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -202,7 +210,8 @@ fn tri_shape_data_equality_blocks_and_destructors() {
     .run()
     .assert_same();
 
-    shape_diff(entry!(0x00a7_b8c0, tri_shape_data::destruct(Ptr)))
+    Diff::new(entry!(0x00a7_b8c0, tri_shape_data::destruct(Ptr)))
+        .with(shape_diff)
         .goes_by_address(&[NI_FREE, TRI_BASED_DESTRUCT])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -225,10 +234,11 @@ fn tri_shape_data_equality_blocks_and_destructors() {
         .run()
         .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_b920,
         tri_shape_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(shape_diff)
     .goes_by_address(&[NI_FREE, TRI_BASED_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -244,7 +254,8 @@ fn tri_shape_data_equality_blocks_and_destructors() {
 
 #[test]
 fn tri_shape_data_streaming_and_viewer_strings() {
-    shape_diff(entry!(0x00a7_b940, tri_shape_data::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00a7_b940, tri_shape_data::load_binary(Ptr, Ptr)))
+        .with(shape_diff)
         .goes_by_address(&[GEOM_DATA_LOAD, NI_ALLOC, CONSTRUCT_ARRAY])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -305,7 +316,8 @@ fn tri_shape_data_streaming_and_viewer_strings() {
         .run()
         .assert_same();
 
-    shape_diff(entry!(0x00a7_bbe0, tri_shape_data::save_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00a7_bbe0, tri_shape_data::save_binary(Ptr, Ptr)))
+        .with(shape_diff)
         .goes_by_address(&[GEOM_DATA_SAVE])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -333,10 +345,11 @@ fn tri_shape_data_streaming_and_viewer_strings() {
         .run()
         .assert_same();
 
-    shape_diff(entry!(
+    Diff::new(entry!(
         0x00a7_bd60,
         tri_shape_data::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(shape_diff)
     .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);

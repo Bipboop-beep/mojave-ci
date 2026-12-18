@@ -7,7 +7,7 @@
 
 use super::NiPSysData;
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::Engine;
 
 /// `NiPSysEmitter` (Xbox PDB) fields, floats as their bits: the speed and its variation (+0x18,
 /// +0x1c), the declination and its variation (+0x20, +0x24), the planar angle and its variation

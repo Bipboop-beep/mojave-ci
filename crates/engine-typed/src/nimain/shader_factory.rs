@@ -61,7 +61,6 @@ pub fn unregister_all_shaders(e: &mut Engine) {
     }
 }
 
-// Typed from 00aa0020
 pub fn report_error(e: &mut Engine, code: u32, detail: u32, format: Ptr, rest: &[u32]) -> u32 {
     let factory = e.global::<u32>(SHADER_FACTORY_SINGLETON);
     if factory == 0 {
@@ -98,6 +97,7 @@ pub fn report_error(e: &mut Engine, code: u32, detail: u32, format: Ptr, rest: &
     })
 }
 
+// Typed from 00aa0020
 pub fn report_error_entry(e: &mut Engine, words: &[u32]) -> Ret {
     let result = report_error(e, words[0], words[1], Ptr::new(words[2]), &words[3..]);
     Ret {

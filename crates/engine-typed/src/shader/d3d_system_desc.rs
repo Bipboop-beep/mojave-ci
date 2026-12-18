@@ -12,7 +12,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const CHANNEL_MASK: u32 = 0x00a6_2190;
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const POOL_REFILL: u32 = 0x0043_a080;
 
@@ -1134,7 +1133,9 @@ pub fn d3d_format_from_pixel_format(e: &mut Engine, pixel_format: Ptr) -> u32 {
         return hint;
     }
     let bits = e.mem.u8(format.wrapping_add(1));
-    let mask = |e: &mut Engine, channel: u32| e.call(CHANNEL_MASK, &args![format, channel]).u32();
+    let mask = |e: &mut Engine, channel: u32| {
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a6_2190, crate::animation::pixel_format::get_mask(e, crate::word_as(format), crate::word_as(channel)); registers format, channel).u32()
+    };
     let channel_bits = |e: &mut Engine, channel: u32| {
         typed_call!(
             crate::nimain::FAMILY,

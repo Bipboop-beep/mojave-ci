@@ -12,7 +12,6 @@ use engine_core::typed_call;
 
 const NI_SPHERE_BV_VTABLE: u32 = 0x010f_1854;
 const NI_SPHERE_BV_SIZE: u32 = 0x14;
-const NI_BOUNDING_VOLUME_SAVE_BINARY: u32 = 0x00e9_cb10;
 
 const SPHERE_BV_FORMAT: u32 = 0x010f_18a4;
 const CENTER_NAME: u32 = 0x010f_1898;
@@ -20,15 +19,11 @@ const RADIUS_FORMAT: u32 = 0x010f_1884;
 const RADIUS_SCALE: u32 = 0x0101_7a40;
 
 const SQR_DISTANCE_POINT_TRIANGLE: u32 = 0x00eb_5450;
-const SQR_DISTANCE_SEGMENT_TRIANGLE: u32 = 0x00eb_1d20;
 const APPROACH_THRESHOLD: u32 = 0x0101_1d78;
 const PLANE_MARGIN: u32 = 0x0101_6978;
 const MINIMUM_MOTION: u32 = 0x0101_dae8;
 const PSEUDODISTANCE_THRESHOLD: u32 = 0x0101_41cc;
 const DERIVATIVE_TIME_STEP: u32 = 0x0101_7d00;
-const SPHERE_TRI_INTERSECTOR_CONSTRUCTOR: u32 = 0x00eb_5e30;
-const INTERSECTOR_TYPE: u32 = 0x00be_0aa0;
-const INTERSECTOR_DESTRUCTOR: u32 = 0x00ea_e6d0;
 const SPHERE_TRI_INTERSECTOR_SIZE: u32 = 0x6c;
 const INTERSECTOR_MAX_ITERATIONS: u32 = 0x20;
 
@@ -74,7 +69,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00eab880
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_BOUNDING_VOLUME_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00e9_cb10,
+        crate::collision::bounding_volume::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x00eb_5410,
@@ -217,10 +220,7 @@ pub fn sphere_tri_test_intersect(
         }
         let center = sphere.addr().wrapping_add(SPHERE_CENTER);
         let squared_distance = if still {
-            e.call(
-                SQR_DISTANCE_POINT_TRIANGLE,
-                &args![center, triangle, scratch, scratch + 4],
-            )
+            engine_core::typed_call!(crate::collision::FAMILY, 0x00eb_5450, crate::collision::distance::point_triangle(e, crate::word_as(center), crate::word_as(triangle), crate::word_as(scratch), crate::word_as(scratch + 4)); registers center, triangle, scratch, scratch + 4)
             .f64()
         } else {
             let scale = x87_load32(time.to_bits());
@@ -234,10 +234,7 @@ pub fn sphere_tri_test_intersect(
             e.mem.set_u32(segment + 12, x);
             e.mem.set_u32(segment + 16, y);
             e.mem.set_u32(segment + 20, z);
-            e.call(
-                SQR_DISTANCE_SEGMENT_TRIANGLE,
-                &args![segment, triangle, scratch, scratch + 4, scratch + 8],
-            )
+            engine_core::typed_call!(crate::collision::FAMILY, 0x00eb_1d20, crate::collision::distance::segment_triangle(e, crate::word_as(segment), crate::word_as(triangle), crate::word_as(scratch), crate::word_as(scratch + 4), crate::word_as(scratch + 8)); registers segment, triangle, scratch, scratch + 4, scratch + 8)
             .f64()
         };
         let distance = x87_load32(x87_store32(squared_distance));
@@ -527,20 +524,7 @@ pub fn sphere_tri_find_intersect(
             let maximum_time = x87_quiet_bits(time.to_bits());
             let derivative_step = x87_quiet_bits(e.mem.u32(DERIVATIVE_TIME_STEP));
             let threshold = x87_quiet_bits(e.mem.u32(PSEUDODISTANCE_THRESHOLD));
-            e.call(
-                SPHERE_TRI_INTERSECTOR_CONSTRUCTOR,
-                &args![
-                    intersector,
-                    sphere,
-                    first,
-                    second,
-                    third,
-                    maximum_time,
-                    derivative_step,
-                    threshold,
-                    INTERSECTOR_MAX_ITERATIONS
-                ],
-            );
+            engine_core::typed_call!(crate::collision::FAMILY, 0x00eb_5e30, crate::collision::intersector_ctors::sphere_tri_construct(e, crate::word_as(intersector), crate::word_as(sphere), crate::word_as(first), crate::word_as(second), crate::word_as(third), crate::word_as(maximum_time), crate::word_as(derivative_step), crate::word_as(threshold), crate::word_as(INTERSECTOR_MAX_ITERATIONS)));
             typed_call!(
                 super::FAMILY,
                 0x00ea_e7a0,
@@ -552,9 +536,9 @@ pub fn sphere_tri_find_intersect(
                 super::intersector_base::contact_time(e, intersector)
             );
             e.mem.set_u32(out_time.addr(), x87_store32(contact_time));
-            let kind = e.call(INTERSECTOR_TYPE, &args![intersector]).u32();
+            let kind = engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0aa0, crate::shader::program_creator_hlsl::get_code(e, crate::word_as(intersector)); registers intersector).u32();
             if kind != 3 && kind != 2 {
-                e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
+                engine_core::typed_call!(crate::collision::FAMILY, 0x00ea_e6d0, crate::collision::intersector_ctors::intersector_destruct(e, crate::word_as(intersector)));
                 return false;
             }
             let point = typed_call!(
@@ -587,7 +571,7 @@ pub fn sphere_tri_find_intersect(
                     );
                 }
             }
-            e.call(INTERSECTOR_DESTRUCTOR, &args![intersector]);
+            engine_core::typed_call!(crate::collision::FAMILY, 0x00ea_e6d0, crate::collision::intersector_ctors::intersector_destruct(e, crate::word_as(intersector)));
             true
         })
     })

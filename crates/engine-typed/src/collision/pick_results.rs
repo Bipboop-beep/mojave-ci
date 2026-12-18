@@ -239,12 +239,7 @@ pub fn pick_construct(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr
     typed_call!(
         super::FAMILY,
         0x00e9_8db0,
-        record_array_construct(
-            e,
-            Ptr::new(base + PICK_RESULTS),
-            low_u16(first),
-            low_u16(second),
-        );
+        record_array_construct(e, Ptr::new(base + PICK_RESULTS), crate::word_as(first), crate::word_as(second));
         words base + PICK_RESULTS, first, second
     );
     e.mem.set_u32(base + PICK_RESULTS, VTABLE_RESULTS);

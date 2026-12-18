@@ -2,6 +2,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -120,31 +121,35 @@ fn stage_state_group_and_pool_all_thirteen() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e8_91f0,
-            d3d_stage_state_pool::stage_state_clear_render_states(Ptr)
-        ),
-        entry!(
-            0x00e8_9220,
-            d3d_stage_state_pool::stage_state_clear_sampler_states(Ptr)
-        ),
-        entry!(
-            0x00e8_9350,
-            d3d_stage_state_pool::stage_state_item_construct(Ptr) -> Ptr
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
-            .setup(|e, _| {
-                setup_stage_world(e);
-                let this = e.mem.alloc(0xc0);
-                e.mem.write(this, &[0xaa; 0xc0]);
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        diff.family(&SHADER).setup(|e, _| {
+            setup_stage_world(e);
+            let this = e.mem.alloc(0xc0);
+            e.mem.write(this, &[0xaa; 0xc0]);
+            vec![this]
+        })
+    };
+    Diff::new(entry!(
+        0x00e8_91f0,
+        d3d_stage_state_pool::stage_state_clear_render_states(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_9220,
+        d3d_stage_state_pool::stage_state_clear_sampler_states(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_9350,
+        d3d_stage_state_pool::stage_state_item_construct(Ptr) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_95f0,
@@ -571,18 +576,8 @@ fn vb_manager_layout_packers_and_lifecycle() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e8_ce30,
-            d3d_stage_state_pool::vb_info_map_base_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e8_ce70,
-            d3d_stage_state_pool::vb_info_map_delete(Ptr, u32) -> Ptr
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -591,9 +586,21 @@ fn vb_manager_layout_packers_and_lifecycle() {
                 e.mem.set_u32(map + 8, 0x0e0b_0000);
                 vec![map, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e8_ce30,
+        d3d_stage_state_pool::vb_info_map_base_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_ce70,
+        d3d_stage_state_pool::vb_info_map_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_d0e0,

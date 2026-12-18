@@ -3,6 +3,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -355,22 +356,8 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
         .run()
         .assert_same();
 
-    for target in [
-        entry!(
-            0x00e9_4390,
-            d3d_vb_blocks::vb_chip_array_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_4810,
-            d3d_vb_blocks::vb_set_map_base_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_4850,
-            d3d_vb_blocks::vb_set_map_delete(Ptr, u32) -> Ptr
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -380,9 +367,28 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
                 e.mem.set_u32(this + 8, 0x0e0b_0000);
                 vec![this, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_4390,
+        d3d_vb_blocks::vb_chip_array_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_4810,
+        d3d_vb_blocks::vb_set_map_base_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_4850,
+        d3d_vb_blocks::vb_set_map_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(0x00e9_43c0, d3d_vb_blocks::vb_set_destruct(Ptr)))
         .family(&SHADER)
@@ -669,22 +675,8 @@ fn renderer_helpers_all_seventeen() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e9_1af0,
-            d3d_renderer_helpers::register_single_shader_creator()
-        ),
-        entry!(
-            0x00e9_1b40,
-            d3d_renderer_helpers::register_pair_a_shader_creator()
-        ),
-        entry!(
-            0x00e9_1b90,
-            d3d_renderer_helpers::register_pair_b_shader_creator()
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[NI_NEW])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -694,9 +686,28 @@ fn renderer_helpers_all_seventeen() {
                 }
                 vec![]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_1af0,
+        d3d_renderer_helpers::register_single_shader_creator()
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1b40,
+        d3d_renderer_helpers::register_pair_a_shader_creator()
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1b90,
+        d3d_renderer_helpers::register_pair_b_shader_creator()
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e9_1d50,

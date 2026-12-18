@@ -15,7 +15,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `NiTArray::SetSize` (`00a90180`, `thiscall(array, new_capacity)`).
-const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 /// `NiUnionBV` vtable (`010f1778`), child array vtables (`010f1770`, `010f17ac`), base vtable.
 const NI_UNION_BV_VTABLE: u32 = 0x010f_1778;
 const BOUNDING_VOLUME_ARRAY_VTABLE: u32 = 0x010f_1770;
@@ -140,7 +139,15 @@ pub fn array_add_first_empty(e: &mut Engine, this: Ptr<NiPointerArray>, element:
     let used = u32::from(e.get(this, NiPointerArray::m_usSize));
     if used >= u32::from(e.get(this, NiPointerArray::m_usMaxSize)) {
         let grow = u32::from(e.get(this, NiPointerArray::m_usGrowBy));
-        e.call(ARRAY_SET_SIZE, &args![this, grow.wrapping_add(used)]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a9_0180,
+            crate::nimain::old_screen_space::element_array_set_size(
+                e,
+                crate::word_as(this),
+                crate::word_as(grow.wrapping_add(used))
+            )
+        );
     }
     typed_call!(
         scene::FAMILY,
@@ -447,7 +454,15 @@ pub fn copy(e: &mut Engine, this: Ptr<NiUnionBV>, other: Ptr<NiUnionBV>) {
     }
     typed_call!(FAMILY, 0x00e9_e860, remove_all_bounding_volumes(e, this));
     let count = u32::from(e.get(other, NiUnionBV::m_kBoundingVolume_usSize));
-    e.call(ARRAY_SET_SIZE, &args![volume_array(this), count]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_0180,
+        crate::nimain::old_screen_space::element_array_set_size(
+            e,
+            crate::word_as(volume_array(this)),
+            crate::word_as(count)
+        )
+    );
     e.with_stack(4, |e, created_slot| {
         let mut index = 0u32;
         while index < child_count(e, other) {
@@ -564,7 +579,15 @@ pub fn copy_construct(
         BOUNDING_VOLUME_PRIMITIVE_ARRAY_VTABLE,
     );
     let count = u32::from(e.get(other, NiUnionBV::m_kBoundingVolume_usSize));
-    e.call(ARRAY_SET_SIZE, &args![volume_array(this), count]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_0180,
+        crate::nimain::old_screen_space::element_array_set_size(
+            e,
+            crate::word_as(volume_array(this)),
+            crate::word_as(count)
+        )
+    );
     e.with_stack(4, |e, clone_slot| {
         let mut index = 0u32;
         while index < child_count(e, other) {
@@ -596,7 +619,15 @@ pub fn create(e: &mut Engine, this: Ptr<NiUnionBV>) -> Ptr<NiUnionBV> {
         Ptr::NULL
     };
     let count = u32::from(e.get(this, NiUnionBV::m_kBoundingVolume_usSize));
-    e.call(ARRAY_SET_SIZE, &args![volume_array(created), count]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_0180,
+        crate::nimain::old_screen_space::element_array_set_size(
+            e,
+            crate::word_as(volume_array(created)),
+            crate::word_as(count)
+        )
+    );
     let mut index = 0u32;
     while index < child_count(e, this) {
         let source = child(e, this, index);

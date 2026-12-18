@@ -19,7 +19,6 @@ const OBJECT_SIZE: u32 = 0x100;
 const RTTI: u32 = 0x0120_26c8;
 
 /// Unconverted clone map and stream callees.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -135,14 +134,14 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(slot)));
         let object = e.mem.u32(this.addr().wrapping_add(COLLIDER_OBJECT));
         let clone = e.mem.u32(slot.addr());
         if object == 0 {
             return;
         }
         let map = e.mem.u32(process.addr());
-        let value = if e.call(CLONE_MAP_LOOKUP, &args![map, object, slot]).bool() {
+        let value = if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(object), crate::word_as(slot)); registers map, object, slot).bool() {
             e.mem.u32(slot.addr())
         } else {
             e.mem.u32(this.addr().wrapping_add(COLLIDER_OBJECT))

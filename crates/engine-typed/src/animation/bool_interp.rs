@@ -44,7 +44,6 @@ const BOOL_DATA_GUARANTEE_KEYS: u32 = 0x00a5_37a0;
 const BOOL_DATA_GET_SEQUENCE_DATA: u32 = 0x00a5_3910;
 /// `NiGetViewerString` (`00a7d330`) and its `bool` (`00a7d410`) and pointer (`00a7d5a0`)
 /// overloads; the viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d410;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -490,7 +489,7 @@ fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let value = u32::from(e.mem.u8(this.addr().wrapping_add(VALUE)));
     let text = e

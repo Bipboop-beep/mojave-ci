@@ -3,6 +3,9 @@
 //! world, and compares every registered address of it under the control words of the threads
 //! that run it.
 
+#[path = "gamebryo/configure.rs"]
+mod configure;
+
 use engine as _;
 
 #[path = "typed_nimain/additional_geometry_data.rs"]

@@ -11,7 +11,7 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `NiPSysAirFieldModifier` vtable, size, RTTI record and field offsets.
 const VTABLE: u32 = 0x010c_04cc;
@@ -64,9 +64,6 @@ const LABEL_INHERIT_ROTATION: u32 = 0x010c_0598;
 const LABEL_COMPONENT_ONLY: u32 = 0x010c_0588;
 const LABEL_ENABLE_SPREAD: u32 = 0x010c_0578;
 const LABEL_SPREAD: u32 = 0x010c_0570;
-
-/// Unconverted clone-map lookup.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 
 fn field_direction(e: &mut Engine, base: u32, product: u32, turned: u32) -> [u32; 3] {
     let unit = base.wrapping_add(UNIT_DIRECTION);
@@ -124,14 +121,14 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     );
     e.with_stack(4, |e, out| {
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, out]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(out)));
         let clone = e.mem.u32(out.addr());
         let field = e.mem.u32(this.addr().wrapping_add(FIELD_OBJECT));
         if field == 0 {
             return;
         }
         let map = e.mem.u32(process.addr());
-        if e.call(CLONE_MAP_LOOKUP, &args![map, field, out]).bool() {
+        if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(field), crate::word_as(out)); registers map, field, out).bool() {
             let field_clone = e.mem.u32(out.addr());
             e.mem.set_u32(clone.wrapping_add(FIELD_OBJECT), field_clone);
         } else {

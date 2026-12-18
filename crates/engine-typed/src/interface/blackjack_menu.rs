@@ -2049,7 +2049,6 @@ const CAMERA_OBJECT_NAME: u32 = 0x0107_0ba0;
 const DECK_OBJECT_NAME: u32 = 0x0107_0a3c;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
 const SEQUENCE: u32 = 0x0047_a520;
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const THREE: u32 = 0x0102_1928;
 
 /// One model's animation sequences: the model's offset, where its controller is kept,
@@ -2298,7 +2297,7 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
             );
             let model = e.mem.u32(base + set.model);
-            engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(model)); registers model);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(model)); registers model);
         }
         update_table_model_at(e, ebp - 0x1c);
     });

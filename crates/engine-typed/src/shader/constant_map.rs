@@ -63,7 +63,6 @@ const VECTOR_RESULT_SCRATCH: u32 = 0x0126_f900;
 /// Unconverted callees remaining on `e.call`.
 const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
-const D3D_FROM_NI: u32 = 0x00b7_99a0;
 
 const KIND_MASK: u32 = 0xf000_0000;
 const KIND_CONSTANT: u32 = 0x1000_0000;
@@ -1747,8 +1746,8 @@ pub fn get_dynamic_effect_data(
                 super::accumulator::make_matrix(
                     e,
                     second,
-                    Ptr::new(from).cast(),
-                    Ptr::new(with).cast(),
+                    Ptr::new(from),
+                    Ptr::new(with),
                     f32::from_bits(ONE_BITS)
                 )
             );
@@ -1763,11 +1762,7 @@ pub fn get_dynamic_effect_data(
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x004b_4880,
-                crate::dispatch::math::invert_non_uniform(
-                    e,
-                    Ptr::new(eye_addr).cast(),
-                    Ptr::new(inverse).cast()
-                )
+                crate::dispatch::math::invert_non_uniform(e, Ptr::new(eye_addr), Ptr::new(inverse))
             );
         };
         let transformed_point = |e: &mut Engine, result: u32, from: u32| {
@@ -1791,9 +1786,9 @@ pub fn get_dynamic_effect_data(
                     0x0043_9ef0,
                     crate::pathing::point::subtract(
                         e,
-                        Ptr::new(other_addr).cast(),
-                        Ptr::new(result).cast(),
-                        Ptr::new(l.wrapping_add(0x8c)).cast()
+                        Ptr::new(other_addr),
+                        Ptr::new(result),
+                        Ptr::new(l.wrapping_add(0x8c))
                     )
                 )
                 .addr();
@@ -1801,7 +1796,7 @@ pub fn get_dynamic_effect_data(
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x004a_0c10,
-                    crate::dispatch::math::normalize(e, Ptr::new(point).cast())
+                    crate::dispatch::math::normalize(e, Ptr::new(point))
                 );
             }
             3 => copy_words(e, point, l.wrapping_add(0xf0), 3),
@@ -1850,11 +1845,7 @@ pub fn get_dynamic_effect_data(
                 typed_call!(
                     crate::pathing::FAMILY,
                     0x0043_9180,
-                    crate::pathing::point::scale_by(
-                        e,
-                        Ptr::new(point).cast(),
-                        f32::from_bits(scale)
-                    )
+                    crate::pathing::point::scale_by(e, Ptr::new(point), f32::from_bits(scale))
                 );
                 point_and_one(e)
             }
@@ -1901,8 +1892,8 @@ pub fn get_dynamic_effect_data(
                         0x0047_68c0,
                         crate::dispatch::math::transpose(
                             e,
-                            Ptr::new(eye_addr).cast(),
-                            Ptr::new(f + 0x200).cast()
+                            Ptr::new(eye_addr),
+                            Ptr::new(f + 0x200)
                         )
                     );
                     let at = typed_call!(
@@ -1911,8 +1902,8 @@ pub fn get_dynamic_effect_data(
                         crate::dispatch::math::rotate(
                             e,
                             transposed,
-                            Ptr::new(f + 0x158).cast(),
-                            Ptr::new(point).cast()
+                            Ptr::new(f + 0x158),
+                            Ptr::new(point)
                         )
                     )
                     .addr();
@@ -1937,13 +1928,21 @@ pub fn get_dynamic_effect_data(
                         super::accumulator::make_matrix(
                             e,
                             identity,
-                            Ptr::new(l.wrapping_add(0x68)).cast(),
-                            Ptr::new(point).cast(),
+                            Ptr::new(l.wrapping_add(0x68)),
+                            Ptr::new(point),
                             f32::from_bits(range)
                         )
                     );
                 } else {
-                    e.call(D3D_FROM_NI, &args![identity, l.wrapping_add(0x68)]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b7_99a0,
+                        crate::shader::dx9_renderer::get_d3d_from_ni(
+                            e,
+                            crate::word_as(identity),
+                            crate::word_as(l.wrapping_add(0x68))
+                        )
+                    );
                 }
                 typed_call!(
                     super::FAMILY,
@@ -1967,9 +1966,9 @@ pub fn get_dynamic_effect_data(
                         0x0062_c250,
                         crate::dispatch::math::compose(
                             e,
-                            Ptr::new(inverse).cast(),
-                            Ptr::new(f + 0x224).cast(),
-                            Ptr::new(copy).cast()
+                            Ptr::new(inverse),
+                            Ptr::new(f + 0x224),
+                            Ptr::new(copy)
                         )
                     )
                     .addr()
@@ -1979,14 +1978,22 @@ pub fn get_dynamic_effect_data(
                         0x0062_c250,
                         crate::dispatch::math::compose(
                             e,
-                            Ptr::new(inverse).cast(),
-                            Ptr::new(identity).cast(),
-                            Ptr::new(l.wrapping_add(0x68)).cast()
+                            Ptr::new(inverse),
+                            Ptr::new(identity),
+                            Ptr::new(l.wrapping_add(0x68))
                         )
                     )
                     .addr()
                 };
-                e.call(D3D_FROM_NI, &args![second, product]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b7_99a0,
+                    crate::shader::dx9_renderer::get_d3d_from_ni(
+                        e,
+                        crate::word_as(second),
+                        crate::word_as(product)
+                    )
+                );
                 typed_call!(
                     super::FAMILY,
                     0x00e8_1b00,
@@ -2060,11 +2067,7 @@ pub fn get_dynamic_effect_data(
                 let transposed = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0047_68c0,
-                    crate::dispatch::math::transpose(
-                        e,
-                        Ptr::new(eye_addr).cast(),
-                        Ptr::new(f + 0x194).cast()
-                    )
+                    crate::dispatch::math::transpose(e, Ptr::new(eye_addr), Ptr::new(f + 0x194))
                 );
                 let rotated = typed_call!(
                     crate::dispatch::FAMILY,
@@ -2072,8 +2075,8 @@ pub fn get_dynamic_effect_data(
                     crate::dispatch::math::multiply(
                         e,
                         transposed,
-                        Ptr::new(f + 0x1b8).cast(),
-                        Ptr::new(l.wrapping_add(0xf4)).cast()
+                        Ptr::new(f + 0x1b8),
+                        Ptr::new(l.wrapping_add(0xf4))
                     )
                 )
                 .addr();
@@ -2115,9 +2118,9 @@ pub fn get_dynamic_effect_data(
                     0x004b_4500,
                     crate::dispatch::math::rotate(
                         e,
-                        Ptr::new(inverse).cast(),
-                        Ptr::new(point).cast(),
-                        Ptr::new(l18).cast()
+                        Ptr::new(inverse),
+                        Ptr::new(point),
+                        Ptr::new(l18)
                     )
                 );
                 let w = x87_load32(e.mem.u32(l18 + 0x0c));
@@ -2146,9 +2149,9 @@ pub fn get_dynamic_effect_data(
                     e.mem.set_u32(o + i.wrapping_mul(4), value);
                 }
                 let dot = typed_call!(
-                    engine_core::leaf::FAMILY,
+                    engine_core::typed::leaf::FAMILY,
                     0x004b_6190,
-                    engine_core::leaf::point3_dot(e, point, l18)
+                    engine_core::typed::leaf::point3_dot(e, point, l18)
                 )
                 .into_ret()
                 .f64();
@@ -2193,11 +2196,7 @@ pub fn get_dynamic_effect_data(
                 let transposed = typed_call!(
                     crate::dispatch::FAMILY,
                     0x0047_68c0,
-                    crate::dispatch::math::transpose(
-                        e,
-                        Ptr::new(eye_addr).cast(),
-                        Ptr::new(f + 0x1dc).cast()
-                    )
+                    crate::dispatch::math::transpose(e, Ptr::new(eye_addr), Ptr::new(f + 0x1dc))
                 );
                 let rotated = typed_call!(
                     crate::dispatch::FAMILY,
@@ -2205,8 +2204,8 @@ pub fn get_dynamic_effect_data(
                     crate::dispatch::math::multiply(
                         e,
                         transposed,
-                        Ptr::new(f + 0x170).cast(),
-                        Ptr::new(l.wrapping_add(0xf4)).cast()
+                        Ptr::new(f + 0x170),
+                        Ptr::new(l.wrapping_add(0xf4))
                     )
                 )
                 .addr();
@@ -2813,7 +2812,7 @@ pub fn remove_entry(e: &mut Engine, this: Ptr, key: u32) -> u32 {
         typed_call!(
             super::FAMILY,
             0x00e8_6f40,
-            super::state::array_set_at(e, Ptr::new(t.wrapping_add(0x0c)).cast(), index, slot_addr)
+            super::state::array_set_at(e, Ptr::new(t.wrapping_add(0x0c)), index, slot_addr)
         );
     });
     e.mem.u32(t.wrapping_add(0x34))
@@ -2853,13 +2852,7 @@ pub fn set_operator_constant(
         typed_call!(
             crate::nimain::FAMILY,
             0x00aa_0020,
-            crate::nimain::shader_factory::report_error(
-                e,
-                1,
-                0,
-                Ptr::new(TEXT_INVALID_ENTRIES),
-                &[]
-            );
+            crate::nimain::shader_factory::report_error_entry(e, &args![1u32, 0u32, TEXT_INVALID_ENTRIES]);
             words 1u32, 0u32, TEXT_INVALID_ENTRIES
         );
         return 1;
@@ -2877,13 +2870,7 @@ pub fn set_operator_constant(
         typed_call!(
             crate::nimain::FAMILY,
             0x00aa_0020,
-            crate::nimain::shader_factory::report_error(
-                e,
-                1,
-                0,
-                Ptr::new(TEXT_INVALID_OPERANDS),
-                &[]
-            );
+            crate::nimain::shader_factory::report_error_entry(e, &args![1u32, 0u32, TEXT_INVALID_OPERANDS]);
             words 1u32, 0u32, TEXT_INVALID_OPERANDS
         );
         return 1;

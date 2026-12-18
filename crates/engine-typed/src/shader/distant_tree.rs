@@ -30,7 +30,6 @@ const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// `GetViewerStrings` (`00ba9890`), `NiGetViewerString` (`00a7d330`) and the string array's
 /// grow (`0096ad30`) and set (`0096ae90`).
 const GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// `BSShaderProperty`'s fields this file reads: `fFadeAlpha` +0x2c, `iLastRenderPassState`
@@ -239,7 +238,7 @@ pub fn get_render_passes(
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     e.call(GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(NO_LIGHTING_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let size = u32::from(e.mem.u16(strings + 0xa));
     let capacity = u32::from(e.mem.u16(strings + 8));
     e.with_stack(4, |e, element| {

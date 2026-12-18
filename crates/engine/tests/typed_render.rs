@@ -14,6 +14,9 @@
 //! word per slot from a table), the critical section imports, the texture's source and the renderer
 //! data maker. The texture matrix builder (`00e7df90`) is the real translation on both sides.
 
+#[path = "gamebryo/configure.rs"]
+mod configure;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};

@@ -122,7 +122,6 @@ const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const SWAP_WORD: u32 = 0x0050_3210;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
-const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
@@ -596,7 +595,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
             0
         } else {
             let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, diffuse));
-            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9e00, crate::nimain::texturing_property::map_construct(e, crate::word_as(memory), crate::word_as(texture), crate::word_as(0u32), crate::word_as(3u32), crate::word_as(5u32), crate::word_as(0u32)); registers)
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9e00, crate::nimain::texturing_property::map_construct(e, crate::word_as(memory), crate::word_as(texture), crate::word_as(0u32), crate::word_as(3u32), crate::word_as(5u32), crate::word_as(0u32)); registers memory, texture, 0u32, 3u32, 5u32, 0u32)
             .u32()
         };
         let memory = typed_call!(
@@ -607,7 +606,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         let property = if memory == 0 {
             0
         } else {
-            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers memory).u32()
         };
         typed_call!(
             crate::scene::FAMILY,
@@ -2640,7 +2639,7 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
         let colors = e.mem.u32(data.wrapping_add(LoadedLandData::ppColorsA.off));
         let colors = element(e, colors, block);
         let strip_length = u32::from(e.mem.u16(lengths));
-        engine_core::typed_call!(crate::nimain::FAMILY, TRI_STRIPS_CONSTRUCT, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(memory), crate::word_as(QUADRANT_VERTICES), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(strip_length.wrapping_sub(2)), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers memory, QUADRANT_VERTICES, vertices, normals, colors, coordinates, 1u32, 0u32, strip_length.wrapping_sub(2), 1u32, lengths, indices)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1c40, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(memory), crate::word_as(QUADRANT_VERTICES), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(strip_length.wrapping_sub(2)), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers memory, QUADRANT_VERTICES, vertices, normals, colors, coordinates, 1u32, 0u32, strip_length.wrapping_sub(2), 1u32, lengths, indices)
         .u32()
     };
     e.with_stack(12, |e, offset| {

@@ -7,9 +7,6 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 const PIXEL_SHADER_VTABLE: u32 = 0x010e_f7d4;
-const FACTORY_REMOVE_PIXEL_SHADER: u32 = 0x00e9_37c0;
-const PURGE_PIXEL_SHADER: u32 = 0x00e6_99c0;
-const RECREATE_PIXEL_SHADER: u32 = 0x00e9_2f30;
 
 const PIXEL_NOT_FOUND_FMT: u32 = 0x010f_13f0;
 const PIXEL_ARRAY_NOT_FOUND_FMT: u32 = 0x010f_1438;
@@ -288,13 +285,21 @@ pub fn pixel_shader_destroy_renderer_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base.wrapping_add(0x2c)) != 0 {
         let renderer = e.mem.u32(base.wrapping_add(0x24));
-        e.call(PURGE_PIXEL_SHADER, &args![renderer, this]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e6_99c0,
+            crate::shader::dx9_renderer::purge_pixel_shader(
+                e,
+                crate::word_as(renderer),
+                crate::word_as(this)
+            )
+        );
     }
 }
 
 // Typed from 00e898d0
 pub fn pixel_shader_recreate_renderer_data(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(RECREATE_PIXEL_SHADER, &args![this]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_2f30, crate::shader::program_factory::recreate_pixel_shader(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00e898e0
@@ -346,10 +351,22 @@ pub fn set_pixel_shader_constant_i(
 pub fn pixel_shader_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, PIXEL_SHADER_VTABLE);
-    e.call(FACTORY_REMOVE_PIXEL_SHADER, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_37c0,
+        crate::shader::program_factory::remove_pixel_shader_from_map(e, crate::word_as(this))
+    );
     if e.mem.u32(base + 0x2c) != 0 {
         let renderer = e.mem.u32(base + 0x24);
-        e.call(PURGE_PIXEL_SHADER, &args![renderer, this]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e6_99c0,
+            crate::shader::dx9_renderer::purge_pixel_shader(
+                e,
+                crate::word_as(renderer),
+                crate::word_as(this)
+            )
+        );
     }
     e.mem.set_u32(base + 0x2c, 0);
     typed_call!(

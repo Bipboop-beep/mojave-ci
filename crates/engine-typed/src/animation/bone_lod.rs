@@ -56,14 +56,6 @@ const GLOBAL_LOD: u32 = 0x011a_90c4;
 /// (`00a6d730`), `LoadBinary` (`00a6d5e0`); the constructor body (`00a6d220`), the destructor
 /// body (`00a6d290`) and the member copy (`00a6cfe0`), unnamed in the engine map.
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-const TIME_CONTROLLER_LINK_OBJECT: u32 = 0x00a6_d500;
-const TIME_CONTROLLER_IS_EQUAL: u32 = 0x00a6_cc80;
-const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
-const TIME_CONTROLLER_SAVE_BINARY: u32 = 0x00a6_d730;
-const TIME_CONTROLLER_LOAD_BINARY: u32 = 0x00a6_d5e0;
-const TIME_CONTROLLER_CONSTRUCT: u32 = 0x00a6_d220;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 /// The base `PostLinkObject` (`00a89af0`, a 3-byte body with no engine map name).
 const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`) and the link-id read (`00a645b0`), and the
@@ -86,7 +78,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` (`00a7d330`), its signed (`00a7d4d0`) and unsigned (`00a7d510`)
 /// overloads, the viewer-string array's grow (`0096ad30`) and store (`0096ae90`), and the names
 /// `"m_iLOD"` (`0109a394`) and `"m_uiNumLODs"` (`0109a388`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_SIGNED: u32 = 0x00a7_d4d0;
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -342,7 +333,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// below the set's count, as the exe checks), each skin info's geometry and skin instance (a
 /// `NiPointer` assignment), and each skinned geometry.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = this.addr();
     let bones = object.wrapping_add(BONE_ARRAY);
     let mut index = 0u32;
@@ -400,7 +391,7 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// and every bone equal (its `IsEqual`, vtable +0x5C), the same for the skin sets (each info's
 /// geometry, then its skin instance), and every skinned geometry equal.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cc80, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let ours = this.addr();
@@ -590,7 +581,7 @@ pub fn post_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// the clone's set. Finally the clone's LOD is applied again ([`set_bone_lod`] after setting it
 /// to -1).
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d0c0, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     let object = this.addr();
     // The frame: the clone +0, the new set handed to `SetAt` +4.
     e.with_stack(8, |e, frame| {
@@ -696,7 +687,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
 /// written from two stack words and the stream argument's own word, as the exe swaps them
 /// between value and component size.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d730, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = this.addr();
     let link = |e: &mut Engine, linked: u32| {
         e.vcall(stream.addr(), STREAM_SAVE_LINK_SLOT, &args![linked]);
@@ -795,7 +786,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `SkinInfo` added and two link ids read; the skinned-geometry count and per geometry `this`
 /// added to the controller's own set and a link id read.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d5e0, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = this.addr();
     // The frame: the inner count +0, the bone set count +4, the skin set count +8, the geometry
     // count +0xC, the component-size word +0x10.
@@ -859,7 +850,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// both arrays empty with their vtables and a grow-by of 1, and an empty skinned-geometry set.
 /// Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     let object = this.addr();
     e.mem.set_u32(object, VTABLE);
     e.mem.set_u32(object.wrapping_add(LOD), u32::MAX);
@@ -1014,7 +1005,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     } else {
         Ptr::NULL
     };
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cfe0, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     let lod = e.mem.u32(this.addr().wrapping_add(LOD));
     e.mem.set_u32(clone.addr().wrapping_add(LOD), lod);
     let count = e.mem.u32(this.addr().wrapping_add(NUM_LODS));
@@ -1046,7 +1037,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// `m_uiNumLODs`, each appended (no base class strings).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let class_name: u32 = e.global(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let lod = e.mem.u32(this.addr().wrapping_add(LOD));
     let text = e
@@ -1091,7 +1082,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(bones))
     );
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

@@ -17,7 +17,6 @@ const FLOAT_VALUE_INVALID: u32 = 0x0109_a918;
 /// The class's `NiRTTI` record, the viewer-string makers: the class name (`00a7d330`) and the
 /// float form (`00a7d550`); the name `"m_fFloatValue"` (`0109703c`).
 const RTTI: u32 = 0x011f_3e58;
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const FLOAT_VALUE_NAME: u32 = 0x0109_703c;
 /// The `NiBlendInterpolator` parts: its constructor (`00a370b0`), default constructor
@@ -214,7 +213,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string(e, strings, slot, text);
         let value = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(FLOAT_VALUE)));
         let text = e

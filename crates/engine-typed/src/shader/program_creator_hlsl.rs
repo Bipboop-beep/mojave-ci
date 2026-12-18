@@ -19,10 +19,6 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// Non-native callees kept as `e.call`.
-const SHADER_PROGRAM_CONSTRUCT: u32 = 0x00e8_97d0;
-const PIXEL_SHADER_DESTRUCT: u32 = 0x00e8_9970;
-const VERTEX_SHADER_DESTRUCT: u32 = 0x00e8_9b70;
-const HLSL_VERTEX_SHADER_DESTRUCT: u32 = 0x00e9_71d0;
 const CREATE_D3D_VERTEX_SHADER: u32 = 0x00e9_8890;
 const CREATE_D3D_PIXEL_SHADER: u32 = 0x00e9_88d0;
 const D3DX_COMPILE_SHADER: u32 = 0x00ee_6e0a;
@@ -201,9 +197,15 @@ fn replace_constant_table(e: &mut Engine, field: u32, table: u32) {
 /// Inlined `NiD3DHLSLVertexShader` constructor body shared by `00e95f20`, `00e96610`, `00e967d0`.
 fn construct_hlsl_vertex_shader(e: &mut Engine, shader: Ptr<NiD3DHLSLVertexShader>) {
     let renderer = e.global::<u32>(CREATOR_RENDERER);
-    e.call(
-        SHADER_PROGRAM_CONSTRUCT,
-        &args![shader, renderer, PROGRAM_TYPE_VERTEX],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_97d0,
+        crate::shader::d3d_shader_interface::program_construct(
+            e,
+            crate::word_as(shader),
+            crate::word_as(renderer),
+            crate::word_as(PROGRAM_TYPE_VERTEX)
+        )
     );
     e.set(shader, NiD3DHLSLVertexShader::m_bSoftwareVP, 0);
     e.set(shader, NiD3DHLSLVertexShader::m_uiUsage, 0);
@@ -218,9 +220,15 @@ fn construct_hlsl_vertex_shader(e: &mut Engine, shader: Ptr<NiD3DHLSLVertexShade
 /// Inlined `NiD3DHLSLPixelShader` constructor body shared by `00e96100`, `00e96990`, `00e96b10`.
 fn construct_hlsl_pixel_shader(e: &mut Engine, shader: Ptr<NiD3DHLSLPixelShader>) {
     let renderer = e.global::<u32>(CREATOR_RENDERER);
-    e.call(
-        SHADER_PROGRAM_CONSTRUCT,
-        &args![shader, renderer, PROGRAM_TYPE_PIXEL],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_97d0,
+        crate::shader::d3d_shader_interface::program_construct(
+            e,
+            crate::word_as(shader),
+            crate::word_as(renderer),
+            crate::word_as(PROGRAM_TYPE_PIXEL)
+        )
     );
     e.set(shader, NiD3DHLSLPixelShader::m_hShader, 0);
     e.mem.set_u32(shader.addr(), HLSL_PIXEL_SHADER_VTABLE);
@@ -578,7 +586,11 @@ pub fn pixel_shader_scalar_deleting_destructor(
     this: Ptr<NiD3DPixelShader>,
     flags: u32,
 ) -> Ptr<NiD3DPixelShader> {
-    e.call(PIXEL_SHADER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_9970,
+        crate::shader::d3d_hlsl_shaders::pixel_shader_destruct(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, PIXEL_SHADER_SIZE)
 }
 
@@ -603,7 +615,11 @@ pub fn vertex_shader_scalar_deleting_destructor(
     this: Ptr<NiD3DVertexShader>,
     flags: u32,
 ) -> Ptr<NiD3DVertexShader> {
-    e.call(VERTEX_SHADER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_9b70,
+        crate::shader::d3d_shader_interface::vertex_shader_destruct(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, VERTEX_SHADER_SIZE)
 }
 
@@ -711,7 +727,7 @@ pub fn recreate_pixel_shader(
     if code == 0 {
         return false;
     }
-    let handle = e.call(CREATE_D3D_PIXEL_SHADER, &args![this, code]).u32();
+    let handle = engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_88d0, crate::shader::d3d_program_creators::create_pixel_shader(e, crate::word_as(this), crate::word_as(code)); registers this, code).u32();
     if handle == 0 {
         return false;
     }
@@ -803,7 +819,11 @@ pub fn hlsl_vertex_shader_scalar_deleting_destructor(
     this: Ptr<NiD3DHLSLVertexShader>,
     flags: u32,
 ) -> Ptr<NiD3DHLSLVertexShader> {
-    e.call(HLSL_VERTEX_SHADER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_71d0,
+        crate::shader::d3d_renderer_helpers::hlsl_vertex_shader_destruct(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, HLSL_VERTEX_SHADER_SIZE)
 }
 
@@ -960,7 +980,7 @@ pub fn create_pixel_shader_from_d3dx_buffer(
         let entry_point = entry_point_or_main(entry_point);
         let shader_target = pixel_target_or_profile(e, shader_target);
         let code = e.vcall(buffer, SLOT_BUF_GET_POINTER, &[]).u32();
-        let handle = e.call(CREATE_D3D_PIXEL_SHADER, &args![this, code]).u32();
+        let handle = engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_88d0, crate::shader::d3d_program_creators::create_pixel_shader(e, crate::word_as(this), crate::word_as(code)); registers this, code).u32();
         if handle == 0 {
             e.call(
                 REPORT_ERROR,
@@ -1317,7 +1337,11 @@ pub fn hlsl_pixel_shader_destruct(e: &mut Engine, this: Ptr<NiD3DHLSLPixelShader
         com_release(e, table);
         e.set(this, NiD3DHLSLPixelShader::m_pkConstantTable, 0);
     }
-    e.call(PIXEL_SHADER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_9970,
+        crate::shader::d3d_hlsl_shaders::pixel_shader_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00ee6e2e

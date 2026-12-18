@@ -60,8 +60,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// `NiTimeController`'s destructor, `ProcessClone`, the member copy (`this` = source, then
 /// destination and process), `IsEqual`, and `SaveBinary`; `NiInterpController`'s constructor,
 /// `ResetTimeExtrema`, `LoadBinary` and `GetViewerStrings`; the blend interpolator's member copy.
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
 const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
@@ -73,7 +71,6 @@ const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiGetViewerString` and `NiGetViewerString_ov6`, the viewer-string array's growth and store,
 /// and the `"m_usNumInterps"` text.
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_OV6: u32 = 0x00a7_d490;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -284,7 +281,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(targets))
     );
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(object)); registers object);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(object)); registers object);
 }
 
 // Typed from 00a2fd40
@@ -578,7 +575,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, process: Ptr) {
 /// its target is set, the target's clone from the same map (or 0 when not found) is stored at the
 /// same index of the clone's target table. The lookup's result word is kept between targets.
 pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d0c0, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
     e.with_stack(4, |e, found| {
         let map = e.mem.u32(process.addr());
         engine_core::typed_call!(
@@ -863,7 +860,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(INTERP_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, strings.addr(), text);
     let count = u32::from(e.mem.u16(this.addr().wrapping_add(COUNT)));
     let text = e

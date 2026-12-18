@@ -20,11 +20,6 @@ const NODE_LEFT: u32 = 0x80;
 const NODE_RIGHT: u32 = 0x84;
 const NODE_CHANGE_STAMP: u32 = 0x88;
 
-/// Non-native `NiOBBLeaf` constructor (`00eb6b90`) and `NiOBBNode::CreateRecursive` range setup
-/// (`00eb94e0`).
-const NI_OBB_LEAF_CONSTRUCTOR: u32 = 0x00eb_6b90;
-const NODE_RANGE_SETUP: u32 = 0x00eb_94e0;
-
 /// Double `0x3FD5555560000000` (widened float `1/3`) in `.rdata`.
 const ONE_THIRD_DOUBLE: u32 = 0x0109_9ee0;
 
@@ -61,10 +56,7 @@ fn new_leaf(
         e.mem
             .u16(out.addr().wrapping_add((slot as u32).wrapping_mul(4))),
     );
-    e.call(
-        NI_OBB_LEAF_CONSTRUCTOR,
-        &args![leaf, root, triangles, vertices, leaf_vertices, triangle],
-    )
+    engine_core::typed_call!(crate::collision::FAMILY, 0x00eb_6b90, crate::collision::obb_leaf::construct(e, crate::word_as(leaf), crate::word_as(root), crate::word_as(triangles), crate::word_as(vertices), crate::word_as(leaf_vertices), crate::word_as(triangle)); registers leaf, root, triangles, vertices, leaf_vertices, triangle)
     .u32()
 }
 
@@ -113,10 +105,7 @@ pub fn obb_root_construct(
         if block == 0 {
             0
         } else {
-            e.call(
-                NI_OBB_LEAF_CONSTRUCTOR,
-                &args![block, this, first, second, third, 0u32],
-            )
+            engine_core::typed_call!(crate::collision::FAMILY, 0x00eb_6b90, crate::collision::obb_leaf::construct(e, crate::word_as(block), crate::word_as(this), crate::word_as(first), crate::word_as(second), crate::word_as(third), crate::word_as(0u32)); registers block, this, first, second, third, 0u32)
             .u32()
         }
     };
@@ -292,9 +281,21 @@ pub fn obb_node_build_subtree(
         e.mem.set_u32(last_slot, last as u32);
         e.mem.set_u32(left_last_slot, indices.addr());
 
-        e.call(
-            NODE_RANGE_SETUP,
-            &args![this, root, triangles, vertices, areas, centroids, first, last, indices],
+        engine_core::typed_call!(
+            crate::collision::FAMILY,
+            0x00eb_94e0,
+            crate::collision::obb_node::fit_box(
+                e,
+                crate::word_as(this),
+                crate::word_as(root),
+                crate::word_as(triangles),
+                crate::word_as(vertices),
+                crate::word_as(areas),
+                crate::word_as(centroids),
+                crate::word_as(first),
+                crate::word_as(last),
+                crate::word_as(indices)
+            )
         );
         let mut node = this;
         let mut low = first;
@@ -365,9 +366,21 @@ pub fn obb_node_build_subtree(
             std::mem::swap(&mut indices, &mut out);
             node = Ptr::new(child);
             low = right_first;
-            e.call(
-                NODE_RANGE_SETUP,
-                &args![node, root, triangles, vertices, areas, centroids, low, high, indices],
+            engine_core::typed_call!(
+                crate::collision::FAMILY,
+                0x00eb_94e0,
+                crate::collision::obb_node::fit_box(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(root),
+                    crate::word_as(triangles),
+                    crate::word_as(vertices),
+                    crate::word_as(areas),
+                    crate::word_as(centroids),
+                    crate::word_as(low),
+                    crate::word_as(high),
+                    crate::word_as(indices)
+                )
             );
             let span = (e.mem.u32(last_slot) as i32).wrapping_sub(e.mem.u32(first_slot) as i32);
             if span < min_split {

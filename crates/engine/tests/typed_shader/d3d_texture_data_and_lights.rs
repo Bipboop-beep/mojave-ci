@@ -4,6 +4,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
@@ -203,13 +204,9 @@ fn texture_data_format_matching_and_lifecycle() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e8_a2b0, td::texture_data_destruct(Ptr)),
-        entry!(0x00e8_a9e0, td::texture_data_deleting_destructor(Ptr, u32) -> Ptr),
-    ] {
+    let configure = |diff: Diff| {
         let has_flags = target.0 == 0x00e8_a9e0;
-        Diff::new(target)
-            .family(&SHADER)
+        diff.family(&SHADER)
             .goes_by_address(&[NI_OBJECT_DESTRUCT, NI_DELETE])
             .inputs(&[Input::Flag, Input::Flag])
             .setup(move |e, c| {
@@ -231,9 +228,15 @@ fn texture_data_format_matching_and_lifecycle() {
                     vec![this]
                 }
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e8_a2b0, td::texture_data_destruct(Ptr)))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e8_a9e0, td::texture_data_deleting_destructor(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00e8_a300,
@@ -351,18 +354,8 @@ fn cube_map_data_all_six() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e8_aaf0,
-            td::cube_map_data_copy_face_from_pixel_data(Ptr, u32, u32)
-        ),
-        entry!(
-            0x00e8_ab70,
-            td::cube_map_data_copy_face_from_source(Ptr, u32, u32)
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[REPORT_EMPTY])
             .inputs(&[Input::Of(&[0, 2, 3])])
             .setup(|e, c| {
@@ -383,9 +376,21 @@ fn cube_map_data_all_six() {
                 e.mem.set_u32(this + 0x68, c.word(0));
                 vec![this, 0x3000, 2]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e8_aaf0,
+        td::cube_map_data_copy_face_from_pixel_data(Ptr, u32, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_ab70,
+        td::cube_map_data_copy_face_from_source(Ptr, u32, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_abf0,
@@ -614,12 +619,8 @@ fn light_manager_all_sixteen() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e8_b4e0, lm::light_map_base_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00e8_b520, lm::light_map_deleting_destructor(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -628,9 +629,15 @@ fn light_manager_all_sixteen() {
                 e.mem.set_u32(map + 8, e.mem.alloc(0x10));
                 vec![map, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e8_b4e0, lm::light_map_base_deleting_destructor(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e8_b520, lm::light_map_deleting_destructor(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x00e8_b560, lm::light_manager_disable_all(Ptr)))
         .family(&SHADER)

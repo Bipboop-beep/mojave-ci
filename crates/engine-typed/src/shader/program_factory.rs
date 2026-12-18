@@ -4,6 +4,7 @@
 //! No floating-point maths; all operations are pointer, string, map and list manipulations in
 //! guest memory.
 
+use super::d3d_shader_factory::{map_remove_all, map_remove_at};
 use super::layout::{MapItem, NiD3DShaderProgramFactory, NiDX9Renderer, PointerList, StringMap};
 use super::{batch, low8, FAMILY};
 use engine_core::ptr::Ptr;
@@ -32,8 +33,6 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(crate) const REPORT_ERROR: u32 = 0x00aa_0020;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
-const SPLIT_PATH: u32 = 0x00e9_83f0;
-const GET_FILE_EXTENSION: u32 = 0x00e9_8430;
 
 /// String constants in `.rdata`.
 pub(crate) const EMPTY_STRING: u32 = 0x0101_1584;
@@ -200,24 +199,6 @@ fn free_mm_if_deleting<T>(e: &mut Engine, this: Ptr<T>, flags: u32) -> Ptr<T> {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }
     this
-}
-
-/// Empties a map via `NiTMapBase::RemoveAll` (`00b601a0`).
-fn map_remove_all(e: &mut Engine, map: u32) {
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x00b6_01a0,
-        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, Ptr::new(map))
-    );
-}
-
-/// Removes `key` from a map via `NiTMapBase::RemoveAt` (`00e91fd0`).
-fn map_remove_at(e: &mut Engine, map: u32, key: u32) {
-    let _ = typed_call!(
-        crate::dispatch::FAMILY,
-        0x00e9_1fd0,
-        crate::dispatch::object_callbacks::remove_at_get_slot(e, Ptr::new(map), key)
-    );
 }
 
 /// Stores `value` under `key` in a map via `NiTMapBase::SetAt` (`00a642a0`).
@@ -560,7 +541,18 @@ pub fn resolve_shader_file_name(e: &mut Engine, file: u32, path: u32, size: u32)
         let extension = drive.wrapping_add(DRIVE_BUFFER_SIZE);
         let name = extension.wrapping_add(EXT_BUFFER_SIZE);
         let directory_part = name.wrapping_add(PATH_BUFFER_SIZE);
-        e.call(SPLIT_PATH, &[file, drive, directory_part, name, extension]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_83f0,
+            crate::shader::d3d_renderer_helpers::split_shader_path(
+                e,
+                crate::word_as(file),
+                crate::word_as(drive),
+                crate::word_as(directory_part),
+                crate::word_as(name),
+                crate::word_as(extension)
+            )
+        );
         let instance = e.global::<u32>(FACTORY_INSTANCE);
         let head = e.mem.u32(instance.wrapping_add(DIRECTORY_LIST_OFFSET));
         if head == 0 {
@@ -657,7 +649,16 @@ pub fn get_shader_creator(e: &mut Engine, name: u32) -> u32 {
     e.with_stack(WORD_SIZE + LOWER_BUFFER_LIMIT, |e, locals| {
         let value = locals.addr();
         let buffer = value.wrapping_add(WORD_SIZE);
-        e.call(GET_FILE_EXTENSION, &[name, buffer, LOWER_BUFFER_LIMIT]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_8430,
+            crate::shader::d3d_shader_declaration::get_file_extension(
+                e,
+                crate::word_as(name),
+                crate::word_as(buffer),
+                crate::word_as(LOWER_BUFFER_LIMIT)
+            )
+        );
         let source = if e.mem.u8(buffer.wrapping_add(1)) != 0 {
             buffer.wrapping_add(1)
         } else {

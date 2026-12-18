@@ -245,7 +245,6 @@ const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ea0;
 /// `NiGetViewerString` (`cdecl`): `(text)`, `_ov8` `(name, int)`, `_ov9` `(name, float)`,
 /// `_ov11` `(name, text)`; and `NiTimeController::GetViewerString_ov2` (`cdecl`, `(name, cycle
 /// type)`).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_OV8: u32 = 0x00a7_d510;
 const GET_VIEWER_STRING_OV9: u32 = 0x00a7_d550;
 const GET_VIEWER_STRING_OV11: u32 = 0x00a7_d5e0;
@@ -3443,7 +3442,7 @@ pub fn ni_controller_sequence_get_viewer_strings(
     let array = strings.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(NI_CONTROLLER_SEQUENCE_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, array, text);
     let state = e.mem.u32(base.wrapping_add(0x44));
     let text = typed_call!(
@@ -3482,7 +3481,7 @@ pub fn ni_controller_sequence_get_viewer_strings(
         (TEXT_LAST_SCALED, 0x3c),
     ] {
         let value = quiet_word(e, base.wrapping_add(field));
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING_OV9, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
         append_viewer_string(e, array, text);
     }
     let mut index = 0u32;

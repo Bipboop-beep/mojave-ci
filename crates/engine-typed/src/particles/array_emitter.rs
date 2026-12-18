@@ -115,7 +115,6 @@ const CHILDREN_SIZE: u32 = 0xa6;
 /// `NiGetViewerString` (`00a7d330`, `(name)`), its `(label, text)` form `00a7d5e0`, the
 /// viewer-string array's add (`0096a610`, `thiscall`, `(&string)`), `strlen` and the
 /// formatter `00406d00` (`cdecl`, `(buffer, size, format, text)`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const FORMAT: u32 = 0x0040_6d00;
 /// `BSPSysArrayEmitter::ms_RTTI` (its first word is the class name), `"ArrayType"`, the
@@ -376,7 +375,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(0xc, |e, slots| {
         let first = slots.addr().wrapping_add(8);
         let name = e.global::<u32>(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
         e.mem.set_u32(first, text);
         typed_call!(
             crate::ai::FAMILY,

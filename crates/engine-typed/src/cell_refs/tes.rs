@@ -3709,7 +3709,7 @@ pub fn tes_create_texture_image(
                 )
             )
             .addr();
-            let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(string), crate::word_as(0x011a_9598u32), crate::word_as(1u32), crate::word_as(0u32)); registers)
+            let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(string), crate::word_as(0x011a_9598u32), crate::word_as(1u32), crate::word_as(0u32)); registers string, 0x011a_9598u32, 1u32, 0u32)
                 .u32();
             typed_call!(
                 crate::scene::FAMILY,

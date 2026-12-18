@@ -38,7 +38,6 @@ const BLEND_GET_VIEWER_STRINGS: u32 = 0x00a3_8080;
 const DESTRUCTOR_BODY: u32 = 0x00a3_7170;
 /// `NiGetViewerString` (`00a7d330`) and its byte form (`00a7d410`); the viewer-string array's
 /// grow (`0096ad30`) and store (`0096ae90`).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_BYTE: u32 = 0x00a7_d410;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -216,7 +215,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string(e, strings, slot, text);
         let value = u32::from(e.mem.u8(this.addr().wrapping_add(BOOL_VALUE)));
         let text = e

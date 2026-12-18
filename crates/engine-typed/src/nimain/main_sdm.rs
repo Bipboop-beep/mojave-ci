@@ -38,7 +38,6 @@ const NULL_POINTER: u32 = 0x011f_6004;
 const NULL_POINTER_GUARD: u32 = 0x011f_6008;
 const NULL_POINTER_DESTRUCTOR: u32 = 0x00fd_b230;
 const METRICS_ARRAY_VTABLE: u32 = 0x010a_1458;
-const ARRAY_FREE: u32 = 0x00a4_7600;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const FIRST_STRING_PAIR_ARRAY: u32 = 0x011f_602c;
@@ -323,7 +322,11 @@ pub fn shutdown_sequences(e: &mut Engine) {
 pub fn metrics_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let data = e.mem.u32(this.addr() + 4);
     e.mem.set_u32(this.addr(), METRICS_ARRAY_VTABLE);
-    e.call(ARRAY_FREE, &args![data]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(data))
+    );
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

@@ -31,7 +31,6 @@ const NI_NODE_REGISTER_STREAMABLES: u32 = 0x00a5_e5b0;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiGetViewerString` (`00a7d330`), its two-word overload (`00a7d5e0`) and the strings' add
 /// (`0096a610`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_OV11: u32 = 0x00a7_d5e0;
 /// The cull mode labels.
 const CULL_MODE_LABEL: u32 = 0x010c_1e28;
@@ -269,7 +268,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ea70, crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = e.mem.u32(BS_MULTI_BOUND_NODE_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let mode = if e.mem.u32(this.addr().wrapping_add(CULLING_MODE)) == 0 {
         CULL_MODE_NORMAL

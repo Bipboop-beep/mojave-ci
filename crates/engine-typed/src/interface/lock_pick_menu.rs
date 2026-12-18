@@ -161,7 +161,6 @@ const NODE_SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
 const CONTROLLER_MANAGER_TYPE: u32 = 0x011f_36ac;
 const GET_SEQUENCE_BY_NAME: u32 = 0x0047_a520;
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 // The 3D camera's callees and data.
 const SCENE_SLOT_FAR: u32 = 0x100;
 const CAMERA_SET_ASPECT: u32 = 0x0050_7700;
@@ -1485,7 +1484,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
             );
         }
-        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(lock)); registers lock);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(lock)); registers lock);
     }
     let pick_manager = e
         .call(GET_CONTROLLER, &args![pick, CONTROLLER_MANAGER_TYPE])
@@ -1528,7 +1527,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
             );
         }
-        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(pick)); registers pick);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(pick)); registers pick);
     }
     let camera = typed_call!(
         super::FAMILY,

@@ -42,7 +42,6 @@ const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const MAP_REMOVE_AT: u32 = 0x00aa_0250;
 const SPRINTF: u32 = 0x00ec_623a;
 
@@ -113,12 +112,12 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
         let value = locals.addr() + 0x0c;
         let map = e.mem.u32(cloning.addr());
         e.mem.set_u32(clone_slot, 0);
-        e.call(CLONE_MAP_GET_AT, &args![map, this, clone_slot]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(clone_slot)));
         let clone = e.mem.u32(clone_slot);
         let scene = e.mem.u32(base + FIELD_SCENE);
         if scene != 0 {
             let map = e.mem.u32(cloning.addr());
-            e.call(CLONE_MAP_GET_AT, &args![map, scene, clone_slot]);
+            engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(scene), crate::word_as(clone_slot)));
             let cloned_scene = e.mem.u32(clone_slot);
             e.mem.set_u32(clone + FIELD_SCENE, cloned_scene);
         }
@@ -149,7 +148,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
             if e.mem.u32(key) != 0 && object != 0 {
                 let map = e.mem.u32(cloning.addr());
                 e.with_stack(4, |e, cloned| {
-                    if e.call(CLONE_MAP_GET_AT, &args![map, object, cloned]).bool() {
+                    if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(object), crate::word_as(cloned)); registers map, object, cloned).bool() {
                         let cloned_object = e.mem.u32(cloned.addr());
                         e.vcall(clone, SLOT_SET_AV_OBJECT, &args![key, cloned_object]);
                     }

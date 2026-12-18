@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::mesh_emitter_ops;
 
 fn build_ref_object(e: &mut Engine, ref_count: u32) -> u32 {
@@ -166,15 +167,17 @@ fn build_skinned_mesh_fixture(
 
 #[test]
 fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
-    cp9_diff(entry!(0x00c1_f4f0, mesh_emitter_ops::get_rtti() -> Ptr))
+    Diff::new(entry!(0x00c1_f4f0, mesh_emitter_ops::get_rtti() -> Ptr))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_cf20,
         mesh_emitter_ops::skinned_data_construct(Ptr) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -183,10 +186,11 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_d660,
         mesh_emitter_ops::skinned_data_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -200,32 +204,26 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    for entry in [
-        entry!(0x00c1_d740, mesh_emitter_ops::alloc_geom_array_elements(u32) -> Ptr),
-        entry!(0x00c1_d790, mesh_emitter_ops::alloc_ref_array_elements(u32) -> Ptr),
-    ] {
-        cp9_diff(entry)
+    let configure = |diff: Diff| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[0, 3, 0x3fff_ffff, 0x4000_0000]), Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
                 e.mem.set_u32(CP9_SCRATCH + 4, c.word(1));
                 vec![c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00c1_d740, mesh_emitter_ops::alloc_geom_array_elements(u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c1_d790, mesh_emitter_ops::alloc_ref_array_elements(u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
-    for entry in [
-        entry!(
-            0x00c1_d7e0,
-            mesh_emitter_ops::geom_array_set_at(Ptr, u32, Ptr)
-        ),
-        entry!(
-            0x00c1_d8b0,
-            mesh_emitter_ops::skinned_array_set_at(Ptr, u32, Ptr)
-        ),
-    ] {
-        cp9_diff(entry)
+    let configure = |diff: Diff| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -253,30 +251,38 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
                 e.mem.set_u32(slot, val);
                 vec![arr, index, slot]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00c1_d7e0,
+        mesh_emitter_ops::geom_array_set_at(Ptr, u32, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c1_d8b0,
+        mesh_emitter_ops::skinned_array_set_at(Ptr, u32, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
-    for entry in [
-        entry!(0x00c1_d980, mesh_emitter_ops::geom_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00c1_d9b0, mesh_emitter_ops::skinned_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-    ] {
-        cp9_diff(entry)
-            .inputs(&[Input::Of(&[0, 1])])
-            .setup(|e, c| {
-                setup_cp9_world(e);
-                let arr = e.mem.alloc(0x10);
-                e.mem.set_u32(arr + 4, 0x5555);
-                vec![arr, c.word(0)]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        cp9_diff(diff).inputs(&[Input::Of(&[0, 1])]).setup(|e, c| {
+            setup_cp9_world(e);
+            let arr = e.mem.alloc(0x10);
+            e.mem.set_u32(arr + 4, 0x5555);
+            vec![arr, c.word(0)]
+        })
+    };
+    Diff::new(entry!(0x00c1_d980, mesh_emitter_ops::geom_array_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
+    Diff::new(entry!(0x00c1_d9b0, mesh_emitter_ops::skinned_array_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_e9a0,
         mesh_emitter_ops::geom_array_set_size(Ptr, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 4])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -295,11 +301,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    for entry in [
-        entry!(0x00c1_f360, mesh_emitter_ops::geom_array_add_first_empty(Ptr, Ptr) -> u32),
-        entry!(0x00c1_f420, mesh_emitter_ops::skinned_array_add_first_empty(Ptr, Ptr) -> u32),
-    ] {
-        cp9_diff(entry)
+    let configure = |diff: Diff| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -336,14 +339,23 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
                 }
                 vec![arr, slot]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00c1_f360, mesh_emitter_ops::geom_array_add_first_empty(Ptr, Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(
+        entry!(0x00c1_f420, mesh_emitter_ops::skinned_array_add_first_empty(Ptr, Ptr) -> u32),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_f500,
         mesh_emitter_ops::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -355,7 +367,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c1_f550, mesh_emitter_ops::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c1_f550, mesh_emitter_ops::construct(Ptr) -> Ptr))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -364,7 +377,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c1_f970, mesh_emitter_ops::factory() -> Ptr))
+    Diff::new(entry!(0x00c1_f970, mesh_emitter_ops::factory() -> Ptr))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -374,10 +388,11 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_f790,
         mesh_emitter_ops::add_geometry_emitter(Ptr, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -414,10 +429,11 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_f880,
         mesh_emitter_ops::create_clone(Ptr, Ptr) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -432,10 +448,11 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_f8f0,
         mesh_emitter_ops::process_clone(Ptr, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -480,7 +497,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c1_f990, mesh_emitter_ops::link_object(Ptr, Ptr)))
+    Diff::new(entry!(0x00c1_f990, mesh_emitter_ops::link_object(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -499,7 +517,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c1_d6b0, mesh_emitter_ops::is_equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c1_d6b0, mesh_emitter_ops::is_equal(Ptr, Ptr) -> bool))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -530,7 +549,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c1_e850, mesh_emitter_ops::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c1_e850, mesh_emitter_ops::load_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -540,7 +560,8 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c1_e8e0, mesh_emitter_ops::save_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c1_e8e0, mesh_emitter_ops::save_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -557,10 +578,11 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_f050,
         mesh_emitter_ops::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -582,10 +604,11 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
 
 #[test]
 fn gamebryo_045_mesh_emitter_skinning_and_emission_match_translation() {
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_d230,
         mesh_emitter_ops::skin_vertex(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, u32)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -605,10 +628,11 @@ fn gamebryo_045_mesh_emitter_skinning_and_emission_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_dec0,
         mesh_emitter_ops::skinned_vertex_emit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -636,10 +660,11 @@ fn gamebryo_045_mesh_emitter_skinning_and_emission_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_e080,
         mesh_emitter_ops::skinned_face_emit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -674,10 +699,11 @@ fn gamebryo_045_mesh_emitter_skinning_and_emission_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_e4e0,
         mesh_emitter_ops::skinned_edge_emit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         setup_cp9_world(e);

@@ -3,6 +3,7 @@
 use super::math_world::{
     make_stream, make_viewer_strings, object_viewer_doubles, object_world, register_stream_doubles,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{default_av_object_palette, NIMAIN};
@@ -182,25 +183,8 @@ fn palette_map_helpers_and_recursion() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
-        (
-            0x00a6_e870u32,
-            entry!(
-                0x00a6_e870,
-                default_av_object_palette::recurse_and_add_objects(Ptr, Ptr)
-            ),
-        ),
-        (
-            0x00a6_e8e0u32,
-            entry!(
-                0x00a6_e8e0,
-                default_av_object_palette::recurse_and_remove_objects(Ptr, Ptr)
-            ),
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&NIMAIN)
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let (_empty, named) = setup_palette_world(e);
@@ -228,9 +212,21 @@ fn palette_map_helpers_and_recursion() {
                 });
                 vec![root, pal]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00a6_e870,
+        default_av_object_palette::recurse_and_add_objects(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a6_e8e0,
+        default_av_object_palette::recurse_and_remove_objects(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 }
 
 #[test]

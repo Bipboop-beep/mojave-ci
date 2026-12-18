@@ -50,14 +50,12 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `SaveBinary` (`00c27120`), `IsEqual` (`00c283f0`) and `GetViewerStrings` (`00a2f980`);
 /// `NiStream::ResolveLinkID` (`00a64620`); `NiGetViewerString` (`00a7d330`) and the viewer-string
 /// array's `SetSize` (`0096ad30`) and `SetAt` (`0096ae90`).
-const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a2_f8b0;
 const INTERP_CONTROLLER_IS_EQUAL: u32 = 0x00c2_83f0;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 
@@ -127,7 +125,7 @@ pub fn set_interpolator(e: &mut Engine, this: Ptr, interpolator: Ptr, _index: u3
 /// ProcessClone`, then the interpolator's own `ProcessClone` (slot +0x68) with the process when
 /// there is one.
 pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this.addr()), crate::word_as(process.addr())); registers this.addr(), process.addr());
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d0c0, crate::nimain::time_controller::process_clone(e, crate::word_as(this.addr()), crate::word_as(process.addr())); registers this.addr(), process.addr());
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     if interpolator != 0 {
         e.vcall(interpolator, SLOT_PROCESS_CLONE, &args![process.addr()]);
@@ -289,7 +287,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         &args![this.addr(), strings.addr()],
     );
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, strings.addr(), text);
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     if interpolator != 0 {

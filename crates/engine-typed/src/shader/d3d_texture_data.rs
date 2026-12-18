@@ -367,7 +367,7 @@ pub fn texture_data_construct(e: &mut Engine, this: Ptr, texture: u32, renderer:
     typed_call!(
         crate::nimain::FAMILY,
         0x00a7_cca0,
-        crate::nimain::pixel_format::default(e, Ptr::new(base.wrapping_add(0x14)).cast())
+        crate::nimain::pixel_format::default(e, Ptr::new(base.wrapping_add(0x14)))
     );
     e.mem.set_u8(base.wrapping_add(0x58), 0xff);
     e.mem.set_u8(base.wrapping_add(0x59), 0xff);

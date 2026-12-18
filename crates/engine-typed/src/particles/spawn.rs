@@ -66,9 +66,6 @@ const TABLE_B: u32 = 0x011f_4ae0;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 /// `NiGetViewerString` (`00a7d330`) and its `unsigned short` (`00a7d490`) and `float`
 /// (`00a7d550`) overloads.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const NI_GET_VIEWER_STRING_U16: u32 = 0x00a7_d490;
-const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 /// The viewer-string names.
 const NAME_GENERATIONS: u32 = 0x010b_e230;
 const NAME_PERCENTAGE: u32 = 0x010b_e21c;
@@ -102,7 +99,7 @@ pub fn factory(e: &mut Engine) -> Ptr {
     engine_core::typed_call!(
         super::FAMILY,
         0x00c3_1720,
-        super::modifier_base::construct(e, Ptr::new(object))
+        super::modifier_base::construct(e, object.cast())
     );
     e.mem.set_u32(block + PERCENTAGE_SPAWNED, 1.0f32.to_bits());
     e.mem.set_u32(block + SPAWN_SPEED_CHAOS, 0);
@@ -308,15 +305,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         super::modifier_base::get_viewer_strings(e, Ptr::new(this.addr()), strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let count = |e: &mut Engine, name: u32, off: u32| {
         let value = u32::from(e.mem.u16(this.addr() + off));
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_U16, crate::nimain::viewer_strings::u16_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d490, crate::nimain::viewer_strings::u16_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32()
     };
     let float = |e: &mut Engine, name: u32, off: u32| {
         let value = super::data::quiet(e.mem.u32(this.addr() + off));
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value)
             .u32()
     };
     let text = count(e, NAME_GENERATIONS, NUM_SPAWN_GENERATIONS);

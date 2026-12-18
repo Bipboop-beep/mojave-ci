@@ -47,7 +47,6 @@ const JOINED_LIST_REMOVE_ALL: u32 = 0x00c3_a2e0;
 const COMPOUND_FRUSTUM_PRETHREAD: u32 = 0x00c4_9850;
 const OCCLUDER_NODE_ALLOCATE: u32 = 0x0043_a010;
 const OCCLUDER_NODE_INSERT: u32 = 0x0055_9a70;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE_SIZED: u32 = 0x00aa_4150;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
@@ -437,7 +436,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         node::get_viewer_strings(e, this, strings)
     );
     let name = e.mem.u32(MULTI_BOUND_ROOM_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), text);
         typed_call!(

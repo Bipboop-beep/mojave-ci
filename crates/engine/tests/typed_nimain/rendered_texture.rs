@@ -1,6 +1,7 @@
 //! Differential tests for `NiRenderedTexture` (`gamebryo-031`, 6 functions).
 
 use super::math_world::object_world;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -69,19 +70,8 @@ fn rendered_texture_rtti_construct_dimensions_and_destructor() {
         .run()
         .assert_same();
 
-    for (addr, func) in [
-        (
-            0x00a7_fbe0u32,
-            entry!(0x00a7_fbe0, rendered_texture::get_width(Ptr) -> u32),
-        ),
-        (
-            0x00a7_fbf0u32,
-            entry!(0x00a7_fbf0, rendered_texture::get_height(Ptr) -> u32),
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&NIMAIN)
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN)
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -94,9 +84,15 @@ fn rendered_texture_rtti_construct_dimensions_and_destructor() {
                 }
                 vec![this]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00a7_fbe0, rendered_texture::get_width(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a7_fbf0, rendered_texture::get_height(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00a7_fd30,

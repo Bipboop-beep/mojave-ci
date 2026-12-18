@@ -3,6 +3,7 @@
 
 use super::d3d_geometry_buffers::{construct_map, delete_map, destruct_map, map_first, map_next};
 use super::d3d_shader_factory::map_remove_all;
+use super::dx9_renderer::report_message;
 use crate::nimain::helpers::{
     low_u16, ni_new, ni_sized_delete, INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT,
     NI_REF_OBJECT_VTABLE, REF_OBJECT_COUNT,
@@ -21,7 +22,6 @@ const PACK_LOCK_FAILED: u32 = 0x010e_ddd0;
 const POINT_CONNECTIVITY_FAILED: u32 = 0x010f_0200;
 const LINE_CONNECTIVITY_FAILED: u32 = 0x010f_0258;
 
-const MAP_LOOKUP: u32 = 0x00a5_3c30;
 const MAP_ITERATE: u32 = 0x00b5_7f20;
 
 const FORMAT_INDEX16: u32 = 0x65;
@@ -44,15 +44,6 @@ const IB_INFO_SLOTS: u32 = 5;
 const DESC_WORDS: u32 = 5;
 const DESC_BYTES: u32 = DESC_WORDS * 4;
 const QUAD_INDEX_BYTES: u32 = 12;
-
-fn report_message(e: &mut Engine, message: u32) {
-    typed_call!(
-        crate::crt::FAMILY,
-        0x00a2_9680,
-        crate::crt::ni_alloc::empty(e);
-        words message
-    );
-}
 
 fn index_buffer_fits(e: &mut Engine, buffer: u32, usage: u32, pool: u32, size: u32) -> bool {
     e.with_stack(DESC_BYTES, |e, desc| {
@@ -489,7 +480,7 @@ pub fn find_or_create_ib_info(
     let map = this.addr().wrapping_add(offset);
     let found = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
-        if e.call(MAP_LOOKUP, &args![map, key, slot]).u8() != 0 {
+        if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(key), crate::word_as(slot)); registers map, key, slot).u8() != 0 {
             Some(e.mem.u32(slot.addr()))
         } else {
             None

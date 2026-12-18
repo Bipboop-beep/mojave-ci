@@ -368,7 +368,6 @@ const BOOK_ROTATION_Z: u32 = 0x0106_503c;
 const BOOK_SCALE: u32 = 0x0101_81bc;
 const BOOK_SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
 const BOOK_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const BOOK_START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const BOUND_SCALE_DOUBLE: u32 = 0x0102_fc70;
 const BUTTON_IMAGES: [(ImagePath, u32); 10] = [
     (ImagePath::Platform(0x0107_4c38), 0x1c0),
@@ -941,7 +940,6 @@ const SLOTS_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const SLOTS_ONE_DOUBLE: u32 = 0x0101_2070;
 const SLOTS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const SLOTS_SPRINTF_S: u32 = 0x0040_6d00;
-const SLOTS_START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const SLOTS_STRING_FORMAT: u32 = 0x0040_6f60;
 const SLOTS_THOUSAND_DOUBLE: u32 = 0x0101_7b70;
 const SLOTS_TILE_GET_MENU: u32 = 0x00a0_3c90;
@@ -5881,7 +5879,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
             activate_on(e, manager, lever);
         }
         let machine = e.get(this, SlotMachineMenu::pSlotMachineGeometry);
-        engine_core::typed_call!(crate::nimain::FAMILY, SLOTS_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(machine)); registers machine);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(machine)); registers machine);
     }
     let mut managers = [0u32; 3];
     for (reel, manager) in managers.iter_mut().enumerate() {
@@ -5911,7 +5909,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
             activate_on(e, manager, sequence);
         }
         let geometry = e.mem.u32(base + REEL_GEOMETRY + 4 * reel);
-        engine_core::typed_call!(crate::nimain::FAMILY, SLOTS_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(geometry)); registers geometry);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(geometry)); registers geometry);
     }
     reset_model_translate(e);
     let camera = typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, this.cast()); inline);
@@ -6753,7 +6751,7 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
         }
     }
     let geometry = e.mem.u32(base + BOOK_GEOMETRY);
-    engine_core::typed_call!(crate::nimain::FAMILY, BOOK_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(geometry)); registers geometry);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(geometry)); registers geometry);
     while node != 0 {
         if engine_core::typed_call!(
             crate::dispatch::FAMILY,

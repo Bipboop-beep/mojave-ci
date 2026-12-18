@@ -79,10 +79,10 @@ fn make_pool_header(e: &mut Engine, slot: u32, size: u32) {
     e.mem.set_u32(slot, block);
 }
 
-fn pool_take(e: &mut Engine, pool: u32, grow: impl FnOnce(&mut Engine, Ptr, u32)) -> u32 {
+fn pool_take(e: &mut Engine, pool: u32, grow_pool: impl FnOnce(&mut Engine, Ptr, u32)) -> u32 {
     if e.mem.u32(pool.wrapping_add(8)) == 0 {
         let growth = e.mem.u32(pool.wrapping_add(0x10));
-        grow(e, Ptr::new(pool), growth);
+        grow_pool(e, Ptr::new(pool), growth);
         let growth = e.mem.u32(pool.wrapping_add(0x10));
         e.mem
             .set_u32(pool.wrapping_add(0x10), growth.wrapping_add(growth));

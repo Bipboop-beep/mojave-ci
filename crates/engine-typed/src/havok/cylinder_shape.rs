@@ -36,7 +36,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// (`00a59af0`, thiscall on the point with the name), the copy of a Havok vector into a
 /// `NiPoint3` (`004a3970`, cdecl `(point, vector)`), and the string array's grow
 /// (`0096ad30`) and store (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 /// Counters of live objects the constructor raises (one per base class and the class itself)
@@ -427,7 +426,7 @@ pub fn bhk_cylinder_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings:
         super::convex_shape::bhk_convex_shape_get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(CYLINDER_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     e.with_stack(0x50, |e, cinfo| {
         let cinfo = cinfo.addr();

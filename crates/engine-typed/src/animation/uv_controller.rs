@@ -20,16 +20,7 @@ const NI_UV_CONTROLLER_VTABLE: u32 = 0x0109_8064;
 const NI_UV_CONTROLLER_RTTI: u32 = 0x011f_3f18;
 const NI_UV_CONTROLLER_SIZE: u32 = 0x50;
 /// `NiTimeController` base methods not yet native.
-const TIME_CONTROLLER_CONSTRUCT: u32 = 0x00a6_d220;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const TIME_CONTROLLER_LINK_OBJECT: u32 = 0x00a6_d500;
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-const TIME_CONTROLLER_IS_EQUAL: u32 = 0x00a6_cc80;
-const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
-const TIME_CONTROLLER_LOAD_BINARY: u32 = 0x00a6_d5e0;
-const TIME_CONTROLLER_SAVE_BINARY: u32 = 0x00a6_d730;
-const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
-const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 /// `NiStream` link helpers (`GetObjectFromLinkID`, `ReadLinkID`).
 const STREAM_GET_OBJECT_FROM_LINK: u32 = 0x00a6_3430;
 const STREAM_READ_LINK: u32 = 0x00a6_45b0;
@@ -105,7 +96,11 @@ fn channel_keys(
 
 fn construct_in_place(e: &mut Engine, block: u32) {
     let this = Ptr::<NiUVController>::new(block);
-    e.call(TIME_CONTROLLER_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d220,
+        crate::nimain::time_controller::construct(e, crate::word_as(block))
+    );
     e.mem.set_u32(block, NI_UV_CONTROLLER_VTABLE);
     e.set(this, NiUVController::m_spUVData, 0);
     e.set(this, NiUVController::m_usTextureSet, 0);
@@ -119,7 +114,15 @@ fn construct_in_place(e: &mut Engine, block: u32) {
 // Typed from 00a45910
 /// `NiUVController::LinkObject`: links base controller and assigns `m_spUVData` from the stream.
 pub fn link_object(e: &mut Engine, this: Ptr<NiUVController>, stream: u32) {
-    e.call(TIME_CONTROLLER_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d500,
+        crate::nimain::time_controller::link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let object = e.call(STREAM_GET_OBJECT_FROM_LINK, &args![stream]).u32();
     assign_counted(e, this.addr() + 0x48, object);
 }
@@ -143,7 +146,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr<NiUVController>, stream: u
 // Typed from 00a459a0
 /// `NiUVController::IsEqual`: compares base controller, texture set, and UV data.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiUVController>, other: Ptr<NiUVController>) -> bool {
-    if !e.call(TIME_CONTROLLER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cc80, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     if e.get(this, NiUVController::m_usTextureSet) != e.get(other, NiUVController::m_usTextureSet) {
@@ -221,7 +224,11 @@ pub fn set_target(e: &mut Engine, this: Ptr<NiUVController>, target: u32) {
     e.mem.set_u32(data + DATA_LAST_V_OFFSET, 0);
     e.mem.set_u32(data + DATA_LAST_U_TILING, one);
     e.mem.set_u32(data + DATA_LAST_V_TILING, one);
-    e.call(TIME_CONTROLLER_SET_TARGET, &args![this, target]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d450,
+        crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target))
+    );
 }
 
 // Typed from 00a45b60
@@ -238,7 +245,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<NiUVController>) {
     if data != 0 {
         release(e, data);
     }
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d290,
+        crate::nimain::time_controller::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00a45bc0
@@ -499,7 +510,15 @@ pub fn scalar_deleting_destructor(
 // Typed from 00a46020
 /// `NiUVController::LoadBinary`: loads base controller, 2-byte texture set, and UV data link ID.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiUVController>, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d5e0,
+        crate::nimain::time_controller::load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.with_stack(4, |e, word| {
         stream_read(e, stream, this.addr() + 0x44, 2, word.addr());
     });
@@ -509,7 +528,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiUVController>, stream: Ptr) {
 // Typed from 00a46070
 /// `NiUVController::SaveBinary`: saves base controller, 2-byte texture set, and UV data link ID.
 pub fn save_binary(e: &mut Engine, this: Ptr<NiUVController>, stream: Ptr) {
-    e.call(TIME_CONTROLLER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d730,
+        crate::nimain::time_controller::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.with_stack(4, |e, word| {
         stream_write(e, stream, this.addr() + 0x44, 2, word.addr());
     });
@@ -528,7 +555,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr<NiUVController>, process: u32) -> 
     if block != 0 {
         construct_in_place(e, block);
     }
-    e.call(TIME_CONTROLLER_COPY_MEMBERS, &args![this, block, process]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_cfe0,
+        crate::nimain::time_controller::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(block),
+            crate::word_as(process)
+        )
+    );
     let clone = Ptr::<NiUVController>::new(block);
     for field in [
         NiUVController::m_uiLastUOffsetIdx,
@@ -551,7 +587,15 @@ pub fn create_clone(e: &mut Engine, this: Ptr<NiUVController>, process: u32) -> 
 // Typed from 00a46150
 /// `NiUVController::GetViewerStrings`: appends base controller strings and the class name.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiUVController>, strings: u32) {
-    e.call(TIME_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_d830,
+        crate::nimain::time_controller::get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.mem.u32(NI_UV_CONTROLLER_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     e.with_stack(4, |e, slot| {

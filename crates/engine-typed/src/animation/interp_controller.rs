@@ -30,10 +30,6 @@ const STRINGS_STEP: u32 = 0xe;
 const RTTI: u32 = 0x011f_36b4;
 const TEXT_IS_MANAGER_CONTROLLED: u32 = 0x0109_6414;
 /// The functions this file calls by address.
-const TIME_CONTROLLER_LOAD_BINARY: u32 = 0x00a6_d5e0;
-const TIME_CONTROLLER_LINK_OBJECT: u32 = 0x00a6_d500;
-const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -57,7 +53,7 @@ pub fn reset_time_extrema(e: &mut Engine, this: Ptr) {
 /// bit 5 of the controller's flags when non-zero and clears it otherwise; the stream's position
 /// advances by what the read answered.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d5e0, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION));
     if !(0x0a01_0068..0x0a01_006d).contains(&version) {
         return;
@@ -90,12 +86,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// stored into the low byte of the word that held the class-name string, so that word's upper
 /// bytes go to the bool form), each appended to the array.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d830, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let strings = strings.addr();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let managed = (e.mem.u8(this.addr().wrapping_add(FLAGS)) >> 5) & 1;
@@ -130,5 +126,5 @@ fn add_viewer_string(e: &mut Engine, strings: u32, slot: u32) {
 /// `NiInterpController::LinkObject` (Xbox PDB): a jump to `NiTimeController::LinkObject`
 /// (`00a6d500`), passing on `this` and the stream.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }

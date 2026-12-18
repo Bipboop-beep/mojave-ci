@@ -984,8 +984,6 @@ const CHILD_RTTI_TRI_STRIPS: u32 = 0x011f_4a20;
 const CHILD_RTTI_TRI_SHAPE_DATA: u32 = 0x011f_4a88;
 const CHILD_POINT_CONSTRUCTOR: u32 = 0x0068_15c0;
 const CHILD_INDEX_ALLOCATE: u32 = 0x00aa_1070;
-const CHILD_TRI_SHAPE_DYNAMIC_DATA: u32 = 0x00a8_16a0;
-const CHILD_TRI_SHAPE: u32 = 0x00a7_4480;
 const CHILD_POINT_TIMES: u32 = 0x0045_bb20;
 const CHILD_POINT_PLUS: u32 = 0x0043_9e90;
 const CHILD_TRANSFORM_ROTATE: u32 = 0x004b_4500;
@@ -1074,12 +1072,12 @@ fn child_new_tri_shape(
         crate::crt::ni_file::allocate(e, 0x5cu32)
     );
     let data = if data_block != 0 {
-        engine_core::typed_call!(crate::nimain::FAMILY, CHILD_TRI_SHAPE_DYNAMIC_DATA, crate::nimain::tri_shape_dynamic_data::construct(e, crate::word_as(data_block), crate::word_as(vertices), crate::word_as(positions), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(triangles), crate::word_as(indices), crate::word_as(0u32), crate::word_as(0u32)); registers data_block, vertices, positions, 0u32, 0u32, coordinates, 1u32, 0u32, triangles, indices, 0u32, 0u32)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_16a0, crate::nimain::tri_shape_dynamic_data::construct(e, crate::word_as(data_block), crate::word_as(vertices), crate::word_as(positions), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(triangles), crate::word_as(indices), crate::word_as(0u32), crate::word_as(0u32)); registers data_block, vertices, positions, 0u32, 0u32, coordinates, 1u32, 0u32, triangles, indices, 0u32, 0u32)
         .u32()
     } else {
         0
     };
-    engine_core::typed_call!(crate::nimain::FAMILY, CHILD_TRI_SHAPE, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(data)); registers block, data).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4480, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(data)); registers block, data).u32()
 }
 
 /// `FLD dword` of the float at `addr`.

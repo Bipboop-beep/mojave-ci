@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{drag_field, drag_modifier, emitter_float_ctlrs};
 
 fn make_drag_world(e: &mut Engine, active: u16) -> (u32, u32, u32) {
@@ -45,15 +46,17 @@ fn make_drag_world(e: &mut Engine, active: u16) -> (u32, u32, u32) {
 
 #[test]
 fn drag_field_all_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_c800, drag_field::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_c800, drag_field::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c810,
         drag_field::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -62,10 +65,11 @@ fn drag_field_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c830,
         drag_field::update_unbounded_no_dir(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[
         Input::Of(&[0, 3]),
         Input::Of(&[0.3f32.to_bits(), 5.0f32.to_bits()]),
@@ -80,10 +84,11 @@ fn drag_field_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c8d0,
         drag_field::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -97,10 +102,11 @@ fn drag_field_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c950,
         drag_field::update_no_attenuation_no_dir(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[
         Input::Of(&[0, 3]),
         Input::Of(&[0.0f32.to_bits(), 0.35f32.to_bits(), 5.0f32.to_bits()]),
@@ -118,10 +124,11 @@ fn drag_field_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_cae0,
         drag_field::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -136,7 +143,8 @@ fn drag_field_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(0x00c2_cb20, drag_field::update(Ptr<_>, f32, Ptr<_>)))
+    Diff::new(entry!(0x00c2_cb20, drag_field::update(Ptr<_>, f32, Ptr<_>)))
+        .with(cp9_float_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -187,7 +195,8 @@ fn drag_field_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_ce10, drag_field::load_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_ce10, drag_field::load_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 7])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -199,7 +208,8 @@ fn drag_field_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_ce70, drag_field::save_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_ce70, drag_field::save_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -210,10 +220,11 @@ fn drag_field_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_cec0,
         drag_field::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 12])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -230,15 +241,17 @@ fn drag_field_all_functions_match_translation() {
 
 #[test]
 fn drag_modifier_all_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_c0a0, drag_modifier::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_c0a0, drag_modifier::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_3cf0,
         drag_modifier::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -247,10 +260,11 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c030,
         drag_modifier::construct(Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -259,7 +273,8 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_c080, drag_modifier::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_c080, drag_modifier::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -269,10 +284,11 @@ fn drag_modifier_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c0b0,
         drag_modifier::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -286,10 +302,11 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c170,
         drag_modifier::update(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -315,10 +332,11 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c450,
         drag_modifier::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -332,10 +350,11 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c4f0,
         drag_modifier::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -346,10 +365,11 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c590,
         drag_modifier::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -382,10 +402,11 @@ fn drag_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c620,
         drag_modifier::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 16])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -404,15 +425,11 @@ fn drag_modifier_all_functions_match_translation() {
 
 // ---- emitter_float_ctlrs (30 functions across 6 controllers) ----
 
-fn check_float_ctlr(
-    rtti: (u32, AbiFn),
-    get_val: (u32, AbiFn),
-    set_val: (u32, AbiFn),
-    clone: (u32, AbiFn),
-    viewer: (u32, AbiFn),
-) {
-    cp9_diff(rtti).inputs(&[]).run().assert_same();
+fn configure_rtti(rtti: Diff) -> Diff {
+    cp9_diff(rtti).inputs(&[])
+}
 
+fn configure_get_val(get_val: Diff) -> Diff {
     cp9_float_diff(get_val)
         .inputs(&[Input::Of(&[1.25f32.to_bits(), 0x7f80_0001])])
         .setup(|e, case| {
@@ -425,9 +442,9 @@ fn check_float_ctlr(
             let out = e.mem.alloc(4);
             vec![ctlr, out]
         })
-        .run()
-        .assert_same();
+}
 
+fn configure_set_val(set_val: Diff) -> Diff {
     cp9_float_diff(set_val)
         .inputs(&[Input::Of(&[2.5f32.to_bits(), 0x7f80_0002])])
         .setup(|e, case| {
@@ -436,19 +453,17 @@ fn check_float_ctlr(
             e.mem.set_u32(ctlr + 0x3c, modifier);
             vec![ctlr, case.word(0)]
         })
-        .run()
-        .assert_same();
+}
 
-    cp9_diff(clone)
-        .inputs(&[Input::Flag])
-        .setup(|e, case| {
-            setup_cp9_world(e);
-            e.mem.set_u32(CP9_SCRATCH, case.word(0));
-            vec![e.mem.alloc(0x40), e.mem.alloc(0x20)]
-        })
-        .run()
-        .assert_same();
+fn configure_clone(clone: Diff) -> Diff {
+    cp9_diff(clone).inputs(&[Input::Flag]).setup(|e, case| {
+        setup_cp9_world(e);
+        e.mem.set_u32(CP9_SCRATCH, case.word(0));
+        vec![e.mem.alloc(0x40), e.mem.alloc(0x20)]
+    })
+}
 
+fn configure_viewer(viewer: Diff) -> Diff {
     cp9_diff(viewer)
         .inputs(&[Input::Of(&[0, 12])])
         .setup(|e, case| {
@@ -456,124 +471,200 @@ fn check_float_ctlr(
             let strings = make_viewer_strings(e, case.word(0) as u16, 0, 4);
             vec![e.mem.alloc(0x40), strings]
         })
-        .run()
-        .assert_same();
 }
 
 #[test]
 fn emitter_float_ctlrs_all_30_functions_match_translation() {
-    check_float_ctlr(
-        entry!(0x00c2_b9a0, emitter_float_ctlrs::declination_get_rtti() -> u32),
-        entry!(
-            0x00c2_a1b0,
-            emitter_float_ctlrs::declination_get_target_float(Ptr<_>, Ptr<_>)
-        ),
-        entry!(
-            0x00c2_b9b0,
-            emitter_float_ctlrs::declination_set_target_float(Ptr<_>, f32)
-        ),
-        entry!(
-            0x00c2_b9c0,
-            emitter_float_ctlrs::declination_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-        ),
-        entry!(
-            0x00c2_ba10,
-            emitter_float_ctlrs::declination_get_viewer_strings(Ptr<_>, Ptr<_>)
-        ),
-    );
-    check_float_ctlr(
-        entry!(0x00c2_b8b0, emitter_float_ctlrs::declination_var_get_rtti() -> u32),
-        entry!(
-            0x00c2_b8c0,
-            emitter_float_ctlrs::declination_var_get_target_float(Ptr<_>, Ptr<_>)
-        ),
-        entry!(
-            0x00c2_a0b0,
-            emitter_float_ctlrs::declination_var_set_target_float(Ptr<_>, f32)
-        ),
-        entry!(
-            0x00c2_b8d0,
-            emitter_float_ctlrs::declination_var_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-        ),
-        entry!(
-            0x00c2_b920,
-            emitter_float_ctlrs::declination_var_get_viewer_strings(Ptr<_>, Ptr<_>)
-        ),
-    );
-    check_float_ctlr(
-        entry!(0x00c2_b750, emitter_float_ctlrs::initial_radius_get_rtti() -> u32),
-        entry!(
-            0x00c2_b760,
-            emitter_float_ctlrs::initial_radius_get_target_float(Ptr<_>, Ptr<_>)
-        ),
-        entry!(
-            0x00c2_b770,
-            emitter_float_ctlrs::initial_radius_set_target_float(Ptr<_>, f32)
-        ),
-        entry!(
-            0x00c2_b780,
-            emitter_float_ctlrs::initial_radius_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-        ),
-        entry!(
-            0x00c2_b820,
-            emitter_float_ctlrs::initial_radius_get_viewer_strings(Ptr<_>, Ptr<_>)
-        ),
-    );
-    check_float_ctlr(
-        entry!(0x00c2_b650, emitter_float_ctlrs::life_span_get_rtti() -> u32),
-        entry!(
-            0x00c2_b660,
-            emitter_float_ctlrs::life_span_get_target_float(Ptr<_>, Ptr<_>)
-        ),
-        entry!(
-            0x00c2_b670,
-            emitter_float_ctlrs::life_span_set_target_float(Ptr<_>, f32)
-        ),
-        entry!(
-            0x00c2_b680,
-            emitter_float_ctlrs::life_span_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-        ),
-        entry!(
-            0x00c2_b6d0,
-            emitter_float_ctlrs::life_span_get_viewer_strings(Ptr<_>, Ptr<_>)
-        ),
-    );
-    check_float_ctlr(
-        entry!(0x00c2_b550, emitter_float_ctlrs::planar_angle_get_rtti() -> u32),
-        entry!(
-            0x00c2_b560,
-            emitter_float_ctlrs::planar_angle_get_target_float(Ptr<_>, Ptr<_>)
-        ),
-        entry!(
-            0x00c2_b570,
-            emitter_float_ctlrs::planar_angle_set_target_float(Ptr<_>, f32)
-        ),
-        entry!(
-            0x00c2_b580,
-            emitter_float_ctlrs::planar_angle_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-        ),
-        entry!(
-            0x00c2_b5d0,
-            emitter_float_ctlrs::planar_angle_get_viewer_strings(Ptr<_>, Ptr<_>)
-        ),
-    );
-    check_float_ctlr(
-        entry!(0x00c2_b460, emitter_float_ctlrs::planar_angle_var_get_rtti() -> u32),
-        entry!(
-            0x00c2_a8b0,
-            emitter_float_ctlrs::planar_angle_var_get_target_float(Ptr<_>, Ptr<_>)
-        ),
-        entry!(
-            0x00c2_b470,
-            emitter_float_ctlrs::planar_angle_var_set_target_float(Ptr<_>, f32)
-        ),
-        entry!(
-            0x00c2_b480,
-            emitter_float_ctlrs::planar_angle_var_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-        ),
-        entry!(
-            0x00c2_b4d0,
-            emitter_float_ctlrs::planar_angle_var_get_viewer_strings(Ptr<_>, Ptr<_>)
-        ),
-    );
+    Diff::new(entry!(0x00c2_b9a0, emitter_float_ctlrs::declination_get_rtti() -> u32))
+        .with(configure_rtti)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c2_a1b0,
+        emitter_float_ctlrs::declination_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_get_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b9b0,
+        emitter_float_ctlrs::declination_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b9c0,
+        emitter_float_ctlrs::declination_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_ba10,
+        emitter_float_ctlrs::declination_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_b8b0, emitter_float_ctlrs::declination_var_get_rtti() -> u32))
+        .with(configure_rtti)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c2_b8c0,
+        emitter_float_ctlrs::declination_var_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_get_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_a0b0,
+        emitter_float_ctlrs::declination_var_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b8d0,
+        emitter_float_ctlrs::declination_var_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b920,
+        emitter_float_ctlrs::declination_var_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_b750, emitter_float_ctlrs::initial_radius_get_rtti() -> u32))
+        .with(configure_rtti)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c2_b760,
+        emitter_float_ctlrs::initial_radius_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_get_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b770,
+        emitter_float_ctlrs::initial_radius_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b780,
+        emitter_float_ctlrs::initial_radius_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b820,
+        emitter_float_ctlrs::initial_radius_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_b650, emitter_float_ctlrs::life_span_get_rtti() -> u32))
+        .with(configure_rtti)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c2_b660,
+        emitter_float_ctlrs::life_span_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_get_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b670,
+        emitter_float_ctlrs::life_span_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b680,
+        emitter_float_ctlrs::life_span_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b6d0,
+        emitter_float_ctlrs::life_span_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_b550, emitter_float_ctlrs::planar_angle_get_rtti() -> u32))
+        .with(configure_rtti)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c2_b560,
+        emitter_float_ctlrs::planar_angle_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_get_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b570,
+        emitter_float_ctlrs::planar_angle_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b580,
+        emitter_float_ctlrs::planar_angle_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b5d0,
+        emitter_float_ctlrs::planar_angle_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_b460, emitter_float_ctlrs::planar_angle_var_get_rtti() -> u32))
+        .with(configure_rtti)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c2_a8b0,
+        emitter_float_ctlrs::planar_angle_var_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_get_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b470,
+        emitter_float_ctlrs::planar_angle_var_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set_val)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b480,
+        emitter_float_ctlrs::planar_angle_var_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b4d0,
+        emitter_float_ctlrs::planar_angle_var_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
 }

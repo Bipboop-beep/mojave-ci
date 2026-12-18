@@ -10,7 +10,6 @@ use crate::nimain::helpers::{
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-const REGISTER_SHADER_CREATOR: u32 = 0x00e9_3e70;
 const CREATOR_SINGLE_SLOT: u32 = 0x0126_fa3c;
 const CREATOR_SINGLE_VTABLE: u32 = 0x010f_0a90;
 const CREATOR_SINGLE_NAME: u32 = 0x010f_0054;
@@ -39,11 +38,6 @@ const SHUTDOWN_OBJECTS: [u32; 3] = [
     CREATOR_PAIR_B_SLOT,
     CREATOR_PAIR_A_SLOT,
 ];
-const UNREGISTER_CREATOR: u32 = 0x00e9_3260;
-
-const INIT_STEP_00E93DF0: u32 = 0x00e9_3df0;
-
-const SHUTDOWN_STEP_00E933D0: u32 = 0x00e9_33d0;
 
 const HLSL_VERTEX_SHADER_VTABLE: u32 = 0x010f_119c;
 
@@ -87,9 +81,25 @@ fn register_pair_creator(
         }
     }
     e.mem.set_u32(slot, block);
-    e.call(REGISTER_SHADER_CREATOR, &args![names[0], block]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_3e70,
+        crate::shader::program_factory::register_shader_creator(
+            e,
+            crate::word_as(names[0]),
+            crate::word_as(block)
+        )
+    );
     let kept = e.mem.u32(slot);
-    e.call(REGISTER_SHADER_CREATOR, &args![names[1], kept]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_3e70,
+        crate::shader::program_factory::register_shader_creator(
+            e,
+            crate::word_as(names[1]),
+            crate::word_as(kept)
+        )
+    );
 }
 
 // Typed from 00e91ae0
@@ -104,10 +114,26 @@ pub fn register_single_shader_creator(e: &mut Engine) {
         e.mem.set_u32(block, CREATOR_SINGLE_VTABLE);
         e.mem.set_u32(block.wrapping_add(4), 0);
         e.mem.set_u32(CREATOR_SINGLE_SLOT, block);
-        e.call(REGISTER_SHADER_CREATOR, &args![CREATOR_SINGLE_NAME, block]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_3e70,
+            crate::shader::program_factory::register_shader_creator(
+                e,
+                crate::word_as(CREATOR_SINGLE_NAME),
+                crate::word_as(block)
+            )
+        );
     } else {
         e.mem.set_u32(CREATOR_SINGLE_SLOT, 0);
-        e.call(REGISTER_SHADER_CREATOR, &args![CREATOR_SINGLE_NAME, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_3e70,
+            crate::shader::program_factory::register_shader_creator(
+                e,
+                crate::word_as(CREATOR_SINGLE_NAME),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -147,7 +173,14 @@ pub fn renderer_sdm_shutdown(e: &mut Engine) {
     for word in SHUTDOWN_OBJECTS {
         let object = e.mem.u32(word);
         if object != 0 {
-            e.call(UNREGISTER_CREATOR, &args![object]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e9_3260,
+                crate::shader::program_factory::unregister_shader_creator(
+                    e,
+                    crate::word_as(object)
+                )
+            );
             let object = e.mem.u32(word);
             if object != 0 {
                 e.vcall(object, SLOT_DELETE, &args![1u32]);
@@ -160,7 +193,11 @@ pub fn renderer_sdm_shutdown(e: &mut Engine) {
         0x00e9_3f50,
         super::d3d_vb_blocks::set_active_renderer(e, 0u32)
     );
-    e.call(SHUTDOWN_STEP_00E933D0, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_33d0,
+        crate::shader::program_factory::destroy_shader_creator_map(e)
+    );
     typed_call!(
         super::FAMILY,
         0x00e9_2080,
@@ -268,7 +305,11 @@ pub fn renderer_sdm_init(e: &mut Engine) {
         0x00e9_2e60,
         super::d3d_shader_factory::sdm_init(e)
     );
-    e.call(INIT_STEP_00E93DF0, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_3df0,
+        crate::shader::program_factory::ensure_shader_creator_map(e)
+    );
     typed_call!(
         super::FAMILY,
         0x00e9_1b40,

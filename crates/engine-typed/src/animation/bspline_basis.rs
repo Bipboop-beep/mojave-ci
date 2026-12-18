@@ -33,7 +33,6 @@ const WRITE_FUNCTION: u32 = 0xc;
 const STREAM_COUNT: u32 = 4;
 /// The parent `GetViewerStrings` (`NiObject`'s), `NiGetViewerString`, and the class name's RTTI
 /// record (`011f403c`: its first word is the name pointer).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const CLASS_NAME_POINTER: u32 = 0x011f_403c;
 /// `NiTArray`'s append (`NiTPrimitiveArray<char*>`): the size at +0xA, the capacity at +8, the
 /// growth step at +0xE, and the size setter and element setter it calls.
@@ -171,7 +170,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_SIZE)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_CAPACITY))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_STEP)));

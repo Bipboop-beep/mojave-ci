@@ -18,8 +18,6 @@ const ENTRY_SHIFT_GLOBAL: u32 = 0x0110_1294;
 const TRANSFORM_FLAGS_GLOBAL: u32 = 0x0126_f0e4;
 
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const GET_SHADER_IMPL: u32 = 0x00cc_0760;
-const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
 
 const SHADER_MATRIX_FUNCTIONS: [u32; 5] = [
     0x00e8_0860,
@@ -254,10 +252,10 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
             super::d3d_shader_factory::get_instance(e)
         );
         let name = e.mem.u32(base.wrapping_add(8));
-        let other = e.call(GET_SHADER_IMPL, &args![base]).u32();
+        let other = engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(base)); registers base).u32();
         if e.vcall(factory, 0xc, &args![name, other]).u32() == base {
             let name = e.mem.u32(base.wrapping_add(8));
-            let other = e.call(GET_SHADER_IMPL, &args![base]).u32();
+            let other = engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(base)); registers base).u32();
             e.vcall(factory, 0x1c, &args![name, other]);
         }
         if e.mem.u8(base.wrapping_add(0x20)) != 0 {
@@ -270,7 +268,15 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     }
     let renderer = e.mem.u32(base.wrapping_add(0x18));
     if renderer != 0 {
-        e.call(RENDERER_RELEASE_SHADER, &args![renderer, base]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_5310,
+            crate::shader::dx9_renderer_ops::unregister_d3d_shader(
+                e,
+                crate::word_as(renderer),
+                crate::word_as(base)
+            )
+        );
     }
     let block = e.mem.u32(base.wrapping_add(0x2c));
     e.mem.set_u8(base.wrapping_add(0x10), 0);

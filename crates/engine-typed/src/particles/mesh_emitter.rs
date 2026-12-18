@@ -71,7 +71,6 @@ const PARTITION: u32 = 0x08;
 const SKIN_PARTITION: u32 = 0x0c;
 const SKIN_DATA: u32 = 0x08;
 const SKIN_BONES: u32 = 0x44;
-const PARTITION_CONSTRUCT: u32 = 0x00a8_1f90;
 const PARTITION_MAKE: u32 = 0x00a8_4980;
 
 /// The word at `at`.
@@ -891,7 +890,7 @@ pub fn skinned_refresh(e: &mut Engine, this: Ptr, geometry: Ptr) -> bool {
         } else {
             engine_core::typed_call!(
                 crate::nimain::FAMILY,
-                PARTITION_CONSTRUCT,
+                0x00a8_1f90,
                 crate::nimain::skin_partition::construct(e, crate::word_as(block));
                 registers block
             )

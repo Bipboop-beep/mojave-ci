@@ -21,7 +21,6 @@ const FACTORY_IS_DEFAULT_SLOT: u32 = 0x24;
 const SHADER_IS_INITIALIZED_SLOT: u32 = 0x48;
 const SHADER_INITIALIZE_SLOT: u32 = 0x4c;
 
-const SHADER_IMPLEMENTATION: u32 = 0x00cc_0760;
 const FIXED_STRING_FROM: u32 = 0x00a5_b690;
 
 fn handle_for(e: &mut Engine, name: Ptr) -> u32 {
@@ -105,7 +104,7 @@ pub fn get_current_shader(
     let factory = typed_call!(super::FAMILY, 0x00a9_fff0, shader_factory::get_instance(e));
     let cached = e.mem.u32(base + FIELD_CACHED_SHADER);
     if cached != 0 {
-        if e.call(SHADER_IMPLEMENTATION, &args![cached]).u32() == implementation {
+        if engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(cached)); registers cached).u32() == implementation {
             return Ptr::new(e.mem.u32(base + FIELD_CACHED_SHADER));
         }
         if implementation == u32::MAX {

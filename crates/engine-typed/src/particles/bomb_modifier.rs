@@ -19,7 +19,6 @@ const DEFAULT_AXIS: u32 = 0x011a_946c;
 const OBJECT_NAME: u32 = 0x08;
 
 /// Unconverted stream and clone-map callees.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
@@ -127,11 +126,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr<NiPSysBombModifier>, process: Ptr
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(slot)));
         let clone = Ptr::<NiPSysBombModifier>::new(e.mem.u32(slot.addr()));
         let object = e.get(this, NiPSysBombModifier::m_pkBombObj);
         let map = e.mem.u32(process.addr());
-        if e.call(CLONE_MAP_LOOKUP, &args![map, object, slot]).bool() {
+        if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(object), crate::word_as(slot)); registers map, object, slot).bool() {
             let object_clone = e.mem.u32(slot.addr());
             e.set(clone, NiPSysBombModifier::m_pkBombObj, object_clone);
             return;
@@ -261,7 +260,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPSysBombModifier>, strings
     } else {
         TEXT_NO_OBJECT
     };
-    let s = viewer_str(e, LABEL_BOMB_OBJECT, text);
+    let s = viewer_str(e, LABEL_BOMB_OBJECT, Ptr::new(text));
     push_viewer_string(e, strings, s);
     let axis = this.addr().wrapping_add(M::m_kBombAxis.off);
     let s = typed_call!(
@@ -282,7 +281,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPSysBombModifier>, strings
         2 => TEXT_EXPONENTIAL,
         _ => TEXT_UNKNOWN,
     };
-    let s = viewer_str(e, LABEL_DECAY_TYPE, text);
+    let s = viewer_str(e, LABEL_DECAY_TYPE, Ptr::new(text));
     push_viewer_string(e, strings, s);
     let text = match e.get(this, M::m_eSymmType) {
         0 => TEXT_SPHERICAL,
@@ -290,6 +289,6 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPSysBombModifier>, strings
         2 => TEXT_PLANAR,
         _ => TEXT_UNKNOWN,
     };
-    let s = viewer_str(e, LABEL_SYMMETRY_TYPE, text);
+    let s = viewer_str(e, LABEL_SYMMETRY_TYPE, Ptr::new(text));
     push_viewer_string(e, strings, s);
 }

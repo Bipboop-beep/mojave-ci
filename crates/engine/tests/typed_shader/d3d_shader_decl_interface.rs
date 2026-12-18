@@ -3,6 +3,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
@@ -183,18 +184,8 @@ fn declaration_lifecycle_and_trivial_methods() {
     .run()
     .assert_same();
 
-    for entry_fn in [
-        entry!(
-            0x00e7_a5e0,
-            d3d_shader_declaration::packer_primitive_array_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e7_a610,
-            d3d_shader_declaration::packer_array_delete(Ptr, u32) -> Ptr
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[0x00aa_10f0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -205,9 +196,21 @@ fn declaration_lifecycle_and_trivial_methods() {
                 e.mem.set_u32(this + 4, 0x7400);
                 vec![this, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_a5e0,
+        d3d_shader_declaration::packer_primitive_array_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_a610,
+        d3d_shader_declaration::packer_array_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -231,24 +234,8 @@ fn declaration_word_and_colour_packers() {
     .run()
     .assert_same();
 
-    for (entry_fn, base) in [
-        (
-            entry!(
-                0x00e7_8910,
-                d3d_shader_declaration::pack_signed_short_colour(u32) -> u32
-            ),
-            0xcu16,
-        ),
-        (
-            entry!(
-                0x00e7_8a70,
-                d3d_shader_declaration::pack_unsigned_short_colour(u32) -> u32
-            ),
-            0x10u16,
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, base: u16| {
+        diff.family(&SHADER)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
             .setup(move |e, c| {
                 setup_pack_constants(e);
@@ -270,28 +257,24 @@ fn declaration_word_and_colour_packers() {
                     e, 3, fmt, 2, idx, source, 8, 8, 4, 4, out,
                 )]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_8910,
+        d3d_shader_declaration::pack_signed_short_colour(u32) -> u32
+    ))
+    .with(|d| configure(d, 0xcu16))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_8a70,
+        d3d_shader_declaration::pack_unsigned_short_colour(u32) -> u32
+    ))
+    .with(|d| configure(d, 0x10u16))
+    .run()
+    .assert_same();
 
-    for (entry_fn, base) in [
-        (
-            entry!(
-                0x00e7_9f40,
-                d3d_shader_declaration::pack_signed_byte_colour(u32) -> u32
-            ),
-            0x14u16,
-        ),
-        (
-            entry!(
-                0x00e7_a0a0,
-                d3d_shader_declaration::pack_unsigned_byte_colour(u32) -> u32
-            ),
-            0x18u16,
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, base: u16| {
+        diff.family(&SHADER)
             .family(&CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
             .setup(move |e, c| {
@@ -307,35 +290,27 @@ fn declaration_word_and_colour_packers() {
                     e, 3, fmt, 2, idx, source, 4, 4, 4, 4, out,
                 )]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_9f40,
+        d3d_shader_declaration::pack_signed_byte_colour(u32) -> u32
+    ))
+    .with(|d| configure(d, 0x14u16))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_a0a0,
+        d3d_shader_declaration::pack_unsigned_byte_colour(u32) -> u32
+    ))
+    .with(|d| configure(d, 0x18u16))
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn declaration_integer_to_float_packers_with_rounding() {
-    for (entry_fn, base, width, words) in [
-        (
-            entry!(
-                0x00e7_9160,
-                d3d_shader_declaration::pack_signed_int_to_float(u32) -> u32
-            ),
-            4u16,
-            4u32,
-            [0x4000_0001u32, 0x8000_0000, 0x8000_0001, 0x7fff_fffe],
-        ),
-        (
-            entry!(
-                0x00e7_9370,
-                d3d_shader_declaration::pack_unsigned_int_to_float(u32) -> u32
-            ),
-            8u16,
-            4u32,
-            [0x8000_0001u32, 0x4000_0003, 0xffff_ffff, 0x0000_0007],
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, base: u16, width: u32, words: [u32; 4]| {
+        diff.family(&SHADER)
             .family(&CRT)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3])])
@@ -366,28 +341,38 @@ fn declaration_integer_to_float_packers_with_rounding() {
                     out,
                 )]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_9160,
+        d3d_shader_declaration::pack_signed_int_to_float(u32) -> u32
+    ))
+    .with(|d| {
+        configure(
+            d,
+            4u16,
+            4u32,
+            [0x4000_0001u32, 0x8000_0000, 0x8000_0001, 0x7fff_fffe],
+        )
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_9370,
+        d3d_shader_declaration::pack_unsigned_int_to_float(u32) -> u32
+    ))
+    .with(|d| {
+        configure(
+            d,
+            8u16,
+            4u32,
+            [0x8000_0001u32, 0x4000_0003, 0xffff_ffff, 0x0000_0007],
+        )
+    })
+    .run()
+    .assert_same();
 
-    for (entry_fn, base) in [
-        (
-            entry!(
-                0x00e7_9540,
-                d3d_shader_declaration::pack_signed_short_to_float(u32) -> u32
-            ),
-            0xcu16,
-        ),
-        (
-            entry!(
-                0x00e7_9760,
-                d3d_shader_declaration::pack_unsigned_short_to_float(u32) -> u32
-            ),
-            0x10u16,
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, base: u16| {
+        diff.family(&SHADER)
             .family(&CRT)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3])])
@@ -418,28 +403,24 @@ fn declaration_integer_to_float_packers_with_rounding() {
                     out,
                 )]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_9540,
+        d3d_shader_declaration::pack_signed_short_to_float(u32) -> u32
+    ))
+    .with(|d| configure(d, 0xcu16))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_9760,
+        d3d_shader_declaration::pack_unsigned_short_to_float(u32) -> u32
+    ))
+    .with(|d| configure(d, 0x10u16))
+    .run()
+    .assert_same();
 
-    for (entry_fn, base) in [
-        (
-            entry!(
-                0x00e7_9920,
-                d3d_shader_declaration::pack_signed_byte_to_float(u32) -> u32
-            ),
-            0x14u16,
-        ),
-        (
-            entry!(
-                0x00e7_9b40,
-                d3d_shader_declaration::pack_unsigned_byte_to_float(u32) -> u32
-            ),
-            0x18u16,
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, base: u16| {
+        diff.family(&SHADER)
             .family(&CRT)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 3])])
@@ -466,9 +447,21 @@ fn declaration_integer_to_float_packers_with_rounding() {
                     out,
                 )]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_9920,
+        d3d_shader_declaration::pack_signed_byte_to_float(u32) -> u32
+    ))
+    .with(|d| configure(d, 0x14u16))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_9b40,
+        d3d_shader_declaration::pack_unsigned_byte_to_float(u32) -> u32
+    ))
+    .with(|d| configure(d, 0x18u16))
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -890,31 +883,8 @@ fn shader_program_and_vertex_shader_methods() {
     .run()
     .assert_same();
 
-    for (entry_fn, slot_off) in [
-        (
-            entry!(
-                0x00e8_9ae0,
-                d3d_shader_interface::renderer_set_vs_constant_b(Ptr, u32, u32, u32, u32) -> bool
-            ),
-            0x188u32,
-        ),
-        (
-            entry!(
-                0x00e8_9b10,
-                d3d_shader_interface::renderer_set_vs_constant_f(Ptr, u32, u32, u32, u32) -> bool
-            ),
-            0x178u32,
-        ),
-        (
-            entry!(
-                0x00e8_9b40,
-                d3d_shader_interface::renderer_set_vs_constant_i(Ptr, u32, u32, u32, u32) -> bool
-            ),
-            0x180u32,
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, slot_off: u32| {
+        diff.family(&SHADER)
             .inputs(&[Input::Flag])
             .setup(move |e, c| {
                 setup_base(e);
@@ -926,9 +896,28 @@ fn shader_program_and_vertex_shader_methods() {
                 e.mem.set_u32(rs + 0x10f8, dev);
                 vec![rs, 4, 0x6000, 2, 0xdead]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e8_9ae0,
+        d3d_shader_interface::renderer_set_vs_constant_b(Ptr, u32, u32, u32, u32) -> bool
+    ))
+    .with(|d| configure(d, 0x188u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_9b10,
+        d3d_shader_interface::renderer_set_vs_constant_f(Ptr, u32, u32, u32, u32) -> bool
+    ))
+    .with(|d| configure(d, 0x178u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_9b40,
+        d3d_shader_interface::renderer_set_vs_constant_i(Ptr, u32, u32, u32, u32) -> bool
+    ))
+    .with(|d| configure(d, 0x180u32))
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_9b70,

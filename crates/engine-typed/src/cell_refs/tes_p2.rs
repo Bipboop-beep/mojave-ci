@@ -896,13 +896,7 @@ pub fn tes_pick_ni(e: &mut Engine, this: Ptr<TES>, pick: Ptr) -> u32 {
         if typed_call!(
             crate::collision::FAMILY,
             0x00e9_8e20,
-            crate::collision::pick_results::pick_objects(
-                e,
-                ni_pick,
-                origin.addr(),
-                direction.addr(),
-                false,
-            );
+            crate::collision::pick_results::pick_objects(e, ni_pick, crate::word_as(origin), crate::word_as(direction), crate::word_as(0u32));
             words ni_pick, origin, direction, 0u32
         ) {
             let results = typed_call!(

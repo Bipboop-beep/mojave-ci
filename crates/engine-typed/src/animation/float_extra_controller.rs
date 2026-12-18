@@ -48,7 +48,6 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 /// (`00a7d330`), the class's `NiRTTI` record (`011f3e6c`, its first word the class name) and the
 /// viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7420;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const CLASS_NAME_POINTER: u32 = 0x011f_3e6c;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -192,7 +191,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));

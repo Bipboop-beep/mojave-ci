@@ -25,9 +25,6 @@ const TABLE_ENTRIES_PER_TURN: u32 = 0x0102_8338;
 /// The 512-entry `float` tables the angle is looked up in.
 const TABLE_A: u32 = 0x011f_52e0;
 const TABLE_B: u32 = 0x011f_4ae0;
-/// The point loader and saver.
-const POINT_LOAD: u32 = 0x00a6_8c80;
-const POINT_SAVE: u32 = 0x00a6_8ce0;
 
 /// The texture transform as the PC code uses it (Xbox PDB `NiTextureTransform`, PC offsets).
 const TRANSLATE: u32 = 0;
@@ -192,8 +189,8 @@ pub fn transform_construct(
 /// and the dirty byte set.
 pub fn transform_load(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    engine_core::typed_call!(crate::nimain::FAMILY, POINT_LOAD, crate::nimain::misc::load_point2_binary(e, crate::word_as(base), crate::word_as(stream)); registers base, stream);
-    engine_core::typed_call!(crate::nimain::FAMILY, POINT_LOAD, crate::nimain::misc::load_point2_binary(e, crate::word_as(base + SCALE), crate::word_as(stream)); registers base + SCALE, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8c80, crate::nimain::misc::load_point2_binary(e, crate::word_as(base), crate::word_as(stream)); registers base, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8c80, crate::nimain::misc::load_point2_binary(e, crate::word_as(base + SCALE), crate::word_as(stream)); registers base + SCALE, stream);
     e.with_stack(8, |e, locals| {
         let size = locals.addr();
         let method = locals.addr() + 4;
@@ -209,7 +206,7 @@ pub fn transform_load(e: &mut Engine, this: Ptr, stream: Ptr) {
         let value = e.mem.u32(method);
         e.mem.set_u32(base + METHOD, value);
     });
-    engine_core::typed_call!(crate::nimain::FAMILY, POINT_LOAD, crate::nimain::misc::load_point2_binary(e, crate::word_as(base + CENTER), crate::word_as(stream)); registers base + CENTER, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8c80, crate::nimain::misc::load_point2_binary(e, crate::word_as(base + CENTER), crate::word_as(stream)); registers base + CENTER, stream);
     e.mem.set_u8(base + MATRIX_DIRTY, 1);
 }
 
@@ -251,8 +248,8 @@ pub fn transform_differs(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
 /// argument's own word), then the center through the point saver.
 pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    engine_core::typed_call!(crate::nimain::FAMILY, POINT_SAVE, crate::nimain::misc::save_point2_binary(e, crate::word_as(base), crate::word_as(stream)); registers base, stream);
-    engine_core::typed_call!(crate::nimain::FAMILY, POINT_SAVE, crate::nimain::misc::save_point2_binary(e, crate::word_as(base + SCALE), crate::word_as(stream)); registers base + SCALE, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8ce0, crate::nimain::misc::save_point2_binary(e, crate::word_as(base), crate::word_as(stream)); registers base, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8ce0, crate::nimain::misc::save_point2_binary(e, crate::word_as(base + SCALE), crate::word_as(stream)); registers base + SCALE, stream);
     e.with_stack(4, |e, count| {
         let count = count.addr();
         e.mem.set_u32(count, stream.addr());
@@ -267,7 +264,7 @@ pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
             e.mem.set_u32(output + 4, position.wrapping_add(done));
         }
     });
-    engine_core::typed_call!(crate::nimain::FAMILY, POINT_SAVE, crate::nimain::misc::save_point2_binary(e, crate::word_as(base + CENTER), crate::word_as(stream)); registers base + CENTER, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8ce0, crate::nimain::misc::save_point2_binary(e, crate::word_as(base + CENTER), crate::word_as(stream)); registers base + CENTER, stream);
 }
 
 // Typed from 00a74cb0

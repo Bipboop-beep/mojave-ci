@@ -3558,10 +3558,10 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         let texturing = if memory == 0 {
             0
         } else {
-            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers memory).u32()
         };
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_3f40, crate::cell_refs::tesland::fn_00533f40(e, crate::word_as(texturing), 0u32));
-        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_a150, crate::nimain::texturing_property::set_decal_map(e, crate::word_as(texturing), crate::word_as(0u32), crate::word_as(0u32)); registers);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_a150, crate::nimain::texturing_property::set_decal_map(e, crate::word_as(texturing), crate::word_as(0u32), crate::word_as(0u32)); registers texturing, 0u32, 0u32);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(texturing)));
         let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x80u32));

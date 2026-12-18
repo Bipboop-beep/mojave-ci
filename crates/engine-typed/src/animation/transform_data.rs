@@ -81,7 +81,6 @@ const BINARY_READ: u32 = 0x8;
 const BINARY_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`cdecl`, the text) and its `(name, unsigned short)` overload, and the
 /// viewer-string array's grow (`thiscall`, the new size) and set (`thiscall`, (index, &text)).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_USHORT: u32 = 0x00a7_d490;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -635,7 +634,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             e.call(STRINGS_SET_AT, &args![strings, size, slot]);
         };
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append(e, text);
         for (name, channel) in [NAME_ROT_KEYS, NAME_POS_KEYS, NAME_SCALE_KEYS]
             .iter()

@@ -2,7 +2,7 @@
 
 use super::shared::push_viewer_class_name;
 use super::{modifier_ctlr, FAMILY};
-use crate::nimain::helpers::{assign_ref_counted, low_u8, ni_new};
+use crate::nimain::helpers::{assign_ref_counted, ni_new};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -107,7 +107,7 @@ pub fn create_pose_interpolator(e: &mut Engine, this: Ptr, _unused: u32) -> u32 
         typed_call!(
             crate::animation::FAMILY,
             0x00a5_32d0,
-            crate::animation::bool_interp::construct_with_value(e, Ptr::new(block), low_u8(word));
+            crate::animation::bool_interp::construct_with_value(e, Ptr::new(block), crate::word_as(word));
             words block, word
         )
         .addr()
@@ -144,11 +144,7 @@ pub fn synchronize_pose_interpolator(e: &mut Engine, this: Ptr, interpolator: Pt
         typed_call!(
             crate::animation::FAMILY,
             0x00a5_31a0,
-            crate::animation::bool_interp::set_pose_value(
-                e,
-                Ptr::new(bool_interpolator),
-                low_u8(word)
-            );
+            crate::animation::bool_interp::set_pose_value(e, Ptr::new(bool_interpolator), crate::word_as(word));
             words bool_interpolator, word
         );
     });

@@ -1,6 +1,7 @@
 //! Differential tests for `NiGPUProgramCache` (`gamebryo-026`, 33 functions).
 
 use super::math_world::object_world;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{gpu_program_cache, NIMAIN};
@@ -238,29 +239,37 @@ fn cache_accessors_and_validate_directory() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN).setup(|e, _| {
+            let empty = setup_cache_world(e);
+            vec![make_cache(e, empty)]
+        })
+    };
+    Diff::new(
         entry!(0x00ee_8a70, gpu_program_cache::get_valid_compile_targets_for_platform(Ptr) -> Ptr),
-        entry!(0x00ee_8a80, gpu_program_cache::get_shader_profile(Ptr) -> Ptr),
-        entry!(0x00ee_8a90, gpu_program_cache::get_working_directory(Ptr) -> Ptr),
-        entry!(0x00ee_a4f0, gpu_program_cache::resource_field_0c(Ptr) -> Ptr),
-        entry!(0x00ee_a500, gpu_program_cache::resource_field_10(Ptr) -> Ptr),
-    ] {
-        Diff::new((addr, func))
-            .family(&NIMAIN)
-            .setup(|e, _| {
-                let empty = setup_cache_world(e);
-                vec![make_cache(e, empty)]
-            })
-            .run()
-            .assert_same();
-    }
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00ee_8a80, gpu_program_cache::get_shader_profile(Ptr) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ee_8a90, gpu_program_cache::get_working_directory(Ptr) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ee_a4f0, gpu_program_cache::resource_field_0c(Ptr) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ee_a500, gpu_program_cache::resource_field_10(Ptr) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
-    for (addr, func) in [
-        entry!(0x00ee_8aa0, gpu_program_cache::is_loaded(Ptr) -> u8),
-        entry!(0x00ee_8ab0, gpu_program_cache::is_locked(Ptr) -> u8),
-    ] {
-        Diff::new((addr, func))
-            .family(&NIMAIN)
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let empty = setup_cache_world(e);
@@ -270,9 +279,15 @@ fn cache_accessors_and_validate_directory() {
                 e.mem.set_u8(this + 0x3a, byte);
                 vec![this]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00ee_8aa0, gpu_program_cache::is_loaded(Ptr) -> u8))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ee_8ab0, gpu_program_cache::is_locked(Ptr) -> u8))
+        .with(configure)
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -408,12 +423,8 @@ fn cache_map_and_set_operations() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
-        entry!(0x00ee_9070, gpu_program_cache::map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00ee_90b0, gpu_program_cache::map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new((addr, func))
-            .family(&NIMAIN)
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN)
             .goes_by_address(&[MAP_REMOVE_ALL, NI_FREE])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -422,9 +433,14 @@ fn cache_map_and_set_operations() {
                 e.mem.set_u32(map + 8, 0x00f1_0000);
                 vec![map, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00ee_9070, gpu_program_cache::map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
+    Diff::new(
+        entry!(0x00ee_90b0, gpu_program_cache::map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00ee_99b0,

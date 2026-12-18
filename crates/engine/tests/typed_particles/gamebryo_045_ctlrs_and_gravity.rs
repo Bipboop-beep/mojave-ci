@@ -4,6 +4,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{
     field_and_rot_ctlrs, field_modifier, gravity_field, gravity_modifier, grow_fade,
 };
@@ -94,142 +95,199 @@ fn build_gravity_scene(e: &mut Engine, size: u32, with_object: bool, active: u16
 
 #[test]
 fn gamebryo_045_float_controllers_match_translation() {
-    let rttis: [(u32, AbiFn); 9] = [
-        entry!(0x00c2_b360, field_and_rot_ctlrs::emitter_speed_get_rtti() -> u32),
-        entry!(0x00c2_b230, field_and_rot_ctlrs::field_attenuation_get_rtti() -> u32),
-        entry!(0x00c2_b140, field_and_rot_ctlrs::field_magnitude_get_rtti() -> u32),
-        entry!(0x00c2_b040, field_and_rot_ctlrs::field_max_distance_get_rtti() -> u32),
-        entry!(0x00c2_a8a0, field_and_rot_ctlrs::gravity_strength_get_rtti() -> u32),
-        entry!(0x00c2_a1a0, field_and_rot_ctlrs::initial_rot_angle_get_rtti() -> u32),
-        entry!(0x00c2_a080, field_and_rot_ctlrs::initial_rot_angle_var_get_rtti() -> u32),
-        entry!(0x00c2_9f90, field_and_rot_ctlrs::initial_rot_speed_get_rtti() -> u32),
-        entry!(0x00c2_9e90, field_and_rot_ctlrs::initial_rot_speed_var_get_rtti() -> u32),
-    ];
-    for e in rttis {
-        cp9_diff(e).inputs(&[]).run().assert_same();
-    }
+    let configure = |diff: Diff| cp9_diff(diff).inputs(&[]);
+    Diff::new(entry!(0x00c2_b360, field_and_rot_ctlrs::emitter_speed_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_b230, field_and_rot_ctlrs::field_attenuation_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_b140, field_and_rot_ctlrs::field_magnitude_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_b040, field_and_rot_ctlrs::field_max_distance_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_a8a0, field_and_rot_ctlrs::gravity_strength_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_a1a0, field_and_rot_ctlrs::initial_rot_angle_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_a080, field_and_rot_ctlrs::initial_rot_angle_var_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_9f90, field_and_rot_ctlrs::initial_rot_speed_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_9e90, field_and_rot_ctlrs::initial_rot_speed_var_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
-    let clones: [(u32, AbiFn); 9] = [
+    let configure = |diff: Diff| {
+        cp9_diff(diff).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_cp9_world(e);
+            e.mem.set_u32(CP9_SCRATCH, c.word(0));
+            vec![e.mem.alloc(0x40), e.mem.alloc(0x20)]
+        })
+    };
+    Diff::new(
         entry!(0x00c2_b380, field_and_rot_ctlrs::emitter_speed_create_clone(Ptr, Ptr) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(
         entry!(0x00c2_b240, field_and_rot_ctlrs::field_attenuation_create_clone(Ptr, Ptr) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(
         entry!(0x00c2_b160, field_and_rot_ctlrs::field_magnitude_create_clone(Ptr, Ptr) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(
         entry!(0x00c2_b070, field_and_rot_ctlrs::field_max_distance_create_clone(Ptr, Ptr) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(
         entry!(0x00c2_a8c0, field_and_rot_ctlrs::gravity_strength_create_clone(Ptr, Ptr) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(
         entry!(0x00c2_a1c0, field_and_rot_ctlrs::initial_rot_angle_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_a0c0, field_and_rot_ctlrs::initial_rot_angle_var_create_clone(Ptr, Ptr) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_a0c0, field_and_rot_ctlrs::initial_rot_angle_var_create_clone(Ptr, Ptr) -> Ptr)).with(configure).run().assert_same();
+    Diff::new(
         entry!(0x00c2_9fb0, field_and_rot_ctlrs::initial_rot_speed_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_9eb0, field_and_rot_ctlrs::initial_rot_speed_var_create_clone(Ptr, Ptr) -> Ptr),
-    ];
-    for entry in clones {
-        cp9_diff(entry)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_cp9_world(e);
-                e.mem.set_u32(CP9_SCRATCH, c.word(0));
-                vec![e.mem.alloc(0x40), e.mem.alloc(0x20)]
-            })
-            .run()
-            .assert_same();
-    }
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c2_9eb0, field_and_rot_ctlrs::initial_rot_speed_var_create_clone(Ptr, Ptr) -> Ptr)).with(configure).run().assert_same();
 
-    let viewers: [(u32, AbiFn); 9] = [
-        entry!(
-            0x00c2_b3d0,
-            field_and_rot_ctlrs::emitter_speed_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_b2e0,
-            field_and_rot_ctlrs::field_attenuation_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_b1b0,
-            field_and_rot_ctlrs::field_magnitude_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_b0c0,
-            field_and_rot_ctlrs::field_max_distance_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_a960,
-            field_and_rot_ctlrs::gravity_strength_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_a260,
-            field_and_rot_ctlrs::initial_rot_angle_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_a110,
-            field_and_rot_ctlrs::initial_rot_angle_var_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_a000,
-            field_and_rot_ctlrs::initial_rot_speed_get_viewer_strings(Ptr, Ptr)
-        ),
-        entry!(
-            0x00c2_9f00,
-            field_and_rot_ctlrs::initial_rot_speed_var_get_viewer_strings(Ptr, Ptr)
-        ),
-    ];
-    for entry in viewers {
-        cp9_diff(entry)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_cp9_world(e);
-                let strings = if c.word(0) == 0 {
-                    make_viewer_strings(e, 4, 1, 2)
-                } else {
-                    make_viewer_strings(e, 1, 1, 3)
-                };
-                vec![e.mem.alloc(0x40), strings]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        cp9_diff(diff).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_cp9_world(e);
+            let strings = if c.word(0) == 0 {
+                make_viewer_strings(e, 4, 1, 2)
+            } else {
+                make_viewer_strings(e, 1, 1, 3)
+            };
+            vec![e.mem.alloc(0x40), strings]
+        })
+    };
+    Diff::new(entry!(
+        0x00c2_b3d0,
+        field_and_rot_ctlrs::emitter_speed_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b2e0,
+        field_and_rot_ctlrs::field_attenuation_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b1b0,
+        field_and_rot_ctlrs::field_magnitude_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b0c0,
+        field_and_rot_ctlrs::field_max_distance_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_a960,
+        field_and_rot_ctlrs::gravity_strength_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_a260,
+        field_and_rot_ctlrs::initial_rot_angle_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_a110,
+        field_and_rot_ctlrs::initial_rot_angle_var_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_a000,
+        field_and_rot_ctlrs::initial_rot_speed_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_9f00,
+        field_and_rot_ctlrs::initial_rot_speed_var_get_viewer_strings(Ptr, Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
-    for (entry, off) in [
-        (
-            entry!(
-                0x00c2_b370,
-                field_and_rot_ctlrs::emitter_speed_get_target_float(Ptr, Ptr)
-            ),
-            0x18u32,
-        ),
-        (
-            entry!(
-                0x00c2_9ea0,
-                field_and_rot_ctlrs::field_magnitude_get_target_float(Ptr, Ptr)
-            ),
-            0x1c,
-        ),
-    ] {
-        cp9_diff(entry)
+    let configure = |diff: Diff, off: u32| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[ONE, 0x7f80_0001, 0])])
-            .setup(|e, c| {
+            .setup(move |e, c| {
                 let ctlr = e.mem.alloc(0x40);
                 let modifier = e.mem.alloc(0x40);
                 e.mem.set_u32(modifier + off, c.word(0));
                 e.mem.set_u32(ctlr + 0x3c, modifier);
                 vec![ctlr, e.mem.alloc(4)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00c2_b370,
+        field_and_rot_ctlrs::emitter_speed_get_target_float(Ptr, Ptr)
+    ))
+    .with(|d| configure(d, 0x18u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_9ea0,
+        field_and_rot_ctlrs::field_magnitude_get_target_float(Ptr, Ptr)
+    ))
+    .with(|d| configure(d, 0x1c))
+    .run()
+    .assert_same();
 
-    for entry in [
-        entry!(
-            0x00c2_9fa0,
-            field_and_rot_ctlrs::emitter_speed_set_target_float(Ptr, f32)
-        ),
-        entry!(
-            0x00c2_b150,
-            field_and_rot_ctlrs::field_magnitude_set_target_float(Ptr, f32)
-        ),
-        entry!(
-            0x00c2_b050,
-            field_and_rot_ctlrs::field_max_distance_set_target_float(Ptr, f32)
-        ),
-    ] {
-        cp9_float_diff(entry)
+    let configure = |diff: Diff| {
+        cp9_float_diff(diff)
             .inputs(&[Input::Of(&[
                 0.0f32.to_bits(),
                 2.333_333_3f32.to_bits(),
@@ -242,47 +300,56 @@ fn gamebryo_045_float_controllers_match_translation() {
                 e.mem.set_u32(ctlr + 0x3c, modifier);
                 vec![ctlr, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00c2_9fa0,
+        field_and_rot_ctlrs::emitter_speed_set_target_float(Ptr, f32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b150,
+        field_and_rot_ctlrs::field_magnitude_set_target_float(Ptr, f32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_b050,
+        field_and_rot_ctlrs::field_max_distance_set_target_float(Ptr, f32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
-    for (entry, rtti) in [
-        (
-            entry!(0x00c2_b290, field_and_rot_ctlrs::field_attenuation_interp_target_is_correct_type(Ptr, Ptr) -> bool),
-            0x0120_27e0u32,
-        ),
-        (
-            entry!(0x00c2_a910, field_and_rot_ctlrs::gravity_strength_interp_target_is_correct_type(Ptr, Ptr) -> bool),
-            0x0120_2548,
-        ),
-        (
-            entry!(0x00c2_a210, field_and_rot_ctlrs::initial_rot_angle_interp_target_is_correct_type(Ptr, Ptr) -> bool),
-            0x0120_2528,
-        ),
-    ] {
-        cp9_diff(entry)
+    let configure = |diff: Diff, rtti: u32| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
-            .setup(|e, c| {
+            .setup(move |e, c| {
                 setup_cp9_world(e);
                 let (ctlr, target) = build_rtti_target(e, c.word(0), rtti);
                 vec![ctlr, target]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00c2_b290, field_and_rot_ctlrs::field_attenuation_interp_target_is_correct_type(Ptr, Ptr) -> bool)).with(|d| configure(d, 0x0120_27e0u32)).run().assert_same();
+    Diff::new(entry!(0x00c2_a910, field_and_rot_ctlrs::gravity_strength_interp_target_is_correct_type(Ptr, Ptr) -> bool)).with(|d| configure(d, 0x0120_2548)).run().assert_same();
+    Diff::new(entry!(0x00c2_a210, field_and_rot_ctlrs::initial_rot_angle_interp_target_is_correct_type(Ptr, Ptr) -> bool)).with(|d| configure(d, 0x0120_2528)).run().assert_same();
 }
 
 #[test]
 fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
-    cp9_diff(entry!(0x00c3_20f0, field_modifier::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_20f0, field_modifier::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2100,
         field_modifier::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -291,7 +358,8 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_2060, field_modifier::is_equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_2060, field_modifier::is_equal(Ptr, Ptr) -> bool))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -327,7 +395,8 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         .run()
         .assert_same();
 
-    cp9_float_diff(entry!(0x00c3_2120, field_modifier::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c3_2120, field_modifier::load_binary(Ptr, Ptr)))
+        .with(cp9_float_diff)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -353,7 +422,8 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c3_21f0, field_modifier::save_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c3_21f0, field_modifier::save_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -369,10 +439,11 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_22b0,
         field_modifier::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -389,15 +460,17 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_a360, grow_fade::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_a360, grow_fade::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_a370,
         grow_fade::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -406,10 +479,11 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_a2f0,
         grow_fade::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -437,10 +511,11 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_a4b0,
         grow_fade::create_clone(Ptr<_>, Ptr) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -456,7 +531,8 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_a530, grow_fade::load_binary(Ptr<_>, Ptr)))
+    Diff::new(entry!(0x00c2_a530, grow_fade::load_binary(Ptr<_>, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -468,7 +544,8 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_a610, grow_fade::save_binary(Ptr<_>, Ptr)))
+    Diff::new(entry!(0x00c2_a610, grow_fade::save_binary(Ptr<_>, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -483,10 +560,11 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_a6e0,
         grow_fade::get_viewer_strings(Ptr<_>, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -504,15 +582,17 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
 
 #[test]
 fn gamebryo_045_gravity_field_and_modifier_match_translation() {
-    cp9_diff(entry!(0x00c2_a9b0, gravity_field::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_a9b0, gravity_field::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_a9c0,
         gravity_field::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -521,7 +601,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_a9e0, gravity_field::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c2_a9e0, gravity_field::construct(Ptr) -> Ptr))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -530,7 +611,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_aa50, gravity_field::factory() -> u32))
+    Diff::new(entry!(0x00c2_aa50, gravity_field::factory() -> u32))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -540,10 +622,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_ac50,
         gravity_field::create_clone(Ptr, Ptr) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -555,7 +638,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_aa70, gravity_field::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c2_aa70, gravity_field::load_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -566,7 +650,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_67f0, gravity_field::save_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c2_67f0, gravity_field::save_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -576,7 +661,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_6db0, gravity_field::is_equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c2_6db0, gravity_field::is_equal(Ptr, Ptr) -> bool))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -587,10 +673,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_af80,
         gravity_field::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -599,10 +686,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_aac0,
         gravity_field::update_no_attenuation_no_dist(Ptr, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -618,7 +706,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(0x00c2_acb0, gravity_field::update(Ptr, f32, Ptr<_>)))
+    Diff::new(entry!(0x00c2_acb0, gravity_field::update(Ptr, f32, Ptr<_>)))
+        .with(cp9_float_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -652,12 +741,14 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
 
     // ---- NiPSysGravityModifier (9 functions) ----
 
-    cp9_diff(entry!(0x00c2_2af0, gravity_modifier::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_2af0, gravity_modifier::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_2a80, gravity_modifier::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c2_2a80, gravity_modifier::construct(Ptr) -> Ptr))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -666,7 +757,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_2ad0, gravity_modifier::factory() -> Ptr))
+    Diff::new(entry!(0x00c2_2ad0, gravity_modifier::factory() -> Ptr))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -676,10 +768,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_2b00,
         gravity_modifier::create_clone(Ptr, Ptr) -> Ptr
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -697,7 +790,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_35f0, gravity_modifier::is_equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c2_35f0, gravity_modifier::is_equal(Ptr, Ptr) -> bool))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -738,7 +832,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_36b0, gravity_modifier::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c2_36b0, gravity_modifier::load_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -752,7 +847,8 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_37c0, gravity_modifier::save_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00c2_37c0, gravity_modifier::save_binary(Ptr, Ptr)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -763,10 +859,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_38c0,
         gravity_modifier::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -785,10 +882,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     .assert_same();
 
     // All planar (0) & spherical (1) x 4 decay/turbulence combos + early exits + world_aligned.
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_2b70,
         gravity_modifier::update(Ptr, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, c| {
         setup_cp9_world(e);

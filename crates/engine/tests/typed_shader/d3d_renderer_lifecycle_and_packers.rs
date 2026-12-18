@@ -4,6 +4,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, AbiFn, Engine};
@@ -108,22 +109,8 @@ fn setup_lifecycle(e: &mut Engine) {
 
 #[test]
 fn renderer_maps_arrays_and_shutdown() {
-    for target in [
-        entry!(0x00e6_e8f0, life::vb_block_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_e930, life::vb_block_map_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_e970, life::window_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_e9b0, life::window_map_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_e9f0, life::rendered_texture_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_ea30, life::rendered_texture_map_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_ea70, life::rendered_cube_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_eab0, life::rendered_cube_map_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_eaf0, life::dynamic_texture_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_eb30, life::dynamic_texture_map_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_eba0, life::pixel_format_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e6_ebe0, life::pixel_format_map_delete(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[NI_FREE, NI_DELETE, MAP_REMOVE_ALL])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -134,9 +121,55 @@ fn renderer_maps_arrays_and_shutdown() {
                 e.mem.set_u32(map + 8, buckets);
                 vec![map, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e6_e8f0, life::vb_block_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_e930, life::vb_block_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_e970, life::window_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_e9b0, life::window_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_e9f0, life::rendered_texture_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_ea30, life::rendered_texture_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_ea70, life::rendered_cube_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_eab0, life::rendered_cube_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_eaf0, life::dynamic_texture_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_eb30, life::dynamic_texture_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_eba0, life::pixel_format_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e6_ebe0, life::pixel_format_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00e6_eb70,
@@ -453,86 +486,10 @@ fn renderer_transform_draw_and_lifecycle() {
 
 #[test]
 fn vertex_packers_and_handler_installer() {
-    let packer_targets: [(u32, AbiFn, u32, u32); 12] = [
-        (
-            0x00e7_6e30,
-            entry!(0x00e7_6e30, pack::pack_i32_to_shorts(Ptr) -> u32).1,
-            0x05,
-            16,
-        ),
-        (
-            0x00e7_7010,
-            entry!(0x00e7_7010, pack::pack_u32_to_shorts(Ptr) -> u32).1,
-            0x09,
-            16,
-        ),
-        (
-            0x00e7_71f0,
-            entry!(0x00e7_71f0, pack::pack_i16_to_shorts(Ptr) -> u32).1,
-            0x0d,
-            8,
-        ),
-        (
-            0x00e7_73b0,
-            entry!(0x00e7_73b0, pack::pack_u16_to_shorts(Ptr) -> u32).1,
-            0x11,
-            8,
-        ),
-        (
-            0x00e7_7590,
-            entry!(0x00e7_7590, pack::pack_i8_to_shorts(Ptr) -> u32).1,
-            0x15,
-            4,
-        ),
-        (
-            0x00e7_7770,
-            entry!(0x00e7_7770, pack::pack_u8_to_shorts(Ptr) -> u32).1,
-            0x19,
-            4,
-        ),
-        (
-            0x00e7_7b50,
-            entry!(0x00e7_7b50, pack::pack_i32_to_bytes(Ptr) -> u32).1,
-            0x05,
-            16,
-        ),
-        (
-            0x00e7_7d00,
-            entry!(0x00e7_7d00, pack::pack_u32_to_bytes(Ptr) -> u32).1,
-            0x09,
-            16,
-        ),
-        (
-            0x00e7_7eb0,
-            entry!(0x00e7_7eb0, pack::pack_i16_to_bytes(Ptr) -> u32).1,
-            0x0d,
-            8,
-        ),
-        (
-            0x00e7_8060,
-            entry!(0x00e7_8060, pack::pack_u16_to_bytes(Ptr) -> u32).1,
-            0x11,
-            8,
-        ),
-        (
-            0x00e7_8210,
-            entry!(0x00e7_8210, pack::pack_i8_to_bytes(Ptr) -> u32).1,
-            0x15,
-            4,
-        ),
-        (
-            0x00e7_83b0,
-            entry!(0x00e7_83b0, pack::pack_u8_to_bytes(Ptr) -> u32).1,
-            0x19,
-            4,
-        ),
-    ];
-
-    for (addr, func, fmt_base, src_stride) in packer_targets {
+    let configure = |diff: Diff, addr: u32, fmt_base: u32, src_stride: u32| {
         let is_short = addr < 0x00e7_7b50;
         let dst_stride = if is_short { 8u32 } else { 4u32 };
-        Diff::new((addr, func))
-            .family(&SHADER)
+        diff.family(&SHADER)
             .goes_by_address(&[MEMCPY, MEMSET])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 4])])
             .setup(move |e, c| {
@@ -568,9 +525,55 @@ fn vertex_packers_and_handler_installer() {
                 e.mem.set_u32(desc + 0x2c, dst);
                 vec![desc]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e7_6e30, pack::pack_i32_to_shorts(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_6e30, 0x05, 16))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_7010, pack::pack_u32_to_shorts(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_7010, 0x09, 16))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_71f0, pack::pack_i16_to_shorts(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_71f0, 0x0d, 8))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_73b0, pack::pack_u16_to_shorts(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_73b0, 0x11, 8))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_7590, pack::pack_i8_to_shorts(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_7590, 0x15, 4))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_7770, pack::pack_u8_to_shorts(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_7770, 0x19, 4))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_7b50, pack::pack_i32_to_bytes(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_7b50, 0x05, 16))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_7d00, pack::pack_u32_to_bytes(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_7d00, 0x09, 16))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_7eb0, pack::pack_i16_to_bytes(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_7eb0, 0x0d, 8))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_8060, pack::pack_u16_to_bytes(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_8060, 0x11, 8))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_8210, pack::pack_i8_to_bytes(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_8210, 0x15, 4))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_83b0, pack::pack_u8_to_bytes(Ptr) -> u32))
+        .with(|d| configure(d, 0x00e7_83b0, 0x19, 4))
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x00e7_8560, pack::set_packer_handler(u32, u32)))
         .family(&SHADER)

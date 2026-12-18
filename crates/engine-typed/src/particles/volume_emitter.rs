@@ -27,7 +27,6 @@ const READ_LINK_ID: u32 = 0x00a6_45b0;
 const SAVE_LINK_ID_SLOT: u32 = 0x30;
 /// The destructor body (`00c31750`) and the sized delete (`00aa1460`).
 /// `NiGetViewerString` (`00a7d330`) and its text overload (`00a7d5e0`), and "Emitter Object".
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const EMITTER_OBJECT_NAME: u32 = 0x010b_d7e0;
 
@@ -238,7 +237,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         super::emitter_base::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let object = e.mem.u32(this.addr() + EMITTER_OBJECT);
     if object != 0 {

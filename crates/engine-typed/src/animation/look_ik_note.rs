@@ -123,13 +123,13 @@ pub fn parse_text_key(e: &mut Engine, this: Ptr, key: Ptr) -> bool {
             return false;
         }
         e.call(STRNCPY, &args![local, text.wrapping_add(7), 4u32]);
-        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8b80, crate::nimain::string::construct(e, crate::word_as(argument), crate::word_as(local)); registers);
-        if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8c00, crate::nimain::string::to_float(e, crate::word_as(argument), crate::word_as(object + GAIN)); registers)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8b80, crate::nimain::string::construct(e, crate::word_as(argument), crate::word_as(local)); registers argument, local);
+        if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8c00, crate::nimain::string::to_float(e, crate::word_as(argument), crate::word_as(object + GAIN)); registers argument, object + GAIN)
             .bool()
         {
             answer = false;
         }
-        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8bc0, crate::nimain::string::destruct(e, crate::word_as(argument)); registers);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8bc0, crate::nimain::string::destruct(e, crate::word_as(argument)); registers argument);
         if !answer || e.mem.u8(text.wrapping_add(0xb)) != b' ' {
             return answer;
         }
@@ -192,8 +192,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 /// The viewer-string makers (`cdecl`): the float form and the string form; the names `"Gain"`
 /// and `"State"` and the values `"Start"`, `"Stop"` and `"None"`.
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const GAIN_NAME: u32 = 0x0109_7d24;
 const STATE_NAME: u32 = 0x0104_4a7c;
 const NONE_TEXT: u32 = 0x0102_909c;
@@ -230,10 +228,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let gain = engine_core::x87::x87_quiet_bits(e.mem.u32(object + GAIN));
-        let made = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(GAIN_NAME), crate::word_as(gain)); registers GAIN_NAME, gain).u32();
+        let made = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(GAIN_NAME), crate::word_as(gain)); registers GAIN_NAME, gain).u32();
         append_viewer_string(e, strings, slot, made);
         let text = |e: &mut Engine, value: u32| {
-            let made = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(STATE_NAME), crate::word_as(value)); registers STATE_NAME, value).u32();
+            let made = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d5e0, crate::nimain::viewer_strings::str_value(e, crate::word_as(STATE_NAME), crate::word_as(value)); registers STATE_NAME, value).u32();
             append_viewer_string(e, strings, slot, made);
         };
         let state = e.mem.u32(object + STATE);

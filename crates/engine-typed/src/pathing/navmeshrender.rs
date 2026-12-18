@@ -108,7 +108,6 @@ const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const SHADER_PROPERTY_SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const TEST_OBJECTS_CREATE_BOX: u32 = 0x00c5_5d50;
@@ -2491,7 +2490,7 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
     let shape = if memory == 0 {
         0
     } else {
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(memory), crate::word_as(a_count & 0xffff), crate::word_as(points), crate::word_as(0u32), crate::word_as(colours), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count & 0xffff), crate::word_as(build.index_buffer)); registers memory, a_count & 0xffff, points, 0u32, colours, 0u32, 0u32, 0u32, triangle_count & 0xffff, build.index_buffer)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4410, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(memory), crate::word_as(a_count & 0xffff), crate::word_as(points), crate::word_as(0u32), crate::word_as(colours), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count & 0xffff), crate::word_as(build.index_buffer)); registers memory, a_count & 0xffff, points, 0u32, colours, 0u32, 0u32, 0u32, triangle_count & 0xffff, build.index_buffer)
         .u32()
     };
     pointer_construct(e, frame + F_TRI_SHAPE, shape);

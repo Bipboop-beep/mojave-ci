@@ -2229,7 +2229,7 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
                     )
                 )
                 .addr();
-                let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_1040, crate::nimain::source_cube_map::create_from_file_extra(e, crate::word_as(fixed_name), crate::word_as(file), crate::word_as(setting), crate::word_as(TEXTURE_FORMAT_PREFERENCES)); registers)
+                let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_1040, crate::nimain::source_cube_map::create_from_file_extra(e, crate::word_as(fixed_name), crate::word_as(file), crate::word_as(setting), crate::word_as(TEXTURE_FORMAT_PREFERENCES)); registers fixed_name, file, setting, TEXTURE_FORMAT_PREFERENCES)
                     .u32();
                 engine_core::typed_call!(
                     crate::scene::FAMILY,

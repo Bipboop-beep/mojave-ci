@@ -69,7 +69,6 @@ const BINARY_STREAM_POSITION: u32 = 0x4;
 const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`00a7d330`) and `NiGetViewerString_ov7` (`00a7d4d0`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
 /// `"m_iFloatsExtraDataIndex"`.
 const LABEL_FLOATS_INDEX: u32 = 0x0109_9270;
@@ -416,7 +415,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         &args![this, strings],
     );
     let name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let index = e.mem.u32(this.addr().wrapping_add(FLOATS_INDEX));
     let text = e

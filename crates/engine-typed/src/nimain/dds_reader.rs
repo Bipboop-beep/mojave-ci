@@ -7,6 +7,7 @@ use super::helpers::{
     LEAVE_CRITICAL_SECTION,
 };
 use super::{dev_image_converter, pixel_data, pixel_format};
+use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ret};
 
@@ -34,10 +35,6 @@ const DDS_DEPTH_FLAG: u32 = 0x0080_0000;
 
 const FORMAT_RGBA32: u32 = 0x011a_a2a0;
 const FORMAT_RGB24: u32 = 0x011a_a2e8;
-
-const STREAM_READ_WORD: u32 = 0x00a5_75b0;
-const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
-const FORMAT_DIFFERS: u32 = 0x00a7_65c0;
 
 const SLOT_READ_HEADER: u32 = 0x0c;
 const STREAM_SLOT_SET_ENDIAN: u32 = 0x10;
@@ -151,7 +148,7 @@ fn replicate_bits(value: u32, right: u8) -> u8 {
 fn select_static_format(e: &mut Engine, format: u32) -> u32 {
     match e.mem.u8(format + 1) {
         0x10 => {
-            if e.call(FORMAT_COMPONENT_MASK, &args![format, 3u32]).u32() != 0 {
+            if engine_core::typed_call!(crate::animation::FAMILY, 0x00a6_2190, crate::animation::pixel_format::get_mask(e, crate::word_as(format), crate::word_as(3u32)); registers format, 3u32).u32() != 0 {
                 FORMAT_RGBA32
             } else {
                 FORMAT_RGB24
@@ -185,7 +182,6 @@ pub fn masks_supported(
     bits == 0x10 || bits == 0x18 || bits == 0x20
 }
 
-// Typed from 00a8c120
 pub fn choose_format(e: &mut Engine, words: &[u32]) -> u32 {
     let result = words[1];
     let format_len = usize::try_from(PIXEL_FORMAT_WORDS).unwrap_or(0);
@@ -200,6 +196,7 @@ pub fn choose_format(e: &mut Engine, words: &[u32]) -> u32 {
     result
 }
 
+// Typed from 00a8c120
 pub fn choose_format_entry(e: &mut Engine, words: &[u32]) -> Ret {
     choose_format(e, words).into_ret()
 }
@@ -294,7 +291,7 @@ pub fn read_header(
             e.vcall(stream, STREAM_SLOT_SEEK, &args![0x14u32, origin]);
         } else if pixel_flags & 0x40 != 0 {
             for at in [0x2cu32, 0x1c, 0x18, 0x30, 0] {
-                e.call(STREAM_READ_WORD, &args![stream, b + at]);
+                engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_75b0, crate::animation::text_key::stream_read_word(e, crate::word_as(stream), crate::word_as(b + at)));
             }
             let alpha = if e.mem.u8(b + 0x14) & 1 == 0 {
                 e.mem.set_u32(b, 0);
@@ -316,15 +313,7 @@ pub fn read_header(
             let made = typed_call!(
                 super::FAMILY,
                 0x00a7_cd20,
-                pixel_format::create_from_rgba_masks(
-                    e,
-                    Ptr::new(b + 0x3c),
-                    low_u8(bits),
-                    red,
-                    green,
-                    blue,
-                    alpha
-                );
+                pixel_format::create_from_rgba_masks(e, Ptr::new(b + 0x3c), crate::word_as(bits), red, green, blue, alpha);
                 words b + 0x3c, bits, red, green, blue, alpha
             )
             .addr();
@@ -339,12 +328,12 @@ pub fn read_header(
         } else {
             return false;
         }
-        e.call(STREAM_READ_WORD, &args![stream, b + 0x20]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_75b0, crate::animation::text_key::stream_read_word(e, crate::word_as(stream), crate::word_as(b + 0x20)));
         let caps = e.mem.u32(b + 0x20);
         if caps & 8 == 0 && caps & 0x0040_1000 == 0 {
             return false;
         }
-        e.call(STREAM_READ_WORD, &args![stream, b + 0x34]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_75b0, crate::animation::text_key::stream_read_word(e, crate::word_as(stream), crate::word_as(b + 0x34)));
         let caps_2 = e.mem.u32(b + 0x34);
         if caps_2 & 0x0020_0000 != 0 {
             return false;
@@ -379,7 +368,6 @@ pub fn read_header(
     taken
 }
 
-// Typed from 00a8c6e0
 pub fn read_24_bit(e: &mut Engine, words: &[u32]) {
     let w = level_words(words);
     let start = face_level_start(e, w.data, w.level, w.face);
@@ -397,7 +385,7 @@ pub fn read_24_bit(e: &mut Engine, words: &[u32]) {
         );
         let width = e.mem.u32(e.mem.u32(w.data + 0x54) + 4 * w.level);
         let height = e.mem.u32(e.mem.u32(w.data + 0x58) + 4 * w.level);
-        if !e.call(FORMAT_DIFFERS, &args![file, wanted]).bool() {
+        if !engine_core::typed_call!(crate::shader::FAMILY, 0x00a7_65c0, crate::shader::dx9_renderer::pixel_format_not_equal(e, crate::word_as(file), crate::word_as(wanted)); registers file, wanted).bool() {
             return;
         }
         if e.mem.u32(bits) != 0x00ff_0000 {
@@ -418,12 +406,12 @@ pub fn read_24_bit(e: &mut Engine, words: &[u32]) {
     });
 }
 
+// Typed from 00a8c6e0
 pub fn read_24_bit_entry(e: &mut Engine, words: &[u32]) -> Ret {
     read_24_bit(e, words);
     Ret::default()
 }
 
-// Typed from 00a8c7a0
 pub fn read_32_bit(e: &mut Engine, words: &[u32]) {
     let w = level_words(words);
     let start = face_level_start(e, w.data, w.level, w.face);
@@ -441,7 +429,7 @@ pub fn read_32_bit(e: &mut Engine, words: &[u32]) {
         );
         let width = e.mem.u32(e.mem.u32(w.data + 0x54) + 4 * w.level);
         let height = e.mem.u32(e.mem.u32(w.data + 0x58) + 4 * w.level);
-        if !e.call(FORMAT_DIFFERS, &args![file, wanted]).bool() {
+        if !engine_core::typed_call!(crate::shader::FAMILY, 0x00a7_65c0, crate::shader::dx9_renderer::pixel_format_not_equal(e, crate::word_as(file), crate::word_as(wanted)); registers file, wanted).bool() {
             return;
         }
         let mut with_alpha = false;
@@ -470,12 +458,12 @@ pub fn read_32_bit(e: &mut Engine, words: &[u32]) {
     });
 }
 
+// Typed from 00a8c7a0
 pub fn read_32_bit_entry(e: &mut Engine, words: &[u32]) -> Ret {
     read_32_bit(e, words);
     Ret::default()
 }
 
-// Typed from 00a8cc40
 pub fn read_16_bit(e: &mut Engine, words: &[u32]) {
     let w = level_words(words);
     let mut to = face_level_start(e, w.data, w.level, w.face);
@@ -540,6 +528,7 @@ pub fn read_16_bit(e: &mut Engine, words: &[u32]) {
     });
 }
 
+// Typed from 00a8cc40
 pub fn read_16_bit_entry(e: &mut Engine, words: &[u32]) -> Ret {
     read_16_bit(e, words);
     Ret::default()

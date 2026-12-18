@@ -32,9 +32,6 @@ const RTTI: u32 = 0x0120_2528;
 const DEFAULT_AXIS: u32 = 0x011a_946c;
 /// `NiGetViewerString` (`00a7d330`) and its float (`00a7d550`) and bool (`00a7d370`)
 /// overloads, `NiPoint3::GetViewerString` (`00a59af0`), and the names.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
 const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 const NAME_SPEED: u32 = 0x010b_dc30;
 const NAME_SPEED_VARIATION: u32 = 0x010b_dc0c;
@@ -123,7 +120,7 @@ pub fn factory(e: &mut Engine) -> Ptr {
     engine_core::typed_call!(
         super::FAMILY,
         0x00c3_1720,
-        super::modifier_base::construct(e, Ptr::new(object))
+        super::modifier_base::construct(e, object.cast())
     );
     construct_fields(e, object);
     object
@@ -151,7 +148,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     engine_core::typed_call!(
         super::FAMILY,
         0x00c3_1720,
-        super::modifier_base::construct(e, Ptr::new(clone))
+        super::modifier_base::construct(e, clone.cast())
     );
     construct_fields(e, clone);
     typed_call!(FAMILY, 0x00c2_05e0, copy_members(e, this, clone, process));
@@ -311,15 +308,15 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         super::modifier_base::get_viewer_strings(e, Ptr::new(this.addr()), strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let float_string = |e: &mut Engine, name: u32, value: u32| {
         let value = super::data::quiet(value);
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value)
             .u32()
     };
     let bool_string = |e: &mut Engine, name: u32, value: u8| {
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_BOOL, crate::nimain::viewer_strings::bool_value(e, crate::word_as(name), crate::word_as(u32::from(value))); registers name, u32::from(value))
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d370, crate::nimain::viewer_strings::bool_value(e, crate::word_as(name), crate::word_as(u32::from(value))); registers name, u32::from(value))
             .u32()
     };
     for (name, field) in [(NAME_SPEED, SPEED), (NAME_SPEED_VARIATION, SPEED_VAR)] {

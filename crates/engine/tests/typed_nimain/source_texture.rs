@@ -3,6 +3,7 @@
 use super::math_world::{
     make_stream, make_viewer_strings, object_viewer_doubles, object_world, register_stream_doubles,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -204,25 +205,8 @@ fn source_texture_rtti_filename_and_dimensions() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
-        (
-            0x00a5_f940,
-            entry!(
-                0x00a5_f940,
-                source_texture::get_width(Ptr<NiSourceTexture>) -> u32
-            ),
-        ),
-        (
-            0x00a5_f970,
-            entry!(
-                0x00a5_f970,
-                source_texture::get_height(Ptr<NiSourceTexture>) -> u32
-            ),
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&NIMAIN)
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN)
             .control_words(&[MAIN_THREAD])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
@@ -259,9 +243,21 @@ fn source_texture_rtti_filename_and_dimensions() {
                 }
                 vec![tex]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00a5_f940,
+        source_texture::get_width(Ptr<NiSourceTexture>) -> u32
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a5_f970,
+        source_texture::get_height(Ptr<NiSourceTexture>) -> u32
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 }
 
 #[test]

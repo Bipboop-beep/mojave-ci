@@ -5,6 +5,7 @@ use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
     register_stream_doubles,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -25,18 +26,17 @@ const FAKE_READ: u32 = 0x00ff_3388;
 const FAKE_WRITE: u32 = 0x00ff_338c;
 const FAKE_SAVE_LINK: u32 = 0x00ff_3390;
 
-fn sd_diff(target: (u32, AbiFn)) -> Diff {
-    Diff::new(target)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
+fn sd_diff(diff: Diff) -> Diff {
+    diff.family(&NIMAIN).control_words(&[MAIN_THREAD])
 }
 
 #[test]
 fn tri_strips_data_accessors_equality_replace_and_destructors() {
-    sd_diff(entry!(
+    Diff::new(entry!(
         0x00a7_5f40,
         tri_strips_data::get_strip_data(Ptr, u32, u32, u32, u32)
     ))
+    .with(sd_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x50);
         e.mem.set_u16(this + 0x40, 5);
@@ -49,10 +49,11 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
     .run()
     .assert_same();
 
-    sd_diff(entry!(
+    Diff::new(entry!(
         0x00a7_5f80,
         tri_strips_data::is_equal(Ptr, Ptr) -> bool
     ))
+    .with(sd_diff)
     .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -94,10 +95,11 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
     .run()
     .assert_same();
 
-    sd_diff(entry!(
+    Diff::new(entry!(
         0x00a7_6020,
         tri_strips_data::get_block_allocation_size(Ptr) -> u32
     ))
+    .with(sd_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x50);
         e.mem.set_u16(this + 0x08, 4);
@@ -108,7 +110,8 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
     .run()
     .assert_same();
 
-    sd_diff(entry!(0x00a7_6040, tri_strips_data::destruct(Ptr)))
+    Diff::new(entry!(0x00a7_6040, tri_strips_data::destruct(Ptr)))
+        .with(sd_diff)
         .goes_by_address(&[
             NI_FREE,
             OBJECT_GROUP_DESTRUCT,
@@ -139,10 +142,11 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
         .run()
         .assert_same();
 
-    sd_diff(entry!(
+    Diff::new(entry!(
         0x00a7_60c0,
         tri_strips_data::replace_strips(Ptr, u32, u32, u32)
     ))
+    .with(sd_diff)
     .goes_by_address(&[NI_FREE, OBJECT_GROUP_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -179,10 +183,11 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
     .run()
     .assert_same();
 
-    sd_diff(entry!(
+    Diff::new(entry!(
         0x00a7_61a0,
         tri_strips_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(sd_diff)
     .goes_by_address(&[NI_FREE, NI_SIZED_DELETE, TRI_BASED_DESTRUCT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -199,7 +204,8 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
 
 #[test]
 fn tri_strips_data_streaming_and_viewer_strings() {
-    sd_diff(entry!(0x00a7_61c0, tri_strips_data::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00a7_61c0, tri_strips_data::load_binary(Ptr, Ptr)))
+        .with(sd_diff)
         .goes_by_address(&[GEOM_DATA_LOAD, NI_ALLOC])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -261,7 +267,8 @@ fn tri_strips_data_streaming_and_viewer_strings() {
         .run()
         .assert_same();
 
-    sd_diff(entry!(0x00a7_6340, tri_strips_data::save_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00a7_6340, tri_strips_data::save_binary(Ptr, Ptr)))
+        .with(sd_diff)
         .goes_by_address(&[GEOM_DATA_SAVE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -286,10 +293,11 @@ fn tri_strips_data_streaming_and_viewer_strings() {
         .run()
         .assert_same();
 
-    sd_diff(entry!(
+    Diff::new(entry!(
         0x00a7_6430,
         tri_strips_data::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(sd_diff)
     .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);

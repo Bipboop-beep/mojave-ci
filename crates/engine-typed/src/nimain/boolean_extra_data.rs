@@ -119,7 +119,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let text = typed_call!(
             super::FAMILY,
             0x00a7_d370,
-            viewer_strings::bool_value(e, Ptr::new(LABEL_VALUE), value != 0);
+            viewer_strings::bool_value(e, Ptr::new(LABEL_VALUE), crate::word_as(value));
             words LABEL_VALUE, value
         )
         .addr();

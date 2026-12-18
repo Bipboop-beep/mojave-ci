@@ -12,7 +12,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// Base `NiIntersector` constructor (`00eae720`) and vtable (`010f1a84`).
-const NI_INTERSECTOR_CONSTRUCTOR: u32 = 0x00ea_e720;
 const NI_INTERSECTOR_VTABLE: u32 = 0x010f_1a84;
 
 /// Derived intersector vtables and initial `FLT_MAX` parameter constants in `.rdata`.
@@ -44,15 +43,17 @@ fn init_intersector_base(
     max_iterations: i32,
 ) {
     let quiet = |v: f32| x87_quiet_bits(v.to_bits());
-    e.call(
-        NI_INTERSECTOR_CONSTRUCTOR,
-        &args![
-            this,
-            quiet(max_time),
-            quiet(derivative_time_step),
-            quiet(pseudodistance_threshold),
-            max_iterations
-        ],
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00ea_e720,
+        crate::collision::intersector_base::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(quiet(max_time)),
+            crate::word_as(quiet(derivative_time_step)),
+            crate::word_as(quiet(pseudodistance_threshold)),
+            crate::word_as(max_iterations)
+        )
     );
 }
 

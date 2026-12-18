@@ -2,6 +2,7 @@
 //! `d3d_hlsl_shaders` (20), and `d3d_shader` (13) — 55 functions of `gamebryo-051`.
 
 use super::{world, ROUNDING_BY_THREAD, VT_FN};
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
@@ -1379,33 +1380,41 @@ fn d3d_shader_matrix_packers_rounding() {
         vec![rotation, translation, stage, 1, matrices]
     };
 
-    for target in [
-        entry!(
-            0x00e8_0860,
-            d3d_shader::pack_world_parallel_matrix(u32, u32, u32, u32, u32)
-        ),
-        entry!(
-            0x00e8_0c50,
-            d3d_shader::pack_world_sphere_map_matrix(u32, u32, u32, u32, u32)
-        ),
-        entry!(
-            0x00e8_0de0,
-            d3d_shader::pack_world_cube_map_matrix(u32, u32, u32, u32, u32)
-        ),
-        entry!(
-            0x00e8_0f70,
-            d3d_shader::pack_camera_cube_map_matrix(u32, u32, u32, u32, u32)
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::F32, Input::F32])
             .float_sweep(12)
             .setup(move |e, c| setup_matrix_args(e, c.f32(0), c.f32(1)))
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e8_0860,
+        d3d_shader::pack_world_parallel_matrix(u32, u32, u32, u32, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_0c50,
+        d3d_shader::pack_world_sphere_map_matrix(u32, u32, u32, u32, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_0de0,
+        d3d_shader::pack_world_cube_map_matrix(u32, u32, u32, u32, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_0f70,
+        d3d_shader::pack_camera_cube_map_matrix(u32, u32, u32, u32, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_0a50,

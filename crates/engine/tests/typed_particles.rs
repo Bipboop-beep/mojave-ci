@@ -12,6 +12,9 @@
 //! Everything else runs translated. The emission's tests (`emission`, a child module) add their own:
 //! `rand` and `_ftol2`, the interpolators' slots and getters, the skinned emissions.
 
+#[path = "gamebryo/configure.rs"]
+mod configure;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};

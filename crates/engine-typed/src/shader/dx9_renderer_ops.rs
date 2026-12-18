@@ -102,55 +102,20 @@ const NO_BATCH_SHADER_REPORT: u32 = 0x010e_e438;
 /// Non-native / overridable callees called by address.
 const COLOR_CONSTRUCT: u32 = 0x004a_7800;
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
-const TEXTURE_REPLACE_STRIPS: u32 = 0x00a7_60c0;
-const TEXTURE_REPLACE_TRIS: u32 = 0x00a7_b6c0;
-const SHADER_FACTORY_GET_INSTANCE: u32 = 0x00a9_fff0;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40; // overridable
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060; // overridable
 const NI_POINTER_CONSTRUCT: u32 = 0x00b6_aed0;
-const STRIP_LENGTH: u32 = 0x00c2_5db0;
-const STRIP_WORD: u32 = 0x00c2_5dd0;
-const FILL_STRIP_VERTICES: u32 = 0x00e6_d3a0;
-const SAMPLER_FORMAT_SETUP: u32 = 0x00e6_dfc0;
-const MAP_GET_NEXT: u32 = 0x00e6_e630;
-const DRAW_UNSKINNED_PASS: u32 = 0x00e7_15a0;
-const RENDERER_DESTRUCT: u32 = 0x00e7_5a70;
-const FORMAT_RECORD_ID: u32 = 0x00e7_acb0;
-const MODE_NEAREST_REFRESH: u32 = 0x00e7_af60;
-const ADAPTER_INFO_FILL: u32 = 0x00e7_bbf0;
-const DEPTH_FORMAT_KEY_PART: u32 = 0x00e7_bd20;
-const DEPTH_FORMAT_MAKE_VALUE: u32 = 0x00e7_c500;
-const CLEAR_RENDER_TARGET: u32 = 0x00e7_cc50;
-const CLEAR_DEPTH_STENCIL: u32 = 0x00e7_cca0;
-const DEPTH_HAS_STENCIL: u32 = 0x00e7_cdf0;
-const DEPTH_HAS_DEPTH: u32 = 0x00e7_ce10;
-const RESET_PRE_HOOK: u32 = 0x00e7_cec0;
-const RESET_POST_HOOK: u32 = 0x00e7_cf00;
 const CREATE_BACK_BUFFER: u32 = 0x00e7_d6b0;
-const CREATE_DEPTH_STENCIL: u32 = 0x00e7_d850;
-const SHADER_SET_D3D_RENDERER: u32 = 0x00e8_18d0;
-const INITIALIZE_SHADER_SYSTEM: u32 = 0x00e8_1940;
-const GEOMETRY_GROUP_SET_FLAG: u32 = 0x00e8_8c20;
-const REMOVE_SKIN_PARTITION_FROM_GROUP: u32 = 0x00e8_8d00;
 const GEOMETRY_GROUP_MANAGER_CREATE: u32 = 0x00e8_8eb0;
-const LIGHT_MANAGER_POST_RESET: u32 = 0x00e8_b170;
 const LIGHT_MANAGER_CONSTRUCT: u32 = 0x00e8_bae0;
-const LIGHT_MANAGER_PURGE_EFFECT: u32 = 0x00e8_bd40;
-const LIGHT_MANAGER_PRE_RESET: u32 = 0x00e8_be20;
 const SCREEN_FILL_VERTICES: u32 = 0x00e8_c570;
-const PACK_PARTITION_STREAM: u32 = 0x00e8_c820;
-const VB_MANAGER_PRE_RESET: u32 = 0x00e8_cd60;
 const VB_MANAGER_CONSTRUCT: u32 = 0x00e8_d0e0;
-const STREAM_DROP_INDICES: u32 = 0x00e8_eee0;
 const INDEX_BUFFER_UPDATE: u32 = 0x00e8_f200;
 const INDEX_BUFFER_LINES: u32 = 0x00e8_f520;
-const IB_MANAGER_PRE_RESET: u32 = 0x00e8_f6d0;
 const IB_MANAGER_CONSTRUCT: u32 = 0x00e8_fb20;
 const INDEX_BUFFER_CREATE: u32 = 0x00e8_fc50;
-const DEFAULT_SHADER_CONSTRUCT: u32 = 0x00e9_09e0;
 const TEXTURE_MANAGER_CONSTRUCT: u32 = 0x00e9_0a80;
 const RENDER_STATE_CREATE: u32 = 0x00e9_1590;
-const RENDER_TARGET_GROUP_CREATE: u32 = 0x00ee_8710;
 
 /// COM / Direct3D vtable slot offsets.
 const SLOT_CREATE_DEVICE: u32 = 0x40;
@@ -697,7 +662,17 @@ fn for_each_target_group(
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
             e.mem.set_u32(value, 0);
-            e.call(MAP_GET_NEXT, &args![map, position, key, value]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e6_e630,
+                crate::shader::d3d_renderer_misc::pointer_map_get_next_ref(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(position),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let group = e.mem.u32(value);
             each(e, this, group);
             release_reference(e, group);
@@ -747,7 +722,15 @@ fn callback_array_delete(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> 
 
 /// Shared body for `unregister_d3d_shader` (`00e75310`) and `purge_and_unregister_d3d_shader` (`00e75340`).
 fn detach_d3d_shader(e: &mut Engine, this: Ptr<NiDX9Renderer>, shader: u32) {
-    e.call(SHADER_SET_D3D_RENDERER, &args![shader, 0u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_18d0,
+        crate::shader::d3d_shader_interface::set_d3d_renderer(
+            e,
+            crate::word_as(shader),
+            crate::word_as(0u32)
+        )
+    );
     let list = this.addr().wrapping_add(NiDX9Renderer::kShaderListHead.off);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), shader);
@@ -795,9 +778,16 @@ pub fn init_texture_defaults(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> u8 {
         (0x7b0, 0, 5),
         (0x808, 1, 5),
     ] {
-        e.call(
-            SAMPLER_FORMAT_SETUP,
-            &args![base, base + offset, first, count],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e6_dfc0,
+            crate::shader::d3d_renderer_misc::renderer_init_sampler_formats(
+                e,
+                crate::word_as(base),
+                crate::word_as(base + offset),
+                crate::word_as(first),
+                crate::word_as(count)
+            )
         );
     }
     typed_call!(
@@ -880,7 +870,7 @@ pub fn find_or_create_depth_stencil_format(
     let source = e.get(this, NiDX9Renderer::pDefaultRenderTargetGroup);
     let object = e.vcall(source, 0xc8, &args![0u32]).u32();
     let derived = call_cast_rtti_if_nonzero(e, object, RTTI_SHADER_BUFFER);
-    let part = e.call(DEPTH_FORMAT_KEY_PART, &args![first]).u32();
+    let part = engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_bd20, crate::shader::d3d_system_desc::d3d_format_from_pixel_format(e, crate::word_as(first)); registers first).u32();
     let maker = e.get(this, NiDX9Renderer::pDeviceDesc);
     let word = e.mem.u32(derived.wrapping_add(0x28));
     let key = e
@@ -898,7 +888,7 @@ pub fn find_or_create_depth_stencil_format(
     if found.0 && found.1 != 0 {
         return found.1;
     }
-    let value = e.call(DEPTH_FORMAT_MAKE_VALUE, &args![key]).u32();
+    let value = engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_c500, crate::shader::d3d_system_desc::create_pixel_format_from_d3d(e, crate::word_as(key)); registers key).u32();
     map_set_at(e, map, key, value);
     value
 }
@@ -917,7 +907,15 @@ pub fn begin_using_render_target_group(
     }
     for target in 1..=3u32 {
         let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
-        e.call(CLEAR_RENDER_TARGET, &args![device, target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_cc50,
+            crate::shader::d3d_system_desc::clear_render_target_slot(
+                e,
+                crate::word_as(device),
+                crate::word_as(target)
+            )
+        );
     }
     let mut index = 0u32;
     if e.vcall(group, 0xa4, &args![]).u32() != 0 {
@@ -945,7 +943,7 @@ pub fn begin_using_render_target_group(
         }
     } else {
         let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
-        if e.call(CLEAR_DEPTH_STENCIL, &args![device]).u8() == 0 {
+        if engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_cca0, crate::shader::d3d_system_desc::clear_depth_stencil_target(e, crate::word_as(device)); registers device).u8() == 0 {
             return begin_group_failed(e, this, clear, DEPTH_STENCIL_NULL_FAILED_REASON);
         }
     }
@@ -1124,10 +1122,10 @@ pub fn clear_buffer(e: &mut Engine, this: Ptr<NiDX9Renderer>, rect: u32, buffers
             core_dx9::cast_by_rtti(e, Ptr::new(depth), RTTI_DEPTH_BUFFER)
         );
         if buffer != 0 {
-            if buffers & 4 != 0 && e.call(DEPTH_HAS_STENCIL, &args![buffer]).u8() != 0 {
+            if buffers & 4 != 0 && engine_core::typed_call!(crate::render::FAMILY, 0x00e7_cdf0, crate::render::dx9_buffer_data::has_depth_bits(e, crate::word_as(buffer)); registers buffer).u8() != 0 {
                 flags |= 2;
             }
-            if buffers & 2 != 0 && e.call(DEPTH_HAS_DEPTH, &args![buffer]).u8() != 0 {
+            if buffers & 2 != 0 && engine_core::typed_call!(crate::render::FAMILY, 0x00e7_ce10, crate::render::dx9_buffer_data::has_stencil_bits(e, crate::word_as(buffer)); registers buffer).u8() != 0 {
                 flags |= 4;
             }
         }
@@ -1537,7 +1535,16 @@ pub fn release_packed_geometry_arrays(
         crate::draw_f::helpers::is_kind_of(e, RTTI_TEXTURE_A, texture)
     ) {
         let value = u32::from(e.mem.u16(x.wrapping_add(0x40)));
-        e.call(TEXTURE_REPLACE_TRIS, &args![texture, value, 0u32]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_b6c0,
+            crate::nimain::tri_shape_data::replace_triangles(
+                e,
+                crate::word_as(texture),
+                crate::word_as(value),
+                crate::word_as(0u32)
+            )
+        );
         return;
     }
     if typed_call!(
@@ -1547,7 +1554,17 @@ pub fn release_packed_geometry_arrays(
     ) {
         let value = u32::from(e.mem.u16(x.wrapping_add(0x44)));
         let other = e.mem.u32(x.wrapping_add(0x48));
-        e.call(TEXTURE_REPLACE_STRIPS, &args![texture, value, other, 0u32]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_60c0,
+            crate::nimain::tri_strips_data::replace_strips(
+                e,
+                crate::word_as(texture),
+                crate::word_as(value),
+                crate::word_as(other),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -1581,7 +1598,7 @@ pub fn render_strip_particles(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry
         let mut indices = 0u32;
         let mut joined = false;
         for strip in 0..strips {
-            let length = e.call(STRIP_LENGTH, &args![data, strip]).u16();
+            let length = engine_core::typed_call!(crate::particles::FAMILY, 0x00c2_5db0, crate::particles::strip_data::point_count(e, crate::word_as(data), crate::word_as(strip)); registers data, strip).u16();
             if length >= 2 {
                 let quads = u32::from(length) * 4;
                 vertices = vertices.wrapping_add(quads);
@@ -1679,7 +1696,7 @@ pub fn render_strip_particles(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry
             let mut joined = false;
             let mut left = u32::from(e.mem.u16(data.wrapping_add(8)));
             while left != 0 {
-                let length = e.call(STRIP_WORD, &args![data]).u16();
+                let length = engine_core::typed_call!(crate::particles::FAMILY, 0x00c2_5dd0, crate::particles::strip_data::max_point_count(e, crate::word_as(data)); registers data).u16();
                 if length >= 2 {
                     if joined {
                         count = count.wrapping_add(2);
@@ -1727,10 +1744,7 @@ pub fn render_strip_particles(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry
                 return;
             }
             let indices_at = e.mem.u32(locked);
-            e.call(
-                FILL_STRIP_VERTICES,
-                &args![this, written_to, indices_at, data, written, index_count],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00e6_d3a0, crate::shader::d3d_renderer_misc::build_strip_particle_vertices(e, crate::word_as(this), crate::word_as(written_to), crate::word_as(indices_at), crate::word_as(data), crate::word_as(written), crate::word_as(index_count)));
             let buffers = e.get(this, NiDX9Renderer::pVBManager);
             let buffer = e.mem.u32(list.wrapping_add(8));
             typed_call!(
@@ -2250,7 +2264,15 @@ pub fn purge_effect_object(e: &mut Engine, this: Ptr<NiDX9Renderer>, object: u32
     .addr();
     if found != 0 {
         let target = e.get(this, NiDX9Renderer::pLightManager);
-        e.call(LIGHT_MANAGER_PURGE_EFFECT, &args![target, found]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_bd40,
+            crate::shader::d3d_light_manager::light_manager_remove_light(
+                e,
+                crate::word_as(target),
+                crate::word_as(found)
+            )
+        );
     }
 }
 
@@ -2291,7 +2313,15 @@ pub fn purge_skin_partition_records(e: &mut Engine, this: Ptr<NiDX9Renderer>, in
         }
     }
     let manager = e.get(this, NiDX9Renderer::pGeometryGroupManager);
-    e.call(REMOVE_SKIN_PARTITION_FROM_GROUP, &args![manager, instance]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_8d00,
+        crate::shader::d3d_geometry_group::remove_skin_partition_from_group(
+            e,
+            crate::word_as(manager),
+            crate::word_as(instance)
+        )
+    );
 }
 
 // Typed from 00e723a0
@@ -2514,7 +2544,11 @@ pub fn build_screen_texture_quads(
         if fresh == old {
             return;
         }
-        e.call(STREAM_DROP_INDICES, &args![stream]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_eee0,
+            crate::shader::d3d_geometry_buffers::buffer_data_remove_ib(e, crate::word_as(stream))
+        );
         e.mem.set_u32(stream.wrapping_add(0x34), fresh);
         e.mem.set_u32(stream.wrapping_add(0x2c), indices);
         let size = e.mem.u32(size);
@@ -2960,9 +2994,9 @@ pub fn initialize(
             .u32();
         if e.mem.u32(present + 0x24) != 0 {
             let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
-            e.call(CREATE_DEPTH_STENCIL, &args![device, depth_out]);
+            engine_core::typed_call!(crate::render::FAMILY, 0x00e7_d850, crate::render::dx9_buffer_data::implicit_depth_stencil_create(e, crate::word_as(device), crate::word_as(depth_out)));
         }
-        let group = e.call(RENDER_TARGET_GROUP_CREATE, &args![1u32, this]).u32();
+        let group = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ee_8710, crate::nimain::render_target_group::create_with_count(e, crate::word_as(1u32), crate::word_as(this)); registers 1u32, this).u32();
         e.set(this, NiDX9Renderer::pDefaultRenderTargetGroup, group);
         let back_buffer = e.mem.u32(block_out);
         e.vcall(group, 0xa8, &args![back_buffer, 0u32]);
@@ -3009,7 +3043,7 @@ pub fn initialize(
             )
             .u32();
         e.set(this, NiDX9Renderer::m_pkRenderState, Ptr::new(library));
-        e.call(INITIALIZE_SHADER_SYSTEM, &args![this]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_1940, crate::shader::d3d_shader_interface::initialize_shader_system(e, crate::word_as(this)));
         let made = |e: &mut Engine, size: u32, construct: u32, extra: &[u32]| {
             let block = call_ni_alloc(e, size);
             if block == 0 {
@@ -3035,10 +3069,7 @@ pub fn initialize(
         e.set(this, NiDX9Renderer::pGeometryGroupManager, manager);
         let renderer_flags = e.vcall(base, 0xa0, &args![]).u32();
         let manager = e.get(this, NiDX9Renderer::pGeometryGroupManager);
-        e.call(
-            GEOMETRY_GROUP_SET_FLAG,
-            &args![manager, u32::from(low8(renderer_flags >> 1) & 1)],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_8c20, crate::shader::d3d_render_state::set_flag_byte_18(e, crate::word_as(manager), crate::word_as(u32::from(low8(renderer_flags >> 1) & 1))));
         let manager = e.get(this, NiDX9Renderer::pGeometryGroupManager);
         let group_1 = e.vcall(manager, 4, &args![1u32]).u32();
         e.set(this, NiDX9Renderer::pGeometryGroup, group_1);
@@ -3083,10 +3114,10 @@ pub fn initialize(
         e.vcall(base, 0x18c, &args![a, b, c, d, frustum, viewport]);
         e.set(this, NiDX9Renderer::pCurrentRenderTargetGroup, 0);
         e.set(this, NiDX9Renderer::pSwapChainTarget, 0);
-        e.call(SHADER_FACTORY_GET_INSTANCE, &args![]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_fff0, crate::nimain::shader_factory::get_instance(e));
         let block = call_ni_alloc(e, 0x40);
         let shader = if block != 0 {
-            e.call(DEFAULT_SHADER_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_09e0, crate::shader::d3d_dx9_textures::error_shader_construct(e, crate::word_as(block)); registers block).u32()
         } else {
             0
         };
@@ -3105,14 +3136,40 @@ pub fn initialize(
 pub fn reset_device(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
     let t = this.addr();
     let light_mgr = e.get(this, NiDX9Renderer::pLightManager);
-    e.call(LIGHT_MANAGER_PRE_RESET, &args![light_mgr]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_be20,
+        crate::shader::d3d_light_manager::light_manager_remove_all_lights(
+            e,
+            crate::word_as(light_mgr)
+        )
+    );
     let ib_mgr = e.get(this, NiDX9Renderer::pIBManager);
-    e.call(IB_MANAGER_PRE_RESET, &args![ib_mgr]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_f6d0,
+        crate::shader::d3d_index_buffers::destroy_default_buffers(e, crate::word_as(ib_mgr))
+    );
     let vb_mgr = e.get(this, NiDX9Renderer::pVBManager);
-    e.call(VB_MANAGER_PRE_RESET, &args![vb_mgr]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_cd60,
+        crate::shader::d3d_stage_state_pool::vb_manager_clear_primary_map(
+            e,
+            crate::word_as(vb_mgr)
+        )
+    );
     for which in 1..=3u32 {
         let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
-        e.call(CLEAR_RENDER_TARGET, &args![device, which]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_cc50,
+            crate::shader::d3d_system_desc::clear_render_target_slot(
+                e,
+                crate::word_as(device),
+                crate::word_as(which)
+            )
+        );
     }
     for_each_target_group(e, this, |e, _, group| {
         let buffer = e.vcall(group, 0xb0, &args![0u32]).u32();
@@ -3155,7 +3212,11 @@ pub fn reset_device(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
         map_set_at(e, map, key, 0);
         node = next;
     }
-    e.call(RESET_PRE_HOOK, &args![]);
+    engine_core::typed_call!(
+        crate::render::FAMILY,
+        0x00e7_cec0,
+        crate::render::dx9_buffer_data::release_all_additional_depth_buffers(e)
+    );
     let mut node = e.get(this, NiDX9Renderer::kShaderListHead);
     while node != 0 {
         let shader = e.mem.u32(node.wrapping_add(8));
@@ -3224,7 +3285,14 @@ pub fn reset_device(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
         }
     }
     let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
-    e.call(RESET_POST_HOOK, &args![device]);
+    engine_core::typed_call!(
+        crate::render::FAMILY,
+        0x00e7_cf00,
+        crate::render::dx9_buffer_data::recreate_all_additional_depth_buffers(
+            e,
+            crate::word_as(device)
+        )
+    );
     let mut node = e.get(this, NiDX9Renderer::kShaderListHead);
     while node != 0 {
         let shader = e.mem.u32(node.wrapping_add(8));
@@ -3234,7 +3302,11 @@ pub fn reset_device(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
     let library = e.get(this, NiDX9Renderer::m_pkRenderState).addr();
     e.vcall(library, 0x100, &args![]);
     let light_mgr = e.get(this, NiDX9Renderer::pLightManager);
-    e.call(LIGHT_MANAGER_POST_RESET, &args![light_mgr]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_b170,
+        crate::shader::d3d_light_manager::light_manager_reset(e, crate::word_as(light_mgr))
+    );
     if !run_reset_callbacks(e, this, count, 0) {
         report_message(e, RESET_CALLBACK_AFTER_FAILED_REPORT);
         return false;
@@ -3514,12 +3586,7 @@ pub fn perform_precache(e: &mut Engine, this: Ptr<NiDX9Renderer>) {
                             let group = e.get(this, NiDX9Renderer::pVBManager);
                             let skin = word(e, 4);
                             if partition != 0 {
-                                e.call(
-                                    PACK_PARTITION_STREAM,
-                                    &args![
-                                        group, object, skin, partition, 0xfffu32, stream, offset
-                                    ],
-                                );
+                                engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_c820, crate::shader::d3d_stage_state_pool::vb_manager_pack_skinned_vertices(e, crate::word_as(group), crate::word_as(object), crate::word_as(skin), crate::word_as(partition), crate::word_as(0xfffu32), crate::word_as(stream), crate::word_as(offset)));
                             } else {
                                 typed_call!(
                                     crate::geometry::FAMILY,
@@ -3702,9 +3769,19 @@ pub fn render_geometry_now(e: &mut Engine, this: Ptr<NiDX9Renderer>, geometry: P
             return;
         }
         let pass = e.mem.u32(data.wrapping_add(0x34));
-        e.call(
-            DRAW_UNSKINNED_PASS,
-            &args![this, geometry, data, skin, transform, bound, pass],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_15a0,
+            crate::shader::d3d_renderer_lifecycle::render_geometry_passes(
+                e,
+                crate::word_as(this),
+                crate::word_as(geometry),
+                crate::word_as(data),
+                crate::word_as(skin),
+                crate::word_as(transform),
+                crate::word_as(bound),
+                crate::word_as(pass)
+            )
         );
     });
 }
@@ -3808,7 +3885,15 @@ pub fn purge_all_d3d_shaders(e: &mut Engine, this: Ptr<NiDX9Renderer>) {
         let head = e.mem.u32(list);
         let shader = e.mem.u32(head.wrapping_add(8));
         e.vcall(shader, 0xcc, &args![]);
-        e.call(SHADER_SET_D3D_RENDERER, &args![shader, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_18d0,
+            crate::shader::d3d_shader_interface::set_d3d_renderer(
+                e,
+                crate::word_as(shader),
+                crate::word_as(0u32)
+            )
+        );
         let head = e.mem.u32(list);
         let mut node = head;
         let mut found = 0;
@@ -3976,7 +4061,11 @@ pub fn render_state_set_float_40(e: &mut Engine, this: Ptr<NiDX9Renderer>, value
 
 // Typed from 00e762f0
 pub fn renderer_delete(e: &mut Engine, this: Ptr<NiDX9Renderer>, flags: u32) -> Ptr<NiDX9Renderer> {
-    e.call(RENDERER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_5a70,
+        crate::shader::d3d_renderer_lifecycle::renderer_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         ni_free_sized(e, this.addr(), RENDERER_SIZE);
     }
@@ -4066,7 +4155,7 @@ pub fn find_device_framebuffer_format(e: &mut Engine, this: Ptr, flag: u8, forma
         node = e.mem.u32(node);
         if data != 0 && e.mem.u8(data.wrapping_add(byte)) != 0 {
             let word = e.mem.u32(data);
-            if e.call(FORMAT_RECORD_ID, &args![word]).u32() == format {
+            if engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_acb0, crate::shader::d3d_system_desc::d3d_format_bit_size(e, crate::word_as(word)); registers word).u32() == format {
                 let word = e.mem.u32(data);
                 return typed_call!(
                     FAMILY,
@@ -4101,7 +4190,7 @@ pub fn match_adapter_fullscreen_mode(
         {
             found = entry;
             let old = e.mem.u32(word.addr());
-            let merged = e.call(MODE_NEAREST_REFRESH, &args![entry, old]).u32();
+            let merged = engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_af60, crate::shader::d3d_system_desc::mode_desc_closest_refresh_rate(e, crate::word_as(entry), crate::word_as(old)); registers entry, old).u32();
             e.mem.set_u32(word.addr(), merged);
         }
         i += 1;
@@ -4119,6 +4208,15 @@ pub fn construct_adapter_info(e: &mut Engine, this: Ptr, direct3d: u32, value: u
     e.mem.set_u32(t + 8, 0);
     e.mem.set_u32(t + 4, ADAPTER_INFO_VTABLE);
     e.mem.set_u32(t, 0);
-    e.call(ADAPTER_INFO_FILL, &args![this, direct3d, value]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_bbf0,
+        crate::shader::d3d_system_desc::system_desc_enumerate_adapters(
+            e,
+            crate::word_as(this),
+            crate::word_as(direct3d),
+            crate::word_as(value)
+        )
+    );
     this
 }

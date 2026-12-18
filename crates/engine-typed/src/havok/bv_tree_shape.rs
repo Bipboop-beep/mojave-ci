@@ -23,7 +23,6 @@ const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 const STREAM_READ: u32 = 0x00a6_45b0;
 const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
 /// `NiGetViewerString` and the string array's resize and store.
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// `kernel32` `InterlockedIncrement` / `InterlockedDecrement` import slots.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -292,7 +291,7 @@ pub fn bhk_bv_tree_shape_get_viewer_strings(
     let scope = enter_scope(e);
     e.call(SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(BV_TREE_SHAPE_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     let wrapped = wrapped_shape(e, this.addr());
     if wrapped != 0 {

@@ -38,7 +38,6 @@ const DEFAULT_VELOCITY: u32 = 0x011f_426c;
 const OBJECT_VTABLE: u32 = 0x0103_046c;
 /// `NiGetViewerString` (`00a7d330`, `00a7d370`), the string array's resize (`0096ad30`) and
 /// store (`0096ae90`), the object's RTTI name pointer (`012043f8`) and the label (`010c3a30`).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_OF_BOOL: u32 = 0x00a7_d370;
 const COLLISION_OBJECT_RTTI: u32 = 0x0120_43f8;
 const VIEWER_LABEL: u32 = 0x010c_3a30;
@@ -445,7 +444,7 @@ pub fn bhk_collision_object_add_viewer_strings(
         super::shape_resources::bhk_ni_collision_object_add_viewer_strings(e, this.cast(), strings)
     );
     let name = e.mem.u32(COLLISION_OBJECT_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     let flags = e.get(this, BhkCollisionObject::m_uFlags);
     let value = u32::from(flags & 0x20 != 0 && (flags >> 6) & 1 == 0);

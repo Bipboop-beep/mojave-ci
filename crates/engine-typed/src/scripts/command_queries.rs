@@ -197,7 +197,6 @@ const NI_MATRIX_FROM_Z_ANGLE: u32 = 0x004a_0c90;
 const NI_MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const NI_POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const NODE_SET_LOCAL_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const OBJECT_MARK_SETTING: u32 = 0x011d_e29c;
@@ -761,7 +760,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     let shape = if block == 0 {
         0
     } else {
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(LOCAL_MAP_VERTEX_COUNT & 0xffff), crate::word_as(positions), crate::word_as(normals), crate::word_as(colours), crate::word_as(uvs), crate::word_as(1u32), crate::word_as(0u32), crate::word_as((LOCAL_MAP_QUAD_COUNT << 1) as u32), crate::word_as(indices)); registers block, LOCAL_MAP_VERTEX_COUNT & 0xffff, positions, normals, colours, uvs, 1u32, 0u32, (LOCAL_MAP_QUAD_COUNT << 1) as u32, indices)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4410, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(LOCAL_MAP_VERTEX_COUNT & 0xffff), crate::word_as(positions), crate::word_as(normals), crate::word_as(colours), crate::word_as(uvs), crate::word_as(1u32), crate::word_as(0u32), crate::word_as((LOCAL_MAP_QUAD_COUNT << 1) as u32), crate::word_as(indices)); registers block, LOCAL_MAP_VERTEX_COUNT & 0xffff, positions, normals, colours, uvs, 1u32, 0u32, (LOCAL_MAP_QUAD_COUNT << 1) as u32, indices)
         .u32()
     };
     e.vcall(frame.node, NODE_ATTACH_CHILD_SLOT, &args![shape, 1u32]);
@@ -786,7 +785,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         let property = if block == 0 {
             0
         } else {
-            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(block)); registers).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(block)); registers block).u32()
         };
         let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture_slot));
         e.inline_helper().call(

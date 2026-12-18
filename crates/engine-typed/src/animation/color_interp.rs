@@ -56,7 +56,6 @@ const COLOR_DATA_GUARANTEE_KEYS: u32 = 0x00a3_d0e0;
 const COLOR_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_d270;
 /// `NiGetViewerString` (`00a7d330`) and its pointer overload (`00a7d5a0`); the viewer-string
 /// array's grow (`0096ad30`) and store (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -579,7 +578,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let text = e
         .call(
@@ -644,9 +643,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00aa_0ac0,
         super::forwarding::ni_key_based_interpolator_load_binary(e, this, stream)
     );
-    e.call(
-        COLOR_LOAD,
-        &args![this.addr().wrapping_add(COLOR_VALUE), stream],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_9800,
+        crate::nimain::color::color_a_load_binary(
+            e,
+            crate::word_as(this.addr().wrapping_add(COLOR_VALUE)),
+            crate::word_as(stream)
+        )
     );
     let object = e.call(RESOLVE_LINK_ID, &args![stream]).u32();
     super::path_controller::assign_counted(e, this.addr().wrapping_add(COLOR_DATA), object);

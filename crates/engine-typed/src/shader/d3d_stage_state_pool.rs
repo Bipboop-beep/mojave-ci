@@ -49,7 +49,6 @@ const IMPORT_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const IMPORT_LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
-const NEW_BUFFER_RECORD: u32 = 0x00e6_9b40;
 const TEXTURE_SET_LIMIT_GLOBAL: u32 = 0x011b_f558;
 const COLOUR_SCALE_255: u32 = 0x0101_e568;
 const WEIGHT_TOLERANCE_GLOBAL: u32 = 0x0107_18c0;
@@ -598,7 +597,7 @@ pub fn vb_manager_pack_screen_vertices(
             ) {
                 return 0;
             }
-            e.call(NEW_BUFFER_RECORD, &args![data, 0u32]).u32()
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00e6_9b40, crate::shader::dx9_renderer::stream_chip_at(e, crate::word_as(data), crate::word_as(0u32)); registers data, 0u32).u32()
         };
         let words = [0x10u32, 0x14, 0xc, 8].map(|offset| e.mem.u32(used.wrapping_add(offset)));
         let address = typed_call!(
@@ -818,16 +817,10 @@ pub fn vb_manager_pack_skinned_vertices(
                         total_bytes[6],
                         total_bytes[7],
                     ]);
-                    let _: i32 = typed_call!(
+                    typed_call!(
                         super::FAMILY,
                         0x00a3_05b0,
-                        super::d3d_shader_factory::ni_sprintf(
-                            e,
-                            Ptr::new(text),
-                            0x100u32,
-                            Ptr::new(ILLEGAL_WEIGHTS_FORMAT),
-                            &[vertex, sum_lo, sum_hi, total_lo, total_hi],
-                        );
+                        super::d3d_shader_factory::ni_sprintf_entry(e, &args![text, 0x100u32, ILLEGAL_WEIGHTS_FORMAT, vertex, sum_lo, sum_hi, total_lo, total_hi]);
                         words text, 0x100u32, ILLEGAL_WEIGHTS_FORMAT, vertex, sum_lo, sum_hi, total_lo, total_hi
                     );
                 }

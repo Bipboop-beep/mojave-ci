@@ -36,7 +36,6 @@ const OBJECT_SIZE: u32 = 0x18;
 /// `thiscall`.
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// `NiGetViewerString` (`cdecl`, the text) and its unsigned overload (`cdecl`, name, value).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 /// The viewer-string array's grow (`0096ad30`, `thiscall` (array, new capacity)) and store
 /// (`0096ae90`, `thiscall` (array, index, address of the string)).
@@ -252,7 +251,7 @@ fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiBSplineData>, strings: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let count = e.get(this, NiBSplineData::m_uiControlPointCount);
     let text = e

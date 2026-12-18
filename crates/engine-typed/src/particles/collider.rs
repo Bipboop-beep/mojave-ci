@@ -64,7 +64,6 @@ const VERSION_RADIUS: u32 = 0x0a00_0113;
 const STREAM_VERSION: u32 = 0xd8;
 /// `NiGetViewerString` (`00a7d330`), its text (`00a7d5e0`) and float (`00a7d550`) overloads,
 /// and the names "Collider Object", "None" and "Radius".
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const COLLIDER_OBJECT_NAME: u32 = 0x010b_e8cc;
@@ -529,7 +528,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     typed_call!(
         super::FAMILY,
         0x00c3_2510,
-        super::collider_base::copy_members(e, this, clone, process)
+        super::collider_base::copy_members(e, this, Ptr::new(clone), process)
     );
     let radius = super::data::quiet(e.mem.u32(this.addr() + RADIUS));
     e.mem.set_u32(clone.wrapping_add(RADIUS), radius);
@@ -554,7 +553,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         super::collider_base::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let object = e.mem.u32(this.addr() + COLLIDER_OBJECT);
     let name = if object != 0 {

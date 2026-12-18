@@ -387,7 +387,7 @@ pub fn convert_pixel_data(
                 crate::shader::d3d_renderer_misc::pixel_format_eq(
                     e,
                     Ptr::new(dst + PIXEL_DATA_FORMAT),
-                    Ptr::new(format)
+                    format
                 )
             ) && e.mem.u32(e.mem.u32(dst + PIXEL_DATA_WIDTHS))
                 == e.mem.u32(e.mem.u32(src + PIXEL_DATA_WIDTHS))

@@ -44,7 +44,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` overloads (cdecl) and `sprintf_s` (`00406d00`).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// The string array's grow (`0096ad30`) and store (`0096ae90`).
@@ -836,7 +835,7 @@ pub fn bhk_convex_list_shape_get_viewer_strings(e: &mut Engine, this: Ptr, list:
         super::convex_shape::bhk_convex_shape_get_viewer_strings(e, this, list)
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     let count = child_count(e, this);
     let text = e

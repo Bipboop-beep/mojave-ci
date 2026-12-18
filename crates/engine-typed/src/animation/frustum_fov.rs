@@ -37,7 +37,6 @@ const VTABLE: u32 = 0x0109_780c;
 const SET_VIEW_FRUSTUM: u32 = 0x00a6_faf0;
 const CRT_ATAN: u32 = 0x00ec_9050;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `NiRefObject::DeleteThis`
 /// (virtual slot 1).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -52,7 +51,6 @@ const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 /// `NiFloatInterpController`'s constructor body and member copy, and its `GetViewerStrings`
 /// with `NiGetViewerString`.
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
-const VIEWER_STRING: u32 = 0x00a7_d330;
 /// `NiTArray`'s size slot and element setter, which append a viewer string.
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -276,7 +274,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(0x011f_3ec8);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
@@ -298,7 +296,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     if interpolator != 0 {
         release(e, interpolator);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

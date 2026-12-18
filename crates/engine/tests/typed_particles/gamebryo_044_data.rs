@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{
     color_modifier, cylinder_emitter, emitter_base, emitter_ctlr_data, psys_data,
 };
@@ -103,12 +104,14 @@ fn setup_ctlr_key_tables(e: &mut Engine) {
 
 #[test]
 fn color_modifier_all_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_d170, color_modifier::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_d170, color_modifier::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_d180, color_modifier::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_d180, color_modifier::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -118,10 +121,11 @@ fn color_modifier_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d100,
         color_modifier::set_color_data(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -139,10 +143,11 @@ fn color_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_cfb0,
         color_modifier::update(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -165,10 +170,11 @@ fn color_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d0d0,
         color_modifier::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -183,10 +189,11 @@ fn color_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d1c0,
         color_modifier::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -201,10 +208,11 @@ fn color_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d1f0,
         color_modifier::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -217,10 +225,11 @@ fn color_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d240,
         color_modifier::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -233,10 +242,11 @@ fn color_modifier_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d2a0,
         color_modifier::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 12])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -253,21 +263,24 @@ fn color_modifier_all_functions_match_translation() {
 
 #[test]
 fn cylinder_emitter_all_functions_match_translation() {
-    cp9_diff(entry!(0x00c1_fa40, cylinder_emitter::get_rtti() -> u32))
+    Diff::new(entry!(0x00c1_fa40, cylinder_emitter::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fa30,
         cylinder_emitter::set_emitter_obj(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 0x6600])])
     .setup(|e, case| vec![e.mem.alloc(0x60), case.word(0)])
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c1_fbf0, cylinder_emitter::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c1_fbf0, cylinder_emitter::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -277,10 +290,11 @@ fn cylinder_emitter_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fc20,
         cylinder_emitter::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -289,10 +303,11 @@ fn cylinder_emitter_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fba0,
         cylinder_emitter::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -304,10 +319,11 @@ fn cylinder_emitter_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_f9e0,
         cylinder_emitter::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -332,10 +348,11 @@ fn cylinder_emitter_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fc40,
         cylinder_emitter::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a03_0001, 0x0a03_0002])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -349,10 +366,11 @@ fn cylinder_emitter_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fca0,
         cylinder_emitter::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -364,10 +382,11 @@ fn cylinder_emitter_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fd00,
         cylinder_emitter::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 32])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -385,10 +404,11 @@ fn cylinder_emitter_all_functions_match_translation() {
 
 #[test]
 fn psys_data_all_functions_match_translation() {
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a7_5f00,
         psys_data::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -398,7 +418,8 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00a7_b7d0, psys_data::link_object(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00a7_b7d0, psys_data::link_object(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -407,10 +428,11 @@ fn psys_data_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a9_67e0,
         psys_data::set_active_vertex_count(Ptr<_>, u16)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 3, 5, 10])])
     .setup(|e, case| {
         let d = e.mem.alloc(0x7c);
@@ -420,7 +442,8 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00a9_68a0, psys_data::set_rotations(Ptr<_>, u32)))
+    Diff::new(entry!(0x00a9_68a0, psys_data::set_rotations(Ptr<_>, u32)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 0x5000])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -431,10 +454,11 @@ fn psys_data_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a9_68c0,
         psys_data::set_rotation_axes(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 0x6000])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -445,10 +469,11 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a9_68e0,
         psys_data::set_sub_texture_offsets(Ptr<_>, u32, u8)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 4, 16, 25])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -459,7 +484,8 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_4da0, psys_data::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_4da0, psys_data::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -469,10 +495,11 @@ fn psys_data_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_4de0,
         psys_data::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -508,7 +535,8 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_4ef0, psys_data::destruct(Ptr<_>)))
+    Diff::new(entry!(0x00c2_4ef0, psys_data::destruct(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -517,10 +545,11 @@ fn psys_data_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5280,
         psys_data::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -529,10 +558,11 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_4f20,
         psys_data::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -543,10 +573,11 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_52d0,
         psys_data::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -556,7 +587,8 @@ fn psys_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_5340, psys_data::load_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_5340, psys_data::load_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -597,7 +629,8 @@ fn psys_data_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_5560, psys_data::save_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_5560, psys_data::save_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -607,10 +640,11 @@ fn psys_data_all_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_55b0,
         psys_data::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 16])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -626,12 +660,13 @@ fn psys_data_all_functions_match_translation() {
 
 #[test]
 fn emitter_base_all_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_1fd0, emitter_base::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_1fd0, emitter_base::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1fe0,
         emitter_base::construct_with_settings(
             Ptr<_>,
@@ -653,6 +688,7 @@ fn emitter_base_all_functions_match_translation() {
             f32,
         ) -> Ptr<_>
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 0x010b_d550])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -679,10 +715,11 @@ fn emitter_base_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_20a0,
         emitter_base::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -691,10 +728,11 @@ fn emitter_base_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_23b0,
         emitter_base::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a03_0001, 0x0a03_0002])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -713,10 +751,11 @@ fn emitter_base_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_2530,
         emitter_base::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -725,10 +764,11 @@ fn emitter_base_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_26a0,
         emitter_base::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -750,10 +790,11 @@ fn emitter_base_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_2780,
         emitter_base::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 32])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -769,15 +810,17 @@ fn emitter_base_all_functions_match_translation() {
 
 #[test]
 fn emitter_ctlr_data_all_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_baa0, emitter_ctlr_data::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_baa0, emitter_ctlr_data::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a7_24d0,
         emitter_ctlr_data::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -786,10 +829,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bb70,
         emitter_ctlr_data::replace_birth_rate_keys(Ptr<_>, u32, u32, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -808,10 +852,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bbd0,
         emitter_ctlr_data::replace_emitter_active_keys(Ptr<_>, u32, u32, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -830,10 +875,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bab0,
         emitter_ctlr_data::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -868,10 +914,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bc30,
         emitter_ctlr_data::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -888,10 +935,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bc90,
         emitter_ctlr_data::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -906,10 +954,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bdf0,
         emitter_ctlr_data::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -926,10 +975,11 @@ fn emitter_ctlr_data_all_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_bf00,
         emitter_ctlr_data::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 16])])
     .setup(|e, case| {
         setup_cp9_world(e);

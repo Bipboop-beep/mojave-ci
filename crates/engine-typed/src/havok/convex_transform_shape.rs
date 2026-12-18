@@ -48,7 +48,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiGetViewerString` (`00a7d330`, cdecl), `NiPoint3::GetViewerString` (`00a59af0`) and
 /// `NiMatrix3::GetViewerString` (`00a598f0`), the last two with `this` the value and the name
 /// pushed.
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const POINT3_VIEWER_STRING: u32 = 0x00a5_9af0;
 const MATRIX3_VIEWER_STRING: u32 = 0x00a5_98f0;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
@@ -635,7 +634,7 @@ pub fn bhk_convex_transform_shape_get_viewer_strings(e: &mut Engine, this: Ptr, 
         super::convex_shape::bhk_convex_shape_get_viewer_strings(e, this, list)
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     let source = transform_of(e, this);
     e.with_stack(0x30, |e, local| {

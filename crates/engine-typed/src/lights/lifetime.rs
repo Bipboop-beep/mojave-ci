@@ -62,7 +62,6 @@ const REF_OBJECT_COUNT: u32 = 0x011f_4400;
 /// setter (`00a5b950`, `thiscall(object, &name)`), the sized free (`00aa1460`, `cdecl(block,
 /// size)`) and the memory manager (`011f6238`) with its `Deallocate` (`00aa4060`, overridable).
 /// The renderer (`011f91a8`), whose shadow map release is the shader family's (`00b6d4c0`).
-const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
 const FIXED_STRING: u32 = 0x00a5_b690;
 const RENDERER: u32 = 0x011f_91a8;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -159,7 +158,7 @@ pub fn set_up_fence(e: &mut Engine, this: Ptr<ShadowSceneLight>) {
             crate::crt::ni_file::allocate(e, 0xc4u32)
         );
         let shape = if block != 0 {
-            engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(0u32)); registers block, 0u32).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4480, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(0u32)); registers block, 0u32).u32()
         } else {
             0
         };

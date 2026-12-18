@@ -13,7 +13,6 @@ const NI_HALF_SPACE_BV_VTABLE: u32 = 0x010f_1728;
 const NI_HALF_SPACE_BV_SIZE: u32 = 0x20;
 const HALF_SPACE_BV_TYPE: u32 = 5;
 const HALF_SPACE_BV_FORMAT: u32 = 0x010f_1758;
-const NI_BOUNDING_VOLUME_SAVE_BINARY: u32 = 0x00e9_cb10;
 const DEFAULT_NORMAL: u32 = 0x011a_9478;
 const OPPOSITE_NORMALS_LIMIT: u32 = 0x010c_b650;
 const AXIS_THRESHOLD: u32 = 0x0101_7d00;
@@ -164,7 +163,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00e9cb80
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_BOUNDING_VOLUME_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00e9_cb10,
+        crate::collision::bounding_volume::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x00eb_5410,
@@ -772,19 +779,7 @@ pub fn find_capsule(
             typed_call!(
                 super::FAMILY,
                 0x00e9_d2c0,
-                find_sphere(
-                    e,
-                    f32::from_bits(time_bits),
-                    half_space,
-                    velocity,
-                    sphere,
-                    capsule_velocity,
-                    out_time,
-                    out_point,
-                    calculate_normals,
-                    first_normal,
-                    second_normal,
-                );
+                find_sphere(e, crate::word_as(time_bits), half_space, velocity, sphere, capsule_velocity, out_time, out_point, crate::word_as(u32::from(calculate_normals)), first_normal, second_normal);
                 words time_bits,
                 half_space,
                 velocity,

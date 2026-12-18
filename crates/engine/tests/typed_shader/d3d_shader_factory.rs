@@ -1,6 +1,7 @@
 //! Differential tests for `d3d_shader_factory` (`gamebryo-052`, 47 functions).
 
 use super::d3d_shaders_core::{make_counted, setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -90,39 +91,45 @@ fn sprintf_versions_and_program_directories() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e9_1f20,
-            d3d_shader_factory::get_first_program_directory(Ptr, u32) -> u32
-        ),
-        entry!(
-            0x00e9_1f40,
-            d3d_shader_factory::get_next_program_directory(Ptr, u32) -> u32
-        ),
-        entry!(
-            0x00e9_1f60,
-            d3d_shader_factory::add_program_directory(Ptr, u32) -> u32
-        ),
-        entry!(
-            0x00e9_1f80,
-            d3d_shader_factory::remove_program_directory(Ptr, u32) -> u32
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_factory_world(e);
-                let pf = if c.word(0) != 0 { 0xfac0u32 } else { 0 };
-                e.register_double(0x00e9_2eb0, move |_, _| pf.into_ret());
-                for callee in [0x00e9_2fe0, 0x00e9_3000, 0x00e9_3960, 0x00e9_3bb0] {
-                    e.register(callee, |_, _| 0x42u32.into_ret());
-                }
-                vec![0, 0x1234]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        diff.family(&SHADER).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_factory_world(e);
+            let pf = if c.word(0) != 0 { 0xfac0u32 } else { 0 };
+            e.register_double(0x00e9_2eb0, move |_, _| pf.into_ret());
+            for callee in [0x00e9_2fe0, 0x00e9_3000, 0x00e9_3960, 0x00e9_3bb0] {
+                e.register(callee, |_, _| 0x42u32.into_ret());
+            }
+            vec![0, 0x1234]
+        })
+    };
+    Diff::new(entry!(
+        0x00e9_1f20,
+        d3d_shader_factory::get_first_program_directory(Ptr, u32) -> u32
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1f40,
+        d3d_shader_factory::get_next_program_directory(Ptr, u32) -> u32
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1f60,
+        d3d_shader_factory::add_program_directory(Ptr, u32) -> u32
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1f80,
+        d3d_shader_factory::remove_program_directory(Ptr, u32) -> u32
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e9_1fa0,
@@ -265,18 +272,8 @@ fn factory_lifecycle_maps_and_destructors() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e9_2520,
-            d3d_shader_factory::shader_string_map_destruct(Ptr)
-        ),
-        entry!(
-            0x00e9_25a0,
-            d3d_shader_factory::library_string_map_destruct(Ptr)
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -293,38 +290,24 @@ fn factory_lifecycle_maps_and_destructors() {
                 e.mem.set_u8(map + 0x10, c.word(0).to_le_bytes()[0]);
                 vec![map]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_2520,
+        d3d_shader_factory::shader_string_map_destruct(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_25a0,
+        d3d_shader_factory::library_string_map_destruct(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
-    for target in [
-        entry!(
-            0x00e9_2610,
-            d3d_shader_factory::shader_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_2650,
-            d3d_shader_factory::shader_pointer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_2690,
-            d3d_shader_factory::shader_string_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_26b0,
-            d3d_shader_factory::library_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_26f0,
-            d3d_shader_factory::library_pointer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_2cd0,
-            d3d_shader_factory::library_string_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -336,9 +319,49 @@ fn factory_lifecycle_maps_and_destructors() {
                 e.mem.set_u32(map + 8, 0x5555);
                 vec![map, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_2610,
+        d3d_shader_factory::shader_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_2650,
+        d3d_shader_factory::shader_pointer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_2690,
+        d3d_shader_factory::shader_string_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_26b0,
+        d3d_shader_factory::library_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_26f0,
+        d3d_shader_factory::library_pointer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_2cd0,
+        d3d_shader_factory::library_string_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 }
 
 #[test]

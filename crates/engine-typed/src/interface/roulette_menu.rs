@@ -224,7 +224,6 @@ const SEQUENCE_NAME_C: u32 = 0x0107_602c;
 /// (`00a6d2d0`, `cdecl`), `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`,
 /// `RET 8`) and the slot machine's camera maker (`007c2180`, `thiscall`).
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 
 /// The raised geometry height (`0101e2bc`) and the light radius scale (`0101db80`).
 const RAISED_HEIGHT: u32 = 0x0101_e2bc;
@@ -2899,7 +2898,7 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             )
         );
         let table = e.mem.u32(base.wrapping_add(TABLE_GEOMETRY));
-        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(table)); registers table);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(table)); registers table);
     }
     if e.mem.u32(CAMERA_NODE) == 0 {
         let camera = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, crate::word_as(this)); words this)).u32();

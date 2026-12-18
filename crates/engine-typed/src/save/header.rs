@@ -941,7 +941,7 @@ pub fn load_header_screenshot(
             0x0043_b1b0,
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
         );
-        let result = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(image), crate::word_as(text), crate::word_as(record)); registers).u32();
+        let result = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(image), crate::word_as(text), crate::word_as(record)); registers image, text, record).u32();
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,

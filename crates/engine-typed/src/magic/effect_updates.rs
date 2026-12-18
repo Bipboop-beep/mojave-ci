@@ -305,7 +305,6 @@ const MODIFICATION_PLAYER: u32 = 0x011d_ea3c;
 const MODIFICATION_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const MODIFICATION_ZERO: u32 = 0x0101_2060;
 
-const NI_TIME_CONTROLLER_START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const NODE_ARGUMENT: u32 = 0x011a_9448;
 const NODE_GET_PROPERTY: u32 = 0x00a5_9d30;
 
@@ -384,7 +383,6 @@ const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const SPECIAL_ANIMS_SEPARATOR_TEXT: u32 = 0x0101_3444;
 const SPECIAL_ANIMS_TEXT: u32 = 0x0101_3448;
-const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const START_PARTICLE_SHADER: u32 = 0x0050_77c0;
 const START_TEXTURE_SHADER: u32 = 0x0050_7b40;
 const STOP_TEXTURE_SHADER: u32 = 0x0050_7c90;
@@ -400,7 +398,6 @@ const TEXT_STIMPAK: u32 = 0x0107_c6f4;
 const TEX_EFFECT_DATA: u32 = 0x68;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const TRANSFORM_MULTIPLY: u32 = 0x0062_c250;
-const TRI_DATA_CONSTRUCT: u32 = 0x00a7_b630;
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
 const TWELVE_FLOAT: u32 = 0x0101_8f7c;
 const TWO: u32 = 0x0101_1590;
@@ -3038,7 +3035,7 @@ pub fn bs_temp_effect_particle_init(
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         typed_call!(crate::magic::FAMILY, 0x0068_aa50, crate::magic::effect_updates::turn_emitters(e, this, object); inline);
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
-        engine_core::typed_call!(crate::nimain::FAMILY, NI_TIME_CONTROLLER_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(object)); registers object);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(object)); registers object);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x20)) != 0 {
             let transform = local(0xa0);
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0047_6a80, crate::dispatch::math::transform_new(e, crate::word_as(transform)));
@@ -4301,7 +4298,7 @@ pub fn bstempeffectsimpledecal_create_tri_data(e: &mut Engine, this: Ptr<Decal>)
     let triangle_count =
         crate::crt::low_half(e.get(this, Decal::iDecalTriangleCount) as u32) as u32;
     let indices = e.get(this, Decal::pFinalIndexArray);
-    engine_core::typed_call!(crate::nimain::FAMILY, TRI_DATA_CONSTRUCT, crate::nimain::tri_shape_data::construct_with_arrays(e, crate::word_as(memory), crate::word_as(vertex_count), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(texcoords), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(triangle_count), crate::word_as(indices)); registers memory, vertex_count, vertices, normals, colors, texcoords, 1u32, 0u32, triangle_count, indices)
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b630, crate::nimain::tri_shape_data::construct_with_arrays(e, crate::word_as(memory), crate::word_as(vertex_count), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(texcoords), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(triangle_count), crate::word_as(indices)); registers memory, vertex_count, vertices, normals, colors, texcoords, 1u32, 0u32, triangle_count, indices)
     .ptr()
 }
 
@@ -6106,7 +6103,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                             let scale =
                                 x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAddonScale));
                             engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(clone), crate::word_as(scale)));
-                            engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(clone)); registers clone);
+                            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(clone)); registers clone);
                             let pointer = at(FRAME_CLONE);
                             engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(pointer), crate::word_as(clone)));
                             engine_core::typed_call!(crate::pathing::FAMILY, 0x006c_61b0, crate::pathing::ni_pointer_map::array_add(e, crate::word_as(objects), crate::word_as(pointer)));

@@ -429,7 +429,7 @@ pub fn set_base_map_texture(e: &mut Engine, this: Ptr, texture: u32) {
         let map = if block == 0 {
             0u32
         } else {
-            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(block)); registers).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(block)); registers block).u32()
         };
         e.mem.set_u32(cell, map);
         engine_core::typed_call!(

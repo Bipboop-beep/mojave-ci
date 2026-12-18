@@ -2,6 +2,7 @@
 //! `00a632b0`, `00a68c80`, `00a68ce0`, `00a69690`).
 
 use super::math_world::{make_stream, object_world, ROUNDING_BY_THREAD};
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -17,18 +18,17 @@ const FAKE_READ: u32 = 0x00ff_33dc;
 const FAKE_WRITE: u32 = 0x00ff_33e0;
 const FAKE_SAVE_LINK: u32 = 0x00ff_33e4;
 
-fn misc_diff(target: (u32, AbiFn)) -> Diff {
-    Diff::new(target)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
+fn misc_diff(diff: Diff) -> Diff {
+    diff.family(&NIMAIN).control_words(&[MAIN_THREAD])
 }
 
 #[test]
 fn misc_update_renderer_shutdown_point2_and_clamp() {
-    misc_diff(entry!(
+    Diff::new(entry!(
         0x00a5_9c90,
         misc::update_slot_a8_and_child(Ptr, u32)
     ))
+    .with(misc_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.register(FAKE_SLOT_A8, |_, _| Ret::default());
@@ -48,7 +48,8 @@ fn misc_update_renderer_shutdown_point2_and_clamp() {
     .run()
     .assert_same();
 
-    misc_diff(entry!(0x00a6_2ae0, misc::clear_renderer_instance()))
+    Diff::new(entry!(0x00a6_2ae0, misc::clear_renderer_instance()))
+        .with(misc_diff)
         .setup(|e, _| {
             object_world(e);
             e.mem.set_u32(RENDERER_INSTANCE, 0x1234_5678);
@@ -57,7 +58,8 @@ fn misc_update_renderer_shutdown_point2_and_clamp() {
         .run()
         .assert_same();
 
-    misc_diff(entry!(0x00a6_2af0, misc::construct_renderer(Ptr) -> Ptr))
+    Diff::new(entry!(0x00a6_2af0, misc::construct_renderer(Ptr) -> Ptr))
+        .with(misc_diff)
         .setup(|e, _| {
             object_world(e);
             let this = e.mem.alloc(0x280);
@@ -69,7 +71,8 @@ fn misc_update_renderer_shutdown_point2_and_clamp() {
         .run()
         .assert_same();
 
-    misc_diff(entry!(0x00a6_32b0, misc::destroy_shutdown_objects()))
+    Diff::new(entry!(0x00a6_32b0, misc::destroy_shutdown_objects()))
+        .with(misc_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             object_world(e);
@@ -93,7 +96,8 @@ fn misc_update_renderer_shutdown_point2_and_clamp() {
         .run()
         .assert_same();
 
-    misc_diff(entry!(0x00a6_8c80, misc::load_point2_binary(Ptr, u32)))
+    Diff::new(entry!(0x00a6_8c80, misc::load_point2_binary(Ptr, u32)))
+        .with(misc_diff)
         .setup(|e, _| {
             let seq = std::rc::Rc::new(std::cell::Cell::new(0u32));
             let s = seq.clone();
@@ -109,7 +113,8 @@ fn misc_update_renderer_shutdown_point2_and_clamp() {
         .run()
         .assert_same();
 
-    misc_diff(entry!(0x00a6_8ce0, misc::save_point2_binary(Ptr, u32)))
+    Diff::new(entry!(0x00a6_8ce0, misc::save_point2_binary(Ptr, u32)))
+        .with(misc_diff)
         .setup(|e, _| {
             e.register(FAKE_WRITE, |_, _| 3u32.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);

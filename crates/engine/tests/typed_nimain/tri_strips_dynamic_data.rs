@@ -5,6 +5,7 @@ use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
     register_stream_doubles,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -26,18 +27,17 @@ const FAKE_READ: u32 = 0x00ff_33a8;
 const FAKE_WRITE: u32 = 0x00ff_33ac;
 const FAKE_SAVE_LINK: u32 = 0x00ff_33b0;
 
-fn sdd_diff(target: (u32, AbiFn)) -> Diff {
-    Diff::new(target)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
+fn sdd_diff(diff: Diff) -> Diff {
+    diff.family(&NIMAIN).control_words(&[MAIN_THREAD])
 }
 
 #[test]
 fn tri_strips_dynamic_data_factory_accessors_and_equality() {
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_23f0,
         tri_strips_dynamic_data::create_object() -> Ptr
     ))
+    .with(sdd_diff)
     .goes_by_address(&[NI_NEW, TRI_STRIPS_DATA_DEFAULT])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -51,10 +51,11 @@ fn tri_strips_dynamic_data_factory_accessors_and_equality() {
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_23c0,
         tri_strips_dynamic_data::get_strip_data(Ptr, u32, u32, u32, u32)
     ))
+    .with(sdd_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x54);
         e.mem.set_u32(this + 0x48, 0x1111_0000);
@@ -67,18 +68,20 @@ fn tri_strips_dynamic_data_factory_accessors_and_equality() {
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_2480,
         tri_strips_dynamic_data::set_active_vertex_count(Ptr, u32)
     ))
+    .with(sdd_diff)
     .setup(|e, _| vec![e.mem.alloc(0x54), 0x0007_002a])
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_2490,
         tri_strips_dynamic_data::set_active_triangle_count(Ptr, u16)
     ))
+    .with(sdd_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = e.mem.alloc(0x54);
@@ -91,10 +94,11 @@ fn tri_strips_dynamic_data_factory_accessors_and_equality() {
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_2430,
         tri_strips_dynamic_data::is_equal(Ptr, Ptr) -> bool
     ))
+    .with(sdd_diff)
     .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -124,10 +128,11 @@ fn tri_strips_dynamic_data_factory_accessors_and_equality() {
 
 #[test]
 fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_24b0,
         tri_strips_dynamic_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(sdd_diff)
     .goes_by_address(&[NI_FREE, NI_SIZED_DELETE, TRI_BASED_DESTRUCT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -141,10 +146,11 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_24d0,
         tri_strips_dynamic_data::load_binary(Ptr, Ptr)
     ))
+    .with(sdd_diff)
     .goes_by_address(&[GEOM_DATA_LOAD])
     .setup(|e, _| {
         object_world(e);
@@ -177,10 +183,11 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_2530,
         tri_strips_dynamic_data::save_binary(Ptr, Ptr)
     ))
+    .with(sdd_diff)
     .goes_by_address(&[GEOM_DATA_SAVE])
     .setup(|e, _| {
         object_world(e);
@@ -196,10 +203,11 @@ fn tri_strips_dynamic_data_destructor_streaming_and_viewers() {
     .run()
     .assert_same();
 
-    sdd_diff(entry!(
+    Diff::new(entry!(
         0x00a9_2590,
         tri_strips_dynamic_data::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(sdd_diff)
     .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);

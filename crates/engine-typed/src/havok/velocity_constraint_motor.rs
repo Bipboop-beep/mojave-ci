@@ -12,7 +12,6 @@ const BASE_LOAD: u32 = 0x00d8_6100;
 const BASE_SAVE: u32 = 0x00d8_6160;
 /// The viewer string of a type description (`00a7d330`, one word) and the global holding the
 /// type description word it is given.
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_TYPE: u32 = 0x0126_8738;
 
 // Typed from 00cf43f0
@@ -44,7 +43,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn get_viewer_strings(e: &mut Engine, _this: u32, list: u32) {
     let old = enter_scope(e);
     let description = e.global::<u32>(VIEWER_TYPE);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(description)); registers description).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(description)); registers description).u32();
     add_viewer_string(e, list, text);
     leave_scope(e, old);
 }

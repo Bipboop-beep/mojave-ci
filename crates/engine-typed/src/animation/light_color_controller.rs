@@ -54,7 +54,6 @@ const SLOT_DELETE_THIS: u32 = 0x04;
 /// (`00aa1460`), the `NiTimeController` destructor (`00a6d290`) and the interlocked
 /// increment/decrement imports (`00fdf1c0`, `00fdf1c4`).
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_7d10;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a3_8e00;
@@ -62,7 +61,6 @@ const DYNAMIC_CAST: u32 = 0x0065_3290;
 const LIGHT_SET_DIFFUSE: u32 = 0x004b_c2e0;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
@@ -387,7 +385,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     if interpolator != 0 {
         release(e, interpolator);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -495,7 +493,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));

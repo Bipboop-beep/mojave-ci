@@ -28,7 +28,6 @@ const SYSTEM_MODIFIER_LIST_HEAD: u32 = 0xc8;
 const MODIFIER_OBJ_NAME: u32 = 0x08;
 
 /// Unconverted stream and clone map helpers.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const IS_EQUAL_SLOT: u32 = 0x5c;
 
@@ -123,7 +122,16 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(this),
+                crate::word_as(slot)
+            )
+        );
         let clone = e.mem.u32(slot.addr());
         if e.mem.u32(this.addr().wrapping_add(TARGET)) == 0 {
             return;
@@ -133,7 +141,16 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
         }
         let modifier = e.mem.u32(this.addr().wrapping_add(MODIFIER));
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, modifier, slot]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(modifier),
+                crate::word_as(slot)
+            )
+        );
         let modifier_clone = e.mem.u32(slot.addr());
         e.mem.set_u32(clone.wrapping_add(MODIFIER), modifier_clone);
     });

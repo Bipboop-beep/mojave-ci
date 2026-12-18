@@ -780,7 +780,7 @@ fn make_white_canopy_shadow(e: &mut Engine) {
             0x0043_b1b0,
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(name_at))
         );
-        let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(data), crate::word_as(text), crate::word_as(FORMAT_PREFERENCES)); registers)
+        let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(data), crate::word_as(text), crate::word_as(FORMAT_PREFERENCES)); registers data, text, FORMAT_PREFERENCES)
             .u32();
         let slot = canopy_shadow_slot(e);
         assign(e, slot, texture);

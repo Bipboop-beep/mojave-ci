@@ -109,9 +109,6 @@ const INVALID_ROTATE: u32 = 0x011f_3704;
 const INVALID_SCALE: u32 = 0x0109_6b8c;
 const UNSET_DOUBLE: u32 = 0x0102_41b0;
 
-/// `NiTimeController::DontDoUpdate`-era base destructor `00a6d290`.
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-
 /// The `NiTransformController` vtable, its base constructor (00a38e00) and the members copy
 /// (00a38ef0).
 const TRANSFORM_CONTROLLER_VTABLE: u32 = 0x0109_687c;
@@ -129,7 +126,6 @@ const DATA_SET_SCALE_KEYS: u32 = 0x00a4_e3b0;
 const DYNAMIC_CAST: u32 = 0x0065_3290;
 /// `NiGetViewerString` (00a7d330) and the viewer-string array's grow (0096ad30) and set
 /// (0096ae90).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
@@ -158,7 +154,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 pub fn fn_00a360d0(e: &mut Engine, this: Ptr) {
     let interpolator = e.mem.u32(this.addr().wrapping_add(INTERPOLATOR));
     release(e, interpolator);
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a36100
@@ -549,7 +545,7 @@ pub fn fn_00a36810(e: &mut Engine) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(SINGLE_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(NI_TRANSFORM_CONTROLLER_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let at = strings.addr();
     let size = u32::from(e.mem.u16(at.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(at.wrapping_add(8))) {

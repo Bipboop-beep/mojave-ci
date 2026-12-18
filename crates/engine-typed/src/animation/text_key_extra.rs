@@ -70,7 +70,6 @@ const TEXT_KEY_LOAD_BINARY: u32 = 0x00a5_78d0;
 /// `NiGetViewerString` (`cdecl`, the text) and its overloads for a count (`00a7d510`), a
 /// float (`00a7d550`) and a text (`00a7d5e0`), each `cdecl` (name, value): each answers a new
 /// string.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_COUNT: u32 = 0x00a7_d510;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
@@ -489,7 +488,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, strings
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_string(e, strings, slot, text);
         let count = e.get(this, NiTextKeyExtraData::m_uiNumKeys);
         let text = e

@@ -11,7 +11,7 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{
     fistp_chop, x87_add, x87_div, x87_load32, x87_m32, x87_quiet_bits, x87_store32,
 };
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 const SCREEN_ELEMENTS_DATA_RTTI: u32 = 0x011f_5b50;
 const SCREEN_ELEMENTS_DATA_VTABLE: u32 = 0x0109_ea94;

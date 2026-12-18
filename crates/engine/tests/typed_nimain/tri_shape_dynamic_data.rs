@@ -4,6 +4,7 @@ use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
     register_stream_doubles,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -24,27 +25,27 @@ const FAKE_READ: u32 = 0x00ff_3364;
 const FAKE_WRITE: u32 = 0x00ff_3368;
 const FAKE_SAVE_LINK: u32 = 0x00ff_336c;
 
-fn dyn_diff(target: (u32, AbiFn)) -> Diff {
-    Diff::new(target)
-        .family(&NIMAIN)
-        .control_words(&[MAIN_THREAD])
+fn dyn_diff(diff: Diff) -> Diff {
+    diff.family(&NIMAIN).control_words(&[MAIN_THREAD])
 }
 
 #[test]
 fn tri_shape_dynamic_data_constructor_counts_and_equality() {
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1800,
         tri_shape_dynamic_data::get_rtti() -> Ptr
     ))
+    .with(dyn_diff)
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_16a0,
         tri_shape_dynamic_data::construct(
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32
         ) -> Ptr
     ))
+    .with(dyn_diff)
     .goes_by_address(&[TRI_BASED_CONSTRUCT_DATA])
     .setup(|e, _| {
         e.register(TRI_BASED_CONSTRUCT_DATA, |e, a| {
@@ -57,10 +58,11 @@ fn tri_shape_dynamic_data_constructor_counts_and_equality() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1710,
         tri_shape_dynamic_data::get_active_vertex_count(Ptr) -> u16
     ))
+    .with(dyn_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x5c);
         e.mem.set_u16(this + 0x58, 0x1234);
@@ -69,10 +71,11 @@ fn tri_shape_dynamic_data_constructor_counts_and_equality() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1720,
         tri_shape_dynamic_data::get_active_triangle_count(Ptr) -> u16
     ))
+    .with(dyn_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x5c);
         e.mem.set_u16(this + 0x5a, 0x5678);
@@ -81,26 +84,29 @@ fn tri_shape_dynamic_data_constructor_counts_and_equality() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1810,
         tri_shape_dynamic_data::set_active_vertex_count(Ptr, u32)
     ))
+    .with(dyn_diff)
     .setup(|e, _| vec![e.mem.alloc(0x5c), 0x0003_0042])
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1820,
         tri_shape_dynamic_data::set_active_triangle_count(Ptr, u32)
     ))
+    .with(dyn_diff)
     .setup(|e, _| vec![e.mem.alloc(0x5c), 0x0005_0019])
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1730,
         tri_shape_dynamic_data::get_strip_data(Ptr, u32, u32, u32, u32)
     ))
+    .with(dyn_diff)
     .setup(|e, _| {
         let this = e.mem.alloc(0x5c);
         e.mem.set_u32(this + 0x48, 0x7777_0000);
@@ -111,10 +117,11 @@ fn tri_shape_dynamic_data_constructor_counts_and_equality() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_17c0,
         tri_shape_dynamic_data::is_equal(Ptr, Ptr) -> bool
     ))
+    .with(dyn_diff)
     .goes_by_address(&[BOUND_UNEQUAL])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -144,10 +151,11 @@ fn tri_shape_dynamic_data_constructor_counts_and_equality() {
 
 #[test]
 fn tri_shape_dynamic_data_destructor_streaming_and_viewers() {
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1830,
         tri_shape_dynamic_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(dyn_diff)
     .goes_by_address(&[NI_FREE, TRI_BASED_DESTRUCT, NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -160,10 +168,11 @@ fn tri_shape_dynamic_data_destructor_streaming_and_viewers() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1850,
         tri_shape_dynamic_data::load_binary(Ptr, Ptr)
     ))
+    .with(dyn_diff)
     .goes_by_address(&[GEOM_DATA_LOAD])
     .setup(|e, _| {
         object_world(e);
@@ -193,10 +202,11 @@ fn tri_shape_dynamic_data_destructor_streaming_and_viewers() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_18b0,
         tri_shape_dynamic_data::save_binary(Ptr, Ptr)
     ))
+    .with(dyn_diff)
     .goes_by_address(&[GEOM_DATA_SAVE])
     .setup(|e, _| {
         object_world(e);
@@ -212,10 +222,11 @@ fn tri_shape_dynamic_data_destructor_streaming_and_viewers() {
     .run()
     .assert_same();
 
-    dyn_diff(entry!(
+    Diff::new(entry!(
         0x00a8_1910,
         tri_shape_dynamic_data::get_viewer_strings(Ptr, Ptr)
     ))
+    .with(dyn_diff)
     .goes_by_address(&[ARRAY_SET_AT, NI_ALLOC])
     .setup(|e, _| {
         object_world(e);

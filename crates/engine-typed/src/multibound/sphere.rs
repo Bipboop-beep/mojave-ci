@@ -29,7 +29,6 @@ const SPHERE_VTABLE: u32 = 0x0101_ea8c;
 const STREAM_SAVE_FLOAT: u32 = 0x00a3_da50;
 /// `NiGetViewerString` (`00a7d330`), the word at `01203108` it is given, the float overload
 /// (`00a7d550`), a point's (`00a59af0`) and the strings' add (`0096a610`).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const TYPE_NAME_WORD: u32 = 0x0120_3108;
 const FLOAT_VIEWER_STRING: u32 = 0x00a7_d550;
 const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
@@ -218,7 +217,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         shape::get_viewer_strings(e, this.cast(), strings)
     );
     let type_name = e.mem.u32(TYPE_NAME_WORD);
-    let first = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name).u32();
+    let first = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name).u32();
     add_viewer_string(e, strings, first);
     let second = e
         .call(

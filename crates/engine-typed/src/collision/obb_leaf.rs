@@ -12,7 +12,6 @@ const NI_OBB_NODE_VTABLE: u32 = 0x010f_1b58;
 const NI_OBB_LEAF_VTABLE: u32 = 0x010f_1b70;
 const THIRD_DOUBLE: u32 = 0x0109_9ee0;
 const NO_CONTACT_FLOAT: u32 = 0x0101_6970;
-const NEXT_PICK_RECORD: u32 = 0x00e9_9330;
 
 const LEAF_VERTICES_OFFSET: u32 = 0x8c;
 const SLOT_DESTRUCTOR: u32 = 0x00;
@@ -508,19 +507,7 @@ pub fn edge_triangle_contact(
         let found = typed_call!(
             super::FAMILY,
             0x00eb_7440,
-            edge_plane_crossing(
-                e,
-                f32::from_bits(quiet_time),
-                normal,
-                f32::from_bits(quiet_const),
-                velocity,
-                p0,
-                p1,
-                Ptr::new(time_a),
-                Ptr::new(point_a),
-                Ptr::new(time_b),
-                Ptr::new(point_b),
-            );
+            edge_plane_crossing(e, crate::word_as(quiet_time), normal, crate::word_as(quiet_const), velocity, p0, p1, Ptr::new(time_a), Ptr::new(point_a), Ptr::new(time_b), Ptr::new(point_b));
             words quiet_time, normal, quiet_const, velocity, p0, p1, time_a, point_a, time_b, point_b
         );
         if found == 0 {
@@ -694,18 +681,7 @@ pub fn triangle_edges_contact(
             found |= typed_call!(
                 super::FAMILY,
                 0x00eb_7dc0,
-                edge_triangle_contact(
-                    e,
-                    Ptr::new(from),
-                    Ptr::new(to),
-                    second,
-                    n,
-                    f32::from_bits(const_bits),
-                    velocity,
-                    f32::from_bits(time_bits),
-                    best_time,
-                    best_point,
-                );
+                edge_triangle_contact(e, Ptr::new(from), Ptr::new(to), second, n, crate::word_as(const_bits), velocity, crate::word_as(time_bits), best_time, best_point);
                 words from, to, second, n, const_bits, velocity, time_bits, best_time, best_point
             );
         }
@@ -739,15 +715,7 @@ pub fn leaves_triangle_contact(
         let found_a = typed_call!(
             super::FAMILY,
             0x00eb_8250,
-            triangle_edges_contact(
-                e,
-                Ptr::new(verts_a),
-                Ptr::new(verts_b),
-                Ptr::new(relative),
-                f32::from_bits(span),
-                Ptr::new(best_a),
-                Ptr::new(point_a),
-            );
+            triangle_edges_contact(e, Ptr::new(verts_a), Ptr::new(verts_b), Ptr::new(relative), crate::word_as(span), Ptr::new(best_a), Ptr::new(point_a));
             words verts_a, verts_b, relative, span, best_a, point_a
         );
         e.mem.set_u32(best_b, no_contact);
@@ -755,15 +723,7 @@ pub fn leaves_triangle_contact(
         let found_b = typed_call!(
             super::FAMILY,
             0x00eb_8250,
-            triangle_edges_contact(
-                e,
-                Ptr::new(verts_b),
-                Ptr::new(verts_a),
-                Ptr::new(relative),
-                f32::from_bits(span),
-                Ptr::new(best_b),
-                Ptr::new(point_b),
-            );
+            triangle_edges_contact(e, Ptr::new(verts_b), Ptr::new(verts_a), Ptr::new(relative), crate::word_as(span), Ptr::new(best_b), Ptr::new(point_b));
             words verts_b, verts_a, relative, span, best_b, point_b
         );
         let point = if found_a != 0 {
@@ -1073,7 +1033,7 @@ pub fn find_intersections(
         if found == 0 {
             return;
         }
-        let record = e.call(NEXT_PICK_RECORD, &args![p + 0x18, owner]).u32();
+        let record = engine_core::typed_call!(crate::collision::FAMILY, 0x00e9_9330, crate::collision::pick_query::pick_record_add(e, crate::word_as(p + 0x18), crate::word_as(owner)); registers p + 0x18, owner).u32();
         copy_point(e, record.wrapping_add(8), point);
         let distance = x87_quiet_bits(e.mem.u32(t_out));
         e.mem.set_u32(record.wrapping_add(0x14), distance);

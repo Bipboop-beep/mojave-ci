@@ -3425,16 +3425,16 @@ pub fn path_after_root(e: &mut Engine, path: u32) -> u32 {
         }
     }
     let mut rest = 0u32;
-    let separator = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(from), crate::word_as(TEXT_SEPARATORS)); registers).u32();
+    let separator = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(from), crate::word_as(TEXT_SEPARATORS)); registers from, TEXT_SEPARATORS).u32();
     if separator != 0 {
         rest = separator.wrapping_add(1);
         if rest == path.wrapping_add(1)
-            && engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest), crate::word_as(TEXT_SEPARATORS)); registers).u32() == rest
+            && engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest), crate::word_as(TEXT_SEPARATORS)); registers rest, TEXT_SEPARATORS).u32() == rest
         {
-            rest = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest.wrapping_add(1)), crate::word_as(TEXT_SEPARATORS)); registers)
+            rest = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest.wrapping_add(1)), crate::word_as(TEXT_SEPARATORS)); registers rest.wrapping_add(1), TEXT_SEPARATORS)
                 .u32();
             if rest != 0 {
-                rest = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest.wrapping_add(1)), crate::word_as(TEXT_SEPARATORS)); registers)
+                rest = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest.wrapping_add(1)), crate::word_as(TEXT_SEPARATORS)); registers rest.wrapping_add(1), TEXT_SEPARATORS)
                     .u32();
             }
             if rest != 0 {

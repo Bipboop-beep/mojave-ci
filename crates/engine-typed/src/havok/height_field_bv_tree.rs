@@ -27,7 +27,6 @@ const HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
 const HK_COLLECTION_CONSTRUCT: u32 = 0x00d2_6700;
 const HK_TREE_CONSTRUCT: u32 = 0x00d2_6b50;
 /// `NiGetViewerString` (`00a7d330`, cdecl).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
 /// live-object counts.
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
@@ -531,7 +530,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
         )
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     leave_scope(e, saved);
 }

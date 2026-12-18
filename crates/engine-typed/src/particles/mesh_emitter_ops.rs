@@ -49,7 +49,6 @@ const EMIT_AXIS: u32 = 0x7c;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOC: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-const NI_ARRAY_FREE: u32 = 0x00a4_7600;
 const ELEMENT_CTOR_GEOM: u32 = 0x0066_94e0;
 const ELEMENT_CTOR_REF: u32 = 0x00b5_4620;
 
@@ -62,7 +61,6 @@ const SKINNED_GUARD: u32 = 0x0120_24fc;
 const SKINNED_ATEXIT: u32 = 0x00fd_d3b0;
 
 /// Unconverted stream & clone map helpers and `SaveLinkID` vtable slot.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -177,7 +175,11 @@ fn set_at_ptr_array(
 fn array_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> Ptr {
     let elements = e.mem.u32(this.addr().wrapping_add(4));
     e.mem.set_u32(this.addr(), vtable);
-    e.call(NI_ARRAY_FREE, &args![elements]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(elements))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, this]);
     }
@@ -411,7 +413,11 @@ pub fn geom_array_set_size(e: &mut Engine, this: Ptr, max_size: u32) {
     e.mem.set_u16(a.wrapping_add(8), low_u16(max_size));
     if max_size == 0 {
         e.mem.set_u32(a.wrapping_add(4), 0);
-        e.call(NI_ARRAY_FREE, &args![old]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a4_7600,
+            crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(old))
+        );
         return;
     }
     let new = typed_call!(
@@ -443,7 +449,11 @@ pub fn geom_array_set_size(e: &mut Engine, this: Ptr, max_size: u32) {
             }
         }
     }
-    e.call(NI_ARRAY_FREE, &args![old]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(old))
+    );
 }
 
 // Typed from 00c1f360
@@ -464,10 +474,21 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
         a.wrapping_add(SKINNED_ARRAY),
         SKINNED_ARRAY_DESTROYED_VTABLE,
     );
-    e.call(NI_ARRAY_FREE, &args![skinned]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(skinned))
+    );
     let geometries = e.mem.u32(a.wrapping_add(GEOM_ITEMS));
     e.mem.set_u32(a.wrapping_add(GEOM_ARRAY), ARRAY_BASE_VTABLE);
-    e.call(NI_ARRAY_FREE, &args![geometries]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(
+            e,
+            crate::word_as(geometries)
+        )
+    );
     typed_call!(FAMILY, 0x00c3_1750, modifier_base::destruct(e, this.cast()));
     if flags & 1 != 0 {
         ni_sized_delete(e, a, MESH_EMITTER_SIZE);
@@ -611,7 +632,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(slot)));
         let clone = Ptr::new(e.mem.u32(slot.addr()));
         let mut i: u32 = 0;
         while i < u32::from(e.mem.u16(this.addr().wrapping_add(GEOM_EFFECTIVE))) {
@@ -619,7 +640,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
             let geometry = e.mem.u32(base.wrapping_add(i * 4));
             if geometry != 0 {
                 let map = e.mem.u32(process.addr());
-                let found = e.call(CLONE_MAP_LOOKUP, &args![map, geometry, slot]).bool();
+                let found = engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(geometry), crate::word_as(slot)); registers map, geometry, slot).bool();
                 let emitter = if found {
                     e.mem.u32(slot.addr())
                 } else {

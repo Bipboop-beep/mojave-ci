@@ -265,7 +265,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                     NI_SPRINTF,
                     &args![buffer, VIEWER_BUFFER_SIZE, format, index],
                 );
-                viewer_ptr(e, buffer, item)
+                viewer_ptr(e, buffer.addr(), item)
             });
             store_viewer_string_inline(e, strings.addr(), text);
             index = index.wrapping_add(1);

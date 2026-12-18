@@ -36,16 +36,7 @@ const LOOK_AT: u32 = 0x38;
 /// `CopyMembers` (`00a6cfe0`), `LinkObject` (`00a6d500`), `RegisterStreamables` (`00a6d0f0`),
 /// `IsEqual` (`00a6cc80`), `ProcessClone` (`00a6d0c0`), `LoadBinary` (`00a6d5e0`),
 /// `SaveBinary` (`00a6d730`) and `GetViewerStrings` (`00a6d830`), all thiscall.
-const TIME_CONTROLLER_CONSTRUCT: u32 = 0x00a6_d220;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
-const TIME_CONTROLLER_LINK_OBJECT: u32 = 0x00a6_d500;
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-const TIME_CONTROLLER_IS_EQUAL: u32 = 0x00a6_cc80;
-const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
-const TIME_CONTROLLER_LOAD_BINARY: u32 = 0x00a6_d5e0;
-const TIME_CONTROLLER_SAVE_BINARY: u32 = 0x00a6_d730;
-const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`) and `00a645b0` (thiscall on the stream); the
 /// stream's `SaveLinkID` (virtual slot `0x30`); the clone map's lookup (`00a53c30`, `(key,
 /// &value)`); `00aa13e0` (cdecl, one word): allocates from the Ni allocator.
@@ -67,7 +58,6 @@ const BINARY_STREAM_READ: u32 = 0x8;
 const BINARY_STREAM_WRITE: u32 = 0xc;
 /// `NiGetViewerString` (`00a7d330`, cdecl) and the viewer-string array's resize (`0096ad30`)
 /// and `SetAt` (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `Update`'s constants: the smallest squared distance that turns the target (`01017d00`),
@@ -116,7 +106,7 @@ fn stream_transfer(
 /// `NiLookAtController::LinkObject` (Xbox PDB): `NiTimeController::LinkObject`, then the
 /// look-at object from the stream's next link (not counted).
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let look_at = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     e.mem.set_u32(this.addr().wrapping_add(LOOK_AT), look_at);
 }
@@ -143,7 +133,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// `NiLookAtController::IsEqual` (Xbox PDB): `NiTimeController::IsEqual`, then both or neither
 /// look-at object, this one's `IsEqual` the other's (slot `0x5c`).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cc80, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let look_at = e.mem.u32(this.addr().wrapping_add(LOOK_AT));
@@ -373,7 +363,7 @@ pub fn update(e: &mut Engine, this: Ptr, _unused_1: u32) {
 /// clone's look-at object becomes the look-at object's clone (looked up into a stack word
 /// that holds `this` until then) when the map has one, the same object otherwise.
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d0c0, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     let map = e.mem.u32(cloning.addr());
     // Frame: the local word (holding `this`) +0, the argument word +4.
     e.with_stack(8, |e, frame| {
@@ -432,7 +422,7 @@ fn copy_look_at_flags(e: &mut Engine, source: u32, copy: u32) {
 /// `00a6d290`, then the sized delete (`00aa1460`, `(this, size)`) of 0x3c bytes when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -455,7 +445,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> u32 {
         crate::crt::ni_file::allocate(e, NI_LOOK_AT_CONTROLLER_SIZE)
     );
     if object != 0 {
-        engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
         let flags = e.mem.u16(object.wrapping_add(TIME_FLAGS));
         e.mem
             .set_u16(object.wrapping_add(TIME_FLAGS), flags & 0xffbf);
@@ -463,7 +453,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> u32 {
         e.mem.set_u32(object.wrapping_add(LOOK_AT), 0);
         e.mem.set_u16(object.wrapping_add(LOOK_AT_FLAGS), 0);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(object), crate::word_as(cloning)); registers this, object, cloning);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cfe0, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(object), crate::word_as(cloning)); registers this, object, cloning);
     copy_look_at_flags(e, this.addr(), object);
     let look_at = e.mem.u32(this.addr().wrapping_add(LOOK_AT));
     e.mem.set_u32(object.wrapping_add(LOOK_AT), look_at);
@@ -484,7 +474,7 @@ pub fn create_object(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u16(object.wrapping_add(LOOK_AT_FLAGS), 0);
     let flags = e.mem.u16(object.wrapping_add(TIME_FLAGS));
     e.mem
@@ -500,7 +490,7 @@ pub fn create_object(e: &mut Engine) -> u32 {
 /// ones read them (2 bytes; the argument's own stack word is the component size word); then
 /// the look-at object's link ID (`00a645b0`).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d5e0, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = this.addr();
     let stream = stream.addr();
     if e.mem.u32(stream.wrapping_add(STREAM_VERSION)) < 0x0a00_0102 {
@@ -523,7 +513,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// bytes; the argument's own stack word is the component size word) and the look-at object's
 /// link ID (the stream's slot `0x30`).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d730, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let object = this.addr();
     let stream = stream.addr();
     e.with_stack(4, |e, slot| {
@@ -542,10 +532,10 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `NiGetViewerString`) appended to the array (grown by its step when full), held in the
 /// argument's own stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d830, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let strings = strings.addr();
     let class_name = e.mem.u32(NI_LOOK_AT_CONTROLLER_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings + 0xa));
     if size >= u32::from(e.mem.u16(strings + 8)) {
         let step = u32::from(e.mem.u16(strings + 0xe));

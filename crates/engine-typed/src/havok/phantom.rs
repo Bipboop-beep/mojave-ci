@@ -27,7 +27,6 @@ const HKP_AABB_PHANTOM_CONSTRUCT: u32 = 0x00cf_2cb0;
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` and the two array helpers of the viewer-string array.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The word the class passes to `NiGetViewerString`.
 const CLASS_NAME_POINTER: u32 = 0x0126_8248;
@@ -201,7 +200,7 @@ pub fn bhk_aabb_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
     let (word, saved) = enter_scope(e);
     e.call(PHANTOM_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     let capacity = u32::from(e.mem.u16(strings.addr() + 8));
     if size >= capacity {

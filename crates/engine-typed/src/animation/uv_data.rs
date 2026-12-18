@@ -22,7 +22,6 @@ const FLOAT_KEY_SAVE: u32 = 0x011f_3a50;
 const FLOAT_KEY_SIZE: u32 = 0x011f_3758;
 /// Viewer-string builders and array grow helper (`NiGetViewerString`, `NiTPrimitiveArray::SetSize`).
 pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const NI_GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
 pub(crate) const STRINGS_GROW: u32 = 0x0096_ad30;
 /// Viewer-string labels for the four UV key counts.
 const NAME_U_OFFSET_KEYS: u32 = 0x0109_804c;
@@ -392,7 +391,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiUVData>, strings: u32) {
     );
     e.with_stack(4, |e, slot| {
         let class_name = e.mem.u32(NI_UV_DATA_RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string_slot(e, strings, slot.addr(), text);
         for (name, count) in [
             (NAME_U_OFFSET_KEYS, NiUVData::m_uiNumUOffsetKeys),
@@ -401,7 +400,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiUVData>, strings: u32) {
             (NAME_V_TILING_KEYS, NiUVData::m_uiNumVTilingKeys),
         ] {
             let value = e.get(this, count);
-            let text = e.call(NI_GET_VIEWER_STRING_UINT, &args![name, value]).u32();
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
             append_viewer_string_slot(e, strings, slot.addr(), text);
         }
     });

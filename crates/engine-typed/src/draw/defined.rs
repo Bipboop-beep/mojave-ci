@@ -16,8 +16,6 @@ const MATRIX_MULTIPLY: u32 = 0x00ee_6de0;
 const MATRIX_PRODUCT: u32 = 0x00ee_6dfe;
 /// `SetupTextureTransformMatrix` (`00e83550`), a texture transform's `UpdateMatrix` (`00bc5c20`), the texturing
 /// property's map for an index (`00a463e0`).
-const SETUP_TEXTURE_TRANSFORM: u32 = 0x00e8_3550;
-const UPDATE_MATRIX: u32 = 0x00bc_5c20;
 const MAP_AT: u32 = 0x00a4_63e0;
 /// The extra data's name handle (`011bf65c`), `NiFixedString`'s constructor and destructor, `GetExtraData`.
 const EXTRA_DATA_NAME: u32 = 0x011b_f65c;
@@ -223,13 +221,13 @@ fn defined_constant_now(
             if map != 0 {
                 let transform = e.global::<u32>(map.wrapping_add(0xc));
                 if transform != 0 {
-                    matrix = engine_core::typed_call!(crate::nimain::FAMILY, UPDATE_MATRIX, crate::nimain::texture_transform::update_matrix(e, crate::word_as(transform)); registers transform).u32();
+                    matrix = engine_core::typed_call!(crate::nimain::FAMILY, 0x00bc_5c20, crate::nimain::texture_transform::update_matrix(e, crate::word_as(transform)); registers transform).u32();
                     (inverse, transpose) = flags(first);
                 }
             }
             engine_core::typed_call!(
                 crate::shader::FAMILY,
-                SETUP_TEXTURE_TRANSFORM,
+                0x00e8_3550,
                 crate::shader::constant_map::setup_texture_transform_matrix(
                     e,
                     Ptr::new(second_matrix),

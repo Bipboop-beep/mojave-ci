@@ -4,6 +4,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{
     modifier_active_ctlr, modifier_base, modifier_bool_ctlr, modifier_ctlr, modifier_float_ctlr,
     position_modifier,
@@ -51,15 +52,17 @@ fn make_target_system(e: &mut Engine, mods: &[(u32, u32)], particle_rtti: bool) 
 
 #[test]
 fn modifier_base_methods_match_translation() {
-    cp9_diff(entry!(0x00c3_1710, modifier_base::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_1710, modifier_base::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1650,
         modifier_base::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -68,10 +71,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1670,
         modifier_base::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -82,10 +86,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_16a0,
         modifier_base::construct_named(Ptr<_>, Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 0x1000])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -102,10 +107,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1720,
         modifier_base::construct(Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -114,7 +120,8 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_1750, modifier_base::destruct(Ptr<_>)))
+    Diff::new(entry!(0x00c3_1750, modifier_base::destruct(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -128,10 +135,11 @@ fn modifier_base_methods_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1780,
         modifier_base::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -157,10 +165,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_17e0,
         modifier_base::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -197,10 +206,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1830,
         modifier_base::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -224,10 +234,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1870,
         modifier_base::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -241,10 +252,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_18b0,
         modifier_base::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[
         Input::Of(&[0x1401_0000, 0x1401_0001]),
         Input::Of(&[0, 1, 7]),
@@ -258,10 +270,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1950,
         modifier_base::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -275,10 +288,11 @@ fn modifier_base_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_19e0,
         modifier_base::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -297,15 +311,17 @@ fn modifier_base_methods_match_translation() {
 
 #[test]
 fn modifier_ctlr_methods_match_translation() {
-    cp9_diff(entry!(0x00c3_1290, modifier_ctlr::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_1290, modifier_ctlr::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a5_7630,
         modifier_ctlr::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -314,10 +330,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a5_7780,
         modifier_ctlr::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -327,10 +344,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a3_8ef0,
         modifier_ctlr::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -356,10 +374,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a5_7130,
         modifier_ctlr::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -370,10 +389,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a5_71a0,
         modifier_ctlr::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x1401_0000, 0x1401_0001])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -384,10 +404,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1340,
         modifier_ctlr::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -426,10 +447,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_13a0,
         modifier_ctlr::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -460,7 +482,8 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_1400, modifier_ctlr::find_modifier(Ptr<_>)))
+    Diff::new(entry!(0x00c3_1400, modifier_ctlr::find_modifier(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -482,10 +505,11 @@ fn modifier_ctlr_methods_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1440,
         modifier_ctlr::construct_named(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -502,10 +526,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_14a0,
         modifier_ctlr::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -524,10 +549,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1500,
         modifier_ctlr::set_target(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -543,10 +569,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1530,
         modifier_ctlr::interp_target_is_correct_type(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -573,10 +600,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1590,
         modifier_ctlr::post_link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -591,10 +619,11 @@ fn modifier_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_15b0,
         modifier_ctlr::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -611,10 +640,11 @@ fn modifier_ctlr_methods_match_translation() {
 
 #[test]
 fn modifier_active_ctlr_methods_match_translation() {
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9d30,
         modifier_active_ctlr::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_0068])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -625,10 +655,11 @@ fn modifier_active_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9d50,
         modifier_active_ctlr::get_target_bool_value(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -642,10 +673,11 @@ fn modifier_active_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9d80,
         modifier_active_ctlr::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -655,10 +687,11 @@ fn modifier_active_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9dd0,
         modifier_active_ctlr::interp_target_is_correct_type(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -672,10 +705,11 @@ fn modifier_active_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9e00,
         modifier_active_ctlr::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -691,15 +725,17 @@ fn modifier_active_ctlr_methods_match_translation() {
 
 #[test]
 fn modifier_bool_ctlr_methods_match_translation() {
-    cp9_diff(entry!(0x00c3_2be0, modifier_bool_ctlr::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_2be0, modifier_bool_ctlr::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a4_1220,
         modifier_bool_ctlr::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -708,10 +744,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a4_4cd0,
         modifier_bool_ctlr::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -721,10 +758,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2df0,
         modifier_bool_ctlr::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -734,10 +772,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a4_fbd0,
         modifier_bool_ctlr::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_0068])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -747,10 +786,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2bf0,
         modifier_bool_ctlr::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_0068]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -765,10 +805,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2b80,
         modifier_bool_ctlr::create_pose_interpolator(Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -779,10 +820,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2bc0,
         modifier_bool_ctlr::interpolator_is_correct_type(Ptr<_>, Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -793,10 +835,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2c70,
         modifier_bool_ctlr::synchronize_pose_interpolator(Ptr<_>, Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -812,10 +855,11 @@ fn modifier_bool_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2d30,
         modifier_bool_ctlr::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -830,15 +874,17 @@ fn modifier_bool_ctlr_methods_match_translation() {
 
 #[test]
 fn modifier_float_ctlr_methods_match_translation() {
-    cp9_diff(entry!(0x00c3_2e00, modifier_float_ctlr::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_2e00, modifier_float_ctlr::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a3_a710,
         modifier_float_ctlr::interpolator_is_correct_type(Ptr<_>, Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -849,10 +895,11 @@ fn modifier_float_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2da0,
         modifier_float_ctlr::create_pose_interpolator(Ptr<_>, u32) -> u32
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -863,10 +910,11 @@ fn modifier_float_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2e10,
         modifier_float_ctlr::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_0068]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -881,10 +929,11 @@ fn modifier_float_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2e90,
         modifier_float_ctlr::synchronize_pose_interpolator(Ptr<_>, Ptr<_>, u32)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -900,10 +949,11 @@ fn modifier_float_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2ee0,
         modifier_float_ctlr::update(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -959,10 +1009,11 @@ fn modifier_float_ctlr_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2f60,
         modifier_float_ctlr::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -977,15 +1028,17 @@ fn modifier_float_ctlr_methods_match_translation() {
 
 #[test]
 fn position_modifier_methods_match_translation() {
-    cp9_diff(entry!(0x00c2_8b90, position_modifier::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_8b90, position_modifier::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8b50,
         position_modifier::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x1401_0000, 0x1401_0001])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -995,10 +1048,11 @@ fn position_modifier_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8b70,
         position_modifier::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -1011,10 +1065,11 @@ fn position_modifier_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8b80,
         position_modifier::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1024,10 +1079,11 @@ fn position_modifier_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8ba0,
         position_modifier::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1036,10 +1092,11 @@ fn position_modifier_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8c60,
         position_modifier::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -1051,10 +1108,11 @@ fn position_modifier_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8cb0,
         position_modifier::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);

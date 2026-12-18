@@ -24,7 +24,6 @@ const TRI_FIND_TABLE: u32 = 0x0126_faa0;
 const STATIC_SPHERE: u32 = 0x0126_fa68;
 /// `NiSphereBV` vtable (`010f1854`) and constructor (`00eab8a0`).
 const NI_SPHERE_BV_VTABLE: u32 = 0x010f_1854;
-const SPHERE_BV_CONSTRUCTOR: u32 = 0x00ea_b8a0;
 /// Double ~1e-5 (`0101dae8`) and float `2^-23` (`0104da4c`) for moving sphere-sphere find.
 const PARALLEL_TOLERANCE: u32 = 0x0101_dae8;
 const SMALL_THRESHOLD: u32 = 0x0104_da4c;
@@ -74,7 +73,7 @@ pub fn convert_to_sphere_bv_safe(e: &mut Engine, radius: f32, center: Ptr) -> Pt
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x14u32])
         .u32();
     let volume = if block != 0 {
-        e.call(SPHERE_BV_CONSTRUCTOR, &args![block, 1.0f32, ZERO_POINT])
+        engine_core::typed_call!(crate::collision::FAMILY, 0x00ea_b8a0, crate::collision::sphere_bv::construct(e, crate::word_as(block), crate::word_as(1.0f32), crate::word_as(ZERO_POINT)); registers block, 1.0f32, ZERO_POINT)
             .u32()
     } else {
         0

@@ -33,11 +33,8 @@ const RTTI: u32 = 0x011f_3f58;
 /// `NiTimeController`'s constructor (`00a6d220`), `GetViewerStrings` (`00a6d830`) and the
 /// viewer-string array's `SetSize` (`0096ad30`) and `SetAt` (`0096ae90`); `NiGetViewerString`
 /// (`00a7d330`, cdecl, the text).
-const TIME_CONTROLLER_CONSTRUCT: u32 = 0x00a6_d220;
-const TIME_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a6_d830;
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// `NiFloatKey::GenInterp` (`00a26b40`, cdecl: time, keys, key type, key count, &last index,
 /// key size; the value in ST0) and `NiMatrix3::operator*` (`0043f8d0`, thiscall on the left
 /// matrix: result, right; answers the result).
@@ -55,7 +52,7 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
 /// The members a new roll controller gets after the `NiTimeController` constructor: no float
 /// data, last key index 0, the class's vtable.
 fn init_roll_controller(e: &mut Engine, object: u32) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object.wrapping_add(FLOAT_DATA), 0);
     e.mem.set_u32(object.wrapping_add(LAST_INDEX), 0);
     e.mem.set_u32(object, VTABLE);
@@ -209,10 +206,10 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// record at `011f3f58`) appended: the array grown by its step when full, then `SetAt` at the
 /// old size with the address of the string's stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d830, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let strings = strings.addr();
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));

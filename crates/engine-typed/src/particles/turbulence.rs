@@ -47,7 +47,6 @@ const RAND_MAX: u32 = 0x0102_9790;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const SQRT: u32 = 0x00ec_6040;
 /// `NiGetViewerString` (`00a7d330`) and its float overload (`00a7d550`), and "Frequency".
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const FREQUENCY_NAME: u32 = 0x010b_e818;
 
@@ -383,7 +382,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         field_modifier::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let frequency = super::data::quiet(e.mem.u32(this.addr() + FREQUENCY));
     let text = e

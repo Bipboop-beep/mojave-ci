@@ -54,10 +54,7 @@ const USAGE_TABLE_GLOBAL: u32 = 0x011b_eecc;
 const SIZE_TABLE_GLOBAL: u32 = 0x0126_f508;
 
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const CREATE_DIRECT3D9: u32 = 0x00e6_9460;
-const RENDERER_FINISH_CONSTRUCT: u32 = 0x00e6_b990;
 const RENDERER_INITIALIZE: u32 = 0x00e7_2e60;
-const PURGE_ALL_D3D_SHADERS: u32 = 0x00e7_5380;
 const STREAM_UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
 
@@ -234,13 +231,7 @@ pub fn set_skinned_model_transform(
     typed_call!(
         super::FAMILY,
         0x00b7_1a40,
-        super::accumulator::make_matrix(
-            e,
-            world,
-            Ptr::new(t),
-            Ptr::new(t + 0x24),
-            f32::from_bits(scale_bits),
-        );
+        super::accumulator::make_matrix(e, world, Ptr::new(t), Ptr::new(t + 0x24), crate::word_as(scale_bits));
         words world, t, t + 0x24, scale_bits
     );
     let partition = partition.addr();
@@ -503,7 +494,11 @@ pub fn renderer_construct(e: &mut Engine, this: Ptr) -> Ptr {
         crate::crt::mem::memset(e, table, 0, size)
     );
     e.mem.set_u32(fmt_map, PIXEL_FORMAT_MAP_VTABLE);
-    e.call(RENDERER_FINISH_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e6_b990,
+        crate::shader::dx9_renderer::init_default_fields(e, crate::word_as(base))
+    );
     this
 }
 
@@ -600,7 +595,11 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
         0x00a8_f870,
         crate::nimain::material::unload_all_materials(e)
     );
-    e.call(PURGE_ALL_D3D_SHADERS, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_5380,
+        crate::shader::dx9_renderer_ops::purge_all_d3d_shaders(e, crate::word_as(this))
+    );
     let _: u32 = typed_call!(
         super::FAMILY,
         0x00e8_19f0,
@@ -821,7 +820,6 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
     );
 }
 
-// Typed from 00e76210
 #[allow(clippy::too_many_arguments)]
 pub fn renderer_create(
     e: &mut Engine,
@@ -841,7 +839,7 @@ pub fn renderer_create(
     fourteenth: u32,
     device: u32,
 ) -> u32 {
-    if e.call(CREATE_DIRECT3D9, &args![device]).i32() == -1 {
+    if engine_core::typed_call!(crate::shader::FAMILY, 0x00e6_9460, crate::shader::dx9_renderer::create_direct3d9(e, crate::word_as(device)); registers device).i32() == -1 {
         let _: u32 = typed_call!(
             crate::crt::FAMILY,
             0x00ec_8d5f,
@@ -896,6 +894,7 @@ pub fn renderer_create(
     renderer
 }
 
+// Typed from 00e76210
 pub fn renderer_create_entry(e: &mut Engine, words: &[u32]) -> Ret {
     renderer_create(
         e, words[0], words[1], words[2], words[3], words[4], words[5], words[6], words[7],

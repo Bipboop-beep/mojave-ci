@@ -62,8 +62,6 @@ const DISABLED_TIME: u32 = 0x0109_6324;
 /// `InterlockedDecrement` (import slot).
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The base constructor and member copy, `NiTimeController::SetTarget` and its destructor body.
-const SET_TARGET: u32 = 0x00a6_d450;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// `NiSprintf` (`cdecl`: buffer, size, format, ...).
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// The `GetCtlrID` formats, by member: translate U, translate V, rotate, scale U, scale V.
@@ -129,7 +127,7 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: u32) -> u32 {
     if e.mem.u32(at.wrapping_add(TARGET)) != target {
         e.mem.set_u32(at.wrapping_add(MAP), 0);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d450, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target).u32()
 }
 
 // Typed from 00a461e0
@@ -459,7 +457,7 @@ pub fn construct(e: &mut Engine, this: Ptr, target: u32, map: u32, member: u32) 
     if e.mem.u32(at.wrapping_add(TARGET)) != target {
         e.mem.set_u32(at.wrapping_add(MAP), 0);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d450, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     e.mem.set_u32(at.wrapping_add(MAP), map);
     if map == 0 {
         let id = e.mem.u32(at.wrapping_add(CTRL_ID));
@@ -575,7 +573,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     {
         e.vcall(interpolator, 0x4, &[]);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

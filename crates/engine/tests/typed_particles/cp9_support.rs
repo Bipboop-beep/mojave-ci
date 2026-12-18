@@ -156,14 +156,13 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00ec_ae6c,
 ];
 
-pub fn cp9_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&particles::PARTICLES)
+pub fn cp9_diff(diff: Diff) -> Diff {
+    diff.family(&particles::PARTICLES)
         .goes_by_address(CP9_BY_ADDRESS)
 }
 
-pub fn cp9_float_diff(entry: (u32, AbiFn)) -> Diff {
-    cp9_diff(entry).control_words(CP9_ROUNDING_BY_THREAD)
+pub fn cp9_float_diff(diff: Diff) -> Diff {
+    cp9_diff(diff).control_words(CP9_ROUNDING_BY_THREAD)
 }
 
 pub fn ret_u32(eax: u32) -> Ret {

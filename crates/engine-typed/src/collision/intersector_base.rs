@@ -53,12 +53,12 @@ fn finish(e: &mut Engine, base: u32, kind: u32, time_bits: u32, velocity0: Ptr, 
     }
 }
 
-// Typed from 00eae6e0
 /// Tail-jumps to virtual `Find` (slot +8), preserving full `Ret` (eax + st0).
 pub fn test(e: &mut Engine, this: Ptr, velocity0: Ptr, velocity1: Ptr) -> Ret {
     e.vcall(this.addr(), SLOT_FIND, &args![velocity0, velocity1])
 }
 
+// Typed from 00eae6e0
 pub fn test_entry(e: &mut Engine, words: &[u32]) -> Ret {
     test(
         e,

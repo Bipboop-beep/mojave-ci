@@ -37,7 +37,6 @@ const MODIFIER_NAME: u32 = 0x08;
 const MODIFIER_ORDER: u32 = 0x0c;
 
 /// Unconverted stream and clone-map callees.
-const CLONE_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
@@ -92,7 +91,16 @@ pub fn process_clone(e: &mut Engine, this: Ptr<NiParticleSystem>, cloning: Ptr) 
     let map = e.mem.u32(cloning_addr);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), cloning_addr);
-        e.call(CLONE_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(this),
+                crate::word_as(slot)
+            )
+        );
     });
     for_each_modifier(e, this, |e, modifier| {
         e.vcall(modifier, PROCESS_CLONE_SLOT, &args![cloning_addr]);

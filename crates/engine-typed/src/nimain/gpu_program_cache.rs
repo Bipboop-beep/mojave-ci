@@ -54,9 +54,6 @@ const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
 const NEW_STRING_ARRAY: u32 = 0x00a6_3ae0;
 const FREE_STRING_ARRAY: u32 = 0x00a6_44a0;
-const LOAD_FLAG_BYTE: u32 = 0x00a5_7580;
-const LOAD_VERSION_WORD: u32 = 0x00a5_75b0;
-const RESOURCE_GET_FIELD_1C: u32 = 0x00be_0ad0;
 
 const SLOT_DELETE: u32 = 0x00;
 const SLOT_FILE_IS_GOOD: u32 = 0x04;
@@ -634,8 +631,24 @@ pub fn load(e: &mut Engine, this: Ptr) -> bool {
             delete(e);
             return false;
         }
-        e.call(LOAD_FLAG_BYTE, &args![file, f + 7]);
-        e.call(LOAD_VERSION_WORD, &args![file, f + 8]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_7580,
+            crate::animation::text_key::stream_read_byte(
+                e,
+                crate::word_as(file),
+                crate::word_as(f + 7)
+            )
+        );
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_75b0,
+            crate::animation::text_key::stream_read_word(
+                e,
+                crate::word_as(file),
+                crate::word_as(f + 8)
+            )
+        );
         if e.mem.u32(f + 8) < CACHE_FILE_VERSION {
             delete(e);
             if e.mem.u8(OVERWRITE_DEPRECATED_CACHE_FILES) != 0 {
@@ -807,12 +820,12 @@ pub fn save_entry(e: &mut Engine, this: Ptr, file: Ptr, desc: Ptr, name: Ptr) ->
         );
         save_handle(e, file, at.addr());
 
-        let w0 = e.call(RESOURCE_GET_FIELD_1C, &args![resource]).u32();
+        let w0 = engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0ad0, crate::shader::program_creator_hlsl::get_creator(e, crate::word_as(resource)); registers resource).u32();
         write_word(e, f, w0);
         let w1 = typed_call!(
             crate::shader::FAMILY,
             0x00aa_1ac0,
-            crate::shader::d3d_shader::get_field_20(e, Ptr::new(resource))
+            crate::shader::d3d_shader::get_field_20(e, resource)
         );
         write_word(e, f, w1);
         let w2 = typed_call!(
@@ -1128,7 +1141,7 @@ pub fn load_entry(e: &mut Engine, this: Ptr, stream: Ptr, flag: Ptr) -> bool {
                     typed_call!(
                         super::FAMILY,
                         0x00a5_b950,
-                        super::object_net::set_name(e, Ptr::new(resource).cast(), handle_slot)
+                        super::object_net::set_name(e, Ptr::new(resource), handle_slot)
                     );
                 });
                 load_resource_string(e, s, f, 0x40, |e, handle_slot| {

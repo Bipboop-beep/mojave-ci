@@ -27,9 +27,7 @@ pub(crate) const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 pub(crate) const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 /// Non-native key stream and comparison helpers.
 const THREE_FLOATS_EQUAL: u32 = 0x0043_90c0;
-const READ_THREE_FLOATS: u32 = 0x00a5_9be0;
 const WRITE_KEY_TIME: u32 = 0x00a3_da50;
-const WRITE_THREE_FLOATS: u32 = 0x00a6_9780;
 /// Default byte value returned by `00a291d0`.
 const STEP_VALUE: u32 = 0x011f_367d;
 /// The byte count of `count` keys of `size` bytes with the count word: `count * size + 4`, all ones
@@ -690,16 +688,29 @@ pub fn load_pos_key(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a3_da20,
         crate::dispatch::object_callbacks::ni_stream_update_2(e, this, stream)
     );
-    e.call(READ_THREE_FLOATS, &args![this.addr() + 4, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_9be0,
+        crate::nimain::color::color_load_binary(
+            e,
+            crate::word_as(this.addr() + 4),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00a27450
 /// Saves a position key's time (`00a3da50`) and 3D point (+4, via `00a69780`).
 pub fn save_pos_key(e: &mut Engine, stream: Ptr, key: Ptr) {
     e.call(WRITE_KEY_TIME, &args![stream, key]);
-    e.call(
-        WRITE_THREE_FLOATS,
-        &args![key.addr().wrapping_add(4), stream],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_9780,
+        crate::nimain::color::color_save_binary(
+            e,
+            crate::word_as(key.addr().wrapping_add(4)),
+            crate::word_as(stream)
+        )
     );
 }
 
@@ -752,8 +763,24 @@ pub fn create_bez_pos_keys(e: &mut Engine, stream: Ptr, count: u32) -> u32 {
     let mut key = keys;
     for _ in 0..count {
         typed_call!(FAMILY, 0x00a2_7430, load_pos_key(e, Ptr::new(key), stream));
-        e.call(READ_THREE_FLOATS, &args![key.wrapping_add(0x10), stream]);
-        e.call(READ_THREE_FLOATS, &args![key.wrapping_add(0x1c), stream]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a5_9be0,
+            crate::nimain::color::color_load_binary(
+                e,
+                crate::word_as(key.wrapping_add(0x10)),
+                crate::word_as(stream)
+            )
+        );
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a5_9be0,
+            crate::nimain::color::color_load_binary(
+                e,
+                crate::word_as(key.wrapping_add(0x1c)),
+                crate::word_as(stream)
+            )
+        );
         key = key.wrapping_add(0x40);
     }
     keys
@@ -765,8 +792,24 @@ pub fn save_bez_pos_keys(e: &mut Engine, stream: Ptr, keys: Ptr, count: u32) {
     let mut key = keys.addr();
     for _ in 0..count {
         typed_call!(FAMILY, 0x00a2_7450, save_pos_key(e, stream, Ptr::new(key)));
-        e.call(WRITE_THREE_FLOATS, &args![key.wrapping_add(0x10), stream]);
-        e.call(WRITE_THREE_FLOATS, &args![key.wrapping_add(0x1c), stream]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_9780,
+            crate::nimain::color::color_save_binary(
+                e,
+                crate::word_as(key.wrapping_add(0x10)),
+                crate::word_as(stream)
+            )
+        );
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_9780,
+            crate::nimain::color::color_save_binary(
+                e,
+                crate::word_as(key.wrapping_add(0x1c)),
+                crate::word_as(stream)
+            )
+        );
         key = key.wrapping_add(0x40);
     }
 }

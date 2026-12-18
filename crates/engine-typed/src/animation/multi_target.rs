@@ -51,7 +51,6 @@ const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const MEMSET: u32 = 0x00ec_61c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const TIME_CONTROLLER_DESTRUCTOR: u32 = 0x00a6_d290;
 /// `BSBlendTreadTransfInterpolator`'s constructor (`00a42f60`); its destructor is
 /// [`tread::destruct`] at `00a42f80`.
 const BLEND_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a4_2f60;
@@ -187,7 +186,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(links))
     );
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCTOR, crate::nimain::time_controller::destruct(e, crate::word_as(object)); registers object);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(object)); registers object);
 }
 
 /// The fields a new controller gets after the base constructor: no links, no interpolators.

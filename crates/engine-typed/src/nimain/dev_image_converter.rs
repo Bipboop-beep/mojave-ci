@@ -41,8 +41,6 @@ const NODE_POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 const NODE_POOL_FREE: u32 = 0x011c_5f58;
 
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
-const FORMAT_COMPONENT_SHIFT: u32 = 0x00a6_2230;
-const FORMAT_COMPARE_COMPAT: u32 = 0x00a7_65c0;
 const NI_POINTER_RELEASE: u32 = 0x00b6_6f20;
 
 const FORMAT_PAL4: u32 = 0x011a_a180;
@@ -1266,7 +1264,7 @@ pub fn pixel_bits_construct(e: &mut Engine, this: Ptr, format: Ptr) -> Ptr {
             .u32();
         e.mem.set_u32(t + 4 * component, mask);
         let shift = low_u8(
-            e.call(FORMAT_COMPONENT_SHIFT, &args![format, component])
+            engine_core::typed_call!(crate::animation::FAMILY, 0x00a6_2230, crate::animation::pixel_format::get_shift(e, crate::word_as(format), crate::word_as(component)); registers format, component)
                 .u32(),
         );
         e.mem.set_u8(t + 0x10 + component, shift);
@@ -1430,11 +1428,11 @@ pub fn can_convert_pixel_data(e: &mut Engine, _this: Ptr, source: u32, destinati
     let palette_kind = kind == 8 || kind == 9;
     let second_test = |e: &mut Engine, first: u32, second: u32| {
         low_u8(
-            e.call(FORMAT_COMPARE_COMPAT, &args![destination, first])
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00a7_65c0, crate::shader::dx9_renderer::pixel_format_not_equal(e, crate::word_as(destination), crate::word_as(first)); registers destination, first)
                 .u32(),
         ) == 0
             || low_u8(
-                e.call(FORMAT_COMPARE_COMPAT, &args![destination, second])
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00a7_65c0, crate::shader::dx9_renderer::pixel_format_not_equal(e, crate::word_as(destination), crate::word_as(second)); registers destination, second)
                     .u32(),
             ) == 0
     };

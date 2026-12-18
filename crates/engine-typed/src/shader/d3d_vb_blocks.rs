@@ -658,7 +658,7 @@ pub fn vb_block_alloc_chunk(e: &mut Engine, this: Ptr, size: u32) -> u32 {
     }
     let index = e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), chunk);
-        e.call(ARRAY_ADD, &args![base.wrapping_add(0x2c), word])
+        engine_core::typed_call!(crate::collision::FAMILY, 0x00a6_4330, crate::collision::union_bv::array_add_first_empty(e, crate::word_as(base.wrapping_add(0x2c)), crate::word_as(word)); registers base.wrapping_add(0x2c), word)
             .u32()
     });
     e.mem.set_u32(chunk, index);

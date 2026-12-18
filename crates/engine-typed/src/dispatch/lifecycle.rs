@@ -1898,12 +1898,7 @@ pub fn fld1_initialize(e: &mut Engine) {
     engine_core::typed_call!(
         crate::collision::FAMILY,
         0x00ea_b8a0,
-        crate::collision::sphere_bv::construct(
-            e,
-            Ptr::new(ARGUMENT_1),
-            f32::from_bits(ARGUMENT_2),
-            Ptr::new(ARGUMENT_3),
-        );
+        crate::collision::sphere_bv::construct(e, Ptr::new(ARGUMENT_1), crate::word_as(ARGUMENT_2), Ptr::new(ARGUMENT_3));
         words ARGUMENT_1, ARGUMENT_2, ARGUMENT_3
     );
     engine_core::typed_call!(

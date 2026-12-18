@@ -2,6 +2,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -75,15 +76,8 @@ fn render_state_materials_and_properties() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e8_7a50, d3d_render_state::reset_shader_cache(Ptr)),
-        entry!(0x00e8_7a70, d3d_render_state::save_shader_state(Ptr)),
-        entry!(0x00e8_7a90, d3d_render_state::restore_shader_state(Ptr)),
-        entry!(0x00e8_7ab0, d3d_render_state::init_render_state(Ptr)),
-        entry!(0x00e8_8af0, d3d_render_state::apply_default_alpha(Ptr)),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[NI_NEW])
             .setup(|e, _| {
                 let (rs, _) = setup_rs_world(e);
@@ -95,9 +89,42 @@ fn render_state_materials_and_properties() {
                 e.mem.set_u32(rs + 0x10e8, 0x2222);
                 vec![rs]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e8_7a50,
+        d3d_render_state::reset_shader_cache(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_7a70,
+        d3d_render_state::save_shader_state(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_7a90,
+        d3d_render_state::restore_shader_state(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_7ab0,
+        d3d_render_state::init_render_state(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_8af0,
+        d3d_render_state::apply_default_alpha(Ptr)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_7af0,
@@ -149,13 +176,8 @@ fn render_state_materials_and_properties() {
         .run()
         .assert_same();
 
-    for target in [
-        entry!(0x00e8_7c30, d3d_render_state::set_dither(Ptr, u32)),
-        entry!(0x00e8_7ea0, d3d_render_state::set_shade(Ptr, u32)),
-        entry!(0x00e8_7ed0, d3d_render_state::set_specular(Ptr, u32)),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 let (rs, _) = setup_rs_world(e);
@@ -163,9 +185,22 @@ fn render_state_materials_and_properties() {
                 e.mem.set_u8(prop + 0x18, c.word(0).to_le_bytes()[0]);
                 vec![rs, prop]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e8_7c30, d3d_render_state::set_dither(Ptr, u32)))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e8_7ea0, d3d_render_state::set_shade(Ptr, u32)))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00e8_7ed0,
+        d3d_render_state::set_specular(Ptr, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(0x00e8_7c50, d3d_render_state::set_fog(Ptr, u32)))
         .family(&SHADER)
@@ -324,12 +359,8 @@ fn render_state_defaults_construct_and_accessors() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e8_86b0, d3d_render_state::get_max_fog_factor(Ptr) -> f32),
-        entry!(0x00e8_86c0, d3d_render_state::get_fog_scale(Ptr) -> f32),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::F32])
             .float_sweep(6)
@@ -339,9 +370,15 @@ fn render_state_defaults_construct_and_accessors() {
                 e.mem.set_u32(rs + 0x88, c.f32(0).to_bits());
                 vec![rs]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e8_86b0, d3d_render_state::get_max_fog_factor(Ptr) -> f32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e8_86c0, d3d_render_state::get_fog_scale(Ptr) -> f32))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00e8_86d0,
@@ -376,24 +413,35 @@ fn render_state_defaults_construct_and_accessors() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e8_8760, d3d_render_state::set_left_handed(Ptr, u8)),
-        entry!(
-            0x00e8_8ab0,
-            d3d_render_state::set_force_normalize_normals(Ptr, u8)
-        ),
-        entry!(0x00e8_8c20, d3d_render_state::set_flag_byte_18(Ptr, u8)),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .inputs(&[Input::Of(&[0, 1, 7])])
             .setup(|e, c| {
                 let (rs, _) = setup_rs_world(e);
                 vec![rs, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e8_8760,
+        d3d_render_state::set_left_handed(Ptr, u8)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_8ab0,
+        d3d_render_state::set_force_normalize_normals(Ptr, u8)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_8c20,
+        d3d_render_state::set_flag_byte_18(Ptr, u8)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_87d0,
@@ -538,27 +586,28 @@ fn render_state_defaults_construct_and_accessors() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(
-            0x00e8_8ac0,
-            d3d_render_state::get_force_normalize_normals(Ptr) -> u8
-        ),
-        entry!(
-            0x00e8_8ae0,
-            d3d_render_state::get_internal_normalize_normals(Ptr) -> u8
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
-            .setup(|e, _| {
-                let (rs, _) = setup_rs_world(e);
-                e.mem.set_u8(rs + 0x10f4, 1);
-                e.mem.set_u8(rs + 0x10f5, 7);
-                vec![rs]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        diff.family(&SHADER).setup(|e, _| {
+            let (rs, _) = setup_rs_world(e);
+            e.mem.set_u8(rs + 0x10f4, 1);
+            e.mem.set_u8(rs + 0x10f5, 7);
+            vec![rs]
+        })
+    };
+    Diff::new(entry!(
+        0x00e8_8ac0,
+        d3d_render_state::get_force_normalize_normals(Ptr) -> u8
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e8_8ae0,
+        d3d_render_state::get_internal_normalize_normals(Ptr) -> u8
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e8_8bb0,

@@ -38,7 +38,6 @@ const COPY_VECTOR: u32 = 0x004b_4db0;
 const ZERO_VECTOR: u32 = 0x0126_7e30;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// Vtables of the chain of base classes the constructor steps through, ending in
 /// `bhkCapsuleShape`'s, and the object counters it raises.
 const BASE_VTABLE_A: u32 = 0x0103_0bf4;
@@ -668,7 +667,7 @@ pub fn bhk_capsule_shape_get_viewer_strings(
         )
     );
     let name = e.mem.u32(CAPSULE_SHAPE_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     leave_scope(e, scope);
 }

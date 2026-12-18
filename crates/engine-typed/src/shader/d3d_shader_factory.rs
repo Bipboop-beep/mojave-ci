@@ -57,14 +57,8 @@ const NO_NAME_TEXT: u32 = 0x010f_0b20;
 const NOT_FOUND_TEXT: u32 = 0x010f_0b54;
 const SHADER_INTERFACE_RTTI: u32 = 0x0126_f75c;
 
-const MAP_LOOKUP: u32 = 0x00a5_3c30;
 const SHADER_MAP_STEP: u32 = 0x00b5_7f20;
-const SHADER_GET_IMPL: u32 = 0x00cc_0760;
-const REGISTER_D3D_SHADER: u32 = 0x00e7_52b0;
-const PURGE_ALL_D3D_SHADERS: u32 = 0x00e7_5380;
-const PROGRAM_FACTORY_INSTANCE: u32 = 0x00e9_2eb0;
 const FIRST_PROGRAM_DIRECTORY: u32 = 0x00e9_2fe0;
-const NEXT_PROGRAM_DIRECTORY: u32 = 0x00e9_3000;
 const ADD_PROGRAM_DIRECTORY: u32 = 0x00e9_3960;
 const REMOVE_PROGRAM_DIRECTORY: u32 = 0x00e9_3bb0;
 const REMOVE_ALL_PROGRAM_DIRECTORIES: u32 = 0x00e9_3cc0;
@@ -213,7 +207,12 @@ fn next_library(e: &mut Engine, map: u32, iterator: u32) -> u32 {
 }
 
 fn on_program_factory(e: &mut Engine, target: u32, word: Option<u32>) -> u32 {
-    let factory = e.call(PROGRAM_FACTORY_INSTANCE, &args![]).u32();
+    let factory = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2eb0,
+        crate::shader::program_factory::get_instance(e)
+    ))
+    .u32();
     if factory == 0 {
         return 0;
     }
@@ -243,18 +242,11 @@ fn format_shader_key(e: &mut Engine, buffer: u32, name: u32, number: u32) {
     typed_call!(
         super::FAMILY,
         0x00a3_05b0,
-        ni_sprintf(
-            e,
-            Ptr::new(buffer),
-            KEY_BUFFER_SIZE,
-            Ptr::new(SHADER_KEY_FORMAT),
-            &[name, number],
-        );
+        ni_sprintf_entry(e, &args![buffer, KEY_BUFFER_SIZE, SHADER_KEY_FORMAT, name, number]);
         words buffer, KEY_BUFFER_SIZE, SHADER_KEY_FORMAT, name, number
     );
 }
 
-// Typed from 00a305b0
 pub fn ni_sprintf(
     e: &mut Engine,
     buffer: Ptr,
@@ -282,6 +274,7 @@ pub fn ni_sprintf(
     result
 }
 
+// Typed from 00a305b0
 pub fn ni_sprintf_entry(e: &mut Engine, words: &[u32]) -> Ret {
     ni_sprintf(
         e,
@@ -318,7 +311,11 @@ pub fn set_renderer(e: &mut Engine, this: Ptr, renderer: u32) {
 pub fn purge_all_shader_renderer_data(e: &mut Engine, this: Ptr) {
     let renderer = e.mem.u32(this.addr().wrapping_add(0x24));
     if renderer != 0 {
-        e.call(PURGE_ALL_D3D_SHADERS, &args![renderer]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e7_5380,
+            crate::shader::dx9_renderer_ops::purge_all_d3d_shaders(e, crate::word_as(renderer))
+        );
     }
 }
 
@@ -354,11 +351,16 @@ pub fn get_first_program_directory(e: &mut Engine, _this: Ptr, word: u32) -> u32
 
 // Typed from 00e91f40
 pub fn get_next_program_directory(e: &mut Engine, _this: Ptr, word: u32) -> u32 {
-    let factory = e.call(PROGRAM_FACTORY_INSTANCE, &args![]).u32();
+    let factory = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2eb0,
+        crate::shader::program_factory::get_instance(e)
+    ))
+    .u32();
     if factory == 0 {
         return 0;
     }
-    e.call(NEXT_PROGRAM_DIRECTORY, &args![word]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_3000, crate::shader::program_factory::get_next_program_directory(e, crate::word_as(word)); registers word).u32()
 }
 
 // Typed from 00e91f60
@@ -410,7 +412,7 @@ pub fn retrieve_shader(
         typed_call!(
             crate::nimain::FAMILY,
             0x00aa_0020,
-            crate::nimain::shader_factory::report_error(e, 1, 0, Ptr::new(NO_NAME_TEXT), &[]);
+            crate::nimain::shader_factory::report_error_entry(e, &args![1u32, 0u32, NO_NAME_TEXT]);
             words 1u32, 0u32, NO_NAME_TEXT
         );
         return 0;
@@ -430,7 +432,15 @@ pub fn retrieve_shader(
                 if shader != 0 {
                     e.vcall(base, 0x18, &args![shader, implementation]);
                     let renderer = e.mem.u32(base.wrapping_add(0x24));
-                    e.call(REGISTER_D3D_SHADER, &args![renderer, shader]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00e7_52b0,
+                        crate::shader::dx9_renderer_ops::register_d3d_shader(
+                            e,
+                            crate::word_as(renderer),
+                            crate::word_as(shader)
+                        )
+                    );
                     let renderer = e.mem.u32(base.wrapping_add(0x24));
                     typed_call!(
                         super::FAMILY,
@@ -452,13 +462,7 @@ pub fn retrieve_shader(
         typed_call!(
             crate::nimain::FAMILY,
             0x00aa_0020,
-            crate::nimain::shader_factory::report_error(
-                e,
-                1,
-                0,
-                Ptr::new(NOT_FOUND_TEXT),
-                &[name, implementation],
-            );
+            crate::nimain::shader_factory::report_error_entry(e, &args![1u32, 0u32, NOT_FOUND_TEXT, name, implementation]);
             words 1u32, 0u32, NOT_FOUND_TEXT, name, implementation
         );
     }
@@ -477,7 +481,7 @@ pub fn find_shader(e: &mut Engine, this: Ptr, name: u32, number: u32) -> u32 {
         e.mem.set_u32(found, 0);
         format_shader_key(e, buffer, name, number);
         let map = e.mem.u32(this.addr().wrapping_add(0x28));
-        let hit = e.call(MAP_LOOKUP, &args![map, buffer, found]).u8();
+        let hit = engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(buffer), crate::word_as(found)); registers map, buffer, found).u8();
         if hit != 0 {
             e.mem.u32(found)
         } else {
@@ -499,7 +503,7 @@ pub fn release_shader_from_library(
     }
     if e.vcall(base, 0xc, &args![name, implementation]).u32() == 0 {
         let any = e.vcall(base, 0xc, &args![name, 0xffff_ffffu32]).u32();
-        if any == 0 || e.call(SHADER_GET_IMPL, &args![any]).u32() != implementation {
+        if any == 0 || engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(any)); registers any).u32() != implementation {
             return false;
         }
     }
@@ -521,7 +525,7 @@ pub fn release_shader_from_library_by_shader(e: &mut Engine, this: Ptr, shader: 
     )
     .addr();
     let name = e.mem.u32(name_at);
-    let implementation = e.call(SHADER_GET_IMPL, &args![shader]).u32();
+    let implementation = engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(shader)); registers shader).u32();
     let found = e.vcall(base, 0xc, &args![name, implementation]).u32();
     if found == 0 || found != shader {
         let name_at = typed_call!(
@@ -592,7 +596,15 @@ pub fn restore_all_shader_renderer_data(e: &mut Engine, this: Ptr) {
                 );
                 e.vcall(shader, 0xd0, &args![]);
                 let renderer = e.mem.u32(base.wrapping_add(0x24));
-                e.call(REGISTER_D3D_SHADER, &args![renderer, shader]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e7_52b0,
+                    crate::shader::dx9_renderer_ops::register_d3d_shader(
+                        e,
+                        crate::word_as(renderer),
+                        crate::word_as(shader)
+                    )
+                );
             }
         }
     });

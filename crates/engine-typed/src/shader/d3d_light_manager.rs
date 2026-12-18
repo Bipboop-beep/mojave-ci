@@ -24,7 +24,6 @@ const LIGHT_RANGE_GLOBAL: u32 = 0x0126_f9c4;
 const LEAST_DIMMER_GLOBAL: u32 = 0x0101_3ea4;
 const AMBIENT_SCALE_GLOBAL: u32 = 0x0101_e568;
 
-const LIGHT_MAP_GET_AT: u32 = 0x00a5_3c30;
 const LIGHT_LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const LIGHT_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 
@@ -194,7 +193,7 @@ pub fn light_entry_update(e: &mut Engine, this: Ptr, light: u32) -> bool {
         2 => {
             e.mem.set_u32(base, 1);
             for i in 0..3u32 {
-                copy_quiet_f32(
+                copy_x87_float(
                     e,
                     light.wrapping_add(0x8c + 4 * i),
                     base.wrapping_add(0x34 + 4 * i),
@@ -205,7 +204,7 @@ pub fn light_entry_update(e: &mut Engine, this: Ptr, light: u32) -> bool {
         3 => {
             e.mem.set_u32(base, 3);
             for i in 0..3u32 {
-                copy_quiet_f32(
+                copy_x87_float(
                     e,
                     light.wrapping_add(0xf0 + 4 * i),
                     base.wrapping_add(0x40 + 4 * i),
@@ -216,14 +215,14 @@ pub fn light_entry_update(e: &mut Engine, this: Ptr, light: u32) -> bool {
         4 => {
             e.mem.set_u32(base, 2);
             for i in 0..3u32 {
-                copy_quiet_f32(
+                copy_x87_float(
                     e,
                     light.wrapping_add(0x8c + 4 * i),
                     base.wrapping_add(0x34 + 4 * i),
                 );
             }
             for i in 0..3u32 {
-                copy_quiet_f32(
+                copy_x87_float(
                     e,
                     light.wrapping_add(0xfc + 4 * i),
                     base.wrapping_add(0x40 + 4 * i),
@@ -241,7 +240,7 @@ pub fn light_entry_update(e: &mut Engine, this: Ptr, light: u32) -> bool {
     };
     if positioned {
         for i in 0..3u32 {
-            copy_quiet_f32(
+            copy_x87_float(
                 e,
                 light.wrapping_add(0xf0 + 4 * i),
                 base.wrapping_add(0x54 + 4 * i),
@@ -669,7 +668,7 @@ pub fn light_manager_remove_light(e: &mut Engine, this: Ptr, light: u32) {
         let local = slot + 4;
         e.mem.set_u32(slot, entry);
         if entry != 0 {
-            e.call(LIGHT_MAP_GET_AT, &args![this, light, slot]);
+            engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(this), crate::word_as(light), crate::word_as(slot)));
             let device = e.mem.u32(base.wrapping_add(0x1c));
             let index = e.mem.u32(entry.wrapping_add(0x6c));
             e.vcall(device, SLOT_DEVICE_LIGHT_ENABLE, &args![index, 0u32]);
@@ -683,7 +682,7 @@ pub fn light_manager_remove_light(e: &mut Engine, this: Ptr, light: u32) {
             ni_sized_delete(e, entry, LIGHT_ENTRY_SIZE);
             return;
         }
-        if e.call(LIGHT_MAP_GET_AT, &args![this, light, slot]).bool() {
+        if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(this), crate::word_as(light), crate::word_as(slot)); registers this, light, slot).bool() {
             remove_light_from_map(e, this, light);
             e.mem.set_u32(local, light);
             remove_light_from_list(e, base.wrapping_add(0x10), local);

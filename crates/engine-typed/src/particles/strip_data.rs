@@ -9,7 +9,7 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `BSStripPSysData` vtable, size, RTTI record and field offsets.
 const VTABLE: u32 = 0x010b_e514;

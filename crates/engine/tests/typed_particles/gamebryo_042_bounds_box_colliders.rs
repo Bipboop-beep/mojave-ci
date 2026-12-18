@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{
     bound_update, box_emitter, collider_base, collider_manager, NiPSysBoundUpdateModifier,
     NiPSysData,
@@ -14,7 +15,8 @@ fn f(v: f32) -> u32 {
 
 #[test]
 fn bound_update_modifier_all_11_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_d710, bound_update::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_d710, bound_update::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -23,10 +25,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d6d0,
         bound_update::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -35,13 +38,14 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d6e0,
         bound_update::is_equal(
             Ptr<NiPSysBoundUpdateModifier>,
             Ptr<NiPSysBoundUpdateModifier>,
         ) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[2, 5])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -55,10 +59,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_dc70,
         bound_update::set_system_pointer(Ptr<NiPSysBoundUpdateModifier>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -74,13 +79,14 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_dca0,
         bound_update::scalar_deleting_destructor(
             Ptr<NiPSysBoundUpdateModifier>,
             u32,
         ) -> Ptr<NiPSysBoundUpdateModifier>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -91,13 +97,14 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_dec0,
         bound_update::create_clone(
             Ptr<NiPSysBoundUpdateModifier>,
             Ptr<_>,
         ) -> Ptr<NiPSysBoundUpdateModifier>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
@@ -111,10 +118,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .assert_same();
 
     // 00c2d880 strip_bound_update (ROUNDING_BY_THREAD)
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d880,
         bound_update::strip_bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0xffff, 1, 3]), Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -165,10 +173,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .assert_same();
 
     // 00c2dce0 mesh_bound_update (ROUNDING_BY_THREAD)
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_dce0,
         bound_update::mesh_bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0xffff, 2, 4]), Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -214,10 +223,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .assert_same();
 
     // 00c2e370 LoadBinary, 00c2e3f0 SaveBinary, 00c2e430 GetViewerStrings
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e370,
         bound_update::load_binary(Ptr<NiPSysBoundUpdateModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0064, 0x0a01_0065])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -227,10 +237,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e3f0,
         bound_update::save_binary(Ptr<NiPSysBoundUpdateModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -241,10 +252,11 @@ fn bound_update_modifier_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e430,
         bound_update::get_viewer_strings(Ptr<NiPSysBoundUpdateModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0xffff, 4])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -258,7 +270,8 @@ fn bound_update_modifier_all_11_functions_match_translation() {
 
 #[test]
 fn box_emitter_all_11_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_01c0, box_emitter::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_01c0, box_emitter::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -267,10 +280,11 @@ fn box_emitter_all_11_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_fdd0,
         box_emitter::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -280,10 +294,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0150,
         box_emitter::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -299,10 +314,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0160,
         box_emitter::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 0x6666])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -312,10 +328,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0170,
         box_emitter::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -335,10 +352,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_02f0,
         box_emitter::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
@@ -351,7 +369,8 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_0350, box_emitter::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_0350, box_emitter::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -361,10 +380,11 @@ fn box_emitter_all_11_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0390,
         box_emitter::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -373,10 +393,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_03b0,
         box_emitter::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -408,10 +429,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0440,
         box_emitter::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -422,10 +444,11 @@ fn box_emitter_all_11_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_04d0,
         box_emitter::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 32])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -440,7 +463,8 @@ fn box_emitter_all_11_functions_match_translation() {
 #[test]
 fn collider_base_and_manager_all_26_functions_match_translation() {
     // ---- NiPSysCollider (13 functions) ----
-    cp9_diff(entry!(0x00c3_27e0, collider_base::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_27e0, collider_base::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -449,10 +473,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2450,
         collider_base::resolve(Ptr<_>, f32, u32, u32, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -467,10 +492,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2490,
         collider_base::update(Ptr<_>, f32, u32, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -492,10 +518,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2510,
         collider_base::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -518,10 +545,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2580,
         collider_base::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -541,10 +569,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2610,
         collider_base::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -560,10 +589,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2680,
         collider_base::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -577,10 +607,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_26b0,
         collider_base::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -611,10 +642,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2780,
         collider_base::construct(Ptr<_>, f32, u8, u8, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[f(0.75), 0x7f80_0001]), Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -623,10 +655,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_27f0,
         collider_base::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -641,10 +674,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2840,
         collider_base::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -654,10 +688,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_2900,
         collider_base::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -673,10 +708,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_29c0,
         collider_base::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -695,7 +731,8 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .assert_same();
 
     // ---- NiPSysColliderManager (13 functions) ----
-    cp9_diff(entry!(0x00c2_d540, collider_manager::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_d540, collider_manager::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -704,10 +741,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_cf90,
         collider_manager::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -716,10 +754,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d300,
         collider_manager::update(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -742,10 +781,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d3b0,
         collider_manager::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -762,10 +802,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d410,
         collider_manager::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -778,10 +819,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d440,
         collider_manager::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -796,10 +838,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d4a0,
         collider_manager::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -813,10 +856,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d4d0,
         collider_manager::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -827,10 +871,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d4f0,
         collider_manager::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -850,10 +895,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d550,
         collider_manager::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
@@ -864,7 +910,8 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_d5b0, collider_manager::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_d5b0, collider_manager::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -874,10 +921,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d5e0,
         collider_manager::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -892,10 +940,11 @@ fn collider_base_and_manager_all_26_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_d630,
         collider_manager::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 16])])
     .setup(|e, c| {
         setup_cp9_world(e);

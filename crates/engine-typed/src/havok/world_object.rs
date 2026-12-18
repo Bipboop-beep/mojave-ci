@@ -27,7 +27,6 @@ const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
-const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
 /// `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream, no further argument) as
 /// `LinkObject` calls it, and the dynamic-cast test `00653290` (`this` = an object, `(rtti)`,
@@ -54,7 +53,6 @@ const LINKED_FORMAT: u32 = 0x010c_59e4;
 const LINKED_NAME: u32 = 0x0105_c390;
 /// `NiGetViewerString` of a word (`00a7d330`) and of text (`00a7d5e0`, `(name, text)`);
 /// `sprintf_s` (`00406d00`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// `kernel32` `InterlockedIncrement` / `InterlockedDecrement` import slots.
@@ -299,7 +297,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
     }
     engine_core::typed_call!(
         crate::nimain::FAMILY,
-        NI_OBJECT_REGISTER_STREAMABLES,
+        0x00a8_1fe0,
         crate::nimain::skin_partition::register_streamables(
             e,
             crate::word_as(this),
@@ -574,7 +572,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         )
     );
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     add_viewer_string(e, strings, text);
     let filter = filter_word(e, this.addr());
     e.with_stack(4, |e, cell| {

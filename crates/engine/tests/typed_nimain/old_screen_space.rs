@@ -6,6 +6,7 @@ use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
     register_stream_doubles, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
 };
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{old_screen_space, NIMAIN};
@@ -604,27 +605,8 @@ fn element_array_and_pool_helpers() {
 
 #[test]
 fn polygon_and_texture_array_set_at() {
-    for (addr, func, guard) in [
-        (
-            0x00a9_08b0u32,
-            entry!(
-                0x00a9_08b0,
-                old_screen_space::polygon_array_set_at(Ptr, u32, Ptr)
-            ),
-            POLYGON_NULL_GUARD,
-        ),
-        (
-            0x00a9_0980u32,
-            entry!(
-                0x00a9_0980,
-                old_screen_space::texture_array_set_at(Ptr, u32, Ptr)
-            ),
-            TEXTURE_NULL_GUARD,
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&NIMAIN)
+    let configure = |diff: Diff, guard: u32| {
+        diff.family(&NIMAIN)
             .goes_by_address(&[CRT_ATEXIT])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(move |e, c| {
@@ -669,9 +651,21 @@ fn polygon_and_texture_array_set_at() {
                 e.mem.set_u32(val_slot, val);
                 vec![arr, index, val_slot]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00a9_08b0,
+        old_screen_space::polygon_array_set_at(Ptr, u32, Ptr)
+    ))
+    .with(|d| configure(d, POLYGON_NULL_GUARD))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a9_0980,
+        old_screen_space::texture_array_set_at(Ptr, u32, Ptr)
+    ))
+    .with(|d| configure(d, TEXTURE_NULL_GUARD))
+    .run()
+    .assert_same();
 }
 
 #[test]

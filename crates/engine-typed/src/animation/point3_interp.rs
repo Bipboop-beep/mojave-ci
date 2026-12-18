@@ -60,7 +60,6 @@ const POS_DATA_GET_SEQUENCE_DATA: u32 = 0x00a4_9140;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 /// `NiGetViewerString` (`00a7d330`), its pointer overload (`00a7d5a0`), `NiPoint3`'s
 /// (`00a59af0`) and the viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const POINT_VIEWER_STRING: u32 = 0x00a5_9af0;
 const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -516,7 +515,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         push_viewer_string(e, strings.addr(), slot, text);
         let text = e
             .call(

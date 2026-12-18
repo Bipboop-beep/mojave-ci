@@ -96,16 +96,7 @@ const ATEXIT: u32 = 0x00ec_658f;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
-const TIME_CONTROLLER_CONSTRUCT: u32 = 0x00a6_d220;
-const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const TIME_CONTROLLER_IS_EQUAL: u32 = 0x00a6_cc80;
-const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-const TIME_CONTROLLER_LINK_OBJECT: u32 = 0x00a6_d500;
-const TIME_CONTROLLER_LOAD_BINARY: u32 = 0x00a6_d5e0;
-const TIME_CONTROLLER_SAVE_BINARY: u32 = 0x00a6_d730;
-const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
-const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 const OBJECT_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
@@ -236,7 +227,7 @@ fn read_stream(e: &mut Engine, input: Ptr, data: u32, size: u32) {
 /// active sequences, the sequence-name map with 0x25 buckets, the cumulative flag `cumulative`,
 /// no temporary blend sequences and no palette.
 fn construct_manager_fields(e: &mut Engine, this: Ptr, cumulative: u8) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     let a = this.addr();
     e.mem.set_u32(a, NI_CONTROLLER_MANAGER_VTABLE);
     e.mem.set_u32(a + 0x38, 0);
@@ -381,7 +372,7 @@ pub fn controller_manager_post_link_object(e: &mut Engine, this: Ptr, stream: Pt
 /// at the same index must be both null and the same, or both set and accepted by the first one's
 /// `IsEqual`.
 pub fn controller_manager_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cc80, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
@@ -964,7 +955,7 @@ pub fn detach_all_sequences(e: &mut Engine, this: Ptr) {
 /// through the stream's output stream, saves the link id of each non-null sequence with the
 /// stream's virtual slot 0x30 (`SaveLinkID`) and then that of the object palette (`+0x78`).
 pub fn controller_manager_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d730, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let output = Ptr::new(e.mem.u32(stream.addr() + NISTREAM_OSTR));
     let cumulative = e.mem.u8(this.addr() + CUMULATIVE);
     e.with_stack(8, |e, data| {
@@ -1003,7 +994,7 @@ pub fn controller_manager_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (`+0xd8` of the stream), makes the object palette (`+0x78`) the object `ResolveLinkID`
 /// answers, as a pointer assignment.
 pub fn controller_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d5e0, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let input = Ptr::new(e.mem.u32(stream.addr() + NISTREAM_ISTR));
     let flag = e.with_stack(8, |e, data| {
         read_stream(e, input, data.addr(), 1);
@@ -1112,7 +1103,7 @@ pub fn controller_manager_destructor(e: &mut Engine, this: Ptr) {
         0x00a4_7600,
         super::sequence_native::controllers_delete_storage(e, Ptr::new(elements))
     );
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a2ec50
@@ -1354,7 +1345,7 @@ pub fn controller_manager_construct_with_target(
     cumulative: u8,
 ) -> Ptr {
     construct_manager_fields(e, this, cumulative);
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d450, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     let palette = new_palette(e, target.addr(), 0x4f);
     assign_pointer(e, this.addr() + OBJECT_PALETTE, palette);
     construct_listener(e, this);
@@ -1491,7 +1482,7 @@ pub fn get_temp_blend_sequence(e: &mut Engine, this: Ptr, source: Ptr, extra: u3
             typed_call!(
                 crate::shader::FAMILY,
                 0x00e8_ea60,
-                crate::shader::d3d_program_cache::resource_set_add(e, Ptr::new(pool), local.addr(),)
+                crate::shader::d3d_program_cache::resource_set_add(e, pool, local.addr())
             );
             if temp != 0 {
                 release(e, temp);
@@ -1567,7 +1558,7 @@ fn next_set_slot(e: &mut Engine, set: Ptr) -> u32 {
 /// it to the destination through `00a2f0c0` (name `011f49e0`, no stored targets), and clones
 /// the palette (`+0x78`) into the destination's as a pointer assignment.
 pub fn controller_manager_copy_members(e: &mut Engine, this: Ptr, destination: Ptr, process: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(process)); registers this, destination, process);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cfe0, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(process)); registers this, destination, process);
     let cumulative = e.mem.u8(this.addr() + CUMULATIVE);
     e.mem.set_u8(destination.addr() + CUMULATIVE, cumulative);
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
@@ -1613,7 +1604,7 @@ pub fn controller_manager_copy_members(e: &mut Engine, this: Ptr, destination: P
 /// (`+0x6c` of the clone, grown first when full), or, when it has none, the sequence itself;
 /// finally runs the palette's `ProcessClone` (virtual slot 0x68).
 pub fn controller_manager_process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d0c0, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
     let mut index = 0u32;
     if 0 < e.get(sequences, NiTArray::m_usSize) {
@@ -1762,7 +1753,7 @@ pub fn controller_manager_create(e: &mut Engine) -> Ptr {
 /// is the empty string, and it is appended to the sequence array (through a counted local) and
 /// entered in the name map.
 pub fn controller_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
     let sequences: Ptr<NiTArray> = this.byte_add(SEQUENCE_ARRAY).cast();
     typed_call!(

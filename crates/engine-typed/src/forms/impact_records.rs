@@ -499,7 +499,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048aa80;
 const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
-const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
 const NO_HEALTH: u32 = 0x0101_a6b0;
 const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
@@ -1744,7 +1743,7 @@ fn new_tri_shape(
     if block == 0 {
         return 0;
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(vertex_count), crate::word_as(vertices), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count), crate::word_as(triangles)); registers block, vertex_count, vertices, 0u32, colors, 0u32, 0u32, 0u32, triangle_count, triangles)
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4410, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(vertex_count), crate::word_as(vertices), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count), crate::word_as(triangles)); registers block, vertex_count, vertices, 0u32, colors, 0u32, 0u32, 0u32, triangle_count, triangles)
     .u32()
 }
 

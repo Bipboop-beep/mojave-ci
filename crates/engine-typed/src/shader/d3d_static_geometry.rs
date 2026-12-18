@@ -41,8 +41,6 @@ const BLOCK_DUMP_GLOBAL: u32 = 0x0126_fa30;
 const UNSHARED_GROUP_INSTANCE: u32 = 0x0126_fa34;
 const POOL_FLAG_GLOBAL: u32 = 0x0126_f0d0;
 
-const MAP_GET_AT: u32 = 0x00a5_3c30;
-
 const SLOT_DELETE: u32 = 0x00;
 const SLOT_COM_ADD_REF: u32 = 0x04;
 const SLOT_COM_RELEASE: u32 = 0x08;
@@ -460,7 +458,7 @@ pub fn static_group_create_chip(e: &mut Engine, this: Ptr, data: Ptr, stream: u3
     let set = e.with_stack(4, |e, found| {
         let found = found.addr();
         e.mem.set_u32(found, 0);
-        let held = e.call(MAP_GET_AT, &args![map, key, found]).bool();
+        let held = engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(key), crate::word_as(found)); registers map, key, found).bool();
         let set = e.mem.u32(found);
         if held && set != 0 {
             return set;

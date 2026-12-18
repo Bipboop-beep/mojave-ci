@@ -69,7 +69,6 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 /// array's grow (`0096ad30`; `thiscall`: new size) and store (`0096ae90`; `thiscall`: index,
 /// address of the string).
 const NI_FLOAT_DATA_RTTI: u32 = 0x011f_3748;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_VALUE: u32 = 0x00a7_d510;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -460,7 +459,7 @@ pub fn ni_float_data_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr)
     let strings = strings.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = e.mem.u32(NI_FLOAT_DATA_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let num_keys = e.mem.u32(this.addr().wrapping_add(NUM_KEYS));
     let text = e

@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{mesh_update, planar_collider, radial_field};
 
 fn f(v: f32) -> u32 {
@@ -159,15 +160,17 @@ fn make_pool(e: &mut Engine, items: &[u32], max_size: u16) -> u32 {
 
 #[test]
 fn radial_field_methods_match_translation() {
-    cp9_diff(entry!(0x00c2_85c0, radial_field::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_85c0, radial_field::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_7770,
         radial_field::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -178,10 +181,11 @@ fn radial_field_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_85a0,
         radial_field::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -191,10 +195,11 @@ fn radial_field_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_85d0,
         radial_field::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -204,10 +209,11 @@ fn radial_field_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8620,
         radial_field::update_no_attenuation_no_dir_no_dist(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -231,10 +237,11 @@ fn radial_field_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8760,
         radial_field::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -244,10 +251,11 @@ fn radial_field_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_87a0,
         radial_field::update(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -307,10 +315,11 @@ fn radial_field_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8a90,
         radial_field::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -326,15 +335,17 @@ fn radial_field_methods_match_translation() {
 
 #[test]
 fn planar_collider_lifecycle_and_io_match_translation() {
-    cp9_diff(entry!(0x00c2_99d0, planar_collider::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_99d0, planar_collider::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8d00,
         planar_collider::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -344,10 +355,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_7ac0,
         planar_collider::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 0x5555])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -357,10 +369,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9450,
         planar_collider::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -400,10 +413,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9770,
         planar_collider::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -413,7 +427,7 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9900,
         planar_collider::construct(
             Ptr<_>,
@@ -432,6 +446,7 @@ fn planar_collider_lifecycle_and_io_match_translation() {
             u32,
         ) -> Ptr<_>
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -455,10 +470,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_99e0,
         planar_collider::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -473,10 +489,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9a30,
         planar_collider::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -486,7 +503,8 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_9af0, planar_collider::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_9af0, planar_collider::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -496,10 +514,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_97f0,
         planar_collider::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -511,10 +530,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9870,
         planar_collider::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -553,10 +573,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9b70,
         planar_collider::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 20])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -575,10 +596,11 @@ fn planar_collider_lifecycle_and_io_match_translation() {
 
 #[test]
 fn planar_collider_math_methods_match_translation() {
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9320,
         planar_collider::update(Ptr<_>, f32, Ptr<_>, u32)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -603,10 +625,11 @@ fn planar_collider_math_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_94b0,
         planar_collider::set_resolve_constants(Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -672,10 +695,11 @@ fn planar_collider_math_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8d10,
         planar_collider::resolve(Ptr<_>, f32, Ptr<_>, Ptr<_>, u32) -> u32
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -739,15 +763,17 @@ fn planar_collider_math_methods_match_translation() {
 
 #[test]
 fn mesh_update_methods_match_translation() {
-    cp9_diff(entry!(0x00c2_1720, mesh_update::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_1720, mesh_update::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1840,
         mesh_update::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 12])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -757,10 +783,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0f00,
         mesh_update::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -770,10 +797,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0f30,
         mesh_update::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -793,10 +821,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0f80,
         mesh_update::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -808,10 +837,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_0fd0,
         mesh_update::array_pop_back(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -828,10 +858,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1080,
         mesh_update::update(Ptr<_>, f32, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -876,10 +907,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_11c0,
         mesh_update::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -894,10 +926,11 @@ fn mesh_update_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1230,
         mesh_update::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -945,10 +978,11 @@ fn mesh_update_methods_match_translation() {
 
 #[test]
 fn mesh_update_pools_and_cloning_match_translation() {
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_12b0,
         mesh_update::fill_pool(Ptr<_>, u32, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -981,10 +1015,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1340,
         mesh_update::remove_from_pool(Ptr<_>, u32, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1017,10 +1052,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1400,
         mesh_update::initialize(Ptr<_>, Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1056,10 +1092,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_14c0,
         mesh_update::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1075,10 +1112,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1550,
         mesh_update::post_link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1108,10 +1146,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_15d0,
         mesh_update::set_mesh_at(Ptr<_>, u32, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1162,10 +1201,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1730,
         mesh_update::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1174,10 +1214,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1770,
         mesh_update::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1198,7 +1239,8 @@ fn mesh_update_pools_and_cloning_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_17f0, mesh_update::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_17f0, mesh_update::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1208,10 +1250,11 @@ fn mesh_update_pools_and_cloning_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1890,
         mesh_update::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);

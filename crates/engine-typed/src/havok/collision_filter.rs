@@ -24,7 +24,6 @@ use super::FAMILY;
 const FORMAT: u32 = 0x0040_6d00;
 const VIEWER_STRING_OF_TEXT: u32 = 0x00a7_d5e0;
 const VIEWER_STRING_OF_BOOL: u32 = 0x00a7_d370;
-const VIEWER_STRING_OF_INT: u32 = 0x00a7_d510;
 /// The format strings and labels of the viewer strings.
 const FORMAT_FILTER: u32 = 0x010c_54b0;
 const FORMAT_GROUP: u32 = 0x010c_584c;
@@ -793,7 +792,7 @@ pub fn c_filter_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             .u32();
         store_text(e, array, slot);
     } else if (info >> 0xf) & 1 != 0 {
-        slot = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_OF_INT, crate::nimain::viewer_strings::u32_value(e, crate::word_as(LABEL_PART), crate::word_as(part)); registers LABEL_PART, part).u32();
+        slot = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e, crate::word_as(LABEL_PART), crate::word_as(part)); registers LABEL_PART, part).u32();
         store_text(e, array, slot);
     }
     for (label, shift) in [(LABEL_NO_COLLISION, 0xe), (LABEL_SCALED, 0xd)] {

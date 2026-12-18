@@ -75,7 +75,6 @@ const QUAT_TRANSFORM_GET_VIEWER_STRINGS: u32 = 0x00a3_8cb0;
 /// text maker (`00a7d330`, one word: the name) and `NiTArray`'s size slot and element setter
 /// (`0096ad30`, `0096ae90`).
 const RTTI: u32 = 0x011f_371c;
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
@@ -498,7 +497,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     e.with_stack(4, |e, slot| {
         append_viewer_string(e, strings, slot.addr(), text);
     });

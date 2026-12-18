@@ -20,7 +20,6 @@ const SPHERE_REP_SHAPE_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 /// `NiGetViewerString` for a text (`00a7d330`) and for a float under a name (`00a7d550`).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 /// The string array's grow (`0096ad30`) and store (`0096ae90`).
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
@@ -154,7 +153,7 @@ pub fn bhk_convex_shape_get_viewer_strings(e: &mut Engine, this: Ptr, list: u32)
     let old = enter_scope(e);
     e.call(SPHERE_REP_SHAPE_GET_VIEWER_STRINGS, &args![this, list]);
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     let radius = f32::from_bits(radius_bits(e, this));
     let scaled = radius * e.global::<f32>(RADIUS_SCALE);

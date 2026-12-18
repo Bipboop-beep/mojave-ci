@@ -18,9 +18,6 @@ const PROGRAM_FACTORY_GLOBAL: u32 = 0x0126_fa10;
 const GLOBAL_RENDERER: u32 = 0x011f_4748;
 const PROGRAM_FACTORY_SIZE: u32 = 0x80;
 
-const PROGRAM_FACTORY_SET_RENDERER: u32 = 0x00e9_2f70;
-const PROGRAM_FACTORY_CONSTRUCT: u32 = 0x00e9_3ad0;
-const PROGRAM_FACTORY_SHUTDOWN: u32 = 0x00e9_2ec0;
 const FACTORY_FAILED_FMT: u32 = 0x010e_f488;
 
 const SHADER_PROGRAM_VTABLE: u32 = 0x010e_f73c;
@@ -28,8 +25,6 @@ const SHADER_PROGRAM_RTTI: u32 = 0x0126_f9a4;
 const SHADER_PROGRAM_SIZE: u32 = 0x2c;
 
 const VERTEX_SHADER_VTABLE: u32 = 0x010e_f87c;
-const FACTORY_REMOVE_VERTEX_SHADER: u32 = 0x00e9_3790;
-const RENDERER_PURGE_VERTEX_SHADER: u32 = 0x00e6_9a00;
 const FACTORY_RECREATE_VERTEX_SHADER: u32 = 0x00e9_2ed0;
 
 const RENDERER_DEVICE_OFFSET: u32 = 0x288;
@@ -149,7 +144,7 @@ pub fn initialize_shader_system(e: &mut Engine, renderer: u32) -> u32 {
     if e.mem.u32(PROGRAM_FACTORY_GLOBAL) == 0 {
         let block = ni_new(e, PROGRAM_FACTORY_SIZE);
         let program_factory = if block != 0 {
-            e.call(PROGRAM_FACTORY_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_3ad0, crate::shader::program_factory::construct(e, crate::word_as(block)); registers block).u32()
         } else {
             0
         };
@@ -163,7 +158,11 @@ pub fn initialize_shader_system(e: &mut Engine, renderer: u32) -> u32 {
             );
         }
     }
-    e.call(PROGRAM_FACTORY_SET_RENDERER, &args![renderer]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2f70,
+        crate::shader::program_factory::set_renderer(e, crate::word_as(renderer))
+    );
     typed_call!(
         super::FAMILY,
         0x00e9_3f50,
@@ -202,8 +201,16 @@ pub fn shutdown_shader_system(e: &mut Engine) -> u32 {
         0x00e7_e8d0,
         crate::dispatch::object_callbacks::release_initialize_renderer(e, Ptr::NULL)
     );
-    e.call(PROGRAM_FACTORY_SHUTDOWN, &args![]);
-    e.call(PROGRAM_FACTORY_SET_RENDERER, &args![0u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2ec0,
+        crate::shader::program_factory::delete_instance(e)
+    );
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2f70,
+        crate::shader::program_factory::set_renderer(e, crate::word_as(0u32))
+    );
     typed_call!(
         super::FAMILY,
         0x00e9_3f50,
@@ -329,7 +336,15 @@ pub fn vertex_shader_destroy_renderer_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base.wrapping_add(0x34)) != 0 {
         let renderer = e.mem.u32(base.wrapping_add(0x24));
-        e.call(RENDERER_PURGE_VERTEX_SHADER, &args![renderer, base]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e6_9a00,
+            crate::shader::dx9_renderer::create_geometry_group(
+                e,
+                crate::word_as(renderer),
+                crate::word_as(base)
+            )
+        );
     }
 }
 
@@ -378,10 +393,22 @@ pub fn renderer_set_vs_constant_i(
 pub fn vertex_shader_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VERTEX_SHADER_VTABLE);
-    e.call(FACTORY_REMOVE_VERTEX_SHADER, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_3790,
+        crate::shader::program_factory::remove_vertex_shader_from_map(e, crate::word_as(base))
+    );
     if e.mem.u32(base.wrapping_add(0x34)) != 0 {
         let renderer = e.mem.u32(base.wrapping_add(0x24));
-        e.call(RENDERER_PURGE_VERTEX_SHADER, &args![renderer, base]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e6_9a00,
+            crate::shader::dx9_renderer::create_geometry_group(
+                e,
+                crate::word_as(renderer),
+                crate::word_as(base)
+            )
+        );
     }
     typed_call!(super::FAMILY, 0x00e8_9840, program_destruct(e, this));
 }

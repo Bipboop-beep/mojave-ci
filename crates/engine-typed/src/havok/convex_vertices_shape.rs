@@ -46,7 +46,6 @@ const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` for a text (`00a7d330`, cdecl) and the string array's grow
 /// (`0096ad30`) and store (`0096ae90`).
-const VIEWER_STRING: u32 = 0x00a7_d330;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed), and their
 /// live-object counts.
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
@@ -424,7 +423,7 @@ pub fn bhk_convex_vertices_shape_get_viewer_strings(e: &mut Engine, this: Ptr, l
         super::convex_shape::bhk_convex_shape_get_viewer_strings(e, this, list)
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     leave_scope(e, old);
 }

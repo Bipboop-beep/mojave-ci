@@ -73,7 +73,7 @@ fn crt_memcpy(e: &mut Engine, dst: u32, src: u32, count: u32) {
 fn pack_elements(
     e: &mut Engine,
     descriptor: Ptr,
-    mut element: impl FnMut(&mut Engine, u32, u32),
+    mut pack_element: impl FnMut(&mut Engine, u32, u32),
 ) -> u32 {
     let entry: Ptr<PackerEntry> = descriptor.cast();
     let source = e.get(entry, PackerEntry::pSource);
@@ -87,7 +87,7 @@ fn pack_elements(
     if index != 0 {
         while i < vertex_count(e, entry) {
             let from = indexed(e, entry, index, source, i);
-            element(e, from, destination);
+            pack_element(e, from, destination);
             total = total.wrapping_add(e.get(entry, PackerEntry::uiWriteSize));
             destination = destination.wrapping_add(e.get(entry, PackerEntry::uiDestinationStride));
             i = i.wrapping_add(1);
@@ -95,7 +95,7 @@ fn pack_elements(
     } else {
         let mut from = source;
         while i < vertex_count(e, entry) {
-            element(e, from, destination);
+            pack_element(e, from, destination);
             total = total.wrapping_add(e.get(entry, PackerEntry::uiWriteSize));
             from = from.wrapping_add(e.get(entry, PackerEntry::uiSourceStride));
             destination = destination.wrapping_add(e.get(entry, PackerEntry::uiDestinationStride));
@@ -124,7 +124,7 @@ fn pack_shorts(
     descriptor: Ptr,
     skip: u16,
     step: u32,
-    read: fn(&Engine, u32) -> u16,
+    read_short: fn(&Engine, u32) -> u16,
 ) -> u32 {
     let d = descriptor.addr();
     if e.mem.u32(d.wrapping_add(0x10)) == 0 {
@@ -133,7 +133,7 @@ fn pack_shorts(
     let (n, width) = short_counts(e, d, skip);
     pack_elements(e, descriptor, |e, from, to| {
         for k in 0..u32::from(n) {
-            let value = read(e, from.wrapping_add(k * step));
+            let value = read_short(e, from.wrapping_add(k * step));
             e.mem.set_u16(to.wrapping_add(k * 2), value);
         }
         pad_shorts(e, to.wrapping_add(u32::from(n) * 2), n, width);

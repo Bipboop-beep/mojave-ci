@@ -689,7 +689,7 @@ fn keep_texture(e: &mut Engine, data: u32, name: u32, slot: u32) {
             0x0043_b1b0,
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(string))
         );
-        let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(data), crate::word_as(chars), crate::word_as(TEXTURE_PREFERENCES)); registers)
+        let texture = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(data), crate::word_as(chars), crate::word_as(TEXTURE_PREFERENCES)); registers data, chars, TEXTURE_PREFERENCES)
             .u32();
         e.call(POINTER_ASSIGN, &args![slot, texture]);
         typed_call!(

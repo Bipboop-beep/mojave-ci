@@ -49,7 +49,6 @@ const NI_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_404c;
 const NI_BLEND_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_407c;
 
 /// Unconverted callees.
-const FLOAT_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a3_c340;
 const SET_REALLOCATE: u32 = 0x00c1_beb0;
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -520,7 +519,7 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         let float_interpolator = if block == 0 {
             0
         } else {
-            e.call(FLOAT_INTERPOLATOR_CONSTRUCTOR, &args![block, 0u32])
+            engine_core::typed_call!(crate::animation::FAMILY, 0x00a3_c340, crate::animation::float_interpolator::construct_with_data(e, crate::word_as(block), crate::word_as(0u32)); registers block, 0u32)
                 .u32()
         };
         let (count, keys, kind) = (

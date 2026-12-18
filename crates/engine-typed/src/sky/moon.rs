@@ -48,7 +48,6 @@ const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 const MINUS_ONE: u32 = 0x0101_a6b0;
 /// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
 /// (`00a5ecb0`).
-const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
 /// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`
 /// (`00bb0180`, two words); the block is 0xB8 bytes.
 const SHADER_DATA_CONSTRUCTOR: u32 = 0x00ba_f3c0;
@@ -363,7 +362,7 @@ fn new_quad_shape(
     if block == 0 {
         return 0;
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCTOR, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(uvs), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, vertices, normals, colors, uvs, 1u32, 0u32, 2u32, triangles)
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4410, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(uvs), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, vertices, normals, colors, uvs, 1u32, 0u32, 2u32, triangles)
     .u32()
 }
 

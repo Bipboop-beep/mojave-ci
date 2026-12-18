@@ -43,7 +43,6 @@ const POINT_EQUALS: u32 = 0x0043_90c0;
 const SQRT: u32 = 0x00ec_6040;
 const CI_POW: u32 = 0x00ec_9b00;
 /// `NiGetViewerString` (`00a7d330`), `NiPoint3::GetViewerString` (`00a59af0`) and "Direction".
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 const DIRECTION_NAME: u32 = 0x0104_4b44;
 
@@ -554,7 +553,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         field_modifier::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let text = e
         .call(

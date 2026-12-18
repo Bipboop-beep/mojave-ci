@@ -32,7 +32,6 @@ const BINARY_POSITION: u32 = 4;
 const BINARY_READ: u32 = 8;
 const BINARY_WRITE: u32 = 0xc;
 /// The viewer strings' callees and texts.
-const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
 const VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 const CLASS_NAME: u32 = 0x011f_4aac;
 const TEXT_SHADER_DECLARATION_INDEX: u32 = 0x0109_deec;
@@ -191,7 +190,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: This, strings: Ptr<NiTArray>) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3e40, crate::nimain::additional_geometry_data::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(CLASS_NAME);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_NAME, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot.addr(), text);
         add_viewer_string(e, strings, slot.addr());
         let index = e.get(

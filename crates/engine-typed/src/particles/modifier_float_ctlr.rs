@@ -22,7 +22,6 @@ const UNSET_TIME: u32 = 0x0109_6324;
 
 /// Unconverted stream and timeline interpolator constructor callees.
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const LINKED_OBJECT_CONSTRUCT: u32 = 0x00a3_c340;
 
 /// Vtable slots.
 const INTERPOLATOR_UPDATE: u32 = 0x9c;
@@ -125,7 +124,7 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let wrapped = if block == 0 {
         0
     } else {
-        e.call(LINKED_OBJECT_CONSTRUCT, &args![block, object]).u32()
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a3_c340, crate::animation::float_interpolator::construct_with_data(e, crate::word_as(block), crate::word_as(object)); registers block, object).u32()
     };
     assign_ref_counted(e, this.addr().wrapping_add(INTERPOLATOR), wrapped);
 }

@@ -166,8 +166,7 @@ pub fn rendered_texture_data_construct(
     this
 }
 
-// Typed from 00e8fd80
-pub fn rendered_texture_data_destruct(e: &mut Engine, this: Ptr) {
+fn release_rendered_texture_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let renderer = e.mem.u32(base.wrapping_add(0x60));
     let texture = e.mem.u32(base.wrapping_add(8));
@@ -181,9 +180,14 @@ pub fn rendered_texture_data_destruct(e: &mut Engine, this: Ptr) {
     destruct_texture_data(e, base);
 }
 
+// Typed from 00e8fd80
+pub fn rendered_texture_data_destruct(e: &mut Engine, this: Ptr) {
+    release_rendered_texture_data(e, this);
+}
+
 // Typed from 00e8fdc0
 pub fn rendered_texture_data_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    rendered_texture_data_destruct(e, this);
+    release_rendered_texture_data(e, this);
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), RENDERED_TEXTURE_DATA_SIZE);
     }

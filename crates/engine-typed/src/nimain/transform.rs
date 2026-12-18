@@ -5,7 +5,7 @@ use super::color;
 use super::helpers::stream_io_stack;
 use super::matrix3;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiTransform` field offsets (`m_Rotate` +0x00, `m_Translate` +0x24, `m_fScale` +0x30).
 const FIELD_TRANSLATE: u32 = 0x24;

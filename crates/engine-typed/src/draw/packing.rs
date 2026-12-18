@@ -196,15 +196,7 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             let locked = typed_call!(
                 crate::shader::FAMILY,
                 0x00e9_87c0,
-                crate::shader::d3d_vb_blocks::dynamic_vb_alloc_range(
-                    e,
-                    Ptr::new(record),
-                    size,
-                    offset_slot,
-                    second_slot,
-                    1u8,
-                    write_only
-                );
+                crate::shader::d3d_vb_blocks::dynamic_vb_alloc_range(e, Ptr::new(record), size, offset_slot, second_slot, crate::word_as(1u32), crate::word_as(flag_word));
                 words record, size, offset_slot, second_slot, 1u32, flag_word
             );
             let cursor = e.mem.u32(base.wrapping_add(0x4c));
@@ -276,15 +268,7 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
         let locked = typed_call!(
             crate::shader::FAMILY,
             0x00e9_87c0,
-            crate::shader::d3d_vb_blocks::dynamic_vb_alloc_range(
-                e,
-                Ptr::new(record),
-                size,
-                offset_slot,
-                second_slot,
-                0u8,
-                write_only
-            );
+            crate::shader::d3d_vb_blocks::dynamic_vb_alloc_range(e, Ptr::new(record), size, offset_slot, second_slot, crate::word_as(0u32), crate::word_as(flag_word));
             words record, size, offset_slot, second_slot, 0u32, flag_word
         );
         engine_core::typed_call!(

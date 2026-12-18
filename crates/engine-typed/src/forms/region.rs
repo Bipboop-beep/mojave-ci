@@ -1216,7 +1216,7 @@ pub fn default_full_mask(e: &mut Engine) -> Ptr {
             let text = e
                 .call(FIXED_STRING_CONSTRUCT, &args![name, MASK_NAME])
                 .u32();
-            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_abb0, crate::nimain::texturing_property::construct_from_file(e, crate::word_as(block), crate::word_as(pixels), crate::word_as(text), crate::word_as(frame)); registers)
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_abb0, crate::nimain::texturing_property::construct_from_file(e, crate::word_as(block), crate::word_as(pixels), crate::word_as(text), crate::word_as(frame)); registers block, pixels, text, frame)
                 .u32()
         };
         typed_call!(
@@ -3270,7 +3270,7 @@ pub fn set_base_clamp_mode(e: &mut Engine, this: Ptr, mode: u32) {
             map = if block.is_null() {
                 0
             } else {
-                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(block)); registers).u32()
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(block)); registers block).u32()
             };
             e.mem.set_u32(slot.addr(), map);
             typed_call!(

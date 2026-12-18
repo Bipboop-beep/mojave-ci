@@ -30,8 +30,6 @@ const SHADER_LEAVES: u32 = 6;
 const FREE_RENDER_PASSES: u32 = 0x00ba_a000;
 /// `"STBranch"`.
 const TEXT_BRANCH: u32 = 0x0106_6830;
-/// `NiAVObject::Update`.
-const UPDATE: u32 = 0x00a5_9c90;
 
 /// The heap context scope's value and source line.
 const SCOPE_VALUE: u32 = 0x1e;
@@ -147,7 +145,7 @@ fn create_node(e: &mut Engine, this: Ptr<BSTreeModel>, body: u32, scale: f32) ->
             0x0043_d410,
             game_update::frame::update_data_new(e, data.addr(), 0.0, 0, 0)
         );
-        engine_core::typed_call!(crate::nimain::FAMILY, UPDATE, crate::nimain::misc::update_slot_a8_and_child(e, crate::word_as(node), crate::word_as(data)); registers node, data);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9c90, crate::nimain::misc::update_slot_a8_and_child(e, crate::word_as(node), crate::word_as(data)); registers node, data);
     });
     let tree = e.get(this, BSTreeModel::pSpeedTree);
     let scale = f32::from_bits(x87_quiet_bits(scale.to_bits()));

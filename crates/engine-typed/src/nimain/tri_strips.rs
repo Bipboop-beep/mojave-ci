@@ -2,7 +2,6 @@
 //! viewer strings.
 
 use super::helpers::{append_viewer_class_name, ni_new};
-use super::layout::NiParticleMeshes;
 use super::{particle_meshes, tri_based_geom};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -127,12 +126,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     typed_call!(
         super::FAMILY,
         0x00a9_b140,
-        particle_meshes::copy_members(
-            e,
-            Ptr::<NiParticleMeshes>::new(this.addr()),
-            Ptr::new(clone),
-            cloning
-        )
+        particle_meshes::copy_members(e, this.cast(), Ptr::new(clone), cloning)
     );
     Ptr::new(clone)
 }

@@ -10,7 +10,6 @@ use crate::nimain::string::cstr_len;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-const POINTER_ARRAY_DELETE: u32 = 0x00a4_7600;
 const PROGRAM_DESC_VTABLE: u32 = 0x010f_0134;
 const PROGRAM_CACHE_VTABLE: u32 = 0x010f_0094;
 const PLATFORM_CODE_ID: u32 = 0x010f_0054;
@@ -22,11 +21,8 @@ const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 const STRING_ARRAY_NEW: u32 = 0x00a6_3ae0;
 const STRING_ARRAY_FREE: u32 = 0x00a6_44a0;
 const FIND_LAST_CHAR: u32 = 0x00ec_6e30;
-const FACTORY_INSTANCE: u32 = 0x00e9_2eb0;
 const INSERT_VERTEX_SHADER: u32 = 0x00e9_37f0;
 const INSERT_PIXEL_SHADER: u32 = 0x00e9_3820;
-const CREATE_VERTEX_SHADER: u32 = 0x00e9_3850;
-const CREATE_PIXEL_SHADER: u32 = 0x00e9_38e0;
 
 const RENDERER_GLOBAL: u32 = 0x0126_fa3c;
 const VERTEX_TYPE_NAME: u32 = 0x0126_fa48;
@@ -381,7 +377,12 @@ pub fn load_gpu_program(
         };
         e.mem.set_u32(output, shader);
         if shader != 0 {
-            let factory = e.call(FACTORY_INSTANCE, &args![]).u32();
+            let factory = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e9_2eb0,
+                crate::shader::program_factory::get_instance(e)
+            ))
+            .u32();
             let insert = if vertex {
                 INSERT_VERTEX_SHADER
             } else {
@@ -511,7 +512,11 @@ pub fn resource_set_realloc(e: &mut Engine, this: Ptr, new_max: u32) {
         0
     };
     let old = e.mem.u32(set);
-    e.call(POINTER_ARRAY_DELETE, &args![old]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(old))
+    );
     e.mem.set_u32(set, base);
     e.mem.set_u32(set + 4, new_max);
 }
@@ -555,13 +560,7 @@ pub fn construct(
         typed_call!(
             super::FAMILY,
             0x00a3_05b0,
-            super::d3d_shader_factory::ni_sprintf(
-                e,
-                Ptr::new(file_name),
-                PATH_BUFFER_SIZE,
-                Ptr::new(FILE_NAME_FORMAT),
-                &[path, profile_text, FILE_NAME_SUFFIX],
-            );
+            super::d3d_shader_factory::ni_sprintf_entry(e, &args![file_name, PATH_BUFFER_SIZE, FILE_NAME_FORMAT, path, profile_text, FILE_NAME_SUFFIX]);
             words file_name, PATH_BUFFER_SIZE, FILE_NAME_FORMAT, path, profile_text, FILE_NAME_SUFFIX
         );
         let old = e.mem.u32(base + 0x18);
@@ -734,7 +733,11 @@ pub fn program_desc_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
         resource_set_remove_all(e, Ptr::new(base + 0xc))
     );
     let array = e.mem.u32(base + 0xc);
-    e.call(POINTER_ARRAY_DELETE, &args![array]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(array))
+    );
     let program = e.mem.u32(base + 8);
     if program != 0 {
         release_ref(e, program);
@@ -775,59 +778,22 @@ pub fn generate_program(e: &mut Engine, this: Ptr, name: u32, code: u32, resourc
             typed_call!(
                 super::FAMILY,
                 0x00a3_05b0,
-                super::d3d_shader_factory::ni_sprintf(
-                    e,
-                    Ptr::new(program_name),
-                    PATH_BUFFER_SIZE,
-                    Ptr::new(format),
-                    &[target_text, path, name, version],
-                );
+                super::d3d_shader_factory::ni_sprintf_entry(e, &args![program_name, PATH_BUFFER_SIZE, format, target_text, path, name, version]);
                 words program_name, PATH_BUFFER_SIZE, format, target_text, path, name, version
             );
             typed_call!(
                 super::FAMILY,
                 0x00a3_05b0,
-                super::d3d_shader_factory::ni_sprintf(
-                    e,
-                    Ptr::new(block),
-                    size,
-                    Ptr::new(SOURCE_FORMAT),
-                    &[program_name, code],
-                );
+                super::d3d_shader_factory::ni_sprintf_entry(e, &args![block, size, SOURCE_FORMAT, program_name, code]);
                 words block, size, SOURCE_FORMAT, program_name, code
             );
             let source_length = cstr_len(e, block);
             let profile = e.mem.u32(base + 0x24);
             let program = if kind == 0 {
-                e.call(
-                    CREATE_VERTEX_SHADER,
-                    &args![
-                        block,
-                        source_length,
-                        program_name,
-                        program_name,
-                        SHADER_TEXT_LITERAL,
-                        profile,
-                        0u32,
-                        0u32,
-                        0u32,
-                        1u32
-                    ],
-                )
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_3850, crate::shader::program_factory::create_vertex_shader_from_buffer(e, crate::word_as(block), crate::word_as(source_length), crate::word_as(program_name), crate::word_as(program_name), crate::word_as(SHADER_TEXT_LITERAL), crate::word_as(profile), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); registers block, source_length, program_name, program_name, SHADER_TEXT_LITERAL, profile, 0u32, 0u32, 0u32, 1u32)
                 .u32()
             } else {
-                e.call(
-                    CREATE_PIXEL_SHADER,
-                    &args![
-                        block,
-                        source_length,
-                        program_name,
-                        program_name,
-                        SHADER_TEXT_LITERAL,
-                        profile,
-                        1u32
-                    ],
-                )
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_38e0, crate::shader::program_factory::create_pixel_shader_from_buffer(e, crate::word_as(block), crate::word_as(source_length), crate::word_as(program_name), crate::word_as(program_name), crate::word_as(SHADER_TEXT_LITERAL), crate::word_as(profile), crate::word_as(1u32)); registers block, source_length, program_name, program_name, SHADER_TEXT_LITERAL, profile, 1u32)
                 .u32()
             };
             typed_call!(

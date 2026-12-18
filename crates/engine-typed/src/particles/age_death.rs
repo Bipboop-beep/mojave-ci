@@ -15,7 +15,6 @@ const SPAWN_MODIFIER_NAME: u32 = 0x010c_03a8;
 const NONE_TEXT: u32 = 0x0102_909c;
 
 /// `NiStream` link helpers and `NiCloningProcess` map lookup.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -103,14 +102,14 @@ pub fn process_clone(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, process:
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(slot)));
         let clone = Ptr::<NiPSysAgeDeathModifier>::new(e.mem.u32(slot.addr()));
         let spawner = e.get(this, NiPSysAgeDeathModifier::m_pkSpawnModifier);
         if spawner == 0 {
             return;
         }
         let map = e.mem.u32(process.addr());
-        if e.call(CLONE_MAP_LOOKUP, &args![map, spawner, slot]).bool() {
+        if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(spawner), crate::word_as(slot)); registers map, spawner, slot).bool() {
             let spawner_clone = e.mem.u32(slot.addr());
             e.set(
                 clone,

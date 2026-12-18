@@ -4,6 +4,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::emitter_ctlr_ops;
 
 fn make_emitter_system(e: &mut Engine, mod_name: u32, is_emitter: bool) -> u32 {
@@ -28,7 +29,8 @@ fn make_emitter_system(e: &mut Engine, mod_name: u32, is_emitter: bool) -> u32 {
 
 #[test]
 fn emitter_ctlr_interpolator_api_matches_translation() {
-    cp9_float_diff(entry!(0x00c1_ba30, emitter_ctlr_ops::stop(Ptr<_>)))
+    Diff::new(entry!(0x00c1_ba30, emitter_ctlr_ops::stop(Ptr<_>)))
+        .with(cp9_float_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -37,19 +39,21 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_ba40,
         emitter_ctlr_ops::get_interpolator_count(Ptr<_>) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| vec![e.mem.alloc(0x5c)])
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_ba50,
         emitter_ctlr_ops::get_interpolator_id(Ptr<_>, u16) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -58,10 +62,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_ba80,
         emitter_ctlr_ops::get_interpolator_index(Ptr<_>, Ptr<_>) -> u16
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -75,10 +80,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bad0,
         emitter_ctlr_ops::create_pose_interpolator(Ptr<_>, u16) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -88,10 +94,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bb20,
         emitter_ctlr_ops::create_blend_interpolator(Ptr<_>, u16, u32, u32, f32, u32) -> Ptr<_>
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -101,10 +108,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bbc0,
         emitter_ctlr_ops::guarantee_time_range(Ptr<_>, f32, f32)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -118,10 +126,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bc10,
         emitter_ctlr_ops::reset_time_extrema(Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -154,10 +163,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bc90,
         emitter_ctlr_ops::get_interpolator(Ptr<_>, u16) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let ctlr = e.mem.alloc(0x5c);
@@ -168,10 +178,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bcc0,
         emitter_ctlr_ops::set_interpolator(Ptr<_>, Ptr<_>, u16)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -190,10 +201,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bff0,
         emitter_ctlr_ops::target_is_required_type(Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -208,10 +220,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c040,
         emitter_ctlr_ops::interpolator_is_correct_type(Ptr<_>, Ptr<_>, u16) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -234,10 +247,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_b7d0,
         emitter_ctlr_ops::interp_target_is_correct_type(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -254,10 +268,11 @@ fn emitter_ctlr_interpolator_api_matches_translation() {
 
 #[test]
 fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bd30,
         emitter_ctlr_ops::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -282,10 +297,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bdc0,
         emitter_ctlr_ops::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -304,10 +320,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bdf0,
         emitter_ctlr_ops::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x1401_0000, 0x1401_0001])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -317,10 +334,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_be10,
         emitter_ctlr_ops::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -335,10 +353,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_be40,
         emitter_ctlr_ops::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -350,10 +369,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_be60,
         emitter_ctlr_ops::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -381,10 +401,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_bf10,
         emitter_ctlr_ops::bool_interpolator_replace_keys(Ptr<_>, u32, u32, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -410,10 +431,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c0e0,
         emitter_ctlr_ops::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -454,10 +476,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c240,
         emitter_ctlr_ops::primitive_set_add(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -486,10 +509,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c280,
         emitter_ctlr_ops::construct_named(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 0x010b_d550])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -498,7 +522,8 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c1_c300, emitter_ctlr_ops::destruct(Ptr<_>)))
+    Diff::new(entry!(0x00c1_c300, emitter_ctlr_ops::destruct(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -514,10 +539,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c340,
         emitter_ctlr_ops::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -532,10 +558,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c390,
         emitter_ctlr_ops::construct(Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -544,10 +571,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c1_c570,
         emitter_ctlr_ops::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -558,7 +586,8 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c1_c5e0, emitter_ctlr_ops::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c1_c5e0, emitter_ctlr_ops::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -568,10 +597,11 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_ce70,
         emitter_ctlr_ops::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);

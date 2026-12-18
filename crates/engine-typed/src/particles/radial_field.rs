@@ -254,7 +254,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, data: Ptr<NiPSysData>) {
                         let bigger = typed_call!(
                             crate::draw_f::FAMILY,
                             0x0040_4010,
-                            crate::draw_f::helpers::float_max(e, 1.0f32, f32::from_bits(weighted));
+                            crate::draw_f::helpers::float_max(e, crate::word_as(one_bits), crate::word_as(weighted));
                             registers one_bits, weighted
                         )
                         .f64();

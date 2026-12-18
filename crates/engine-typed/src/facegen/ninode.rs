@@ -143,7 +143,6 @@ const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 /// The viewer strings' callees: `NiNode::GetViewerStrings` (`00a5ea70`), `NiGetViewerString`
 /// (`00a7d330`) and its float form (`00a7d550`), the array's add (`0096a610`), `operator new`
 /// (`00401000`) and the formatted print (`00406d00`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const PRINT: u32 = 0x0040_6d00;
@@ -854,7 +853,7 @@ fn add_animation_value(e: &mut Engine, this: Ptr, strings: u32, value: Value, in
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ea70, crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, RTTI));
-    let line = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let line = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, line);
     for (offset, format) in VIEWER_FLAGS {
         let buffer = e.call(OPERATOR_NEW, &args![0x20u32]).u32();

@@ -14,6 +14,9 @@
 //! D3DX helpers, `atexit` and the interlocked imports. The render state cache's `SetRenderState` and
 //! the batch renderer's `AddPass` are the real (family) functions.
 
+#[path = "gamebryo/configure.rs"]
+mod configure;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};

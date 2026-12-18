@@ -17,7 +17,6 @@ use engine_core::{args, typed_call, Engine};
 use super::FAMILY;
 
 /// `00a59b50` (no stack words): builds the object `00a7e930` keeps.
-const BUILD_OBJECT: u32 = 0x00a5_9b50;
 /// `011f4aa8`: where `00a7e930` keeps the result.
 const BUILT_OBJECT_SLOT: u32 = 0x011f_4aa8;
 /// The vtable `00a7f810` stores and the global it keeps the object in.
@@ -27,7 +26,7 @@ const INSTANCE_SLOT: u32 = 0x011f_4ab4;
 // Typed from 00a7e930
 /// Stores what the builder `00a59b50` answers in `011f4aa8`.
 pub fn build_object(e: &mut Engine) {
-    let result = engine_core::typed_call!(crate::nimain::FAMILY, BUILD_OBJECT, crate::nimain::point3_xenon::build_sqrt_table(e); registers).u32();
+    let result = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9b50, crate::nimain::point3_xenon::build_sqrt_table(e); registers).u32();
     e.mem.set_u32(BUILT_OBJECT_SLOT, result);
 }
 
@@ -194,7 +193,6 @@ pub fn table_object_build(e: &mut Engine) {
     e.mem.set_u8(TABLE_OBJECT_FLAG, 0);
 }
 
-const MATERIAL_LIBRARY_CONSTRUCTOR: u32 = 0x00a8_fce0;
 const MATERIAL_LIBRARY_SLOT: u32 = 0x011f_5e40;
 /// `011f5e44`: the global array of material libraries (data pointer; count at `011f5e4c`).
 const LIBRARY_LIST: u32 = 0x011f_5e44;
@@ -216,7 +214,7 @@ pub fn material_library_create(e: &mut Engine) {
     }
     let object = engine_core::typed_call!(
         crate::nimain::FAMILY,
-        MATERIAL_LIBRARY_CONSTRUCTOR,
+        0x00a8_fce0,
         crate::nimain::single_shader_material_library::construct(e, crate::word_as(block));
         registers block
     )

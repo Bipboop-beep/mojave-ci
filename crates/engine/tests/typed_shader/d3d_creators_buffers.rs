@@ -2,6 +2,7 @@
 //! 42 functions of `gamebryo-055`.
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
@@ -686,31 +687,8 @@ fn dynamic_geometry_group_methods() {
     .run()
     .assert_same();
 
-    for (entry_fn, slot) in [
-        (
-            entry!(
-                0x00e9_50f0,
-                d3d_geometry_buffers::dynamic_group_remove_object(Ptr, u32)
-            ),
-            0x34u32,
-        ),
-        (
-            entry!(
-                0x00e9_5140,
-                d3d_geometry_buffers::dynamic_group_remove_object_ov2(Ptr, u32)
-            ),
-            0x28u32,
-        ),
-        (
-            entry!(
-                0x00e9_5190,
-                d3d_geometry_buffers::dynamic_group_remove_object_ov3(Ptr, u32)
-            ),
-            0x1cu32,
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff, slot: u32| {
+        diff.family(&SHADER)
             .family(&CRT)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
@@ -728,9 +706,28 @@ fn dynamic_geometry_group_methods() {
                 }
                 vec![group, obj]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_50f0,
+        d3d_geometry_buffers::dynamic_group_remove_object(Ptr, u32)
+    ))
+    .with(|d| configure(d, 0x34u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_5140,
+        d3d_geometry_buffers::dynamic_group_remove_object_ov2(Ptr, u32)
+    ))
+    .with(|d| configure(d, 0x28u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_5190,
+        d3d_geometry_buffers::dynamic_group_remove_object_ov3(Ptr, u32)
+    ))
+    .with(|d| configure(d, 0x1cu32))
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e9_51e0,
@@ -818,30 +815,8 @@ fn dynamic_geometry_group_methods() {
     .run()
     .assert_same();
 
-    for entry_fn in [
-        entry!(
-            0x00e9_52c0,
-            d3d_geometry_buffers::buffer_map_base_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_5300,
-            d3d_geometry_buffers::buffer_map_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_5340,
-            d3d_geometry_buffers::chip_map_base_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_5380,
-            d3d_geometry_buffers::chip_map_delete(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_5780,
-            d3d_geometry_buffers::record_array_delete(Ptr, u32) -> Ptr
-        ),
-    ] {
-        Diff::new(entry_fn)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[0x00b6_01a0, 0x00aa_10f0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -854,9 +829,42 @@ fn dynamic_geometry_group_methods() {
                 e.mem.set_u32(obj + 8, 0x7700);
                 vec![obj, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_52c0,
+        d3d_geometry_buffers::buffer_map_base_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_5300,
+        d3d_geometry_buffers::buffer_map_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_5340,
+        d3d_geometry_buffers::chip_map_base_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_5380,
+        d3d_geometry_buffers::chip_map_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_5780,
+        d3d_geometry_buffers::record_array_delete(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e9_57b0,

@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{age_death, particle_info, particle_system};
 
 fn make_particle_system(e: &mut Engine, mod_orders: &[u32]) -> u32 {
@@ -43,10 +44,11 @@ fn make_particle_system(e: &mut Engine, mod_orders: &[u32]) -> u32 {
 
 #[test]
 fn particle_info_is_equal_and_load_binary_match_translation() {
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1e90,
         particle_info::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -80,10 +82,11 @@ fn particle_info_is_equal_and_load_binary_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1f10,
         particle_info::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a03_0004, 0x0a03_0005])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -103,10 +106,11 @@ fn particle_info_is_equal_and_load_binary_match_translation() {
 
 #[test]
 fn particle_system_methods_match_translation() {
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_ad80,
         particle_system::set_model_data(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -115,10 +119,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b060,
         particle_system::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -134,10 +139,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b0b0,
         particle_system::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -148,10 +154,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b0f0,
         particle_system::find_modifier_by_name(Ptr<_>, Ptr<_>) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x100, 0x101, 0x999])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -163,10 +170,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b120,
         particle_system::perform_system_reset(Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -185,10 +193,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b1d0,
         particle_system::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -216,10 +225,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b3a0,
         particle_system::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -230,10 +240,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b400,
         particle_system::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -248,10 +259,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b520,
         particle_system::list_insert_before(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -282,10 +294,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b5c0,
         particle_system::construct(Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -294,10 +307,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b610,
         particle_system::add_modifier(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 5, 15, 25])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -314,10 +328,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b6f0,
         particle_system::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -333,7 +348,8 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c1_b7f0, particle_system::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c1_b7f0, particle_system::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -343,10 +359,11 @@ fn particle_system_methods_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b810,
         particle_system::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -365,10 +382,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b850,
         particle_system::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -379,10 +397,11 @@ fn particle_system_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b9e0,
         particle_system::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -397,15 +416,17 @@ fn particle_system_methods_match_translation() {
 
 #[test]
 fn age_death_methods_match_translation() {
-    cp9_diff(entry!(0x00c2_efe0, age_death::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_efe0, age_death::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_8b60,
         age_death::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -415,7 +436,8 @@ fn age_death_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_ef60, age_death::link_object(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_ef60, age_death::link_object(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 0x2222])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -425,10 +447,11 @@ fn age_death_methods_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_eff0,
         age_death::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -437,10 +460,11 @@ fn age_death_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_f150,
         age_death::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -451,10 +475,11 @@ fn age_death_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_f1a0,
         age_death::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -496,7 +521,8 @@ fn age_death_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_f200, age_death::load_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_f200, age_death::load_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 7])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -507,10 +533,11 @@ fn age_death_methods_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_ef80,
         age_death::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -541,7 +568,8 @@ fn age_death_methods_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_f260, age_death::save_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_f260, age_death::save_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -554,10 +582,11 @@ fn age_death_methods_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_f2c0,
         age_death::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 6])])
     .setup(|e, case| {
         setup_cp9_world(e);

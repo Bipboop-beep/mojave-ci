@@ -31,7 +31,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 
 const REGISTER_STREAMABLES_SLOT: u32 = 0x54;
 const IS_EQUAL_SLOT: u32 = 0x5c;
@@ -66,7 +65,7 @@ fn linked(e: &mut Engine, stream: Ptr) -> u32 {
 
 fn cloned(e: &mut Engine, cloning: Ptr, key: u32, out: u32) -> bool {
     let map = e.mem.u32(cloning.addr());
-    e.call(CLONE_MAP_GET_AT, &args![map, key, out]).bool()
+    engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(key), crate::word_as(out)); registers map, key, out).bool()
 }
 
 // Typed from 00a862d0

@@ -47,7 +47,6 @@ const POOL_SIZE: u32 = 0x18;
 const POOL_CHUNK_HEADER_SIZE: u32 = 0x0c;
 const PROPERTY_STATE_SIZE: u32 = 0x1c;
 
-const POINTER_ARRAY_DELETE: u32 = 0x00a4_7600;
 const FREE_LIST_REALLOC: u32 = 0x00a3_11e0;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -236,7 +235,11 @@ fn copy_pointer_array(
 fn pointer_array_scalar_dtor(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> Ptr {
     let block = e.mem.u32(this.addr() + 4);
     e.mem.set_u32(this.addr(), vtable);
-    e.call(POINTER_ARRAY_DELETE, &args![block]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(block))
+    );
     if flags & 1 != 0 {
         memory_deallocate(e, this.addr());
     }
@@ -1225,7 +1228,7 @@ pub fn screen_geometry_data_get_viewer_strings(e: &mut Engine, this: Ptr, string
         let text = typed_call!(
             super::FAMILY,
             0x00a7_d370,
-            viewer_strings::bool_value(e, Ptr::new(LABEL_PIXEL_ACCURATE), accurate != 0);
+            viewer_strings::bool_value(e, Ptr::new(LABEL_PIXEL_ACCURATE), crate::word_as(accurate));
             words LABEL_PIXEL_ACCURATE, accurate
         )
         .addr();
@@ -1324,11 +1327,19 @@ pub fn screen_space_camera_destruct(e: &mut Engine, this: Ptr) {
     let textures = cam + FIELD_CAMERA_TEXTURES;
     let block = e.mem.u32(textures + 4);
     e.mem.set_u32(textures, TEXTURE_ARRAY_VTABLE);
-    e.call(POINTER_ARRAY_DELETE, &args![block]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(block))
+    );
     let polygons = cam + FIELD_CAMERA_POLYGONS;
     let block = e.mem.u32(polygons + 4);
     e.mem.set_u32(polygons, POLYGON_ARRAY_VTABLE);
-    e.call(POINTER_ARRAY_DELETE, &args![block]);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_7600,
+        crate::animation::sequence_native::controllers_delete_storage(e, crate::word_as(block))
+    );
     typed_call!(
         crate::geometry::FAMILY,
         0x00a6_fae0,

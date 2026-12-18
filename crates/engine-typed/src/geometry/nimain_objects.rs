@@ -30,7 +30,6 @@ const STRIP_LENGTHS: u32 = 0x48;
 const STRIP_LISTS: u32 = 0x4c;
 /// The `NiTriBasedGeomData` constructor taking eight words (`RET 0x20`) and its default
 /// constructor.
-const TRI_BASED_GEOM_DATA_DEFAULT: u32 = 0x00a8_a970;
 /// The `NiTriBasedGeom` vtable and its base's constructor and destructor.
 const TRI_BASED_GEOM_VTABLE: u32 = 0x0109_ed94;
 /// The `NiTriBasedGeomData` vtable.
@@ -216,7 +215,7 @@ pub fn tri_strips_data_construct(
 /// lengths and the strip lists cleared and the vtable. Answers `this`.
 pub fn tri_strips_data_default(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    engine_core::typed_call!(crate::nimain::FAMILY, TRI_BASED_GEOM_DATA_DEFAULT, crate::nimain::tri_based_geom_data::construct(e, crate::word_as(base)); registers base);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_a970, crate::nimain::tri_based_geom_data::construct(e, crate::word_as(base)); registers base);
     e.mem.set_u16(base.wrapping_add(STRIPS), 0);
     e.mem.set_u32(base.wrapping_add(STRIP_LENGTHS), 0);
     e.mem.set_u32(base.wrapping_add(STRIP_LISTS), 0);
@@ -361,15 +360,12 @@ pub fn collision_object_destruct(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
-/// `00a68d40`: the member copy of the base class (`thiscall`: clone, cloning process).
-const BASE_COPY_MEMBERS: u32 = 0x00a6_8d40;
-
 // Typed from 00a71ec0
 /// A light's member copy (`thiscall`, clone and cloning process): the base class's member
 /// copy (`00a68d40`), then the float at +0xC4 through the x87 stack (`FLD`/`FSTP`, a
 /// signalling NaN comes out quiet) and the words +0xC8 to +0xE8 as they are.
 pub fn light_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, BASE_COPY_MEMBERS, crate::nimain::dynamic_effect::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_8d40, crate::nimain::dynamic_effect::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     let source = this.addr();
     let target = clone.addr();
     let first = engine_core::x87::x87_quiet_bits(e.mem.u32(source + 0xc4));

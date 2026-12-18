@@ -2,6 +2,7 @@
 //! (`gamebryo-050`, 43 functions).
 
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{constant_map, SHADER};
@@ -460,26 +461,26 @@ fn entry_arrays_lookups_and_adders() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
-        entry!(0x00e8_78c0, constant_map::insert_entry(Ptr, Ptr) -> u32),
-        entry!(0x00e8_7920, constant_map::insert_defined_entry(Ptr, Ptr) -> u32),
-    ] {
-        Diff::new((addr, func))
-            .family(&SHADER)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                let empty = setup_world(e);
-                let map = make_map(e, &[0], &[0]);
-                let ent = if c.word(0) != 0 {
-                    make_entry(e, empty, 0, 0)
-                } else {
-                    0
-                };
-                vec![map, ent]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        diff.family(&SHADER).inputs(&[Input::Flag]).setup(|e, c| {
+            let empty = setup_world(e);
+            let map = make_map(e, &[0], &[0]);
+            let ent = if c.word(0) != 0 {
+                make_entry(e, empty, 0, 0)
+            } else {
+                0
+            };
+            vec![map, ent]
+        })
+    };
+    Diff::new(entry!(0x00e8_78c0, constant_map::insert_entry(Ptr, Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e8_7920, constant_map::insert_defined_entry(Ptr, Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00e8_2640,
@@ -1018,12 +1019,8 @@ fn operators_and_operand_setup_rounding() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
-        entry!(0x00e8_30f0, constant_map::perform_operator_add(u32, u32, u32, u32, u32, u32) -> u32),
-        entry!(0x00e8_3320, constant_map::perform_operator_subtract(u32, u32, u32, u32, u32, u32) -> u32),
-    ] {
-        Diff::new((addr, func))
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
             .setup(|e, c| {
@@ -1045,9 +1042,9 @@ fn operators_and_operand_setup_rounding() {
                 };
                 vec![prog, 0x10, first, second, 0, 0]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e8_30f0, constant_map::perform_operator_add(u32, u32, u32, u32, u32, u32) -> u32)).with(configure).run().assert_same();
+    Diff::new(entry!(0x00e8_3320, constant_map::perform_operator_subtract(u32, u32, u32, u32, u32, u32) -> u32)).with(configure).run().assert_same();
 
     Diff::new(entry!(
         0x00e8_6a50,

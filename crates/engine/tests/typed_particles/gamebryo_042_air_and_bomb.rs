@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{air_field, air_field_ctlrs, bomb_modifier, NiPSysBombModifier};
 
 fn f(v: f32) -> u32 {
@@ -95,26 +96,31 @@ fn make_air_field_world(e: &mut Engine, active: u16, limited: bool, spread: bool
 
 #[test]
 fn air_field_controllers_all_21_functions_match_translation() {
-    for &entry in &[
-        entry!(0x00c3_07c0, air_field_ctlrs::air_friction_get_rtti() -> u32),
-        entry!(0x00c3_0630, air_field_ctlrs::inherit_velocity_get_rtti() -> u32),
-        entry!(0x00c2_f3d0, air_field_ctlrs::spread_get_rtti() -> u32),
-    ] {
-        cp9_diff(entry)
-            .inputs(&[])
-            .setup(|e, _| {
-                setup_cp9_world(e);
-                vec![]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        cp9_diff(diff).inputs(&[]).setup(|e, _| {
+            setup_cp9_world(e);
+            vec![]
+        })
+    };
+    Diff::new(entry!(0x00c3_07c0, air_field_ctlrs::air_friction_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_0630, air_field_ctlrs::inherit_velocity_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c2_f3d0, air_field_ctlrs::spread_get_rtti() -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
     // AirFriction forwarding thunks (5 functions)
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9e80,
         air_field_ctlrs::air_friction_load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_0068])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -124,10 +130,11 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_9f80,
         air_field_ctlrs::air_friction_register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -137,10 +144,11 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_a190,
         air_field_ctlrs::air_friction_is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -150,10 +158,11 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_b450,
         air_field_ctlrs::air_friction_link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_0068])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -163,10 +172,11 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_b8a0,
         air_field_ctlrs::air_friction_save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -176,10 +186,11 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .assert_same();
 
     // InterpTargetIsCorrectType (00c306f0)
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_06f0,
         air_field_ctlrs::air_friction_interp_target_is_correct_type(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -206,70 +217,10 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .assert_same();
 
     // GetTargetFloat / SetTargetFloat (clamped) / CreateClone / GetViewerStrings across all 3
-    let specs: &[(u32, (u32, AbiFn), (u32, AbiFn), (u32, AbiFn), (u32, AbiFn))] = &[
-        (
-            0x58,
-            entry!(
-                0x00c3_07d0,
-                air_field_ctlrs::air_friction_get_target_float(Ptr<_>, Ptr<_>)
-            ),
-            entry!(
-                0x00c3_07e0,
-                air_field_ctlrs::air_friction_set_target_float(Ptr<_>, f32)
-            ),
-            entry!(
-                0x00c3_0830,
-                air_field_ctlrs::air_friction_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-            ),
-            entry!(
-                0x00c3_0880,
-                air_field_ctlrs::air_friction_get_viewer_strings(Ptr<_>, Ptr<_>)
-            ),
-        ),
-        (
-            0x5c,
-            entry!(
-                0x00c3_0640,
-                air_field_ctlrs::inherit_velocity_get_target_float(Ptr<_>, Ptr<_>)
-            ),
-            entry!(
-                0x00c3_0650,
-                air_field_ctlrs::inherit_velocity_set_target_float(Ptr<_>, f32)
-            ),
-            entry!(
-                0x00c3_06a0,
-                air_field_ctlrs::inherit_velocity_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-            ),
-            entry!(
-                0x00c3_0740,
-                air_field_ctlrs::inherit_velocity_get_viewer_strings(Ptr<_>, Ptr<_>)
-            ),
-        ),
-        (
-            0x64,
-            entry!(
-                0x00c2_f3e0,
-                air_field_ctlrs::spread_get_target_float(Ptr<_>, Ptr<_>)
-            ),
-            entry!(
-                0x00c2_f3f0,
-                air_field_ctlrs::spread_set_target_float(Ptr<_>, f32)
-            ),
-            entry!(
-                0x00c2_f440,
-                air_field_ctlrs::spread_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
-            ),
-            entry!(
-                0x00c2_f490,
-                air_field_ctlrs::spread_get_viewer_strings(Ptr<_>, Ptr<_>)
-            ),
-        ),
-    ];
-
-    for &(off, get_e, set_e, clone_e, viewer_e) in specs {
-        cp9_diff(get_e)
+    let configure_get = |diff: Diff, off: u32| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[f(0.25), 0x7f80_0001])])
-            .setup(|e, c| {
+            .setup(move |e, c| {
                 setup_cp9_world(e);
                 let ctlr = e.mem.alloc(0x40);
                 let modifier = e.mem.alloc(0x68);
@@ -277,46 +228,124 @@ fn air_field_controllers_all_21_functions_match_translation() {
                 e.mem.set_u32(modifier + off, c.word(0));
                 vec![ctlr, e.mem.alloc(4)]
             })
-            .run()
-            .assert_same();
-
-        cp9_diff(set_e)
+    };
+    Diff::new(entry!(
+        0x00c3_07d0,
+        air_field_ctlrs::air_friction_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(|d| configure_get(d, 0x58))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c3_0640,
+        air_field_ctlrs::inherit_velocity_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(|d| configure_get(d, 0x5c))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_f3e0,
+        air_field_ctlrs::spread_get_target_float(Ptr<_>, Ptr<_>)
+    ))
+    .with(|d| configure_get(d, 0x64))
+    .run()
+    .assert_same();
+    let configure_set = |diff: Diff| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[f(-0.5), f(0.0), f(0.5), f(1.5), 0x7f80_0001])])
-            .setup(|e, c| {
+            .setup(move |e, c| {
                 setup_cp9_world(e);
                 let ctlr = e.mem.alloc(0x40);
                 let modifier = e.mem.alloc(0x68);
                 e.mem.set_u32(ctlr + 0x3c, modifier);
                 vec![ctlr, c.word(0)]
             })
-            .run()
-            .assert_same();
-
-        cp9_diff(clone_e)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_cp9_world(e);
-                e.mem.set_u32(CP9_SCRATCH, c.word(0));
-                vec![e.mem.alloc(0x40), e.mem.alloc(0x10)]
-            })
-            .run()
-            .assert_same();
-
-        cp9_diff(viewer_e)
+    };
+    Diff::new(entry!(
+        0x00c3_07e0,
+        air_field_ctlrs::air_friction_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c3_0650,
+        air_field_ctlrs::inherit_velocity_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_f3f0,
+        air_field_ctlrs::spread_set_target_float(Ptr<_>, f32)
+    ))
+    .with(configure_set)
+    .run()
+    .assert_same();
+    let configure_clone = |diff: Diff| {
+        cp9_diff(diff).inputs(&[Input::Flag]).setup(move |e, c| {
+            setup_cp9_world(e);
+            e.mem.set_u32(CP9_SCRATCH, c.word(0));
+            vec![e.mem.alloc(0x40), e.mem.alloc(0x10)]
+        })
+    };
+    Diff::new(entry!(
+        0x00c3_0830,
+        air_field_ctlrs::air_friction_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c3_06a0,
+        air_field_ctlrs::inherit_velocity_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_f440,
+        air_field_ctlrs::spread_create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .with(configure_clone)
+    .run()
+    .assert_same();
+    let configure_viewer = |diff: Diff| {
+        cp9_diff(diff)
             .inputs(&[Input::Of(&[0, 8])])
-            .setup(|e, c| {
+            .setup(move |e, c| {
                 setup_cp9_world(e);
                 vec![e.mem.alloc(0x40), make_strings(e, c.word(0) as u16)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00c3_0880,
+        air_field_ctlrs::air_friction_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c3_0740,
+        air_field_ctlrs::inherit_velocity_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_f490,
+        air_field_ctlrs::spread_get_viewer_strings(Ptr<_>, Ptr<_>)
+    ))
+    .with(configure_viewer)
+    .run()
+    .assert_same();
 }
 
 #[test]
 fn air_field_modifier_all_16_functions_match_translation() {
     // 00c2f590 GetRTTI
-    cp9_diff(entry!(0x00c2_f590, air_field::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_f590, air_field::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -326,7 +355,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .assert_same();
 
     // 00c2f4e0 LinkObject, 00c2f4f0 RegisterStreamables, 00c2f5a0 scalar_deleting_destructor
-    cp9_diff(entry!(0x00c2_f4e0, air_field::link_object(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_f4e0, air_field::link_object(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 0x3333])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -336,10 +366,11 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_f4f0,
         air_field::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -349,10 +380,11 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_f5a0,
         air_field::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -362,10 +394,11 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .assert_same();
 
     // 00c2c110 ProcessClone
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_c110,
         air_field::process_clone(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -384,7 +417,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .assert_same();
 
     // 00c2f500 set_direction (zero -> default axis, non-zero -> normalized, NaN -> differs)
-    cp9_diff(entry!(0x00c2_f500, air_field::set_direction(Ptr<_>, u32)))
+    Diff::new(entry!(0x00c2_f500, air_field::set_direction(Ptr<_>, u32)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -401,7 +435,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .assert_same();
 
     // 00c2f5c0 construct, 00c2f630 factory, 00c2fad0 create_clone
-    cp9_diff(entry!(0x00c2_f5c0, air_field::construct(Ptr<_>) -> Ptr<_>))
+    Diff::new(entry!(0x00c2_f5c0, air_field::construct(Ptr<_>) -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -410,7 +445,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_f630, air_field::factory() -> Ptr<_>))
+    Diff::new(entry!(0x00c2_f630, air_field::factory() -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -420,10 +456,11 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_fad0,
         air_field::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
@@ -437,10 +474,11 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .assert_same();
 
     // 00c2fb10 IsEqual
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_fb10,
         air_field::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -452,14 +490,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .assert_same();
 
     // 00c2f650 update_limited & 00c2f8d0 update_unbounded (ROUNDING_BY_THREAD)
-    for &entry in &[
-        entry!(0x00c2_f650, air_field::update_limited(Ptr<_>, f32, Ptr<_>)),
-        entry!(
-            0x00c2_f8d0,
-            air_field::update_unbounded(Ptr<_>, f32, Ptr<_>)
-        ),
-    ] {
-        cp9_float_diff(entry)
+    let configure = |diff: Diff| {
+        cp9_float_diff(diff)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(|e, c| {
                 setup_cp9_world(e);
@@ -470,12 +502,25 @@ fn air_field_modifier_all_16_functions_match_translation() {
                 e.mem.set_u8(this + 0x60, c.word(1) as u8);
                 vec![this, f(2.5), data]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00c2_f650,
+        air_field::update_limited(Ptr<_>, f32, Ptr<_>)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c2_f8d0,
+        air_field::update_unbounded(Ptr<_>, f32, Ptr<_>)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
     // 00c2fb40 update (fast paths + full path with inherit_velocity, spread, attenuation, ROUNDING_BY_THREAD)
-    cp9_float_diff(entry!(0x00c2_fb40, air_field::update(Ptr<_>, f32, Ptr<_>)))
+    Diff::new(entry!(0x00c2_fb40, air_field::update(Ptr<_>, f32, Ptr<_>)))
+        .with(cp9_float_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             setup_cp9_world(e);
@@ -517,7 +562,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .assert_same();
 
     // 00c30170 LoadBinary, 00c302a0 SaveBinary, 00c303c0 GetViewerStrings
-    cp9_diff(entry!(0x00c3_0170, air_field::load_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c3_0170, air_field::load_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -527,7 +573,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c3_02a0, air_field::save_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c3_02a0, air_field::save_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -537,10 +584,11 @@ fn air_field_modifier_all_16_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_03c0,
         air_field::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 16])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -553,7 +601,8 @@ fn air_field_modifier_all_16_functions_match_translation() {
 
 #[test]
 fn bomb_modifier_all_9_functions_match_translation() {
-    cp9_diff(entry!(0x00c2_e540, bomb_modifier::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_e540, bomb_modifier::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -562,10 +611,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e550,
         bomb_modifier::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -574,10 +624,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e520,
         bomb_modifier::link_object(Ptr<NiPSysBombModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 0x7777])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -587,10 +638,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e570,
         bomb_modifier::create_clone(Ptr<NiPSysBombModifier>, Ptr<_>) -> Ptr<NiPSysBombModifier>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
@@ -607,10 +659,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_e610,
         bomb_modifier::process_clone(Ptr<NiPSysBombModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -626,10 +679,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_eaf0,
         bomb_modifier::is_equal(Ptr<NiPSysBombModifier>, Ptr<NiPSysBombModifier>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_cp9_world(e);
@@ -657,10 +711,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_eb80,
         bomb_modifier::load_binary(Ptr<NiPSysBombModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -670,10 +725,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_ec40,
         bomb_modifier::save_binary(Ptr<NiPSysBombModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -684,10 +740,11 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_ed00,
         bomb_modifier::get_viewer_strings(Ptr<NiPSysBombModifier>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         setup_cp9_world(e);

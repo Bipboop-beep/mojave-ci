@@ -49,7 +49,6 @@ const STRINGS_CAPACITY: u32 = 0x8;
 const STRINGS_SIZE: u32 = 0xa;
 const STRINGS_STEP: u32 = 0xe;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const NEW_OBJECT: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
@@ -277,7 +276,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.wrapping_add(STRINGS_SIZE)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(STRINGS_CAPACITY))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(STRINGS_STEP)));

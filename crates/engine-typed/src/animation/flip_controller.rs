@@ -67,7 +67,6 @@ const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// and the base destructor.
 const BASE_IS_EQUAL: u32 = 0x00a5_7c10;
 const BASE_SAVE_BINARY: u32 = 0x00a5_7c00;
-const BASE_DESTRUCT: u32 = 0x00a6_d290;
 /// `004dc540` (`thiscall` on a texturing-property map, `RET 4`: the texture): the map's texture
 /// assignment; `00a463e0` (`thiscall` on an `NiTexturingProperty`, `RET 4`: index): the shader map
 /// at that index of the array at +0x2C, or 0.
@@ -450,7 +449,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     if interpolator != 0 {
         release(e, interpolator);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, BASE_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a4f5e0

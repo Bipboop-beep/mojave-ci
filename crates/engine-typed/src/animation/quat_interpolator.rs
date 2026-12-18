@@ -67,7 +67,6 @@ const ROT_KEY_GEN_INTERP: u32 = 0x00a2_8740;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
-const VIEWER_STRING: u32 = 0x00a7_d330;
 const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
 const QUATERNION_GET_VIEWER_STRING: u32 = 0x00a6_e190;
 const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -437,7 +436,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.mem.u32(RTTI);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         push_viewer_string(e, strings.addr(), slot, text);
         let text = e
             .call(

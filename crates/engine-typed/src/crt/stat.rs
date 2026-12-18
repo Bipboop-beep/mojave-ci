@@ -118,7 +118,7 @@ pub fn mbspbrk_l(e: &mut Engine, string: Ptr, control: Ptr, locale: u32) -> Ptr 
         locale_update(e, update, locale);
         let mbc = mbcinfo(e, update);
         if e.mem.u32(mbc.wrapping_add(MBC_IS_MULTIBYTE)) == 0 {
-            let found = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(string), crate::word_as(control)); registers).u32();
+            let found = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(string), crate::word_as(control)); registers string, control).u32();
             release(e, update);
             return Ptr::new(found);
         }

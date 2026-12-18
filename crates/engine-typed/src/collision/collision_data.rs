@@ -17,15 +17,7 @@ const NI_COLLISION_DATA_VTABLE: u32 = 0x010f_18bc;
 const COMPUTE_WORLD_VELOCITY: u32 = 0x0126_fab0;
 const TRANSFORM_POINTS_POINTER: u32 = 0x011a_a050;
 
-const NI_COLLISION_OBJECT_CONSTRUCTOR: u32 = 0x00a8_10d0;
-const NI_COLLISION_OBJECT_LOAD_BINARY: u32 = 0x00a8_0fd0;
-const NI_COLLISION_OBJECT_LINK_OBJECT: u32 = 0x00a8_0ff0;
-const NI_COLLISION_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1010;
-const NI_COLLISION_OBJECT_SAVE_BINARY: u32 = 0x00a8_1040;
 const NI_COLLISION_OBJECT_IS_EQUAL: u32 = 0x00a8_1060;
-const NI_COLLISION_OBJECT_SET_SCENE_GRAPH_OBJECT: u32 = 0x00a8_10b0;
-const NI_COLLISION_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a8_1100;
-const NI_COLLISION_OBJECT_ADD_VIEWER_STRINGS: u32 = 0x00a8_1160;
 
 const RTTI_TRIANGLES_TRI_LIST: u32 = 0x011f_4a40;
 const RTTI_TRIANGLES_INDEXED: u32 = 0x011f_4a20;
@@ -96,10 +88,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 // Typed from 00eacd00
 /// `NiCollisionData::RegisterStreamables` (Xbox PDB).
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) -> bool {
-    e.call(
-        NI_COLLISION_OBJECT_REGISTER_STREAMABLES,
-        &args![this, stream],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_1010, crate::nimain::collision_object::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream)
     .bool()
 }
 
@@ -124,7 +113,11 @@ pub fn get_velocity(e: &mut Engine, _this: Ptr<NiCollisionData>, out: Ptr) -> Pt
 // Typed from 00eacd60
 /// `NiCollisionData` constructor.
 pub fn construct(e: &mut Engine, this: Ptr<NiCollisionData>) -> Ptr<NiCollisionData> {
-    e.call(NI_COLLISION_OBJECT_CONSTRUCTOR, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_10d0,
+        crate::nimain::collision_object::construct(e, crate::word_as(this), crate::word_as(0u32))
+    );
     e.set(this, NiCollisionData::m_pkWorldVertex, 0);
     e.set(this, NiCollisionData::m_pkWorldNormal, 0);
     e.set(this, NiCollisionData::m_bWorldVerticesNeedUpdate, 0);
@@ -456,9 +449,14 @@ pub fn is_equal(e: &mut Engine, this: Ptr<NiCollisionData>, other: Ptr<NiCollisi
 // Typed from 00ead330
 /// `NiCollisionData::SetSceneGraphObject` (Xbox PDB).
 pub fn set_scene_graph_object(e: &mut Engine, this: Ptr<NiCollisionData>, scene: Ptr) {
-    e.call(
-        NI_COLLISION_OBJECT_SET_SCENE_GRAPH_OBJECT,
-        &args![this, scene],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_10b0,
+        crate::nimain::collision_object::set_scene_graph_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(scene)
+        )
     );
     let mode = e.get(this, NiCollisionData::m_eCollisionMode);
     let scene = e.get(this, NiCollisionData::m_pkSceneObject);
@@ -659,7 +657,15 @@ pub fn copy_members(
 // Typed from 00ead670
 /// `NiCollisionData::LoadBinary` (Xbox PDB).
 pub fn load_binary(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) {
-    e.call(NI_COLLISION_OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_0fd0,
+        crate::nimain::collision_object::load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let version = e.mem.u32(stream.addr().wrapping_add(0xd8));
     let reader = e.mem.u32(stream.addr().wrapping_add(STREAM_INPUT));
     e.with_stack(8, |e, buffer| {
@@ -694,7 +700,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) {
 // Typed from 00ead760
 /// `NiCollisionData::LinkObject` (Xbox PDB).
 pub fn link_object(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) {
-    e.call(NI_COLLISION_OBJECT_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_0ff0,
+        crate::nimain::collision_object::link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u32(stream.addr().wrapping_add(0xd8)) < 0x0a00_0110 {
         let mode = e.get(this, NiCollisionData::m_eCollisionMode);
         let scene = e.get(this, NiCollisionData::m_pkSceneObject);
@@ -705,7 +719,15 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) {
 // Typed from 00ead7b0
 /// `NiCollisionData::SaveBinary` (Xbox PDB).
 pub fn save_binary(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) {
-    e.call(NI_COLLISION_OBJECT_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_1040,
+        crate::nimain::collision_object::save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let writer = e.mem.u32(stream.addr().wrapping_add(STREAM_OUTPUT));
     stream_transfer(
         e,
@@ -740,9 +762,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiCollisionData>, stream: Ptr) {
 // Typed from 00ead870
 /// `NiCollisionData::GetViewerStrings` (Xbox PDB).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiCollisionData>, strings: Ptr) {
-    e.call(
-        NI_COLLISION_OBJECT_GET_VIEWER_STRINGS,
-        &args![this, strings],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_1100,
+        crate::nimain::collision_object::get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
     );
     let class_name = e.mem.u32(NI_COLLISION_DATA_RTTI);
     let line = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
@@ -753,9 +780,14 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiCollisionData>, strings: P
 // Typed from 00ead8d0
 /// `NiCollisionData::AddViewerStrings` (Xbox PDB).
 pub fn add_viewer_strings(e: &mut Engine, this: Ptr<NiCollisionData>, strings: Ptr) {
-    e.call(
-        NI_COLLISION_OBJECT_ADD_VIEWER_STRINGS,
-        &args![this, strings],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_1160,
+        crate::nimain::collision_object::add_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
     );
     let class_name = e.mem.u32(NI_COLLISION_DATA_RTTI);
     let line = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();

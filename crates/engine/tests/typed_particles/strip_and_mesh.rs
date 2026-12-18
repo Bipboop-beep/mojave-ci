@@ -3,6 +3,7 @@
 
 use super::cp9_support::*;
 use super::*;
+use crate::configure::Configure;
 use engine_typed::particles::{mesh_data, mesh_system, strip_data, strip_system};
 
 fn make_strip_data(e: &mut Engine, count: u16, max_pts: u16, active: u16, has_color: bool) -> u32 {
@@ -128,15 +129,17 @@ fn make_mesh_data(e: &mut Engine, pool_count: u16, active: u16, vertices: u16) -
 
 #[test]
 fn strip_system_rtti_and_dtor_match_translation() {
-    cp9_diff(entry!(0x00c2_57c0, strip_system::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_57c0, strip_system::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c1_b9b0,
         strip_system::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -148,10 +151,11 @@ fn strip_system_rtti_and_dtor_match_translation() {
 
 #[test]
 fn strip_system_thunks_and_rendering_match_translation() {
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1940,
         strip_system::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -163,10 +167,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1950,
         strip_system::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -180,10 +185,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_56f0,
         strip_system::on_visible(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -192,10 +198,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5700,
         strip_system::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -206,10 +213,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5710,
         strip_system::link_object(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -223,10 +231,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5720,
         strip_system::save_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -238,10 +247,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5730,
         strip_system::render_immediate(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -254,10 +264,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5770,
         strip_system::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -272,10 +283,11 @@ fn strip_system_thunks_and_rendering_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_57d0,
         strip_system::create_clone(Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -294,12 +306,14 @@ fn strip_system_thunks_and_rendering_match_translation() {
 
 #[test]
 fn strip_data_queries_and_equality_match_translation() {
-    cp9_diff(entry!(0x00c2_5ee0, strip_data::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_5ee0, strip_data::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00a8_17a0, strip_data::link_object(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00a8_17a0, strip_data::link_object(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -308,10 +322,11 @@ fn strip_data_queries_and_equality_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00a8_17b0,
         strip_data::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -321,10 +336,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5cd0,
         strip_data::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -347,10 +363,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5d40,
         strip_data::initialize_point(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 0x1_0001])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -359,10 +376,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5db0,
         strip_data::point_count(Ptr<_>, u32) -> u16
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -371,10 +389,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5dd0,
         strip_data::max_point_count(Ptr<_>) -> u16
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[4, 16])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -383,10 +402,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5de0,
         strip_data::last_time(Ptr<_>, u32) -> f64
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -395,10 +415,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5e00,
         strip_data::point_at(Ptr<_>, u32, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -411,10 +432,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5e20,
         strip_data::point_size(Ptr<_>, u32, u32) -> f64
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -427,10 +449,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5e40,
         strip_data::point_radius(Ptr<_>, u32, u32) -> f64
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -443,10 +466,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5e70,
         strip_data::point_vertex(Ptr<_>, u32, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -459,10 +483,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5e90,
         strip_data::point_normal(Ptr<_>, u32, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -475,10 +500,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5eb0,
         strip_data::highest_point_step(Ptr<_>, u32) -> f64
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[2, 3, 7, 13])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -490,10 +516,11 @@ fn strip_data_queries_and_equality_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_6350,
         strip_data::point_color(Ptr<_>, u32, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -509,7 +536,8 @@ fn strip_data_queries_and_equality_match_translation() {
 
 #[test]
 fn strip_data_mutations_and_serialization_match_translation() {
-    cp9_diff(entry!(0x00c2_5ef0, strip_data::destruct(Ptr<_>)))
+    Diff::new(entry!(0x00c2_5ef0, strip_data::destruct(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -518,10 +546,11 @@ fn strip_data_mutations_and_serialization_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_6380,
         strip_data::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -530,10 +559,11 @@ fn strip_data_mutations_and_serialization_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_5f40,
         strip_data::remove_particle(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[1, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -545,10 +575,11 @@ fn strip_data_mutations_and_serialization_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_6000,
         strip_data::copy_members(Ptr<_>, Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -559,7 +590,8 @@ fn strip_data_mutations_and_serialization_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(0x00c2_6120, strip_data::add_point(Ptr<_>, u32, u32)))
+    Diff::new(entry!(0x00c2_6120, strip_data::add_point(Ptr<_>, u32, u32)))
+        .with(cp9_float_diff)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -576,10 +608,11 @@ fn strip_data_mutations_and_serialization_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_63b0,
         strip_data::create_clone(Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -592,7 +625,8 @@ fn strip_data_mutations_and_serialization_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_6410, strip_data::load_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_6410, strip_data::load_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -605,7 +639,8 @@ fn strip_data_mutations_and_serialization_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c2_6570, strip_data::save_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c2_6570, strip_data::save_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -616,10 +651,11 @@ fn strip_data_mutations_and_serialization_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_6630,
         strip_data::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 10])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -635,15 +671,17 @@ fn strip_data_mutations_and_serialization_match_translation() {
 
 #[test]
 fn mesh_system_passes_and_lifecycle_match_translation() {
-    cp9_diff(entry!(0x00c2_1e10, mesh_system::get_rtti() -> u32))
+    Diff::new(entry!(0x00c2_1e10, mesh_system::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1900,
         mesh_system::set_model_data(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -652,10 +690,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1960,
         mesh_system::load_binary(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -673,10 +712,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1a10,
         mesh_system::purge_renderer_data_for_pools(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -686,10 +726,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1a80,
         mesh_system::update_downward_pass(Ptr<_>, Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -717,10 +758,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1b60,
         mesh_system::update_properties_downward(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -732,7 +774,8 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_1b90, mesh_system::on_visible(Ptr<_>, u32)))
+    Diff::new(entry!(0x00c2_1b90, mesh_system::on_visible(Ptr<_>, u32)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -744,10 +787,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1bb0,
         mesh_system::set_selective_update_flags(Ptr<_>, u32, u32, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -764,10 +808,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_float_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1bf0,
         mesh_system::update_world_data(Ptr<_>, u32)
     ))
+    .with(cp9_float_diff)
     .inputs(&[Input::Of(&[
         (-2.5f32).to_bits(),
         1.75f32.to_bits(),
@@ -788,7 +833,8 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_1c60, mesh_system::update_world_bound(Ptr<_>)))
+    Diff::new(entry!(0x00c2_1c60, mesh_system::update_world_bound(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -819,10 +865,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1cb0,
         mesh_system::purge_renderer_data(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -861,10 +908,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1dc0,
         mesh_system::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 8])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -877,10 +925,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1e20,
         mesh_system::create_clone(Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -894,7 +943,8 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c2_1e90, mesh_system::factory() -> u32))
+    Diff::new(entry!(0x00c2_1e90, mesh_system::factory() -> u32))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -904,10 +954,11 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c2_1ed0,
         mesh_system::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -921,15 +972,17 @@ fn mesh_system_passes_and_lifecycle_match_translation() {
 
 #[test]
 fn mesh_data_lifecycle_and_pools_match_translation() {
-    cp9_diff(entry!(0x00c3_0a80, mesh_data::get_rtti() -> u32))
+    Diff::new(entry!(0x00c3_0a80, mesh_data::get_rtti() -> u32))
+        .with(cp9_diff)
         .inputs(&[])
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0bd0,
         mesh_data::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -939,10 +992,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_08d0,
         mesh_data::set_active_vertex_count(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2, 5, 0x1_0001])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -952,7 +1006,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_0920, mesh_data::process_clone(Ptr<_>, u32)))
+    Diff::new(entry!(0x00c3_0920, mesh_data::process_clone(Ptr<_>, u32)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -962,10 +1017,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0940,
         mesh_data::register_streamables(Ptr<_>, u32) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -976,10 +1032,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0970,
         mesh_data::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -992,10 +1049,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_09a0,
         mesh_data::pool_array_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1006,7 +1064,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_09d0, mesh_data::destruct(Ptr<_>)))
+    Diff::new(entry!(0x00c3_09d0, mesh_data::destruct(Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1016,10 +1075,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0a90,
         mesh_data::resolve_added_particles(Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1031,10 +1091,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0ae0,
         mesh_data::copy_members(Ptr<_>, Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1048,7 +1109,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_0b70, mesh_data::link_object(Ptr<_>, u32)))
+    Diff::new(entry!(0x00c3_0b70, mesh_data::link_object(Ptr<_>, u32)))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1062,7 +1124,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c3_0c00, mesh_data::construct(Ptr<_>) -> Ptr<_>))
+    Diff::new(entry!(0x00c3_0c00, mesh_data::construct(Ptr<_>) -> Ptr<_>))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_cp9_world(e);
@@ -1072,10 +1135,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0c50,
         mesh_data::create_clone(Ptr<_>, u32) -> u32
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_cp9_world(e);
@@ -1086,7 +1150,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_0ca0, mesh_data::factory() -> u32))
+    Diff::new(entry!(0x00c3_0ca0, mesh_data::factory() -> u32))
+        .with(cp9_diff)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1097,7 +1162,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(0x00c3_0cc0, mesh_data::save_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c3_0cc0, mesh_data::save_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1108,10 +1174,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0df0,
         mesh_data::return_to_pool(Ptr<_>, u32, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 1, 5]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1123,7 +1190,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_0e80, mesh_data::remove_particle(Ptr<_>, u32)))
+    Diff::new(entry!(0x00c3_0e80, mesh_data::remove_particle(Ptr<_>, u32)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1133,10 +1201,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_0f90,
         mesh_data::set_num_generations(Ptr<_>, u32)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 2, 4]), Input::Flag])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -1147,7 +1216,8 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .run()
     .assert_same();
 
-    cp9_diff(entry!(0x00c3_1090, mesh_data::load_binary(Ptr<_>, Ptr<_>)))
+    Diff::new(entry!(0x00c3_1090, mesh_data::load_binary(Ptr<_>, Ptr<_>)))
+        .with(cp9_diff)
         .inputs(&[Input::Of(&[0x0a01_0000, 0x0a02_0000])])
         .setup(|e, case| {
             setup_cp9_world(e);
@@ -1159,10 +1229,11 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
         .run()
         .assert_same();
 
-    cp9_diff(entry!(
+    Diff::new(entry!(
         0x00c3_1210,
         mesh_data::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
+    .with(cp9_diff)
     .inputs(&[Input::Of(&[0, 4])])
     .setup(|e, case| {
         setup_cp9_world(e);

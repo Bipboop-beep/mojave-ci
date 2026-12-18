@@ -28,7 +28,6 @@ const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
 const COLOR_FROM_CHARS: u32 = 0x00ca_bb00;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// The vtable of `bhkCollisionBox`, `bNoCollision` and `ms_RTTI` (its first word is the class
 /// name).
 const COLLISION_BOX_VTABLE: u32 = 0x010c_477c;
@@ -245,7 +244,7 @@ pub fn bhk_collision_box_get_viewer_strings(
         &args![this, strings],
     );
     let name = e.mem.u32(COLLISION_BOX_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     leave_scope(e, scope);
 }

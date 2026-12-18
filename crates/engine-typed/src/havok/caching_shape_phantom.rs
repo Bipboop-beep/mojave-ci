@@ -22,7 +22,6 @@ const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` and the string array's resize and store.
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// `kernel32` `TlsGetValue` import slot, and the global with the TLS index of the profiling
 /// record stream.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -431,7 +430,7 @@ pub fn bhk_caching_shape_phantom_get_viewer_strings(
     let scope = enter_scope(e);
     e.call(SHAPE_PHANTOM_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(CACHING_SHAPE_PHANTOM_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     leave_scope(e, scope);
 }

@@ -121,26 +121,13 @@ pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Non-native / overridable / unmerged callees called by address.
 pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690; // overridable
 const MULTISAMPLE_FROM_MODE: u32 = 0x00b6_c200;
-const SET_DEVICE_PROPERTY_HELPER: u32 = 0x00e7_d9d0;
-const CAPS_SET_STAGE_COUNT: u32 = 0x00e7_f830;
-const CAPS_SET_TEXTURE_COUNT: u32 = 0x00e7_f840;
-const CAPS_SET_SAMPLER_COUNT: u32 = 0x00e7_f850;
 pub(crate) const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
 pub(crate) const ERROR_STRING: u32 = 0x00e8_9d50;
-const SAMPLER_FORMAT_HELPER: u32 = 0x00e8_9ed0;
-const PURGE_TEXTURE_HELPER: u32 = 0x00e8_a9b0;
-const MAKE_CUBE_MAP_DATA: u32 = 0x00e8_abf0;
-const END_FRAME_VB_HELPER: u32 = 0x00e8_bf80;
-const PREPARE_STREAMS_FALLBACK: u32 = 0x00e8_c120;
-const CONSTRUCT_GEOMETRY_GROUP: u32 = 0x00e8_db90;
-const CONSTRUCT_PROGRAM_CACHE: u32 = 0x00e8_e450;
 pub(crate) const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 pub(crate) const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;
 pub(crate) const DATA_SET_SOURCE_OBJECT: u32 = 0x00e8_f040;
 const MAKE_RENDERED_TEXTURE_DATA: u32 = 0x00e8_ff60;
 const MAKE_DYNAMIC_TEXTURE_DATA: u32 = 0x00e9_01a0;
-const MAKE_RENDERED_CUBE_DATA: u32 = 0x00e9_04c0;
-const PROGRAM_GROUP_BUFFER: u32 = 0x00ee_8850;
 pub(crate) const NI_SPRINTF: u32 = 0x00a3_05b0;
 
 /// COM / Direct3D / Gamebryo vtable slot offsets.
@@ -298,7 +285,7 @@ pub(crate) fn copy_error_and_report(e: &mut Engine, error_text: u32, report_text
 
 /// Formats a Direct3D `HRESULT` via `00e89d50` and reports it with `format`.
 pub(crate) fn report_d3d_error(e: &mut Engine, format: u32, hresult: i32) {
-    let text = e.call(ERROR_STRING, &args![hresult]).u32();
+    let text = engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_9d50, crate::shader::d3d_fragment_shader::xenon_error_string(e, crate::word_as(hresult)); registers hresult).u32();
     report_message_with(e, format, text);
 }
 
@@ -411,11 +398,8 @@ fn build_program_cache(
     };
     e.mem.set_u32(slot, name);
     let [second, third, fourth, fifth, sixth] = words;
-    let buffer = e.call(PROGRAM_GROUP_BUFFER, &args![group, which]).u32();
-    e.call(
-        CONSTRUCT_PROGRAM_CACHE,
-        &args![block, buffer, sixth, which, slot, width, second, third, fifth, fourth],
-    )
+    let buffer = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ee_8850, crate::nimain::shader::declaration_entry_total(e, crate::word_as(group), crate::word_as(which)); registers group, which).u32();
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_e450, crate::shader::d3d_program_cache::construct(e, crate::word_as(block), crate::word_as(buffer), crate::word_as(sixth), crate::word_as(which), crate::word_as(slot), crate::word_as(width), crate::word_as(second), crate::word_as(third), crate::word_as(fifth), crate::word_as(fourth)); registers block, buffer, sixth, which, slot, width, second, third, fifth, fourth)
     .u32()
 }
 
@@ -600,13 +584,7 @@ pub fn select_device_type_and_behavior(
 
 // Typed from 00e695c0
 pub fn find_closest_pixel_format(e: &mut Engine, this: Ptr<NiDX9Renderer>, word: u32) -> u32 {
-    e.call(
-        SAMPLER_FORMAT_HELPER,
-        &args![
-            word,
-            this.addr().wrapping_add(NiDX9Renderer::kTextureFormats.off)
-        ],
-    )
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_9ed0, crate::shader::d3d_texture_data::pick_pixel_format(e, crate::word_as(word), crate::word_as(this.addr().wrapping_add(NiDX9Renderer::kTextureFormats.off))); registers word, this.addr().wrapping_add(NiDX9Renderer::kTextureFormats.off))
     .u32()
 }
 
@@ -651,7 +629,11 @@ pub fn create_texture_from_manager(
 
 // Typed from 00e69650
 pub fn purge_texture_data(e: &mut Engine, this: Ptr<NiDX9Renderer>, _unused: u32) -> bool {
-    e.call(PURGE_TEXTURE_HELPER, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_a9b0,
+        crate::shader::d3d_texture_data::clean_up_all_texture_data(e, crate::word_as(this))
+    );
     true
 }
 
@@ -664,7 +646,11 @@ pub fn end_frame(e: &mut Engine, this: Ptr<NiDX9Renderer>) -> bool {
             return false;
         }
         let vb_manager = e.get(this, NiDX9Renderer::pVBManager);
-        e.call(END_FRAME_VB_HELPER, &args![vb_manager]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_bf80,
+            crate::shader::d3d_light_manager::increment_field_3c(e, crate::word_as(vb_manager))
+        );
     }
     true
 }
@@ -738,7 +724,7 @@ pub fn create_geometry_group(e: &mut Engine, _this: Ptr<NiDX9Renderer>, word: u3
     if block == 0 {
         return 0;
     }
-    e.call(CONSTRUCT_GEOMETRY_GROUP, &args![block, word]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_db90, crate::shader::d3d_stage_state_pool::fragment_shader_construct(e, crate::word_as(block), crate::word_as(word)); registers block, word).u32()
 }
 
 // Typed from 00e69a20
@@ -755,10 +741,7 @@ pub fn set_device_property(
     let device = e.get(this, NiDX9Renderer::m_pkD3DDevice9);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), first);
-        e.call(
-            SET_DEVICE_PROPERTY_HELPER,
-            &args![device, slot, second, third],
-        )
+        engine_core::typed_call!(crate::render::FAMILY, 0x00e7_d9d0, crate::render::dx9_buffer_data::additional_depth_stencil_create(e, crate::word_as(device), crate::word_as(slot), crate::word_as(second), crate::word_as(third)); registers device, slot, second, third)
         .u32()
             != 0
     })
@@ -1414,15 +1397,27 @@ pub fn query_device_caps(e: &mut Engine, this: Ptr<NiDX9Renderer>, _unused: u32)
         set(e, offset, 0xfffe_0000);
     }
     set(e, 0x93c, 2);
-    e.call(CAPS_SET_STAGE_COUNT, &args![stages]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_f830,
+        crate::shader::d3d_pass::set_max_blend_stages(e, crate::word_as(stages))
+    );
     let textures = field(e, 0x324);
-    e.call(CAPS_SET_TEXTURE_COUNT, &args![textures]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_f840,
+        crate::shader::d3d_pass::set_max_textures(e, crate::word_as(textures))
+    );
     let samplers = if e.get(this, NiDX9Renderer::uiMaxPixelShaderVersion) >= 0xffff_0200 {
         0x10
     } else {
         field(e, 0x320)
     };
-    e.call(CAPS_SET_SAMPLER_COUNT, &args![samplers]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e7_f850,
+        crate::shader::d3d_pass::set_max_samplers(e, crate::word_as(samplers))
+    );
     let vertex_caps = field(e, 0x2cc);
     let bit_10 = low8(vertex_caps >> 10) & 1;
     e.mem.set_u8(0x0126_f0d1, bit_10);
@@ -1790,20 +1785,22 @@ pub fn prepare_geometry_streams(
             e.mem.set_u32(l + 0x20, source);
             e.mem.set_u32(count, 1);
             let vb_manager = e.get(this, NiDX9Renderer::pVBManager);
-            e.call(
-                PREPARE_STREAMS_FALLBACK,
-                &args![
-                    vb_manager,
-                    object,
-                    partition,
-                    first,
-                    second,
-                    l + 0x1c,
-                    l + 0x18,
-                    l + 0x14,
-                    l + 0x10,
-                    l + 0x20
-                ],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_c120,
+                crate::shader::d3d_stage_state_pool::vb_manager_layout_vertex_format(
+                    e,
+                    crate::word_as(vb_manager),
+                    crate::word_as(object),
+                    crate::word_as(partition),
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(l + 0x1c),
+                    crate::word_as(l + 0x18),
+                    crate::word_as(l + 0x14),
+                    crate::word_as(l + 0x10),
+                    crate::word_as(l + 0x20)
+                )
             );
         }
         Some((
@@ -1816,15 +1813,39 @@ pub fn prepare_geometry_streams(
     let Some((count, first, second, source_object)) = prepared else {
         return false;
     };
-    e.call(DATA_SET_STREAM_COUNT, &args![data, count]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_ef10,
+        crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+            e,
+            crate::word_as(data),
+            crate::word_as(count)
+        )
+    );
     if first != 0 {
-        e.call(DATA_SET_FIRST_WORD, &args![data, first]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f010,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_fvf(
+                e,
+                crate::word_as(data),
+                crate::word_as(first)
+            )
+        );
         if e.mem.u32(d.wrapping_add(0x20)) > 0 {
             let slots = e.mem.u32(d.wrapping_add(0x24));
             e.mem.set_u32(slots, second);
         }
     } else {
-        e.call(DATA_SET_SOURCE_OBJECT, &args![data, source_object]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f040,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_declaration(
+                e,
+                crate::word_as(data),
+                crate::word_as(source_object)
+            )
+        );
         let mut index = 0u32;
         while index < count {
             let stream = e.vcall(source, 0xa0, &args![index]).u32();
@@ -1918,7 +1939,7 @@ pub fn create_source_cube_map_data(e: &mut Engine, this: Ptr<NiDX9Renderer>, tex
     {
         return true;
     }
-    let data = e.call(MAKE_CUBE_MAP_DATA, &args![texture, this]).u32();
+    let data = engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_abf0, crate::shader::d3d_texture_data::cube_map_data_create(e, crate::word_as(texture), crate::word_as(this)); registers texture, this).u32();
     e.call(IMPORT_LEAVE_CRITICAL_SECTION, &args![lock]);
     data != 0
 }
@@ -1959,7 +1980,7 @@ pub fn create_rendered_cube_map_data(
     if data != 0 && e.vcall(data, 0xac, &args![]).u32() != 0 {
         return true;
     }
-    let data = e.call(MAKE_RENDERED_CUBE_DATA, &args![texture]).u32();
+    let data = engine_core::typed_call!(crate::shader::FAMILY, 0x00e9_04c0, crate::shader::d3d_dx9_textures::dynamic_texture_data_create(e, crate::word_as(texture)); registers texture).u32();
     if data == 0 {
         return false;
     }

@@ -32,7 +32,6 @@ const INTERN_STRING: u32 = 0x00a5_b690;
 /// Unnamed (`00a5b950`, `this` = the geometry, `(pointer to a string handle)`): stores the
 /// handle at `+8`.
 /// `NiGetViewerString` and the two array helpers of the viewer-string array.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// The word the class passes to `NiGetViewerString`, the text `GetViewerString` of the half
 /// extents gets as its prefix, and the vector (`1267e30`) used when the Havok shape is
 /// missing.
@@ -355,7 +354,7 @@ pub fn bhk_box_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr)
         )
     );
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, strings.addr(), text);
     let source = half_extents(e, this.addr());
     let extents_text = e.with_stack(0x18, |e, buffer| {

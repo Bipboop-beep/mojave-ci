@@ -31,7 +31,6 @@ const AABB_GET_VIEWER_STRINGS: u32 = 0x00c3_8220;
 /// `NiMatrix3::LoadBinary`, `SaveBinary`, `operator==` and `GetViewerString`.
 const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
 /// `NiGetViewerString` and the word at `01202818` it is given.
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const TYPE_NAME_WORD: u32 = 0x0120_2818;
 /// `"Axis"`.
 const AXIS_LABEL: u32 = 0x0104_4b20;
@@ -254,7 +253,7 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: Ptr, string: u32) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(AABB_GET_VIEWER_STRINGS, &args![this, strings]);
     let type_name = e.mem.u32(TYPE_NAME_WORD);
-    let first = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name).u32();
+    let first = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name).u32();
     add_viewer_string(e, strings, first);
     let second = e
         .call(

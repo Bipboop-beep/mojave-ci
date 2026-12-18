@@ -27,9 +27,6 @@ const NI_BOX_BV_VTABLE: u32 = 0x010f_1814;
 const NI_BOUNDING_VOLUME_VTABLE: u32 = 0x010f_16f4;
 const BOX_BV_FORMAT: u32 = 0x010f_1844;
 
-/// `NiSphereBV` constructor (`00eab8a0`, in batch 019).
-const SPHERE_BV_CONSTRUCTOR: u32 = 0x00ea_b8a0;
-
 /// Static constants used by `NiBoxBV`.
 const FLT_EPSILON: u32 = 0x0104_da4c;
 const PROBE_RADIUS: u32 = 0x0101_3ea4;
@@ -733,7 +730,16 @@ fn clamp_contact_point_in<R: Real>(
     let time = f32::from_bits(x87_quiet_bits(time.to_bits()));
     e.with_stack(0x14, |e, sphere| {
         let s = sphere.addr();
-        e.call(SPHERE_BV_CONSTRUCTOR, &args![s, 1.0f32, ZERO_POINT]);
+        engine_core::typed_call!(
+            crate::collision::FAMILY,
+            0x00ea_b8a0,
+            crate::collision::sphere_bv::construct(
+                e,
+                crate::word_as(s),
+                crate::word_as(1.0f32),
+                crate::word_as(ZERO_POINT)
+            )
+        );
         let radius = x87_quiet_bits(e.mem.u32(PROBE_RADIUS));
         e.mem.set_u32(s + 0x10, radius);
         copy_point(e, s + 4, point.addr());

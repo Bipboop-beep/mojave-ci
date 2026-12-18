@@ -21,7 +21,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
 /// `LinkObject`, `00a64670` reads the link ids.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -384,7 +383,7 @@ pub fn bhk_constraint_register_streamables(e: &mut Engine, this: Ptr, stream: u3
     }
     engine_core::typed_call!(
         crate::nimain::FAMILY,
-        NI_OBJECT_REGISTER_STREAMABLES,
+        0x00a8_1fe0,
         crate::nimain::skin_partition::register_streamables(
             e,
             crate::word_as(this),
@@ -939,7 +938,7 @@ pub fn hk_constraint_cinfo_get_viewer_strings(
     ] {
         let text = e.with_stack(0x20, |e, buffer| {
             e.call(FORMAT_TEXT, &args![buffer, 0x20u32, 0x010c_4430u32, entity]);
-            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(label), crate::word_as(buffer)); registers label, buffer).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d5e0, crate::nimain::viewer_strings::str_value(e, crate::word_as(label), crate::word_as(buffer)); registers label, buffer).u32()
         });
         add_viewer_string(e, list, text);
     }

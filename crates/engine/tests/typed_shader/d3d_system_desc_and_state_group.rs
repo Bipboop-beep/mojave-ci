@@ -3,6 +3,7 @@
 //! (`d3d_render_state_group`, 33) (`gamebryo-061`, 66 functions).
 
 use super::d3d_shaders_core::{setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine};
@@ -314,14 +315,8 @@ fn system_desc_packers_formats_and_rt_helpers() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e7_afc0, sys::rt_info_map_base_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e7_b000, sys::rt_info_map_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e7_b200, sys::mode_desc_array_delete(Ptr, u32) -> Ptr),
-        entry!(0x00e7_b230, sys::adapter_desc_array_delete(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[NI_FREE, NI_DELETE, MAP_REMOVE_ALL])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -331,9 +326,23 @@ fn system_desc_packers_formats_and_rt_helpers() {
                 e.mem.set_u32(obj + 8, e.mem.alloc(0x10));
                 vec![obj, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e7_afc0, sys::rt_info_map_base_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_b000, sys::rt_info_map_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_b200, sys::mode_desc_array_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e7_b230, sys::adapter_desc_array_delete(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x00e7_b040, sys::display_format_info_destruct(Ptr)))
         .family(&SHADER)
@@ -958,23 +967,8 @@ fn render_state_group_and_pools() {
         .run()
         .assert_same();
 
-    for (target, count_off, last_off) in [
-        (
-            entry!(
-                0x00e7_ef80,
-                rsg::render_state_group_unlink_unsaved(Ptr, u32)
-            ),
-            4u32,
-            8u32,
-        ),
-        (
-            entry!(0x00e7_efc0, rsg::render_state_group_unlink_saved(Ptr, u32)),
-            0xcu32,
-            0x10u32,
-        ),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
+    let configure = |diff: Diff, count_off: u32, last_off: u32| {
+        diff.family(&SHADER)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
                 let grp = e.mem.alloc(0x14);
@@ -994,9 +988,21 @@ fn render_state_group_and_pools() {
                 };
                 vec![grp, pick]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e7_ef80,
+        rsg::render_state_group_unlink_unsaved(Ptr, u32)
+    ))
+    .with(|d| configure(d, 4u32, 8u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e7_efc0,
+        rsg::render_state_group_unlink_saved(Ptr, u32)
+    ))
+    .with(|d| configure(d, 0xcu32, 0x10u32))
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e7_f000,
@@ -1490,26 +1496,26 @@ fn d3d_shader_pipeline_and_extra_data() {
     .run()
     .assert_same();
 
-    for target in [
-        entry!(0x00e8_14f0, rsg::d3d_shader_has_pixel_shader(Ptr) -> u32),
-        entry!(0x00e8_1500, rsg::d3d_shader_has_vertex_shader(Ptr) -> u32),
-    ] {
-        Diff::new(target)
-            .family(&SHADER)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_sys(e);
-                let pass = e.mem.alloc(0x68);
-                if c.word(0) != 0 {
-                    e.mem.set_u32(pass + 0x44, 0x1111);
-                    e.mem.set_u32(pass + 0x5c, 0x2222);
-                }
-                e.mem.set_u32(0x0126_f74c, pass);
-                vec![0]
-            })
-            .run()
-            .assert_same();
-    }
+    let configure = |diff: Diff| {
+        diff.family(&SHADER).inputs(&[Input::Flag]).setup(|e, c| {
+            setup_sys(e);
+            let pass = e.mem.alloc(0x68);
+            if c.word(0) != 0 {
+                e.mem.set_u32(pass + 0x44, 0x1111);
+                e.mem.set_u32(pass + 0x5c, 0x2222);
+            }
+            e.mem.set_u32(0x0126_f74c, pass);
+            vec![0]
+        })
+    };
+    Diff::new(entry!(0x00e8_14f0, rsg::d3d_shader_has_pixel_shader(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00e8_1500, rsg::d3d_shader_has_vertex_shader(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(
         0x00e8_1510,

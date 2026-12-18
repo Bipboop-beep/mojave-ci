@@ -33,7 +33,6 @@ const MANAGER_TARGET: u32 = 0x10;
 const OBJECT_NAME: u32 = 0x08;
 
 /// Unconverted clone-map and stream link helpers.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -144,13 +143,13 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(this), crate::word_as(slot)));
         let clone = e.mem.u32(slot.addr());
         for off in [SPAWN_MODIFIER, MANAGER] {
             let object = e.mem.u32(base.wrapping_add(off));
             if object != 0 {
                 let map = e.mem.u32(process.addr());
-                let value = if e.call(CLONE_MAP_LOOKUP, &args![map, object, slot]).bool() {
+                let value = if engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(object), crate::word_as(slot)); registers map, object, slot).bool() {
                     e.mem.u32(slot.addr())
                 } else {
                     e.mem.u32(base.wrapping_add(off))
@@ -357,7 +356,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     } else {
         TEXT_NONE
     };
-    let text = viewer_str(e, LABEL_SPAWN_MODIFIER, spawn_name);
+    let text = viewer_str(e, LABEL_SPAWN_MODIFIER, Ptr::new(spawn_name));
     push_viewer_string(e, strings, text);
     let manager = e.mem.u32(base.wrapping_add(MANAGER));
     let text = viewer_ptr(e, LABEL_MANAGER, manager);

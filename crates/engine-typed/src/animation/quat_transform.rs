@@ -36,7 +36,6 @@ const VERSION_WITHOUT_FLAGS: u32 = 0x0a01_006e;
 /// `NiGetViewerString` (`cdecl`, the text), its float overload (`cdecl`, (name, float)), and the
 /// point's and the quaternion's `GetViewerString` (`thiscall` on the value, the name): each answers
 /// a new string.
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 const QUATERNION_GET_VIEWER_STRING: u32 = 0x00a6_e190;
@@ -173,7 +172,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(8, |e, slots| {
         let local = slots.addr();
         let argument = local.wrapping_add(4);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(CLASS_NAME_TEXT)); registers CLASS_NAME_TEXT).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(CLASS_NAME_TEXT)); registers CLASS_NAME_TEXT).u32();
         append_viewer_string(e, strings, local, text);
         if !unset_at(e, t) {
             let text = e

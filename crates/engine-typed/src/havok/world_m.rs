@@ -27,7 +27,6 @@ const NAME_FIRST_VECTOR: u32 = 0x010c_6adc;
 const NAME_SECOND_VECTOR: u32 = 0x010c_6ad0;
 /// The viewer string of a word (`00a7d330`), the `NiPoint3` one (`00a59af0`) and the copy of a
 /// Havok vector into a `NiPoint3` (`00458620`, cdecl `(point, vector)`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
 // Typed from 00c99fe0
@@ -154,7 +153,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         )
     );
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     add_viewer_string(e, strings, text);
     e.with_stack(12, |e, point| {
         for (offset, name) in [(0xa0, NAME_FIRST_VECTOR), (0xb0, NAME_SECOND_VECTOR)] {

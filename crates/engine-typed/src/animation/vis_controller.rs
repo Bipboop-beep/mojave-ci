@@ -24,7 +24,6 @@ const TARGET_FLAGS: u32 = 0x30;
 const STREAM_VERSION: u32 = 0xd8;
 const VERSION_WITH_INTERPOLATOR: u32 = 0x0a01_0068;
 /// Non-native base link and stream link helpers.
-const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiInterpolator::Collapse` virtual slot.
@@ -57,7 +56,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `NiVisController::LinkObject`: runs base link and, for versions below `0x0a010068`, wraps the
 /// linked `NiVisData` in a new `NiBoolInterpolator`, stores it, and collapses it.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00a5_7630,
+        crate::particles::modifier_ctlr::link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= VERSION_WITH_INTERPOLATOR {
         return;
     }

@@ -254,11 +254,16 @@ fn delete_map_array(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> Ptr {
     this
 }
 
-fn map_strings(e: &mut Engine, map: u32, buffer: u32, add: &mut dyn FnMut(&mut Engine, u32)) {
+fn map_strings(
+    e: &mut Engine,
+    map: u32,
+    buffer: u32,
+    append_text: &mut dyn FnMut(&mut Engine, u32),
+) {
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_TEXTURE]);
     let texture = e.mem.u32(map + MAP_FIELD_TEXTURE);
     let text = viewer_ptr(e, buffer, texture);
-    add(e, text);
+    append_text(e, text);
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_CLAMP_MODE]);
     let clamp = (u32::from(e.mem.u16(map + MAP_FIELD_FLAGS)) >> 12) & 3;
     let text = typed_call!(
@@ -266,7 +271,7 @@ fn map_strings(e: &mut Engine, map: u32, buffer: u32, add: &mut dyn FnMut(&mut E
         0x00a6_9b90,
         viewer_string_clamp_mode(e, buffer, clamp)
     );
-    add(e, text);
+    append_text(e, text);
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_FILTER_MODE]);
     let filter = u32::from(e.mem.u8(map + MAP_FIELD_FLAGS + 1)) & 0x0f;
     let text = typed_call!(
@@ -274,11 +279,11 @@ fn map_strings(e: &mut Engine, map: u32, buffer: u32, add: &mut dyn FnMut(&mut E
         0x00a6_9c50,
         viewer_string_filter_mode(e, buffer, filter)
     );
-    add(e, text);
+    append_text(e, text);
     e.call(NI_SPRINTF, &args![buffer, 0x40u32, TEXT_COORD_INDEX]);
     let coordinates = u32::from(e.mem.u16(map + MAP_FIELD_FLAGS)) & 0xff;
     let text = viewer_u32(e, buffer, coordinates);
-    add(e, text);
+    append_text(e, text);
 }
 
 // Typed from 00a69b00

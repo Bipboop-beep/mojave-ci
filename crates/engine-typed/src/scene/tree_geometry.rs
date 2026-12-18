@@ -23,7 +23,6 @@ use engine_core::{args, typed_call, Engine};
 /// The empty constructor of the points and colours, which the vector constructor iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 
-const SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
 pub(super) const SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
 /// `NiGeometryData`'s setters: the consistency and the additional
 /// data; the values the trees' static geometry gets and the method of strips with tangents.
@@ -968,7 +967,7 @@ fn leaf_level(
     }
 
     let data = new_object(e, 0x58, |e, block| {
-        engine_core::typed_call!(crate::nimain::FAMILY, SHAPE_DATA_CONSTRUCT, crate::nimain::tri_shape_data::construct_with_arrays(e, crate::word_as(block), crate::word_as(u32::from(corners)), crate::word_as(positions), crate::word_as(normals), crate::word_as(0u32), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(u32::from(count) * 2), crate::word_as(indices)); registers block, u32::from(corners), positions, normals, 0u32, coordinates, 1u32, 0u32, u32::from(count) * 2, indices)
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b630, crate::nimain::tri_shape_data::construct_with_arrays(e, crate::word_as(block), crate::word_as(u32::from(corners)), crate::word_as(positions), crate::word_as(normals), crate::word_as(0u32), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(u32::from(count) * 2), crate::word_as(indices)); registers block, u32::from(corners), positions, normals, 0u32, coordinates, 1u32, 0u32, u32::from(count) * 2, indices)
         .u32()
     });
     let slot = level_slot(e, this, BSTreeModel::pspLeafData, level);
@@ -1116,7 +1115,7 @@ fn billboard_shape(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr, data: u32)
     set_static(e, |e| pointer(e, data));
     let shape = new_object(e, 0xc4, |e, block| {
         let data = pointer(e, data);
-        engine_core::typed_call!(crate::nimain::FAMILY, SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(data)); registers block, data).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4480, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(data)); registers block, data).u32()
     });
     assign(e, at(this, BSTreeModel::spBillboard), shape);
 }

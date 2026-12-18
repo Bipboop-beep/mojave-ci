@@ -3,6 +3,7 @@
 
 use super::d3d_shaders_core::{setup_base, OBJ_VT, VT_BASE};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -402,15 +403,8 @@ fn index_buffer_manager_lifecycle_and_maps() {
     .run()
     .assert_same();
 
-    for &(addr, func) in &[
-        (
-            0x00e8_f7c0u32,
-            d3d_index_buffers::ib_map_base_deleting_destructor as fn(&mut Engine, Ptr, u32) -> Ptr,
-        ),
-        (0x00e8_f800, d3d_index_buffers::ib_map_deleting_destructor),
-    ] {
-        Diff::new(entry!(addr, func(Ptr, u32) -> Ptr))
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(BY_ADDR)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -420,9 +414,17 @@ fn index_buffer_manager_lifecycle_and_maps() {
                 e.mem.set_u32(map + 8, buckets);
                 vec![map, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(
+        entry!(0x00e8_f7c0, d3d_index_buffers::ib_map_base_deleting_destructor(Ptr, u32) -> Ptr),
+    )
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00e8_f800, d3d_index_buffers::ib_map_deleting_destructor(Ptr, u32) -> Ptr))
+        .with(configure)
+        .run()
+        .assert_same();
 
     let build_mgr_for_destroy = |e: &mut Engine| {
         let (mgr, _, ib, _) = setup_ib_rig(e, 0, 0, 0, [0; 5]);
@@ -613,19 +615,8 @@ fn rendered_and_cube_texture_data() {
     .run()
     .assert_same();
 
-    for &(addr, func) in &[
-        (
-            0x00e8_fdc0u32,
-            d3d_dx9_textures::rendered_texture_data_deleting_destructor
-                as fn(&mut Engine, Ptr, u32) -> Ptr,
-        ),
-        (
-            0x00e9_0080,
-            d3d_dx9_textures::rendered_cube_map_data_deleting_destructor,
-        ),
-    ] {
-        Diff::new(entry!(addr, func(Ptr, u32) -> Ptr))
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(BY_ADDR)
             .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
             .setup(|e, c| {
@@ -637,9 +628,9 @@ fn rendered_and_cube_texture_data() {
                     .set_u32(this + 0x6c, if c.word(1) != 0 { surf } else { 0 });
                 vec![this, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00e8_fdc0, d3d_dx9_textures::rendered_texture_data_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
+    Diff::new(entry!(0x00e9_0080, d3d_dx9_textures::rendered_cube_map_data_deleting_destructor(Ptr, u32) -> Ptr)).with(configure).run().assert_same();
 
     Diff::new(entry!(
         0x00e8_fe10,

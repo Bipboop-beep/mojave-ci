@@ -1,6 +1,7 @@
 //! Differential tests for `NiRenderedCubeMap` (`gamebryo-031`, 7 functions).
 
 use super::math_world::object_world;
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -49,12 +50,8 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
         .run()
         .assert_same();
 
-    for entry_fn in [
-        entry!(0x00ee_8220, rendered_cube_map::get_width(Ptr) -> u32),
-        entry!(0x00ee_8230, rendered_cube_map::get_height(Ptr) -> u32),
-    ] {
-        Diff::new(entry_fn)
-            .family(&NIMAIN)
+    let configure = |diff: Diff| {
+        diff.family(&NIMAIN)
             .control_words(&[MAIN_THREAD])
             .setup(|e, _| {
                 let this = e.mem.alloc(CUBE_SIZE);
@@ -64,9 +61,15 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
                 e.mem.set_u32(this + 0x4c, face);
                 vec![this]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00ee_8220, rendered_cube_map::get_width(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ee_8230, rendered_cube_map::get_height(Ptr) -> u32))
+        .with(configure)
+        .run()
+        .assert_same();
 
     Diff::new(entry!(0x00ee_8240, rendered_cube_map::construct(Ptr) -> Ptr))
         .family(&NIMAIN)

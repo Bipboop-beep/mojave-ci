@@ -60,7 +60,6 @@ const VERSION_LINK_CONSISTENCY: u32 = 0x0a00_0110;
 const VERSION_CLEAR_BIT5: u32 = 0x0a01_006d;
 
 /// Unconverted callees.
-const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -185,7 +184,7 @@ pub fn copy_members(
         let map = e.mem.u32(cloning_process.addr());
         let cloned_target = e.with_stack(4, |e, out| {
             e.mem.set_u32(out.addr(), clone.addr());
-            let found = e.call(CLONE_MAP_GET_AT, &args![map, target, out]).bool();
+            let found = engine_core::typed_call!(crate::animation::FAMILY, 0x00a5_3c30, crate::animation::sequence_map::pointer_map_get_at(e, crate::word_as(map), crate::word_as(target), crate::word_as(out)); registers map, target, out).bool();
             if !found {
                 return 0;
             }

@@ -31,12 +31,10 @@ const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 /// (`00a38f50`), `RegisterStreamables` (`00a38fe0`), `IsEqual` (`00a39030`), `GetViewerStrings`
 /// (`00a390a0`) and `SetTarget` (`00a6d450`); `PostLinkObject` is `00a89af0`. All `thiscall`.
 const BASE_CONSTRUCTOR: u32 = 0x00a3_8e00;
-const BASE_DESTRUCTOR: u32 = 0x00a6_d290;
 const BASE_PROCESS_CLONE: u32 = 0x00a3_8f50;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a3_8fe0;
 const BASE_IS_EQUAL: u32 = 0x00a3_9030;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_90a0;
-const BASE_SET_TARGET: u32 = 0x00a6_d450;
 const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 
 /// `NiObjectNET::GetExtraData` (`00a5bdd0`; `thiscall` on the target: address of the name).
@@ -67,7 +65,6 @@ const SLOT_REGISTER_FIXED_STRING: u32 = 0x20;
 /// `NiGetViewerString` (`00a7d330`, `cdecl`: the class name) and
 /// `NiGetViewerString_ov11` (`00a7d5e0`, `cdecl`: label, fixed string); the viewer-string
 /// array's grow (`0096ad30`) and store (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FIXED: u32 = 0x00a7_d5e0;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -239,7 +236,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     if interpolator != 0 {
         release(e, interpolator);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, BASE_DESTRUCTOR, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a57330
@@ -253,7 +250,7 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
         release(e, extra);
         e.mem.set_u32(at.wrapping_add(EXTRA_DATA), 0);
     }
-    engine_core::typed_call!(crate::nimain::FAMILY, BASE_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d450, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     if e.mem.u32(at.wrapping_add(TARGET)) != 0 {
         fn_00a57240(e, this);
     }
@@ -325,7 +322,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let extra_name = e.mem.u32(this.addr().wrapping_add(EXTRA_DATA_NAME));
     let text = e

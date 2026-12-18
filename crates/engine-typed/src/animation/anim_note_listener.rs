@@ -13,7 +13,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `NiTArray::SetSize` (`00a90180`, `thiscall`, new capacity).
-const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 /// Vtables of `NiTArray` and `NiTPrimitiveArray` for `BSAnimReceiverType *`.
 const RECEIVER_ARRAY_VTABLE: u32 = 0x0109_76ec;
 const RECEIVER_PRIMITIVE_ARRAY_VTABLE: u32 = 0x0109_76f4;
@@ -126,7 +125,15 @@ pub fn add_receiver(e: &mut Engine, this: Ptr<NiTArray>, first: u32, second: u32
     let size = e.get(this, NiTArray::m_usSize);
     if size >= e.get(this, NiTArray::m_usMaxSize) {
         let capacity = u32::from(e.get(this, NiTArray::m_usGrowBy)) + u32::from(size);
-        e.call(ARRAY_SET_SIZE, &args![this, capacity]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a9_0180,
+            crate::nimain::old_screen_space::element_array_set_size(
+                e,
+                crate::word_as(this),
+                crate::word_as(capacity)
+            )
+        );
     }
     e.with_stack(4, |e, element| {
         e.mem.set_u32(element.addr(), record);

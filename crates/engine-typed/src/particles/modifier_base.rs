@@ -21,7 +21,6 @@ const LABEL_ORDER: u32 = 0x010c_0a70;
 const LABEL_ACTIVE: u32 = 0x0109_c938;
 
 /// Unconverted stream and clone map helpers.
-const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -161,11 +160,29 @@ pub fn process_clone(e: &mut Engine, this: Ptr<NiPSysModifier>, process: Ptr) {
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);
-        e.call(CLONE_MAP_LOOKUP, &args![map, this, slot]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(this),
+                crate::word_as(slot)
+            )
+        );
         let clone = e.mem.u32(slot.addr());
         let target = e.get(this, NiPSysModifier::m_pkTarget);
         let map = e.mem.u32(process.addr());
-        e.call(CLONE_MAP_LOOKUP, &args![map, target, slot]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a5_3c30,
+            crate::animation::sequence_map::pointer_map_get_at(
+                e,
+                crate::word_as(map),
+                crate::word_as(target),
+                crate::word_as(slot)
+            )
+        );
         let target_clone = e.mem.u32(slot.addr());
         e.mem.set_u32(
             clone.wrapping_add(NiPSysModifier::m_pkTarget.off),

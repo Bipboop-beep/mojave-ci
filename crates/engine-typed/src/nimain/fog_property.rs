@@ -8,7 +8,7 @@ use super::helpers::{
 use super::{color, object, object_net, property};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiFogProperty` vtable, size, RTTI record and globals.
 const FOG_PROPERTY_VTABLE: u32 = 0x010a_0e0c;

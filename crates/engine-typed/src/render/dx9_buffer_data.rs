@@ -57,8 +57,6 @@ const MSG_TEXTURE_GET_SURFACE_FAILED: u32 = 0x010e_f028;
 const MSG_CREATE_BACKBUFFER: u32 = 0x010e_f0d8;
 const MSG_CREATE_DEPTH_FAILED: u32 = 0x010e_f1f0;
 
-const FORMAT_NAME: u32 = 0x00e7_a9a0;
-
 fn convert_d3d_format(e: &mut Engine, format: u32) -> u32 {
     typed_call!(
         crate::shader::FAMILY,
@@ -437,7 +435,7 @@ pub fn recreate_implicit_back_buffer(e: &mut Engine, this: Ptr, device: u32) -> 
         let converted = convert_d3d_format(e, format);
         e.mem.set_u32(base.wrapping_add(0x0c), converted);
         let format = e.mem.u32(desc);
-        let name = e.call(FORMAT_NAME, &args![format]).u32();
+        let name = engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_a9a0, crate::shader::dx9_renderer_ops::get_d3d_format_string(e, crate::word_as(format)); registers format).u32();
         report_dx9_message(e, MSG_RECREATE_BACKBUFFER, name);
         true
     })
@@ -675,7 +673,7 @@ pub fn implicit_buffer_data_create(
         let converted = convert_d3d_format(e, format);
         e.mem.set_u32(data.wrapping_add(0x0c), converted);
         let format = e.mem.u32(desc);
-        let name = e.call(FORMAT_NAME, &args![format]).u32();
+        let name = engine_core::typed_call!(crate::shader::FAMILY, 0x00e7_a9a0, crate::shader::dx9_renderer_ops::get_d3d_format_string(e, crate::word_as(format)); registers format).u32();
         report_dx9_message(e, MSG_CREATE_BACKBUFFER, name);
         if e.mem.u32(MAX_RENDER_TARGETS) == 0 {
             let source = e.mem.u32(RENDERER_GLOBAL);

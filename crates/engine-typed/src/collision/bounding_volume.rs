@@ -13,8 +13,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// The six bounding-volume stream loaders indexed by type 0..=5 (`0126fa7c`).
 const LOADERS: u32 = 0x0126_fa7c;
-/// `NiSegment::operator==` (`00eb60e0`, `thiscall`).
-const NI_SEGMENT_EQUAL: u32 = 0x00eb_60e0;
 
 // Typed from 00e9c7c0
 /// `NiBoundingVolume::Type` (Xbox PDB): base class returns -1.
@@ -136,7 +134,7 @@ pub fn box_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `NiCapsule::operator==` (Xbox PDB; `thiscall`): segments must be equal (`00eb60e0`) and
 /// radii (+0x18) equal (`FUCOMPP`, NaN unequal).
 pub fn capsule_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(NI_SEGMENT_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::collision::FAMILY, 0x00eb_60e0, crate::collision::primitives::segment_equals(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let mine = x87_load32(e.mem.u32(this.addr().wrapping_add(0x18)));

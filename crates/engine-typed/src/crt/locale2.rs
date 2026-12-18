@@ -706,7 +706,7 @@ fn set_each_named(e: &mut Engine, info: u32, locale: u32, buffer: u32) -> u32 {
     let mut counted = 0u32;
     let mut at = locale;
     loop {
-        let mark = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(at), crate::word_as(CATEGORY_SEPARATORS)); registers).u32();
+        let mark = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(at), crate::word_as(CATEGORY_SEPARATORS)); registers at, CATEGORY_SEPARATORS).u32();
         if mark == 0 {
             return 0;
         }

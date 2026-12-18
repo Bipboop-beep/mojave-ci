@@ -2,6 +2,7 @@
 //! 54 functions of `gamebryo-058`.
 
 use super::d3d_shaders_core::{make_counted, make_fixed_string, setup_base, OBJ_SLOT_BASE, OBJ_VT};
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -232,37 +233,10 @@ fn static_group_lifecycle_objects_and_chips() {
     .run()
     .assert_same();
 
-    for (addr, func, slot) in [
-        (
-            0x00e9_4740u32,
-            entry!(
-                0x00e9_4740,
-                d3d_static_geometry::static_group_remove_object(Ptr, Ptr)
-            ),
-            0x34u32,
-        ),
-        (
-            0x00e9_4d00,
-            entry!(
-                0x00e9_4d00,
-                d3d_static_geometry::static_group_remove_object_ov2(Ptr, Ptr)
-            ),
-            0x28,
-        ),
-        (
-            0x00e9_4db0,
-            entry!(
-                0x00e9_4db0,
-                d3d_static_geometry::static_group_remove_object_ov3(Ptr, Ptr)
-            ),
-            0x1c,
-        ),
-    ] {
-        let _ = addr;
-        Diff::new(func)
-            .family(&SHADER)
+    let configure = |diff: Diff, slot: u32| {
+        diff.family(&SHADER)
             .inputs(&[Input::Flag])
-            .setup(|e, c| {
+            .setup(move |e, c| {
                 setup_static_world(e);
                 let group = e.mem.alloc(0x1c);
                 let owner = e.mem.alloc(0x40);
@@ -275,9 +249,28 @@ fn static_group_lifecycle_objects_and_chips() {
                 }
                 vec![group, owner]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_4740,
+        d3d_static_geometry::static_group_remove_object(Ptr, Ptr)
+    ))
+    .with(|d| configure(d, 0x34u32))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_4d00,
+        d3d_static_geometry::static_group_remove_object_ov2(Ptr, Ptr)
+    ))
+    .with(|d| configure(d, 0x28))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_4db0,
+        d3d_static_geometry::static_group_remove_object_ov3(Ptr, Ptr)
+    ))
+    .with(|d| configure(d, 0x1c))
+    .run()
+    .assert_same();
 
     Diff::new(entry!(
         0x00e9_4770,

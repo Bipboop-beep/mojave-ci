@@ -33,7 +33,6 @@ const COMP_SCALARS: u32 = 0x48;
 const NO_CURVE: u32 = 0xffff;
 /// `NiGetViewerString` (`00a7d330`); the viewer-string array's grow (`0096ad30`) and store
 /// (`0096ae90`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `NiStream`'s reader (+0x24c: its read function at +8, the byte count at +4) and writer
@@ -232,6 +231,6 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         bspline_transform::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings.addr(), text);
 }

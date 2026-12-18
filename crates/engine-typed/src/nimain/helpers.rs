@@ -199,7 +199,7 @@ pub(crate) fn viewer_bool_raw(e: &mut Engine, label: u32, raw_byte: u8) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d370,
-        viewer_strings::bool_value(e, Ptr::new(label), raw_byte != 0);
+        viewer_strings::bool_value(e, Ptr::new(label), crate::word_as(raw));
         words label, raw
     )
     .addr()
@@ -236,7 +236,7 @@ pub(crate) fn viewer_i16(e: &mut Engine, label: u32, value: i16) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d450,
-        viewer_strings::i16_value(e, Ptr::new(label), value);
+        viewer_strings::i16_value(e, Ptr::new(label), crate::word_as(raw));
         words label, raw
     )
     .addr()

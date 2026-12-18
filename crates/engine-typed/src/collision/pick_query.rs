@@ -26,7 +26,6 @@ const NI_COLLISION_DATA_CREATE: u32 = 0x00ea_d090;
 
 /// Pool and array helpers for `NiPick::Results`.
 const ELEMENT_SET: u32 = 0x00e9_8aa0;
-const ARRAY_GROW: u32 = 0x00a9_0180;
 
 /// Pick RTTI records, flags and float constants.
 const PICK_TRISTRIPS_CLASS_FLAG: u32 = 0x0126_fa65;
@@ -269,7 +268,15 @@ pub fn pick_record_add(e: &mut Engine, this: u32, value: u32) -> u32 {
     let length = u32::from(e.mem.u16(this + 0xa));
     if length >= capacity {
         let step = u32::from(e.mem.u16(this + 0xe));
-        e.call(ARRAY_GROW, &args![this, step + length]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a9_0180,
+            crate::nimain::old_screen_space::element_array_set_size(
+                e,
+                crate::word_as(this),
+                crate::word_as(step + length)
+            )
+        );
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), element);

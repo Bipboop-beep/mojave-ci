@@ -482,7 +482,6 @@ const TEMP_VTABLE: u32 = 0x0102_d50c;
 const TES_POINTER: u32 = 0x011d_ea10;
 const TEXTURE_SLOT_HEIGHT: u32 = 0x98;
 const THREE_HALF_PI: u32 = 0x0103_0f30;
-const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
 const TWO_PI: u32 = 0x0101_ff48;
 const TYPE_BOUNDED_NODE: u32 = 0x0120_2e74;
 const TYPE_BOUND_OBJECT_TARGET_A: u32 = 0x0118_3a00;
@@ -5016,7 +5015,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
         let geometry = if strips_block == 0 {
             0
         } else {
-            engine_core::typed_call!(crate::nimain::FAMILY, TRI_STRIPS_CONSTRUCT, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(strips_block), crate::word_as(SPHERE_VERTICES), crate::word_as(points), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0x6eu32), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers strips_block, SPHERE_VERTICES, points, 0u32, colors, 0u32, 0u32, 0u32, 0x6eu32, 1u32, lengths, indices)
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1c40, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(strips_block), crate::word_as(SPHERE_VERTICES), crate::word_as(points), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0x6eu32), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers strips_block, SPHERE_VERTICES, points, 0u32, colors, 0u32, 0u32, 0u32, 0x6eu32, 1u32, lengths, indices)
             .u32()
         };
         let property_block = engine_core::typed_call!(

@@ -3,6 +3,7 @@
 
 use super::d3d_shaders_core::{make_counted, setup_base, OBJ_SLOT_BASE, OBJ_VT};
 use super::ROUNDING_BY_THREAD;
+use crate::configure::Configure;
 use engine_core::entry;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -785,60 +786,41 @@ fn renderer_misc_containers_paths_and_creators() {
     .run()
     .assert_same();
 
-    for (func, offsets) in [
-        (
-            entry!(
-                0x00e6_e730,
-                d3d_renderer_misc::renderer_clear_arrays_first_pair(Ptr)
-            ),
-            [0xad4u32, 0xae4],
-        ),
-        (
-            entry!(
-                0x00e6_e7b0,
-                d3d_renderer_misc::renderer_clear_arrays_second_pair(Ptr)
-            ),
-            [0xaf4u32, 0xb04],
-        ),
-    ] {
-        Diff::new(func)
-            .family(&SHADER)
-            .setup(|e, _| {
-                let this = e.mem.alloc(0xb20);
-                for (idx, off) in offsets.iter().enumerate() {
-                    let block = e.mem.alloc(0x10);
-                    for s in 0..4u32 {
-                        e.mem.set_u32(block + 4 * s, 0x0e00_0000 + s);
-                    }
-                    e.mem.set_u32(this + *off + 4, block);
-                    e.mem.set_u16(this + *off + 8, 4);
-                    e.mem
-                        .set_u16(this + *off + 0x0a, if idx == 0 { 3 } else { 0 });
-                    e.mem
-                        .set_u16(this + *off + 0x0c, if idx == 0 { 3 } else { 0 });
+    let configure = |diff: Diff, offsets: [u32; 2]| {
+        diff.family(&SHADER).setup(move |e, _| {
+            let this = e.mem.alloc(0xb20);
+            for (idx, off) in offsets.iter().enumerate() {
+                let block = e.mem.alloc(0x10);
+                for s in 0..4u32 {
+                    e.mem.set_u32(block + 4 * s, 0x0e00_0000 + s);
                 }
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+                e.mem.set_u32(this + *off + 4, block);
+                e.mem.set_u16(this + *off + 8, 4);
+                e.mem
+                    .set_u16(this + *off + 0x0a, if idx == 0 { 3 } else { 0 });
+                e.mem
+                    .set_u16(this + *off + 0x0c, if idx == 0 { 3 } else { 0 });
+            }
+            vec![this]
+        })
+    };
+    Diff::new(entry!(
+        0x00e6_e730,
+        d3d_renderer_misc::renderer_clear_arrays_first_pair(Ptr)
+    ))
+    .with(|d| configure(d, [0xad4u32, 0xae4]))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e6_e7b0,
+        d3d_renderer_misc::renderer_clear_arrays_second_pair(Ptr)
+    ))
+    .with(|d| configure(d, [0xaf4u32, 0xb04]))
+    .run()
+    .assert_same();
 
-    for func in [
-        entry!(
-            0x00e9_1be0,
-            d3d_renderer_misc::creator_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_1c10,
-            d3d_renderer_misc::creator_hlsl_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-        entry!(
-            0x00e9_1c40,
-            d3d_renderer_misc::creator_obj_scalar_deleting_destructor(Ptr, u32) -> Ptr
-        ),
-    ] {
-        Diff::new(func)
-            .family(&SHADER)
+    let configure = |diff: Diff| {
+        diff.family(&SHADER)
             .goes_by_address(&[NI_DELETE, NI_FREE])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -847,9 +829,28 @@ fn renderer_misc_containers_paths_and_creators() {
                 e.mem.set_u32(this + 8, 0x6000);
                 vec![this, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(
+        0x00e9_1be0,
+        d3d_renderer_misc::creator_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1c10,
+        d3d_renderer_misc::creator_hlsl_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00e9_1c40,
+        d3d_renderer_misc::creator_obj_scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 }
 
 #[test]

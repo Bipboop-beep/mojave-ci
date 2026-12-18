@@ -81,7 +81,6 @@ const DEFAULT_MAP_BUCKET_BYTES: u32 = DEFAULT_MAP_BUCKETS * 4;
 /// `NiTMap<int, int>` vtables and non-native helpers used during `assign_partitions`.
 const INT_MAP_VTABLE: u32 = 0x0101_ee00;
 const INT_MAP_BASE_VTABLE: u32 = 0x0101_ee20;
-const INT_MAP_GET_AT: u32 = 0x00a5_3c30;
 const INT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 /// Non-native helpers for viewer formatting and word-set reallocation.
@@ -1978,7 +1977,16 @@ pub fn assign_partitions(
                 let (w1, w0) = (word_of(e, 1), word_of(e, 0));
                 let w2 = word_of(e, 2);
                 if w0 == w1 && w1 == w2 && w0 == w2 {
-                    e.call(INT_MAP_GET_AT, &args![map, w0, found]);
+                    engine_core::typed_call!(
+                        crate::animation::FAMILY,
+                        0x00a5_3c30,
+                        crate::animation::sequence_map::pointer_map_get_at(
+                            e,
+                            crate::word_as(map),
+                            crate::word_as(w0),
+                            crate::word_as(found)
+                        )
+                    );
                     let value = e.mem.u32(found);
                     if value != u32::MAX {
                         partition_of(e, triangle, value);

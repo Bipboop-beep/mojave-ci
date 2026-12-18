@@ -3,6 +3,7 @@
 //! `NiSCMExtraData`).
 
 use super::math_world::{object_world, ROUNDING_BY_THREAD};
+use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -35,9 +36,8 @@ const FAKE_DEPTH_SETUP: u32 = 0x0360_2004;
 const FAKE_DEPTH_DTOR: u32 = 0x0360_2008;
 const FAKE_FIND_FORMAT: u32 = 0x0360_200c;
 
-fn diff_040(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&NIMAIN)
+fn diff_040(diff: Diff) -> Diff {
+    diff.family(&NIMAIN)
         .goes_by_address(BY_ADDRESS)
         .control_words(&[MAIN_THREAD])
 }
@@ -93,7 +93,8 @@ fn make_pooled_name(e: &mut Engine, ref_count: u32) -> u32 {
 
 #[test]
 fn properties_particles_light_and_accumulator_match_translation() {
-    diff_040(entry!(0x00a9_5160, specular_property::create_object() -> Ptr))
+    Diff::new(entry!(0x00a9_5160, specular_property::create_object() -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_040_world(e, c.word(0) != 0);
@@ -102,10 +103,11 @@ fn properties_particles_light_and_accumulator_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_63f0,
         particles_data::construct(Ptr<_>) -> Ptr<_>
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_040_world(e, true);
@@ -116,32 +118,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
     .run()
     .assert_same();
 
-    for (addr, func) in [
-        (
-            0x00a9_6440u32,
-            entry!(0x00a9_6440, particles_data::set_radii(Ptr<_>, u32)),
-        ),
-        (
-            0x00a9_6460,
-            entry!(0x00a9_6460, particles_data::set_sizes(Ptr<_>, u32)),
-        ),
-        (
-            0x00a9_6480,
-            entry!(
-                0x00a9_6480,
-                particles_data::set_rotation_angles(Ptr<_>, u32)
-            ),
-        ),
-        (
-            0x00a9_64a0,
-            entry!(
-                0x00a9_64a0,
-                particles_data::set_texture_indices(Ptr<_>, u32)
-            ),
-        ),
-    ] {
-        let _ = addr;
-        diff_040(func)
+    let configure = |diff: Diff| {
+        diff_040(diff)
             .inputs(&[Input::Of(&[0, 0x2222])])
             .setup(|e, c| {
                 setup_040_world(e, true);
@@ -152,14 +130,35 @@ fn properties_particles_light_and_accumulator_match_translation() {
                 e.mem.set_u32(obj + 0x64, 0x1114);
                 vec![obj, c.word(0)]
             })
-            .run()
-            .assert_same();
-    }
+    };
+    Diff::new(entry!(0x00a9_6440, particles_data::set_radii(Ptr<_>, u32)))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a9_6460, particles_data::set_sizes(Ptr<_>, u32)))
+        .with(configure)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00a9_6480,
+        particles_data::set_rotation_angles(Ptr<_>, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a9_64a0,
+        particles_data::set_texture_indices(Ptr<_>, u32)
+    ))
+    .with(configure)
+    .run()
+    .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_9800,
         integers_extra_data::set_array(Ptr, u32, Ptr)
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -178,10 +177,11 @@ fn properties_particles_light_and_accumulator_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_9870,
         integers_extra_data::copy_members(Ptr, Ptr, Ptr)
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -228,7 +228,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(0x00a9_b120, particles::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00a9_b120, particles::construct(Ptr) -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -237,7 +238,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_b150, particles::create_object() -> Ptr))
+    Diff::new(entry!(0x00a9_b150, particles::create_object() -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_040_world(e, c.word(0) != 0);
@@ -246,7 +248,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_b330, ambient_light::create_object() -> Ptr))
+    Diff::new(entry!(0x00a9_b330, ambient_light::create_object() -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_040_world(e, c.word(0) != 0);
@@ -255,7 +258,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_b480, alpha_accumulator::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00a9_b480, alpha_accumulator::construct(Ptr) -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -264,7 +268,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_b4a0, alpha_accumulator::destruct(Ptr)))
+    Diff::new(entry!(0x00a9_b4a0, alpha_accumulator::destruct(Ptr)))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -273,7 +278,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_b4b0, alpha_accumulator::create_object() -> Ptr))
+    Diff::new(entry!(0x00a9_b4b0, alpha_accumulator::create_object() -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_040_world(e, c.word(0) != 0);
@@ -285,7 +291,8 @@ fn properties_particles_light_and_accumulator_match_translation() {
 
 #[test]
 fn main_sdm_tables_and_shutdown_match_translation() {
-    diff_040(entry!(0x00a9_b8b0, main_sdm::init_first_tables()))
+    Diff::new(entry!(0x00a9_b8b0, main_sdm::init_first_tables()))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -294,7 +301,8 @@ fn main_sdm_tables_and_shutdown_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_b9b0, main_sdm::init_second_tables()))
+    Diff::new(entry!(0x00a9_b9b0, main_sdm::init_second_tables()))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -303,7 +311,8 @@ fn main_sdm_tables_and_shutdown_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00a9_ba80, main_sdm::init_tables()))
+    Diff::new(entry!(0x00a9_ba80, main_sdm::init_tables()))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -312,10 +321,11 @@ fn main_sdm_tables_and_shutdown_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_ba90,
         main_sdm::sequence_array_set_at(Ptr, u32, Ptr)
     ))
+    .with(diff_040)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -366,7 +376,8 @@ fn main_sdm_tables_and_shutdown_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(0x00a9_bb60, main_sdm::shutdown_sequences()))
+    Diff::new(entry!(0x00a9_bb60, main_sdm::shutdown_sequences()))
+        .with(diff_040)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             setup_040_world(e, true);
@@ -381,10 +392,11 @@ fn main_sdm_tables_and_shutdown_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_bbc0,
         main_sdm::metrics_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -395,7 +407,8 @@ fn main_sdm_tables_and_shutdown_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(0x00a9_fda0, main_sdm::shutdown_string_pair_arrays()))
+    Diff::new(entry!(0x00a9_fda0, main_sdm::shutdown_string_pair_arrays()))
+        .with(diff_040)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_040_world(e, true);
@@ -422,10 +435,11 @@ fn main_sdm_tables_and_shutdown_match_translation() {
 
 #[test]
 fn depth_stencil_lod_shader_and_scm_match_translation() {
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_fe90,
         depth_stencil_buffer::create_from_format(u32, u32, u32, Ptr, u32) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -443,10 +457,11 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_ff00,
         depth_stencil_buffer::create_for_buffer(Ptr, Ptr) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -485,10 +500,11 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00a9_ff60,
         depth_stencil_buffer::create_with_renderer_data(u32, u32, Ptr) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -502,7 +518,8 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(0x00aa_09a0, lod_data::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00aa_09a0, lod_data::construct(Ptr) -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -511,7 +528,8 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00aa_09c0, lod_data::destruct(Ptr)))
+    Diff::new(entry!(0x00aa_09c0, lod_data::destruct(Ptr)))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -520,16 +538,18 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00aa_09d0, lod_data::always_true(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00aa_09d0, lod_data::always_true(Ptr, u32) -> bool))
+        .with(diff_040)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| vec![e.mem.alloc(8), c.word(0)])
         .run()
         .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00ee_8850,
         shader::declaration_entry_total(Ptr, u32) -> u32
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -552,7 +572,8 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(0x00ee_88b0, shader::declaration_construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00ee_88b0, shader::declaration_construct(Ptr) -> Ptr))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -561,7 +582,8 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00ee_88d0, shader::declaration_destruct(Ptr)))
+    Diff::new(entry!(0x00ee_88d0, shader::declaration_destruct(Ptr)))
+        .with(diff_040)
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             setup_040_world(e, true);
@@ -570,7 +592,8 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(0x00ee_a4e0, shader::declaration_entry_word(Ptr) -> u16))
+    Diff::new(entry!(0x00ee_a4e0, shader::declaration_entry_word(Ptr) -> u16))
+        .with(diff_040)
         .inputs(&[Input::Of(&[0, 0x1234_abcd])])
         .setup(|e, c| {
             let entry_obj = e.mem.alloc(0x20);
@@ -580,10 +603,11 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
         .run()
         .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00ee_8910,
         scm_extra_data::construct(Ptr, u32, u32, u32) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 2])])
     .setup(|e, c| {
         setup_040_world(e, true);
@@ -594,10 +618,11 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00ee_89f0,
         scm_extra_data::entry_construct(Ptr) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, _| {
         setup_040_world(e, true);
@@ -608,10 +633,11 @@ fn depth_stencil_lod_shader_and_scm_match_translation() {
     .run()
     .assert_same();
 
-    diff_040(entry!(
+    Diff::new(entry!(
         0x00ee_8a10,
         scm_extra_data::entry_assign(Ptr, Ptr) -> Ptr
     ))
+    .with(diff_040)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_040_world(e, true);

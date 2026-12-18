@@ -1995,7 +1995,7 @@ pub fn tesnpc_update_operator_new(e: &mut Engine, this: Ptr, argument: u32) {
         if object == 0 {
             let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT))).addr();
             object = if memory != 0 {
-                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(memory)); registers).u32()
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9dd0, crate::nimain::texturing_property::map_construct_default(e, crate::word_as(memory)); registers memory).u32()
             } else {
                 0
             };

@@ -58,7 +58,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let text = typed_call!(
             super::FAMILY,
             0x00a7_d370,
-            viewer_strings::bool_value(e, Ptr::new(LABEL_SMOOTH), smooth != 0);
+            viewer_strings::bool_value(e, Ptr::new(LABEL_SMOOTH), crate::word_as(word));
             words LABEL_SMOOTH, word
         )
         .addr();

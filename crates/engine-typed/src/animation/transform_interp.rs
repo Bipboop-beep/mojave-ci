@@ -95,7 +95,6 @@ const DATA_SET_POSITION_KEYS: u32 = 0x00a4_e350;
 const DATA_SET_SCALE_KEYS: u32 = 0x00a4_e3b0;
 /// `NiGetViewerString` (`00a7d330`, `cdecl`, the text) and the viewer-string array's grow
 /// (`0096ad30`, `thiscall`, the new size) and set (`0096ae90`, `thiscall`, (index, &text)).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The interpolator's virtual slot the posed test asks first (`thiscall`, the channel word; a
@@ -840,7 +839,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let t = this.addr();
     e.call(KEY_BASED_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.wrapping_add(0xe)));
