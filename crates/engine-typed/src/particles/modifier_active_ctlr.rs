@@ -1,10 +1,10 @@
 //! `NiPSysModifierActiveCtlr` methods (`gamebryo-046`: 5 functions).
 
 use super::shared::push_viewer_class_name;
-use super::{modifier_bool_ctlr, modifier_ctlr, particle_system, FAMILY};
+use super::{modifier_bool_ctlr, modifier_ctlr, modifier_float_ctlr, particle_system, FAMILY};
 use crate::nimain::helpers::ni_new;
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `NiPSysModifierActiveCtlr` vtable, size, RTTI record and offsets.
 const VTABLE: u32 = 0x010b_ebbc;
@@ -13,10 +13,6 @@ const RTTI: u32 = 0x0120_26d0;
 const MODIFIER_NAME: u32 = 0x38;
 const MODIFIER: u32 = 0x3c;
 const MODIFIER_ACTIVE: u32 = 0x14;
-
-/// Unconverted base constructors and member copy.
-const BOOL_CTLR_CONSTRUCTOR: u32 = 0x00c3_2b60;
-const BASE_COPY_MEMBERS: u32 = 0x00c3_2de0;
 
 // Typed from 00c29d30
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
@@ -40,11 +36,19 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(BOOL_CTLR_CONSTRUCTOR, &args![block]);
+        typed_call!(
+            FAMILY,
+            0x00c3_2b60,
+            modifier_bool_ctlr::construct(e, Ptr::new(block))
+        );
         e.mem.set_u32(block, VTABLE);
         Ptr::new(block)
     };
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2de0,
+        modifier_float_ctlr::copy_members(e, this, clone, process)
+    );
     clone
 }
 

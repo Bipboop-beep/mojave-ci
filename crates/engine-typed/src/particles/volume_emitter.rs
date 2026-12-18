@@ -34,6 +34,28 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const EMITTER_OBJECT_NAME: u32 = 0x010b_d7e0;
 
+// Typed from 00c31af0
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_1f00,
+        super::objects::emitter_constructor(e, this)
+    );
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE);
+    e.mem.set_u32(base.wrapping_add(EMITTER_OBJECT), 0);
+    this
+}
+
+// Typed from 00c31b10
+pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_1f60,
+        super::objects::emitter_copy_members(e, this, dest, process)
+    );
+}
+
 // Typed from 00c31c70
 /// `NiPSysVolumeEmitter::_scalar_deleting_destructor_`: the destructor body, then, with bit 0 of
 /// `flags`, the sized delete of 0x58 bytes. Answers `this`.

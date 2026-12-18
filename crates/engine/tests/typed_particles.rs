@@ -36,6 +36,8 @@ mod fields_and_colliders;
 mod gamebryo_044_data;
 #[path = "typed_particles/gamebryo_044_drag_and_ctlrs.rs"]
 mod gamebryo_044_drag_and_ctlrs;
+#[path = "typed_particles/gamebryo_048.rs"]
+mod gamebryo_048;
 #[path = "typed_particles/modifiers_and_ctlrs.rs"]
 mod modifiers_and_ctlrs;
 #[path = "typed_particles/niparticle.rs"]

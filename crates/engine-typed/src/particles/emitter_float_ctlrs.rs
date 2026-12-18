@@ -6,15 +6,11 @@ use super::{modifier_float_ctlr, FAMILY};
 use crate::nimain::helpers::ni_new;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `NiPSysModifierCtlr::m_pkModifier` (+0x3c) and `NiPSysModifierFloatCtlr` object size (`0x40`).
 const MODIFIER_OFFSET: u32 = 0x3c;
 const OBJECT_SIZE: u32 = 0x40;
-
-/// Unconverted `NiPSysModifierFloatCtlr` constructor and base `CopyMembers`.
-const FLOAT_CTLR_CONSTRUCTOR: u32 = 0x00c3_2d80;
-const BASE_COPY_MEMBERS: u32 = 0x00c3_2de0;
 
 /// `NiPSysEmitter` field offsets controlled by the six controllers.
 const OFF_DECLINATION: u32 = 0x20;
@@ -38,32 +34,40 @@ const PLANAR_ANGLE_VTABLE: u32 = 0x010b_f854;
 const PLANAR_ANGLE_VAR_RTTI: u32 = 0x0120_2730;
 const PLANAR_ANGLE_VAR_VTABLE: u32 = 0x010b_f754;
 
-fn get_target_float(e: &mut Engine, this: Ptr, field_off: u32, value: Ptr) {
+pub(super) fn get_target_float(e: &mut Engine, this: Ptr, field_off: u32, value: Ptr) {
     let modifier = e.mem.u32(this.addr() + MODIFIER_OFFSET);
     let bits = e.mem.u32(modifier + field_off);
     e.mem.set_u32(value.addr(), x87_quiet_bits(bits));
 }
 
-fn set_target_float(e: &mut Engine, this: Ptr, field_off: u32, value: f32) {
+pub(super) fn set_target_float(e: &mut Engine, this: Ptr, field_off: u32, value: f32) {
     let modifier = e.mem.u32(this.addr() + MODIFIER_OFFSET);
     e.mem
         .set_u32(modifier + field_off, x87_quiet_bits(value.to_bits()));
 }
 
-fn create_clone(e: &mut Engine, this: Ptr, process: Ptr, vtable: u32) -> Ptr {
+pub(super) fn create_clone(e: &mut Engine, this: Ptr, process: Ptr, vtable: u32) -> Ptr {
     let block = ni_new(e, OBJECT_SIZE);
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(FLOAT_CTLR_CONSTRUCTOR, &args![block]);
+        typed_call!(
+            FAMILY,
+            0x00c3_2d80,
+            modifier_float_ctlr::construct(e, Ptr::new(block))
+        );
         e.mem.set_u32(block, vtable);
         Ptr::new(block)
     };
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        FAMILY,
+        0x00c3_2de0,
+        modifier_float_ctlr::copy_members(e, this, clone, process)
+    );
     clone
 }
 
-fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr, rtti: u32) {
+pub(super) fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr, rtti: u32) {
     typed_call!(
         FAMILY,
         0x00c3_2f60,

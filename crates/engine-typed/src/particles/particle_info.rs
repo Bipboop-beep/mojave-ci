@@ -1,11 +1,12 @@
 //! `NiParticleInfo` stream load and equality checks (`00c31e90`, `00c31f10`).
 
-use super::shared::stream_read;
+use super::shared::{copy_global_point3, stream_read};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
 use engine_core::{typed_call, Engine};
 
-/// `NiParticleInfo` field offsets (`m_kVelocity` at +0x00).
+/// `NiParticleInfo` field offsets (`m_kVelocity` at +0x00) and `NiPoint3::ZERO`.
+const POINT_ZERO: u32 = 0x011f_426c;
 const AGE: u32 = 0x0c;
 const LIFE_SPAN: u32 = 0x10;
 const LAST_UPDATE: u32 = 0x14;
@@ -15,6 +16,19 @@ const CODE: u32 = 0x1a;
 /// `NiStream` file version (+0xd8); streams before `0a030005` hold a discarded point.
 const STREAM_VERSION: u32 = 0xd8;
 const EXTRA_POINT_VERSION: u32 = 0x0a03_0005;
+
+// Typed from 00c31e50
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    copy_global_point3(e, base, POINT_ZERO);
+    let zero = 0.0f32.to_bits();
+    e.mem.set_u32(base.wrapping_add(AGE), zero);
+    e.mem.set_u32(base.wrapping_add(LIFE_SPAN), zero);
+    e.mem.set_u32(base.wrapping_add(LAST_UPDATE), zero);
+    e.mem.set_u16(base.wrapping_add(GENERATION), 0);
+    e.mem.set_u16(base.wrapping_add(CODE), 0);
+    this
+}
 
 // Typed from 00c31e90
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {

@@ -473,7 +473,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let mut left = i32::from(count_u16) - 1;
             let mut element = block;
             while left >= 0 {
-                e.call(PARTICLE_INFO_CONSTRUCTOR, &args![element]);
+                typed_call!(
+                    FAMILY,
+                    0x00c3_1e50,
+                    particle_info::construct(e, Ptr::new(element))
+                );
                 element += PARTICLE_INFO_SIZE;
                 left -= 1;
             }

@@ -6,7 +6,8 @@ use crate::nimain::helpers::{assign_ref_counted, low_u8, ni_new};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// `NiPSysModifierBoolCtlr` RTTI, `NiBoolInterpolator` RTTI and layout constants.
+/// `NiPSysModifierBoolCtlr` vtable, RTTI, `NiBoolInterpolator` RTTI and layout constants.
+const VTABLE: u32 = 0x010c_0d2c;
 const RTTI: u32 = 0x0120_27f0;
 const BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_404c;
 const INTERPOLATOR: u32 = 0x34;
@@ -20,6 +21,13 @@ const READ_LINK_ID: u32 = 0x00a6_45b0;
 /// Vtable slots.
 const INTERPOLATOR_IS_BOOL: u32 = 0xa4;
 const GET_TARGET_BOOL_VALUE: u32 = 0xf0;
+
+// Typed from 00c32b60
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x00c3_1260, modifier_ctlr::construct(e, this));
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
 
 // Typed from 00c32be0
 pub fn get_rtti(_e: &mut Engine) -> u32 {

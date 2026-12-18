@@ -42,8 +42,6 @@ const LABEL_USE_DIRECTION: u32 = 0x010b_ffd0;
 const LABEL_DIRECTION: u32 = 0x0104_4b44;
 
 /// Unconverted `NiPSysFieldModifier` base functions.
-const FIELD_MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1ff0;
-const FIELD_MODIFIER_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_MODIFIER_IS_EQUAL: u32 = 0x00c3_2060;
 const FIELD_MODIFIER_LOAD_BINARY: u32 = 0x00c3_2120;
 const FIELD_MODIFIER_SAVE_BINARY: u32 = 0x00c3_21f0;
@@ -108,12 +106,20 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let block = ni_new(e, OBJECT_SIZE);
     let clone = Ptr::new(block);
     if block != 0 {
-        e.call(FIELD_MODIFIER_CONSTRUCTOR, &args![block]);
+        typed_call!(
+            super::FAMILY,
+            0x00c3_1ff0,
+            super::field_modifier::construct(e, clone)
+        );
         e.mem.set_u32(block, CLONE_VTABLE);
         e.mem.set_u8(block + USE_DIRECTION, 0);
         zero_velocity(e, block + DIRECTION);
     }
-    e.call(FIELD_MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2020,
+        super::field_modifier::copy_members(e, this, clone, process)
+    );
     let use_direction = e.mem.u8(this.addr() + USE_DIRECTION);
     e.mem.set_u8(clone.addr() + USE_DIRECTION, use_direction);
     copy_words(e, clone.addr() + DIRECTION, this.addr() + DIRECTION, 3);

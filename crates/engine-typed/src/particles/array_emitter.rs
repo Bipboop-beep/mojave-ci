@@ -81,11 +81,6 @@ const OBJECTS: u32 = 0x5c;
 /// `NiTPrimitiveArray` vtable (`010c377c`).
 const OBJECTS_VTABLE: u32 = 0x010c_36b8;
 const PRIMITIVE_ARRAY_VTABLE: u32 = 0x010c_377c;
-/// `NiPSysVolumeEmitter`'s constructor (`00c31af0`), member copy (`00c31b10`, `(destination,
-/// cloning)`), `ProcessClone` (`00c31c90`), `LoadBinary` (`00c31b20`) and `GetViewerStrings`
-/// (`00c31db0`); `NiPSysModifier::~NiPSysModifier` (`00c31750`); all `thiscall`.
-const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
-const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
 /// The cloning process's object map lookup (`00a53c30`, `thiscall` on the map, `(key,
 /// &value)`, answers a byte); the map is the cloning process's first word.
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
@@ -188,7 +183,11 @@ fn scaled_index(fraction: u32, count: f64) -> u32 {
 // Typed from 00c61b10
 /// Install the emitter and embedded array vtables, with a growth step of one.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(VOLUME_EMITTER_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1af0,
+        super::volume_emitter::construct(e, this)
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(ARRAY_TYPE), 2);
     let array = objects(this);
@@ -233,9 +232,10 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
 // Typed from 00c61c50
 /// Resize the destination once, then copy slots from the end, preserving holes.
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
-    e.call(
-        VOLUME_EMITTER_COPY_MEMBERS,
-        &args![this, destination, cloning],
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1b10,
+        super::volume_emitter::copy_members(e, this, destination, Ptr::new(cloning))
     );
     let mut count = u32::from(e.get(objects(this), NiTArray::m_usSize));
     if count == 0 {

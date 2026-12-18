@@ -2,12 +2,14 @@
 
 use super::shared::push_viewer_class_name;
 use super::{modifier_ctlr, FAMILY};
-use crate::nimain::helpers::{assign_ref_counted, ni_new};
+use crate::nimain::helpers::{assign_ref_counted, ni_new, ni_sized_delete};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
 
-/// `NiPSysModifierFloatCtlr` RTTI, `NiFloatInterpolator` RTTI and field offsets.
+/// `NiPSysModifierFloatCtlr` vtable, size, RTTI, `NiFloatInterpolator` RTTI and field offsets.
+const VTABLE: u32 = 0x010c_0e44;
+const OBJECT_SIZE: u32 = 0x40;
 const RTTI: u32 = 0x0120_27f8;
 const FLOAT_INTERPOLATOR_RTTI: u32 = 0x011f_3738;
 const FLAGS: u32 = 0x08;
@@ -28,6 +30,46 @@ const INTERPOLATOR_IS_FLOAT: u32 = 0xa8;
 const INTERPOLATOR_IS_ACTIVE: u32 = 0xd4;
 const GET_TARGET_FLOAT_VALUE: u32 = 0xf0;
 const SET_TARGET_FLOAT_VALUE: u32 = 0xf4;
+
+/// Allocates a `0x40`-byte `NiPSysModifierFloatCtlr` subclass and sets its vtable.
+pub(super) fn create_subclass(e: &mut Engine, vtable: u32) -> Ptr {
+    let block = ni_new(e, OBJECT_SIZE);
+    if block == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(FAMILY, 0x00c3_2d80, construct(e, Ptr::new(block)));
+    e.mem.set_u32(block, vtable);
+    Ptr::new(block)
+}
+
+// Typed from 00c2a090
+pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c3_12a0,
+        crate::dispatch::methods::interlocked_decrement_destruct_2(e, this)
+    );
+    if flags & 1 != 0 {
+        ni_sized_delete(e, this.addr(), OBJECT_SIZE);
+    }
+    this
+}
+
+// Typed from 00c32d80
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x00c3_1260, modifier_ctlr::construct(e, this));
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
+// Typed from 00c32de0
+pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00c3_12f0,
+        crate::animation::floats_extra_controller::copy_members(e, this, dest, process)
+    );
+}
 
 // Typed from 00c32e00
 pub fn get_rtti(_e: &mut Engine) -> u32 {

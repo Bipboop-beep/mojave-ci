@@ -35,6 +35,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
     RTTI
 }
 
+// Typed from 00c31640
+pub fn set_system_pointer(e: &mut Engine, this: Ptr<NiPSysModifier>, system: u32) {
+    e.set(this, NiPSysModifier::m_pkTarget, system);
+}
+
 // Typed from 00c31650
 pub fn link_object(e: &mut Engine, this: Ptr<NiPSysModifier>, stream: Ptr) {
     typed_call!(

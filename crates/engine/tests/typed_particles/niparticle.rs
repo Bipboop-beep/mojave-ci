@@ -1915,6 +1915,7 @@ fn turbulence_create_clone_copies_and_sets_the_interval() {
     ])
     .expect_stops(|case| case.word(1) != 0)
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
         e.map(0x0103_2980, 8);
         e.mem.set_u64(0x0103_2980, 0.0001f64.to_bits());
         e.map(0x0102_2958, 4);
@@ -1929,8 +1930,6 @@ fn turbulence_create_clone_copies_and_sets_the_interval() {
                 e.mem.alloc(a[0]).into_ret()
             }
         });
-        e.register(0x00c3_1ff0, |_, _| Ret::default());
-        e.register(0x00c3_2020, |_, _| Ret::default());
         let this = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x30, case.word(0));
         vec![this, 0x7000u32]
@@ -2067,6 +2066,7 @@ fn vortex_factory_constructs_or_answers_null() {
         .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
+            modifier_base_stand_ins(e);
             scratch(e, &[case.word(0)]);
             e.register(0x00aa_13e0, |e, a| {
                 if e.mem.u32(SCRATCH) != 0 {
@@ -2075,7 +2075,6 @@ fn vortex_factory_constructs_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c3_1ff0, |_, _| Ret::default());
             e.map(0x011f_426c, 12);
             words_at(e, 0x011f_426c, &[ONE, 0, HALF]);
             vec![]
@@ -2138,10 +2137,9 @@ fn vortex_create_clone_constructs_and_copies_the_direction() {
     .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0x7000, 0])])
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
         e.map(0x011f_426c, 12);
         e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0]).into_ret());
-        e.register(0x00c3_1ff0, |_, _| Ret::default());
-        e.register(0x00c3_2020, |_, _| Ret::default());
         let this = e.mem.alloc(0x3c);
         for i in 0..3 {
             e.mem.set_u32(this + 0x30 + 4 * i, ONE + i);
@@ -3051,6 +3049,8 @@ fn sphere_create_clone_constructs_and_copies_the_radius() {
     ])
     .expect_stops(|case| case.word(2) != 0)
     .setup(|e, case| {
+        modifier_base_stand_ins(e);
+        e.map(0x011a_9000, 0x1000);
         scratch(e, &[case.word(2)]);
         e.register(0x00aa_13e0, |e, a| {
             if e.mem.u32(SCRATCH) != 0 {
@@ -3059,8 +3059,6 @@ fn sphere_create_clone_constructs_and_copies_the_radius() {
                 e.mem.alloc(a[0]).into_ret()
             }
         });
-        e.register(0x00c3_1af0, |_, _| Ret::default());
-        e.register(0x00c3_1b10, |_, _| Ret::default());
         let this = e.mem.alloc(0x5c);
         e.mem.set_u32(this + 0x58, 0x7f80_0002);
         vec![this, case.word(1)]
@@ -3075,6 +3073,8 @@ fn sphere_factory_constructs_or_answers_null() {
         .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
+            modifier_base_stand_ins(e);
+            e.map(0x011a_9000, 0x1000);
             scratch(e, &[case.word(0)]);
             e.register(0x00aa_13e0, |e, a| {
                 if e.mem.u32(SCRATCH) != 0 {
@@ -3083,7 +3083,6 @@ fn sphere_factory_constructs_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c3_1af0, |_, _| Ret::default());
             vec![]
         })
         .run()

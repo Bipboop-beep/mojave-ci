@@ -26,8 +26,10 @@ const EXTERNAL: &[u32] = &[
     0x0096_a610,
     0x00a5_bdd0,
     0x00a5_9c60,
+    0x00a5_d3a0,
     0x00a5_d3d0,
     0x00a5_d430,
+    0x00a5_d450,
     0x00a5_d470,
     0x00a5_d610,
     0x00a5_d6e0,
@@ -109,6 +111,7 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     for page in [
         0x0120_4000,
         0x011f_4000,
+        0x011a_9000,
         0x0109_b000,
         0x0102_9000,
         0x0101_2000,
@@ -121,10 +124,10 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     // Base class operations, stream and viewer calls, and allocator releases.
     for addr in [
         0x00c2_f4f0,
-        0x00c3_1af0,
-        0x00c3_1b10,
+        0x00a5_d3a0,
         0x00a5_d3d0,
         0x00a5_d430,
+        0x00a5_d450,
         0x00a5_d610,
         0x00a5_d6e0,
         0x00a6_41f0,
@@ -151,6 +154,8 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         0x00ec_6130,
         0x0040_6d00,
         0x00a7_b300,
+        0x00fd_f1c0,
+        0x00fd_f1c4,
     ] {
         e.register(addr, |_, _| Ret::default());
     }

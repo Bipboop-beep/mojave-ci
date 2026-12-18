@@ -32,6 +32,21 @@ const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const IS_EQUAL_SLOT: u32 = 0x5c;
 
+// Typed from 00c31260
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_8e00,
+        crate::animation::bool_interp_controller::fn_00a38e00(e, this)
+    );
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE);
+    let null = empty_fixed_string(e);
+    e.mem.set_u32(base.wrapping_add(MODIFIER_NAME), null);
+    e.mem.set_u32(base.wrapping_add(MODIFIER), 0);
+    this
+}
+
 // Typed from 00c31290
 pub fn get_rtti(_e: &mut Engine) -> u32 {
     RTTI

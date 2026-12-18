@@ -31,8 +31,6 @@ const INFO_LAST_UPDATE: u32 = 0x14;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 
 /// Unconverted `NiPSysFieldModifier` base methods.
-const FIELD_MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1ff0;
-const FIELD_MODIFIER_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_MODIFIER_IS_EQUAL: u32 = 0x00c3_2060;
 const FIELD_MODIFIER_LOAD_BINARY: u32 = 0x00c3_2120;
 const FIELD_MODIFIER_SAVE_BINARY: u32 = 0x00c3_21f0;
@@ -75,11 +73,19 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let block = ni_new(e, OBJECT_SIZE);
     let clone = Ptr::new(block);
     if block != 0 {
-        e.call(FIELD_MODIFIER_CONSTRUCTOR, &args![block]);
+        typed_call!(
+            super::FAMILY,
+            0x00c3_1ff0,
+            super::field_modifier::construct(e, clone)
+        );
         e.mem.set_u32(block.wrapping_add(RADIAL_TYPE), 0);
         e.mem.set_u32(block, VTABLE);
     }
-    e.call(FIELD_MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        super::FAMILY,
+        0x00c3_2020,
+        super::field_modifier::copy_members(e, this, clone, process)
+    );
     clone
 }
 

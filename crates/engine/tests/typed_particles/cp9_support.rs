@@ -77,6 +77,7 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00a6_9970,
     0x00a6_9990,
     0x00a6_cd30,
+    0x00a6_d220,
     0x00a6_d290,
     0x00a6_d390,
     0x00a6_d450,
@@ -192,6 +193,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x0101_6000,
         0x0101_7000,
         0x0101_8000,
+        0x0102_2000,
         0x0102_9000,
         0x0109_6000,
         0x0109_b000,
@@ -219,6 +221,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
     e.mem.set_u32(0x0101_6248, 0.5f32.to_bits());
     e.mem.set_u64(0x0101_7a40, 100.0f64.to_bits());
     e.mem.set_u32(0x0101_81bc, 0.05f32.to_bits());
+    e.mem.set_u32(0x0102_2958, 10000.0f32.to_bits());
     e.mem.set_u64(0x0102_9790, 32767.0f64.to_bits());
     e.mem.set_u32(0x010b_fe38, f32::MAX.to_bits());
     e.mem.set_u64(0x010b_fee8, (1.0f64 / 30.0f64).to_bits());
@@ -379,6 +382,7 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00a6_9800,
         0x00a6_98a0,
         0x00a6_cd30,
+        0x00a6_d220,
         0x00a6_d290,
         0x00a6_d390,
         0x00a6_d450,
@@ -414,14 +418,8 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00c1_af60,
         0x00c1_b020,
         0x00c1_b4a0,
-        0x00c3_1260,
         0x00c3_12a0,
         0x00c3_12f0,
-        0x00c3_1af0,
-        0x00c3_1b10,
-        0x00c3_1e50,
-        0x00c3_1ff0,
-        0x00c3_2020,
         0x00c3_2120,
         0x00c3_21f0,
         0x00c3_22b0,
@@ -433,9 +431,6 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00c3_2840,
         0x00c3_2900,
         0x00c3_29c0,
-        0x00c3_2b60,
-        0x00c3_2d80,
-        0x00c3_2de0,
         0x00e7_4d40,
         0x00ec_623a,
     ] {

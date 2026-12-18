@@ -66,6 +66,8 @@ pub mod emitter_ctlr_data;
 pub mod emitter_ctlr_ops;
 pub mod emitter_float_ctlrs;
 pub mod emitters;
+pub mod factories;
+pub mod field_modifier;
 mod main24;
 pub mod mesh_data;
 pub mod mesh_emitter;
@@ -859,5 +861,46 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_b470, emitter_float_ctlrs::planar_angle_var_set_target_float(Ptr, f32)),
         entry!(0x00c2_b480, emitter_float_ctlrs::planar_angle_var_create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c2_b4d0, emitter_float_ctlrs::planar_angle_var_get_viewer_strings(Ptr, Ptr)),
+        // gamebryo-048: base constructors, helpers, CopyMembers thunks and 29 factories
+        entry!(0x00c2_a090, modifier_float_ctlr::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c3_1260, modifier_ctlr::construct(Ptr) -> Ptr),
+        entry!(0x00c3_1640, modifier_base::set_system_pointer(Ptr<NiPSysModifier>, u32)),
+        entry!(0x00c3_1af0, volume_emitter::construct(Ptr) -> Ptr),
+        entry!(0x00c3_1b10, volume_emitter::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c3_1e50, particle_info::construct(Ptr) -> Ptr),
+        entry!(0x00c3_1ff0, field_modifier::construct(Ptr) -> Ptr),
+        entry!(0x00c3_2020, field_modifier::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c3_2b60, modifier_bool_ctlr::construct(Ptr) -> Ptr),
+        entry!(0x00c3_2d80, modifier_float_ctlr::construct(Ptr) -> Ptr),
+        entry!(0x00c3_2de0, modifier_float_ctlr::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c2_7350, factories::create_turbulence_field() -> Ptr),
+        entry!(0x00c2_83b0, factories::create_reset_on_loop_ctlr() -> Ptr),
+        entry!(0x00c2_8570, factories::create_radial_field() -> Ptr),
+        entry!(0x00c2_8b20, factories::create_position_modifier() -> Ptr),
+        entry!(0x00c2_9d00, factories::create_modifier_active_ctlr() -> Ptr),
+        entry!(0x00c2_9e50, factories::create_initial_rot_speed_var_ctlr() -> Ptr),
+        entry!(0x00c2_9f50, factories::create_initial_rot_speed_ctlr() -> Ptr),
+        entry!(0x00c2_a050, factories::create_initial_rot_angle_var_ctlr() -> Ptr),
+        entry!(0x00c2_a160, factories::create_initial_rot_angle_ctlr() -> Ptr),
+        entry!(0x00c2_a2b0, factories::create_grow_fade_modifier() -> Ptr<NiPSysGrowFadeModifier>),
+        entry!(0x00c2_a870, factories::create_gravity_strength_ctlr() -> Ptr),
+        entry!(0x00c2_b010, factories::create_field_max_distance_ctlr() -> Ptr),
+        entry!(0x00c2_b110, factories::create_field_magnitude_ctlr() -> Ptr),
+        entry!(0x00c2_b200, factories::create_field_attenuation_ctlr() -> Ptr),
+        entry!(0x00c2_b330, factories::create_emitter_speed_ctlr() -> Ptr),
+        entry!(0x00c2_b420, factories::create_emitter_planar_angle_var_ctlr() -> Ptr),
+        entry!(0x00c2_b520, factories::create_emitter_planar_angle_ctlr() -> Ptr),
+        entry!(0x00c2_b620, factories::create_emitter_life_span_ctlr() -> Ptr),
+        entry!(0x00c2_b720, factories::create_emitter_initial_radius_ctlr() -> Ptr),
+        entry!(0x00c2_b870, factories::create_emitter_declination_var_ctlr() -> Ptr),
+        entry!(0x00c2_b970, factories::create_emitter_declination_ctlr() -> Ptr),
+        entry!(0x00c2_ba60, factories::create_emitter_ctlr_data() -> Ptr),
+        entry!(0x00c2_c7b0, factories::create_drag_field() -> Ptr),
+        entry!(0x00c2_d690, factories::create_bound_update_modifier() -> Ptr<NiPSysBoundUpdateModifier>),
+        entry!(0x00c2_e4c0, factories::create_bomb_modifier() -> Ptr<NiPSysBombModifier>),
+        entry!(0x00c2_ef20, factories::create_age_death_modifier() -> Ptr<NiPSysAgeDeathModifier>),
+        entry!(0x00c2_f3a0, factories::create_air_field_spread_ctlr() -> Ptr),
+        entry!(0x00c3_0600, factories::create_air_field_inherit_velocity_ctlr() -> Ptr),
+        entry!(0x00c3_0790, factories::create_air_field_air_friction_ctlr() -> Ptr),
     ]
 }

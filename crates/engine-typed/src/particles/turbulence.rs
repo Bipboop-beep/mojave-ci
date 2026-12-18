@@ -38,8 +38,6 @@ const INFO_SIZE: u32 = 0x1c;
 /// The class's vtable and its `NiRTTI` record.
 const VTABLE: u32 = 0x010b_e774;
 const RTTI: u32 = 0x0120_2698;
-const FIELD_CONSTRUCTOR: u32 = 0x00c3_1ff0;
-const FIELD_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_IS_EQUAL: u32 = 0x00c3_2060;
 const FIELD_LOAD_BINARY: u32 = 0x00c3_2120;
 const FIELD_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
@@ -230,7 +228,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x3cu32)
     );
     if block != 0 {
-        e.call(FIELD_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00c3_1ff0,
+            super::field_modifier::construct(e, Ptr::new(block))
+        );
         e.mem.set_u32(block + FREQUENCY, 0.0f32.to_bits());
         e.mem.set_u32(block, VTABLE);
         let no_time = super::data::quiet(e.global::<u32>(NO_TIME_FLOAT));
@@ -238,7 +240,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         let long = super::data::quiet(e.global::<u32>(LONG_UPDATE_TIME));
         e.mem.set_u32(block + FREQUENCY_UPDATE_TIME, long);
     }
-    e.call(FIELD_COPY_MEMBERS, &args![this, block, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_2020,
+        super::field_modifier::copy_members(e, this, Ptr::new(block), process)
+    );
     let frequency = super::data::quiet(e.mem.u32(this.addr() + FREQUENCY));
     e.mem.set_u32(block.wrapping_add(FREQUENCY), frequency);
     let interval = if float_precision() {

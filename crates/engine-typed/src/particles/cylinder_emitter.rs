@@ -9,7 +9,7 @@ use super::{volume_emitter, FAMILY};
 use crate::nimain::helpers::{ni_new, viewer_f32_bits};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_m32, x87_quiet_bits};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `NiPSysCylinderEmitter` RTTI record, vtable, size and field offsets.
 const RTTI: u32 = 0x0120_2508;
@@ -18,10 +18,6 @@ const OBJECT_SIZE: u32 = 0x60;
 const EMITTER_OBJ: u32 = 0x54;
 const EMITTER_RADIUS: u32 = 0x58;
 const EMITTER_HEIGHT: u32 = 0x5c;
-
-/// Unconverted volume-emitter base helpers.
-const VOLUME_EMITTER_CONSTRUCTOR: u32 = 0x00c3_1af0;
-const EMITTER_COPY_MEMBERS_THUNK: u32 = 0x00c3_1b10;
 
 /// Viewer-string labels `"Radius"` and `"Height"`.
 const LABEL_RADIUS: u32 = 0x0101_5a9c;
@@ -33,7 +29,7 @@ fn construct(e: &mut Engine) -> Ptr {
         return Ptr::NULL;
     }
     let object = Ptr::new(block);
-    e.call(VOLUME_EMITTER_CONSTRUCTOR, &args![object]);
+    typed_call!(FAMILY, 0x00c3_1af0, volume_emitter::construct(e, object));
     let zero = 0.0f32.to_bits();
     e.mem.set_u32(block + EMITTER_RADIUS, zero);
     e.mem.set_u32(block, VTABLE);
@@ -73,7 +69,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00c1fba0
 pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let clone = construct(e);
-    e.call(EMITTER_COPY_MEMBERS_THUNK, &args![this, clone, process]);
+    typed_call!(
+        FAMILY,
+        0x00c3_1b10,
+        volume_emitter::copy_members(e, this, clone, process)
+    );
     for off in [EMITTER_RADIUS, EMITTER_HEIGHT] {
         let value = x87_quiet_bits(e.mem.u32(this.addr() + off));
         e.mem.set_u32(clone.addr() + off, value);

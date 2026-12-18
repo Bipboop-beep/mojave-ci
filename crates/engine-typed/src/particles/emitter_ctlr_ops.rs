@@ -49,7 +49,6 @@ const NI_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_404c;
 const NI_BLEND_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_407c;
 
 /// Unconverted callees.
-const MODIFIER_CTLR_CONSTRUCTOR: u32 = 0x00c3_1260;
 const FLOAT_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a3_c340;
 const SET_REALLOCATE: u32 = 0x00c1_beb0;
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
@@ -643,7 +642,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 
 // Typed from 00c1c390
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MODIFIER_CTLR_CONSTRUCTOR, &args![this]);
+    typed_call!(FAMILY, 0x00c3_1260, modifier_ctlr::construct(e, this));
     construct_members(e, this);
     this
 }
@@ -653,7 +652,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     let block = ni_new(e, OBJECT_SIZE);
     let clone = Ptr::new(block);
     if block != 0 {
-        e.call(MODIFIER_CTLR_CONSTRUCTOR, &args![clone]);
+        typed_call!(FAMILY, 0x00c3_1260, modifier_ctlr::construct(e, clone));
         construct_members(e, clone);
     }
     typed_call!(FAMILY, 0x00c1_bd30, copy_members(e, this, clone, cloning));
@@ -667,7 +666,7 @@ pub fn factory(e: &mut Engine) -> Ptr {
         return Ptr::NULL;
     }
     let this = Ptr::new(block);
-    e.call(MODIFIER_CTLR_CONSTRUCTOR, &args![this]);
+    typed_call!(FAMILY, 0x00c3_1260, modifier_ctlr::construct(e, this));
     construct_members(e, this);
     this
 }

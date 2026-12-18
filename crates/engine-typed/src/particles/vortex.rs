@@ -34,8 +34,6 @@ const INFO_LAST_UPDATE: u32 = 0x14;
 const VTABLE: u32 = 0x010b_e604;
 const RTTI: u32 = 0x0120_2688;
 const POINT_ZERO: u32 = 0x011f_426c;
-const FIELD_CONSTRUCTOR: u32 = 0x00c3_1ff0;
-const FIELD_COPY_MEMBERS: u32 = 0x00c3_2020;
 const FIELD_LOAD_BINARY: u32 = 0x00c3_2120;
 const FIELD_GET_VIEWER_STRINGS: u32 = 0x00c3_22b0;
 /// `NiPoint3::UnitCross` (`0053d1a0`), the point equality (`004390c0`), `NiTransform::Invert`
@@ -69,7 +67,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(FIELD_CONSTRUCTOR, &args![block]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1ff0,
+        super::field_modifier::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, VTABLE);
     for i in 0..3 {
         let value = e.global::<u32>(POINT_ZERO + 4 * i);
@@ -159,14 +161,22 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x3cu32)
     );
     if block != 0 {
-        e.call(FIELD_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00c3_1ff0,
+            super::field_modifier::construct(e, Ptr::new(block))
+        );
         e.mem.set_u32(block, VTABLE);
         for i in 0..3 {
             let value = e.global::<u32>(POINT_ZERO + 4 * i);
             e.mem.set_u32(block + DIRECTION + 4 * i, value);
         }
     }
-    e.call(FIELD_COPY_MEMBERS, &args![this, block, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_2020,
+        super::field_modifier::copy_members(e, this, Ptr::new(block), process)
+    );
     for i in 0..3 {
         let value = e.mem.u32(this.addr() + DIRECTION + 4 * i);
         e.mem.set_u32(block.wrapping_add(DIRECTION + 4 * i), value);

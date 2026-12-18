@@ -125,6 +125,14 @@ pub(super) fn copy_words(e: &mut Engine, to: u32, from: u32, words: u32) {
     }
 }
 
+/// Three 32-bit words copied from global `source` to `to`.
+pub(super) fn copy_global_point3(e: &mut Engine, to: u32, source: u32) {
+    for i in 0..3 {
+        let value = e.global::<u32>(source.wrapping_add(4 * i));
+        e.mem.set_u32(to.wrapping_add(4 * i), value);
+    }
+}
+
 /// Appends the class heading from the `NiRTTI` record at `rtti` to `strings`.
 pub(super) fn push_viewer_class_name(e: &mut Engine, strings: Ptr, rtti: u32) {
     let name = e.global::<u32>(rtti);

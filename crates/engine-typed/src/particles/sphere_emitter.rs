@@ -16,8 +16,6 @@ const RADIUS: u32 = 0x58;
 /// The class's vtable and `NiRTTI` record.
 const VTABLE: u32 = 0x010b_d974;
 const RTTI: u32 = 0x0120_2510;
-const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
-const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
 /// `NiGetViewerString` (`00a7d330`) and its float overload (`00a7d550`), and "Radius".
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -25,7 +23,11 @@ const RADIUS_NAME: u32 = 0x0101_5a9c;
 
 /// The inlined constructor: the volume emitter part, the radius 0 and the vtable.
 fn construct(e: &mut Engine, block: u32) -> Ptr {
-    e.call(VOLUME_EMITTER_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1af0,
+        super::volume_emitter::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block + RADIUS, 0);
     e.mem.set_u32(block, VTABLE);
     Ptr::new(block)
@@ -71,7 +73,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     } else {
         construct(e, block)
     };
-    e.call(VOLUME_EMITTER_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1b10,
+        super::volume_emitter::copy_members(e, this, clone, process)
+    );
     let radius = super::data::quiet(e.mem.u32(this.addr() + RADIUS));
     e.mem.set_u32(clone.addr() + RADIUS, radius);
     clone
