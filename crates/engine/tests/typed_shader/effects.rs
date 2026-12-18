@@ -186,6 +186,55 @@ fn constants(e: &mut Engine, address: u32) {
 }
 
 #[test]
+fn menu_background() {
+    Diff::new(entry!(
+        0x00c0_4730,
+        shader::effects::menu_setup(Ptr, u32, u32)
+    ))
+    .common()
+    .family(&scene::SCENE)
+    .goes_by_address(&[0x00a9_0180])
+    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
+    .setup(|e, c| {
+        let o = refraction(e, false, false);
+        e.mem.set_u8(0x011f_941e, c.word(0) as u8);
+        let count = c.word(1);
+        let texture = if count == 0 {
+            0
+        } else {
+            super::loaders::counted(e, count)
+        };
+        e.register_double(0x00b5_5840, move |e, a| {
+            set(e, a[2], texture);
+            ret(0)
+        });
+        e.register(0x00ba_37f0, |e, a| {
+            if a[0] != 0 {
+                set(e, a[0] + 4, a[1]);
+            }
+            ret(0)
+        });
+        e.register(0x00b8_a9e0, |_, a| ret(a[0]));
+        if c.word(2) == 0 {
+            e.register(0x00aa_3e40, |e, a| {
+                if matches!(a[1], 0x10 | 0x88) {
+                    ret(0)
+                } else {
+                    ret(e.mem.alloc(a[1]))
+                }
+            });
+        }
+        let manager = e.mem.alloc(0x10);
+        let table = e.mem.alloc(0xc8);
+        set(e, manager + 8, table);
+        set(e, table + 0xc4, 0x0600_0900);
+        vec![o, manager, 3]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn refraction_parameters() {
     Diff::new(entry!(
         0x00bd_9420,

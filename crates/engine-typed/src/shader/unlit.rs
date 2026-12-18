@@ -433,6 +433,10 @@ pub fn set_clamp(e: &mut Engine, this: Ptr, mode: u32) {
 
 fn class_string(e: &mut Engine, this: Ptr, strings: u32, rtti: u32) {
     e.call(SHADER_PROPERTY_GET_VIEWER_STRINGS, &args![this, strings]);
+    append_class(e, strings, rtti);
+}
+
+fn append_class(e: &mut Engine, strings: u32, rtti: u32) {
     let class_name = e.mem.u32(rtti);
     let text = typed_call!(
         nimain::FAMILY,
@@ -471,6 +475,12 @@ fn texture_string(e: &mut Engine, strings: u32, field: u32) {
     e.with_stack(4, |e, slot| {
         add_viewer_string(e, strings, slot.addr(), text)
     });
+}
+
+// Typed from 00bb44a0
+pub fn decal_strings(e: &mut Engine, this: Ptr, strings: u32) {
+    typed_call!(FAMILY, 0x00b7_1450, lighting_strings(e, this, strings));
+    append_class(e, strings, 0x0120_05b8);
 }
 
 // Typed from 00b81520
@@ -537,6 +547,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00bb_44a0, decal_strings(Ptr, u32)),
         entry!(0x00b7_1450, lighting_strings(Ptr, u32)),
         entry!(0x00b8_1520, splatter_strings(Ptr, u32)),
         entry!(0x00b6_f4f0, post_link(Ptr, u32)),

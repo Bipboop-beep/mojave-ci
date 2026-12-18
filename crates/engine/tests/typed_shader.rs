@@ -112,6 +112,8 @@ mod splatter;
 mod tall_grass;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
+#[path = "typed_shader/texture_set.rs"]
+mod texture_set;
 #[path = "typed_shader/tile.rs"]
 mod tile;
 #[path = "typed_shader/unlit.rs"]

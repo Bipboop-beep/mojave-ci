@@ -120,13 +120,16 @@ pub fn property_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     this
 }
 
-fn single_parameter(e: &mut Engine, base: u32, textures: u32) -> u32 {
+fn size_arrays(e: &mut Engine, base: u32, textures: u32) {
     e.call(SIZE_ARRAYS, &args![base, 1u32]);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, Ptr::new(base + 0x28), textures)
     );
+}
+
+fn single_parameter(e: &mut Engine) -> u32 {
     let block = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
         .u32();
@@ -146,7 +149,8 @@ fn single_parameter(e: &mut Engine, base: u32, textures: u32) -> u32 {
 /// the manager's +0xc0.
 pub fn effect_setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
     let base = this.addr();
-    let param = single_parameter(e, base, 2);
+    size_arrays(e, base, 2);
+    let param = single_parameter(e);
     let one = 0x3f80_0000u32;
     e.call(
         PARAM_SET_PIXEL_CONSTANT,
@@ -182,13 +186,17 @@ const BORROW_FLAG: u32 = 0x011b_f400;
 pub fn refraction_new(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(EFFECT_CONSTRUCT, &args![this]);
     e.mem.set_u32(this.addr(), REFRACTION_VTABLE);
-    for offset in 0x58..=0x5a {
-        e.mem.set_u8(this.addr() + offset, 0);
-    }
-    for offset in [0x5c, 0x60, 0x64] {
-        e.mem.set_u32(this.addr() + offset, 0);
-    }
+    init_texture(e, this.addr() + 0x58);
     this
+}
+
+fn init_texture(e: &mut Engine, texture: u32) {
+    for offset in 0..3 {
+        e.mem.set_u8(texture + offset, 0);
+    }
+    for offset in [4, 8, 12] {
+        e.mem.set_u32(texture + offset, 0);
+    }
 }
 
 fn return_normals(e: &mut Engine, normals: Ptr) {
@@ -266,12 +274,57 @@ fn refraction_constants(e: &Engine, source: u32) -> [u32; 4] {
 
 // Typed from 00bd9420
 pub fn refraction_setup(e: &mut Engine, this: Ptr, manager: u32, _unused: u32) {
-    let param = single_parameter(e, this.addr(), 3);
+    size_arrays(e, this.addr(), 3);
+    let param = single_parameter(e);
     let [x, y, z, w] = refraction_constants(e, 0x011f_a0c0);
     e.call(PARAM_SET_PIXEL_CONSTANT, &args![param, 0u32, x, y, z, w]);
+    setup_pair(e, this, manager, param, 0, 0xa4);
+}
+
+// Typed from 00c04730
+pub fn menu_setup(e: &mut Engine, this: Ptr, manager: u32, _unused: u32) {
+    let base = this.addr();
+    size_arrays(e, base, 3);
+    let texture = e
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x10u32])
+        .u32();
+    if texture != 0 {
+        init_texture(e, texture);
+    }
+    e.mem.set_u32(base + 0x58, texture);
+    if e.mem.u8(0x011f_941e) == 0 {
+        e.with_stack(4, |e, local| {
+            e.call(0x00b5_5840, &args![0x010b_ca84u32, 1u32, local, 0u32, 0u32]);
+            let loaded = e.mem.u32(local.addr());
+            let texture = e.mem.u32(base + 0x58);
+            e.call(0x00ba_37f0, &args![texture, loaded]);
+            let held = e.mem.u32(local.addr());
+            if held != 0 {
+                super::bs_shader::release_reference(e, held);
+            }
+        });
+    }
+    typed_call!(
+        scene::FAMILY,
+        0x00ba_3aa0,
+        frame::texture_array_set_at(e, this.byte_add(0x28), 2u32, this.byte_add(0x58))
+    );
+    let param = single_parameter(e);
+    e.call(
+        PARAM_SET_PIXEL_CONSTANT,
+        &args![param, 0u32, 0u32, 0u32, 0u32, 0u32],
+    );
+    setup_pair(e, this, manager, param, 1, 0xc4);
+}
+
+fn setup_pair(e: &mut Engine, this: Ptr, manager: u32, param: u32, filter: u32, offset: u32) {
     set_at(e, this.addr() + 0x18, 0, param);
-    typed_call!(FAMILY, 0x00ba_3b50, set_two_inputs(e, this, 0, 1, 2, 0, 0));
-    let effect = e.mem.u32(e.mem.u32(manager + 8) + 0xa4);
+    typed_call!(
+        FAMILY,
+        0x00ba_3b50,
+        set_two_inputs(e, this, 0, 1, 2, filter, 0)
+    );
+    let effect = e.mem.u32(e.mem.u32(manager + 8) + offset);
     typed_call!(
         FAMILY,
         0x00ba_3c70,

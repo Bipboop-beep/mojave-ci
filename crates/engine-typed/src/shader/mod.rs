@@ -95,6 +95,7 @@ pub mod splatter;
 pub mod state;
 pub mod tall_grass;
 pub mod tasks;
+pub mod texture_set;
 pub mod textures;
 pub mod tile;
 pub mod unlit;
@@ -413,6 +414,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00bd_9230, effects::has_normals(Ptr) -> u32),
         entry!(0x00bd_9380, effects::normals_texture(Ptr, bool) -> u32),
         entry!(0x00bd_9420, effects::refraction_setup(Ptr, u32, u32)),
+        entry!(0x00c0_4730, effects::menu_setup(Ptr, u32, u32)),
         entry!(0x00bd_9240, effects::refraction_update(Ptr, u32) -> bool),
         entry!(
             0x00bd_92b0,
@@ -1072,6 +1074,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(passes_2x::funcs());
     all.extend(shader_data::funcs());
     all.extend(splatter::funcs());
+    all.extend(texture_set::funcs());
     all.extend(tile::funcs());
     all.extend(unlit::funcs());
     all.extend(unlit_shader::funcs());

@@ -397,6 +397,7 @@ fn viewer_strings() {
         entry!(0x00b6_ff20, unlit::viewer_strings(Ptr, u32)),
         entry!(0x00b8_1520, unlit::splatter_strings(Ptr, u32)),
         entry!(0x00b7_1450, unlit::lighting_strings(Ptr, u32)),
+        entry!(0x00bb_44a0, unlit::decal_strings(Ptr, u32)),
     ] {
         Diff::new(entry)
             .common()
@@ -419,10 +420,11 @@ fn viewer_strings() {
                 e.map(0x011f_f000, 0x1000);
                 set(e, 0x011f_f0f4, 0x600);
                 set(e, 0x011f_a560, 0x700);
+                set(e, 0x0120_05b8, 0x800);
                 set(e, array + 4, elements);
                 e.mem.set_u16(array + 14, 3);
                 set(e, o + 0x20, c.word(0) * 64);
-                if entry.0 == 0x00b7_1450 {
+                if matches!(entry.0, 0x00b7_1450 | 0x00bb_44a0) {
                     let light = e.mem.alloc(0x120);
                     let data = e.mem.alloc(0x40);
                     set(e, light + 0xf8, data);
