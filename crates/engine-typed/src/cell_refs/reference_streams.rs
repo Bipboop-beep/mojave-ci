@@ -205,7 +205,11 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr) {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(child))
     )
     .addr();
-    e.call(0x00a6_7050, &args![data, ARGUMENT]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7050,
+        crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), ARGUMENT)
+    );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_10d0, crate::cell_refs::queue::set_byte_38(e, crate::word_as(data), crate::word_as(ARGUMENT_2)); words data, ARGUMENT_2);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_10f0, crate::cell_refs::queue::set_byte_39(e, crate::word_as(data), 1u8); words data, 1u32);
     e.call(0x00b5_7e30, &args![child, 0u32, 0u32]);
@@ -641,7 +645,7 @@ pub fn biped_anim_clone_helmet(
         super::components::component_ni_pointer_assign(e, handle, deep);
         super::components::component_ni_pointer_get_2(e, handle)
     } else {
-        e.call(0x00a5_d2c0, &args![file, cloning]).ptr::<()>()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(file), crate::word_as(cloning)); registers file, cloning).ptr::<()>()
     };
     let mut result = Ptr::<()>::NULL;
     if !copy.is_null() {

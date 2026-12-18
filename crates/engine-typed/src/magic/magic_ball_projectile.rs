@@ -60,7 +60,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
 /// The matrix from Euler angles (`00a59660`, `RET 0xC`).
-const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 /// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
@@ -581,15 +580,7 @@ pub fn magic_ball_projectile_init_3d(e: &mut Engine, this: Ptr) {
     let z = e.mem.u32(angles.wrapping_add(8));
     e.with_stack(0x24, |e, matrix| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        e.call(
-            MATRIX_FROM_ANGLES,
-            &args![
-                matrix,
-                x87_quiet_bits(z),
-                x87_quiet_bits(x),
-                x87_quiet_bits(y)
-            ],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9660, crate::nimain::matrix3::from_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(x87_quiet_bits(z)), crate::word_as(x87_quiet_bits(x)), crate::word_as(x87_quiet_bits(y))); registers matrix, x87_quiet_bits(z), x87_quiet_bits(x), x87_quiet_bits(y));
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_fa80,

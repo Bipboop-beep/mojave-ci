@@ -2,6 +2,7 @@
 //! RTTI, the constructor and destructor body, particle removal, the mesh update, creation, link
 //! and viewer strings.
 
+use super::lines_data;
 use crate::native::float_precision;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
@@ -45,10 +46,6 @@ const NODE_SET_AT: u32 = 0xf8;
 /// `NiParticleMeshesData`'s vtable (its RTTI names `NiParticleMeshesData`).
 const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
 const PARTICLES_DATA_CONSTRUCTOR: u32 = 0x00a9_63f0;
-/// `NiLinesData::RegisterStreamables` and `NiLinesData::LinkObject` (Xbox PDB, `thiscall`,
-/// the stream).
-const LINES_DATA_REGISTER_STREAMABLES: u32 = 0x00a8_a9b0;
-const LINES_DATA_LINK_OBJECT: u32 = 0x00a8_a9a0;
 /// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
 const READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -81,7 +78,7 @@ pub(super) fn release(e: &mut Engine, object: u32) {
 
 /// The counted assignment of `object` to the pointer at `slot`: nothing when it is already
 /// there; otherwise the old one released, `object` stored and counted.
-fn assign(e: &mut Engine, slot: u32, object: u32) {
+pub(super) fn assign(e: &mut Engine, slot: u32, object: u32) {
     let old = e.mem.u32(slot);
     if old == object {
         return;
@@ -124,10 +121,11 @@ pub fn set_active_vertex_count(e: &mut Engine, this: Ptr<NiParticleMeshesData>, 
 
 // Typed from 00a98a80
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr) -> bool {
-    if !e
-        .call(LINES_DATA_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
-    {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a8_a9b0,
+        lines_data::register_streamables(e, this.cast(), stream)
+    ) {
         return false;
     }
     let node = e.mem.u32(this.addr() + 0x70);
@@ -335,7 +333,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshesData> {
 
 // Typed from 00a98d60
 pub fn link_object(e: &mut Engine, this: Ptr<NiParticleMeshesData>, stream: Ptr) {
-    e.call(LINES_DATA_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_a9a0,
+        lines_data::link_object(e, this.cast(), stream)
+    );
     let node = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     assign(e, this.addr() + 0x70, node);
 }

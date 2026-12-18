@@ -754,7 +754,7 @@ fn clone_head_node(e: &mut Engine, slot: u32) -> u32 {
             )
         );
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        let clone = e.call(0x00a5_d2c0, &args![node, process]).u32();
+        let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(node), crate::word_as(process)); registers node, process).u32();
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_d270,
@@ -783,7 +783,7 @@ fn copy_child_data(e: &mut Engine, child: u32, copy: u32, pointer: u32) {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(child))
     )
     .addr();
-    e.call(0x00a5_d510, &args![source, copy]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(source), crate::word_as(copy)); registers source, copy);
     let value = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, copy));
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -1589,7 +1589,7 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
                             crate::dispatch::scene::first_controller(e, crate::word_as(skin))
                         )
                         .addr();
-                        e.call(0x00a5_d510, &args![shape, copy]);
+                        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(shape), crate::word_as(copy)); registers shape, copy);
                         let value =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, copy));
                         engine_core::typed_call!(
@@ -11389,7 +11389,7 @@ pub fn swap_eyes(e: &mut Engine, this: Ptr<TESNPC>, eyes: Ptr) {
                         if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(node), crate::word_as(5u32))) != 0 {
                             let node =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-                            e.call(0x00a5_b230, &args![node, 5u32]);
+                            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b230, crate::nimain::av_object::remove_property_discard(e, crate::word_as(node), crate::word_as(5u32)); registers node, 5u32);
                         }
                         let node =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));

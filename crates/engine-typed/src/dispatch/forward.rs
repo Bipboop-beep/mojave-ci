@@ -235,8 +235,7 @@ pub fn forward_remove_all(e: &mut Engine, this: Ptr) {
 
 // Typed from 004392c0
 pub fn ni_property_destruct(e: &mut Engine, this: Ptr) {
-    const NI_PROPERTY_DESTRUCT_TARGET: u32 = 0x00a5_c240;
-    e.call(NI_PROPERTY_DESTRUCT_TARGET, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c240, crate::nimain::object_net::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 004393c0
@@ -965,8 +964,7 @@ pub fn call_slot_10(e: &mut Engine, this: Ptr, data: u32, count: u32) {
 
 // Typed from 004a7090
 pub fn bgsprimitive_forward_ni_object_destruct(e: &mut Engine, this: Ptr) {
-    const BGSPRIMITIVE_FORWARD_NI_OBJECT_DESTRUCT_TARGET: u32 = 0x00a5_d3d0;
-    e.call(BGSPRIMITIVE_FORWARD_NI_OBJECT_DESTRUCT_TARGET, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 004a7220
@@ -1153,8 +1151,11 @@ pub fn renderer_forward(e: &mut Engine, size: u32) -> u32 {
 
 // Typed from 004deb10
 pub fn screensplatter_forward(e: &mut Engine, this: Ptr) {
-    const SCREENSPLATTER_FORWARD_TARGET: u32 = 0x00a7_b300;
-    e.call(SCREENSPLATTER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 004ebb30
@@ -5470,8 +5471,7 @@ pub fn forward_28(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
 
 // Typed from 00a5d7a0
 pub fn forward_29(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    const FORWARD_29_TARGET: u32 = 0x00a5_c290;
-    e.call(FORWARD_29_TARGET, &args![this, first, second]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c290, crate::nimain::object_net::copy_members(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); registers this, first, second);
 }
 
 // Typed from 00aa0ab0
@@ -5561,8 +5561,7 @@ pub fn forward_33(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
 
 // Typed from 00ba87d0
 pub fn forward_34(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    const FORWARD_34_TARGET: u32 = 0x00a5_d470;
-    e.call(FORWARD_34_TARGET, &args![this, other]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool()
 }
 
 // Typed from 00bc3770
@@ -5642,15 +5641,22 @@ pub fn attach_point_pair_set_second(e: &mut Engine, this: Ptr, source: Ptr) -> u
 
 // Typed from 00c65160
 pub fn ni_stream_forward(e: &mut Engine, this: Ptr, stream: Ptr) {
-    const NI_STREAM_FORWARD_TARGET: u32 = 0x00a7_b3b0;
-    e.call(NI_STREAM_FORWARD_TARGET, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b3b0,
+        crate::nimain::extra_data::link_object(e, this, stream)
+    );
 }
 
 // Typed from 00c65290
 pub fn bs_attach_points_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    const BS_ATTACH_POINTS_IS_EQUAL_TARGET: u32 = 0x00a7_b3d0;
-    e.call(BS_ATTACH_POINTS_IS_EQUAL_TARGET, &args![this, other])
-        .u8()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b3d0,
+        crate::nimain::extra_data::is_equal(e, this, other);
+        registers this, other
+    )
+    .u8()
 }
 
 // Typed from 00c657f0
@@ -6224,19 +6230,20 @@ pub fn bhk_ragdoll_template_copy_members(
     destination: u32,
     cloning: u32,
 ) {
-    const BHK_RAGDOLL_TEMPLATE_COPY_MEMBERS_TARGET: u32 = 0x00a7_b330;
-    e.call(
-        BHK_RAGDOLL_TEMPLATE_COPY_MEMBERS_TARGET,
-        &args![this, destination, cloning],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b330,
+        crate::nimain::extra_data::copy_members(e, this, crate::word_as(destination), cloning)
     );
 }
 
 // Typed from 00cb9920
 pub fn bhkragdolltemplate_forward_extra_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    const BHKRAGDOLLTEMPLATE_FORWARD_EXTRA_DATA_IS_EQUAL_TARGET: u32 = 0x00a7_b3d0;
-    e.call(
-        BHKRAGDOLLTEMPLATE_FORWARD_EXTRA_DATA_IS_EQUAL_TARGET,
-        &args![this, other],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b3d0,
+        crate::nimain::extra_data::is_equal(e, this, other);
+        registers this, other
     )
     .u8()
 }
@@ -6262,8 +6269,7 @@ pub fn hk_memory_allocator_can_alloc_single_block(e: &mut Engine, this: Ptr, byt
 
 // Typed from 00cc1960
 pub fn bhk_extra_data_process_clone(e: &mut Engine, this: Ptr, clone: u32) -> u32 {
-    const BHK_EXTRA_DATA_PROCESS_CLONE_TARGET: u32 = 0x00a5_d430;
-    e.call(BHK_EXTRA_DATA_PROCESS_CLONE_TARGET, &args![this, clone])
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d430, crate::nimain::object::process_clone(e, crate::word_as(this), crate::word_as(clone)); registers this, clone)
         .u32()
 }
 
@@ -8133,9 +8139,12 @@ pub fn forward_82(
 // Typed from 00fb56c0
 pub fn forward_ni_main_sdm_construct(e: &mut Engine) -> u32 {
     const NI_MAIN_SDM: u32 = 0x011f_4414;
-    const FORWARD_NI_MAIN_SDM_CONSTRUCT_TARGET: u32 = 0x00a8_a5f0;
-    e.call(FORWARD_NI_MAIN_SDM_CONSTRUCT_TARGET, &args![NI_MAIN_SDM])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_a5f0,
+        crate::nimain::main_sdm::construct(e, crate::word_as(NI_MAIN_SDM))
+    )
+    .addr()
 }
 
 // Typed from 00fb5860

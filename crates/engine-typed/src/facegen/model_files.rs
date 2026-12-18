@@ -44,10 +44,6 @@ const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The extra data's name (`011d5b8c`) and `NiObjectNET::GetExtraData` (`thiscall`, one word).
 const EXTRA_DATA_NAME: u32 = 0x011d_5b8c;
 const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
-const DATA_LOCK: u32 = 0x00a6_7360;
-const DATA_VERTICES: u32 = 0x00a6_7410;
-const DATA_UNLOCK: u32 = 0x00a6_73d0;
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
 const HAIR_MORPH_APPLY: u32 = 0x0066_2460;
 /// The `double` 0.0.
 const ZERO: u32 = 0x0101_2060;
@@ -253,7 +249,11 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
     )
     .addr();
-    if e.call(DATA_LOCK, &args![data, 1u32]).u8() == 0 {
+    if !typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7360,
+        crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(data), 1)
+    ) {
         return;
     }
     e.with_stack(0x10, |e, cursor| {
@@ -272,7 +272,15 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
             )
         )
         .addr();
-        e.call(DATA_VERTICES, &args![data, cursor]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_7410,
+            crate::nimain::geometry_data::get_locked_vertices(
+                e,
+                crate::word_as(data),
+                crate::word_as(cursor)
+            )
+        );
         typed_call!(
             super::FAMILY,
             0x0065_3340,
@@ -289,7 +297,11 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
     )
     .addr();
-    e.call(DATA_UNLOCK, &args![data]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_73d0,
+        crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+    );
 }
 
 /// The `GetAs...File` body: the name without its extension (`strcpy_s`, `strrchr`, cut at the
@@ -676,7 +688,11 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
     )
     .addr();
-    e.call(SET_CONSISTENCY, &args![data, 0u32]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7050,
+        crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), 0)
+    );
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_fad0,

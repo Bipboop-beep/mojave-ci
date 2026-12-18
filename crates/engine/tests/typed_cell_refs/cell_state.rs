@@ -7743,6 +7743,7 @@ fn state_tes_object_cell_save_render_failure_data() {
         6 => prepare_the_jg_seam_names_an_exterior_cell_in_the_file_variant_1(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_92c0])
     .run()
     .assert_same();
 }
@@ -7811,6 +7812,7 @@ fn state_tes_object_cell_load_3d() {
         3 => prepare_load_3d_leaves_the_loader_alone_when_it_says_so(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }

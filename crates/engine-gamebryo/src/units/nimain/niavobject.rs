@@ -458,7 +458,10 @@ pub fn ni_av_object_process_property_clones(
             let property = e.mem.u32(node + 8);
             node = e.mem.u32(node + 4);
             let process_map: Ptr<NiTPointerMap> = Ptr::new(e.mem.u32(cloning.addr() + 4));
-            if !ni_t_map_base_get_at(e, process_map, property, found_value) {
+            if !e
+                .call(0x00b6_3170, &args![process_map, property, found_value])
+                .bool()
+            {
                 e.vcall(property, SLOT_PROCESS_CLONE, &args![cloning]);
             }
         }
@@ -471,7 +474,7 @@ pub fn ni_av_object_process_property_clones(
 pub fn ni_av_object_process_clone(e: &mut Engine, this: Ptr<NiAVObject>, cloning: Ptr) {
     e.call(NI_OBJECT_NET_PROCESS_CLONE, &args![this, cloning]);
     if property_count(e, this) != 0 {
-        ni_av_object_process_property_clones(e, this, property_list(this), cloning);
+        e.call(0x00a5_9e70, &args![this, property_list(this), cloning]);
     }
     let collision = e.get(this, NiAVObject::m_spCollisionObject);
     if collision != 0 {
@@ -1439,7 +1442,7 @@ pub fn ni_av_object_get_viewer_strings(
 /// a local `NiPointer`, which is then released.
 pub fn ni_av_object_remove_property_ov2(e: &mut Engine, this: Ptr<NiAVObject>, kind: i32) {
     e.with_stack(4, |e, local| {
-        ni_av_object_remove_property(e, this, kind, local);
+        e.call(0x00a5_aac0, &args![this, kind, local]);
         let removed = e.mem.u32(local.addr());
         if removed != 0 {
             release(e, removed);

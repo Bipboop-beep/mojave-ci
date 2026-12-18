@@ -40,10 +40,6 @@ const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA::NiColorA(r, g, b, a)`, `thiscall`: returns `this`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-/// `NiLines::NiLines` (Xbox PDB), `thiscall` (`vertex count, vertices,
-/// colors, texture coordinates, texture sets, NBT method, connections`):
-/// returns `this`.
-const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 
 /// Pointer to the `TES` singleton.
 const TES_SINGLETON: u32 = 0x011d_ea10;
@@ -683,20 +679,22 @@ pub fn fn_005c9cf0(e: &mut Engine, a: ScriptArgs) -> bool {
     let lines = if storage == 0 {
         0
     } else {
-        e.call(
-            NI_LINES_CONSTRUCT,
-            &args![
-                storage,
-                6u32,
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_46e0,
+            crate::nimain::lines::construct(
+                e,
+                crate::word_as(storage),
+                6,
                 vertices,
                 colors,
-                0u32,
-                1u32,
-                0u32,
+                0,
+                1,
+                0,
                 connections
-            ],
+            )
         )
-        .u32()
+        .addr()
     };
     let position = e.vcall(this, 0x1f4, &args![]).u32();
     typed_call!(

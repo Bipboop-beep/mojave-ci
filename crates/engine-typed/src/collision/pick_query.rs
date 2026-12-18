@@ -38,7 +38,6 @@ const ZERO_FLOAT: u32 = 0x0101_1d78;
 const DEFAULT_SPHERE: u32 = 0x011f_4288;
 const ZERO_MATRIX: u32 = 0x011f_4248;
 const SMALLEST_EXTENT: u32 = 0x0101_e2bc;
-const MATRIX_EIGEN: u32 = 0x00a5_9980;
 
 const FUNCTION_GLOBALS: [(u32, u32); 6] = [
     (0x0126_fa80, 0x00ea_7490),
@@ -600,7 +599,16 @@ fn fit_box_from_points_in<R: Real>(e: &mut Engine, this: Ptr, count: u32, points
             e.mem.set_u32(matrix + 4 * to, word);
         }
         let axes = b + 0xc;
-        e.call(MATRIX_EIGEN, &args![matrix, f + 0x3c, axes]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a5_9980,
+            crate::nimain::matrix3::eigen_solve_symmetric(
+                e,
+                Ptr::new(matrix),
+                Ptr::new(f + 0x3c),
+                Ptr::new(axes)
+            )
+        );
         let a = |e: &Engine, i: u32| load_r::<R>(e, axes + 4 * i);
         low = [0u32, 4, 8]
             .map(|i| (load_r::<R>(e, pts.wrapping_add(i)) - load_r::<R>(e, b + i)).store());

@@ -898,7 +898,7 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
         vec![chunk.addr()]
     })
     .goes_by_address(&[0x00aa_13e0])
-    .goes_by_address(&[0x0045_36e0, 0x00a5_9d30, 0x00e7_4120])
+    .goes_by_address(&[0x0045_36e0, 0x00a5_9d30, 0x00a5_c200, 0x00e7_4120])
     .run()
     .assert_same();
     assert_eq!(water_bounds.get(), 72);

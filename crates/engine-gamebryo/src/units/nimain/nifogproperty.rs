@@ -242,7 +242,7 @@ pub fn ni_fog_property_create_clone(e: &mut Engine, this: Ptr, cloning_process: 
     let clone = if block == 0 {
         0
     } else {
-        fn_00a99ed0(e, Ptr::new(block)).addr()
+        e.call(0x00a9_9ed0, &args![block]).u32()
     };
     e.call(PROPERTY_COPY_MEMBERS, &args![this, clone, cloning_process]);
     let flags = e.mem.u16(base + FOG_FLAGS);
@@ -390,7 +390,7 @@ pub fn ni_fog_property_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Pt
     let text = e.call(VIEWER_STRING_FLOAT, &args![TEXT_DEPTH, depth]).u32();
     push_viewer_string(e, strings, text);
     let function = (u32::from(e.mem.u16(base + FOG_FLAGS)) >> 1) & 3;
-    let text = ni_fog_property_get_viewer_string(e, Ptr::new(TEXT_FUNCTION), function).addr();
+    let text = e.call(0x00a9_9e50, &args![TEXT_FUNCTION, function]).u32();
     push_viewer_string(e, strings, text);
     let text = e
         .call(

@@ -2330,7 +2330,7 @@ pub fn ragdolldata_invoke_compare_439090(e: &mut Engine, this: Ptr, reference: P
         let x = engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr() + FIELD_8));
         let y = engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr() + FIELD_C));
         let z = engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr() + FIELD_10));
-        e.call(0x00a5_9540, &args![matrix, x, y, z]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9540, crate::nimain::matrix3::from_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(x), crate::word_as(y), crate::word_as(z)); registers matrix, x, y, z);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_fa80,
@@ -2381,10 +2381,7 @@ pub fn rag_doll_data_update_rag_doll_data_from_bip01_node(
         0x006a_9540,
         crate::pathing::search::at_34(e, crate::word_as(node))
     );
-    e.call(
-        0x00a5_92c0,
-        &args![rotation, base + FIELD_8, base + FIELD_C, base + FIELD_10],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(rotation), crate::word_as(base + FIELD_8), crate::word_as(base + FIELD_C), crate::word_as(base + FIELD_10)); registers rotation, base + FIELD_8, base + FIELD_C, base + FIELD_10);
 }
 
 // Typed from 004e52f0

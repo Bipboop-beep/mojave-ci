@@ -25,11 +25,6 @@ const DATA_VTABLE: u32 = 0x0102_e1dc;
 const DATA_SIZE: u32 = 0x34;
 /// `NiAdditionalGeometryData`'s `IsEqual`, `SaveBinary`, `LoadBinary`, `GetViewerStrings` and
 /// constructor.
-const AGD_IS_EQUAL: u32 = 0x00a7_27f0;
-const AGD_SAVE_BINARY: u32 = 0x00a7_3370;
-const AGD_LOAD_BINARY: u32 = 0x00a7_3160;
-const AGD_GET_VIEWER_STRINGS: u32 = 0x00a7_3e40;
-const AGD_CONSTRUCT: u32 = 0x00a7_34c0;
 /// `NiStream`'s input and output, and the binary stream's position, read and write functions.
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_OUTPUT: u32 = 0x250;
@@ -128,7 +123,7 @@ pub fn free_buffer(e: &mut Engine, this: Block, buffer: u32) {
 /// `BSPackedAdditionalGeometryData::IsEqual` (Xbox PDB; `thiscall`, `RET 4`: other): the base's
 /// comparison, then the declaration index and the stride.
 pub fn is_equal(e: &mut Engine, this: This, other: This) -> bool {
-    if e.call(AGD_IS_EQUAL, &args![this, other]).u8() == 0 {
+    if engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_27f0, crate::nimain::additional_geometry_data::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u8() == 0 {
         return false;
     }
     let index = PackedAdditionalGeometryData::m_uiShaderDeclarationIndex;
@@ -158,14 +153,14 @@ pub fn create_agd_data_block(e: &mut Engine) -> Block {
 // Typed from 00a7f680
 /// `BSPackedAdditionalGeometryData::SaveBinary` (Xbox PDB; `thiscall`, `RET 4`: stream).
 pub fn save_binary(e: &mut Engine, this: This, stream: Ptr) {
-    e.call(AGD_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3370, crate::nimain::additional_geometry_data::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     transfer_words(e, this, stream, STREAM_OUTPUT, BINARY_WRITE);
 }
 
 // Typed from 00a7f6e0
 /// `BSPackedAdditionalGeometryData::LoadBinary` (Xbox PDB; `thiscall`, `RET 4`: stream).
 pub fn load_binary(e: &mut Engine, this: This, stream: Ptr) {
-    e.call(AGD_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3160, crate::nimain::additional_geometry_data::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     transfer_words(e, this, stream, STREAM_INPUT, BINARY_READ);
 }
 
@@ -177,7 +172,7 @@ pub fn create_object(e: &mut Engine) -> This {
     if object.is_null() {
         return object;
     }
-    e.call(AGD_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_34c0, crate::nimain::additional_geometry_data::construct(e, crate::word_as(object)); registers object);
     e.set(object, PackedAdditionalGeometryData::vtable, DATA_VTABLE);
     e.set(
         object,
@@ -193,7 +188,7 @@ pub fn create_object(e: &mut Engine) -> This {
 /// array): the base's strings, the class name and the declaration index, each held in the argument's
 /// stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: This, strings: Ptr<NiTArray>) {
-    e.call(AGD_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_3e40, crate::nimain::additional_geometry_data::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(CLASS_NAME);
         let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();

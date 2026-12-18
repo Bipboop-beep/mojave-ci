@@ -278,6 +278,7 @@ fn blend_transform_create_clone() {
         vec![this, case.word(1)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }

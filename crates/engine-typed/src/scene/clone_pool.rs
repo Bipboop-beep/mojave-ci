@@ -14,7 +14,6 @@ const CLONE_POOL_SOURCE_FILE_NAME: u32 = 0x0101_fca0;
 /// destructor (`004ad270`), `NiObject::Clone` (`00a5d2c0`) and the pool's add of a clone
 /// (`00631540`).
 const POOLS_ADD: u32 = 0x005a_e3d0;
-const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const POOL_ADD_CLONE: u32 = 0x0063_1540;
 /// The pool member's clear (`004ee920`).
 const POOL_MEMBER_CLEAR: u32 = 0x004e_e920;
@@ -110,7 +109,7 @@ pub fn make_clones(e: &mut Engine, this: Ptr, object: Ptr, count: u32) {
                     crate::word_as(1.0f32.to_bits())
                 )
             );
-            let clone = e.call(NI_OBJECT_CLONE, &args![object, process]).u32();
+            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(object), crate::word_as(process)); registers object, process).u32();
             typed_call!(
                 animation::FAMILY,
                 0x0063_3c90,

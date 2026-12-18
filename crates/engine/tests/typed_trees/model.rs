@@ -335,6 +335,7 @@ fn model_apply_base_object() {
         }
         vec![model, if case.word(0) == 1 { 0 } else { form }]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -359,6 +360,7 @@ fn model_apply_base_object_floats() {
         let (model, form) = base_setup(e, forced, values, b"Oak.dds");
         vec![model, form]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

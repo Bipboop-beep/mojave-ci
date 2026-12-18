@@ -54,8 +54,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const DEALLOCATE: u32 = 0x00aa_4060;
 /// `NiObjectNET`'s constructor and destructor body, the property list's `RemoveAll`, the child
 /// array's constructor (initial size, grow-by) and block free, the sized delete.
-const NET_CONSTRUCT: u32 = 0x00a5_c200;
-const NET_DESTRUCT: u32 = 0x00a5_c240;
 /// Slots: a controller's `IsTransformController` (+0x9c), an object's flags pass (+0xa0) and search
 /// by name (+0x9c), a node's detach by index with the hand-back (+0xec).
 const SLOT_IS_TRANSFORM_CONTROLLER: u32 = 0x9c;
@@ -350,7 +348,7 @@ pub fn node_rtti(_e: &mut Engine) -> Ptr {
 /// Answers `this`.
 pub fn object_new(e: &mut Engine, this: Ptr) -> Ptr {
     let t = this.addr();
-    e.call(NET_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c200, crate::nimain::object_net::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(t, NI_AV_OBJECT_VTABLE);
     e.mem.set_u32(t + COLLISION, 0);
     e.mem.set_u32(t + PROPERTY_COUNT, 0);
@@ -410,7 +408,7 @@ pub fn object_drop(e: &mut Engine, this: Ptr) -> u32 {
     if collision != 0 {
         release(e, collision);
     }
-    e.call(NET_DESTRUCT, &args![this]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c240, crate::nimain::object_net::destruct(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00a5ecb0

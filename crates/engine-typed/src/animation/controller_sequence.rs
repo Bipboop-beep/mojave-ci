@@ -30,107 +30,62 @@ image! {
     /// derivative: the name, the interpolator and ID-tag arrays, the timing, the owner and
     /// state, and the animation notes. Its float fields are read as words.
     pub struct NiControllerSequence / NiControllerSequenceImage: 0x74 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `m_kName` (Xbox PDB): an `NiFixedString` handle.
         0x08 m_kName: u32,
-        /// `m_uiArraySize` (Xbox PDB).
         0x0C m_uiArraySize: u32,
-        /// `m_uiArrayGrowBy` (Xbox PDB).
         0x10 m_uiArrayGrowBy: u32,
-        /// `m_pkInterpArray` (Xbox PDB): `InterpArrayItem` (0x10 bytes each).
         0x14 m_pkInterpArray: Ptr,
-        /// `m_pkIDTagArray` (Xbox PDB): `IDTag` (0x14 bytes each).
         0x18 m_pkIDTagArray: Ptr,
-        /// `m_fSeqWeight` (Xbox PDB).
         0x1C m_fSeqWeight: u32,
-        /// `m_spTextKeys` (Xbox PDB): `NiPointer<NiTextKeyExtraData>`.
         0x20 m_spTextKeys: Ptr,
-        /// `m_eCycleType` (Xbox PDB).
         0x24 m_eCycleType: u32,
-        /// `m_fFrequency` (Xbox PDB).
         0x28 m_fFrequency: u32,
-        /// `m_fBeginKeyTime` (Xbox PDB).
         0x2C m_fBeginKeyTime: u32,
-        /// `m_fEndKeyTime` (Xbox PDB).
         0x30 m_fEndKeyTime: u32,
-        /// `m_fLastTime` (Xbox PDB).
         0x34 m_fLastTime: u32,
-        /// `m_fWeightedLastTime` (Xbox PDB).
         0x38 m_fWeightedLastTime: u32,
-        /// `m_fLastScaledTime` (Xbox PDB).
         0x3C m_fLastScaledTime: u32,
-        /// `m_pkOwner` (Xbox PDB): `NiControllerManager *`.
         0x40 m_pkOwner: Ptr,
-        /// `m_eState` (Xbox PDB): `AnimState`.
         0x44 m_eState: u32,
-        /// `m_fOffset` (Xbox PDB).
         0x48 m_fOffset: u32,
-        /// `m_fStartTime` (Xbox PDB).
         0x4C m_fStartTime: u32,
-        /// `m_fEndTime` (Xbox PDB).
         0x50 m_fEndTime: u32,
-        /// `m_fDestFrame` (Xbox PDB).
         0x54 m_fDestFrame: u32,
-        /// `m_pkPartnerSequence` (Xbox PDB).
         0x58 m_pkPartnerSequence: Ptr,
-        /// `m_kAccumRootName` (Xbox PDB): an `NiFixedString` handle.
         0x5C m_kAccumRootName: u32,
-        /// `m_pkAccumRoot` (Xbox PDB): `NiAVObject *`.
         0x60 m_pkAccumRoot: Ptr,
-        /// `m_spDeprecatedStringPalette` (Xbox PDB).
         0x64 m_spDeprecatedStringPalette: Ptr,
-        /// `ssCurAnimNIdx` (Xbox PDB).
         0x68 ssCurAnimNIdx: i16,
-        /// `spAnimNotesA` (Xbox PDB): `NiPointer<BSAnimNote> *`.
         0x6C spAnimNotesA: Ptr,
-        /// `usNumNotes` (Xbox PDB).
         0x70 usNumNotes: u16,
-        /// `bRemovableObjects` (Xbox PDB).
         0x72 bRemovableObjects: bool,
     }
 
     /// `NiControllerSequence::InterpArrayItem` (Xbox PDB), 0x10 bytes.
     pub struct InterpArrayItem / InterpArrayItemImage: 0x10 {
-        /// `m_spInterpolator` (Xbox PDB): `NiPointer<NiInterpolator>`.
         0x00 m_spInterpolator: Ptr,
-        /// `m_spInterpCtlr` (Xbox PDB): `NiPointer<NiInterpController>`.
         0x04 m_spInterpCtlr: Ptr,
-        /// `m_pkBlendInterp` (Xbox PDB): `NiBlendInterpolator *`.
         0x08 m_pkBlendInterp: Ptr,
-        /// `m_ucBlendIdx` (Xbox PDB).
         0x0C m_ucBlendIdx: u8,
-        /// `m_ucPriority` (Xbox PDB).
         0x0D m_ucPriority: u8,
-        /// The two bytes after the priority.
         0x0E m_pad: u16,
     }
 
     /// `NiControllerSequence::IDTag` (Xbox PDB), 0x14 bytes: five `NiFixedString` handles.
     pub struct IDTag / IDTagImage: 0x14 {
-        /// `m_kAVObjectName` (Xbox PDB).
         0x00 m_kAVObjectName: u32,
-        /// `m_kPropertyType` (Xbox PDB).
         0x04 m_kPropertyType: u32,
-        /// `m_kCtlrType` (Xbox PDB).
         0x08 m_kCtlrType: u32,
-        /// `m_kCtlrID` (Xbox PDB).
         0x0C m_kCtlrID: u32,
-        /// `m_kInterpolatorID` (Xbox PDB).
         0x10 m_kInterpolatorID: u32,
     }
 
     /// `NiBinaryStream` (Xbox PDB), 0x10 bytes: the position and the read and write functions.
     pub struct NiBinaryStream / NiBinaryStreamImage: 0x10 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `m_uiAbsoluteCurrentPos` (Xbox PDB).
         0x04 m_uiAbsoluteCurrentPos: u32,
-        /// `m_pfnRead` (Xbox PDB).
         0x08 m_pfnRead: u32,
-        /// `m_pfnWrite` (Xbox PDB).
         0x0C m_pfnWrite: u32,
     }
 
@@ -261,25 +216,16 @@ const TREAD_CONTROLLER_SET: u32 = 0x00a3_5f70;
 /// `NiTimeController::SetNext` (`00a67260`, `this` = a controller, `(next)`) and the `NiPointer`
 /// assignment that goes through the reference-counting helpers (`0066b0d0`, `this` = the slot,
 /// `(object)`).
-const CONTROLLER_SET_NEXT: u32 = 0x00a6_7260;
 const POINTER_SLOT_ASSIGN: u32 = 0x0066_b0d0;
 /// `NiObjectNET`'s `GetController` (`this` = the object, `(rtti)`) and `RemoveController`
 /// (`(controller)`).
 const OBJECT_NET_GET_CONTROLLER: u32 = 0x00a5_c570;
-const OBJECT_NET_REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 /// `NiObject`'s functions: constructor, destructor body, the member copy (`this` = the source,
 /// `(destination, process)`), `ProcessClone`, the clone helper (`this` = an object,
 /// `(process)`), `RegisterStreamables`, `LoadBinary`, `IsEqual`, `GetViewerStrings`; and the
 /// empty function (`RET 4`) that `NiObject::SaveBinary`, `LinkObject` and `PostLinkObject` are.
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_COPY_MEMBERS: u32 = 0x00a5_d450;
-const OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
 const OBJECT_CLONE_NEW: u32 = 0x00a5_d3f0;
 const OBJECT_REGISTER_STREAMABLES: u32 = 0x00a5_d2f0;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const OBJECT_STREAM_HOOK: u32 = 0x00a8_9af0;
 /// The cloning process's map lookup (`this` = the map, `(key, &out)`, answers whether there is a
 /// clone) and the two `NiPointer` assignments `ProcessClone` runs on an item: `00a5f860` from a
@@ -954,7 +900,7 @@ pub fn ni_controller_sequence_is_equal(
     this: Ptr<NiControllerSequence>,
     other: Ptr<NiControllerSequence>,
 ) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let name = e.get(this, NiControllerSequence::m_kName);
@@ -1338,7 +1284,7 @@ fn insert_controller_after_owner(
     target: u32,
     controller: u32,
 ) {
-    e.call(OBJECT_NET_REMOVE_CONTROLLER, &args![target, controller]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(target), crate::word_as(controller)); registers target, controller);
     let owner = e.get(this, NiControllerSequence::m_pkOwner).addr();
     let owner_next = e.mem.u32(owner.wrapping_add(0x30));
     assign_pointer(e, controller.wrapping_add(0x30), owner_next);
@@ -1683,7 +1629,7 @@ fn link_transform_item(e: &mut Engine, transform_controller: u32, object: u32, i
     let slot = u32::from(slot.unwrap_or(0));
     let object_name = e.mem.u32(object.wrapping_add(8));
     if object_name != e.mem.u32(BIP01_NAME_STATIC) {
-        e.call(OBJECT_NET_REMOVE_CONTROLLER, &args![object, old_controller]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(object), crate::word_as(old_controller)); registers object, old_controller);
     }
     assign_pointer(e, item.wrapping_add(4), transform_controller);
     let interpolators = e.mem.u32(transform_controller.wrapping_add(0x34));
@@ -2010,7 +1956,7 @@ pub fn ni_controller_sequence_process_clone(
     this: Ptr<NiControllerSequence>,
     process: Ptr,
 ) {
-    e.call(OBJECT_PROCESS_CLONE, &args![this, process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d430, crate::nimain::object::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
     e.with_stack(4, |e, local| {
         let map = e.mem.u32(process.addr());
         let lookup = |e: &mut Engine, key: u32| -> Option<u32> {
@@ -2246,7 +2192,7 @@ pub fn fn_00a32a10(
     size: u32,
     grow_by: u32,
 ) -> Ptr<NiControllerSequence> {
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let one = x87_quiet(1.0f32).to_bits();
     let base = this.addr();
     e.mem.set_u32(base, NI_CONTROLLER_SEQUENCE_VTABLE);
@@ -2438,12 +2384,28 @@ fn attach_item(
         made = true;
         let owner = e.get(this, NiControllerSequence::m_pkOwner).addr();
         if found == e.mem.u32(owner.wrapping_add(0x2c)) {
-            e.call(OBJECT_NET_REMOVE_CONTROLLER, &args![found, own]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(found), crate::word_as(own)); registers found, own);
             let owner = e.get(this, NiControllerSequence::m_pkOwner).addr();
             let owner_next = e.mem.u32(owner.wrapping_add(0x30));
-            e.call(CONTROLLER_SET_NEXT, &args![own, owner_next]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7260,
+                crate::nimain::geometry_data::set_additional_data(
+                    e,
+                    crate::word_as(own),
+                    crate::word_as(owner_next)
+                )
+            );
             let owner = e.get(this, NiControllerSequence::m_pkOwner).addr();
-            e.call(CONTROLLER_SET_NEXT, &args![owner, own]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7260,
+                crate::nimain::geometry_data::set_additional_data(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(own)
+                )
+            );
         }
         matched = own;
     }
@@ -2856,7 +2818,7 @@ pub fn fn_00a33570(
 ) {
     let base = this.addr();
     let dest = destination.addr();
-    e.call(OBJECT_COPY_MEMBERS, &args![this, destination, process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d450, crate::nimain::object::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(process)); registers this, destination, process);
     let name = e.mem.u32(base.wrapping_add(8));
     assign_fixed_string(e, dest.wrapping_add(8), name);
     let size = e.mem.u32(base.wrapping_add(0xc));
@@ -3151,7 +3113,7 @@ pub fn ni_controller_sequence_load_binary(
     stream: Ptr,
 ) {
     let base = this.addr();
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let version = e.mem.u32(stream.addr().wrapping_add(STREAM_NIF_VERSION));
     if version < 0x0a01_0068 {
         e.call(STREAM_LOAD_C_STRING, &args![stream, base.wrapping_add(8)]);
@@ -3479,7 +3441,7 @@ pub fn ni_controller_sequence_get_viewer_strings(
 ) {
     let base = this.addr();
     let array = strings.addr();
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(NI_CONTROLLER_SEQUENCE_RTTI);
     let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
     append_viewer_string(e, array, text);
@@ -4119,7 +4081,7 @@ pub fn ni_controller_sequence_destructor(e: &mut Engine, this: Ptr<NiControllerS
     }
     let name = e.mem.u32(base.wrapping_add(8));
     fixed_string_release(e, name);
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a35700

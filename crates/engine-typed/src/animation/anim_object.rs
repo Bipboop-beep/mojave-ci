@@ -661,78 +661,45 @@ image! {
     /// it. The arrays are eight entries: `group` and `nextGroup` of 2 bytes, the others of 4;
     /// `kfModelList` and `replayDelayList` are the two words of an embedded `BSSimpleList`.
     pub struct Animation / AnimationImage: 0x13c {
-        /// `m_uFlags` (Xbox PDB).
         0x00 m_uFlags: u8,
         0x01 padding: [u8; 3],
-        /// `pActorRef` (Xbox PDB): `TESObjectREFR*`.
         0x04 p_actor_ref: Ptr,
-        /// `pAnimRoot` (Xbox PDB): `NiPointer<NiNode>`.
         0x08 p_anim_root: Ptr,
-        /// `pAccumRoot` (Xbox PDB): `NiNode*`.
         0x0c p_accum_root: Ptr,
-        /// `movementDelta` (Xbox PDB).
         0x10 movement_x: f32,
         0x14 movement_y: f32,
         0x18 movement_z: f32,
-        /// `AccumRootTranslate` (Xbox PDB).
         0x1c accum_x: f32,
         0x20 accum_y: f32,
         0x24 accum_z: f32,
-        /// `pSoundPriorityBone` (Xbox PDB): `NiAVObject*[8]`.
         0x28 sound_priority_bone: [u32; 8],
-        /// `m_fLooking`.
         0x48 m_fLooking: f32,
-        /// `group` (Xbox PDB): `u16[8]`.
         0x4c group: [u16; 8],
-        /// `action` (Xbox PDB): `ANIM_GROUP_ACTION[8]`.
         0x5c action: [i32; 8],
-        /// `loopCount` (Xbox PDB): `i32[8]`.
         0x7c loop_count: [i32; 8],
-        /// `nextGroup` (Xbox PDB): `u16[8]`.
         0x9c next_group: [u16; 8],
-        /// `nextLoops` (Xbox PDB): `i32[8]`.
         0xac next_loops: [i32; 8],
-        /// `cSkipUpdate`.
         0xcc c_skip_update: u8,
-        /// `bShutDown`.
         0xcd b_shut_down: bool,
         0xce padding_2: [u8; 2],
-        /// `time`.
         0xd0 time: f32,
-        /// `fLipTime`.
         0xd4 f_lip_time: f32,
-        /// `spManager`: `NiPointer<NiControllerManager>`.
         0xd8 sp_manager: Ptr,
-        /// `pAnimSequenceMap`: `NiTPointerMap<unsigned short, AnimSequenceBase*>*`.
         0xdc p_anim_sequence_map: Ptr,
-        /// `pCurrentSequence`: `BSAnimGroupSequence*[8]`.
         0xe0 p_current_sequence: [Ptr; 8],
-        /// `pLastMovementSequence`.
         0x100 p_last_movement_sequence: Ptr,
-        /// `kfModelList`: `BSSimpleList<KFModel*>`.
         0x104 kf_model_list: [u32; 2],
-        /// `m_fMoveSpeed`.
         0x10c m_f_move_speed: f32,
-        /// `m_fAttackSpeed`.
         0x110 m_f_attack_speed: f32,
-        /// `m_fGlobalTimeMultiplier`.
         0x114 m_f_global_time_multiplier: f32,
-        /// `m_fReloadModifier`.
         0x118 m_f_reload_modifier: f32,
-        /// `m_fEquipModifier`.
         0x11c m_f_equip_modifier: f32,
-        /// `cSkipNextBlend`.
         0x120 c_skip_next_blend: u8,
         0x121 padding_3: u8,
-        /// `sQueuedReloadGroup`.
         0x122 s_queued_reload_group: u16,
-        /// `spAnimIdle`: `NiPointer<AnimIdle>`.
         0x124 sp_anim_idle: Ptr,
-        /// `spAnimIdleQueued`.
         0x128 sp_anim_idle_queued: Ptr,
-        /// `spAnimIdleFreeWhenInactiveA`: `NiPointer<AnimIdle>[2]`.
         0x12c sp_anim_idle_free_when_inactive: [Ptr; 2],
-        /// `replayDelayList`: `BSSimpleList<IDLE_REPLAY_DELAY*>`.
         0x134 replay_delay_list: [u32; 2],
     }
 }
@@ -741,16 +708,11 @@ image! {
     /// `NiControllerManager` (Xbox PDB), as far as these functions read it: the embedded sequence
     /// array and active set are used by address only, so each is its first word.
     pub struct NiControllerManager / NiControllerManagerImage: 0x6c {
-        /// The vtable and the `NiTimeController` part of the object (`NiControllerManager` is a
-        /// controller), not read here.
         0x00 head: [u32; 0xd],
-        /// `m_kSequenceArray`: `NiTObjectArray<NiPointer<NiControllerSequence>>`.
         0x34 sequence_array: u32,
         0x38 padding: [u32; 3],
-        /// `m_kActiveSequences`: `NiTPrimitiveSet<NiPointer<NiControllerSequence>>`.
         0x44 active_sequences: u32,
         0x48 padding_2: [u32; 8],
-        /// `m_bCumulative`.
         0x68 cumulative: bool,
         0x69 padding_3: [u8; 3],
     }
@@ -3181,7 +3143,6 @@ pub fn add_animations_from_list(e: &mut Engine, this: Ptr, list: Ptr) {
 // ---- The movement of a frame --------------------------------------------------------
 
 const TIME_SCALE_OBJECT: u32 = 0x011f_6394;
-const MATRIX_TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
 const DOUBLE_FOUR: u32 = 0x0101_db80;
 
 // Typed from 00494390
@@ -3347,10 +3308,7 @@ pub fn movement(e: &mut Engine, this: Ptr, out: Ptr, actor: Ptr, rotate: u8, fla
             for (i, value) in movement.iter().enumerate() {
                 e.mem.set_f32(vector_at + 4 * word_index(i), *value);
             }
-            e.call(
-                MATRIX_TRANSFORM_VERTICES,
-                &args![matrix_at, zero_at, 1u32, vector_at, out],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(matrix_at), crate::word_as(zero_at), crate::word_as(1u32), crate::word_as(vector_at), crate::word_as(out)); registers matrix_at, zero_at, 1u32, vector_at, out);
         });
     }
     true
@@ -3689,7 +3647,6 @@ pub fn animation_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // ---- The Animation object's destructor and set-up -------------------------------------
 
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
@@ -3747,11 +3704,11 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
         };
         if first != 0 {
             let root = ni_pointer_get(e, a + Animation::p_anim_root.off);
-            e.call(REMOVE_CONTROLLER, &args![root, first]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(root), crate::word_as(first)); registers root, first);
         }
         if second != 0 {
             let root = ni_pointer_get(e, a + Animation::p_anim_root.off);
-            e.call(REMOVE_CONTROLLER, &args![root, second]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(root), crate::word_as(second)); registers root, second);
         }
         let manager = ni_pointer_get(e, a + Animation::sp_manager.off);
         typed_call!(
@@ -3773,7 +3730,7 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
         );
         if target != 0 && e.vcall(target, 0xc, &args![]).u32() != 0 {
             let manager = ni_pointer_get(e, a + Animation::sp_manager.off);
-            e.call(REMOVE_CONTROLLER, &args![target, manager]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(target), crate::word_as(manager)); registers target, manager);
         }
         typed_call!(
             crate::scene::FAMILY,

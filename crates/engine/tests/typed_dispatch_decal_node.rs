@@ -388,6 +388,7 @@ fn decal_node_make_decal_list() {
         vec![this]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }

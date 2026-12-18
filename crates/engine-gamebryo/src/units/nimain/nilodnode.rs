@@ -281,7 +281,7 @@ pub fn fn_00a99390(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
     let lod = e.mem.u32(this.addr() + LOD_DATA);
     if lod != 0 {
         let copy = e.vcall(lod, DATA_DUPLICATE, &args![]).u32();
-        fn_00a99340(e, clone, Ptr::new(copy));
+        e.call(0x00a9_9340, &args![clone, copy]);
         return;
     }
     let theirs = e.mem.u32(clone.addr() + LOD_DATA);
@@ -435,7 +435,7 @@ pub fn ni_lod_node_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr 
     if clone != 0 {
         initialize(e, clone);
     }
-    fn_00a99390(e, this, Ptr::new(clone), cloning);
+    e.call(0x00a9_9390, &args![this, clone, cloning]);
     Ptr::new(clone)
 }
 

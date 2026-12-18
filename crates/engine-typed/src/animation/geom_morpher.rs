@@ -98,7 +98,6 @@ const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const OBJECT_CLONE: u32 = 0x00a5_d3f0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const INTERP_ITEM_CONSTRUCT: u32 = 0x00a3_a940;
 /// The base class's `RegisterStreamables`, `IsEqual` and `SaveBinary` (`00a2f8b0`,
@@ -1305,7 +1304,7 @@ fn copy_members_in(e: &mut Engine, source: u32, target_controller: u32, cloning:
             .wrapping_add(offset);
         let interpolator = e.mem.u32(item);
         if interpolator != 0 {
-            let clone = e.call(OBJECT_CLONE, &args![interpolator, cloning]).u32();
+            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3f0, crate::nimain::object::find_or_create_clone(e, crate::word_as(interpolator), crate::word_as(cloning)); registers interpolator, cloning).u32();
             let items = e.mem.u32(target_controller.wrapping_add(INTERP_ITEMS));
             assign_pointer(e, items.wrapping_add(offset), clone);
         }

@@ -718,7 +718,13 @@ fn facegen_morph_extra_data() {
     ))
     .common()
     .goes_by_address(&[0x0053_4550])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[
+        0x0054_95f0,
+        0x00a6_7360,
+        0x00a6_73d0,
+        0x00a6_7410,
+        0x00a7_b440,
+    ])
     .inputs(&[
         Input::Of(&[3, 0, 1, 2]),
         Input::Of(&[1, 0]),
@@ -754,6 +760,7 @@ fn facegen_morph_extra_data() {
     .assert_same();
     Diff::new(entry!(0x0066_2720, morph::extra_data_destruct(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a7_b300])
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);
@@ -766,6 +773,7 @@ fn facegen_morph_extra_data() {
         morph::extra_data_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a7_b300])
     .inputs(&[Input::Of(&FLAGS), Input::Flag])
     .setup(|e, case: &Case| {
         world(e);

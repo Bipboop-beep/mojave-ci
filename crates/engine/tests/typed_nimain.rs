@@ -5,8 +5,86 @@
 
 use engine as _;
 
+#[path = "typed_nimain/additional_geometry_data.rs"]
+mod additional_geometry_data;
+#[path = "typed_nimain/alpha_accumulator.rs"]
+mod alpha_accumulator;
+#[path = "typed_nimain/alpha_property.rs"]
+mod alpha_property;
+#[path = "typed_nimain/ambient_light.rs"]
+mod ambient_light;
+#[path = "typed_nimain/av_object.rs"]
+mod av_object;
+#[path = "typed_nimain/av_object_palette.rs"]
+mod av_object_palette;
+#[path = "typed_nimain/back_to_front_accumulator.rs"]
+mod back_to_front_accumulator;
+#[path = "typed_nimain/billboard_node.rs"]
+mod billboard_node;
+#[path = "typed_nimain/binary_extra_data.rs"]
+mod binary_extra_data;
+#[path = "typed_nimain/directional_light.rs"]
+mod directional_light;
+#[path = "typed_nimain/dither_property.rs"]
+mod dither_property;
+#[path = "typed_nimain/dynamic_effect.rs"]
+mod dynamic_effect;
+#[path = "typed_nimain/extra_data.rs"]
+mod extra_data;
+#[path = "typed_nimain/float_extra_data.rs"]
+mod float_extra_data;
+#[path = "typed_nimain/floats_extra_data.rs"]
+mod floats_extra_data;
+#[path = "typed_nimain/fog_property.rs"]
+mod fog_property;
+#[path = "typed_nimain/frustum.rs"]
+mod frustum;
+#[path = "typed_nimain/geometry.rs"]
+mod geometry;
+#[path = "typed_nimain/geometry_data.rs"]
+mod geometry_data;
+#[path = "typed_nimain/geometry_group_manager.rs"]
+mod geometry_group_manager;
+#[path = "typed_nimain/image_converter.rs"]
+mod image_converter;
+#[path = "typed_nimain/integer_extra_data.rs"]
+mod integer_extra_data;
+#[path = "typed_nimain/integers_extra_data.rs"]
+mod integers_extra_data;
+#[path = "typed_nimain/light.rs"]
+mod light;
+#[path = "typed_nimain/lines.rs"]
+mod lines;
+#[path = "typed_nimain/lines_data.rs"]
+mod lines_data;
+#[path = "typed_nimain/lod_data.rs"]
+mod lod_data;
+#[path = "typed_nimain/lod_node.rs"]
+mod lod_node;
+#[path = "typed_nimain/main_sdm.rs"]
+mod main_sdm;
+#[path = "typed_nimain/material.rs"]
+mod material;
+#[path = "typed_nimain/material_library.rs"]
+mod material_library;
+#[path = "typed_nimain/material_property.rs"]
+mod material_property;
+#[path = "typed_nimain/material_resource.rs"]
+mod material_resource;
+#[path = "typed_nimain/math.rs"]
+mod math;
 #[path = "typed_nimain/math_world.rs"]
 mod math_world;
+#[path = "typed_nimain/matrix3.rs"]
+mod matrix3;
+#[path = "typed_nimain/nif_image_reader.rs"]
+mod nif_image_reader;
+#[path = "typed_nimain/node.rs"]
+mod node;
+#[path = "typed_nimain/object.rs"]
+mod object;
+#[path = "typed_nimain/object_net.rs"]
+mod object_net;
 #[path = "typed_nimain/palette.rs"]
 mod palette;
 #[path = "typed_nimain/particle_meshes.rs"]

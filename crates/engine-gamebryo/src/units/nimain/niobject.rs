@@ -214,7 +214,7 @@ pub fn fn_00a5d3f0(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 /// cloning process's `m_pkProcessMap` (`SetAt(this, true)`).
 pub fn ni_object_process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
     let process_map = e.mem.u32(cloning.addr().wrapping_add(PROCESS_MAP));
-    ni_t_map_base_set_at(e, Ptr::new(process_map), this.addr(), 1);
+    e.call(0x00a5_d320, &args![process_map, this, 1u32]);
 }
 
 // Translated from 00a5d450 (decompiled, FalloutNV.exe 1.4.0.525)

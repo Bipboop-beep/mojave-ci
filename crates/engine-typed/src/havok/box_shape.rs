@@ -31,7 +31,6 @@ const CREATE_BOX: u32 = 0x00c5_5920;
 const INTERN_STRING: u32 = 0x00a5_b690;
 /// Unnamed (`00a5b950`, `this` = the geometry, `(pointer to a string handle)`): stores the
 /// handle at `+8`.
-const SET_NAME: u32 = 0x00a5_b950;
 /// `NiGetViewerString` and the two array helpers of the viewer-string array.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// The word the class passes to `NiGetViewerString`, the text `GetViewerString` of the half
@@ -331,7 +330,7 @@ pub fn bhk_box_shape_build_display_geometry(e: &mut Engine, this: Ptr, node: Ptr
                 crate::crt::runtime::atexit(e, crate::word_as(NAME_CLEANUP))
             );
         }
-        e.call(SET_NAME, &args![geometry, NAME_HANDLE]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(geometry), crate::word_as(NAME_HANDLE)); registers geometry, NAME_HANDLE);
         e.vcall(node.addr(), 0xdc, &args![geometry, 1u32]);
     }
     e.mem.set_u32(word, saved);

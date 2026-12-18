@@ -36,7 +36,6 @@ const FORCE_FULL_LOD: u32 = 0x011d_5d00;
 const CANOPY_SHADOW_SCALE: u32 = 0x011d_5d98;
 
 /// The constructors of `NiMaterialProperty` and `BSXFlags`, and `NiMaterialProperty::SetEmittance`.
-const MATERIAL_CONSTRUCT: u32 = 0x00a7_5650;
 const FLAGS_CONSTRUCT: u32 = 0x00c4_2ff0;
 pub(super) const SET_EMITTANCE: u32 = 0x004b_c450;
 
@@ -50,8 +49,6 @@ const PIXEL_FORMAT_RGB24: u32 = 0x011a_a2e8;
 /// `NiSourceTexture::Create` from pixel data, and the default `FormatPrefs`.
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const FORMAT_PREFERENCES: u32 = 0x011a_9598;
-/// `NiObjectNET::SetName`.
-const SET_NAME: u32 = 0x00a5_b950;
 
 /// The vtables of `NiTPointerMap<TESObjectTREE *, NiPointer<BSTreeModel> *>` and its `NiTMapBase`.
 const MODEL_MAP_VTABLE: u32 = 0x0106_6434;
@@ -75,23 +72,16 @@ const RELEASE_TREE: u32 = 0x00c4_5830;
 image! {
     /// `BSTreeManager` (Xbox PDB).
     pub struct BSTreeManager / TreeManagerImage: 0x20 {
-        /// From a `TESObjectTREE *` to its array of one `NiPointer<BSTreeModel>`; null until the
-        /// first tree.
         0x00 pModelMap: Ptr = u32,
-        /// `NiPointer<NiTexture>`.
         0x04 spCanopyShadow: Ptr = u32,
-        /// `NiPointer<NiMaterialProperty>`.
         0x08 spBillboardMatProp: Ptr = u32,
-        /// `NiPointer<NiAlphaProperty>`.
         0x0C spDistantAlphaProp: Ptr = u32,
-        /// `NiPointer<BSXFlags>`.
         0x10 spHavokFlags: Ptr = u32,
         0x14 fWindSpeed: f32 = f32,
         0x18 bShowTrees: u8,
         0x19 bShowLeaves: u8,
         0x1A bForceCompute: u8,
         0x1B m_bForceFullLOD: u8,
-        /// `LockFreeMap<TESObjectREFR *, BSTreeNode *> *`.
         0x1C pBackgroundLoadedTreeMap: Ptr = u32,
     }
 }
@@ -236,7 +226,7 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeManager>) -> Ptr<BSTreeManager>
     e.set(this, BSTreeManager::m_bForceFullLOD, full_lod);
 
     let material = new_object(e, 0x4c, |e, at| {
-        e.call(MATERIAL_CONSTRUCT, &args![at]).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5650, crate::nimain::material_property::construct(e, crate::word_as(at)); registers at).u32()
     });
     let held = member(BSTreeManager::spBillboardMatProp.off);
     assign(e, held, material);
@@ -664,7 +654,7 @@ fn tree_for(
                 )
             )
             .addr();
-            e.call(SET_NAME, &args![tree, name_at]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(tree), crate::word_as(name_at)); registers tree, name_at);
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_81b0,

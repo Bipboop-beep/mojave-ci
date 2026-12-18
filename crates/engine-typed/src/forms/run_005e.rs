@@ -1299,7 +1299,6 @@ const NOTE_FULL_NAME_VTABLE: u32 = 0x0104_683c;
 const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-const SET_NAME: u32 = 0x00a5_b950;
 /// The form vtable slot that answers the name the note's node takes.
 const NAME_SLOT: u32 = 0x130;
 /// The note's own members the load calls by address: the type, the data as a file, as a
@@ -1459,7 +1458,7 @@ pub fn note_make_fade_node(e: &mut Engine, this: Ptr, _unused_1: u32) -> u32 {
             )
         )
         .addr();
-        e.call(SET_NAME, &args![node, string]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(string)); registers node, string);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,

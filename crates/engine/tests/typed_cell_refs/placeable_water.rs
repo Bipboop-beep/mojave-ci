@@ -591,6 +591,7 @@ fn init_havok_for_placeable_water() {
         vec![water_world(e, w, HEIGHTS[case.word(1) as usize])]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_bca0])
     .run()
     .assert_same();
 }

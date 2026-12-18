@@ -4790,6 +4790,7 @@ fn master_destructors() {
     .inputs(&CHILDREN[..1])
     .setup(move |e, case| vec![world(e, case)])
     .goes_by_address(&[0x004a_4650])
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4802,6 +4803,7 @@ fn master_destructors() {
     .setup(move |e, case| vec![world(e, case), case.word(1)])
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x004a_4650])
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }

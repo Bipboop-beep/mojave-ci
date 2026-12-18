@@ -210,7 +210,7 @@ fn create_pose_interpolator_holds_the_indexed_value() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA), 0x6000);
         vec![this, 9]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00a8_9020])
     .run()
     .assert_same();
 }
@@ -356,6 +356,7 @@ fn synchronize_pose_interpolator_sets_the_indexed_value() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA), 0x6000);
         vec![this, interpolator, 0]
     })
+    .goes_by_address(&[0x00a8_9020])
     .run()
     .assert_same();
 }
@@ -422,6 +423,7 @@ fn update_stores_the_interpolated_value_at_the_index() {
         e.register(FLOATS_EXTRA_DATA_SET_VALUE, |_, _| Ret::default());
         vec![this, update]
     })
+    .goes_by_address(&[0x00a8_9000])
     .run()
     .assert_same();
 }

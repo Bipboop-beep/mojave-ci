@@ -65,18 +65,22 @@ const LIGHT_LISTENER: u32 = 0x011f_4748;
 /// `NiDynamicEffect` destructor body.
 const NI_DYNAMIC_EFFECT_DESTRUCT: u32 = 0x00a6_9030;
 
-// Translated from 00a72010 (decompiled, FalloutNV.exe 1.4.0.525)
-/// `NiLight::~NiLight` (Xbox PDB), `thiscall`, no stack words: stores
-/// `NiLight`'s vtable, tells the object in `011f4748` (when there is one)
-/// through its vtable slot `+0xf8` with the light, then jumps to the
-/// `NiDynamicEffect` destructor body `00a69030`.
-pub fn ni_light_destructor(e: &mut Engine, this: Ptr) {
+fn destruct_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_LIGHT_VTABLE);
     let listener = e.global::<u32>(LIGHT_LISTENER);
     if listener != 0 {
         e.vcall(listener, 0xf8, &args![this]);
     }
     e.call(NI_DYNAMIC_EFFECT_DESTRUCT, &args![this]);
+}
+
+// Translated from 00a72010 (decompiled, FalloutNV.exe 1.4.0.525)
+/// `NiLight::~NiLight` (Xbox PDB), `thiscall`, no stack words: stores
+/// `NiLight`'s vtable, tells the object in `011f4748` (when there is one)
+/// through its vtable slot `+0xf8` with the light, then jumps to the
+/// `NiDynamicEffect` destructor body `00a69030`.
+pub fn ni_light_destructor(e: &mut Engine, this: Ptr) {
+    destruct_body(e, this);
 }
 
 /// `NiDynamicEffect::LoadBinary` (`00a68ea0`, `thiscall`, the stream).
@@ -165,7 +169,7 @@ fn push_viewer_string(e: &mut Engine, strings: Ptr, text: u32) {
 /// `NiDynamicEffect` destructor) inlined, then the sized delete of 0xf0 bytes when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00a72040(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    ni_light_destructor(e, this);
+    destruct_body(e, this);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xf0u32]);
     }

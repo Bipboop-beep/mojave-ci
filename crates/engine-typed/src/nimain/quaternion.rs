@@ -24,29 +24,29 @@ const FORMAT_QUATERNION: u32 = 0x0109_c9e8;
 const QUATERNION_EXP: u32 = 0x00a8_8970;
 
 /// `FLD dword [a]`, in precision `R`.
-fn ld<R: Real>(e: &Engine, a: u32) -> R {
+pub(super) fn ld<R: Real>(e: &Engine, a: u32) -> R {
     R::load(e.mem.u32(a))
 }
 
 /// `FSTP dword [a]`, in precision `R`.
-fn fst<R: Real>(e: &mut Engine, a: u32, v: R) {
+pub(super) fn fst<R: Real>(e: &mut Engine, a: u32, v: R) {
     let bits = v.store();
     e.mem.set_u32(a, bits);
 }
 
 /// `FSTP dword tmp; FLD dword tmp`: the value rounded to a float and loaded back.
-fn spill<R: Real>(v: R) -> R {
+pub(super) fn spill<R: Real>(v: R) -> R {
     R::load(v.store())
 }
 
 /// `FABS` then `FSTP dword`: the magnitude, a NaN's sign cleared too.
-fn magnitude<R: Real>(v: R) -> R {
+pub(super) fn magnitude<R: Real>(v: R) -> R {
     R::load(v.store() & 0x7fff_ffff)
 }
 
 /// A `double` constant of the exe's data as a memory operand in precision `R` (the exact
 /// value: the constants here are all floats).
-fn dbl<R: Real>(e: &Engine, a: u32) -> R {
+pub(super) fn dbl<R: Real>(e: &Engine, a: u32) -> R {
     R::narrow(e.mem.f64(a))
 }
 

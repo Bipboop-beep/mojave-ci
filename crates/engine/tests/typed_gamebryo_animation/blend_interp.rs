@@ -219,6 +219,7 @@ fn constructor_sets_the_defaults_and_makes_the_array() {
         let this = e.mem.alloc(0x30);
         vec![this, case.word(0), case.f32(1).to_bits(), case.word(2)]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -250,6 +251,7 @@ fn destructor_releases_the_items_and_frees_the_array() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -453,6 +455,7 @@ fn process_clone_maps_the_single_interpolator() {
             e.mem.set_u32(cloning, map);
             vec![this, cloning]
         })
+        .goes_by_address(&[0x00a5_d430])
         .run()
         .assert_same();
 }
@@ -656,6 +659,7 @@ fn copy_members_clones_the_items_unless_manager_controlled() {
         let destination = e.mem.alloc(0x30);
         vec![this, destination, 0x5000]
     })
+    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -683,6 +687,7 @@ fn deleting_destructor_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -864,6 +869,7 @@ fn load_binary_reads_every_format() {
         })
         .local_at(STREAM_READ, 1, 4)
         .local_at(STREAM_READ, 3, 4)
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }

@@ -119,7 +119,6 @@ pub(crate) const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// Non-native / overridable / unmerged callees called by address.
-const PROPERTY_DESTRUCT: u32 = 0x00a5_c240;
 pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690; // overridable
 const MULTISAMPLE_FROM_MODE: u32 = 0x00b6_c200;
 const SET_DEVICE_PROPERTY_HELPER: u32 = 0x00e7_d9d0;
@@ -469,7 +468,11 @@ pub fn pixel_format_not_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 // Typed from 00a950f0
 /// `NiVertexColorProperty` scalar deleting destructor.
 pub fn vertex_color_property_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(PROPERTY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_c240,
+        crate::nimain::object_net::destruct(e, this.cast())
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

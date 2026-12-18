@@ -812,7 +812,7 @@ pub fn hkp_motion_approx_transform_at(e: &mut Engine, this: Ptr, time: u32, tran
 // Typed from 00c87650
 pub fn bhk_serializable_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     const SLOT: u32 = 0xac;
-    e.call(0x00a5_d610, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.vcall(this.addr(), SLOT, &args![stream]);
 }
 
@@ -2444,7 +2444,7 @@ pub fn bhkextradata_query_heap_allocate(e: &mut Engine) -> u32 {
     } else {
         0u32
     };
-    e.call(0x00a5_b950, &args![object, FACTORY_NAME]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(object), crate::word_as(FACTORY_NAME)); registers object, FACTORY_NAME);
     object
 }
 

@@ -499,7 +499,6 @@ const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048aa80;
 const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
-const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
 const NO_HEALTH: u32 = 0x0101_a6b0;
@@ -1699,11 +1698,22 @@ fn new_lines(e: &mut Engine, count: u32, vertices: u32, colors: u32, flags: u32)
     if block == 0 {
         return 0;
     }
-    e.call(
-        NI_LINES_CONSTRUCT,
-        &args![block, count, vertices, colors, 0u32, 0u32, 0u32, flags],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_46e0,
+        crate::nimain::lines::construct(
+            e,
+            crate::word_as(block),
+            count,
+            vertices,
+            colors,
+            0,
+            0,
+            0,
+            flags
+        )
     )
-    .u32()
+    .addr()
 }
 
 fn new_no_lighting_property(e: &mut Engine) -> u32 {
@@ -8281,7 +8291,7 @@ pub fn build_face_nodes(
             e.with_stack(4, |e, fixed| {
                 let text = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(fixed), crate::word_as(name))).addr();
                 let node = e.mem.u32(out);
-                e.call(0x00a5_b950, &args![node, text]);
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(text)); registers node, text);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed)));
             });
             let node = e.mem.u32(out);

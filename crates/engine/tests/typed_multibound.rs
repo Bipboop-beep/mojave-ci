@@ -797,6 +797,7 @@ fn multibound_shape() {
             e.register(0x00a5_d3a0, |_, _| Ret::default());
             vec![a_shape(e)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     // The clone slot answers this, whatever its process word.
@@ -824,6 +825,7 @@ fn multibound_shape() {
         e.register(0x00a5_d450, |_, _| Ret::default());
         vec![a_shape(e), a_shape(e), case.word(0)]
     })
+    .goes_by_address(&[0x00a5_d450])
     .run()
     .assert_same();
     // The forwarding slots: each passes its stream to the callee.
@@ -838,6 +840,7 @@ fn multibound_shape() {
             vec![a_shape(e), case.word(1)]
         })
         .goes_by_address(&[0x00a8_9af0])
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -886,6 +889,7 @@ fn multibound_shape() {
         vec![a_shape(e), case.word(1)]
     })
     .goes_by_address(&[0x00a8_9af0])
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
     // RegisterStreamables normalizes the base answer's byte: false only for a zero AL.
@@ -901,6 +905,7 @@ fn multibound_shape() {
         e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
         vec![a_shape(e), 0x2000]
     })
+    .goes_by_address(&[0x00a5_d2f0])
     .run()
     .assert_same();
     // IsEqual answers the base's result byte.
@@ -913,6 +918,7 @@ fn multibound_shape() {
             e.register_double(0x00a5_d470, move |_, _| answer.into_ret());
             vec![a_shape(e), a_shape(e)]
         })
+        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
     // The deleting destructor frees the 0xc bytes only with bit 0 of the flags.
@@ -929,6 +935,7 @@ fn multibound_shape() {
         vec![a_shape(e), case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460, 0x0066_b0d0, 0x00c5_faa0])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
     // GetRTTI is the class's constant RTTI address.
@@ -1040,6 +1047,7 @@ fn multibound_sphere_forwarders_and_members() {
             e.register(0x00a5_d3a0, |_, _| Ret::default());
             vec![block(e, 0x1c, &[])]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     // The two register-streamables slots normalize the shape's byte.
@@ -1051,6 +1059,7 @@ fn multibound_sphere_forwarders_and_members() {
             e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
             vec![block(e, 0x1c, &[]), 0x2000]
         })
+        .goes_by_address(&[0x00a5_d2f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fc70, sphere::register_streamables_b(Ptr, Ptr) -> bool))
@@ -1061,6 +1070,7 @@ fn multibound_sphere_forwarders_and_members() {
             e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
             vec![block(e, 0x1c, &[]), 0x2000]
         })
+        .goes_by_address(&[0x00a5_d2f0])
         .run()
         .assert_same();
     // CreateClone allocates, constructs, copies the members and calls the clone's slot 0xbc.
@@ -1077,6 +1087,7 @@ fn multibound_sphere_forwarders_and_members() {
             vec![this, case.word(0)]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
         .run()
         .assert_same();
     // CopyMembers: the shape's copy, the clone's SetCenter with this centre, the radius copy.
@@ -1092,6 +1103,7 @@ fn multibound_sphere_forwarders_and_members() {
             e.mem.set_u32(this + 8, case.word(0));
             vec![this, clone, 0x4000]
         })
+        .goes_by_address(&[0x00a5_d450])
         .run()
         .assert_same();
     // The streaming slots.
@@ -1112,7 +1124,7 @@ fn multibound_sphere_forwarders_and_members() {
             }
             vec![block(e, 0x1c, &[]), case.word(0)]
         })
-        .goes_by_address(&[0x00a89af0, 0x00a26df0])
+        .goes_by_address(&[0x00a89af0, 0x00a26df0, 0x00a5_d610])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fca0, sphere::save_binary(Ptr, Ptr)))
@@ -1152,6 +1164,7 @@ fn multibound_sphere_forwarders_and_members() {
             }
             vec![a, b]
         })
+        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
     // The stream creator: allocation fails or not.
@@ -1171,6 +1184,7 @@ fn multibound_sphere_forwarders_and_members() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     // GetViewerStrings: each string added through a local word.
@@ -1189,6 +1203,7 @@ fn multibound_sphere_forwarders_and_members() {
             vec![sphere_at(e, [0.0; 3], 2.5), 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
+        .goes_by_address(&[0x00a5_d6e0])
         .run()
         .assert_same();
     // QType is 3.
@@ -1480,6 +1495,7 @@ fn multibound_obb_members() {
             }
             vec![block(e, 0x48, &[]), case.word(0)]
         })
+        .goes_by_address(&[0x00a5_9a30])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_6480, obb::save_binary(Ptr, Ptr)))
@@ -1491,6 +1507,7 @@ fn multibound_obb_members() {
             }
             vec![block(e, 0x48, &[]), case.word(0)]
         })
+        .goes_by_address(&[0x00a5_9a90])
         .run()
         .assert_same();
     // RegisterStreamables normalizes the shape's byte.
@@ -1502,6 +1519,7 @@ fn multibound_obb_members() {
             e.register_double(0x00a5_d2f0, move |_, _| answer.into_ret());
             vec![block(e, 0x48, &[]), 0x2000]
         })
+        .goes_by_address(&[0x00a5_d2f0])
         .run()
         .assert_same();
     // IsEqual tests the matrix only after the box.
@@ -2017,6 +2035,7 @@ fn multibound_node_members() {
             e.register(0x8700, |_, _| Ret::default());
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_dd40])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_6d60, node::save_binary(Ptr, Ptr)))
@@ -2036,6 +2055,7 @@ fn multibound_node_members() {
             e.register(0x8700, |_, _| Ret::default());
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_e880])
         .run()
         .assert_same();
     // LinkObject assigns the stream's object to the multi-bound.
@@ -2049,6 +2069,7 @@ fn multibound_node_members() {
             vec![block(e, 0xb4, &[]), case.word(0)]
         })
         .goes_by_address(&[0x0066_b0d0, 0x00c5_fb60])
+        .goes_by_address(&[0x00a5_e9d0])
         .run()
         .assert_same();
     // RegisterStreamables normalizes the base's byte and passes the multi-bound on.
@@ -2081,6 +2102,7 @@ fn multibound_node_members() {
             e.mem.set_u32(b + 0xac, 5);
             vec![a, b]
         })
+        .goes_by_address(&[0x00a5_e600])
         .run()
         .assert_same();
     // The factory.
@@ -2130,6 +2152,7 @@ fn multibound_node_members() {
             vec![this, 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
+        .goes_by_address(&[0x00a5_ea70])
         .run()
         .assert_same();
     // The nearest multi-bound node up the parents: the found node is asked twice.
@@ -2449,6 +2472,7 @@ fn multibound_room_members() {
             e.register(0x00a5_d470, |_, a| ret(a[0].wrapping_add(0x1001)));
             vec![0x4000, 0x5000]
         })
+        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_a100, room::slot_50(Ptr, u32)))
@@ -2511,6 +2535,7 @@ fn multibound_room_members() {
             vec![block(e, 0xec, &[]), 0x9000]
         })
         .local_at(0x0096_a610, 1, 4)
+        .goes_by_address(&[0x00a5_ea70])
         .run()
         .assert_same();
     // The light array's destructor and deleting destructor.

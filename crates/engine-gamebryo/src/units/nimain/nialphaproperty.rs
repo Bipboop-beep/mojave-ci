@@ -343,15 +343,17 @@ pub fn ni_alpha_property_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
         append_viewer_string(e, strings, slot);
 
         let flags = e.mem.u16(this.addr() + 0x18) as u32;
-        let text =
-            ni_alpha_property_get_viewer_string(e, Ptr::new(NAME_SRC_BLEND), (flags >> 1) & 0xf);
-        e.mem.set_u32(slot, text.addr());
+        let text = e
+            .call(0x00a5_cb90, &args![NAME_SRC_BLEND, (flags >> 1) & 0xf])
+            .u32();
+        e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
 
         let flags = e.mem.u16(this.addr() + 0x18) as u32;
-        let text =
-            ni_alpha_property_get_viewer_string(e, Ptr::new(NAME_DEST_BLEND), (flags >> 5) & 0xf);
-        e.mem.set_u32(slot, text.addr());
+        let text = e
+            .call(0x00a5_cb90, &args![NAME_DEST_BLEND, (flags >> 5) & 0xf])
+            .u32();
+        e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
 
         let flags = e.mem.u16(this.addr() + 0x18);
@@ -363,9 +365,10 @@ pub fn ni_alpha_property_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
         append_viewer_string(e, strings, slot);
 
         let flags = e.mem.u16(this.addr() + 0x18) as u32;
-        let text =
-            ni_alpha_property_get_viewer_string_ov2(e, Ptr::new(NAME_TEST_MODE), (flags >> 10) & 7);
-        e.mem.set_u32(slot, text.addr());
+        let text = e
+            .call(0x00a5_cd00, &args![NAME_TEST_MODE, (flags >> 10) & 7])
+            .u32();
+        e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
 
         let threshold = e.mem.u8(this.addr() + 0x1a);

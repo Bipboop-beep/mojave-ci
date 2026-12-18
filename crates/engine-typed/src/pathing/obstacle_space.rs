@@ -27,7 +27,6 @@ const HAVOK_TRANSFORM_SOURCE: u32 = 0x004b_4f00;
 const HAVOK_TRANSFORM_BUILD: u32 = 0x0063_2b40;
 const TRANSFORM_DEFAULT: u32 = 0x0047_6a80;
 const TRANSFORM_FROM_HAVOK: u32 = 0x0062_4ad0;
-const MATRIX_TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
@@ -417,10 +416,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
                 Ptr::new(aabb)
             )
         );
-        e.call(
-            MATRIX_TO_EULER_ANGLES,
-            &args![transform, at(0xbc), at(0xb8), at(0xb4)],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(transform), crate::word_as(at(0xbc)), crate::word_as(at(0xb8)), crate::word_as(at(0xb4))); registers transform, at(0xbc), at(0xb8), at(0xb4));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, lower));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, upper));
         typed_call!(

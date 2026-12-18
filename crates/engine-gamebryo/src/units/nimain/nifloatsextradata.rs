@@ -219,7 +219,7 @@ pub fn ni_floats_extra_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> b
 /// too, as the exe does. Answers the clone.
 pub fn ni_floats_extra_data_create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
     let clone = new_floats_extra_data(e);
-    fn_00a89040(e, this, Ptr::new(clone), cloning_process);
+    e.call(0x00a8_9040, &args![this, clone, cloning_process]);
     Ptr::new(clone)
 }
 

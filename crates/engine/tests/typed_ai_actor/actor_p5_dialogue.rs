@@ -674,6 +674,7 @@ fn actor_p5_dialogue_anim_group() {
 fn actor_p5_dialogue_weapon_node_scale() {
     Diff::new(entry!(0x008b_2c30, actor_dialogue::scale_weapon_node(Ptr)))
         .on_world(&SEEDS, Floats::Computed, |w, _| vec![w.actor])
+        .goes_by_address(&[0x00a5_92c0, 0x00a5_9540])
         .run()
         .assert_same();
 }

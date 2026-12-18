@@ -192,6 +192,7 @@ fn bool_data_is_equal() {
             }
             vec![this, other]
         })
+        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
 }
@@ -257,6 +258,7 @@ fn bool_data_get_sequence_data() {
         }
         vec![this, case.f32(1).to_bits(), case.f32(2).to_bits(), result]
     })
+    .goes_by_address(&[0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -289,6 +291,7 @@ fn bool_data_load_binary() {
             let this = e.mem.alloc(0x18);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -350,6 +353,7 @@ fn bool_data_get_viewer_strings() {
             e.mem.set_u16(strings + 0xe, case.word(3) as u16);
             vec![this, strings]
         })
+        .goes_by_address(&[0x00a5_d6e0])
         .run()
         .assert_same();
 }

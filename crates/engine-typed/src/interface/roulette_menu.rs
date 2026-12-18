@@ -223,7 +223,6 @@ const SEQUENCE_NAME_C: u32 = 0x0107_602c;
 /// `NiControllerManager::DeactivateAll` (`0048fef0`, `RET 4`), `NiTimeController::StartAnimations`
 /// (`00a6d2d0`, `cdecl`), `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`,
 /// `RET 8`) and the slot machine's camera maker (`007c2180`, `thiscall`).
-const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 
@@ -2775,11 +2774,11 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     });
     for index in 1..10u32 {
         let chip = e.mem.u32(base.wrapping_add(BET_GEOMETRY));
-        let copy = e.call(NI_OBJECT_CLONE, &args![chip]).u32();
+        let copy = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(chip)); registers chip).u32();
         e.mem
             .set_u32(base.wrapping_add(BET_GEOMETRY + 4 * index), copy);
         let shadow = e.mem.u32(base.wrapping_add(BET_SHADOW_GEOMETRY));
-        let copy = e.call(NI_OBJECT_CLONE, &args![shadow]).u32();
+        let copy = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(shadow)); registers shadow).u32();
         e.mem
             .set_u32(base.wrapping_add(BET_SHADOW_GEOMETRY + 4 * index), copy);
     }

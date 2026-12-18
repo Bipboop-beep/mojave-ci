@@ -269,6 +269,7 @@ fn look_at_process_clone() {
             e.mem.set_u32(cloning, map);
             vec![this, cloning]
         })
+        .goes_by_address(&[0x00a5_d430])
         .run()
         .assert_same();
 }
@@ -666,6 +667,7 @@ fn look_at_copy_members() {
             }
             vec![this, copy, 0x9000]
         })
+        .goes_by_address(&[0x00a5_d680])
         .run()
         .assert_same();
 }

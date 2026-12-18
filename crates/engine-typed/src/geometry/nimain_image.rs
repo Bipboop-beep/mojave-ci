@@ -45,7 +45,6 @@ const BMP_PIXEL_FORMAT: u32 = 0x108;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
-const PIXEL_DATA_SET_PALETTE: u32 = 0x00a7_6a60;
 const SEEK_ORIGIN: u32 = 0x010a_2484;
 /// The reader extensions.
 const EXTENSION_TGA: u32 = 0x0109_f4a4;
@@ -884,7 +883,15 @@ pub fn tga_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
                 )
                 .addr()
             };
-            e.call(PIXEL_DATA_SET_PALETTE, &args![data, palette]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a7_6a60,
+                crate::nimain::image_converter::set_pixel_data_palette(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(palette)
+                )
+            );
         }
         if e.mem.u32(this + TGA_ROW_CAPACITY) < row_size {
             let old = e.mem.u32(this + TGA_ROW_BUFFER);

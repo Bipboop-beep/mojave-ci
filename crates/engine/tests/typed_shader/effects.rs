@@ -112,6 +112,7 @@ fn effects_life() {
         }
         vec![o]
     })
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
     // The effect's destructor: the parameter list none, an empty element, an element with a
@@ -167,6 +168,7 @@ fn effects_life() {
             let o = effect(e, 0x60);
             vec![o, case.word(0)]
         })
+        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
     }

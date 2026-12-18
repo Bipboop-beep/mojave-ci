@@ -20,15 +20,10 @@ use engine_core::{args, typed_call, Engine};
 image! {
     /// `Ni2DBuffer` (Xbox PDB).
     pub struct Ni2DBuffer / Ni2DBufferImage: 0x14 {
-        /// The vtable.
         0x00 vtable: u32,
-        /// `m_uiRefCount` (Xbox PDB, `NiRefObject`).
         0x04 m_uiRefCount: u32,
-        /// `m_uiWidth` (Xbox PDB).
         0x08 m_uiWidth: u32,
-        /// `m_uiHeight` (Xbox PDB).
         0x0c m_uiHeight: u32,
-        /// `m_spRendererData` (Xbox PDB).
         0x10 m_spRendererData: u32,
     }
 }
@@ -54,10 +49,6 @@ const STRINGS_CAPACITY: u32 = 0x8;
 const STRINGS_SIZE: u32 = 0xa;
 const STRINGS_STEP: u32 = 0xe;
 
-const NI_OBJECT_NEW: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const NI_OBJECT_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const NEW_OBJECT: u32 = 0x00aa_13e0;
@@ -84,14 +75,14 @@ fn destruct(e: &mut Engine, this: Ptr<Ni2DBuffer>) {
     e.set(this, Ni2DBuffer::vtable, VTABLE);
     let data = e.get(this, Ni2DBuffer::m_spRendererData);
     release(e, data);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 /// A new buffer (`00aa13e0`) built in place; 0 when the allocation fails.
 fn allocate_built(e: &mut Engine) -> Ptr<Ni2DBuffer> {
     let buffer: Ptr<Ni2DBuffer> = e.call(NEW_OBJECT, &args![Ni2DBuffer::SIZE]).ptr();
     if !buffer.is_null() {
-        e.call(NI_OBJECT_NEW, &args![buffer]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(buffer)); registers buffer);
         e.set(buffer, Ni2DBuffer::vtable, VTABLE);
         e.set(buffer, Ni2DBuffer::m_uiWidth, 0);
         e.set(buffer, Ni2DBuffer::m_uiHeight, 0);
@@ -127,7 +118,7 @@ fn copy_through_renderer(
 // Typed from 00a88a50
 /// `Ni2DBuffer::IsEqual` (Xbox PDB; thiscall, `RET 4`): `NiObject::IsEqual`'s byte as a boolean.
 pub fn is_equal(e: &mut Engine, this: Ptr<Ni2DBuffer>, other: Ptr) -> bool {
-    e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).u8() != 0
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u8() != 0
 }
 
 // Typed from 00a8f0a0
@@ -176,7 +167,7 @@ pub fn set_renderer_data(e: &mut Engine, this: Ptr<Ni2DBuffer>, data: Ptr) {
 // Typed from 00a8f190
 /// The constructor (thiscall): `NiObject`'s, then no sides, the vtable and no data; answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr<Ni2DBuffer>) -> Ptr<Ni2DBuffer> {
-    e.call(NI_OBJECT_NEW, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.set(this, Ni2DBuffer::m_uiWidth, 0);
     e.set(this, Ni2DBuffer::m_uiHeight, 0);
     e.set(this, Ni2DBuffer::vtable, VTABLE);
@@ -284,7 +275,7 @@ pub fn scalar_deleting_destructor(
 /// name appended to the array, grown by its step first when full.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
-    e.call(NI_OBJECT_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.mem.u32(RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings.wrapping_add(STRINGS_SIZE)));

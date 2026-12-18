@@ -168,7 +168,6 @@ const QUAD_NORMAL: u32 = 0x011f_426c;
 /// `NiTriShape::NiTriShape` (`00a74410`), the billboard node's constructor and mode setter
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
-const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
 /// `BSShaderData`'s constructor and convert (`00baf3c0`, `00bb0180`); the local is 0xb8
@@ -489,7 +488,12 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
 
     let block = typed_call!(crt::FAMILY, 0x00aa_13e0, crt::ni_file::allocate(e, 0xfcu32));
     let light = if block != 0 {
-        e.call(LIGHT_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_5c20,
+            crate::nimain::directional_light::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

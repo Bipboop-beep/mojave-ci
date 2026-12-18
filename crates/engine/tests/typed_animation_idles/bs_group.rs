@@ -73,6 +73,7 @@ fn group_sequence_constructor_builds_the_base() {
             world_for(e);
             vec![dirty(e, 0x78)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -108,6 +109,7 @@ fn group_sequence_deleting_destructor_deletes_when_asked() {
         world_for(e);
         vec![e.mem.alloc(0x78), case.word(0)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }

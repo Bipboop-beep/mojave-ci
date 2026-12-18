@@ -27,9 +27,6 @@ const RTTI_NI_PSYS_CYLINDER_EMITTER: u32 = 0x0120_2508;
 const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
 /// `00a67360` / `00a67410` / `00a673d0` (unnamed, `nigeometrydata`): `thiscall`; a
 /// lock test (one word, `RET 4`), fills the local (one word, `RET 4`), and unlocks.
-const DATA_LOCK: u32 = 0x00a6_7360;
-const DATA_FILL: u32 = 0x00a6_7410;
-const DATA_UNLOCK: u32 = 0x00a6_73d0;
 /// The three words copied into the point before each vertex is read (`0x011f426c`).
 const ZERO_POINT: u32 = 0x011f_426c;
 
@@ -37,8 +34,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const ZERO: u32 = 0x0101_2060;
 /// `00979840` (unnamed): `thiscall`, one word (`RET 4`); a float in `ST0`.
 const GEOMETRY_SIZE: u32 = 0x0097_9840;
-/// `NiGeometryData::SetConsistency` (`00a67050`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
 
 /// `*address *= factor` as `FLD dword; FMUL dword; FSTP dword`.
 fn scale_float(e: &mut Engine, address: u32, factor: f32) {
@@ -293,8 +288,20 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
                 0x004a_8a90,
                 crate::dispatch::scene::next_controller(e, crate::word_as(data))
             );
-            if e.call(DATA_LOCK, &args![data, 1u32]).u8() != 0 {
-                e.call(DATA_FILL, &args![data, lock]);
+            if typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7360,
+                crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(data), 1)
+            ) {
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_7410,
+                    crate::nimain::geometry_data::get_locked_vertices(
+                        e,
+                        crate::word_as(data),
+                        crate::word_as(lock)
+                    )
+                );
                 let mut index = 0i32;
                 while index
                     < i32::from(typed_call!(
@@ -330,7 +337,11 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
                     );
                     index = index.wrapping_add(1);
                 }
-                e.call(DATA_UNLOCK, &args![data]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_73d0,
+                    crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(data))
+                );
             }
         });
         return;
@@ -502,7 +513,11 @@ pub fn mark_changed(e: &mut Engine, this: Ptr, node: u32) {
         )
         .addr();
         if data != 0 {
-            e.call(SET_CONSISTENCY, &args![data, 0u32]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7050,
+                crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), 0)
+            );
         }
         return;
     }

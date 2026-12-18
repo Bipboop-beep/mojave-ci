@@ -1085,7 +1085,7 @@ pub fn ni_skin_instance_destruct(e: &mut Engine, this: Ptr) {
     }
     component_release(e, base + FIELD_C);
     component_release(e, base + FIELD_8);
-    e.call(0x00a5_d3d0, &args![base]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(base)); registers base);
 }
 
 // Typed from 00afe7d0

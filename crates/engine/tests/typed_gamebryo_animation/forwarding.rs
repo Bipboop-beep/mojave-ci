@@ -53,20 +53,20 @@ fn forwards_arguments_and_result() {
     Diff::new(entry!(0x00a4_faf0, forwarding::ni_color_extra_data_controller_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_71e0, 2)).run().assert_same();
     Diff::new(entry!(0x00a5_7c70, forwarding::ni_float_interp_controller_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_8f80, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_eaf0, forwarding::ni_floats_extra_data_point3_controller_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_7630, 2)).run().assert_same();
-    Diff::new(entry!(0x00a8_8a40, forwarding::ni_interpolator_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_d610, 2)).run().assert_same();
+    Diff::new(entry!(0x00a8_8a40, forwarding::ni_interpolator_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_d610, 2)).goes_by_address(&[0x00a5_d610]).run().assert_same();
     Diff::new(entry!(0x00aa_0ac0, forwarding::ni_key_based_interpolator_load_binary(Ptr, Ptr))).inputs(&FORWARD).goes_by_address(&[0x00a8_8a40]).setup(|e, case| forward(e, case, 0x00a5_d610, 2)).run().assert_same();
-    Diff::new(entry!(0x00aa_1000, forwarding::ni_key_based_interpolator_copy_members(Ptr, Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_d450, 3)).run().assert_same();
+    Diff::new(entry!(0x00aa_1000, forwarding::ni_key_based_interpolator_copy_members(Ptr, Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_d450, 3)).goes_by_address(&[0x00a5_d450]).run().assert_same();
     Diff::new(entry!(0x00a4_cf40, forwarding::ni_light_dimmer_controller_load_binary(Ptr, Ptr))).inputs(&FORWARD).goes_by_address(&[0x00a5_7c70]).setup(|e, case| forward(e, case, 0x00a3_8f80, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_8550, forwarding::ni_roll_controller_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_7970, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_8560, forwarding::ni_roll_controller_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_7a70, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_8570, forwarding::ni_roll_controller_register_streamables(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_7ad0, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_8580, forwarding::ni_roll_controller_save_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_7b00, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_8590, forwarding::ni_roll_controller_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_7b20, 2)).run().assert_same();
-    Diff::new(entry!(0x00a4_7350, forwarding::ni_sequence_stream_helper_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c080, 2)).run().assert_same();
-    Diff::new(entry!(0x00a4_7360, forwarding::ni_sequence_stream_helper_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c0e0, 2)).run().assert_same();
-    Diff::new(entry!(0x00a5_d7b0, forwarding::ni_sequence_stream_helper_save_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c5b0, 2)).run().assert_same();
-    Diff::new(entry!(0x00a6_2130, forwarding::ni_sequence_stream_helper_register_streamables(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c180, 2)).run().assert_same();
-    Diff::new(entry!(0x00a6_2140, forwarding::ni_sequence_stream_helper_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c820, 2)).run().assert_same();
+    Diff::new(entry!(0x00a4_7350, forwarding::ni_sequence_stream_helper_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c080, 2)).goes_by_address(&[0x00a5_c080]).run().assert_same();
+    Diff::new(entry!(0x00a4_7360, forwarding::ni_sequence_stream_helper_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c0e0, 2)).goes_by_address(&[0x00a5_c0e0]).run().assert_same();
+    Diff::new(entry!(0x00a5_d7b0, forwarding::ni_sequence_stream_helper_save_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c5b0, 2)).goes_by_address(&[0x00a5_c5b0]).run().assert_same();
+    Diff::new(entry!(0x00a6_2130, forwarding::ni_sequence_stream_helper_register_streamables(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c180, 2)).goes_by_address(&[0x00a5_c180]).run().assert_same();
+    Diff::new(entry!(0x00a6_2140, forwarding::ni_sequence_stream_helper_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a5_c820, 2)).goes_by_address(&[0x00a5_c820]).run().assert_same();
     Diff::new(entry!(0x00a3_5850, forwarding::ni_single_interp_controller_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00c9_a6b0, 2)).run().assert_same();
-    Diff::new(entry!(0x00a9_af00, forwarding::ni_text_key_extra_data_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a7_b3b0, 2)).run().assert_same();
+    Diff::new(entry!(0x00a9_af00, forwarding::ni_text_key_extra_data_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a7_b3b0, 2)).goes_by_address(&[0x00a7_b3b0]).run().assert_same();
 }

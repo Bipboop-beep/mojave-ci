@@ -45,7 +45,6 @@ const STREAM_PREPARE: u32 = 0x00a6_45b0;
 /// &handle)`) and the word holding the empty string's handle (`0109b220`).
 const DISPLAY_NODE_SIZE: u32 = 0xac;
 const STRING_CREATE: u32 = 0x00a5_b690;
-const DISPLAY_NODE_SET_NAME: u32 = 0x00a5_b950;
 const DISPLAY_NODE_NAME: u32 = 0x010c_4420;
 const EMPTY_STRING_HANDLE: u32 = 0x0109_b220;
 /// The word `GetViewerStrings` passes to `NiGetViewerString` first, the format and name of
@@ -441,7 +440,7 @@ pub fn create_display_geometry(e: &mut Engine, this: Ptr, node: u32) -> u32 {
         let handle = e.call(STRING_CREATE, &args![DISPLAY_NODE_NAME]).u32();
         let handle = e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), handle);
-            e.call(DISPLAY_NODE_SET_NAME, &args![node, cell]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(cell)); registers node, cell);
             e.mem.u32(cell.addr())
         });
         if handle != e.mem.u32(EMPTY_STRING_HANDLE) {

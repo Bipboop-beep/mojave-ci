@@ -343,6 +343,7 @@ const WORLD_SAVES_BEFORE: u32 = 0x0058_5100;
 const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const WORLD_SPACE_RECORD_TYPE: u32 = 0x0118_730c;
 const TERRAIN_CALLS: &[u32] = &[
+    0x00a7_46e0,
     0x0043_9410,
     0x0047_39b0,
     0x0054_6fb0,
@@ -5745,6 +5746,7 @@ fn terrain_build_quadrant_materials() {
         4 => prepare_materials_need_loaded_meshes(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_bc40])
     .run()
     .assert_same();
 }

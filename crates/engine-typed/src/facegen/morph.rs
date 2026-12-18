@@ -22,7 +22,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-const GEOMETRY_BEGIN: u32 = 0x00a6_7410;
 /// The morph extra data (`NiObjectNET::GetExtraData`, `00a5bdd0`, by address as `00653430` calls
 /// it) with the extra data's name (`00653460`, the word at `011d5b8c`), the data's test
 /// (`0049ec60`) and `MarkAsChanged` (`00a67090`).
@@ -72,7 +71,15 @@ fn locked_array(e: &mut Engine, geometry: u32) -> (u32, u32) {
         for k in 0..3u32 {
             e.mem.set_u32(c + 4 * k, 0);
         }
-        e.call(GEOMETRY_BEGIN, &args![geometry, c]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_7410,
+            crate::nimain::geometry_data::get_locked_vertices(
+                e,
+                crate::word_as(geometry),
+                crate::word_as(c)
+            )
+        );
         (e.mem.u32(c), e.mem.u32(c + 4))
     })
 }
@@ -235,8 +242,6 @@ const INVALID_INDEX: u32 = 0x00ec_7c56;
 /// data's (`00a7b440` with its name, from `00653460`, and `00a7b300`).
 const MORPH_DATA_BASE_CONSTRUCT: u32 = 0x0049_68b0;
 const MORPH_DATA_BASE_DESTRUCT: u32 = 0x0049_6910;
-const EXTRA_DATA_BASE_CONSTRUCT: u32 = 0x00a7_b440;
-const EXTRA_DATA_BASE_DESTRUCT: u32 = 0x00a7_b300;
 /// The custom morph names (`char *[]`, `0119b49c`).
 const CUSTOM_MORPH_NAMES: u32 = 0x0119_b49c;
 /// The statistical collection's size (`0065cc30`), an entry's name (`0044a560`), a differential
@@ -268,8 +273,6 @@ const SLOT_APPLY_MORPH: u32 = 0x4;
 /// The extra data's geometry callees: the lock test (`00a67360` with 1), the unlock (`00a673d0`),
 /// the cursor's constructor (`00534550`), read (`00656fd0`) and step (`00657be0`), and the object's
 /// vertex count (`00456650`).
-const GEOMETRY_LOCK: u32 = 0x00a6_7360;
-const GEOMETRY_UNLOCK: u32 = 0x00a6_73d0;
 const CURSOR_READ: u32 = 0x0065_6fd0;
 const CURSOR_NEXT: u32 = 0x0065_7be0;
 const OBJECT_VERTEX_COUNT: u32 = 0x0045_6650;
@@ -820,7 +823,11 @@ pub fn extra_data_construct(
     let t = this.addr();
     let field = |offset: u32| t.wrapping_add(offset);
     let name = typed_call!(FAMILY, 0x0065_3460, model_files::extra_data_name(e));
-    e.call(EXTRA_DATA_BASE_CONSTRUCT, &args![this, name]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(e, this, crate::word_as(name))
+    );
     e.mem.set_u32(t, BASE_MORPH_EXTRA_DATA_VTABLE);
     e.with_stack(0xc, |e, cursor| {
         typed_call!(
@@ -849,7 +856,11 @@ pub fn extra_data_construct(
                 )
             )
             .addr();
-            if e.call(GEOMETRY_LOCK, &args![geometry, 1u32]).bool() {
+            if typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_7360,
+                crate::nimain::geometry_data::lock_vertex_buffers(e, crate::word_as(geometry), 1)
+            ) {
                 let geometry = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0054_95f0,
@@ -859,7 +870,15 @@ pub fn extra_data_construct(
                     )
                 )
                 .addr();
-                e.call(GEOMETRY_BEGIN, &args![geometry, cursor]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_7410,
+                    crate::nimain::geometry_data::get_locked_vertices(
+                        e,
+                        crate::word_as(geometry),
+                        cursor
+                    )
+                );
             }
         }
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cursor)) == 0 {
@@ -903,7 +922,11 @@ pub fn extra_data_construct(
             crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(object))
         )
         .addr();
-        e.call(GEOMETRY_UNLOCK, &args![geometry]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_73d0,
+            crate::nimain::geometry_data::unlock_vertex_buffers(e, crate::word_as(geometry))
+        );
     });
     this
 }
@@ -918,7 +941,11 @@ pub fn extra_data_destruct(e: &mut Engine, this: Ptr) {
     if array != 0 {
         e.call(OPERATOR_DELETE, &args![array]);
     }
-    e.call(EXTRA_DATA_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 006626f0

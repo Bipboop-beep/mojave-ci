@@ -3267,6 +3267,7 @@ fn bhk_rigid_body_t_create_clone_paths() {
             ]],
             false,
         )
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }

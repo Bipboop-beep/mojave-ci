@@ -123,7 +123,7 @@ pub fn extradataobjects_update_ni_pointer_assign(e: &mut Engine, this: Ptr, text
 // Typed from 00439260
 pub fn ni_property_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0101_6374;
-    e.call(0x00a5_c200, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c200, crate::nimain::object_net::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -1185,7 +1185,7 @@ pub fn ni_object_destruct(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.byte_add(OFFSET_10)))
     );
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00539fc0
@@ -1206,7 +1206,11 @@ pub fn tesland_destruct(e: &mut Engine, this: Ptr) {
         crate::dispatch::object_callbacks::release(e, crate::word_as(data))
     );
     e.mem.set_u32(this.addr() + FIELD_C, 0);
-    e.call(0x00a7_b300, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 0053a070

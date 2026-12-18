@@ -1805,8 +1805,6 @@ const DAMAGE: u32 = 0x9c;
 const DOUBLE_THREE: u32 = 0x0102_1928;
 const SETTING_AGE_LIMIT: u32 = 0x011c_e684;
 
-const MATRIX_ANGLES: u32 = 0x00a5_9400;
-const ANGLES_MATRIX: u32 = 0x00a5_9660;
 const SET_ALPHA: u32 = 0x00b6_bb30;
 
 // Typed from 008cb3c0
@@ -2037,10 +2035,7 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
                 crate::pathing::search::at_34(e, crate::word_as(node))
             );
             copy_words(e, rotation, current, 9);
-            e.call(
-                MATRIX_ANGLES,
-                &args![rotation, first_angle, pitch, last_angle],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9400, crate::nimain::matrix3::to_euler_angles_zxy(e, crate::word_as(rotation), crate::word_as(first_angle), crate::word_as(pitch), crate::word_as(last_angle)); registers rotation, first_angle, pitch, last_angle);
             let moved = typed_call!(
                 crate::pathing::FAMILY,
                 0x0043_9ef0,
@@ -2070,7 +2065,7 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
             let first = x87_quiet_bits(e.mem.u32(first_angle));
             let second = x87_quiet_bits(e.mem.u32(pitch));
             let last = x87_quiet_bits(e.mem.u32(last_angle));
-            e.call(ANGLES_MATRIX, &args![rotation, first, second, last]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9660, crate::nimain::matrix3::from_euler_angles_zxy(e, crate::word_as(rotation), crate::word_as(first), crate::word_as(second), crate::word_as(last)); registers rotation, first, second, last);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_fa80,

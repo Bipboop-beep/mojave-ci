@@ -5136,6 +5136,7 @@ fn effects_place_debris_node() {
         1 => prepare_debris_clones_or_caches_then_places_the_node(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_d2c0])
     .run()
     .assert_same();
 }
@@ -5269,6 +5270,7 @@ fn effects_bs_temp_effect_particle_init() {
         6 => prepare_init_queues_the_attach_when_asked(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_d2c0])
     .run()
     .assert_same();
 }
@@ -5294,6 +5296,7 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x00a5_b950, 0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -5319,6 +5322,7 @@ fn effects_bstempeffectsimpledecal_process_geometry() {
         6 => prepare_process_geometry_divides_the_size_by_the_world_scale(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a5_82f0])
     .run()
     .assert_same();
 }
@@ -5350,6 +5354,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }
@@ -5373,6 +5378,7 @@ fn effects_magic_shader_hit_effect_init() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0044_7080, 0x0044_72a0, 0x009b_7990])
+    .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
     .run()
     .assert_same();
 }

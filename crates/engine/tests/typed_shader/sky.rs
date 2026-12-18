@@ -121,6 +121,7 @@ fn sky_property_slots() {
         }
         vec![this, case.word(2)]
     })
+    .goes_by_address(&[0x00a5_c6a0])
     .run()
     .assert_same();
     // The renderer setting; the geometry word.

@@ -297,6 +297,7 @@ fn animation_flip_create_blend_interpolator() {
         vec![0x5000, 1, case.word(1), 2, case.word(2), 3]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -625,7 +626,7 @@ fn animation_flip_load_binary() {
         counts(e);
         vec![this, stream]
     })
-    .goes_by_address(&[0x00aa_13e0, 0x00a3_c340])
+    .goes_by_address(&[0x00aa_13e0, 0x00a3_c340, 0x00a5_d3a0])
     .run()
     .assert_same();
 }

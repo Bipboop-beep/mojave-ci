@@ -124,16 +124,8 @@ fn load_elements(e: &mut Engine, this: u32, stream: u32, array_field: u32, size:
     }
 }
 
-/// `NiGeometryData::NiGeometryData` (Xbox PDB, `00a67c00`; `thiscall`, no stack word).
-const GEOMETRY_DATA_CONSTRUCTOR: u32 = 0x00a6_7c00;
-/// `NiGeometryData::SetConsistency` (Xbox PDB, `thiscall`, the consistency).
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
 /// `NiParticlesData`'s vtable (its RTTI names `NiParticlesData`).
 const NI_PARTICLES_DATA_VTABLE: u32 = 0x010a_05e4;
-/// `NiGeometryData::IsEqual`, `SaveBinary` and `GetViewerStrings` (Xbox PDB, `thiscall`,
-/// one stack word each).
-const GEOMETRY_DATA_IS_EQUAL: u32 = 0x00a6_7840;
-const GEOMETRY_DATA_GET_VIEWER_STRINGS: u32 = 0x00a6_88b0;
 /// `NiColorA::SaveBinary` (Xbox PDB, `thiscall` on the colour, the stream).
 const COLOR_A_SAVE_BINARY: u32 = 0x00a6_98a0;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its pointer (`_ov10`),
@@ -170,7 +162,11 @@ fn new_particles_data(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(GEOMETRY_DATA_CONSTRUCTOR, &args![block]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a6_7c00,
+        super::geometry_data::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, NI_PARTICLES_DATA_VTABLE);
     e.mem.set_u32(block + 0x4c, 0);
     e.mem.set_u16(block + 0x50, 0);
@@ -180,7 +176,11 @@ fn new_particles_data(e: &mut Engine) -> u32 {
     e.mem.set_u32(block + 0x68, 0);
     e.mem.set_u8(block + 0x6c, 0);
     e.mem.set_u8(block + 0x40, 0);
-    e.call(SET_CONSISTENCY, &args![block, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a6_7050,
+        super::geometry_data::set_consistency(e, Ptr::new(block), 0u32)
+    );
     e.mem.set_u8(block + 0x3c, 0);
     block
 }
@@ -237,7 +237,11 @@ fn floats_equal(e: &Engine, mine: u32, theirs: u32, count: u32) -> bool {
 pub fn is_equal(e: &mut Engine, this: Ptr<NiParticlesData>, other: Ptr<NiParticlesData>) -> bool {
     let mine = this.addr();
     let theirs = other.addr();
-    if !e.call(GEOMETRY_DATA_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x00a6_7840,
+        super::geometry_data::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     let radii = e.mem.u32(mine + 0x4c);
@@ -379,7 +383,11 @@ pub(super) fn append_viewer_string(e: &mut Engine, strings: Ptr, slot: u32) {
 // Typed from 00a97420
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticlesData>, strings: Ptr) {
     let me = this.addr();
-    e.call(GEOMETRY_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a6_88b0,
+        super::geometry_data::get_viewer_strings(e, this.cast(), strings)
+    );
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PARTICLES_DATA_RTTI);

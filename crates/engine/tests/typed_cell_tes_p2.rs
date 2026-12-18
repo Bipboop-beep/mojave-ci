@@ -320,6 +320,7 @@ fn tes_create_deep_copy_same_textures_clones_and_copies() {
         let this = tes_object(e);
         vec![this, node, case.word(1)]
     })
+    .goes_by_address(&[0x00a5_d2c0])
     .run()
     .assert_same();
 }
@@ -2846,6 +2847,7 @@ fn tes_add_temporary_particle_object_to_cache_links_an_entry() {
         }
         vec![this, if case.word(0) == 0 { 0 } else { object }]
     })
+    .goes_by_address(&[0x00a5_d680])
     .run()
     .assert_same();
 }
@@ -2906,6 +2908,7 @@ fn tes_setup_temporary_particle_cache_fills_once() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x00a5_d680])
     .run()
     .assert_same();
 }

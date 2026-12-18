@@ -321,6 +321,7 @@ fn path_interp_process_clone() {
             );
             vec![this, 0x5555]
         })
+        .goes_by_address(&[0x00a5_d430])
         .run()
         .assert_same();
 }

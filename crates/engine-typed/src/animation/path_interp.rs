@@ -98,7 +98,6 @@ const KEY_BASED_LOAD_BINARY: u32 = 0x00aa_0ac0;
 const KEY_BASED_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERPOLATOR_GET_SEQUENCE: u32 = 0x00a5_7050;
-const OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
 const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -335,7 +334,7 @@ pub fn guarantee_time_range(e: &mut Engine, this: Ptr, start: f32, end: f32) {
 /// `NiPathInterpolator::ProcessClone` (Xbox PDB): `NiObject::ProcessClone`, then the path and
 /// percentage data's own `ProcessClone` (vtable +0x68) when present.
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
-    e.call(OBJECT_PROCESS_CLONE, &args![this, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d430, crate::nimain::object::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     for field in [PATH_DATA, PERCENT_DATA] {
         let object = e.mem.u32(this.addr().wrapping_add(field));
         if object != 0 {

@@ -1,7 +1,7 @@
 //! `NiParticleMeshes`: its thunks to the lines class, creation, clone, the downward update and
 //! world data, selective update flags, properties, visibility, purge, viewer strings and RTTI.
 
-use crate::nimain::particles;
+use crate::nimain::{geometry, lines, particles};
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -27,28 +27,12 @@ layout! {
     }
 }
 
-/// `NiLines::SaveBinary` (`00a9b1a0`), `NiLines::RegisterStreamables` (`00a9b190`),
-/// `NiLines::LoadBinary` (`00a9b180`), `NiLines::LinkObject` (`00a74780`),
-/// `NiLines::IsEqual` (`00a89770`) and `NiLines::CopyMembers` (`00a80400`): what the
-/// meshes' own functions jump to.
-const LINES_SAVE_BINARY: u32 = 0x00a9_b1a0;
-const LINES_REGISTER_STREAMABLES: u32 = 0x00a9_b190;
-const LINES_LOAD_BINARY: u32 = 0x00a9_b180;
-const LINES_LINK_OBJECT: u32 = 0x00a7_4780;
-const LINES_IS_EQUAL: u32 = 0x00a8_9770;
-const LINES_COPY_MEMBERS: u32 = 0x00a8_0400;
-
 /// `NiParticleMeshes`'s vtable (`010a0a6c`, RTTI `.?AVNiParticleMeshes@@`).
 const NI_PARTICLE_MESHES_VTABLE: u32 = 0x010a_0a6c;
 /// `00a9b120` (`thiscall`, no stack words): the constructor body the creation functions run.
 const BASE_CONSTRUCT: u32 = 0x00a9_b120;
 /// The model data's object at +0x70.
 const MESH_DATA: u32 = 0x70;
-
-const GEOMETRY_DESTRUCT: u32 = 0x00a8_0580;
-const GEOMETRY_SET_SELECTIVE_UPDATE_FLAGS: u32 = 0x00a8_08f0;
-const GEOMETRY_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a8_0820;
-const GEOMETRY_PURGE_RENDERER_DATA: u32 = 0x00a8_09b0;
 /// The slots of the object at model data +0x70 the meshes call: +0xa0 (selective update flags),
 /// +0xa4 (world data), +0xb0 (properties downward), +0xd4 (on visible), +0xd8 (purge).
 const SLOT_SELECTIVE_UPDATE_FLAGS: u32 = 0xa0;
@@ -73,7 +57,11 @@ fn mesh_data(e: &Engine, this: Ptr<NiParticleMeshes>) -> u32 {
 /// `NiParticleMeshes::SaveBinary` (Xbox PDB): a 5-byte jump to `00a9b1a0` (engine map:
 /// `NiLines::SaveBinary`), passing on `this` and its one argument.
 pub fn save_binary(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
-    e.call(LINES_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b1a0,
+        lines::save_binary(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00a74500
@@ -81,15 +69,22 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
 /// map: `NiLines::RegisterStreamables`), passing on `this` and its one argument; returns the
 /// target result.
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) -> bool {
-    e.call(LINES_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b190,
+        lines::register_streamables(e, this.cast(), stream)
+    )
 }
 
 // Typed from 00a74510
 /// `NiParticleMeshes::IsEqual` (Xbox PDB): a 5-byte jump to `00a89770` (engine map:
 /// `NiLines::IsEqual`), passing on `this` and its one argument; returns the target result.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiParticleMeshes>, other: Ptr) -> bool {
-    e.call(LINES_IS_EQUAL, &args![this, other]).bool()
+    typed_call!(
+        super::FAMILY,
+        0x00a8_9770,
+        lines::is_equal(e, this.cast(), other)
+    )
 }
 
 // Typed from 00a98e30
@@ -151,7 +146,11 @@ pub fn scalar_deleting_destructor(
     this: Ptr<NiParticleMeshes>,
     flags: u32,
 ) -> Ptr<NiParticleMeshes> {
-    e.call(GEOMETRY_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0580,
+        geometry::destruct(e, this.cast())
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -234,9 +233,10 @@ pub fn set_selective_update_flags(
     _unused_2: u32,
     rigid: Ptr,
 ) {
-    e.call(
-        GEOMETRY_SET_SELECTIVE_UPDATE_FLAGS,
-        &args![this, selective, 1u32, rigid],
+    typed_call!(
+        super::FAMILY,
+        0x00a8_08f0,
+        geometry::set_selective_update_flags(e, this.cast(), Ptr::new(selective), 1u32, rigid)
     );
     let target = mesh_data(e, this);
     e.vcall(
@@ -251,7 +251,11 @@ pub fn set_selective_update_flags(
 
 // Typed from 00a99040
 pub fn update_properties_downward(e: &mut Engine, this: Ptr<NiParticleMeshes>, state: Ptr) {
-    e.call(GEOMETRY_UPDATE_PROPERTIES_DOWNWARD, &args![this, state]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0820,
+        geometry::update_properties_downward(e, this.cast(), state)
+    );
     let target = mesh_data(e, this);
     e.vcall(
         target,
@@ -268,7 +272,11 @@ pub fn on_visible(e: &mut Engine, this: Ptr<NiParticleMeshes>, culler: Ptr) {
 
 // Typed from 00a99090
 pub fn purge_renderer_data(e: &mut Engine, this: Ptr<NiParticleMeshes>, renderer: Ptr) {
-    e.call(GEOMETRY_PURGE_RENDERER_DATA, &args![this, renderer]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_09b0,
+        geometry::purge_renderer_data(e, this.cast(), renderer)
+    );
     let model = e.mem.u32(this.addr() + 0xb8);
     if model == 0 {
         return;
@@ -318,21 +326,33 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 /// `NiParticleMeshes::LoadBinary` (Xbox PDB): a 5-byte jump to `00a9b180` (engine map:
 /// `NiLines::LoadBinary`), passing on `this` and its one argument.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
-    e.call(LINES_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b180,
+        lines::load_binary(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00a98eb0
 /// `NiParticleMeshes::LinkObject` (Xbox PDB): a 5-byte jump to `00a74780` (engine map:
 /// `NiLines::LinkObject`), passing on `this` and its one argument.
 pub fn link_object(e: &mut Engine, this: Ptr<NiParticleMeshes>, stream: Ptr) {
-    e.call(LINES_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_4780,
+        lines::link_object(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00a9b140
 /// `NiParticleMeshes::CopyMembers` (Xbox PDB): a 5-byte jump to `00a80400` (engine map:
 /// `NiLines::CopyMembers`), passing on `this` and its two arguments.
 pub fn copy_members(e: &mut Engine, this: Ptr<NiParticleMeshes>, first: Ptr, second: Ptr) {
-    e.call(LINES_COPY_MEMBERS, &args![this, first, second]);
+    typed_call!(
+        super::FAMILY,
+        0x00a8_0400,
+        lines::copy_members(e, this.cast(), first, second)
+    );
 }
 
 /// This unit's functions, by exe address.

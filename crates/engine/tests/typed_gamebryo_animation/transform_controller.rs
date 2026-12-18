@@ -337,6 +337,7 @@ fn scalar_deleting_destructor_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -499,6 +500,7 @@ fn create_blend_interpolator_makes_the_right_kind() {
         ]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

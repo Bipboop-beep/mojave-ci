@@ -318,7 +318,6 @@ const LOD_FADE_VALUE: u32 = 0x0118_b694;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const MARKER_FORM_FIRST: u32 = 0x011c_a230;
 const MARKER_FORM_SECOND: u32 = 0x011c_a238;
-const MATRIX_TO_EULER: u32 = 0x00a5_92c0;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MINUS_ONE: u32 = 0x0101_a6b0;
 const MODEL_DISTANCE_LIMIT: u32 = 0x0102_f168;
@@ -335,7 +334,6 @@ const NI_ARRAY_SET_GROW_BY: u32 = 0x0055_9490;
 const NI_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const NODE_GET_CONTROLLER: u32 = 0x00a5_c570;
-const NODE_SET_NAME: u32 = 0x00a5_b950;
 const OBJECT_BOUNDS: u32 = u32::from_le_bytes(*b"OBND");
 const OWNER_CALL_SLOT: u32 = 0x08;
 const OWNER_QUERY_SLOT: u32 = 0x100;
@@ -4160,7 +4158,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             let name = e
                 .call(FIXED_STRING_CONSTRUCT, &args![name, PORTAL_GEOMETRY_NAME])
                 .ptr::<()>();
-            e.call(NODE_SET_NAME, &args![geometry, name]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(geometry), crate::word_as(name)); registers geometry, name);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_81b0,
@@ -6674,10 +6672,7 @@ pub fn tes_object_cell_save_render_failure_data(e: &mut Engine, record: Ptr) {
             e.vcall(file, FILE_OPEN_SLOT, &args![0u32, 0u32]);
         }
 
-        e.call(
-            MATRIX_TO_EULER,
-            &args![record.addr() + 0x28, angles, angles + 4, angles + 8],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(record.addr() + 0x28), crate::word_as(angles), crate::word_as(angles + 4), crate::word_as(angles + 8)); registers record.addr() + 0x28, angles, angles + 4, angles + 8);
         let degrees: f64 = e.global(RADIANS_TO_DEGREES);
         let angle = |e: &Engine, index: u32| f64::from(e.mem.f32(angles + 4 * index)) * degrees;
         let position = |e: &Engine, offset: u32| f64::from(e.mem.f32(record.addr() + offset));

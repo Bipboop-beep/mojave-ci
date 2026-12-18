@@ -36,10 +36,7 @@ const PATH_CONTROLLER_RTTI: u32 = 0x011f_3f80;
 /// `NiObjectNET::RemoveController` (`00a5c480`, thiscall, the controller) and `00a5c000`
 /// (thiscall: sets the object's controller list head, +0xc, counted).
 const GET_CONTROLLER: u32 = 0x00a5_c570;
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const SET_CONTROLLERS: u32 = 0x00a5_c000;
-/// `NiObject::NiObject` (`00a5d3a0`) and `NiFloatInterpolator::NiFloatInterpolator` (`00a3c340`).
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
 /// Vtables of `NiFloatData` (`0102dabc`) and `NiPosData` (`0109717c`).
 const FLOAT_DATA_VTABLE: u32 = 0x0102_dabc;
 const POS_DATA_VTABLE: u32 = 0x0109_717c;
@@ -232,7 +229,7 @@ pub fn convert_path_controller(e: &mut Engine, old: Ptr) {
     }
     e.vcall(interpolator, SLOT_COLLAPSE, &args![]);
     if target != 0 {
-        e.call(REMOVE_CONTROLLER, &args![target, old]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(target), crate::word_as(old)); registers target, old);
     }
     release(e, controller);
 }
@@ -275,7 +272,11 @@ fn set_keys(e: &mut Engine, this: u32, kind_tag: KeyDataKind, keys: u32, count: 
             crate::crt::ni_file::allocate(e, 0x18u32)
         );
         let data = if object != 0 {
-            e.call(OBJECT_CONSTRUCT, &args![object]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_d3a0,
+                crate::nimain::object::construct(e, Ptr::new(object))
+            );
             e.mem.set_u32(object, vtable);
             e.mem.set_u32(object.wrapping_add(8), 0);
             e.mem.set_u32(object.wrapping_add(0xc), 0);

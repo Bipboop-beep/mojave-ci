@@ -9,13 +9,6 @@ use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// `NiObject` base methods (`thiscall`): constructor, destructor, `IsEqual`, `LoadBinary`,
-/// `GetViewerStrings`.
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 /// `NiUVData` vtable, `NiRTTI` record, and object size.
 const NI_UV_DATA_VTABLE: u32 = 0x0109_7f84;
 const NI_UV_DATA_RTTI: u32 = 0x011f_3f10;
@@ -92,7 +85,11 @@ image! {
 /// `NiUVData::NiUVData`: initializes the `NiObject` base, clears all four key tracks and strides,
 /// sets last offsets to `0.0` and last tilings to `1.0`, stores the vtable, and returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr<NiUVData>) -> Ptr<NiUVData> {
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_d3a0,
+        crate::nimain::object::construct(e, this.cast())
+    );
     e.set(this, NiUVData::m_fLastUOffset, 0.0);
     e.set(this, NiUVData::m_fLastVOffset, 0.0);
     e.set(this, NiUVData::m_uiNumUOffsetKeys, 0);
@@ -207,14 +204,22 @@ pub fn destruct(e: &mut Engine, this: Ptr<NiUVData>) {
     for channel in 0..4 {
         delete_channel_keys(e, this, channel);
     }
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_d3d0,
+        crate::nimain::object::destruct(e, this.cast())
+    );
 }
 
 // Typed from 00a45090
 /// `NiUVData::IsEqual`: compares base object, track counts/types/strides, and every key via its
 /// float-key equality callback.
 pub fn is_equal(e: &mut Engine, this: Ptr<NiUVData>, other: Ptr<NiUVData>) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_d470,
+        crate::nimain::object::is_equal(e, this.cast(), other.cast())
+    ) {
         return false;
     }
     let (a, b) = (this.addr(), other.addr());
@@ -289,7 +294,11 @@ pub fn set_v_tiling_keys(e: &mut Engine, this: Ptr<NiUVData>, keys: u32, count: 
 /// `NiUVData::LoadBinary`: loads base `NiObject`, then each of the four UV float-key tracks in
 /// order (count, and when non-zero: type, create, fill, replace).
 pub fn load_binary(e: &mut Engine, this: Ptr<NiUVData>, stream: Ptr) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_d610,
+        crate::nimain::object::load_binary(e, this.cast(), stream)
+    );
     e.with_stack(0xc, |e, words| {
         let lower = words.addr();
         let upper = lower + 4;
@@ -376,7 +385,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiUVData>, stream: Ptr) {
 /// `NiUVData::GetViewerStrings`: appends base viewer strings, the class name, and the four UV key
 /// counts (U offset, U tiling, V offset, V tiling).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiUVData>, strings: u32) {
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_d6e0,
+        crate::nimain::object::get_viewer_strings(e, this.cast(), Ptr::new(strings))
+    );
     e.with_stack(4, |e, slot| {
         let class_name = e.mem.u32(NI_UV_DATA_RTTI);
         let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();

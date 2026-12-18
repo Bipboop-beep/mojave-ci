@@ -21,39 +21,22 @@ image! {
     /// +0x1c: vtable, elements, capacity, size, non-null count and growth step each) and the
     /// text keys.
     pub struct NiSequence / NiSequenceImage: 0x34 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `NiObject::m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `m_pcName` (Xbox PDB): `char *`.
         0x08 m_pcName: u32,
-        /// `m_kObjectName`'s vtable (Xbox PDB).
         0x0C m_kObjectName_vtable: u32,
-        /// `m_kObjectName`'s elements (Xbox PDB).
         0x10 m_kObjectName_elements: u32,
-        /// `m_kObjectName`'s capacity (Xbox PDB).
         0x14 m_kObjectName_capacity: u16,
-        /// `m_kObjectName`'s size (Xbox PDB).
         0x16 m_kObjectName_size: u16,
-        /// `m_kObjectName`'s non-null count (Xbox PDB).
         0x18 m_kObjectName_held: u16,
-        /// `m_kObjectName`'s growth step (Xbox PDB).
         0x1A m_kObjectName_grow_by: u16,
-        /// `m_kCtrl`'s vtable (Xbox PDB).
         0x1C m_kCtrl_vtable: u32,
-        /// `m_kCtrl`'s elements (Xbox PDB).
         0x20 m_kCtrl_elements: u32,
-        /// `m_kCtrl`'s capacity (Xbox PDB).
         0x24 m_kCtrl_capacity: u16,
-        /// `m_kCtrl`'s size (Xbox PDB).
         0x26 m_kCtrl_size: u16,
-        /// `m_kCtrl`'s non-null count (Xbox PDB).
         0x28 m_kCtrl_held: u16,
-        /// `m_kCtrl`'s growth step (Xbox PDB).
         0x2A m_kCtrl_grow_by: u16,
-        /// `m_spTextKeys` (Xbox PDB): `NiPointer<NiTextKeyExtraData>`.
         0x2C m_spTextKeys: u32,
-        /// `m_uiTextKeyReference` (Xbox PDB).
         0x30 m_uiTextKeyReference: u32,
     }
 }
@@ -91,9 +74,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `NiObject`'s constructor (`00a5d3a0`), destructor body (`00a5d3d0`) and `LoadBinary`
 /// (`00a5d610`, the stream); the base `LinkObject` `00a89af0` (the stream).
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 const OBJECT_LINK_OBJECT: u32 = 0x00a8_9af0;
 /// `NiStream::LoadCString` (`00a64ce0`, `thiscall` on the stream, the address of the
 /// pointer), the link-ID read `00a645b0` and `NiStream::GetObjectFromLinkID` (`00a63430`;
@@ -114,14 +94,9 @@ const NAMES_SET_AT: u32 = 0x0096_ae90;
 const CONTROLLERS_SET_SIZE: u32 = 0x00a4_7770;
 /// `DeleteThis`, the virtual slot a released object's last reference calls.
 const SLOT_DELETE_THIS: u32 = 0x04;
-/// `NiSequenceStreamHelper` base constructor (`00a5c200`), destructor (`00a5c240`), vtable, and size.
-const OBJECT_NET_CONSTRUCT: u32 = 0x00a5_c200;
-const OBJECT_NET_DESTRUCT: u32 = 0x00a5_c240;
+/// `NiSequenceStreamHelper` vtable and size.
 const SEQUENCE_STREAM_HELPER_VTABLE: u32 = 0x0109_83bc;
 const SEQUENCE_STREAM_HELPER_SIZE: u32 = 0x18;
-/// `NiObjectNET` extra-data removal helpers called when converting old stream helpers.
-const HELPER_DROP_AT: u32 = 0x00a5_bf50;
-const HELPER_DROP_ALL: u32 = 0x00a5_bfa0;
 /// `NiStream` lifecycle methods for loading a sequence from file (`00a48070`).
 const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
 const STREAM_LOAD: u32 = 0x00a6_3be0;
@@ -252,7 +227,7 @@ pub fn fn_00a47470(e: &mut Engine, this: u32, index: u32, value: u32) {
 /// argument's slot.
 pub fn ni_sequence_load_binary(e: &mut Engine, this: Ptr<NiSequence>, stream: u32) {
     let t = this.addr();
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.set(this, NiSequence::m_pcName, 0);
     e.call(STREAM_LOAD_CSTRING, &args![stream, t.wrapping_add(8)]);
     e.with_stack(8, |e, slots| {
@@ -391,7 +366,7 @@ pub fn fn_00a478f0(e: &mut Engine, this: Ptr<NiSequence>) -> u32 {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(names))
     );
-    e.call(OBJECT_DESTRUCT, &args![this]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00a47a20
@@ -516,7 +491,7 @@ pub fn fn_00a47bd0(
     step: u32,
 ) -> Ptr<NiSequence> {
     let t = this.addr();
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(t, NI_SEQUENCE_VTABLE);
     for (array, vtable) in [
         (t.wrapping_add(NAMES), NAMES_VTABLE),
@@ -597,7 +572,11 @@ pub fn stream_helper_create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(OBJECT_NET_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_c200,
+        crate::nimain::object_net::construct(e, Ptr::new(object))
+    );
     e.mem.set_u32(object, SEQUENCE_STREAM_HELPER_VTABLE);
     Ptr::new(object)
 }
@@ -606,7 +585,11 @@ pub fn stream_helper_create(e: &mut Engine) -> Ptr {
 /// `NiSequenceStreamHelper::_scalar_deleting_destructor_`: runs `NiObjectNET`'s destructor body
 /// and frees 0x18 bytes when flag bit 0 is set.
 pub fn stream_helper_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(OBJECT_NET_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_c240,
+        crate::nimain::object_net::destruct(e, this.cast())
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -787,7 +770,15 @@ pub fn create_from_stream_helper(e: &mut Engine, stream: Ptr, index: u32, name: 
                     0x00a4_7420,
                     set_text_keys(e, Ptr::new(sequence), keys)
                 );
-                e.call(HELPER_DROP_AT, &args![helper, i]);
+                typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a5_bf50,
+                    crate::nimain::object_net::remove_extra_data_at_checked(
+                        e,
+                        Ptr::new(helper),
+                        low_half(i)
+                    )
+                );
                 break;
             }
         }
@@ -835,7 +826,11 @@ pub fn create_from_stream_helper(e: &mut Engine, stream: Ptr, index: u32, name: 
         }
         j += 1;
     }
-    e.call(HELPER_DROP_ALL, &args![helper]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_bfa0,
+        crate::nimain::object_net::remove_all_extra_data(e, Ptr::new(helper))
+    );
     if controller != 0 {
         release(e, controller);
     }

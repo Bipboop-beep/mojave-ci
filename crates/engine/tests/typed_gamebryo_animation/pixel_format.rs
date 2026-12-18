@@ -8,7 +8,7 @@ use engine_typed::animation::{pixel_format, ANIMATION};
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const REPLACEMENT_DATA: u32 = 0x011f_4514;
 const COMPONENT_SCALE: u32 = 0x0101_e568;
-const OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
+const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const DELETE_DOUBLE: u32 = 0x00ff_6200;
 
@@ -169,7 +169,12 @@ fn create_checkerboard_packs_colours_and_fills_faces() {
                 0u32.into_ret()
             }
         });
-        e.register(OBJECT_CONSTRUCTOR, |_, a| a[0].into_ret());
+        e.map(0x011f_4000, 0x1000);
+        e.register(INTERLOCKED_INCREMENT, |e, a| {
+            let count = e.mem.u32(a[0]).wrapping_add(1);
+            e.mem.set_u32(a[0], count);
+            count.into_ret()
+        });
         let f = if case.word(1) == 1 {
             make_format(e, true, 32, &[(0, 8), (1, 8), (2, 8), (3, 8)])
         } else {

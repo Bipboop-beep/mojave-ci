@@ -56,6 +56,7 @@ fn factory_builds_a_basis_with_its_defaults() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -84,6 +85,7 @@ fn a_clone_copies_the_eight_words() {
             vec![this, case.word(2)]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
         .run()
         .assert_same();
 }
@@ -109,6 +111,7 @@ fn is_equal_compares_the_control_point_count() {
             e.mem.set_u32(other + 8, case.word(2));
             vec![this, other]
         })
+        .goes_by_address(&[0x00a5_d470])
         .run()
         .assert_same();
 }
@@ -130,6 +133,7 @@ fn the_deleting_destructor_deletes_only_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -165,6 +169,7 @@ fn loading_reads_one_word_through_the_reader() {
             });
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_d610])
         .run()
         .assert_same();
 }
@@ -236,6 +241,7 @@ fn viewer_strings_append_the_class_name() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }

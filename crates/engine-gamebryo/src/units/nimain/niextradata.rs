@@ -54,15 +54,19 @@ pub fn fn_00a7b2e0(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
+fn destruct_body(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), EXTRA_DATA_VTABLE);
+    let name = e.mem.u32(this.addr() + 8);
+    release_fixed_string(e, name);
+    e.call(OBJECT_DESTRUCTOR, &args![this]);
+}
+
 // Translated from 00a7b300 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map; the `NiExtraData` destructor body (`thiscall`): sets the
 /// vtable `0109da1c`, releases the name (`InterlockedDecrement` at `handle - 8` unless it
 /// is the empty string's) and ends in the `NiObject` destructor (`00a5d3d0`).
 pub fn fn_00a7b300(e: &mut Engine, this: Ptr) {
-    e.mem.set_u32(this.addr(), EXTRA_DATA_VTABLE);
-    let name = e.mem.u32(this.addr() + 8);
-    release_fixed_string(e, name);
-    e.call(OBJECT_DESTRUCTOR, &args![this]);
+    destruct_body(e, this);
 }
 
 // Translated from 00a7b330 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -263,7 +267,7 @@ pub fn ni_extra_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// vtable, the name released, the `NiObject` destructor) inlined, then the sized delete of
 /// 0xc bytes when bit 0 of `flags` is set. Answers `this`.
 pub fn ni_extra_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00a7b300(e, this);
+    destruct_body(e, this);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xcu32]);
     }

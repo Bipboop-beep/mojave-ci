@@ -550,7 +550,7 @@ pub fn fn_00a73080(e: &mut Engine, this: Ptr) {
     if e.mem.u16(base + BLOCKS_SIZE) != 0 {
         let mut i = 0u32;
         loop {
-            fn_00a72600(e, this, i, 1);
+            e.call(0x00a7_2600, &args![this, i, 1u32]);
             i = i.wrapping_add(1);
             if i >= u32::from(e.mem.u16(base + BLOCKS_SIZE)) {
                 break;
@@ -614,7 +614,7 @@ pub fn ni_additional_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream
                 e.mem.set_u32(sizes, 0);
                 loop {
                     let entry = e.mem.u32(base + STREAMS).wrapping_add(e.mem.u32(sizes));
-                    fn_00a72cb0(e, Ptr::new(entry), stream);
+                    e.call(0x00a7_2cb0, &args![entry, stream]);
                     let next = e.mem.u32(sizes).wrapping_add(STREAM_SIZE);
                     e.mem.set_u32(sizes, next);
                     j = j.wrapping_add(1);
@@ -646,14 +646,9 @@ pub fn ni_additional_geometry_data_load_binary(e: &mut Engine, this: Ptr, stream
                 let streams = e.mem.u32(base + STREAMS);
                 let stream_count = e.mem.u32(base + STREAM_COUNT);
                 let vertices = e.mem.u16(base + VERTEX_COUNT);
-                fn_00a72eb0(
-                    e,
-                    Ptr::new(block),
-                    stream,
-                    i,
-                    streams,
-                    stream_count,
-                    vertices,
+                e.call(
+                    0x00a7_2eb0,
+                    &args![block, stream, i, streams, stream_count, u32::from(vertices)],
                 );
                 if i >= u32::from(e.mem.u16(base + BLOCKS_SIZE)) {
                     e.mem.set_u16(base + BLOCKS_SIZE, i.wrapping_add(1) as u16);
@@ -724,7 +719,7 @@ pub fn ni_additional_geometry_data_create_object(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    fn_00a734c0(e, Ptr::new(object))
+    Ptr::new(e.call(0x00a7_34c0, &args![object]).u32())
 }
 
 /// `NiAdditionalGeometryData`'s word at +8 (the revision id `00a734c0` clears).
@@ -1220,7 +1215,7 @@ pub fn ni_additional_geometry_data_save_binary(e: &mut Engine, this: Ptr, stream
             e.mem.set_u32(argument, 0);
             loop {
                 let entry = e.mem.u32(base + STREAMS).wrapping_add(e.mem.u32(argument));
-                fn_00a72db0(e, Ptr::new(entry), stream);
+                e.call(0x00a7_2db0, &args![entry, stream]);
                 let next = e.mem.u32(argument).wrapping_add(STREAM_SIZE);
                 e.mem.set_u32(argument, next);
                 j = j.wrapping_add(1);
@@ -1246,7 +1241,10 @@ pub fn ni_additional_geometry_data_save_binary(e: &mut Engine, this: Ptr, stream
                 let entries = e.mem.u32(base + STREAMS);
                 let i = e.mem.u32(index_word);
                 let block = e.mem.u32(block_word);
-                fn_00a728d0(e, Ptr::new(block), stream, i, entries, count, vertices);
+                e.call(
+                    0x00a7_28d0,
+                    &args![block, stream, i, entries, count, u32::from(vertices)],
+                );
             }
             let next = e.mem.u32(index_word).wrapping_add(1);
             e.mem.set_u32(index_word, next);
@@ -1427,7 +1425,7 @@ pub fn ni_additional_geometry_data_get_viewer_strings(e: &mut Engine, this: Ptr,
                 store_viewer_string(e, strings, text);
                 let offset = e.mem.u32(argument);
                 let entry = e.mem.u32(base + STREAMS).wrapping_add(offset);
-                ni_agd_data_stream_get_viewer_strings(e, Ptr::new(entry), strings);
+                e.call(0x00a7_3530, &args![entry, strings]);
                 i = i.wrapping_add(1);
                 e.mem.set_u32(argument, offset.wrapping_add(STREAM_SIZE));
                 if i >= e.mem.u32(base + STREAM_COUNT) {
@@ -1455,7 +1453,7 @@ pub fn ni_additional_geometry_data_get_viewer_strings(e: &mut Engine, this: Ptr,
                     .wrapping_add(j.wrapping_mul(4)),
             );
             if block != 0 {
-                ni_agd_data_block_get_viewer_strings(e, Ptr::new(block), strings);
+                e.call(0x00a7_3d90, &args![block, strings]);
             } else {
                 let text = e
                     .call(VIEWER_STRING_INT, &args![TEXT_DATA_BLOCK_SIZE, 0u32])

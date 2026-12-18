@@ -334,23 +334,31 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.goes_by_address(&[0x0045_0410, 0x0049_ec60, 0x0054_95f0, 0x0060_7310])
-            .family(&facegen::FACEGEN)
-            .family(&engine_typed::multibound::MULTIBOUND)
-            .family(&leaf::LEAVES)
-            .ignore_calls(&PER_VERTEX)
-            // The translations construct their stack points (`006815c0`, a leaf answering its `this`).
-            .ignore_calls(&[0x0068_15c0])
-            // The geometry data's vertex count (`004a8ae0`, its word at +8): the typed morph reads it
-            // in place (#1101).
-            .ignore_calls(&[0x004a_8ae0])
-            // The pair split's two outputs are locals it only writes: what they held before (stack residue) differs.
-            .local_at(0x0065_3d70, 2, 0)
-            .local_at(0x0065_3d70, 3, 0)
-            .local_at(0x00a6_7410, 1, 0xc)
-            .allow_nan_payloads()
-            .max_cases(160)
-            .max_calls(200_000)
+        self.goes_by_address(&[
+            0x0045_0410,
+            0x0049_ec60,
+            0x0054_95f0,
+            0x0060_7310,
+            0x00a6_7360,
+            0x00a6_73d0,
+            0x00a6_7410,
+        ])
+        .family(&facegen::FACEGEN)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .family(&leaf::LEAVES)
+        .ignore_calls(&PER_VERTEX)
+        // The translations construct their stack points (`006815c0`, a leaf answering its `this`).
+        .ignore_calls(&[0x0068_15c0])
+        // The geometry data's vertex count (`004a8ae0`, its word at +8): the typed morph reads it
+        // in place (#1101).
+        .ignore_calls(&[0x004a_8ae0])
+        // The pair split's two outputs are locals it only writes: what they held before (stack residue) differs.
+        .local_at(0x0065_3d70, 2, 0)
+        .local_at(0x0065_3d70, 3, 0)
+        .local_at(0x00a6_7410, 1, 0xc)
+        .allow_nan_payloads()
+        .max_cases(160)
+        .max_calls(200_000)
     }
 }
 

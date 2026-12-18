@@ -29,17 +29,17 @@ pub fn parse_text_key(e: &mut Engine, this: Ptr, key: Ptr) -> bool {
 // Typed from 00a44830
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0109_7bf4);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a44910
 pub fn collection_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(0x00a5_d6e0, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
 }
 
 // Typed from 00a44850
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
-    e.call(0x00a5_d450, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d450, crate::nimain::object::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     let kind = e.mem.u32(this.addr().wrapping_add(8));
     e.mem.set_u32(clone.addr().wrapping_add(8), kind);
     let time = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(TIME)));
@@ -48,7 +48,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 
 // Typed from 00a44880
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(0x00a5_d470, &args![this, other]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool()
         && e.mem.u32(this.addr().wrapping_add(8)) == e.mem.u32(other.addr().wrapping_add(8))
         && engine_core::x87::x87_load32(e.mem.u32(this.addr().wrapping_add(TIME)))
             == engine_core::x87::x87_load32(e.mem.u32(other.addr().wrapping_add(TIME)))
@@ -62,7 +62,7 @@ pub fn create_collection(e: &mut Engine) -> Ptr {
         crate::crt::ni_file::allocate(e, 16u32)
     );
     if object != 0 {
-        e.call(0x00a5_d3a0, &args![object]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(object)); registers object);
         e.mem.set_u32(object, 0x0109_7dd4);
     }
     Ptr::new(object)
@@ -70,7 +70,7 @@ pub fn create_collection(e: &mut Engine) -> Ptr {
 
 // Typed from 00a448c0
 pub fn register_collection(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    let mut registered = e.call(0x00a5_d2f0, &args![this, stream]).bool();
+    let mut registered = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2f0, crate::nimain::object::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).bool();
     let mut index = 0;
     while index < u32::from(e.mem.u16(this.addr().wrapping_add(12))) && registered {
         let array = e.mem.u32(this.addr().wrapping_add(8));
@@ -95,7 +95,7 @@ pub fn destruct_collection(e: &mut Engine, this: Ptr) {
     }
     let array = e.mem.u32(this.addr().wrapping_add(8));
     e.call(0x00aa_4060, &args![0x011f_6238u32, array]);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a44a10
@@ -133,12 +133,12 @@ pub fn link_collection(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a84c70
 pub fn register_note(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(0x00a5_d2f0, &args![this, stream]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2f0, crate::nimain::object::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).bool()
 }
 
 // Typed from 00a44a30
 pub fn load_note(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_d610, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     for offset in [8, TIME] {
         crate::geometry::lifecycle::read(e, stream.cast(), this.addr().wrapping_add(offset), 4, 4);
     }
@@ -158,7 +158,7 @@ pub fn save_note(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a44af0
 pub fn load_collection(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a5_d610, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let count_at = this.addr().wrapping_add(12);
     crate::geometry::lifecycle::read(e, stream.cast(), count_at, 2, 2);
     let count = u32::from(e.mem.u16(count_at));
@@ -209,7 +209,7 @@ fn append_string(e: &mut Engine, strings: Ptr, slot: Ptr, value: u32) {
 // Typed from 00a44bf0
 pub fn note_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     const TYPE_LABEL: u32 = 0x0109_7e6c;
-    e.call(0x00a5_d6e0, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let time = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(TIME)));
         let text = e.call(0x00a7_d550, &args![0x0109_7e74u32, time]).u32();

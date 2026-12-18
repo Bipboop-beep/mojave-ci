@@ -194,6 +194,7 @@ fn sky_property_life() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
     // The factory and the deleting destructor: the allocation succeeds or fails; the flag word.
@@ -224,6 +225,7 @@ fn sky_property_life() {
         stand_ins(e);
         vec![property(e), case.word(0)]
     })
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }

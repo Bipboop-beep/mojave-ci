@@ -324,6 +324,7 @@ fn accum_blend_save_binary() {
         words(e, this + ACCUMULATED, &SET);
         vec![this, 0x4000]
     })
+    .goes_by_address(&[0x00a5_9a90])
     .run()
     .assert_same();
 }
@@ -441,6 +442,7 @@ fn accum_blend_load_binary() {
         let this = accum(e, 1, &[0x100]);
         vec![this, 0x4000]
     })
+    .goes_by_address(&[0x00a5_9a30])
     .run()
     .assert_same();
 }

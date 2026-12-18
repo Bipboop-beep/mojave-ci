@@ -111,9 +111,6 @@ const SLOT_AS_GEOMETRY: u32 = 0x1c;
 /// body), the skin instance and its root setter, the node flag setter,
 /// `NiAVObject::UpdateProperties`, the update data's constructor (0xc bytes: a `float`, two words)
 /// and the update.
-const REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const REMOVE_ALL_CONTROLLERS: u32 = 0x00a5_c050;
-const REMOVE_ALL_EXTRA_DATA: u32 = 0x00a5_bfa0;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const UPDATE: u32 = 0x00a5_9c60;
@@ -136,7 +133,6 @@ const ARRAY_CONSTRUCT: u32 = 0x0040_1050;
 /// The trivial element constructor it is given (the leaves' identity).
 const TRIVIAL_CONSTRUCT: u32 = 0x0068_15c0;
 /// `NiGeometryData::SetConsistency` (one word) and the geometry's data pointer (+0xb8).
-const SET_CONSISTENCY: u32 = 0x00a6_7050;
 const GEOMETRY_DATA_POINTER: u32 = 0xb8;
 
 /// The tri data: its vertex vector's size (12-byte vertices) and vertex, the morph vector (+0xd8)
@@ -183,16 +179,12 @@ const LOAD_EGT_DATA: u32 = 0x0065_c2c0;
 /// `CreateNewMesh`: `NiObject::Clone_ov2`, `NiObject::CreateDeepCopy` (one word: the pointer to
 /// fill), the clone's slot that sets its data, the skin instance's data (+0xc) and its setter, the
 /// morph extra data's constructor (0x18 bytes; three words) and `NiObjectNET::AddExtraData_ov2`.
-const CLONE: u32 = 0x00a5_d680;
-const CREATE_DEEP_COPY: u32 = 0x00a5_d510;
 const SLOT_SET_DATA: u32 = 0xe4;
 const SKIN_DATA: u32 = 0x0043_b230;
 const MORPH_EXTRA_DATA_CONSTRUCT: u32 = 0x0066_24c0;
-const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// `BSFaceGenModelExtraData` (0x10 bytes): `NiExtraData`'s constructor (one word: the name), the
 /// name `00607340` answers, the vtable and `spModel` (+0xc).
 const EXTRA_DATA_SIZE: u32 = 0x10;
-const EXTRA_DATA_CONSTRUCT: u32 = 0x00a7_b440;
 const MODEL_EXTRA_DATA_VTABLE: u32 = 0x0106_5bf4;
 const EXTRA_DATA_MODEL: u32 = 0xc;
 
@@ -707,12 +699,12 @@ fn strip_geometry(e: &mut Engine, this: Ptr, keep_properties: u8) {
             crate::cell_refs::fields::bipedanim_return_constant_1(e)
         );
         let geometry = model_geometry(e, this);
-        e.call(REMOVE_PROPERTY, &args![geometry, property]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b230, crate::nimain::av_object::remove_property_discard(e, crate::word_as(geometry), crate::word_as(property)); registers geometry, property);
     }
     let geometry = model_geometry(e, this);
-    e.call(REMOVE_ALL_CONTROLLERS, &args![geometry]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c050, crate::nimain::object_net::remove_all_controllers(e, crate::word_as(geometry)); registers geometry);
     let geometry = model_geometry(e, this);
-    e.call(REMOVE_ALL_EXTRA_DATA, &args![geometry]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bfa0, crate::nimain::object_net::remove_all_extra_data(e, crate::word_as(geometry)); registers geometry);
     let geometry = model_geometry(e, this);
     if typed_call!(
         crate::cell_refs::FAMILY,
@@ -922,7 +914,11 @@ pub fn num_model_vtx(e: &mut Engine, this: Ptr) -> u32 {
 /// `NiGeometryData::SetConsistency` on the data pointer at +0xb8.
 pub fn set_consistency(e: &mut Engine, geometry: u32, consistency: u32) {
     let data = pointer_get(e, geometry.wrapping_add(GEOMETRY_DATA_POINTER));
-    e.call(SET_CONSISTENCY, &args![data, consistency]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7050,
+        crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), consistency)
+    );
 }
 
 // Typed from 0065a650
@@ -1118,7 +1114,7 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
         return false;
     }
     let model = model_geometry(e, this);
-    let clone = e.call(CLONE, &args![model]).u32();
+    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(model)); registers model).u32();
     pointer_assign(e, mesh, clone);
     e.call(NI_POINTER_FROM_RAW, &args![deep_data, 0u32]);
     let model = model_geometry(e, this);
@@ -1128,7 +1124,7 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(model))
     )
     .addr();
-    e.call(CREATE_DEEP_COPY, &args![data, deep_data]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(data), crate::word_as(deep_data)); registers data, deep_data);
     let copied = pointer_get(e, deep_data);
     pointer_assign(e, data_copy, copied);
     let target = pointer_get(e, mesh);
@@ -1144,7 +1140,7 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
     if skin != 0 && e.call(SKIN_DATA, &args![skin]).u32() != 0 {
         e.call(NI_POINTER_FROM_RAW, &args![deep_skin, 0u32]);
         let skin_data = e.call(SKIN_DATA, &args![skin]).u32();
-        e.call(CREATE_DEEP_COPY, &args![skin_data, deep_skin]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(skin_data), crate::word_as(deep_skin)); registers skin_data, deep_skin);
         let copied = pointer_get(e, deep_skin);
         pointer_assign(e, skin_copy, copied);
         let copied = pointer_get(e, skin_copy);
@@ -1176,7 +1172,7 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
     };
     if morph != 0 {
         let target = pointer_get(e, mesh);
-        e.call(ADD_EXTRA_DATA, &args![target, morph]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(target), crate::word_as(morph)); registers target, morph);
     }
     let block = e.call(NI_ALLOCATE, &args![EXTRA_DATA_SIZE]).u32();
     let extra = if block == 0 {
@@ -1190,7 +1186,7 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
         .addr()
     };
     let target = pointer_get(e, mesh);
-    e.call(ADD_EXTRA_DATA, &args![target, extra]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(target), crate::word_as(extra)); registers target, extra);
     e.call(NI_POINTER_DESTRUCT, &args![deep_data]);
     e.call(NI_POINTER_DESTRUCT, &args![skin_copy]);
     e.call(NI_POINTER_DESTRUCT, &args![data_copy]);
@@ -1209,7 +1205,15 @@ pub fn extra_data_new(e: &mut Engine, this: Ptr, model: u32) -> Ptr {
         0x0060_7340,
         crate::forms::fields::tesnpc_read_global_u32_2(e)
     );
-    e.call(EXTRA_DATA_CONSTRUCT, &args![base, name]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(
+            e,
+            crate::word_as(base),
+            crate::word_as(name)
+        )
+    );
     e.mem.set_u32(base, MODEL_EXTRA_DATA_VTABLE);
     let slot = base.wrapping_add(EXTRA_DATA_MODEL);
     e.call(NI_POINTER_FROM_RAW, &args![slot, 0u32]);

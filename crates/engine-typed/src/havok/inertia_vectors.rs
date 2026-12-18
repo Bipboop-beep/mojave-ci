@@ -1025,7 +1025,7 @@ pub fn bhk_sphere_shape_build_display_geometry(
             crate::crt::runtime::atexit(e, crate::word_as(NAME_CLEANUP))
         );
     }
-    e.call(0x00a5_b950, &args![sphere, NAME_HANDLE]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(sphere), crate::word_as(NAME_HANDLE)); registers sphere, NAME_HANDLE);
     e.vcall(node.addr(), SLOT, &args![sphere, 1u32]);
 }
 

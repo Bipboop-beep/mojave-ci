@@ -1339,21 +1339,21 @@ pub fn fn_00a672b0(e: &mut Engine, this: Ptr, indices: Ptr, mask: u32, low: i32,
     };
     let middle = at(e, low.wrapping_add(high) >> 1);
     let first = at(e, low);
-    if fn_00a66db0(e, this, first, middle, mask) < 0 {
+    if e.call(0x00a6_6db0, &args![this, first, middle, mask]).i32() < 0 {
         let last = at(e, high);
-        if fn_00a66db0(e, this, middle, last, mask) < 0 {
+        if e.call(0x00a6_6db0, &args![this, middle, last, mask]).i32() < 0 {
             return middle;
         }
-        if fn_00a66db0(e, this, first, last, mask) < 0 {
+        if e.call(0x00a6_6db0, &args![this, first, last, mask]).i32() < 0 {
             return last;
         }
         return first;
     }
     let last = at(e, high);
-    if fn_00a66db0(e, this, first, last, mask) < 0 {
+    if e.call(0x00a6_6db0, &args![this, first, last, mask]).i32() < 0 {
         return first;
     }
-    if fn_00a66db0(e, this, middle, last, mask) < 0 {
+    if e.call(0x00a6_6db0, &args![this, middle, last, mask]).i32() < 0 {
         last
     } else {
         middle
@@ -1643,19 +1643,23 @@ pub fn fn_00a67dd0(e: &mut Engine, this: Ptr, indices: Ptr, mask: u32, low: i32,
     };
     let (mut low, mut high) = (low, high);
     while high > low {
-        let pivot = fn_00a672b0(e, this, indices, mask, low, high);
+        let pivot = e
+            .call(0x00a6_72b0, &args![this, indices, mask, low, high])
+            .u32();
         let mut i = low.wrapping_sub(1);
         let mut j = high.wrapping_add(1);
         loop {
             loop {
                 j = j.wrapping_sub(1);
-                if fn_00a66db0(e, this, pivot, at(e, j), mask) >= 0 {
+                let item = at(e, j);
+                if e.call(0x00a6_6db0, &args![this, pivot, item, mask]).i32() >= 0 {
                     break;
                 }
             }
             loop {
                 i = i.wrapping_add(1);
-                if fn_00a66db0(e, this, at(e, i), pivot, mask) >= 0 {
+                let item = at(e, i);
+                if e.call(0x00a6_6db0, &args![this, item, pivot, mask]).i32() >= 0 {
                     break;
                 }
             }
@@ -1671,7 +1675,7 @@ pub fn fn_00a67dd0(e: &mut Engine, this: Ptr, indices: Ptr, mask: u32, low: i32,
         if j == high {
             high = j.wrapping_sub(1);
         } else {
-            fn_00a67dd0(e, this, indices, mask, low, j);
+            e.call(0x00a6_7dd0, &args![this, indices, mask, low, j]);
             low = j.wrapping_add(1);
         }
     }
@@ -1700,7 +1704,7 @@ pub fn fn_00a68820(e: &mut Engine, this: Ptr, order: Ptr, inverse: Ptr, mask: u3
     }
     let array = e.mem.u32(order.addr());
     let high = u32::from(count).wrapping_sub(1) as i32;
-    fn_00a67dd0(e, this, Ptr::new(array), mask, 0, high);
+    e.call(0x00a6_7dd0, &args![this, array, mask, 0i32, high]);
     let mut index = 0u16;
     while index < count {
         let array = e.mem.u32(order.addr());

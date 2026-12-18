@@ -173,6 +173,7 @@ mod objects {
                 vec![]
             })
             .goes_by_address(&[0x00aa_1070])
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -219,7 +220,7 @@ mod objects {
             nimain_objects::tri_strips_create() -> u32
         ))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a8_0540])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -240,7 +241,7 @@ mod objects {
             nimain_objects::tri_shape_create_object() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a8_0540])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -262,6 +263,7 @@ mod objects {
     fn tri_shape_constructor_and_create() {
         Diff::new(entry!(0x00a7_44a0, nimain_objects::tri_shape_construct(Ptr) -> Ptr))
             .family(&geometry::GEOMETRY)
+            .goes_by_address(&[0x00a8_0540])
             .inputs(&[Input::Word])
             .setup(|e, c| {
                 e.register(GEOMETRY_CONSTRUCT, |_, _| Ret::default());
@@ -282,6 +284,7 @@ mod objects {
             ) -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a6_7b20])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register(GEOMETRY_DATA_CONSTRUCT, |_, _| Ret::default());
@@ -333,6 +336,7 @@ mod objects {
             nimain_objects::tri_based_geom_construct(Ptr) -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a8_0540])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let mark = c.word(0);
@@ -349,6 +353,7 @@ mod objects {
             nimain_objects::tri_based_geom_destruct(Ptr)
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a8_0580])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let mark = c.word(0);
@@ -369,6 +374,7 @@ mod objects {
             ) -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a6_7b20])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let w = c.word(0);
@@ -409,6 +415,7 @@ mod objects {
             e.mem.set_u32(this, c.word(0));
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -432,7 +439,7 @@ mod objects {
             nimain_objects::screen_elements_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a8_0540])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -457,7 +464,7 @@ mod objects {
             nimain_objects::vector_extra_data_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a7_b2e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -489,6 +496,7 @@ mod objects {
             e.mem.set_u32(this + 8, 0xdead_beef);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -507,6 +515,7 @@ mod objects {
             e.mem.set_u32(this, 0x3333);
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -597,6 +606,7 @@ mod objects_more {
             nimain_objects::point_light_construct(Ptr) -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a7_1f60])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(NI_LIGHT_CONSTRUCT, |_, _| Ret::default());
@@ -611,7 +621,7 @@ mod objects_more {
             nimain_objects::point_light_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a7_1f60])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             cell(e, c.word(0));
@@ -656,6 +666,7 @@ mod objects_more {
             e.register(OBJECT_BASE_CONSTRUCTOR, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00a5_c200])
         .run()
         .assert_same();
         Diff::new(entry!(0x00a8_1520, nimain_objects::shade_property_build()))
@@ -692,6 +703,7 @@ mod objects_more {
                 });
                 vec![]
             })
+            .goes_by_address(&[0x00a5_c200])
             .run()
             .assert_same();
         Diff::new(entry!(
@@ -811,6 +823,7 @@ mod objects_more {
             }
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a5_9a90])
         .run()
         .assert_same();
         Diff::new(entry!(

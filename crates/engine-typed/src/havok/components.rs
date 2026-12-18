@@ -2832,7 +2832,7 @@ pub fn bhkragdolltemplate_query_operator_new(e: &mut Engine) -> Ptr {
             .call(0x00cb_af20, &args![Ptr::<()>::new(block)])
             .ptr::<()>();
     }
-    e.call(0x00a5_b950, &args![object, RAGDOLL_TEMPLATE_NAME]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(object), crate::word_as(RAGDOLL_TEMPLATE_NAME)); registers object, RAGDOLL_TEMPLATE_NAME);
     object
 }
 

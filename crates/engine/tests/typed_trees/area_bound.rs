@@ -527,6 +527,7 @@ fn area_bound_build_walls() {
     .translation_calls_plainly(COLLIDABLE_LOCK)
     .max_cases(MAX_CASES)
     .setup(walls)
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -1197,6 +1198,7 @@ fn area_bound_update() {
     .translation_calls_plainly(COLLIDABLE_LOCK)
     .max_cases(MAX_CASES)
     .setup(touched)
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

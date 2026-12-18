@@ -1110,6 +1110,7 @@ fn scene_object_new() {
             }
             vec![b]
         })
+        .goes_by_address(&[0x00a5_c200])
         .run()
         .assert_same();
 }
@@ -1137,6 +1138,7 @@ fn scene_object_drop() {
             vec![n]
         })
         .goes_by_address(&[0x004a_4650])
+        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
 }
@@ -1152,6 +1154,7 @@ fn scene_node_new() {
             world(e);
             vec![e.mem.alloc(0xac), case.word(0)]
         })
+        .goes_by_address(&[0x00a5_c200])
         .run()
         .assert_same();
 }
@@ -1176,6 +1179,7 @@ fn scene_node_drop() {
             vec![n]
         })
         .goes_by_address(&[0x004a_4650])
+        .goes_by_address(&[0x00a5_c240])
         .run()
         .assert_same();
 }
@@ -1196,6 +1200,7 @@ fn scene_node_delete() {
         vec![n, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460, 0x004a_4650])
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }
@@ -1390,6 +1395,7 @@ fn camera_new() {
         }
         vec![b]
     })
+    .goes_by_address(&[0x00a5_c200])
     .run()
     .assert_same();
 }
@@ -1413,6 +1419,7 @@ fn camera_delete() {
         vec![c, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460, 0x004a_4650])
+    .goes_by_address(&[0x00a5_c240])
     .run()
     .assert_same();
 }

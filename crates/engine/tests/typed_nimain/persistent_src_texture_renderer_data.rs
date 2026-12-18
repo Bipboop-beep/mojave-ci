@@ -2,6 +2,7 @@
 //! allocation/free, link, streamables, equality, loader registration, deleting destructor,
 //! binary save and load, viewer strings.
 
+use super::math_world::{object_viewer_doubles, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -14,10 +15,6 @@ const FREE_BLOCK: u32 = 0x00aa_10f0;
 const OBJECT_STREAM_BASE: u32 = 0x00a8_9af0;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
-const OBJECT_REGISTER: u32 = 0x00a5_d2f0;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_LOAD: u32 = 0x00a5_d610;
-const OBJECT_VIEWER: u32 = 0x00a5_d6e0;
 const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
 const PIXEL_FORMAT_LOAD: u32 = 0x00a7_ced0;
 const PIXEL_FORMAT_SAVE: u32 = 0x00a7_d1a0;
@@ -179,7 +176,11 @@ fn persistent_register_streamables() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         let base = c.word(0);
-        e.register_double(OBJECT_REGISTER, move |_, _| base.into_ret());
+        let stream_vt = e.mem.alloc(0x30);
+        e.mem.set_u32(stream_vt + 0x24, 0x0330_0204);
+        e.register_double(0x0330_0204, move |_, _| base.into_ret());
+        let stream = e.mem.alloc(0x10);
+        e.mem.set_u32(stream, stream_vt);
         let this = e.mem.alloc(0x94);
         if c.word(1) == 1 {
             let palette = e.mem.alloc(0x20);
@@ -189,7 +190,7 @@ fn persistent_register_streamables() {
             e.register(0x0330_0200, |_, _| Ret::default());
             e.mem.set_u32(this + 0x90, palette);
         }
-        vec![this, 0x4444]
+        vec![this, stream]
     })
     .run()
     .assert_same();
@@ -212,13 +213,16 @@ fn persistent_is_equal() {
     ])
     .setup(|e, c| {
         e.map(0x011f_5000, 0x1000);
+        let rtti_name = e.mem.alloc(0x20);
+        e.mem.write(rtti_name, b"NiPersistent\0");
+        e.mem.set_u32(RTTI, rtti_name);
         let format_differs = c.word(1);
-        e.register_double(OBJECT_IS_EQUAL, |_, _| 1u32.into_ret());
         e.register_double(PIXEL_FORMAT_COMPARE, move |_, _| format_differs.into_ret());
         let a = data(e, 10);
         let b = data(e, 10);
         // `b`'s vtable answers an RTTI chain ending at the class record.
         let derived = e.mem.alloc(8);
+        e.mem.set_u32(derived, rtti_name);
         e.mem.set_u32(derived + 4, RTTI);
         let answer = match c.word(0) {
             0 => RTTI,
@@ -226,6 +230,10 @@ fn persistent_is_equal() {
             2 => 0,
             _ => RTTI,
         };
+        let vtable_a = e.mem.alloc(0x10);
+        e.mem.set_u32(vtable_a + 8, 0x0330_0304);
+        e.mem.set_u32(a, vtable_a);
+        e.register(0x0330_0304, |_, _| RTTI.into_ret());
         let vtable = e.mem.alloc(0x10);
         e.mem.set_u32(vtable + 8, 0x0330_0300);
         e.mem.set_u32(b, vtable);
@@ -369,7 +377,6 @@ fn persistent_load_binary() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.map(0x011f_5000, 0x1000);
-        e.register(OBJECT_LOAD, |_, _| Ret::default());
         e.register(PIXEL_FORMAT_LOAD, |_, _| Ret::default());
         e.register(READ_LINK_ID, |_, _| Ret::default());
         e.register(MEMCPY, |e, a| {
@@ -425,9 +432,10 @@ fn persistent_get_viewer_strings() {
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 9])])
     .setup(|e, c| {
+        object_world(e);
         e.map(0x011f_5000, 0x1000);
         e.mem.set_u32(RTTI, 0x011f_5100);
-        e.register(OBJECT_VIEWER, |_, _| Ret::default());
+        object_viewer_doubles(e);
         e.register(GET_VIEWER_STRING, |_, _| 0x5000u32.into_ret());
         e.register(GET_VIEWER_STRING_UINT, |_, a| (0x6000 + a[1]).into_ret());
         e.register(GET_VIEWER_STRING_TEXT, |_, _| 0x7000u32.into_ret());

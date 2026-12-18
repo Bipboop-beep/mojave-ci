@@ -43,8 +43,6 @@ const EXTRA_DATA_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a5_7420;
 const BASE_LOAD_BINARY: u32 = 0x00a5_71a0;
 const BASE_SAVE_BINARY: u32 = 0x00a5_7130;
 /// `NiFloatsExtraData::GetValue` (`00a89020`, the float in ST0) and `SetValue` (`00a89000`).
-const FLOATS_EXTRA_DATA_GET_VALUE: u32 = 0x00a8_9020;
-const FLOATS_EXTRA_DATA_SET_VALUE: u32 = 0x00a8_9000;
 /// `NiFloatInterpolator`'s constructor (`00a3c390`), `SetPoseValue` (`00a3c500`) and `NiRTTI`
 /// record.
 const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c390;
@@ -191,9 +189,11 @@ pub fn create_pose_interpolator(e: &mut Engine, this: Ptr, _unused: u32) -> Ptr 
     }
     let index = e.mem.u32(this.addr().wrapping_add(FLOATS_INDEX));
     let extra = e.mem.u32(this.addr().wrapping_add(EXTRA_DATA));
-    let value = e
-        .call(FLOATS_EXTRA_DATA_GET_VALUE, &args![extra, index])
-        .f64();
+    let value = f64::from(engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_9020,
+        crate::nimain::floats_extra_data::get_value(e, crate::word_as(extra), index)
+    ));
     e.call(
         FLOAT_INTERPOLATOR_CONSTRUCT,
         &args![block, x87_store32(value)],
@@ -280,9 +280,11 @@ pub fn synchronize_pose_interpolator(e: &mut Engine, this: Ptr, interpolator: Pt
     };
     let index = e.mem.u32(this.addr().wrapping_add(FLOATS_INDEX));
     let extra = e.mem.u32(this.addr().wrapping_add(EXTRA_DATA));
-    let value = e
-        .call(FLOATS_EXTRA_DATA_GET_VALUE, &args![extra, index])
-        .f64();
+    let value = f64::from(engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_9020,
+        crate::nimain::floats_extra_data::get_value(e, crate::word_as(extra), index)
+    ));
     e.call(
         FLOAT_INTERPOLATOR_SET_POSE_VALUE,
         &args![cast, x87_store32(value)],
@@ -342,7 +344,16 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
         }
         let stored = x87_quiet_bits(e.mem.u32(value.addr()));
         let index = e.mem.u32(object.wrapping_add(FLOATS_INDEX));
-        e.call(FLOATS_EXTRA_DATA_SET_VALUE, &args![extra, index, stored]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a8_9000,
+            crate::nimain::floats_extra_data::set_value(
+                e,
+                crate::word_as(extra),
+                index,
+                f32::from_bits(stored)
+            )
+        );
     });
 }
 

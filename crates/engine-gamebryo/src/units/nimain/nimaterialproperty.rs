@@ -119,7 +119,7 @@ pub fn fn_00a756d0(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    ni_material_property_ni_material_property(e, Ptr::new(block))
+    e.call(0x00a7_5650, &args![block]).ptr()
 }
 
 // Translated from 00a756f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -156,11 +156,11 @@ pub fn ni_material_property_create_clone(e: &mut Engine, this: Ptr, cloning_proc
     }
     let block = e.call(ALLOCATE, &args![0x4cu32]).u32();
     let clone = if block != 0 {
-        ni_material_property_ni_material_property(e, Ptr::new(block))
+        e.call(0x00a7_5650, &args![block]).ptr()
     } else {
         Ptr::new(0)
     };
-    fn_00a755f0(e, this, clone, cloning_process);
+    e.call(0x00a7_55f0, &args![this, clone, cloning_process]);
     clone
 }
 

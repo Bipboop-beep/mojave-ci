@@ -8380,6 +8380,7 @@ fn ob_clone_3d() {
             vec![this, reference, case.word(4)]
         })
         .goes_by_address(&[0x0043_fa80, 0x0044_7010])
+        .goes_by_address(&[0x00a5_d2c0])
         .run()
         .assert_same();
 }

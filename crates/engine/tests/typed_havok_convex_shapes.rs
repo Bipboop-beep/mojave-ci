@@ -128,6 +128,7 @@ mod convex_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -307,6 +308,7 @@ mod convex_sweep_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -383,6 +385,7 @@ mod convex_sweep_shape {
                 }
                 vec![]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -454,6 +457,7 @@ mod convex_sweep_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -593,6 +597,7 @@ mod cylinder_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -609,6 +614,7 @@ mod cylinder_shape {
             construction_doubles(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -635,6 +641,7 @@ mod cylinder_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -701,6 +708,7 @@ mod cylinder_shape {
                 construction_doubles(e);
                 vec![]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -793,6 +801,7 @@ mod cylinder_shape {
             e.register(0x0900_00c4, nothing);
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -1183,6 +1192,7 @@ mod convex_list_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -1200,6 +1210,7 @@ mod convex_list_shape {
                 }
                 vec![e.mem.alloc(0x20)]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -1288,6 +1299,7 @@ mod convex_list_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -1306,6 +1318,7 @@ mod convex_list_shape {
                 }
                 vec![]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -1465,6 +1478,7 @@ mod convex_list_shape {
             let this = object_with_slots(e, 0x100, &[(0xc4, SLOT_C4)]);
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -1913,6 +1927,7 @@ mod convex_transform_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -1927,6 +1942,7 @@ mod convex_transform_shape {
                 counters(e);
                 vec![e.mem.alloc(0x20)]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -1972,6 +1988,7 @@ mod convex_transform_shape {
                 counters(e);
                 vec![]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -2160,6 +2177,7 @@ mod convex_transform_shape {
             let this = object_with_slots(e, 0x100, &[(0xc4, SLOT_C4)]);
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -2307,6 +2325,7 @@ mod convex_transform_shape {
             let (this, _, _) = transform_shape(e, child);
             vec![this, parent, c.word(1)]
         })
+        .goes_by_address(&[0x00a5_b950])
         .run()
         .assert_same();
     }
@@ -2379,6 +2398,7 @@ mod convex_transform_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -2578,6 +2598,7 @@ mod convex_vertices_shape {
             crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }
@@ -2592,6 +2613,7 @@ mod convex_vertices_shape {
                 counters(e);
                 vec![e.mem.alloc(0x20)]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -2631,6 +2653,7 @@ mod convex_vertices_shape {
                 counters(e);
                 vec![]
             })
+            .goes_by_address(&[0x00a5_d3a0])
             .run()
             .assert_same();
     }
@@ -2722,6 +2745,7 @@ mod convex_vertices_shape {
             let this = object_with_slots(e, 0x100, &[(0xc4, SLOT_C4)]);
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
     }
@@ -3087,6 +3111,7 @@ mod convex_vertices_shape {
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
     }

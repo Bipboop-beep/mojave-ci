@@ -179,7 +179,7 @@ fn scale_geometry_locked_points() {
         0x0053_7b10,
         0x0065_b390,
     ])
-    .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0054_95f0, 0x00a6_7360, 0x00a6_73d0, 0x00a6_7410])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -329,7 +329,7 @@ fn mark_changed() {
     Diff::new(entry!(0x009a_be40, run_009ab9c0::mark_changed(Ptr, u32)))
         .family(&AI)
         .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
-        .goes_by_address(&[0x0054_95f0])
+        .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
         .setup(|e, _| {
             tree_doubles(e);
             let geometry = object(e, RTTI_NI_GEOMETRY);

@@ -22,28 +22,19 @@ image! {
     /// name) and its text keys (`NiTextKey`, 8 bytes each: the time, then the text as an
     /// `NiFixedString`), allocated with their count in the word before them.
     pub struct NiTextKeyExtraData / NiTextKeyExtraDataImage: 0x14 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `NiObject::m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `NiExtraData::m_pcName` (Xbox PDB): an `NiFixedString` handle.
         0x08 m_pcName: u32,
-        /// `m_uiNumKeys` (Xbox PDB).
         0x0C m_uiNumKeys: u32,
-        /// `m_pKeys` (Xbox PDB): `NiTextKey *`.
         0x10 m_pKeys: u32,
     }
 
     /// `NiBinaryStream` (Xbox PDB), 0x10 bytes as this unit reads it: the position and the read
     /// and write function pointers.
     pub struct NiBinaryStream / NiBinaryStreamImage: 0x10 {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `m_uiAbsoluteCurrentPos` (Xbox PDB).
         0x04 m_uiAbsoluteCurrentPos: u32,
-        /// `m_pfnRead` (Xbox PDB).
         0x08 m_pfnRead: u32,
-        /// `m_pfnWrite` (Xbox PDB).
         0x0C m_pfnWrite: u32,
     }
 }
@@ -70,20 +61,12 @@ const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 /// (`00a7b330`, (clone, cloning process)), `RegisterStreamables` (`00a7b290`, a bool),
 /// `SaveBinary` (`00a7b2c0`), `LoadBinary` (`00a7b4a0`) and `GetViewerStrings`
 /// (`00a7b580`): all `thiscall`.
-const EXTRA_DATA_CONSTRUCT: u32 = 0x00a7_b2e0;
-const EXTRA_DATA_DESTRUCT: u32 = 0x00a7_b300;
-const EXTRA_DATA_COPY_MEMBERS: u32 = 0x00a7_b330;
-const EXTRA_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
-const EXTRA_DATA_SAVE_BINARY: u32 = 0x00a7_b2c0;
-const EXTRA_DATA_LOAD_BINARY: u32 = 0x00a7_b4a0;
-const EXTRA_DATA_GET_VIEWER_STRINGS: u32 = 0x00a7_b580;
 /// A text key's destructor (`00a57870`), text assignment (`00a57890`, the source fixed string),
 /// `RegisterStreamables` (`00a57850`), `LoadBinary` (`00a578d0`) and `SaveBinary`
 /// (`00a57930`): all `thiscall` on the key.
 const TEXT_KEY_REGISTER_STREAMABLES: u32 = 0x00a5_7850;
 const TEXT_KEY_LOAD_BINARY: u32 = 0x00a5_78d0;
 /// `NiObject::IsEqual` (`00a5d470`; a bool).
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 /// `NiGetViewerString` (`cdecl`, the text) and its overloads for a count (`00a7d510`), a
 /// float (`00a7d550`) and a text (`00a7d5e0`), each `cdecl` (name, value): each answers a new
 /// string.
@@ -187,10 +170,11 @@ fn string_length(e: &Engine, text: u32) -> u32 {
 /// `NiTextKeyExtraData::RegisterStreamables` (Xbox PDB; `thiscall`, the stream): false when
 /// `NiExtraData::RegisterStreamables` says so; otherwise each key's own (`00a57850`) and true.
 pub fn register_streamables(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, stream: Ptr) -> bool {
-    if !e
-        .call(EXTRA_DATA_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
-    {
+    if !engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b290,
+        crate::nimain::extra_data::register_streamables(e, crate::word_as(this), stream)
+    ) {
         return false;
     }
     let mut index = 0u32;
@@ -225,7 +209,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiTextKeyExtraData> {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(EXTRA_DATA_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2e0,
+        crate::nimain::extra_data::construct(e, crate::word_as(block))
+    );
     let this = Ptr::<NiTextKeyExtraData>::new(block);
     e.mem.set_u32(block, VTABLE);
     e.set(this, NiTextKeyExtraData::m_uiNumKeys, 0);
@@ -242,7 +230,7 @@ pub fn is_equal(
     this: Ptr<NiTextKeyExtraData>,
     other: Ptr<NiTextKeyExtraData>,
 ) -> bool {
-    if other.is_null() || !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if other.is_null() || !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let count = e.get(this, NiTextKeyExtraData::m_uiNumKeys);
@@ -280,9 +268,15 @@ pub fn copy_members(
     clone: Ptr<NiTextKeyExtraData>,
     cloning_process: Ptr,
 ) {
-    e.call(
-        EXTRA_DATA_COPY_MEMBERS,
-        &args![this, clone, cloning_process],
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b330,
+        crate::nimain::extra_data::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            cloning_process.addr()
+        )
     );
     let count = e.get(this, NiTextKeyExtraData::m_uiNumKeys);
     e.set(clone, NiTextKeyExtraData::m_uiNumKeys, count);
@@ -325,7 +319,11 @@ pub fn copy_members(
 /// `NiExtraData::SaveBinary`, the 4-byte key count (the count word being the stream
 /// argument's own stack slot), then each key's `SaveBinary` (`00a57930`).
 pub fn save_binary(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, stream: Ptr) {
-    e.call(EXTRA_DATA_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b2c0,
+        crate::nimain::extra_data::save_binary(e, crate::word_as(this), stream)
+    );
     e.with_stack(4, |e, count| {
         write_bytes(
             e,
@@ -374,7 +372,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<NiTextKeyExtraData>) {
             &args![MEMORY_MANAGER, keys.wrapping_sub(4)],
         );
     }
-    e.call(EXTRA_DATA_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00a46da0
@@ -392,7 +394,11 @@ pub fn create_clone(
         crate::crt::ni_file::allocate(e, OBJECT_SIZE)
     );
     if block != 0 {
-        e.call(EXTRA_DATA_CONSTRUCT, &args![block]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a7_b2e0,
+            crate::nimain::extra_data::construct(e, crate::word_as(block))
+        );
         e.mem.set_u32(block, VTABLE);
         e.mem.set_u32(block.wrapping_add(0xc), 0);
         e.mem.set_u32(block.wrapping_add(0x10), 0);
@@ -408,7 +414,11 @@ pub fn create_clone(
 /// allocation fails), each key read by `NiTextKey::LoadBinary`, and the count and keys
 /// stored. A count of 0 leaves the fields as they are.
 pub fn load_binary(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, stream: Ptr) {
-    e.call(EXTRA_DATA_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b4a0,
+        crate::nimain::extra_data::load_binary(e, crate::word_as(this), stream)
+    );
     let count = e.with_stack(8, |e, slots| {
         let count_word = slots.addr();
         let byte_count = slots.addr().wrapping_add(4);
@@ -470,7 +480,11 @@ pub fn scalar_deleting_destructor(
 /// pointers), and the three temporary strings are freed (`00aa10f0`).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, strings: Ptr) {
     let s = strings.addr();
-    e.call(EXTRA_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b580,
+        crate::nimain::extra_data::get_viewer_strings(e, crate::word_as(this), strings)
+    );
     // The strings argument's own stack slot holds each string, then the key index.
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();

@@ -407,7 +407,6 @@ const BUILD_DISTANT_3D: u32 = 0x0051_cba0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
 const CREATE_BILLBOARD_INSTANCES: u32 = 0x00b5_9ae0;
-const CREATE_DEEP_COPY: u32 = 0x00a5_d510;
 const CREATE_TEXTURE_FROM_FILE: u32 = 0x00a5_fe30;
 const CREATE_TEXTURE_FROM_FIXED_NAME: u32 = 0x00a6_1040;
 const DATA_HANDLER: u32 = 0x011d_df38;
@@ -502,7 +501,6 @@ const MODEL_MAP_CONSTRUCT: u32 = 0x0044_92c0;
 const MODEL_MAP_NEXT_ENTRY: u32 = 0x0044_c640;
 const MODEL_RUN_SOURCE_LINE: u32 = 0x3b8;
 const MTIDLE_FILE: u32 = 0x0101_6fa0;
-const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
 const NO_FILE_FOR_TEXTURE_ENTRY_MESSAGE: u32 = 0x0101_67e8;
 const NO_FILE_FOR_TEXTURE_NAME_MESSAGE: u32 = 0x0101_67b8;
 const OUTPUT_MODEL_MAP_CONTENTS: u32 = 0x0044_3270;
@@ -522,7 +520,6 @@ const QUEUE_MODELS_SOURCE_LINE: u32 = 0x752;
 const REEXPORT_MESSAGE: u32 = 0x0101_65c8;
 const REEXPORT_WITH_FILE_MESSAGE: u32 = 0x0101_6618;
 const REFERENCE_MAP_CONSTRUCT: u32 = 0x0044_b750;
-const REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const REPLACEMENT_CONTEXT: u32 = 0x33;
 const REPLACEMENT_KF_LIST_MAP_CONSTRUCT: u32 = 0x0044_bbe0;
 const REPLACEMENT_SOURCE_LINE: u32 = 0xe9f;
@@ -1112,7 +1109,7 @@ pub(crate) fn helmet_orient_child(
         crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(child))
     )
     .addr();
-    e.call(CREATE_DEEP_COPY, &args![part, spare_pointer]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(part), crate::word_as(spare_pointer)); registers part, spare_pointer);
     let deep_copy = ni_pointer_get(e, spare_pointer);
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -2671,7 +2668,7 @@ pub fn model_init_model(
                 crate::cell_refs::fields::modelloader_return_constant_1(e)
             );
             let root = ni_pointer_get(e, object_3d);
-            e.call(REMOVE_PROPERTY, &args![root, property_type]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b230, crate::nimain::av_object::remove_property_discard(e, crate::word_as(root), crate::word_as(property_type)); registers root, property_type);
             stripped = true;
         }
     }
@@ -2713,7 +2710,7 @@ pub fn model_init_model(
                 crate::interface::interface_cpp::fn_00702440(e)
             );
             let root = ni_pointer_get(e, object_3d);
-            e.call(REMOVE_PROPERTY, &args![root, property_type]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b230, crate::nimain::av_object::remove_property_discard(e, crate::word_as(root), crate::word_as(property_type)); registers root, property_type);
             stripped = true;
         }
     }
@@ -3536,7 +3533,7 @@ pub fn queued_reference_use_distant_3d(e: &mut Engine, this: Ptr<QueuedReference
             if found != 0 {
                 let root = typed_call!(crate::dispatch::FAMILY,0x0043_b230,crate::dispatch::scene::first_controller(e,Ptr::new(found)); inline);
                 if !root.is_null() {
-                    let clone = e.call(NI_OBJECT_CLONE, &args![root]).u32();
+                    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(root)); registers root).u32();
                     if clone != 0 {
                         fade_node = e.vcall(clone, 0xc, &args![]).u32();
                         if fade_node == 0 {

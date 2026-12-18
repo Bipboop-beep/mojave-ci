@@ -156,6 +156,7 @@ fn is_equal() {
         let vtable = stand_ins(e, 0);
         vec![buffer(e, vtable, 0), case.word(0)]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -245,6 +246,7 @@ fn construct() {
             stand_ins(e, 0);
             vec![patterned(e, BUFFER_SIZE)]
         })
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -268,6 +270,7 @@ fn destructor() {
             let data = data(e, vtable, case.word(0));
             vec![buffer(e, vtable, data)]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -285,6 +288,7 @@ fn scalar_deleting_destructor() {
         let data = data(e, vtable, case.word(0));
         vec![buffer(e, vtable, data), case.word(1)]
     })
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -355,6 +359,7 @@ fn create() {
         })
         // A failed allocation writes the sides through 0.
         .expect_stops(|case| case.word(2) == 1)
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -381,6 +386,7 @@ fn create_with_data() {
         vec![32, 16, data]
     })
     .expect_stops(|case| case.word(0) == 2 && case.word(1) == 1)
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -404,6 +410,7 @@ fn get_viewer_strings() {
             e.mem.set_u16(strings + 0xe, 5 + case.word(0) as u16);
             vec![patterned(e, 0x40), strings]
         })
+        .goes_by_address(&[0x00a5_d6e0])
         .run()
         .assert_same();
 }

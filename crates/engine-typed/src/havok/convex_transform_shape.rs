@@ -40,7 +40,6 @@ const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
-const SET_NAME: u32 = 0x00a5_b950;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const NODE_NAME: u32 = 0x010c_4074;
 /// Imports: `InterlockedIncrement` and `InterlockedDecrement` (stdcall, one argument).
@@ -604,7 +603,7 @@ pub fn bhk_convex_transform_shape_build_display_geometry(
         let name = e.call(FIXED_STRING_CREATE, &args![NODE_NAME]).u32();
         e.with_stack(4, |e, holder| {
             e.mem.set_u32(holder.addr(), name);
-            e.call(SET_NAME, &args![node, holder]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(holder)); registers node, holder);
         });
         if name != e.global::<u32>(EMPTY_FIXED_STRING) {
             e.call(INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);

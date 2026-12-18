@@ -361,6 +361,7 @@ fn art_create() {
     .float_sweep(FLOAT_SWEEP)
     .setup(art_setup)
     .expect_stops(art_stops)
+    .goes_by_address(&[0x00a5_bca0, 0x00a5_c200])
     .run()
     .assert_same();
 }
@@ -457,6 +458,7 @@ fn art_create_rounding() {
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)
     .setup(art_setup)
+    .goes_by_address(&[0x00a5_bca0, 0x00a5_c200])
     .run()
     .assert_same();
 }

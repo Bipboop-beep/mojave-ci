@@ -3715,7 +3715,7 @@ pub fn surgery_menu_shutdown_3d_elements(e: &mut Engine) {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, SKIN_HOLDER)
     );
-    e.call(0x00a5_b230, &args![skin, property]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b230, crate::nimain::av_object::remove_property_discard(e, crate::word_as(skin), crate::word_as(property)); registers skin, property);
     let skin = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0055_9450,

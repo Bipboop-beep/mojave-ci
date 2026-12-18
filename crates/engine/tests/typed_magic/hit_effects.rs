@@ -186,6 +186,7 @@ fn magic_model_hit_effect_construct() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }
@@ -213,6 +214,7 @@ fn magic_shader_hit_effect_construct() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

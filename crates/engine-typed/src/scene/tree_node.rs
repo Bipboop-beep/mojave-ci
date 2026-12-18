@@ -19,12 +19,9 @@ use tree_model::{assign, hold, new_object, new_pointer_array, release_pointer, B
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const FADE_NODE_DESTRUCT: u32 = 0x00b4_e1e0;
 const SET_LOD_MULTIPLIER_TYPE: u32 = 0x00b4_dec0;
-const REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// `BSStringT`'s constructor and destructor.
 /// `NiNode::GetViewerStrings`, `NiGetViewerString` (`cdecl`), the string list's append and the
 /// bounded format (`cdecl(buffer, size, format, ..)`).
-const NODE_VIEWER_STRINGS: u32 = 0x00a5_ea70;
 const VIEWER_STRING: u32 = 0x00a7_d330;
 const FORMAT: u32 = 0x0040_6d00;
 
@@ -60,16 +57,11 @@ image! {
     /// `BSTreeNode` (Xbox PDB).
     pub struct BSTreeNode / TreeNodeImage: 0xf8 {
         0x00 base: Inline<NiNode> = NiNodeImage,
-        /// The rest of `BSFadeNode`.
         0xac fade: [u32; 14],
-        /// `NiPointer<BSTreeModel>`.
         0xe4 spTreeModel: Ptr = u32,
-        /// Arrays of `NiPointer<NiGeometry>`, each with its count in the word before it.
         0xe8 pspBranchLevels: Ptr = u32,
         0xec pspLeafLevels: Ptr = u32,
-        /// `NiPointer<NiTriShape>`.
         0xf0 spBillboard: Ptr = u32,
-        /// When the bodies in the leaves are looked at next, as [`trees::timer_fires`] keeps it.
         0xf4 fTimer: f32 = f32,
     }
 }
@@ -177,7 +169,7 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeNode>, model: u32, body: u32) -
     }
     assign(e, billboard_pointer(this), 0);
     let flags = typed_call!(FAMILY, 0x0066_b660, havok_flags(e));
-    e.call(ADD_EXTRA_DATA, &args![this, flags]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(this), crate::word_as(flags)); registers this, flags);
 
     if world_object(e, this, body) != 0 {
         let collision = new_object(e, COLLISION_OBJECT_SIZE, |e, block| {
@@ -388,7 +380,7 @@ pub fn set_billboard_property(e: &mut Engine, this: Ptr<BSTreeNode>, property: u
             return false;
         }
         let billboard = pointer(e, held);
-        e.call(REMOVE_PROPERTY, &args![billboard, PROPERTY_TEXTURING]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b230, crate::nimain::av_object::remove_property_discard(e, crate::word_as(billboard), crate::word_as(PROPERTY_TEXTURING)); registers billboard, PROPERTY_TEXTURING);
     }
     let billboard = pointer(e, held);
     e.call(ATTACH_PROPERTY, &args![billboard, property]);
@@ -399,7 +391,7 @@ pub fn set_billboard_property(e: &mut Engine, this: Ptr<BSTreeNode>, property: u
 /// `BSTreeNode::GetViewerStrings` (`thiscall(this, strings)`, `RET 4`): the lines a scene viewer
 /// shows for the node, each a new block the list takes.
 pub fn viewer_strings(e: &mut Engine, this: Ptr<BSTreeNode>, strings: u32) {
-    e.call(NODE_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ea70, crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     // The list takes a string by the address of a pointer to it.
     e.with_stack(8, |e, held| {
         let (class, line) = (held.addr() + 4, held.addr());

@@ -189,6 +189,7 @@ impl Common for Diff {
             // The geometry data's vertex count (`004a8ae0`, its word at +8): the typed morph reads it
             // in place.
             .ignore_calls(&[0x004a_8ae0])
+            .goes_by_address(&[0x00a6_7410])
             .local_at(0x00a6_7410, 1, 0xc)
             .allow_nan_payloads()
             .max_cases(160)

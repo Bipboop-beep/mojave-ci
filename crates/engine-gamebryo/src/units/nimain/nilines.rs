@@ -161,7 +161,7 @@ pub fn ni_lines_render_immediate(e: &mut Engine, this: Ptr, renderer: Ptr) {
 /// the clone.
 pub fn ni_lines_create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
     let clone = Ptr::new(new_lines(e));
-    ni_lines_copy_members(e, this, clone, cloning_process);
+    e.call(0x00a8_0400, &args![this, clone, cloning_process]);
     clone
 }
 

@@ -41,12 +41,6 @@ const EULER_KEYS: u32 = 4;
 /// `NiObject`'s constructor and destructor body (`thiscall`, no stack words), its `LoadBinary`
 /// (`thiscall`, the stream), `IsEqual`, `CreateDeepCopy` (the `NiPointer` slot to fill) and
 /// `GetViewerStrings`; the base `SaveBinary` this class calls.
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const OBJECT_CREATE_DEEP_COPY: u32 = 0x00a5_d510;
-const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const BASE_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// The animation key function tables, one word per key type: the delete functions (`cdecl`, the
 /// keys) of the rotation (`011f38d0`), position (`011f38b8`) and scale (`011f38a0`) keys; the
@@ -264,7 +258,7 @@ pub fn create(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(OBJECT_CONSTRUCT, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     let this = Ptr::new(block);
     e.mem.set_u16(at(this, ROT_COUNT), 0);
     e.mem.set_u32(at(this, ROT_KEYS), 0);
@@ -303,7 +297,7 @@ pub fn take_scale_keys(e: &mut Engine, this: Ptr, keys: u32, count: u32, kind: u
 /// bytes are equal, and every key of each list equals the other's (the equal function of its
 /// type: rotation `011f3b10`, position `011f3af8`, scale `011f3ae0`; `this`'s count and size).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     for channel in &CHANNELS {
@@ -347,7 +341,7 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
     delete_rotation_keys(e, this);
     delete_keys(e, this, &CHANNELS[1], POS_DELETE);
     delete_keys(e, this, &CHANNELS[2], SCALE_DELETE);
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a4e2e0
@@ -394,7 +388,7 @@ pub fn get_sequence_data(e: &mut Engine, this: Ptr, begin: f32, end: f32, data: 
         let keys_word = count_word + 4;
         let copy_slot = count_word + 8;
         e.mem.set_u32(copy_slot, 0);
-        e.call(OBJECT_CREATE_DEEP_COPY, &args![this, copy_slot]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(this), crate::word_as(copy_slot)); registers this, copy_slot);
         let copy = e.mem.u32(copy_slot);
         if copy != 0 {
             interlocked_increment(e, copy.wrapping_add(4));
@@ -485,8 +479,6 @@ fn read_word(e: &mut Engine, stream: Ptr, destination: u32, count: u32) {
 struct KeyList {
     kind_slot: u32,
     count_slot: u32,
-    /// The local whose low byte the key size byte is stored into (the type's own slot for
-    /// rotations, the byte-count word otherwise).
     size_slot: u32,
     size_by_type: u32,
     create_table: u32,
@@ -535,7 +527,7 @@ fn load_key_list(e: &mut Engine, this: Ptr, stream: Ptr, count_word: u32, list: 
 /// rotation list's load function is given the key size byte over the type word's low byte; the
 /// other two the size byte alone (their byte-count word was 4).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     // Stack words: the stream argument's slot (the counts) and two locals.
     e.with_stack(0xc, |e, slots| {
         let count_word = slots.addr();
@@ -631,7 +623,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// the size when the 16-bit size (+0xA) has reached the capacity (+0x8); each text goes in through
 /// the strings argument's stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    e.call(OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let append = |e: &mut Engine, text: u32| {
             e.mem.set_u32(slot.addr(), text);

@@ -399,7 +399,6 @@ const N045_PLAYER: u32 = 0x011d_ea3c;
 const N045_POINT_PLUS: u32 = 0x0043_9e90;
 const N045_ROTATION_TO_VECTOR: u32 = 0x00c4_b8a0;
 const N045_TES: u32 = 0x011d_ea10;
-const N045_TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const NAME_SLOT: u32 = 0x130;
 const NODE_ACTOR: u32 = 0x0103_b178;
 const NODE_DYNAMIC: u32 = 0x0103_b160;
@@ -5452,10 +5451,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
                 e.mem.u32(at(0x13c)),
             );
             e.call(N045_ROTATION_TO_VECTOR, &args![at(0x190), x, y, z]);
-            e.call(
-                N045_TO_EULER_ANGLES,
-                &args![at(0x190), at(0x34), at(0x30), at(0x2c)],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(at(0x190)), crate::word_as(at(0x34)), crate::word_as(at(0x30)), crate::word_as(at(0x2c))); registers at(0x190), at(0x34), at(0x30), at(0x2c));
             e.mem.set_u8(at(0x35), 1);
             let arg0 = at(0xf0);
             let arg1 = at(0x28);

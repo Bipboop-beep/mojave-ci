@@ -21,7 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// `RET 0x18`; engine map `ModelLoader::LoadFile`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// `00a5d680` (`thiscall`, no stack word; engine map `NiObject::Clone_ov2`).
-const CLONE: u32 = 0x00a5_d680;
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
 /// `00a6d2d0` (`cdecl`, one word; engine map `NiTimeController::StartAnimations`).
@@ -91,7 +90,7 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
         ; words loader, name, 0u32, 1u32, 0u32, 0u32, 0u32))
         .u32();
         if model != 0 {
-            let clone = e.call(CLONE, &args![model]).u32();
+            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(model)); registers model).u32();
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,

@@ -16,7 +16,6 @@ const NI_POINTER_SET: u32 = 0x0066_b0d0;
 const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
@@ -261,7 +260,7 @@ fn make_obstacle_root(e: &mut Engine, this: Ptr) {
             crate::crt::ni_file::allocate(e, MATERIAL_PROPERTY_SIZE)
         );
         let material = if memory != 0 {
-            e.call(MATERIAL_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5650, crate::nimain::material_property::construct(e, crate::word_as(memory)); registers memory).u32()
         } else {
             0
         };

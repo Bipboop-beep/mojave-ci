@@ -1117,6 +1117,7 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         e.mem.set_u16(source + 0x34, 0x0c);
         vec![source, destination, case.word(5)]
     })
+    .goes_by_address(&[0x00a5_d3f0])
     .run()
     .assert_same();
 }
@@ -1165,6 +1166,7 @@ fn create_clone_copies_the_members() {
         vec![this, 0x9000]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a5_d3f0])
     .run()
     .assert_same();
 }

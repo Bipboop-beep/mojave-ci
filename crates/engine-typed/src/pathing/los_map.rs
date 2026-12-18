@@ -23,24 +23,15 @@ image! {
     pub struct LosMap / LosMapImage: 0x50 {
         0x00 vtable: u32,
         0x04 head_4: u32,
-        /// `NavMeshToOffsetMap` (Xbox PDB): an `NiTMap<unsigned int, unsigned int>`.
         0x08 offset_map: [u32; 4],
-        /// `pTriangleScores` (Xbox PDB): one signed byte per triangle.
         0x18 pTriangleScores: u32,
-        /// `NavMeshes` (Xbox PDB): a `BSSimpleArray<NavMeshPtr,1024>`.
         0x1c nav_meshes: Inline<SimpleArray> = SimpleArrayImage,
-        /// `iTotalTriangleCount` (Xbox PDB).
         0x2c iTotalTriangleCount: u32,
-        /// `iTotalTrianglesSeen` (Xbox PDB).
         0x30 iTotalTrianglesSeen: u32,
-        /// `iTotalTrianglesUnseen` (Xbox PDB).
         0x34 iTotalTrianglesUnseen: u32,
         0x38 head_38: u32,
-        /// `Center` (Xbox PDB): an `NiPoint3`.
         0x3c center: Inline<NiPoint3> = NiPoint3Image,
-        /// `fRadius` (Xbox PDB).
         0x48 fRadius: f32,
-        /// `fSightRadius` (Xbox PDB).
         0x4c fSightRadius: f32,
     }
 }
@@ -206,7 +197,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 const NI_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const NI_POINTER_DESTRUCT: u32 = 0x0042_fa40;
 /// `NiMaterialProperty::NiMaterialProperty` (engine map), 0x4C bytes.
-const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 /// `004bc450` (`thiscall`, `RET 4`): the material's colour from an `NiColor`.
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 /// `0068c9f0` (`thiscall`, `RET 4`): the material's alpha.
@@ -547,7 +537,7 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
         crate::crt::ni_file::allocate(e, 0x4cu32)
     );
     let property = if block != 0 {
-        e.call(MATERIAL_PROPERTY_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5650, crate::nimain::material_property::construct(e, crate::word_as(block)); registers block).u32()
     } else {
         0
     };

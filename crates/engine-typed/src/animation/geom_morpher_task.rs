@@ -51,8 +51,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const TASK_CONSTRUCT: u32 = 0x00a5_6be0;
 const TASK_DESTRUCT: u32 = 0x00a5_6c10;
 const TASK_ALLOCATE_ARRAY: u32 = 0x00a5_6ce0;
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 const SET_REALLOC: u32 = 0x00a3_11e0;
 /// `00e7f900` (`thiscall`, one stack word): the D3D pass
 /// release.
@@ -109,7 +107,7 @@ pub fn do_task(e: &mut Engine, this: Ptr) {
 /// Unnamed in the engine map: the `NiGeomMorpherUpdateTask` constructor: `NiObject`'s
 /// constructor, status 0, the vtable, no morph controller and no target. Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(NI_OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let task = this.addr();
     e.mem.set_u32(task.wrapping_add(STATUS), 0);
     e.mem.set_u32(task, NI_GEOM_MORPHER_UPDATE_TASK_VTABLE);
@@ -138,7 +136,7 @@ fn destruct_members(e: &mut Engine, task: u32) {
 /// `NiObject` destructor (`00a5d3d0`).
 pub fn destructor_body(e: &mut Engine, this: Ptr) {
     destruct_members(e, this.addr());
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a56c60
@@ -212,7 +210,7 @@ pub fn vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> u32 
         }
         task = task.wrapping_sub(TASK_SIZE);
         destruct_members(e, task);
-        e.call(NI_OBJECT_DESTRUCT, &args![task]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(task)); registers task);
     }
     if flags & 1 != 0 {
         typed_call!(

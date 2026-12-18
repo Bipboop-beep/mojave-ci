@@ -7047,6 +7047,7 @@ fn motion_initialize_controller() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c8_02d0, 0x00ce_5310])
+    .goes_by_address(&[0x00a5_d3a0])
     .run()
     .assert_same();
 }

@@ -368,7 +368,6 @@ const BOOK_PLAYER: u32 = 0x011d_ea3c;
 const BOOK_ROTATION_Z: u32 = 0x0106_503c;
 const BOOK_SCALE: u32 = 0x0101_81bc;
 const BOOK_SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
-const BOOK_SET_NAME: u32 = 0x00a5_b950;
 const BOOK_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const BOOK_START_ANIMATIONS: u32 = 0x00a6_d2d0;
 const BOUND_SCALE_DOUBLE: u32 = 0x0102_fc70;
@@ -628,7 +627,6 @@ const SETTING_POPUP_B: u32 = 0x011d_3684;
 const SET_ACTOR_BASE_VALUE: u32 = 0x0093_a7c0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const SET_CURSOR_POSITION: u32 = 0x0071_51b0;
-const SET_NAME: u32 = 0x00a5_b950;
 
 const SET_ROTATION: u32 = 0x004b_c1f0;
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
@@ -1036,7 +1034,6 @@ const TOOL_TRAITS: [(u32, u32); 8] = [
     (0x0107_76e0, 0x011d_ae9c),
 ];
 const TOOL_TRAIT_GUARD: u32 = 0x011d_aebc;
-const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const TABLE_TRAIT: u32 = 0x011d_a998;
 const LABEL_TRAIT: u32 = 0x011d_a99c;
 const WOUND_TRAIT: u32 = 0x011d_ad9c;
@@ -4661,10 +4658,7 @@ pub fn race_sex_menu_rotate_player(
         let product = frame.addr() + 0xc;
         let angles = [0x54, 0x5c, 0x58].map(|offset| frame.addr() + offset);
         crate::dispatch::copy_words(e, rotation, matrix, 9);
-        e.call(
-            TO_EULER_ANGLES,
-            &args![matrix, angles[0], angles[1], angles[2]],
-        );
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(matrix), crate::word_as(angles[0]), crate::word_as(angles[1]), crate::word_as(angles[2])); registers matrix, angles[0], angles[1], angles[2]);
         let current = e.mem.f32(angles[2]);
         let two_pi: f64 = e.global(TWO_PI_DOUBLE);
         let zero: f64 = e.global(ZERO_DOUBLE);
@@ -6048,7 +6042,7 @@ pub fn create_slot_camera(e: &mut Engine, _this: Ptr) -> u32 {
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(at(-0x18)), crate::word_as(0.0f32.to_bits()), 0u8, 0u8); words at(-0x18), 0.0f32.to_bits(), 0u32, 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(camera), crate::word_as(at(-0x18))));
         let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(at(-0x78)), crate::word_as(CAMERA_NAME))).addr();
-        e.call(SET_NAME, &args![camera, name]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(camera), crate::word_as(name)); registers camera, name);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(at(-0x78))));
     });
     camera
@@ -6927,7 +6921,7 @@ pub fn special_book_menu_init_camera(e: &mut Engine, _this: Ptr) -> u32 {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0073_3fd0, crate::interface::blackjack_menu::fn_00733fd0(e, crate::word_as(camera), crate::word_as(one)));
     });
     with_fixed_string(e, CAMERA_NAME_TEXT, |e, name| {
-        e.call(BOOK_SET_NAME, &args![camera, name]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(camera), crate::word_as(name)); registers camera, name);
     });
     camera
 }

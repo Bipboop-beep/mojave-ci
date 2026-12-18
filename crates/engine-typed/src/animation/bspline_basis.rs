@@ -19,15 +19,10 @@ const BASIS: u32 = 8;
 const PARAMETER: u32 = 0x1c;
 const WORDS: u32 = 8;
 /// `NiObject`'s constructor, destructor body, member copy and `LoadBinary`.
-const OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
-const OBJECT_DESTRUCTOR: u32 = 0x00a5_d3d0;
-const OBJECT_COPY_MEMBERS: u32 = 0x00a5_d450;
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 /// The float a new basis starts its parameter with (`01012054`), read as the exe reads it: loaded
 /// through the x87, which quiets a signalling NaN.
 const INITIAL_PARAMETER: u32 = 0x0101_2054;
 /// `NiObject::IsEqual` and the base `SaveBinary`.
-const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
 /// `NiStream`'s reader (+0x24c: its read function at +8, the byte count it has read at +4) and
 /// writer (+0x250: its write function at +0xc, the byte count at +4).
@@ -38,7 +33,6 @@ const WRITE_FUNCTION: u32 = 0xc;
 const STREAM_COUNT: u32 = 4;
 /// The parent `GetViewerStrings` (`NiObject`'s), `NiGetViewerString`, and the class name's RTTI
 /// record (`011f403c`: its first word is the name pointer).
-const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const CLASS_NAME_POINTER: u32 = 0x011f_403c;
 /// `NiTArray`'s append (`NiTPrimitiveArray<char*>`): the size at +0xA, the capacity at +8, the
@@ -61,7 +55,7 @@ fn construct(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(OBJECT_CONSTRUCTOR, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     let parameter = x87_quiet_bits(e.mem.u32(INITIAL_PARAMETER));
     e.mem.set_u32(block, VTABLE);
     e.mem.set_u32(block.wrapping_add(PARAMETER), parameter);
@@ -85,7 +79,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// null clone, as the exe does). Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     let clone = construct(e).addr();
-    e.call(OBJECT_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d450, crate::nimain::object::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     for word in 0..WORDS {
         let at = BASIS + 4 * word;
         let value = e.mem.u32(this.addr().wrapping_add(at));
@@ -98,7 +92,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
 /// `NiBSplineBasisData::IsEqual` (Xbox PDB; `thiscall`, one word: the other object):
 /// `NiObject::IsEqual`, then the same word at +8 (the basis's control point count).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     e.mem.u32(other.addr().wrapping_add(BASIS)) == e.mem.u32(this.addr().wrapping_add(BASIS))
@@ -110,7 +104,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// `flags` is set. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(OBJECT_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -127,7 +121,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 /// `(reader, this + 8, 4, &4, 1)`, the count in a stack local); the answer is added to the reader's
 /// word at +4.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let reader = e.mem.u32(stream.addr().wrapping_add(READER));
     let read_function = e.mem.u32(reader.wrapping_add(READ_FUNCTION));
     let destination = this.addr().wrapping_add(BASIS);
@@ -175,7 +169,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// capacity the array is grown by the step plus the size first, then the string is stored at the
 /// old size (all through one stack word).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(STRINGS_SIZE)));

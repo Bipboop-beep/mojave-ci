@@ -1389,7 +1389,11 @@ pub fn bgs_addon_node_sound_handle_extra_construct(e: &mut Engine, this: Ptr) ->
         crate::forms::fields::read_sound_handle_extra_tag(e)
     ))
     .ptr::<()>();
-    e.call(0x00a7_b440, &args![this, tag]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b440,
+        crate::nimain::extra_data::construct_with_name(e, this, tag)
+    );
     e.mem.set_u32(this.addr(), SOUND_HANDLE_EXTRA_VTABLE);
     engine_core::typed_call!(
         crate::extra_data::FAMILY,
@@ -1416,7 +1420,11 @@ pub fn bgs_addon_node_sound_handle_extra_destruct(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr() + FIELD_C))
     );
-    e.call(0x00a7_b300, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b300,
+        crate::nimain::extra_data::destruct(e, this)
+    );
 }
 
 // Typed from 004f9570
@@ -4589,7 +4597,7 @@ pub fn create_form_of_type_construct_23(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0051d190
 pub fn tesobjecttree_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const TEXTURE_SET_VTABLE: u32 = 0x0102_c0ec;
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this.addr(), TEXTURE_SET_VTABLE);
     this
 }
@@ -4818,7 +4826,7 @@ pub fn tesimagespacemodifier_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_C: u32 = 0xc;
     const OFFSET_10: u32 = 0x10;
     const OFFSET_14: u32 = 0x14;
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let at = this.addr();
     e.mem.set_u32(at, FLOAT_DATA_VTABLE);
     e.mem.set_u32(at + OFFSET_8, 0);
@@ -4834,7 +4842,7 @@ pub fn tesimagespacemodifier_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_8: u32 = 8;
     const FIELD_C: u32 = 0xc;
     const OFFSET_10: u32 = 0x10;
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let at = this.addr();
     e.mem.set_u32(at, COLOR_DATA_VTABLE);
     e.mem.set_u32(at + OFFSET_8, 0);

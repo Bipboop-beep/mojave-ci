@@ -894,6 +894,7 @@ fn exterior_local_map_texture() {
     .inputs(&[Input::Of(SEEDS)])
     .expect_stops(Picture::exterior_texture_stops)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }
@@ -913,6 +914,7 @@ fn interior_local_map_texture() {
         let [cell, out] = picture_world(e, p, true);
         vec![cell, p.grid[1], p.grid[0], out]
     })
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }
@@ -929,6 +931,7 @@ fn take_exterior_local_map_picture() {
     .inputs(&[Input::Of(SEEDS)])
     .expect_stops(Picture::fails_exterior_draw)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }
@@ -947,6 +950,7 @@ fn take_interior_local_map_picture() {
         let [cell, out] = picture_world(e, p, true);
         vec![cell, p.grid[0], p.grid[1], out]
     })
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }
@@ -1113,6 +1117,7 @@ fn a_refused_node_stops_at_the_null_node() {
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| picture_world(e, refused_node(case.word(0), false), true).to_vec())
     .expect_stops(|_| true)
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1128,6 +1133,7 @@ fn a_refused_node_stops_at_the_null_node() {
     })
     .expect_stops(|_| true)
     .goes_by_address(&[CELL_EXTRA_LIST])
+    .goes_by_address(&[0x00a5_9540])
     .run()
     .assert_same();
 }
@@ -1175,6 +1181,7 @@ fn far_plane_rounds_by_thread() {
         .control_words(&[control])
         .inputs(&[Input::Of(&[0])])
         .setup(move |e, _| picture_world(e, exterior, true).to_vec())
+        .goes_by_address(&[0x00a5_9540])
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -1188,6 +1195,7 @@ fn far_plane_rounds_by_thread() {
             let [cell, out] = picture_world(e, interior, true);
             vec![cell, interior.grid[0], interior.grid[1], out]
         })
+        .goes_by_address(&[0x00a5_9540])
         .run()
         .assert_same();
     }

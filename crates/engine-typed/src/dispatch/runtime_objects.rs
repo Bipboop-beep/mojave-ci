@@ -725,7 +725,7 @@ pub fn ni_skin_data_construct(
     const FIELD_C: u32 = 0xc;
     const FIELD_44: u32 = 0x44;
     const FIELD_40: u32 = 0x40;
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this, SKIN_DATA_VTABLE);
     e.mem.set_u32(this + FIELD_8, 0);
     for i in 0..COUNT {
@@ -1450,7 +1450,7 @@ pub fn bhk_pose_array_create(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::<()>::new(0);
     }
-    e.call(0x00a5_d3a0, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(block)); registers block);
     e.mem.set_u32(block, POSE_ARRAY_VTABLE);
     for field in [FIELD_8, FIELD_C, FIELD_10, FIELD_14] {
         e.mem.set_u32(block + field, 0);
@@ -1466,7 +1466,7 @@ pub fn bhk_pose_array_register_streamables(e: &mut Engine, this: Ptr, stream: Pt
     const STRIDE: u32 = 4;
     const FIELD_1: u32 = 1;
     let this = this.addr();
-    let registered = e.call(0x00a5_d2f0, &args![this, stream]).u8();
+    let registered = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2f0, crate::nimain::object::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u8();
     if registered != 0 {
         let mut index = 0u32;
         while index < e.mem.u32(this + POSE_ARRAY_NUM_BONES) {
@@ -3122,7 +3122,7 @@ pub fn ni_object_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_68: u32 = 0x68;
     const FIELD_70: u32 = 0x70;
     let a = this.addr();
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     let one = 1.0f32.to_bits();
     e.mem.set_u32(a, NI_CONTROLLER_SEQUENCE_VTABLE);
     let empty = e.mem.u32(EMPTY_FIXED_STRING);
@@ -3361,7 +3361,7 @@ pub fn ni_persistent_src_texture_renderer_data_construct(e: &mut Engine, this: u
     const FIELD_8: u32 = 8;
     const FIELD_C: u32 = 0xc;
     const FIELD_10: u32 = 0x10;
-    e.call(0x00a5_d3a0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); registers this);
     e.mem.set_u32(this, RENDERER_DATA_VTABLE);
     engine_core::typed_call!(
         crate::nimain::FAMILY,
@@ -3689,7 +3689,11 @@ pub fn bs_attach_points_copy_members(e: &mut Engine, this: Ptr, destination: Ptr
     const FIELD_18: u32 = 0x18;
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const STEP: u32 = 4;
-    e.call(0x00a7_b330, &args![this, destination, process]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b330,
+        crate::nimain::extra_data::copy_members(e, this, destination, process.addr())
+    );
     let count = u32::from(e.mem.u16(this.addr() + FIELD_18));
     for index in 0..count {
         let pair = component_array_element(e, this.addr() + ATTACH_POINTS_ARRAY, index);
@@ -3711,7 +3715,13 @@ pub fn bs_attach_points_register_streamables(e: &mut Engine, this: Ptr, stream: 
     const ATTACH_POINTS_ARRAY: u32 = 0xc;
     const SLOT: u32 = 0x20;
     const STEP: u32 = 4;
-    let registered = e.call(0x00a7_b290, &args![this, stream]).u8();
+    let registered = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b290,
+        crate::nimain::extra_data::register_streamables(e, this, stream);
+        registers this, stream
+    )
+    .u8();
     if registered != 0 {
         let count = u32::from(e.mem.u16(this.addr() + FIELD_18));
         for index in 0..count {
@@ -3733,7 +3743,11 @@ pub fn bs_attach_points_get_viewer_strings(e: &mut Engine, this: Ptr, list: Ptr)
     const STEP: u32 = 4;
     const ARGUMENT: u32 = 0x104;
     const PAIR_FORMAT: u32 = 0x010c_3a0c;
-    e.call(0x00a7_b580, &args![this, list]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a7_b580,
+        crate::nimain::extra_data::get_viewer_strings(e, this, list)
+    );
     e.with_stack(FRAME_BYTES, |e, locals| {
         let text = locals.addr();
         let buffer = text + FIELD_8;

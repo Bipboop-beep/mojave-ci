@@ -29,8 +29,6 @@ const INSTANCE_LOCK: u32 = 0x011d_5df8;
 /// `NiCloningProcess`, its constructor (with the scale) and destructor, and `NiObject::Clone` with one
 /// and without.
 const CLONING_PROCESS_SIZE: u32 = 0x34;
-const CLONE_WITH: u32 = 0x00a5_d2c0;
-const CLONE: u32 = 0x00a5_d680;
 /// The byte that is set while a billboard is cloned.
 const CLONING_BILLBOARD: u32 = 0x011f_4404;
 
@@ -188,7 +186,7 @@ fn make_instance(e: &mut Engine, this: Ptr<BSTreeModel>, base: Ptr<BSTreeModel>)
 /// Gives the `NiPointer` at `to` a clone of what the one at `from` holds.
 fn clone_pointer(e: &mut Engine, to: u32, from: u32) {
     let object = pointer(e, from);
-    let clone = e.call(CLONE, &args![object]).u32();
+    let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(object)); registers object).u32();
     assign(e, to, clone);
 }
 
@@ -210,7 +208,7 @@ fn clone_rigid_body(e: &mut Engine, to: u32, from: u32) {
             )
         );
         let body = pointer(e, from);
-        let clone = e.call(CLONE_WITH, &args![body, process]).u32();
+        let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(body), crate::word_as(process)); registers body, process).u32();
         assign(e, to, clone);
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -240,7 +238,7 @@ fn copy_levels(e: &mut Engine, (to, from): (u32, u32), data: u32, properties: u3
             assign(e, target, 0);
         } else {
             let property = pointer(e, source);
-            let clone = e.call(CLONE, &args![property]).u32();
+            let clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d680, crate::nimain::object::clone_default(e, crate::word_as(property)); registers property).u32();
             let target = level_at(e, to + properties, level);
             assign(e, target, clone);
         }

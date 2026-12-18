@@ -537,7 +537,7 @@ pub fn spell_item_data_initialize_field_34(e: &mut Engine, this: Ptr) {
 pub fn bstecreatetask_destruct(e: &mut Engine, this: Ptr) {
     const NI_TASK_VTABLE: u32 = 0x0106_9674;
     e.mem.set_u32(this.addr(), NI_TASK_VTABLE);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00682510
@@ -572,7 +572,7 @@ pub fn bs_temp_effect_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr() + F_LIFETIME, 0);
     e.mem.set_u32(this.addr() + F_AGE, 0);
     e.mem.set_u8(this.addr() + B_INITIALIZED, 0);
-    e.call(0x00a5_d3d0, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00682a30

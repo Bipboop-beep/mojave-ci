@@ -452,7 +452,7 @@ pub fn fn_00a5ba40(e: &mut Engine, this: Ptr<NiObjectNET>, extra: Ptr) -> bool {
         let current_name = extra_name(e, current);
         let difference = before_name.wrapping_sub(current_name);
         if difference == 0 {
-            ni_object_net_remove_extra_data_at(e, this, at);
+            e.call(0x00a5_b990, &args![this, u32::from(at)]);
             unlock(e);
             return false;
         }
@@ -524,12 +524,12 @@ pub fn ni_object_net_add_extra_data(
         return false;
     }
     if extra_name(e, extra.addr()) == empty_name(e) {
-        fn_00a5b950(e, extra.cast(), name);
-        return fn_00a5ba40(e, this, extra);
+        e.call(0x00a5_b950, &args![extra, name]);
+        return e.call(0x00a5_ba40, &args![this, extra]).bool();
     }
     let own = extra_name(e, extra.addr());
     if e.mem.u32(name.addr()) == own {
-        return fn_00a5ba40(e, this, extra);
+        return e.call(0x00a5_ba40, &args![this, extra]).bool();
     }
     false
 }
@@ -573,14 +573,14 @@ pub fn ni_object_net_add_extra_data_ov2(
                 e.call(STRNCPY_S, &args![text, size, class_name, prefix]);
                 e.call(STRCAT_S, &args![text, size, buffer]);
                 e.call(FIXED_STRING_CONSTRUCT, &args![handle_slot, text]);
-                fn_00a5b950(e, extra.cast(), Ptr::new(handle_slot));
+                e.call(0x00a5_b950, &args![extra, handle_slot]);
                 let handle = e.mem.u32(handle_slot);
                 name_release(e, handle);
                 free(e, text);
             });
         }
     }
-    fn_00a5ba40(e, this, extra)
+    e.call(0x00a5_ba40, &args![this, extra]).bool()
 }
 
 /// The binary search `GetExtraData` and `RemoveExtraData` share: the index
@@ -648,7 +648,7 @@ pub fn ni_object_net_remove_extra_data(e: &mut Engine, this: Ptr<NiObjectNET>, n
     let found = search_extra_data(e, this, name.addr());
     let removed = match found {
         Some(index) => {
-            ni_object_net_remove_extra_data_at(e, this, index);
+            e.call(0x00a5_b990, &args![this, u32::from(index)]);
             true
         }
         None => false,
@@ -664,7 +664,7 @@ pub fn ni_object_net_remove_extra_data(e: &mut Engine, this: Ptr<NiObjectNET>, n
 pub fn fn_00a5bf50(e: &mut Engine, this: Ptr<NiObjectNET>, index: u16) -> bool {
     lock(e);
     if index < extra_count(e, this) {
-        ni_object_net_remove_extra_data_at(e, this, index);
+        e.call(0x00a5_b990, &args![this, u32::from(index)]);
         unlock(e);
         return true;
     }
@@ -681,7 +681,7 @@ pub fn fn_00a5bfa0(e: &mut Engine, this: Ptr<NiObjectNET>) {
     lock(e);
     let mut index: u16 = extra_count(e, this).wrapping_sub(1);
     while (index as i16) >= 0 {
-        ni_object_net_remove_extra_data_at(e, this, index);
+        e.call(0x00a5_b990, &args![this, u32::from(index)]);
         index = index.wrapping_sub(1);
     }
     let base = e.get(this, NiObjectNET::m_ppkExtra).addr();
@@ -751,10 +751,10 @@ pub fn ni_object_net_link_object(e: &mut Engine, this: Ptr<NiObjectNET>, stream:
         e.set(this, NiObjectNET::m_ppkExtra, Ptr::new(linked));
     } else {
         let mut remaining = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
-        ni_object_net_set_extra_data_size(e, this, remaining as u16);
+        e.call(0x00a5_bba0, &args![this, remaining & 0xffff]);
         while remaining != 0 {
             let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
-            ni_object_net_add_extra_data_ov2(e, this, Ptr::new(linked));
+            e.call(0x00a5_bca0, &args![this, linked]);
             remaining -= 1;
         }
     }
@@ -839,7 +839,7 @@ pub fn ni_object_net_get_rtti(_e: &mut Engine) -> Ptr {
 /// `NiObject` destructor body.
 pub fn fn_00a5c240(e: &mut Engine, this: Ptr<NiObjectNET>) {
     e.mem.set_u32(this.addr(), NI_OBJECT_NET_VTABLE);
-    fn_00a5bfa0(e, this);
+    e.call(0x00a5_bfa0, &args![this]);
     let controller = e.get(this, NiObjectNET::m_spControllers);
     if !controller.is_null() {
         release(e, controller.addr());
@@ -887,7 +887,7 @@ pub fn fn_00a5c290(e: &mut Engine, this: Ptr<NiObjectNET>, clone: Ptr<NiObjectNE
             };
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), handle);
-                fn_00a5b950(e, clone, slot);
+                e.call(0x00a5_b950, &args![clone, slot]);
             });
             name_release(e, handle);
             free(e, text);
@@ -899,7 +899,7 @@ pub fn fn_00a5c290(e: &mut Engine, this: Ptr<NiObjectNET>, clone: Ptr<NiObjectNE
             let extra = extra_at(e, this, index as u32);
             if extra != 0 && e.vcall(extra, SLOT_EXTRA_CLONEABLE, &args![]).bool() {
                 let copy = e.vcall(extra, SLOT_CREATE_CLONE, &args![process]).u32();
-                ni_object_net_add_extra_data_ov2(e, clone, Ptr::new(copy));
+                e.call(0x00a5_bca0, &args![clone, copy]);
             }
             index = index.wrapping_add(1);
             if index >= extra_count(e, this) {
@@ -1091,7 +1091,7 @@ pub fn ni_object_net_post_link_object(e: &mut Engine, this: Ptr<NiObjectNET>, st
             loop {
                 let next = extra_name(e, chain);
                 e.call(CLEAR_WORD_AT_8, &args![chain]);
-                ni_object_net_add_extra_data_ov2(e, this, Ptr::new(chain));
+                e.call(0x00a5_bca0, &args![this, chain]);
                 chain = next;
                 if chain == 0 {
                     break;
@@ -1108,7 +1108,7 @@ pub fn ni_object_net_post_link_object(e: &mut Engine, this: Ptr<NiObjectNET>, st
                 if kind == VERT_WEIGHTS_EXTRA_DATA_RTTI {
                     lock(e);
                     if (index as u16) < extra_count(e, this) {
-                        ni_object_net_remove_extra_data_at(e, this, index as u16);
+                        e.call(0x00a5_b990, &args![this, index & 0xffff]);
                     }
                     unlock(e);
                     index = u32::MAX;
@@ -1143,7 +1143,7 @@ pub fn fn_00a5c780(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 /// the same steps as the destructor body `00a5c240`, then, if bit 0 of
 /// `flags` is set, `operator delete(this, 0x18)`. Answers `this`.
 pub fn fn_00a5c7b0(e: &mut Engine, this: Ptr<NiObjectNET>, flags: u8) -> Ptr<NiObjectNET> {
-    fn_00a5c240(e, this);
+    e.call(0x00a5_c240, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE_SIZED, &args![this, 0x18u32]);
     }
@@ -1178,7 +1178,7 @@ fn collect_streamed_indices(e: &mut Engine, object: Ptr<NiObjectNET>, array: u32
                     let grow_by = e.mem.u16(array + 0x0e) as u32;
                     e.call(USHORT_ARRAY_GROW, &args![array, grow_by + size]);
                 }
-                fn_00a5b870(e, Ptr::new(array), size, Ptr::new(index_slot));
+                e.call(0x00a5_b870, &args![array, size, index_slot]);
             }
             index = index.wrapping_add(1);
             e.mem.set_u32(index_slot, index);

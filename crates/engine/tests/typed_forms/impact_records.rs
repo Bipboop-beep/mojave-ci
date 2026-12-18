@@ -643,6 +643,7 @@ const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 pub(super) const RECORDS_CALLS: &[u32] = &[
+    0x00a7_46e0,
     0x0043_9410,
     0x0048_a520,
     0x00aa_1070,
@@ -9141,7 +9142,7 @@ fn records_build_face_nodes() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_the_face_nodes_are_built_and_marked(e))
-       .run().assert_same();
+       .goes_by_address(&[0x00a5_b950]).run().assert_same();
 }
 
 #[test]

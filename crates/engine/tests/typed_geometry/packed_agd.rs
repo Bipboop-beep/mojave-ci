@@ -206,6 +206,7 @@ fn packed_is_equal() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a7_27f0])
     .run()
     .assert_same();
 }
@@ -243,6 +244,7 @@ fn packed_create_object() {
         });
         vec![]
     })
+    .goes_by_address(&[0x00a7_34c0])
     .run()
     .assert_same();
 }
@@ -286,6 +288,7 @@ fn packed_save_binary() {
         let stream = stream(e);
         vec![object(e, case.word(0)), stream]
     })
+    .goes_by_address(&[0x00a7_3370])
     .run()
     .assert_same();
 }
@@ -304,6 +307,7 @@ fn packed_load_binary() {
         let stream = stream(e);
         vec![object(e, case.word(0)), stream]
     })
+    .goes_by_address(&[0x00a7_3160])
     .run()
     .assert_same();
 }
@@ -355,6 +359,7 @@ fn packed_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 1 + case.word(0) as u16);
         vec![object(e, case.word(0)), strings]
     })
+    .goes_by_address(&[0x00a7_3e40])
     .run()
     .assert_same();
 }

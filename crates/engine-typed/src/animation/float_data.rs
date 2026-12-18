@@ -42,12 +42,6 @@ const KEY_SAVE_TABLE: u32 = 0x011f_3a50;
 
 /// `NiObject`'s constructor, destructor body, `LoadBinary`, `IsEqual`, `CreateDeepCopy` and
 /// `GetViewerStrings` (the base `NiObject`'s).
-const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
-const NI_OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
-const NI_OBJECT_CREATE_DEEP_COPY: u32 = 0x00a5_d510;
-const NI_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 /// `00a89af0` (`thiscall`, `RET 4`: stream; an empty body): the base `SaveBinary` call.
 const BASE_SAVE_BINARY: u32 = 0x00a8_9af0;
 
@@ -138,7 +132,7 @@ pub fn ni_float_data_destruct(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     e.mem.set_u32(this, NI_FLOAT_DATA_VTABLE);
     delete_keys(e, this);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a3ccb0
@@ -175,7 +169,7 @@ pub fn ni_float_data_create_object(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::new(0);
     }
-    e.call(NI_OBJECT_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object.wrapping_add(NUM_KEYS), 0);
     e.mem.set_u32(object.wrapping_add(KEYS), 0);
     e.mem.set_u32(object.wrapping_add(KEY_TYPE), 0);
@@ -189,7 +183,7 @@ pub fn ni_float_data_create_object(e: &mut Engine) -> Ptr {
 /// then every key pair equal by the type's comparison function (`011f3ae0`, `(key, other key)`,
 /// the stride the key size).
 pub fn ni_float_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d470, crate::nimain::object::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let this = this.addr();
@@ -287,7 +281,7 @@ pub fn ni_float_data_get_sequence_data(
         let new_count = deep_copy + 4;
         let new_keys = deep_copy + 8;
         e.mem.set_u32(deep_copy, 0);
-        e.call(NI_OBJECT_CREATE_DEEP_COPY, &args![this, deep_copy]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d510, crate::nimain::object::create_deep_copy(e, crate::word_as(this), crate::word_as(deep_copy)); registers this, deep_copy);
         let copy = e.mem.u32(deep_copy);
         if copy != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![copy.wrapping_add(4)]);
@@ -366,7 +360,7 @@ fn read_word(e: &mut Engine, stream: u32, buffer: u32, component_size: u32) {
 /// type's after-load function runs on it (`(keys, count, key size)`), and `ReplaceAnim` takes it.
 /// A count of 0 reads nothing more.
 pub fn ni_float_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let stream = stream.addr();
     // The frame: the component size word +0, the key type +4, and the argument's own word (the
     // key count) +8.
@@ -464,7 +458,7 @@ fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
 /// (`NiGetViewerString_ov8("m_uiNumKeys", count)`).
 pub fn ni_float_data_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
-    e.call(NI_OBJECT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let name = e.mem.u32(NI_FLOAT_DATA_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
     add_viewer_string(e, strings, text);

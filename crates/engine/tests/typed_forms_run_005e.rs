@@ -1051,6 +1051,7 @@ fn note_make_fade_node_names_the_node() {
         e.mem.set_u32(this, 0x00ab_0000);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();
 }

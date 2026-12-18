@@ -59,7 +59,6 @@ const TRI_SHAPE_RENDER_IMMEDIATE: u32 = 0x00a7_45c0;
 const TRI_SHAPE_NEW_WITH_DATA: u32 = 0x00a7_4480;
 const TRI_SHAPE_VIEWER_STRINGS: u32 = 0x00a7_4690;
 /// `NiObject`'s destructor body.
-const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
 /// `NiNew`'s allocator (`cdecl(size)`) and the sized free (`cdecl(block, size)`); the
 /// `MemoryManager` singleton with its `Allocate` and `Deallocate` (`thiscall`, one word).
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
@@ -732,7 +731,7 @@ pub fn accumulator_rtti(_e: &mut Engine) -> u32 {
 /// class's vtable, then `NiObject`'s destructor body.
 pub fn accumulator_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), ACCUMULATOR_VTABLE);
-    e.call(NI_OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); registers this);
     free_if_asked(e, this, flags, ACCUMULATOR_SIZE)
 }
 

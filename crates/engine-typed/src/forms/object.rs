@@ -100,7 +100,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const HOLDER_CONSTRUCT: u32 = 0x0063_3c90;
 const PROCESS_SIZE: u32 = 0x1c;
 /// The scene graph's clone.
-const SCENE_CLONE: u32 = 0x00a5_d2c0;
 /// The scaled model name: its buffer (0x108 bytes, 0x104 of them written), `"%s%i"` and
 /// `sprintf_s`.
 const NAME_SIZE: u32 = 0x108;
@@ -723,7 +722,7 @@ fn clone_scaled(
                 crate::word_as(pushed(1.0))
             )
         );
-        *clone = e.call(SCENE_CLONE, &args![*clone, second_process]).u32();
+        *clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(*clone), crate::word_as(second_process)); registers *clone, second_process).u32();
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_d270,
@@ -871,7 +870,7 @@ pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8
                 clone = node;
             }
         } else {
-            clone = e.call(SCENE_CLONE, &args![source, process]).u32();
+            clone = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d2c0, crate::nimain::object::clone_with_process(e, crate::word_as(source), crate::word_as(process)); registers source, process).u32();
         }
         if f64::from(scale) != ONE && model_scale(e, source) == ONE {
             e.call(0x0044_0490, &args![clone, pushed(scale)]);

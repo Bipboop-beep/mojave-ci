@@ -336,6 +336,7 @@ fn copy_two_fields() {
         e.mem.set_u16(clone + 0xae, 0xeeee);
         vec![this, clone, 0x33]
     })
+    .goes_by_address(&[0x00a5_dc80])
     .run()
     .assert_same();
 }
@@ -535,12 +536,12 @@ fn pool_block_and_lines_data() {
             if c.word(1) != 0 { 0x7777 } else { 0 },
         ]
     })
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00a6_7b20])
     .run()
     .assert_same();
     Diff::new(entry!(0x00a8_a700, lifecycle::lines_data_create() -> Ptr))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a6_7c00])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -635,6 +636,7 @@ fn block_chains_and_shutdown() {
             vec![]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a5_cf60, 0x00a7_5a40, 0x00a7_6b30, 0x00a9_a120])
         .run()
         .assert_same();
 }

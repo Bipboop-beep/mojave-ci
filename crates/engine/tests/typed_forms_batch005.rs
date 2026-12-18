@@ -3437,6 +3437,7 @@ fn camera_shot_point() {
             let out = e.mem.alloc(0x10);
             vec![this, out]
         })
+        .goes_by_address(&[0x00a5_92c0])
         .run()
         .assert_same();
 }
@@ -3697,6 +3698,7 @@ fn camera_shot_update() {
             let time = case.f32(3).to_bits();
             vec![this, time]
         })
+        .goes_by_address(&[0x00a5_82f0])
         .run()
         .assert_same();
 }

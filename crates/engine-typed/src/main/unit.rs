@@ -2999,7 +2999,7 @@ fn name_object(e: &mut Engine, text: u32, object: impl FnOnce(&mut Engine) -> u3
         )
         .addr();
         let target = object(e);
-        e.call(0x00a5_b950, &args![target, built]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(target), crate::word_as(built)); registers target, built);
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_81b0,
@@ -4117,7 +4117,7 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             )
         );
         let material = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x4c, |e, block| {
-            e.call(0x00a7_5650, &args![block]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_5650, crate::nimain::material_property::construct(e, crate::word_as(block)); registers block).u32()
         });
         e.call(0x004b_c450, &args![material, 0x011a_9b7cu32]);
         let held = pointer_get(e, SCREEN_ELEMENT_HOLDER);

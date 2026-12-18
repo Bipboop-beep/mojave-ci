@@ -320,10 +320,7 @@ fn dx9_vertex_color_property_delete() {
     .setup(|e, c| {
         init_dx9_env(e);
         install_heap(e, true);
-        e.register(0x00a5_c240, |e, a| {
-            e.mem.set_u32(a[0], 0xdead_0001);
-            ret(0)
-        });
+        install_sync(e);
         let prop = e.mem.alloc(0x1c);
         vec![prop, c.word(0)]
     })

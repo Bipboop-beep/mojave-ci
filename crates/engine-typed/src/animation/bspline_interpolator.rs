@@ -24,19 +24,12 @@ image! {
     /// count, last time) with the start and end times and the spline and basis data pointers.
     /// Floats are declared as their bit patterns.
     pub struct NiBSplineInterpolator / NiBSplineInterpolatorImage: 0x1C {
-        /// The vtable.
         0x00 m_vtable: u32,
-        /// `m_uiRefCount` (Xbox PDB).
         0x04 m_uiRefCount: u32,
-        /// `NiInterpolator::m_fLastTime` (Xbox PDB), a float.
         0x08 m_fLastTime: u32,
-        /// `m_fStartTime` (Xbox PDB), a float.
         0x0C m_fStartTime: u32,
-        /// `m_fEndTime` (Xbox PDB), a float.
         0x10 m_fEndTime: u32,
-        /// `m_spData` (Xbox PDB): `NiPointer<NiBSplineData>`.
         0x14 m_spData: u32,
-        /// `m_spBasisData` (Xbox PDB): `NiPointer<NiBSplineBasisData>`.
         0x18 m_spBasisData: u32,
     }
 }
@@ -69,7 +62,6 @@ const INTERPOLATOR_LOAD_BINARY: u32 = 0x00a8_8a40;
 /// cloning process).
 const BASE_COPY_MEMBERS: u32 = 0x00aa_1000;
 /// `NiObject::Clone` (`00a5d3f0`; `thiscall`: cloning process), answers the copy.
-const OBJECT_CLONE: u32 = 0x00a5_d3f0;
 /// `NiStream::ResolveLinkID` (`00a64620`; `thiscall`, no stack word): the next linked object.
 const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
@@ -425,7 +417,7 @@ pub fn copy_members(
     }
     let basis_data = e.get(this, NiBSplineInterpolator::m_spBasisData);
     if basis_data != 0 {
-        let copy = e.call(OBJECT_CLONE, &args![basis_data, cloning]).u32();
+        let copy = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3f0, crate::nimain::object::find_or_create_clone(e, crate::word_as(basis_data), crate::word_as(cloning)); registers basis_data, cloning).u32();
         assign_pointer(e, clone.addr().wrapping_add(0x18), copy);
     }
 }

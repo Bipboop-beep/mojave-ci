@@ -2724,7 +2724,15 @@ pub fn tesland_call_member_geometry_data_set_shared(e: &mut Engine, this: Ptr, v
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, this.byte_add(FIELD_B8))
     );
-    e.call(0x00a6_7260, &args![held, value]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_7260,
+        crate::nimain::geometry_data::set_additional_data(
+            e,
+            crate::word_as(held),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 0053ca40

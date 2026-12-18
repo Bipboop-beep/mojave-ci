@@ -2538,7 +2538,7 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
 pub fn projectile_set_projectile_orientation(e: &mut Engine, this: Ptr<Projectile>, matrix: u32) {
     e.with_stack(0x10, |e, frame| {
         let ebp = frame.addr() + 0x10;
-        e.call(0x00a5_9400, &args![matrix, ebp - 8, ebp - 4, ebp - 0xc]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9400, crate::nimain::matrix3::to_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(ebp - 8), crate::word_as(ebp - 4), crate::word_as(ebp - 0xc)); registers matrix, ebp - 8, ebp - 4, ebp - 0xc);
         let heading = x87_quiet_bits(e.mem.u32(ebp - 8));
         e.vcall(this.addr(), 0x2c4, &args![heading]);
         let looking = x87_quiet_bits(e.mem.u32(ebp - 4));
@@ -6028,7 +6028,7 @@ fn add_physical_projectile(
                 0x0041_6870,
                 leaf::point3_new(e, zero, 0.0f32, 0.0f32, 0.0f32)
             );
-            e.call(0x00a5_82f0, &args![matrix, zero, 1u32, spin, rotated]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_82f0, crate::nimain::matrix3::transform_vertices(e, crate::word_as(matrix), crate::word_as(zero), crate::word_as(1u32), crate::word_as(spin), crate::word_as(rotated)); registers matrix, zero, 1u32, spin, rotated);
             let rx = x87_quiet(e.mem.f32(rotated));
             let ry = x87_quiet(e.mem.f32(rotated + 4));
             let rz = x87_quiet(e.mem.f32(rotated + 8));
@@ -6801,15 +6801,7 @@ pub fn projectile_sync_3d_with_reference(
         let [x, y, z] = point_words(e, angles);
         e.with_stack(0x24, |e, matrix| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-            e.call(
-                0x00a5_9660,
-                &args![
-                    matrix,
-                    x87_quiet_bits(z),
-                    x87_quiet_bits(x),
-                    x87_quiet_bits(y)
-                ],
-            );
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9660, crate::nimain::matrix3::from_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(x87_quiet_bits(z)), crate::word_as(x87_quiet_bits(x)), crate::word_as(x87_quiet_bits(y))); registers matrix, x87_quiet_bits(z), x87_quiet_bits(x), x87_quiet_bits(y));
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_fa80,
@@ -6837,7 +6829,7 @@ pub fn projectile_sync_3d_with_reference(
                 let word = e.mem.u32(rotation + offset);
                 e.mem.set_u32(matrix + offset, word);
             }
-            e.call(0x00a5_9400, &args![matrix, first, tilt, last]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9400, crate::nimain::matrix3::to_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(first), crate::word_as(tilt), crate::word_as(last)); registers matrix, first, tilt, last);
             let vector = engine_core::typed_call!(
                 super::FAMILY,
                 0x009b_7010,
@@ -6858,7 +6850,7 @@ pub fn projectile_sync_3d_with_reference(
             let first = x87_quiet(e.mem.f32(first));
             let tilt = x87_quiet(e.mem.f32(tilt));
             let last = x87_quiet(e.mem.f32(last));
-            e.call(0x00a5_9660, &args![matrix, first, tilt, last]);
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9660, crate::nimain::matrix3::from_euler_angles_zxy(e, crate::word_as(matrix), crate::word_as(first), crate::word_as(tilt), crate::word_as(last)); registers matrix, first, tilt, last);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_fa80,

@@ -161,6 +161,7 @@ fn rot_data_is_equal() {
         );
         vec![this, other]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -192,6 +193,7 @@ fn rot_data_scalar_deleting_destructor() {
         vec![this, case.word(2)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a5_d3d0])
     .run()
     .assert_same();
 }
@@ -292,6 +294,7 @@ fn rot_data_get_sequence_data() {
             .set_u32(result, if case.word(1) == 1 { old } else { 0 });
         vec![this, case.f32(3).to_bits(), case.f32(4).to_bits(), result]
     })
+    .goes_by_address(&[0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -346,6 +349,7 @@ fn rot_data_load_binary() {
         let this = data(e, 0x2222_2222, old, key_type, 0x99);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
@@ -412,6 +416,7 @@ fn rot_data_get_viewer_strings() {
         let this = data(e, case.word(0), 0, 0, 0);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }

@@ -275,6 +275,7 @@ fn create_builds_empty_transform_data() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a5_d3a0])
         .run()
         .assert_same();
 }
@@ -383,6 +384,7 @@ fn is_equal_compares_fields_then_every_key() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a5_d470])
     .run()
     .assert_same();
 }
@@ -415,6 +417,7 @@ fn destructor_body_deletes_every_key_list() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a5_d3d0])
         .run()
         .assert_same();
 }
@@ -603,6 +606,7 @@ fn get_sequence_data_copies_each_list_into_the_copy() {
         );
         vec![this, case.f32(8).to_bits(), case.f32(9).to_bits(), out]
     })
+    .goes_by_address(&[0x00a5_d510])
     .run()
     .assert_same();
 }
@@ -651,6 +655,7 @@ fn load_binary_reads_the_three_key_lists() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a2_9680])
+    .goes_by_address(&[0x00a5_d610])
     .run()
     .assert_same();
 }
@@ -726,6 +731,7 @@ fn get_viewer_strings_adds_the_class_and_counts() {
         e.mem.set_u16(strings + 0xe, case.word(5) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a5_d6e0])
     .run()
     .assert_same();
 }
