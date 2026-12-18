@@ -376,8 +376,6 @@ const THREE_EIGHTHS_D: u32 = 0x010c_bf68;
 const THREE_FLOAT: u32 = 0x0101_7718;
 const TINY_AREA: u32 = 0x010c_bf78;
 const TOLERANCE: u32 = 0x0101_7d00;
-const TREE_BUILD: u32 = 0x00d9_d650;
-const TREE_CONSTRUCTOR: u32 = 0x00d9_c110;
 const TREE_VTABLE_AFTER: u32 = 0x010d_40a4;
 const TRIANGLES_INTERSECT: u32 = 0x00de_ab10;
 const TRIANGLE_INDEX: u32 = 0x30;
@@ -9916,7 +9914,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             let parameters = args![clone, 3, 1.0f32];
             e.inline_helper().call(0x00e1_1d80, &parameters);
         };
-        e.call(TREE_CONSTRUCTOR, &args![tree]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c110, crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(e,crate::word_as(tree)));
         if e.mem.u32(collector + 12) != 0 {
             e.mem.set_u32(triangles, 0);
             e.mem.set_u32(triangles + 4, 0);
@@ -9960,7 +9958,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             let aabbs = e.mem.u32(boxes);
             let words = e.mem.u32(triangles);
             let count = e.mem.u32(boxes + 4);
-            e.call(TREE_BUILD, &args![tree, aabbs, words, count, remap]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d650, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb_uint_build(e,crate::word_as(tree),crate::word_as(aabbs),crate::word_as(words),crate::word_as(count),crate::word_as(remap)));
             let allocator = memory_allocator(e);
             e.mem.set_u32(remap + 4, 0);
             array_free_storage(e, allocator, remap, 4);
@@ -10074,7 +10072,7 @@ pub fn mesh_append_from_geometry(
         e.mem.set_u32(vertex_map, 0);
         e.mem.set_u32(vertex_map + 4, 0);
         e.mem.set_u32(vertex_map + 8, 0x8000_0000);
-        e.call(TREE_CONSTRUCTOR, &args![tree]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c110, crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(e,crate::word_as(tree)));
         e.mem.set_u32(buckets + 8, 0x8000_0000);
         e.mem.set_u32(buckets, 0);
         e.mem.set_u32(buckets + 4, 0);

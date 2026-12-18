@@ -33,7 +33,6 @@ const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const AABB_TREE_INSERT_ALL: u32 = 0x00d9_ce50;
 
 const BOUNDS_W: u32 = 0x0101_1d78;
 
@@ -69,7 +68,6 @@ const LABEL_WAIT_SEMAPHORE: u32 = 0x010c_d0d0;
 
 const KD_TREE_RESET: u32 = 0x00d9_78d0;
 
-const AABB_TREE_CONSTRUCT: u32 = 0x00d9_c180;
 
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
@@ -87,7 +85,6 @@ const LABEL_TREE_BUILD_TOTAL: u32 = 0x010c_d234;
 
 const MAP_INSERT: u32 = 0x00cb_1870;
 
-const AABB_TREE_INSERT: u32 = 0x00d9_c610;
 
 const LABEL_ADDED_NODES: u32 = 0x010c_d1ac;
 
@@ -699,10 +696,7 @@ pub fn build_inactive_tree(e: &mut Engine, this: Ptr, array: u32, _unused_2: u32
         if count > 0 {
             let slots = e.mem.u32(b + 0x40);
             let pointers = e.mem.u32(b + 0x30);
-            e.call(
-                AABB_TREE_INSERT_ALL,
-                &args![tree, slots, pointers, count as u32, b + 0x24],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_ce50, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb16_build(e,crate::word_as(tree),crate::word_as(slots),crate::word_as(pointers),crate::word_as(count as u32),crate::word_as(b + 0x24)));
         }
         profile_record(e, LABEL_END);
         let mut index = 0i32;
@@ -1024,10 +1018,7 @@ pub fn hkp_aabb_tree_world_manager_construct(
         let allocator = router_allocator(e);
         let block = e.vcall(allocator, 4, &args![0x80u32]).u32();
         let tree = if block != 0 {
-            e.call(
-                AABB_TREE_CONSTRUCT,
-                &args![block, bounds, bounds + 0x10, bounds + 0x20],
-            )
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c180, crate::havok::aabb_tree_ops::hkaabbtree_scene::narrow_constructor_answers_this(e,crate::word_as(block),crate::word_as(bounds),crate::word_as(bounds + 0x10),crate::word_as(bounds + 0x20)); registers block, bounds, bounds + 0x10, bounds + 0x20)
             .u32()
         } else {
             0
@@ -1295,8 +1286,7 @@ pub fn incremental_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
                     let transform = e.mem.u32(collidable + 8);
                     e.vcall(shape, 0x1c, &args![transform, 0u32, b + 0x30]);
                     profile_counter(e, LABEL_ADDED_NODES);
-                    let handle = e
-                        .call(AABB_TREE_INSERT, &args![tree, b + 0x30, collidable])
+                    let handle = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c610, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb16_add(e,crate::word_as(tree),crate::word_as(b + 0x30),crate::word_as(collidable)); registers tree, b + 0x30, collidable)
                         .u32();
                     let list = e.mem.u32(b + 0x20);
                     let collidable = e.mem.u32(list.wrapping_add(4 * index as u32));

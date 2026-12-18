@@ -45,7 +45,6 @@ const PROJECTION_SCALE: u32 = 0x0104_a494;
 const SMALLEST_FLOAT: u32 = 0x0104_e148;
 const SQUARE_TO_DIRECTION: u32 = 0x00de_9650;
 const THIRD: u32 = 0x0106_c2e0;
-const TREE_BUILD: u32 = 0x00d9_d650;
 const TRIANGLE_INDEX: u32 = 0x30;
 const TRIANGLE_LINK_0: u32 = 0x14;
 const TRIANGLE_PART: u32 = 0x34;
@@ -2666,7 +2665,7 @@ pub fn mesh_rebuild_triangles_tree(e: &mut Engine, this: Ptr) {
         let words = e.mem.u32(triangles);
         e.mem.set_u32(remap, 0);
         e.mem.set_u32(remap + 4, 0);
-        e.call(TREE_BUILD, &args![t + 0x40, aabbs, words, box_count, remap]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d650, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb_uint_build(e,crate::word_as(t + 0x40),crate::word_as(aabbs),crate::word_as(words),crate::word_as(box_count),crate::word_as(remap)));
         let mut triangle = e.mem.u32(t + MESH_TRIANGLE_HEAD);
         while triangle != 0 {
             let number = e.mem.u32(triangle + 0x40);
@@ -2926,7 +2925,7 @@ pub fn hkgp_mesh_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t + 0x2c, 0);
     e.mem.set_u32(t + 0x30, 0);
     e.mem.set_u32(t, 0x010e_b000);
-    e.call(0x00d9_c110, &args![t + 0x40]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c110, crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(e,crate::word_as(t + 0x40)));
     let tolerance = e.mem.u32(0x010d_51c4);
     for offset in [0xc0u32, 0xcc, 0xd8] {
         e.mem.set_u32(t + offset, 0);

@@ -99,6 +99,7 @@ pub mod rigid_body_serialization;
 pub mod shape_queries_and_streams;
 pub mod world_object_updates;
 pub mod triangle_and_weapon_shapes;
+pub mod aabb_tree_ops;
 pub mod hinge_constraints;
 pub mod constraints_and_entities;
 pub mod streams_and_strings;
@@ -1687,6 +1688,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(shape_queries_and_streams::funcs());
     all.extend(world_object_updates::funcs());
     all.extend(triangle_and_weapon_shapes::funcs());
+    all.extend(aabb_tree_ops::funcs());
     all.extend(hinge_constraints::funcs());
     all.extend(constraints_and_entities::funcs());
     all.extend(streams_and_strings::funcs());
