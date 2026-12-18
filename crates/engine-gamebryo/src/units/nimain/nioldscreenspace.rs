@@ -2228,6 +2228,7 @@ mod tests_b043 {
         assert_eq!(
             calls(&mut e, 0x00a9_1930),
             vec![
+                (0x00a9_0ac0, vec![object]),
                 (FREE, vec![0x7100]),
                 (
                     MEMORY_MANAGER_DEALLOCATE,
