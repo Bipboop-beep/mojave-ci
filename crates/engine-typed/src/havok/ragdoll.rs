@@ -27,7 +27,7 @@ use engine_core::{args, typed_call, Engine};
 type Vec4 = [f32; 4];
 
 /// A 16-byte copy (`MOVAPS` load and store), bit for bit.
-pub(super) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from.wrapping_add(4 * lane));
         e.mem.set_u32(to.wrapping_add(4 * lane), word);
@@ -61,7 +61,7 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 
 /// The `RSQRTSS` estimate refined once, with the zero guard: `(0.5 r) (3 - (s r) r)`, 0 when
 /// `s == 0`.
-pub(super) fn inverse_length(e: &Engine, sum: f32) -> f32 {
+pub(in crate::havok) fn inverse_length(e: &Engine, sum: f32) -> f32 {
     let zero: f32 = e.global(ZERO_F32);
     let three: f32 = e.global(THREE_F32);
     let half: f32 = e.global(HALF_F32);

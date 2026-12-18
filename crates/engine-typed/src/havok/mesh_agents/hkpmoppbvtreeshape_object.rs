@@ -22,7 +22,7 @@ fn clamped_box(e: &Engine, this: Ptr<HkpMoppBvTreeShape>, aabb: Ptr) -> (Vec4, V
     (lo, hi)
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_f32(
             addr + 4 * u32::try_from(lane).expect("index fits in a game word"),

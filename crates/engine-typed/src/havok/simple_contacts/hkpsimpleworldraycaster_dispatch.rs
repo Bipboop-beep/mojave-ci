@@ -1,7 +1,9 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
 use engine_core::prelude::*;
 const PROFILE_BEGIN_CAST_RAY_OV2: u32 = 0x010c_c668;
 
-fn begin_cast(
+pub(in crate::havok) fn begin_cast(
     e: &mut Engine,
     this: Ptr,
     broad_phase: Ptr,
@@ -39,30 +41,6 @@ fn begin_cast(
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
 // Typed from 00cfab30
 pub fn hkp_simple_world_ray_caster_cast_ray_ov2(
     e: &mut Engine,
@@ -91,11 +69,4 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

@@ -1,3 +1,4 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -48,11 +49,6 @@ fn assign_array(e: &mut Engine, this: u32, field: u32, source: u32) {
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 const NOT_OWNED: u32 = 0x8000_0000;
 

@@ -1,3 +1,6 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
 fn sphere_cast(e: &mut Engine, radius: f32, rays: u32, out: u32) -> bool {
     let radius_squared = crate::native::to_float(radius as f64 * radius as f64);
@@ -93,24 +96,6 @@ pub fn hkp_sphere_util_cast_ray_util(
     result
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

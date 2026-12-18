@@ -1,4 +1,11 @@
 use crate::havok::agents::profile_record;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
+use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::reset_stack_top as router_stack_restore;
+use crate::havok::simple_contacts::hkpsimulation_service::release_world_lock;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -26,28 +33,6 @@ fn add_to_word(e: &mut Engine, address: u32, delta: i32) {
     e.mem.set_u32(address, value);
 }
 
-fn release_world_lock(e: &mut Engine, world: u32) {
-    let count = e.mem.u32(world + 0x94).wrapping_sub(1);
-    e.mem.set_u32(world + 0x94, count);
-    if count != 0 || e.mem.u8(world + 0x9c) != 0 {
-        return;
-    }
-    if e.mem.u32(world + 0x8c) != 0 {
-        typed_call!(
-            FAMILY,
-            0x00c9_1120,
-            crate::havok::hkpworld_c::flush_pending_operations(e, Ptr::new(world))
-        );
-    }
-    if e.mem.u32(world + 0xa4) == 1 && e.mem.u32(world + 0x90) != 0 {
-        typed_call!(
-            FAMILY,
-            0x00c9_1140,
-            crate::havok::hkpworld_c::flush_body_operations(e, Ptr::new(world))
-        );
-    }
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
@@ -56,29 +41,9 @@ fn splat(value: f32) -> Vec4 {
     [value; 4]
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
 const PROFILE_END: u32 = 0x010c_41f8;
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 const PROFILE_ADD_AGENTS: u32 = 0x010c_c5d8;
 
@@ -112,11 +77,6 @@ fn release_local_pair_array(e: &mut Engine, array: u32) {
             &args![data, (capacity & 0x3fff_ffff).wrapping_mul(8)],
         );
     }
-}
-
-fn router_stack_restore(e: &mut Engine, top: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.set_u32(router, top);
 }
 
 fn router_stack_take(e: &mut Engine, bytes: u32) -> u32 {
@@ -353,39 +313,6 @@ pub fn hkp_simulation_collide_entities_broad_phase_discrete(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }

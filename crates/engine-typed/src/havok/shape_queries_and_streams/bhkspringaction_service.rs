@@ -1,18 +1,10 @@
+use crate::havok::actions::enter_scope;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
 const POOL_OBJECT: u32 = 0x011f_6238;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 // Typed from 00cc2f90
 pub fn bhk_spring_action_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {

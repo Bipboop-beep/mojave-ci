@@ -1,38 +1,11 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::shape_queries_and_streams::bhkstream_dispatch::read_from_stream;
+use crate::havok::shape_queries_and_streams::bhkstream_dispatch::swap_four_words;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const VTABLE_MOPP_CODE: u32 = 0x0102_e368;
-
-fn read_from_stream(e: &mut Engine, stream: u32, buffer: u32, size: u32, counted: bool) {
-    let io = e.mem.u32(stream + 0x24c);
-    stream_transfer(e, io, 8, buffer, size, counted);
-}
-
-fn swap_four_words(e: &mut Engine, address: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(address + 4 * lane);
-        e.mem.set_u32(address + 4 * lane, word.swap_bytes());
-    }
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn stream_transfer(e: &mut Engine, io: u32, offset: u32, buffer: u32, size: u32, counted: bool) {
-    let function = e.mem.u32(io + offset);
-    let done = if counted {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), size);
-            e.call(function, &args![io, buffer, size, slot, 1u32]).u32()
-        })
-    } else {
-        e.call(function, &args![io, buffer, size, 0u32, 0u32]).u32()
-    };
-    let position = e.mem.u32(io + 4);
-    e.mem.set_u32(io + 4, position.wrapping_add(done));
-}
 
 // Typed from 00cf1270
 pub fn bhk_stream_load_binary_ov3(e: &mut Engine, stream: u32, out: Ptr) -> u32 {
@@ -111,13 +84,4 @@ pub fn bhk_stream_load_binary_ov3(e: &mut Engine, stream: u32, out: Ptr) -> u32 
     });
     e.mem.set_u32(word, saved);
     result
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
 }

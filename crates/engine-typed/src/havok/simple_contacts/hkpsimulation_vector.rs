@@ -1,7 +1,15 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::ragdoll::inverse_length;
+use crate::havok::simple_contacts::hkpsimplecollisionresponse_agent::cross;
+use crate::havok::simple_contacts::hkpsimulation_dispatch::store_step_info;
+use crate::havok::simple_contacts::hkpsimulation_service::release_world_lock;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 const ABORT_FLAG: u32 = 0x0126_9200;
@@ -90,8 +98,8 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
                 / f64::from(distance),
         );
         let target = if target > 0.0 { target } else { 0.0 };
-        let first_angle = crate::native::to_float(e.call(ARC_COSINE, &args![cosine]).st0);
-        let second_angle = e.call(ARC_COSINE, &args![target]).st0;
+        let first_angle = crate::native::to_float(engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, crate::word_as(cosine)); registers cosine).st0);
+        let second_angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0c40, crate::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(e, crate::word_as(target)); registers target).st0;
         let angle = crate::native::to_float(f64::from(first_angle) - second_angle);
         let axis = splat(crate::native::to_float(1.0 / f64::from(axis_length)));
         let axis = mul(axis, swept_axis);
@@ -197,8 +205,6 @@ fn sweep_time_of_impact(e: &mut Engine, pass: AgentPass, body: u32, frame: u32) 
     }
 }
 
-const ARC_COSINE: u32 = 0x00ce_0c40;
-
 const MAX_SWEEP_COSINE: u32 = 0x010c_c5d0;
 
 const MIN_AXIS_LENGTH: u32 = 0x0107_18c0;
@@ -223,42 +229,9 @@ fn follow_body_rotation(e: &mut Engine, body: u32) {
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
-    let plus = mul(shufps(a, a, 0xc9), shufps(b, b, 0xd2));
-    let minus = mul(shufps(a, a, 0xd2), shufps(b, b, 0xc9));
-    sub(plus, minus)
-}
-
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 const PROFILE_COLLIDE: u32 = 0x010c_c64c;
 
@@ -270,62 +243,7 @@ fn read_step_info(e: &Engine, at: u32) -> [u32; 4] {
     [0, 4, 8, 12].map(|offset| e.mem.u32(at + offset))
 }
 
-fn release_world_lock(e: &mut Engine, world: u32) {
-    let count = e.mem.u32(world + 0x94).wrapping_sub(1);
-    e.mem.set_u32(world + 0x94, count);
-    if count != 0 || e.mem.u8(world + 0x9c) != 0 {
-        return;
-    }
-    if e.mem.u32(world + 0x8c) != 0 {
-        typed_call!(
-            FAMILY,
-            0x00c9_1120,
-            crate::havok::hkpworld_c::flush_pending_operations(e, Ptr::new(world))
-        );
-    }
-    if e.mem.u32(world + 0xa4) == 1 && e.mem.u32(world + 0x90) != 0 {
-        typed_call!(
-            FAMILY,
-            0x00c9_1140,
-            crate::havok::hkpworld_c::flush_body_operations(e, Ptr::new(world))
-        );
-    }
-}
-
-fn store_step_info(e: &mut Engine, at: u32, info: [u32; 4]) {
-    for (index, word) in info.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(index).expect("index fits in a game word"),
-            word,
-        );
-    }
-}
-
 const PROFILE_END: u32 = 0x010c_41f8;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00cf9480
 pub fn collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(
@@ -507,24 +425,6 @@ pub fn hkp_simulation_collide_internal(e: &mut Engine, this: Ptr, step_info: Ptr
     profile_record(e, PROFILE_END);
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
@@ -542,11 +442,6 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn splat(value: f32) -> Vec4 {

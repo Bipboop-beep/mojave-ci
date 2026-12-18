@@ -1,14 +1,11 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const STRING_MAP_CONSTRUCTOR: u32 = 0x00d8_7790;
-const WORLD_CONSTRUCTOR: u32 = 0x00db_b360;
+
 const TO_RESOURCE_WITH_REGISTRY: u32 = 0x00dc_3300;
-const STRING_PTR_ASSIGN: u32 = 0x00cb_0c10;
-const MEMORY_SET: u32 = 0x00cb_1280;
-const DICT_CONSTRUCTOR: u32 = 0x00dc_8030;
+
 const TO_OBJECT_WITH_REGISTRY: u32 = 0x00dc_32c0;
-const STRING_PTR_CONSTRUCTOR: u32 = 0x00cb_0a60;
+
 fn load_new_packfile_in_frame(
     e: &mut Engine,
     frame: u32,
@@ -21,11 +18,12 @@ fn load_new_packfile_in_frame(
     let local_registry = frame + 0x14;
     e.mem.set_u16(local_registry + 6, 1);
     e.mem.set_u32(local_registry, TYPE_INFO_REGISTRY_VTABLE);
-    e.call(STRING_MAP_CONSTRUCTOR, &args![local_registry + 8, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7790, crate::havok::components::hk_cached_hash_map_hk_cached_hash_map(e, crate::word_as(local_registry + 8), crate::word_as(0u32)); words local_registry + 8, 0u32);
     e.mem.set_u32(local_registry + 0x18, 0);
-    e.call(0x00d4_7970, &args![
-            Ptr::<()>::new(local_registry),
-            type_info_registry]);
+    e.call(
+        0x00d4_7970,
+        &args![Ptr::<()>::new(local_registry), type_info_registry],
+    );
     let resource = typed_call!(
         FAMILY,
         0x00d4_8760,
@@ -38,7 +36,7 @@ fn load_new_packfile_in_frame(
         )
     );
     let world = frame + 0x30;
-    e.call(WORLD_CONSTRUCTOR, &args![world]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_b360, crate::havok::object_patches::hk_data_world_native_constructor(e, crate::word_as(world)); words world);
     typed_call!(
         FAMILY,
         0x00db_b490,
@@ -56,19 +54,13 @@ fn load_new_packfile_in_frame(
         typed_call!(
             FAMILY,
             0x00db_b3f0,
-            crate::havok::object_patches::hk_data_world_native_destructor(
-                e,
-                Ptr::new(world)
-            )
+            crate::havok::object_patches::hk_data_world_native_destructor(e, Ptr::new(world))
         );
         e.call(REMOVE_REFERENCE, &args![resource]);
         typed_call!(
             FAMILY,
             0x00d8_77d0,
-            crate::havok::components::hk_cached_hash_map_dtor(
-                e,
-                Ptr::new(local_registry + 8)
-            )
+            crate::havok::components::hk_cached_hash_map_dtor(e, Ptr::new(local_registry + 8))
         );
         0
     } else {
@@ -105,19 +97,13 @@ fn load_new_packfile_in_frame(
         typed_call!(
             FAMILY,
             0x00db_b3f0,
-            crate::havok::object_patches::hk_data_world_native_destructor(
-                e,
-                Ptr::new(world)
-            )
+            crate::havok::object_patches::hk_data_world_native_destructor(e, Ptr::new(world))
         );
         e.call(REMOVE_REFERENCE, &args![resource]);
         typed_call!(
             FAMILY,
             0x00d8_77d0,
-            crate::havok::components::hk_cached_hash_map_dtor(
-                e,
-                Ptr::new(local_registry + 8)
-            )
+            crate::havok::components::hk_cached_hash_map_dtor(e, Ptr::new(local_registry + 8))
         );
         converted
     }
@@ -125,10 +111,7 @@ fn load_new_packfile_in_frame(
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-
-
 const TYPE_INFO_REGISTRY_VTABLE: u32 = 0x010c_f7b0;
-
 
 const MESSAGE_STREAM_NOT_OK: u32 = 0x010c_fab8;
 
@@ -145,8 +128,8 @@ fn load_in_frame(
     world: u32,
     handle: u32,
 ) -> u32 {
-    e.call(STRING_PTR_CONSTRUCTOR, &args![info + 4]);
-    e.call(0x00d4_8af0, &args![stream, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0a60, crate::havok::methods::hk_string_ptr_hk_string_ptr(e, crate::word_as(info + 4)); words info + 4);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_8af0, crate::havok::serialization_and_statistics::hkserializeutil_query::hk_serialize_util_detect_format(e, crate::word_as(stream), crate::word_as(info)); words stream, info);
     let format = e.mem.i32(info);
     if format >= FORMAT_PACKFILE as i32 {
         if format <= FORMAT_XML_PACKFILE as i32 {
@@ -171,7 +154,7 @@ fn load_in_frame(
             return result;
         }
         if format == FORMAT_BINARY_TAGFILE as i32 {
-            e.call(DICT_CONSTRUCTOR, &args![world]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_8030, crate::havok::components::hk_data_world_dict_construct(e, crate::word_as(world)); words world);
             let failed = typed_call!(
                 FAMILY,
                 0x00d4_8a90,
@@ -238,13 +221,12 @@ fn load_in_frame(
     0
 }
 
-fn report_error(e: &mut Engine, error_details: u32, code: u32, message: u32) {
+pub(in crate::havok) fn report_error(e: &mut Engine, error_details: u32, code: u32, message: u32) {
     if error_details != 0 {
         e.mem.set_u32(error_details, code);
-        e.call(STRING_PTR_ASSIGN, &args![error_details + 4, message]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c10, crate::havok::operations::hk_string_ptr_operator_assign(e, crate::word_as(error_details + 4), crate::word_as(message)); words error_details + 4, message);
     }
 }
-
 
 const FORMAT_BINARY_TAGFILE: u32 = 4;
 
@@ -253,9 +235,6 @@ const FORMAT_PACKFILE: u32 = 2;
 const FORMAT_XML_PACKFILE: u32 = 3;
 
 const MESSAGE_UNABLE_TO_DETECT: u32 = 0x010c_fa94;
-
-
-
 
 fn load_buffer_in_frame(
     e: &mut Engine,
@@ -266,16 +245,13 @@ fn load_buffer_in_frame(
     class_registry: u32,
 ) -> u32 {
     let local = frame + 0x10;
-    e.call(MEMORY_SET, &args![local, 0xffff_ffffu32, 0x40u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00cb_1280, crate::dispatch::forward::hk_string_mem_set(e, crate::word_as(local), crate::word_as(0xffff_ffffu32), crate::word_as(0x40u32)); words local, 0xffff_ffffu32, 0x40u32);
     e.mem.set_u32(local, PACKFILE_MAGIC_FIRST);
     e.mem.set_u32(local + 4, PACKFILE_MAGIC_SECOND);
     e.mem.set_u8(local + 0x28, 0);
     if e.mem.u32(buffer) == PACKFILE_MAGIC_FIRST
         && e.mem.u32(buffer + 4) == PACKFILE_MAGIC_SECOND
-        && e.call(
-            MEMORY_COMPARE,
-            &args![buffer + 0x10, PLATFORM_LAYOUT_RULES, 4u32],
-        )
+        && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1290, crate::havok::streams_and_strings::hkstring_geometry::hk_string_mem_cmp(e, crate::word_as(buffer + 0x10), crate::word_as(PLATFORM_LAYOUT_RULES), crate::word_as(4u32)); registers buffer + 0x10, PLATFORM_LAYOUT_RULES, 4u32)
         .u32()
             == 0
     {
@@ -296,11 +272,10 @@ fn load_buffer_in_frame(
         }
     }
     let istream = frame + 4;
-    let made = e.call(0x00dc_c6a0, &args![
-            Ptr::<()>::new(istream),
-            buffer,
-            size]).ptr::<()>()
-    .addr();
+    let made = e
+        .call(0x00dc_c6a0, &args![Ptr::<()>::new(istream), buffer, size])
+        .ptr::<()>()
+        .addr();
     let reader = e.mem.u32(made + 8);
     let result = typed_call!(
         FAMILY,
@@ -312,12 +287,13 @@ fn load_buffer_in_frame(
             class_registry
         )
     );
-    typed_call!(FAMILY,0x00dc_c160, crate::havok::methods::hk_istream_destruct(e, istream));
+    typed_call!(
+        FAMILY,
+        0x00dc_c160,
+        crate::havok::methods::hk_istream_destruct(e, istream)
+    );
     result
 }
-
-const MEMORY_COMPARE: u32 = 0x00cb_1290;
-
 
 const PACKFILE_MAGIC_FIRST: u32 = 0x57e0_e057;
 
@@ -337,8 +313,8 @@ fn load_on_heap_in_frame(
     handle: u32,
     stream_slot: u32,
 ) -> u32 {
-    e.call(STRING_PTR_CONSTRUCTOR, &args![info + 4]);
-    e.call(0x00d4_8af0, &args![stream, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0a60, crate::havok::methods::hk_string_ptr_hk_string_ptr(e, crate::word_as(info + 4)); words info + 4);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_8af0, crate::havok::serialization_and_statistics::hkserializeutil_query::hk_serialize_util_detect_format(e, crate::word_as(stream), crate::word_as(info)); words stream, info);
     let format = e.mem.u32(info);
     match format {
         FORMAT_PACKFILE => {
@@ -377,7 +353,7 @@ fn load_on_heap_in_frame(
         }
         FORMAT_XML_PACKFILE => {}
         FORMAT_BINARY_TAGFILE => {
-            e.call(DICT_CONSTRUCTOR, &args![world]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_8030, crate::havok::components::hk_data_world_dict_construct(e, crate::word_as(world)); words world);
             let failed = typed_call!(
                 FAMILY,
                 0x00d4_8a90,
@@ -477,16 +453,13 @@ fn is_loadable_in_frame(e: &mut Engine, stream: u32, frame: u32) -> u32 {
         return 1;
     }
     let info = frame + 4;
-    e.call(STRING_PTR_CONSTRUCTOR, &args![info + 4]);
-    e.call(0x00d4_8af0, &args![stream, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0a60, crate::havok::methods::hk_string_ptr_hk_string_ptr(e, crate::word_as(info + 4)); words info + 4);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_8af0, crate::havok::serialization_and_statistics::hkserializeutil_query::hk_serialize_util_detect_format(e, crate::word_as(stream), crate::word_as(info)); words stream, info);
     let format = e.mem.u32(info);
     let mut ask_deprecated = false;
     let mut loadable = false;
     if format == FORMAT_PACKFILE
-        && e.call(
-            MEMORY_COMPARE,
-            &args![info + 8, PLATFORM_LAYOUT_RULES, 4u32],
-        )
+        && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1290, crate::havok::streams_and_strings::hkstring_geometry::hk_string_mem_cmp(e, crate::word_as(info + 8), crate::word_as(PLATFORM_LAYOUT_RULES), crate::word_as(4u32)); registers info + 8, PLATFORM_LAYOUT_RULES, 4u32)
         .u32()
             == 0
     {

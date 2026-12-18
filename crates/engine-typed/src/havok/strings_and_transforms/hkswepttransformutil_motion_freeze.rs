@@ -1,49 +1,13 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::contacts::shufps;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
 
 type Vec4 = [f32; 4];
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00cf1d50
 pub fn hk_swept_transform_util_freeze_motion_state(e: &mut Engine, time: f32, state: u32) {
@@ -143,14 +107,6 @@ pub fn hk_swept_transform_util_freeze_motion_state(e: &mut Engine, time: f32, st
             - ((local[1] * column1[lane] + local[0] * column0[lane]) + local[2] * column2[lane])
     });
     store_vec(e, state + 0x30, moved);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

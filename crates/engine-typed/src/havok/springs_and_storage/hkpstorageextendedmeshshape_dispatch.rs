@@ -1,14 +1,10 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as current_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const SHAPE_SECONDARY_VTABLE: u32 = 0x010c_fd20;
 
 const SHAPE_VTABLE: u32 = 0x010c_fd44;
-
-fn current_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 fn release_references(e: &mut Engine, array: u32) {
     if (e.mem.u32(array + 4) as i32) <= 0 {

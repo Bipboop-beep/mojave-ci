@@ -1,13 +1,7 @@
+use crate::havok::capsule_triangle_agent::copy_vec;
 use engine_core::prelude::*;
 
 const HEIGHT_FIELD_VTABLE: u32 = 0x010c_fb34;
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 // Typed from 00d49750
 pub fn constructor_copies_the_source_and_samples_its_heights(

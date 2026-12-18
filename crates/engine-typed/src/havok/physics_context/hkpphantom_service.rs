@@ -1,3 +1,5 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::physics_context::hkpphantom_dispatch::call_phantom_listeners;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -19,19 +21,6 @@ fn fire_phantom_listeners(e: &mut Engine, this: Ptr, slot: u32) {
             e, this
         )
     );
-}
-
-fn call_phantom_listeners(e: &mut Engine, this: Ptr, slot: u32) {
-    let me = this.addr();
-    let mut index = e.mem.i32(me + 0x9c).wrapping_sub(1);
-    while index >= 0 {
-        let data = e.mem.u32(me + 0x98);
-        let listener = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
-        if listener != 0 {
-            e.vcall(listener, slot, &args![this]);
-        }
-        index -= 1;
-    }
 }
 
 const OPERATION_UPDATE_PHANTOM: u8 = 0x11;
@@ -64,11 +53,6 @@ fn open_pair_array(e: &mut Engine, array: u32, count: u32) {
     e.mem.set_u32(array, top);
     e.mem.set_u32(array + 8, count | 0x8000_0000);
     e.mem.set_u32(array + 0xc, top);
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 // Typed from 00d07b50

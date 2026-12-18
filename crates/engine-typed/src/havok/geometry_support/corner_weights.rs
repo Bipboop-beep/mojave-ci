@@ -12,7 +12,7 @@ fn sum_of_three(v: Vec4) -> Vec4 {
     addss(shufps(v, v, 0xaa), partial)
 }
 
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn addss(dest: Vec4, source: Vec4) -> Vec4 {
     [
         sse_lane(dest[0], source[0], |a, b| a + b),
         dest[1],
@@ -27,7 +27,7 @@ fn movmskps(v: Vec4) -> u32 {
     (0..4).fold(0, |mask, lane| mask | ((v[lane].to_bits() >> 31) << lane))
 }
 
-fn mulss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn mulss(dest: Vec4, source: Vec4) -> Vec4 {
     [
         sse_lane(dest[0], source[0], |a, b| a * b),
         dest[1],
@@ -36,7 +36,7 @@ fn mulss(dest: Vec4, source: Vec4) -> Vec4 {
     ]
 }
 
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
     [
         dest[usize::from(selector & 3)],
         dest[usize::from((selector >> 2) & 3)],
@@ -45,11 +45,11 @@ fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
     ]
 }
 
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn subps(dest: Vec4, source: Vec4) -> Vec4 {
     std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
 }
 
-fn subss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn subss(dest: Vec4, source: Vec4) -> Vec4 {
     [
         sse_lane(dest[0], source[0], |a, b| a - b),
         dest[1],
@@ -58,7 +58,7 @@ fn subss(dest: Vec4, source: Vec4) -> Vec4 {
     ]
 }
 
-fn rsqrtss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn rsqrtss(dest: Vec4, source: Vec4) -> Vec4 {
     [
         engine_core::estimate::rsqrt(source[0]),
         dest[1],

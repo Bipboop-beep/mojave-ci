@@ -1,23 +1,17 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn sized_by_array(e: &mut Engine, member: u32, element_size: i32) -> u32 {
     let count = typed_call!(
         FAMILY,
         0x00d8_6940,
-        crate::havok::methods::hk_class_member_get_cstyle_array_size(
-            e,
-            Ptr::new(member)
-        )
+        crate::havok::methods::hk_class_member_get_cstyle_array_size(e, Ptr::new(member))
     );
     if count != 0 {
         let count = typed_call!(
             FAMILY,
             0x00d8_6940,
-            crate::havok::methods::hk_class_member_get_cstyle_array_size(
-                e,
-                Ptr::new(member)
-            )
+            crate::havok::methods::hk_class_member_get_cstyle_array_size(e, Ptr::new(member))
         );
         return count.wrapping_mul(element_size) as u32;
     }
@@ -30,12 +24,7 @@ fn unknown_member_type(e: &mut Engine) -> u32 {
         typed_call!(
             FAMILY,
             0x00cb_1600,
-            crate::havok::methods::hk_err_stream_construct(
-                e,
-                stream,
-                buffer,
-                OSTREAM_BUFFER_SIZE
-            )
+            crate::havok::methods::hk_err_stream_construct(e, stream, buffer, OSTREAM_BUFFER_SIZE)
         );
         typed_call!(
             FAMILY,
@@ -65,10 +54,7 @@ fn unknown_member_type(e: &mut Engine) -> u32 {
             typed_call!(
                 FAMILY,
                 0x00cc_00e0,
-                crate::havok::methods::hk_ostream_destruct(
-                    e,
-                    Ptr::new(stream.addr())
-                )
+                crate::havok::methods::hk_ostream_destruct(e, Ptr::new(stream.addr()))
             );
         }
         broke
@@ -117,15 +103,11 @@ fn round_up(value: i32, alignment: i32) -> i32 {
 
 // Typed from 00dc1690
 pub fn compute_member_size(e: &mut Engine, member: Ptr, rules: Ptr, kind: u32) -> u32 {
-    visit_compute_member_size(e, member, rules, kind)
-}
-
-fn visit_compute_member_size(e: &mut Engine, member: Ptr, rules: Ptr, kind: u32) -> u32 {
     match kind {
-        1..=0x12 | 0x18 | 0x1f | 0x20 => e.call(0x00d8_6980, &args![ member]).i32() as u32,
+        1..=0x12 | 0x18 | 0x1f | 0x20 => e.call(0x00d8_6980, &args![member]).i32() as u32,
         0x13 => {
             let sub_type = u32::from(e.mem.u8(member.addr() + 0xd));
-            visit_compute_member_size(e, member, rules, sub_type)
+            typed_call!(FAMILY, 0x00dc_1690, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::compute_member_size(e, member, rules, sub_type))
         }
         0x14 | 0x15 | 0x1d | 0x1e | 0x21 => {
             let pointer_size = i32::from(e.mem.u8(rules.addr()));
@@ -160,24 +142,15 @@ pub fn get_layout_alignment(
     member_type: u32,
     pointer_size: i32,
 ) -> i32 {
-    visit_get_layout_alignment(e, member, member_type, pointer_size)
-}
-
-fn visit_get_layout_alignment(
-    e: &mut Engine,
-    member: Ptr,
-    member_type: u32,
-    pointer_size: i32,
-) -> i32 {
     let mut alignment = -1i32;
     if member_type <= 0x21 {
         match member_type {
             0..=0x12 | 0x18 | 0x1f | 0x20 => {
-                alignment = e.call(0x00d8_6a90, &args![ member]).i32();
+                alignment = e.call(0x00d8_6a90, &args![member]).i32();
             }
             0x13 => {
                 let sub_type = u32::from(e.mem.u8(member.addr() + 0xd));
-                alignment = visit_get_layout_alignment(e, member, sub_type, pointer_size);
+                alignment = typed_call!(FAMILY, 0x00dc_1850, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::get_layout_alignment(e, member, sub_type, pointer_size));
             }
             0x14 | 0x15 | 0x16 | 0x1a..=0x1e | 0x21 => alignment = pointer_size,
             0x19 => {
@@ -188,24 +161,24 @@ fn visit_get_layout_alignment(
                 );
                 let mut largest = 1i32;
                 let mut index = 0i32;
-                let mut count = e.call(0x00d4_6f00, &args![ Ptr::<()>::new(class)]).i32();
+                let mut count = e.call(0x00d4_6f00, &args![Ptr::<()>::new(class)]).i32();
                 if count > 0 {
                     loop {
-                        let inner = e.call(0x00d4_6f20, &args![
-                                Ptr::<()>::new(class),
-                                index]).u32();
+                        let inner = e
+                            .call(0x00d4_6f20, &args![Ptr::<()>::new(class), index])
+                            .u32();
                         let inner_type = type_byte(e, inner);
-                        let found = visit_get_layout_alignment(
+                        let found = typed_call!(FAMILY, 0x00dc_1850, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::get_layout_alignment(
                             e,
                             Ptr::new(inner),
                             inner_type,
                             pointer_size,
-                        );
+                        ));
                         if found > largest {
                             largest = found;
                         }
                         index += 1;
-                        count = e.call(0x00d4_6f00, &args![ Ptr::<()>::new(class)]).i32();
+                        count = e.call(0x00d4_6f00, &args![Ptr::<()>::new(class)]).i32();
                         if index >= count {
                             break;
                         }
@@ -229,18 +202,18 @@ fn visit_get_layout_alignment(
 
 // Typed from 00dc1960
 pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, recurse: u32) {
-    visit_retarget_class_inplace(e, class, rules, map, recurse)
-}
-
-fn visit_retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, recurse: u32) {
     let (heap_allocator, _) = allocators(e);
-    e.call(0x00cb_1870, &args![
+    e.call(
+        0x00cb_1870,
+        &args![
             map.cast::<()>(),
             Ptr::<()>::new(heap_allocator),
             class.addr(),
-            0u32]);
+            0u32
+        ],
+    );
     if recurse != 0 {
-        let count = e.call(0x00d4_6f00, &args![ class]).i32();
+        let count = e.call(0x00d4_6f00, &args![class]).i32();
         for index in 0..count {
             let member = typed_call!(
                 FAMILY,
@@ -253,16 +226,16 @@ fn visit_retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr
                     0x00d8_6910,
                     crate::havok::fields::hk_class_member_get_struct_class(e, Ptr::new(member))
                 );
-                let slot = e.call(0x00cb_18f0, &args![
-                        map.cast::<()>(),
-                        struct_class]).u32() as i32;
+                let slot = e
+                    .call(0x00cb_18f0, &args![map.cast::<()>(), struct_class])
+                    .u32() as i32;
                 if slot > e.mem.i32(map.addr() + 8) {
                     let struct_class = typed_call!(
                         FAMILY,
                         0x00d8_6910,
                         crate::havok::fields::hk_class_member_get_struct_class(e, Ptr::new(member))
                     );
-                    visit_retarget_class_inplace(e, Ptr::new(struct_class), rules, map, recurse);
+                    typed_call!(FAMILY, 0x00dc_1960, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::retarget_class_inplace(e, Ptr::new(struct_class), rules, map, recurse));
                 }
             }
         }

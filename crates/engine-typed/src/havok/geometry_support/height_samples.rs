@@ -24,7 +24,13 @@ fn source_height(e: &mut Engine, source: u32, x: i32, y: i32) -> u32 {
 
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-fn reserve_block(e: &mut Engine, allocator: u32, array: u32, count: i32, size: i32) {
+pub(in crate::havok) fn reserve_block(
+    e: &mut Engine,
+    allocator: u32,
+    array: u32,
+    count: i32,
+    size: i32,
+) {
     let flags = e.mem.u32(array.wrapping_add(8));
     let capacity = flags & 0x3fff_ffff;
     if (capacity as i32) >= count {

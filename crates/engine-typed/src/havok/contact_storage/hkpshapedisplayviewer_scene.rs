@@ -1,3 +1,7 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
+use crate::havok::contact_storage::hkpshapedisplaybuilder_display_shapes::push_back;
+use crate::havok::contact_storage::hkpshapedisplayviewer_geometry::find_property;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,32 +10,9 @@ const KEY_DISPLAY_ID: u32 = 0x1134;
 
 const PROCESS_ID: u32 = 0x0126_8fe0;
 
-fn find_property(e: &Engine, object: u32, key: u32) -> Option<u32> {
-    let count = e.mem.i32(object + 0x7c);
-    let mut index = 0;
-    if count > 0 {
-        let records = e.mem.u32(object + 0x78);
-        loop {
-            if e.mem.u32(records + 16 * index) == key {
-                return Some(index);
-            }
-            index += 1;
-            if index as i32 >= count {
-                break;
-            }
-        }
-    }
-    None
-}
-
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
 const OPTIONS_NAME: u32 = 0x010d_1a88;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 const BUILD_FAILED_TEXT: u32 = 0x010d_196c;
 
@@ -48,23 +29,6 @@ const MAP_INSERT: u32 = 0x00cb_1870;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
 const SOURCE_FILE_TEXT: u32 = 0x010d_1b18;
-
-fn push_back(e: &mut Engine, array: u32, value: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(e, Ptr::new(allocator), Ptr::new(array), 4u32 as i32)
-        );
-    }
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem.set_u32(data + 4 * size, value);
-    e.mem.set_u32(array + 4, size + 1);
-}
 
 // Typed from 00d653f0
 pub fn hkp_shape_display_viewer_synchronize_transforms(
@@ -387,11 +351,4 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
             e.vcall(allocator, 0x10, &args![data, (capacity & 0x3fff_ffff) * 4]);
         }
     });
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

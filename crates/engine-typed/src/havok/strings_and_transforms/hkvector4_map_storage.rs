@@ -1,5 +1,7 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes as load;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn close_to_one(e: &Engine, sum: f32, epsilon: f32) -> bool {
     let one: f64 = e.global(ONE);
@@ -7,13 +9,6 @@ fn close_to_one(e: &Engine, sum: f32, epsilon: f32) -> bool {
     let magnitude = x87_load32(store_float(difference)).abs();
     let kept = x87_load32(store_float(magnitude));
     x87_load32(epsilon.to_bits()) > kept
-}
-
-fn load(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
 }
 
 fn mul(a: Lanes, b: Lanes) -> Lanes {
@@ -48,7 +43,12 @@ pub fn hk_vector4_is_normalized3(e: &mut Engine, this: Ptr, out: Ptr, epsilon: f
 // Typed from 00c7f5b0
 pub fn check_unit_vector(e: &mut Engine, this: Ptr, out: Ptr, epsilon: f32) -> Ptr {
     let finite = e.with_stack(4, |e, flag| {
-        typed_call!(FAMILY,0x00c7_f500, crate::havok::operations::hkvector4_query_argument_2(e, this, flag)).cast::<()>();
+        typed_call!(
+            FAMILY,
+            0x00c7_f500,
+            crate::havok::operations::hkvector4_query_argument_2(e, this, flag)
+        )
+        .cast::<()>();
         e.mem.u8(flag.addr()) != 0
     });
     let normalized = if finite {
@@ -60,14 +60,6 @@ pub fn check_unit_vector(e: &mut Engine, this: Ptr, out: Ptr, epsilon: f32) -> P
     };
     e.mem.set_u8(out.addr(), u8::from(normalized));
     out
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

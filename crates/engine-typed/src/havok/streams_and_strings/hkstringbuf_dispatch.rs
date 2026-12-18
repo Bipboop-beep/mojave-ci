@@ -1,9 +1,10 @@
 use super::HkStringBuf;
-use engine_core::prelude::*;
+pub(super) use crate::havok::resource_lookup::resources::temporary_allocator as temp_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const MEM_CPY: u32 = 0x00cb_1260;
-fn store_empty(e: &mut Engine, this: Ptr<HkStringBuf>) {
+
+pub(in crate::havok) fn store_empty(e: &mut Engine, this: Ptr<HkStringBuf>) {
     let allocator = temp_allocator(e);
     let current = capacity(e, this);
     if current < 1 {
@@ -20,7 +21,7 @@ fn store_empty(e: &mut Engine, this: Ptr<HkStringBuf>) {
     e.mem.set_u8(data.addr(), 0);
 }
 
-fn store_text(e: &mut Engine, this: Ptr<HkStringBuf>, text: Ptr, length: i32) {
+pub(in crate::havok) fn store_text(e: &mut Engine, this: Ptr<HkStringBuf>, text: Ptr, length: i32) {
     let wanted = length.wrapping_add(1);
     let allocator = temp_allocator(e);
     reserve_for(e, allocator, this, wanted);
@@ -28,9 +29,8 @@ fn store_text(e: &mut Engine, this: Ptr<HkStringBuf>, text: Ptr, length: i32) {
     e.set(this, HkStringBuf::m_size, wanted);
     e.mem.set_u8(data.addr().wrapping_add(length as u32), 0);
     let data = e.get(this, HkStringBuf::m_data);
-    e.call(MEM_CPY, &args![data, text, length]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00cb_1260, crate::dispatch::forward::hk_string_mem_cpy(e, crate::word_as(data), crate::word_as(text), crate::word_as(length)); words data, text, length);
 }
-
 
 pub(crate) fn capacity(e: &Engine, this: Ptr<HkStringBuf>) -> i32 {
     (e.get(this, HkStringBuf::m_capacityAndFlags) & CAPACITY_MASK) as i32
@@ -47,11 +47,6 @@ pub(crate) fn reserve_for(e: &mut Engine, allocator: u32, this: Ptr<HkStringBuf>
             crate::havok::world::reserve(e, Ptr::new(allocator), this.cast(), count, 1i32)
         );
     }
-}
-
-pub(crate) fn temp_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0xc)
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;

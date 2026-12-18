@@ -1,6 +1,6 @@
 //! Havok rigid body updates in FalloutNV.exe 1.4.0.525.
+pub use crate::havok::ragdoll_motion::BhkRigidBody;
 use engine_core::prelude::*;
-use engine_core::types::BSSimpleList;
 pub mod bhkrigidbody_dispatch;
 pub mod bhkrigidbody_link;
 pub mod bhkrigidbody_object;
@@ -48,16 +48,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             bhkrigidbody_link::bhk_rigid_body_create_clone(Ptr<BhkRigidBody>, Ptr) -> u32
         ),
     ]
-}
-
-crate::image! {
-    pub struct BhkRigidBody / BhkRigidBodyImage: 0x1c {
-        0x0 reserved_0: [u8; 8],
-        0x08 phkObject: Ptr = u32,
-        0x0c pInfo: Ptr = u32,
-        0x10 iFlags: u32,
-        0x14 ActionConstraint: Inline<BSSimpleList> = [u8; 8],
-    }
 }
 
 crate::image! {

@@ -3,8 +3,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
-
 fn section_id_of(e: &mut Engine, ids: u32, key: u32) -> u32 {
     let size = e.mem.i32(ids.wrapping_add(4));
     if size > 0 {

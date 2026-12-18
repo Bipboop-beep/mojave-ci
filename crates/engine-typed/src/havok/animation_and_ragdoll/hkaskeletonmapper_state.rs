@@ -1,3 +1,22 @@
+use crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::rotate_half;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::bump_cursor;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::copy_chain_record;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::pick;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::pick_raw;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::place_on;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::profile_begin;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::record;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::release_words;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::restore_cursor;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::router_allocator;
+use crate::havok::animation_tracks::rotate_and_move;
+use crate::havok::animation_tracks::xor_bits;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -7,66 +26,13 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
-}
-
-fn place_on(e: &mut Engine, parent: u32, child: u32, out: u32) {
-    let moved = rotate_and_move(
-        e,
-        load_vec(e, parent + 0x10),
-        load_vec(e, child),
-        load_vec(e, parent),
-    );
-    store_vec(e, out, moved);
-    typed_call!(
-        FAMILY,
-        0x00c6_6320,
-        crate::havok::maths::quaternion_set_mul(
-            e,
-            Ptr::new(out + 0x10),
-            Ptr::new(parent + 0x10),
-            Ptr::new(child + 0x10)
-        )
-    );
-    let scale = mul4(load_vec(e, parent + 0x20), load_vec(e, child + 0x20));
-    store_vec(e, out + 0x20, scale);
 }
 
 fn transform(base: u32, index: i32) -> u32 {
     record(base, index, 0x30)
 }
-
-fn record(base: u32, index: i32, size: u32) -> u32 {
-    base.wrapping_add((index as u32).wrapping_mul(size))
-}
-
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
-    let half = rotate_half(e, q, v);
-    add4(add4(half, half), t)
-}
-
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let dot = dot3(q, v);
-    let cross = sub4(
-        mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
-        mul4(rotate_lanes_d2(q), rotate_lanes_c9(v)),
-    );
-    let w = splat(q[3]);
-    let scaled = mul4(cross, w);
-    let half = mul4(add4(mul4(w, w), load_vec(e, NEG_HALF_LANES)), v);
-    let along = mul4(splat(dot), q);
-    add4(scaled, add4(half, along))
-}
-
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
 
 fn dot3(a: Vec4, b: Vec4) -> f32 {
     sum3(zip_with(a, b, |x, y| x * y))
@@ -76,42 +42,8 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xc9)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xd2)
-}
-
 fn splat(x: f32) -> Vec4 {
     [x; 4]
-}
-
-fn sub4(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x - y)
-}
-
-fn bump_cursor(e: &mut Engine, bytes: u32) -> u32 {
-    let router = router(e);
-    let start = e.mem.u32(router);
-    let size = bytes.wrapping_add(0x7f) & 0xffff_ff80;
-    e.mem.set_u32(router, size.wrapping_add(start));
-    start
-}
-
-fn restore_cursor(e: &mut Engine, start: u32) {
-    let router = router(e);
-    e.mem.set_u32(router, start);
-}
-
-fn router(e: &mut Engine) -> u32 {
-    typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
 }
 
 fn inverse_transform(e: &Engine, transform: u32) -> [Vec4; 3] {
@@ -158,10 +90,6 @@ fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
 const LABEL_CHAIN_MAPPINGS: u32 = 0x010c_b8f0;
 
 const LABEL_END: u32 = 0x0107_6f38;
@@ -170,57 +98,11 @@ const LABEL_MAP_POSE_LOCAL_SPACE: u32 = 0x010c_b914;
 
 const LABEL_SIMPLE_MAPPINGS: u32 = 0x010c_b900;
 
-fn pick(e: &Engine, array: u32, index: i32) -> i32 {
-    word(e, record(array, index, 2))
-}
-
-fn pick_raw(e: &Engine, array: u32, index: i32) -> u16 {
-    e.mem.u16(record(array, index, 2))
-}
-
-fn profile_begin(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 0xc, LABEL_INIT);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
-
 fn word(e: &Engine, addr: u32) -> i32 {
     i32::from(e.mem.u16(addr) as i16)
 }
 
-const LABEL_INIT: u32 = 0x010c_6794;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
 const ZERO_F32: u32 = 0x0101_1d78;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
@@ -237,22 +119,6 @@ fn push_word(e: &mut Engine, array: u32, value: u16) {
     let data = e.mem.u32(array);
     e.mem.set_u16(data + 2 * size, value);
     e.mem.set_u32(array + 4, size + 1);
-}
-
-fn release_words(e: &mut Engine, array: u32) {
-    let allocator = router_allocator(e);
-    let capacity_word = e.mem.u32(array + 8);
-    e.mem.set_u32(array + 4, 0);
-    if capacity_word & NOT_OWNED == 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            allocator,
-            0x10,
-            &args![data, (capacity_word & CAPACITY_MASK).wrapping_mul(2)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
 fn resize_words(e: &mut Engine, array: u32, count: i32) {
@@ -281,21 +147,6 @@ fn resize_words(e: &mut Engine, array: u32, count: i32) {
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = router(e);
-    e.mem.u32(router + 0x10)
-}
-
-fn copy_chain_record(e: &mut Engine, to: u32, from: u32) {
-    for offset in [0, 2, 4, 6] {
-        let value = e.mem.u16(from + offset);
-        e.mem.set_u16(to + offset, value);
-    }
-    for offset in (0x10..0x70).step_by(0x10) {
-        copy_vec(e, from + offset, to + offset);
-    }
-}
 
 // Typed from 00ce2ca0
 pub fn a_bone_is_placed_on_the_translation_of_the_other_with_the_scale_of_the_other(
@@ -720,22 +571,4 @@ pub fn a_chain_mapping_is_copied_except_the_dwords_at_eight(
 ) -> Ptr {
     copy_chain_record(e, to.addr(), from.addr());
     to
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

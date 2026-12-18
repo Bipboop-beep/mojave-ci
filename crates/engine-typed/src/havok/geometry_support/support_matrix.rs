@@ -10,6 +10,7 @@ use super::shared::sub4;
 use super::shared::sub4_sse;
 use super::shared::sum3;
 use super::shared::xor_mask;
+use crate::havok::mesh_geometry::compare_flags;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
@@ -39,18 +40,6 @@ fn refined_inverse(length: f32, zero: f32, three: f32, half: f32) -> f32 {
         0.0
     } else {
         refined
-    }
-}
-
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
     }
 }
 

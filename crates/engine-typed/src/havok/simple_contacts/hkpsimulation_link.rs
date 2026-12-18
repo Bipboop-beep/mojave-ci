@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,30 +7,6 @@ use std::cmp::Ordering;
 const PROFILE_POST_SIMULATION: u32 = 0x010c_c540;
 
 const PROFILE_END: u32 = 0x010c_41f8;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00cf8a40
 pub fn hkp_simulation_advance_time(e: &mut Engine, this: Ptr) -> u32 {
@@ -96,14 +74,6 @@ pub fn hkp_constraint_query_in_set(
             query + 0x50 + 4 * u32::try_from(lane).expect("index fits in a game word"),
             bits,
         );
-    }
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
     }
 }
 

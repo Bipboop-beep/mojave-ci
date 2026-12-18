@@ -1,35 +1,35 @@
 //! Differential fixtures for Havok plane and tri-strips shapes, collision objects, phantoms and constraint actions.
 use engine as _;
 mod bhkorienthingedbodyaction_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_dispatch;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
-const ACTION_COUNT: u32 = 0x0126_8118;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_dispatch;
+    use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
+    use engine_typed::havok::HAVOK;
+    const ACTION_COUNT: u32 = 0x0126_8118;
 
-const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
+    const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
 
-const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
+    const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
 
-const DEFAULT_VECTOR: u32 = 0x0126_7e30;
+    const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
-const OBJECT_COUNT: u32 = 0x0126_83e8;
+    const OBJECT_COUNT: u32 = 0x0126_83e8;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
 
-const BASE_COPY_CINFO: u32 = 0x00c8_67d0;
+    const BASE_COPY_CINFO: u32 = 0x00c8_67d0;
 
-fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
+    fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
         Ptr::new(object_with_slots(e, 0x10, slots))
     }
 
-fn aligned_block(e: &mut Engine, size: u32) -> u32 {
+    fn aligned_block(e: &mut Engine, size: u32) -> u32 {
         let raw = e.mem.alloc(size + 0x10);
         (raw + 0xf) & !0xf
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -39,8 +39,8 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn copies_the_vectors_and_the_quieted_floats() {
+    #[test]
+    fn copies_the_vectors_and_the_quieted_floats() {
         Diff::new(entry!(
             0x00cb_84a0,
             bhkorienthingedbodyaction_dispatch::copies_the_vectors_and_the_quieted_floats(
@@ -78,33 +78,33 @@ fn copies_the_vectors_and_the_quieted_floats() {
     }
 }
 mod bhknitristripsshape_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhknitristripsshape_group;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shape_resources::BhkNiTriStripsShape;
-const CINFO_FLOAT: u32 = 0x010c_72c0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shape_resources::BhkNiTriStripsShape;
+    use engine_typed::havok::shapes_objects_and_actions::bhknitristripsshape_group;
+    use engine_typed::havok::HAVOK;
+    const CINFO_FLOAT: u32 = 0x010c_72c0;
 
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+    const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const LOGGER: u32 = 0x0126_8360;
+    const LOGGER: u32 = 0x0126_8360;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_80f8;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_80f8;
 
-const SHAPE_COUNT: u32 = 0x0126_86d0;
+    const SHAPE_COUNT: u32 = 0x0126_86d0;
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-fn shape_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkNiTriStripsShape> {
+    fn shape_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkNiTriStripsShape> {
         Ptr::new(object_with_slots(e, 0x14, slots))
     }
 
-fn stream_fixture(e: &mut Engine, version: u32, read: u32, write: u32) -> (u32, u32) {
+    fn stream_fixture(e: &mut Engine, version: u32, read: u32, write: u32) -> (u32, u32) {
         let stream = object_with_slots(e, 0x260, &[(0x30, 0x7000_0030)]);
         let io = e.mem.alloc(0x20);
         e.mem.set_u32(stream + 4, version);
@@ -116,7 +116,7 @@ fn stream_fixture(e: &mut Engine, version: u32, read: u32, write: u32) -> (u32, 
         (stream, io)
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -126,8 +126,8 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn bhk_ni_tri_strips_shape_load_c_info() {
+    #[test]
+    fn bhk_ni_tri_strips_shape_load_c_info() {
         Diff::new(entry!(
             0x00ca_6780,
             bhknitristripsshape_group::bhk_ni_tri_strips_shape_load_c_info(
@@ -183,39 +183,39 @@ fn bhk_ni_tri_strips_shape_load_c_info() {
     }
 }
 mod bhkorienthingedbodyaction_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_group;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
-const ACTION_COUNT: u32 = 0x0126_8118;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_group;
+    use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ACTION_COUNT: u32 = 0x0126_8118;
 
-const BASE_LOAD_BINARY: u32 = 0x00c8_6790;
+    const BASE_LOAD_BINARY: u32 = 0x00c8_6790;
 
-const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
+    const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
 
-const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
+    const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
 
-const DEFAULT_VECTOR: u32 = 0x0126_7e30;
+    const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
-const OBJECT_COUNT: u32 = 0x0126_83e8;
+    const OBJECT_COUNT: u32 = 0x0126_83e8;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
 
-fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
+    fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
         Ptr::new(object_with_slots(e, 0x10, slots))
     }
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -225,10 +225,10 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-const BASE_SAVE_BINARY: u32 = 0x00c8_68b0;
+    const BASE_SAVE_BINARY: u32 = 0x00c8_68b0;
 
-#[test]
-fn bhk_orient_hinged_body_action_load_binary() {
+    #[test]
+    fn bhk_orient_hinged_body_action_load_binary() {
         Diff::new(entry!(
             0x00cb_8590,
             bhkorienthingedbodyaction_group::bhk_orient_hinged_body_action_load_binary(
@@ -264,8 +264,8 @@ fn bhk_orient_hinged_body_action_load_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_orient_hinged_body_action_save_binary() {
+    #[test]
+    fn bhk_orient_hinged_body_action_save_binary() {
         Diff::new(entry!(
             0x00cb_8610,
             bhkorienthingedbodyaction_group::bhk_orient_hinged_body_action_save_binary(
@@ -307,29 +307,29 @@ fn bhk_orient_hinged_body_action_save_binary() {
     }
 }
 mod bhkplaneshape_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkplaneshape_group;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::shapes_objects_and_actions::BhkPlaneShape;
-const CLASS_RTTI: u32 = 0x0126_8670;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkplaneshape_group;
+    use engine_typed::havok::shapes_objects_and_actions::BhkPlaneShape;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const CLASS_RTTI: u32 = 0x0126_8670;
 
-const OBJECT_COUNT: u32 = 0x0126_866c;
+    const OBJECT_COUNT: u32 = 0x0126_866c;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_80f8;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_80f8;
 
-const SHAPE_COUNT: u32 = 0x0126_8f8c;
+    const SHAPE_COUNT: u32 = 0x0126_8f8c;
 
-const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
+    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 
-const VECTOR_ASSIGN: u32 = 0x004b_4db0;
+    const VECTOR_ASSIGN: u32 = 0x004b_4db0;
 
-fn shape_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkPlaneShape> {
+    fn shape_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkPlaneShape> {
         Ptr::new(object_with_slots(e, 0x14, slots))
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -339,41 +339,41 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
+    const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 
-const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
+    const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 
-const HAVOK_PLANE_CONSTRUCT: u32 = 0x00d5_5240;
+    const HAVOK_PLANE_CONSTRUCT: u32 = 0x00d5_5240;
 
-const HAVOK_RELEASE: u32 = 0x00c9_05b0;
+    const HAVOK_RELEASE: u32 = 0x00c9_05b0;
 
-const ALLOCATOR_ROUTER: u32 = 0x00c8_5750;
+    const ALLOCATOR_ROUTER: u32 = 0x00c8_5750;
 
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00d5_4ed0;
+    const BASE_GET_VIEWER_STRINGS: u32 = 0x00d5_4ed0;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
+    const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-const SCALE_VECTOR: u32 = 0x0045_8620;
+    const SCALE_VECTOR: u32 = 0x0045_8620;
 
-fn aligned_block(e: &mut Engine, size: u32) -> u32 {
+    fn aligned_block(e: &mut Engine, size: u32) -> u32 {
         let raw = e.mem.alloc(size + 0x10);
         (raw + 0xf) & !0xf
     }
 
-fn install_viewer_doubles(e: &mut Engine) -> Rc<RefCell<Vec<u32>>> {
+    fn install_viewer_doubles(e: &mut Engine) -> Rc<RefCell<Vec<u32>>> {
         e.mem.set_u32(CLASS_RTTI, 0x5151_0001);
         e.register(BASE_GET_VIEWER_STRINGS, |_, _| Ret::default());
         e.register(NI_GET_VIEWER_STRING, |_, _| ret(0xa000));
@@ -389,12 +389,12 @@ fn install_viewer_doubles(e: &mut Engine) -> Rc<RefCell<Vec<u32>>> {
         stored
     }
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-#[test]
-fn bhk_plane_shape_load_binary() {
+    #[test]
+    fn bhk_plane_shape_load_binary() {
         Diff::new(entry!(
             0x00cc_b350,
             bhkplaneshape_group::bhk_plane_shape_load_binary(Ptr<BhkPlaneShape>, Ptr)
@@ -425,8 +425,8 @@ fn bhk_plane_shape_load_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_plane_shape_save_binary() {
+    #[test]
+    fn bhk_plane_shape_save_binary() {
         Diff::new(entry!(
             0x00cc_b3e0,
             bhkplaneshape_group::bhk_plane_shape_save_binary(Ptr<BhkPlaneShape>, Ptr)
@@ -464,8 +464,8 @@ fn bhk_plane_shape_save_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_plane_shape_init() {
+    #[test]
+    fn bhk_plane_shape_init() {
         Diff::new(entry!(
             0x00cc_b5d0,
             bhkplaneshape_group::bhk_plane_shape_init(Ptr<BhkPlaneShape>, Ptr)
@@ -513,8 +513,8 @@ fn bhk_plane_shape_init() {
         .assert_same();
     }
 
-#[test]
-fn bhk_plane_shape_create_cinfo() {
+    #[test]
+    fn bhk_plane_shape_create_cinfo() {
         Diff::new(entry!(
             0x00cc_b730,
             bhkplaneshape_group::bhk_plane_shape_create_cinfo(Ptr<BhkPlaneShape>, Ptr) -> Ptr
@@ -549,8 +549,8 @@ fn bhk_plane_shape_create_cinfo() {
         .assert_same();
     }
 
-#[test]
-fn bhk_plane_shape_get_viewer_strings() {
+    #[test]
+    fn bhk_plane_shape_get_viewer_strings() {
         Diff::new(entry!(
             0x00cc_b810,
             bhkplaneshape_group::bhk_plane_shape_get_viewer_strings(Ptr<BhkPlaneShape>, Ptr)
@@ -592,16 +592,16 @@ fn bhk_plane_shape_get_viewer_strings() {
     }
 }
 mod bhkphantom_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkphantom_object;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shapes_objects_and_actions::BhkPhantom;
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkphantom_object;
+    use engine_typed::havok::shapes_objects_and_actions::BhkPhantom;
+    use engine_typed::havok::HAVOK;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const PHANTOM_RTTI: u32 = 0x0126_823c;
+    const PHANTOM_RTTI: u32 = 0x0126_823c;
 
-pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
+    pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
         let strings = e.mem.alloc(0x80);
         e.mem.set_u16(strings + 8, capacity);
         e.mem.set_u16(strings + 0xa, size);
@@ -609,7 +609,7 @@ pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16
         strings
     }
 
-pub(crate) fn viewer_doubles(e: &mut Engine) {
+    pub(crate) fn viewer_doubles(e: &mut Engine) {
         e.register(NI_GET_VIEWER_STRING, |_, a| Ret {
             eax: 0x7000 + a[0],
             ..Ret::default()
@@ -624,16 +624,16 @@ pub(crate) fn viewer_doubles(e: &mut Engine) {
         });
     }
 
-pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-pub(crate) const WORLD_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00c8_6190;
+    pub(crate) const WORLD_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00c8_6190;
 
-#[test]
-fn bhk_phantom_get_viewer_strings() {
+    #[test]
+    fn bhk_phantom_get_viewer_strings() {
         Diff::new(entry!(
             0x00c9_f480,
             bhkphantom_object::bhk_phantom_get_viewer_strings(Ptr<BhkPhantom>, u32)
@@ -658,26 +658,26 @@ fn bhk_phantom_get_viewer_strings() {
     }
 }
 mod bhkpointtopathconstraint_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkpointtopathconstraint_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkpointtopathconstraint_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
+    const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
-const DATA_CONSTRUCT: u32 = 0x00cb_9090;
+    const DATA_CONSTRUCT: u32 = 0x00cb_9090;
 
-const DATA_SIZE: u32 = 0xe0;
+    const DATA_SIZE: u32 = 0xe0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -685,14 +685,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-fn source_data(e: &mut Engine) -> u32 {
+    fn source_data(e: &mut Engine) -> u32 {
         let data = e.mem.alloc(DATA_SIZE);
         for word in 0..(DATA_SIZE / 4) {
             e.mem.set_f32(data + word * 4, 1.0 + word as f32);
@@ -703,8 +703,8 @@ fn source_data(e: &mut Engine) -> u32 {
         data
     }
 
-#[test]
-fn hk_point_to_path_constraint_cinfo_clone_data() {
+    #[test]
+    fn hk_point_to_path_constraint_cinfo_clone_data() {
         Diff::new(entry!(
             0x00d8_6300,
             bhkpointtopathconstraint_object::hk_point_to_path_constraint_cinfo_clone_data(
@@ -747,94 +747,99 @@ fn hk_point_to_path_constraint_cinfo_clone_data() {
     }
 }
 mod bhkpositionconstraintmotor_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkpositionconstraintmotor_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shapes_objects_and_actions::BhkPositionConstraintMotor;
-const CLASS_RTTI: u32 = 0x0126_8730;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkpositionconstraintmotor_object;
+    use engine_typed::havok::shapes_objects_and_actions::BhkPositionConstraintMotor;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const CLASS_RTTI: u32 = 0x0126_8730;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-#[test]
-fn bhk_position_constraint_motor_get_viewer_strings() {
-        Diff::new(entry!(0x00cf_4300, bhkpositionconstraintmotor_object::bhk_position_constraint_motor_get_viewer_strings(Ptr<BhkPositionConstraintMotor>, Ptr)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .float_sweep(24)
-            .setup(|e, _| {
-                e.map(CLASS_RTTI, 4);
-                e.mem.set_u32(CLASS_RTTI, 0x5151_0001);
-                e.register(NI_GET_VIEWER_STRING, |_, _| ret(0xa000));
-                e.register(STRINGS_GROW, |_, _| Ret::default());
-                let stored = Rc::new(RefCell::new(Vec::new()));
-                let sink = stored.clone();
-                e.register_double(STRINGS_SET_AT, move |e, a| {
-                    sink.borrow_mut().push((a[1], e.mem.u32(a[2])));
-                    Ret::default()
-                });
-                let strings = e.mem.alloc(0x10);
-                e.mem.set_u16(strings + 8, 2);
-                e.mem.set_u16(strings + 0xa, 2);
-                e.mem.set_u16(strings + 0xe, 6);
-                let word = e.tls() + 0x2b4;
-                e.mem.set_u32(word, 0x42);
-                args![0x5000u32, strings].to_vec()
-            })
-            .run()
-            .assert_same();
+    #[test]
+    fn bhk_position_constraint_motor_get_viewer_strings() {
+        Diff::new(entry!(
+            0x00cf_4300,
+            bhkpositionconstraintmotor_object::bhk_position_constraint_motor_get_viewer_strings(
+                Ptr<BhkPositionConstraintMotor>,
+                Ptr,
+            )
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            e.map(CLASS_RTTI, 4);
+            e.mem.set_u32(CLASS_RTTI, 0x5151_0001);
+            e.register(NI_GET_VIEWER_STRING, |_, _| ret(0xa000));
+            e.register(STRINGS_GROW, |_, _| Ret::default());
+            let stored = Rc::new(RefCell::new(Vec::new()));
+            let sink = stored.clone();
+            e.register_double(STRINGS_SET_AT, move |e, a| {
+                sink.borrow_mut().push((a[1], e.mem.u32(a[2])));
+                Ret::default()
+            });
+            let strings = e.mem.alloc(0x10);
+            e.mem.set_u16(strings + 8, 2);
+            e.mem.set_u16(strings + 0xa, 2);
+            e.mem.set_u16(strings + 0xe, 6);
+            let word = e.tls() + 0x2b4;
+            e.mem.set_u32(word, 0x42);
+            args![0x5000u32, strings].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod bhknitristripsshape_record {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhknitristripsshape_record;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shape_resources::BhkNiTriStripsShape;
-const CINFO_FLOAT: u32 = 0x010c_72c0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shape_resources::BhkNiTriStripsShape;
+    use engine_typed::havok::shapes_objects_and_actions::bhknitristripsshape_record;
+    use engine_typed::havok::HAVOK;
+    const CINFO_FLOAT: u32 = 0x010c_72c0;
 
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+    const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const LOGGER: u32 = 0x0126_8360;
+    const LOGGER: u32 = 0x0126_8360;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_80f8;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_80f8;
 
-const SHAPE_COUNT: u32 = 0x0126_86d0;
+    const SHAPE_COUNT: u32 = 0x0126_86d0;
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-fn shape(e: &mut Engine) -> Ptr<BhkNiTriStripsShape> {
+    fn shape(e: &mut Engine) -> Ptr<BhkNiTriStripsShape> {
         e.new_object::<BhkNiTriStripsShape>()
     }
 
-#[test]
-fn bhk_ni_tri_strips_shape_q_sub_material() {
+    #[test]
+    fn bhk_ni_tri_strips_shape_q_sub_material() {
         Diff::new(entry!(
             0x00ca_68d0,
             bhknitristripsshape_record::bhk_ni_tri_strips_shape_q_sub_material(
                 Ptr<BhkNiTriStripsShape>,
                 u32,
-            )
-                -> u32
+            ) -> u32
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
@@ -869,30 +874,30 @@ fn bhk_ni_tri_strips_shape_q_sub_material() {
     }
 }
 mod bhkorienthingedbodyaction_record {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_record;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
-const ACTION_COUNT: u32 = 0x0126_8118;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_record;
+    use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ACTION_COUNT: u32 = 0x0126_8118;
 
-const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
+    const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
 
-const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
+    const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
 
-const DEFAULT_VECTOR: u32 = 0x0126_7e30;
+    const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
-const OBJECT_COUNT: u32 = 0x0126_83e8;
+    const OBJECT_COUNT: u32 = 0x0126_83e8;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
 
-fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
+    fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
         Ptr::new(object_with_slots(e, 0x10, slots))
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -902,83 +907,89 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00c8_6b80;
+    const BASE_GET_VIEWER_STRINGS: u32 = 0x00c8_6b80;
 
-const CLASS_RTTI: u32 = 0x0126_83ec;
+    const CLASS_RTTI: u32 = 0x0126_83ec;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-#[test]
-fn bhk_orient_hinged_body_action_get_viewer_strings() {
-        Diff::new(entry!(0x00cb_89c0, bhkorienthingedbodyaction_record::bhk_orient_hinged_body_action_get_viewer_strings(Ptr<BhkOrientHingedBodyAction>, Ptr)))
-            .family_with_doubles(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .float_sweep(24)
-            .setup(|e, _| {
-                e.map(SERIALIZABLE_COUNT, 4);
-                e.map(ACTION_COUNT, 4);
-                e.map(OBJECT_COUNT, 0x10);
-                e.map(DEFAULT_VECTOR, 0x10);
-                e.map(DEFAULT_FLOAT_30, 4);
-                e.map(DEFAULT_FLOAT_34, 4);
+    #[test]
+    fn bhk_orient_hinged_body_action_get_viewer_strings() {
+        Diff::new(entry!(
+            0x00cb_89c0,
+            bhkorienthingedbodyaction_record::bhk_orient_hinged_body_action_get_viewer_strings(
+                Ptr<BhkOrientHingedBodyAction>,
+                Ptr,
+            )
+        ))
+        .family_with_doubles(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            e.map(SERIALIZABLE_COUNT, 4);
+            e.map(ACTION_COUNT, 4);
+            e.map(OBJECT_COUNT, 0x10);
+            e.map(DEFAULT_VECTOR, 0x10);
+            e.map(DEFAULT_FLOAT_30, 4);
+            e.map(DEFAULT_FLOAT_34, 4);
 
-                e.mem.set_u32(CLASS_RTTI, 0x5151_0001);
-                e.register(BASE_GET_VIEWER_STRINGS, |_, _| Ret::default());
-                e.register(NI_GET_VIEWER_STRING, |_, _| ret(0xa000));
-                e.register(STRINGS_GROW, |_, _| Ret::default());
-                let stored = Rc::new(RefCell::new(Vec::new()));
-                let seen = stored.clone();
-                e.register_double(STRINGS_SET_AT, move |e, a| {
-                    seen.borrow_mut().push((a[1], e.mem.u32(a[2])));
-                    Ret::default()
-                });
-                let this = action_with_slots(e, &[]);
-                let strings = e.mem.alloc(0x10);
-                e.mem.set_u16(strings + 8, 4);
-                e.mem.set_u16(strings + 0xa, 2);
-                let word = e.tls() + 0x2b4;
-                e.mem.set_u32(word, 0x42);
-                args![this, strings].to_vec()
-            })
-            .run()
-            .assert_same();
+            e.mem.set_u32(CLASS_RTTI, 0x5151_0001);
+            e.register(BASE_GET_VIEWER_STRINGS, |_, _| Ret::default());
+            e.register(NI_GET_VIEWER_STRING, |_, _| ret(0xa000));
+            e.register(STRINGS_GROW, |_, _| Ret::default());
+            let stored = Rc::new(RefCell::new(Vec::new()));
+            let seen = stored.clone();
+            e.register_double(STRINGS_SET_AT, move |e, a| {
+                seen.borrow_mut().push((a[1], e.mem.u32(a[2])));
+                Ret::default()
+            });
+            let this = action_with_slots(e, &[]);
+            let strings = e.mem.alloc(0x10);
+            e.mem.set_u16(strings + 8, 4);
+            e.mem.set_u16(strings + 0xa, 2);
+            let word = e.tls() + 0x2b4;
+            e.mem.set_u32(word, 0x42);
+            args![this, strings].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod bhkpcollisionobject_record {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkpcollisionobject_record;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shape_resources::BhkNiCollisionObject;
-const BOX_FACTOR: u32 = 0x0101_2054;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shape_resources::BhkNiCollisionObject;
+    use engine_typed::havok::shapes_objects_and_actions::bhkpcollisionobject_record;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const BOX_FACTOR: u32 = 0x0101_2054;
 
-const CLASS_RTTI: u32 = 0x0126_8168;
+    const CLASS_RTTI: u32 = 0x0126_8168;
 
-const HALF: u32 = 0x0101_6248;
+    const HALF: u32 = 0x0101_6248;
 
-const HAVOK_SCALE: u32 = 0x0126_8170;
+    const HAVOK_SCALE: u32 = 0x0126_8170;
 
-const LOCK: u32 = 0x0126_7b80;
+    const LOCK: u32 = 0x0126_7b80;
 
-fn collision_object(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkNiCollisionObject> {
+    fn collision_object(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkNiCollisionObject> {
         Ptr::new(object_with_slots(e, 0x14, slots))
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -988,25 +999,25 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-const REFRESH_LOCAL_TRANSFORM: u32 = 0x00a6_8bf0;
+    const REFRESH_LOCAL_TRANSFORM: u32 = 0x00a6_8bf0;
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
+    const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-#[test]
-fn bhk_p_collision_object_hk_to_ni_transform() {
+    #[test]
+    fn bhk_p_collision_object_hk_to_ni_transform() {
         Diff::new(entry!(
             0x00c8_8020,
             bhkpcollisionobject_record::bhk_p_collision_object_hk_to_ni_transform(
@@ -1035,8 +1046,8 @@ fn bhk_p_collision_object_hk_to_ni_transform() {
         .assert_same();
     }
 
-#[test]
-fn bhk_p_collision_object_ni_to_hk_transform() {
+    #[test]
+    fn bhk_p_collision_object_ni_to_hk_transform() {
         Diff::new(entry!(
             0x00c8_80f0,
             bhkpcollisionobject_record::bhk_p_collision_object_ni_to_hk_transform(
@@ -1065,8 +1076,8 @@ fn bhk_p_collision_object_ni_to_hk_transform() {
         .assert_same();
     }
 
-#[test]
-fn bhk_p_collision_object_add_viewer_strings() {
+    #[test]
+    fn bhk_p_collision_object_add_viewer_strings() {
         Diff::new(entry!(
             0x00c8_82c0,
             bhkpcollisionobject_record::bhk_p_collision_object_add_viewer_strings(
@@ -1111,35 +1122,35 @@ fn bhk_p_collision_object_add_viewer_strings() {
     }
 }
 mod bhkorienthingedbodyaction_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_service;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
-const ACTION_COUNT: u32 = 0x0126_8118;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkorienthingedbodyaction_service;
+    use engine_typed::havok::shapes_objects_and_actions::BhkOrientHingedBodyAction;
+    use engine_typed::havok::HAVOK;
+    const ACTION_COUNT: u32 = 0x0126_8118;
 
-const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
+    const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
 
-const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
+    const DEFAULT_FLOAT_34: u32 = 0x0101_e2bc;
 
-const DEFAULT_VECTOR: u32 = 0x0126_7e30;
+    const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
-const OBJECT_COUNT: u32 = 0x0126_83e8;
+    const OBJECT_COUNT: u32 = 0x0126_83e8;
 
-const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
+    const SERIALIZABLE_COUNT: u32 = 0x0126_8154;
 
-fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
+    fn action_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> Ptr<BhkOrientHingedBodyAction> {
         Ptr::new(object_with_slots(e, 0x10, slots))
     }
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -1149,71 +1160,82 @@ fn object_with_slots(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-const BASE_COPY_CINFO: u32 = 0x00c8_67d0;
+    const BASE_COPY_CINFO: u32 = 0x00c8_67d0;
 
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-fn aligned_block(e: &mut Engine, size: u32) -> u32 {
+    fn aligned_block(e: &mut Engine, size: u32) -> u32 {
         let raw = e.mem.alloc(size + 0x10);
         (raw + 0xf) & !0xf
     }
 
-#[test]
-fn bhk_orient_hinged_body_action_create_cinfo() {
-        Diff::new(entry!(0x00cb_87e0, bhkorienthingedbodyaction_service::bhk_orient_hinged_body_action_create_cinfo(Ptr<BhkOrientHingedBodyAction>, Ptr) -> Ptr)).family_with_doubles(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+    #[test]
+    fn bhk_orient_hinged_body_action_create_cinfo() {
+        Diff::new(entry!(
+            0x00cb_87e0,
+            bhkorienthingedbodyaction_service::bhk_orient_hinged_body_action_create_cinfo(
+                Ptr<BhkOrientHingedBodyAction>,
+                Ptr,
+            )
+                -> Ptr
+        ))
+        .family_with_doubles(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            e.map(SERIALIZABLE_COUNT, 4);
+            e.map(ACTION_COUNT, 4);
+            e.map(OBJECT_COUNT, 0x10);
+            e.map(DEFAULT_VECTOR, 0x10);
+            e.map(DEFAULT_FLOAT_30, 4);
+            e.map(DEFAULT_FLOAT_34, 4);
 
+            e.register(BASE_COPY_CINFO, |_, _| Ret::default());
 
-        e.map(SERIALIZABLE_COUNT, 4);
-        e.map(ACTION_COUNT, 4);
-        e.map(OBJECT_COUNT, 0x10);
-        e.map(DEFAULT_VECTOR, 0x10);
-        e.map(DEFAULT_FLOAT_30, 4);
-        e.map(DEFAULT_FLOAT_34, 4);
+            for word in 0..4 {
+                e.mem.set_u32(DEFAULT_VECTOR + 4 * word, 0x300 + word);
+            }
+            e.mem.set_u32(DEFAULT_FLOAT_30, 0x7f80_0001);
+            e.mem.set_f32(DEFAULT_FLOAT_34, 0.75);
 
-
-        e.register(BASE_COPY_CINFO, |_, _| Ret::default());
-
-        for word in 0..4 {
-            e.mem.set_u32(DEFAULT_VECTOR + 4 * word, 0x300 + word);
-        }
-        e.mem.set_u32(DEFAULT_FLOAT_30, 0x7f80_0001);
-        e.mem.set_f32(DEFAULT_FLOAT_34, 0.75);
-
-        let raw = e.mem.alloc(0x80) + 0x9;
-        let raw = raw - (raw & 0xf) + 9;
-        e.register_double(MEMORY_MANAGER_ALLOCATE, move |_, _| ret(raw));
-        let havok = aligned_block(e, 0x60);
-        for word in 0..4 {
-            e.mem.set_u32(havok + 0x20 + 4 * word, 0x500 + word);
-            e.mem.set_u32(havok + 0x30 + 4 * word, 0x600 + word);
-        }
-        e.mem.set_f32(havok + 0x50, 1.5);
-        e.mem.set_f32(havok + 0x54, 3.5);
-        let this = action_with_slots(e, &[]);
-        let word = e.tls() + 0x2b4;
-        e.mem.set_u32(word, 0x42);
-        let created = e.mem.alloc(4);
-args![this, created].to_vec()
-}).run().assert_same();
+            let raw = e.mem.alloc(0x80) + 0x9;
+            let raw = raw - (raw & 0xf) + 9;
+            e.register_double(MEMORY_MANAGER_ALLOCATE, move |_, _| ret(raw));
+            let havok = aligned_block(e, 0x60);
+            for word in 0..4 {
+                e.mem.set_u32(havok + 0x20 + 4 * word, 0x500 + word);
+                e.mem.set_u32(havok + 0x30 + 4 * word, 0x600 + word);
+            }
+            e.mem.set_f32(havok + 0x50, 1.5);
+            e.mem.set_f32(havok + 0x54, 3.5);
+            let this = action_with_slots(e, &[]);
+            let word = e.tls() + 0x2b4;
+            e.mem.set_u32(word, 0x42);
+            let created = e.mem.alloc(4);
+            args![this, created].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod bhkpositionconstraintmotor_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkpositionconstraintmotor_state;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::shapes_objects_and_actions::BhkPositionConstraintMotor;
-const BASE_READ: u32 = 0x00d8_6100;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkpositionconstraintmotor_state;
+    use engine_typed::havok::shapes_objects_and_actions::BhkPositionConstraintMotor;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const BASE_READ: u32 = 0x00d8_6100;
 
-fn ret(value: u32) -> Ret {
+    fn ret(value: u32) -> Ret {
         Ret {
             eax: value,
             ..Ret::default()
         }
     }
 
-fn stream_fixture(e: &mut Engine, read: u32, write: u32) -> (u32, u32) {
+    fn stream_fixture(e: &mut Engine, read: u32, write: u32) -> (u32, u32) {
         let stream = e.mem.alloc(0x260);
         let io = e.mem.alloc(0x20);
         e.mem.set_u32(stream + 0x24c, io);
@@ -1224,10 +1246,10 @@ fn stream_fixture(e: &mut Engine, read: u32, write: u32) -> (u32, u32) {
         (stream, io)
     }
 
-const BASE_WRITE: u32 = 0x00d8_6160;
+    const BASE_WRITE: u32 = 0x00d8_6160;
 
-#[test]
-fn the_reader_reads_the_four_words_through_the_input_object() {
+    #[test]
+    fn the_reader_reads_the_four_words_through_the_input_object() {
         Diff::new(entry!(0x00cf_41c0, bhkpositionconstraintmotor_state::the_reader_reads_the_four_words_through_the_input_object(Ptr<BhkPositionConstraintMotor>, Ptr)))
 
             .goes_by_address(&[0x00d8_6100]).allow_nan_payloads()
@@ -1254,8 +1276,8 @@ fn the_reader_reads_the_four_words_through_the_input_object() {
             .assert_same();
     }
 
-#[test]
-fn the_writer_writes_the_four_words_through_the_output_object() {
+    #[test]
+    fn the_writer_writes_the_four_words_through_the_output_object() {
         Diff::new(entry!(0x00cf_4260, bhkpositionconstraintmotor_state::the_writer_writes_the_four_words_through_the_output_object(Ptr<BhkPositionConstraintMotor>, Ptr)))
 
             .goes_by_address(&[0x00d8_6160]).allow_nan_payloads()
@@ -1284,12 +1306,12 @@ fn the_writer_writes_the_four_words_through_the_output_object() {
     }
 }
 mod bhkpcollisionobject_streaming {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkpcollisionobject_streaming;
-use engine_typed::havok::shape_resources::BhkNiCollisionObject;
-#[test]
-fn bhk_p_collision_object_load_binary() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shape_resources::BhkNiCollisionObject;
+    use engine_typed::havok::shapes_objects_and_actions::bhkpcollisionobject_streaming;
+    #[test]
+    fn bhk_p_collision_object_load_binary() {
         Diff::new(entry!(
             0x00c8_7f60,
             bhkpcollisionobject_streaming::bhk_p_collision_object_load_binary(
@@ -1320,8 +1342,8 @@ fn bhk_p_collision_object_load_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_p_collision_object_link_object() {
+    #[test]
+    fn bhk_p_collision_object_link_object() {
         Diff::new(entry!(
             0x00c8_7f80,
             bhkpcollisionobject_streaming::bhk_p_collision_object_link_object(
@@ -1353,27 +1375,27 @@ fn bhk_p_collision_object_link_object() {
     }
 }
 mod bhkposearray_vector {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::shapes_objects_and_actions::bhkposearray_vector;
-const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::shapes_objects_and_actions::bhkposearray_vector;
+    const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 
-const LOAD_TRANSFORM: u32 = 0x00cf_0b00;
+    const LOAD_TRANSFORM: u32 = 0x00cf_0b00;
 
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
+    const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 
-const POOL_ALLOCATE: u32 = 0x00aa_3e40;
+    const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
-const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
+    const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
 
-fn quiet_callees(e: &mut Engine) {
+    fn quiet_callees(e: &mut Engine) {
         e.register(NI_OBJECT_LOAD_BINARY, |_, _| Ret::default());
         e.register(VECTOR_CONSTRUCTOR_ITERATOR, |_, _| Ret::default());
         e.register(LOAD_FIXED_STRING, |_, _| Ret::default());
         e.register(LOAD_TRANSFORM, |_, _| Ret::default());
     }
 
-fn stream_with(e: &mut Engine, words: &[u32]) -> u32 {
+    fn stream_with(e: &mut Engine, words: &[u32]) -> u32 {
         let stream = e.mem.alloc(0x300);
         let reader = e.mem.alloc(0x200);
         e.mem.set_u32(stream + 0x24c, reader);
@@ -1394,8 +1416,8 @@ fn stream_with(e: &mut Engine, words: &[u32]) -> u32 {
         stream
     }
 
-#[test]
-fn bhk_pose_array_load_binary() {
+    #[test]
+    fn bhk_pose_array_load_binary() {
         Diff::new(entry!(
             0x00cc_1730,
             bhkposearray_vector::bhk_pose_array_load_binary(Ptr, u32)

@@ -1,3 +1,4 @@
+use crate::havok::animation_and_bounds::hkafootplacementiksolver_sdk::copy_vector_global;
 use engine_core::prelude::*;
 const INPUT_DEFAULT_A: u32 = 0x0101_8238;
 
@@ -8,15 +9,6 @@ const INPUT_DEFAULT_C: u32 = 0x0101_2054;
 const INPUT_DEFAULT_D: u32 = 0x0101_6248;
 
 const INPUT_DEFAULT_E: u32 = 0x0103_0ff0;
-
-fn copy_vector_global(e: &mut Engine, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(VECTOR_GLOBAL + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-const VECTOR_GLOBAL: u32 = 0x0126_7e30;
 
 // Typed from 00cd8920
 pub fn the_second_constructor_sets_words_vectors_and_floats(e: &mut Engine, this: Ptr) -> Ptr {

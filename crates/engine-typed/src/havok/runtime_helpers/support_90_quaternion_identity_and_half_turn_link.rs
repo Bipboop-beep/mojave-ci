@@ -1,5 +1,11 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::convex_geometry::hkpconvexradiusbuilder_display_shapes::shufps;
+use crate::havok::mesh_pools::add_ps as addps;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
@@ -39,23 +45,6 @@ fn xorps(a: V, b: V) -> V {
 }
 
 type V = Vec4;
-
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
 
 fn sum_of_three(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -122,20 +111,6 @@ pub fn quaternion_identity_and_half_turn(e: &mut Engine, this: Ptr, a0: Ptr, a1:
     let axis = mulps(scale, cross);
     let w = mulps(s, n);
     st(e, this.addr(), [axis[0], axis[1], axis[2], w[3]]);
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }
 
 fn splat(value: f32) -> Vec4 {

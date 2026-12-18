@@ -102,7 +102,7 @@ layout! {
 /// Appends a profiling record (`label`, time stamp) to the thread's record stream
 /// (`TlsGetValue` of the index at `0126835c`) while its cursor (`+4`) is below its limit
 /// (`+0xC`); a record is 12 bytes.
-pub(super) fn profile_record(e: &mut Engine, label: u32) {
+pub(in crate::havok) fn profile_record(e: &mut Engine, label: u32) {
     let slot: u32 = e.global(PROFILE_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream + 4);

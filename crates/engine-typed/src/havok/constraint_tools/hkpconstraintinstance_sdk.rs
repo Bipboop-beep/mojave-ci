@@ -2,7 +2,6 @@ use super::hkpconstraintdrawer_link::copy_vector;
 use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
 use engine_core::prelude::*;
 
-
 // Typed from 00cf3d00
 pub fn set_modifier_vectors(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
     let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_77c0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(e,crate::word_as(this),crate::word_as(0x18u32)); registers this, 0x18u32).u32();

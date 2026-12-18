@@ -1,3 +1,4 @@
+use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router as router;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -199,10 +200,6 @@ fn partition(
             }
         });
     }
-}
-
-fn router(e: &mut Engine) -> u32 {
-    typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
 }
 
 #[allow(clippy::too_many_arguments)]

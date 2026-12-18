@@ -1,40 +1,40 @@
 //! Differential fixtures for Havok constraints, entities and geometry helpers.
 use engine as _;
 mod bhkforcecontroller_agent {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkforcecontroller_agent;
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkforcecontroller_agent;
+    const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-const CLONE_LOCK: u32 = 0x00c8_76f0;
+    const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-const SCOPE_WORD: u32 = 0x02b4;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const BASE_CONSTRUCT: u32 = 0x00a6_d220;
+    const BASE_CONSTRUCT: u32 = 0x00a6_d220;
 
-const CONTROLLER_VTABLE: u32 = 0x010c_8a2c;
+    const CONTROLLER_VTABLE: u32 = 0x010c_8a2c;
 
-const DEFAULT_VECTOR: u32 = 0x0126_7e30;
+    const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
-const FIND_CONTROLLER: u32 = 0x00a5_c570;
+    const FIND_CONTROLLER: u32 = 0x00a5_c570;
 
-const GET_MAGNITUDE: u32 = 0x0062_ab20;
+    const GET_MAGNITUDE: u32 = 0x0062_ab20;
 
-const IS_KIND_OF: u32 = 0x0065_3290;
+    const IS_KIND_OF: u32 = 0x0065_3290;
 
-const MAGNITUDE_FACTOR: u32 = 0x011b_1d3c;
+    const MAGNITUDE_FACTOR: u32 = 0x011b_1d3c;
 
-const SPEED_FACTOR: u32 = 0x0101_de30;
+    const SPEED_FACTOR: u32 = 0x0101_de30;
 
-const STORED_LIMIT: u32 = 0x0101_df44;
+    const STORED_LIMIT: u32 = 0x0101_df44;
 
-const STORED_STEP: u32 = 0x0101_5f5c;
+    const STORED_STEP: u32 = 0x0101_5f5c;
 
-fn add_force_doubles(e: &mut Engine) {
+    fn add_force_doubles(e: &mut Engine) {
         allocator_doubles(e);
         e.register(BASE_CONSTRUCT, |_, _| Ret::default());
         e.register(IS_KIND_OF, |e, _| Ret {
@@ -59,7 +59,7 @@ fn add_force_doubles(e: &mut Engine) {
         e.mem.set_f64(SPEED_FACTOR, 0.75);
     }
 
-fn force_node(e: &mut Engine) -> u32 {
+    fn force_node(e: &mut Engine) -> u32 {
         let node = e.mem.alloc(0x40);
         let inner = e.mem.alloc(0x10);
         let cast = e.mem.alloc(0x30);
@@ -73,7 +73,7 @@ fn force_node(e: &mut Engine) -> u32 {
         node
     }
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -105,15 +105,15 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-fn constant(e: &mut Engine, address: u32, value: f32) {
+    fn constant(e: &mut Engine, address: u32, value: f32) {
         e.map(address, 8);
         e.mem.set_f32(address, value);
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-#[test]
-fn first_add_force_creates_a_controller_and_stores_the_scaled_vector() {
+    #[test]
+    fn first_add_force_creates_a_controller_and_stores_the_scaled_vector() {
         Diff::new(entry!(0x00cb_9320, bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(u32, u32, u32))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -130,8 +130,8 @@ args![node, vector, 0u32].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn second_add_force_uses_the_other_lane_formula_and_the_limit_argument() {
+    #[test]
+    fn second_add_force_uses_the_other_lane_formula_and_the_limit_argument() {
         Diff::new(entry!(0x00cb_94a0, bhkforcecontroller_agent::second_add_force_uses_the_other_lane_formula_and_the_limit_argument(u32, u32, f32))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -151,22 +151,22 @@ args![node, vector, 0.125f32].to_vec()
     }
 }
 mod bhkdashpotaction_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkdashpotaction_dispatch;
-fn quiet(e: &mut Engine, addrs: &[u32]) {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkdashpotaction_dispatch;
+    fn quiet(e: &mut Engine, addrs: &[u32]) {
         for addr in addrs {
             e.register(*addr, |_, _| Ret::default());
         }
     }
 
-const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
+    const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 
-const DEFAULT_VECTOR_FLOAT: u32 = 0x0101_1d78;
+    const DEFAULT_VECTOR_FLOAT: u32 = 0x0101_1d78;
 
-const VECTOR_ASSIGN: u32 = 0x004b_4db0;
+    const VECTOR_ASSIGN: u32 = 0x004b_4db0;
 
-fn action(e: &mut Engine) -> u32 {
+    fn action(e: &mut Engine) -> u32 {
         let this = object(
             e,
             &[
@@ -184,7 +184,7 @@ fn action(e: &mut Engine) -> u32 {
         this
     }
 
-fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
+    fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         let vtable = e.mem.alloc(0x200);
         for (offset, target) in slots {
             e.mem.set_u32(vtable + offset, *target);
@@ -194,8 +194,8 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn bhk_dashpot_action_copy_cinfo() {
+    #[test]
+    fn bhk_dashpot_action_copy_cinfo() {
         Diff::new(entry!(
             0x00cc_3a50,
             bhkdashpotaction_dispatch::bhk_dashpot_action_copy_cinfo(Ptr, u32)
@@ -233,36 +233,36 @@ fn bhk_dashpot_action_copy_cinfo() {
     }
 }
 mod bhkentity_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkentity_group;
-use engine_typed::havok::HAVOK;
-use engine_typed::havok::constraints_and_entities::BhkEntity;
-pub(crate) const WORLD_OBJECT_LOAD_BINARY: u32 = 0x00c8_5f20;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkentity_group;
+    use engine_typed::havok::constraints_and_entities::BhkEntity;
+    use engine_typed::havok::HAVOK;
+    pub(crate) const WORLD_OBJECT_LOAD_BINARY: u32 = 0x00c8_5f20;
 
-pub(crate) const WORLD_OBJECT_SAVE_BINARY: u32 = 0x00c8_6060;
+    pub(crate) const WORLD_OBJECT_SAVE_BINARY: u32 = 0x00c8_6060;
 
-const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
+    const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
 
-const ENTITY_RTTI: u32 = 0x0126_8200;
+    const ENTITY_RTTI: u32 = 0x0126_8200;
 
-pub(crate) const FORMAT_TEXT: u32 = 0x0040_6d00;
+    pub(crate) const FORMAT_TEXT: u32 = 0x0040_6d00;
 
-pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-pub(crate) const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
+    pub(crate) const NI_GET_VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
 
-pub(crate) const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
+    pub(crate) const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-pub(crate) const STRINGS_GROW: u32 = 0x0096_ad30;
+    pub(crate) const STRINGS_GROW: u32 = 0x0096_ad30;
 
-pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-pub(crate) const WORLD_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00c8_6190;
+    pub(crate) const WORLD_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00c8_6190;
 
-pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
+    pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
         let strings = e.mem.alloc(0x80);
         e.mem.set_u16(strings + 8, capacity);
         e.mem.set_u16(strings + 0xa, size);
@@ -270,7 +270,7 @@ pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16
         strings
     }
 
-pub(crate) fn viewer_doubles(e: &mut Engine) {
+    pub(crate) fn viewer_doubles(e: &mut Engine) {
         e.register(NI_GET_VIEWER_STRING, |_, a| Ret {
             eax: 0x7000 + a[0],
             ..Ret::default()
@@ -285,8 +285,8 @@ pub(crate) fn viewer_doubles(e: &mut Engine) {
         });
     }
 
-#[test]
-fn bhk_entity_load_binary() {
+    #[test]
+    fn bhk_entity_load_binary() {
         Diff::new(entry!(
             0x00c9_d4f0,
             bhkentity_group::bhk_entity_load_binary(Ptr<BhkEntity>, u32)
@@ -321,8 +321,8 @@ fn bhk_entity_load_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_entity_save_binary() {
+    #[test]
+    fn bhk_entity_save_binary() {
         Diff::new(entry!(
             0x00c9_d530,
             bhkentity_group::bhk_entity_save_binary(Ptr<BhkEntity>, u32)
@@ -357,8 +357,8 @@ fn bhk_entity_save_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_entity_get_viewer_strings() {
+    #[test]
+    fn bhk_entity_get_viewer_strings() {
         Diff::new(entry!(
             0x00c9_d6b0,
             bhkentity_group::bhk_entity_get_viewer_strings(Ptr<BhkEntity>, u32)
@@ -403,18 +403,18 @@ fn bhk_entity_get_viewer_strings() {
     }
 }
 mod bhkfixedconstraint_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkfixedconstraint_link;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkfixedconstraint_link;
+    const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const FIXED_COUNT: u32 = 0x0126_8624;
+    const FIXED_COUNT: u32 = 0x0126_8624;
 
-pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
+    pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         e.map(CONSTRAINT_COUNT, 4);
         for &counter in counters {
             e.map(counter, 4);
@@ -434,31 +434,31 @@ pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         }
     }
 
-pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
+    pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
-pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
+    pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
 
-pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
+    pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
 
-pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
+    pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
 
-pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
+    pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
 
-pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
+    pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 
-pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
+    pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
 
-pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
+    pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
-pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
+    pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
 
-pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
+    pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
-const CONSTRAINT_ATTACH_CINFO: u32 = 0x00c8_9dd0;
+    const CONSTRAINT_ATTACH_CINFO: u32 = 0x00c8_9dd0;
 
-pub(crate) const GENERIC_COUNT: u32 = 0x0126_8f74;
+    pub(crate) const GENERIC_COUNT: u32 = 0x0126_8f74;
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -489,16 +489,16 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-#[test]
-fn constructor_builds_the_generic_part_then_attaches_the_holder() {
+    #[test]
+    fn constructor_builds_the_generic_part_then_attaches_the_holder() {
         Diff::new(entry!(0x00cc_7dc0, bhkfixedconstraint_link::constructor_builds_the_generic_part_then_attaches_the_holder(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_7c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -511,8 +511,8 @@ args![this, 0x4000u32].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn factory_builds_a_fixed_constraint_or_nothing() {
+    #[test]
+    fn factory_builds_a_fixed_constraint_or_nothing() {
         Diff::new(entry!(0x00cc_7e70, bhkfixedconstraint_link::factory_builds_a_fixed_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -524,8 +524,8 @@ args![].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn bhk_fixed_constraint_create_clone() {
+    #[test]
+    fn bhk_fixed_constraint_create_clone() {
         Diff::new(entry!(0x00cc_80d0, bhkfixedconstraint_link::bhk_fixed_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -541,16 +541,16 @@ args![this, 0x1234u32].to_vec()
     }
 }
 mod bhkforcecontroller_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkforcecontroller_link;
-use engine_typed::havok::HAVOK;
-const FIND_CONTROLLER: u32 = 0x00a5_c570;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkforcecontroller_link;
+    use engine_typed::havok::HAVOK;
+    const FIND_CONTROLLER: u32 = 0x00a5_c570;
 
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
+    const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 
-#[test]
-fn bhk_force_controller_remove_force() {
+    #[test]
+    fn bhk_force_controller_remove_force() {
         Diff::new(entry!(
             0x00cb_9650,
             bhkforcecontroller_link::bhk_force_controller_remove_force(u32)
@@ -593,22 +593,22 @@ fn bhk_force_controller_remove_force() {
     }
 }
 mod bhkgenericconstraint_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkgenericconstraint_link;
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkgenericconstraint_link;
+    const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-const CLONE_LOCK: u32 = 0x00c8_76f0;
+    const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
+    pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
 
-pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
+    pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
 
-pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
+    pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         e.map(CONSTRAINT_COUNT, 4);
         for &counter in counters {
             e.map(counter, 4);
@@ -628,27 +628,27 @@ pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         }
     }
 
-pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
+    pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
-pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
+    pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
 
-pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
+    pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
 
-pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
+    pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 
-pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
+    pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
 
-pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
+    pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
-pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
+    pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
 
-pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
+    pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
-pub(crate) const GENERIC_COUNT: u32 = 0x0126_8f74;
+    pub(crate) const GENERIC_COUNT: u32 = 0x0126_8f74;
 
-pub(crate) const GENERIC_DATA_CONSTRUCT: u32 = 0x00d5_0c90;
+    pub(crate) const GENERIC_DATA_CONSTRUCT: u32 = 0x00d5_0c90;
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -679,14 +679,14 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-#[test]
-fn clone_fixed_data() {
+    #[test]
+    fn clone_fixed_data() {
         Diff::new(
             entry!(0x00cc_7f30,bhkgenericconstraint_link::clone_fixed_data(Ptr,u32,u32)->u32),
         )
@@ -704,8 +704,8 @@ fn clone_fixed_data() {
         .assert_same();
     }
 
-#[test]
-fn create_data_builds_the_block_once() {
+    #[test]
+    fn create_data_builds_the_block_once() {
         Diff::new(entry!(0x00d5_0140, bhkgenericconstraint_link::create_data_builds_the_block_once(Ptr) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -722,8 +722,8 @@ args![holder].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn bhk_generic_constraint_create_clone() {
+    #[test]
+    fn bhk_generic_constraint_create_clone() {
         Diff::new(entry!(0x00d5_01f0, bhkgenericconstraint_link::bhk_generic_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -737,13 +737,13 @@ args![this, 0x1234u32].to_vec()
     }
 }
 mod bhkdashpotaction_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkdashpotaction_object;
-use engine_typed::havok::HAVOK;
-const BINARY_ACTION_LOAD_BINARY: u32 = 0x00c8_a7a0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkdashpotaction_object;
+    use engine_typed::havok::HAVOK;
+    const BINARY_ACTION_LOAD_BINARY: u32 = 0x00c8_a7a0;
 
-fn action(e: &mut Engine) -> u32 {
+    fn action(e: &mut Engine) -> u32 {
         let this = object(
             e,
             &[
@@ -761,13 +761,13 @@ fn action(e: &mut Engine) -> u32 {
         this
     }
 
-fn quiet(e: &mut Engine, addrs: &[u32]) {
+    fn quiet(e: &mut Engine, addrs: &[u32]) {
         for addr in addrs {
             e.register(*addr, |_, _| Ret::default());
         }
     }
 
-fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
+    fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         let vtable = e.mem.alloc(0x200);
         for (offset, target) in slots {
             e.mem.set_u32(vtable + offset, *target);
@@ -777,17 +777,17 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-const HK_DASHPOT_CONSTRUCT: u32 = 0x00d4_d980;
+    const HK_DASHPOT_CONSTRUCT: u32 = 0x00d4_d980;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn mark_scope(e: &mut Engine) {
+    fn mark_scope(e: &mut Engine) {
         let word = e.tls() + 0x2b4;
         e.mem.set_u32(word, 0x77);
     }
 
-#[test]
-fn bhk_dashpot_action_load_binary() {
+    #[test]
+    fn bhk_dashpot_action_load_binary() {
         Diff::new(entry!(
             0x00cc_3bd0,
             bhkdashpotaction_object::bhk_dashpot_action_load_binary(Ptr, u32)
@@ -813,8 +813,8 @@ fn bhk_dashpot_action_load_binary() {
         .assert_same();
     }
 
-#[test]
-fn bhk_dashpot_action_init() {
+    #[test]
+    fn bhk_dashpot_action_init() {
         Diff::new(entry!(
             0x00cc_3f40,
             bhkdashpotaction_object::bhk_dashpot_action_init(Ptr, u32)
@@ -861,19 +861,19 @@ fn bhk_dashpot_action_init() {
     }
 }
 mod bhkextradata_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkextradata_object;
-use engine_typed::havok::HAVOK;
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkextradata_object;
+    use engine_typed::havok::HAVOK;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const RAW_FREE: u32 = 0x00aa_10f0;
+    const RAW_FREE: u32 = 0x00aa_10f0;
 
-const BASE_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
+    const BASE_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
 
-const RAW_ALLOCATE: u32 = 0x00aa_1070;
+    const RAW_ALLOCATE: u32 = 0x00aa_1070;
 
-fn extra_data(e: &mut Engine, entries: &[u32], capacity: u32) -> u32 {
+    fn extra_data(e: &mut Engine, entries: &[u32], capacity: u32) -> u32 {
         let this = e.mem.alloc(0x30);
         let data = e.mem.alloc(4 * capacity.max(1));
         for (index, entry) in entries.iter().enumerate() {
@@ -887,7 +887,7 @@ fn extra_data(e: &mut Engine, entries: &[u32], capacity: u32) -> u32 {
         this
     }
 
-fn object(e: &mut Engine, ref_count: u32) -> u32 {
+    fn object(e: &mut Engine, ref_count: u32) -> u32 {
         let object = ni_object(e, ref_count, 0x0900_0004);
         let vtable = e.mem.u32(object);
         e.mem.set_u32(vtable + 0x54, 0x0900_0054);
@@ -896,7 +896,7 @@ fn object(e: &mut Engine, ref_count: u32) -> u32 {
         object
     }
 
-fn object_doubles(e: &mut Engine) {
+    fn object_doubles(e: &mut Engine) {
         interlocked_doubles(e);
         for slot in [0x0900_0004, 0x0900_0054, 0x0900_0060] {
             e.register(slot, |_, _| Ret::default());
@@ -912,7 +912,7 @@ fn object_doubles(e: &mut Engine) {
         });
     }
 
-pub(crate) fn interlocked_doubles(e: &mut Engine) {
+    pub(crate) fn interlocked_doubles(e: &mut Engine) {
         e.register(INTERLOCKED_INCREMENT, |e, a| {
             let value = e.mem.u32(a[0]).wrapping_add(1);
             e.mem.set_u32(a[0], value);
@@ -931,7 +931,7 @@ pub(crate) fn interlocked_doubles(e: &mut Engine) {
         });
     }
 
-pub(crate) fn ni_object(e: &mut Engine, ref_count: u32, delete_slot: u32) -> u32 {
+    pub(crate) fn ni_object(e: &mut Engine, ref_count: u32, delete_slot: u32) -> u32 {
         let object = e.mem.alloc(0x40);
         let vtable = e.mem.alloc(0x100);
         e.mem.set_u32(object, vtable);
@@ -940,11 +940,11 @@ pub(crate) fn ni_object(e: &mut Engine, ref_count: u32, delete_slot: u32) -> u32
         object
     }
 
-pub(crate) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
+    pub(crate) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-pub(crate) const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+    pub(crate) const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-fn array(e: &mut Engine, entries: &[u32], capacity: u32) -> u32 {
+    fn array(e: &mut Engine, entries: &[u32], capacity: u32) -> u32 {
         let array = e.mem.alloc(0x30);
         let data = e.mem.alloc(4 * capacity.max(1));
         for (index, entry) in entries.iter().enumerate() {
@@ -959,11 +959,11 @@ fn array(e: &mut Engine, entries: &[u32], capacity: u32) -> u32 {
         array
     }
 
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00a7_b580;
+    const BASE_GET_VIEWER_STRINGS: u32 = 0x00a7_b580;
 
-const EXTRA_DATA_RTTI: u32 = 0x0126_8598;
+    const EXTRA_DATA_RTTI: u32 = 0x0126_8598;
 
-pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
+    pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
         let strings = e.mem.alloc(0x80);
         e.mem.set_u16(strings + 8, capacity);
         e.mem.set_u16(strings + 0xa, size);
@@ -971,7 +971,7 @@ pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16
         strings
     }
 
-pub(crate) fn viewer_doubles(e: &mut Engine) {
+    pub(crate) fn viewer_doubles(e: &mut Engine) {
         e.register(NI_GET_VIEWER_STRING, |_, a| Ret {
             eax: 0x7000 + a[0],
             ..Ret::default()
@@ -986,20 +986,20 @@ pub(crate) fn viewer_doubles(e: &mut Engine) {
         });
     }
 
-pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-const ADD_OBJECT: u32 = 0x00cc_2080;
+    const ADD_OBJECT: u32 = 0x00cc_2080;
 
-const ARRAY_SET_SIZE: u32 = 0x00cc_1b40;
+    const ARRAY_SET_SIZE: u32 = 0x00cc_1b40;
 
-const BASE_COPY_MEMBERS: u32 = 0x00a7_b330;
+    const BASE_COPY_MEMBERS: u32 = 0x00a7_b330;
 
-#[test]
-fn bhk_extra_data_register_streamables() {
+    #[test]
+    fn bhk_extra_data_register_streamables() {
         Diff::new(entry!(0x00cc_1990, bhkextradata_object::bhk_extra_data_register_streamables(Ptr, u32) -> u8))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1020,13 +1020,11 @@ fn bhk_extra_data_register_streamables() {
             .assert_same();
     }
 
-#[test]
-fn set_size_grows_by_copying_entries_and_adding_references() {
+    #[test]
+    fn set_size_grows_by_copying_entries_and_adding_references() {
         Diff::new(entry!(
             0x00cc_1b40,
-            bhkextradata_object::set_size_grows_by_copying_entries_and_adding_references(
-                Ptr, u32
-            )
+            bhkextradata_object::set_size_grows_by_copying_entries_and_adding_references(Ptr, u32)
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
@@ -1044,8 +1042,8 @@ fn set_size_grows_by_copying_entries_and_adding_references() {
         .assert_same();
     }
 
-#[test]
-fn remove_all_releases_and_clears_every_entry() {
+    #[test]
+    fn remove_all_releases_and_clears_every_entry() {
         Diff::new(entry!(
             0x00cc_1cf0,
             bhkextradata_object::remove_all_releases_and_clears_every_entry(Ptr)
@@ -1066,8 +1064,8 @@ fn remove_all_releases_and_clears_every_entry() {
         .assert_same();
     }
 
-#[test]
-fn bhk_extra_data_get_viewer_strings() {
+    #[test]
+    fn bhk_extra_data_get_viewer_strings() {
         Diff::new(entry!(
             0x00cc_1f80,
             bhkextradata_object::bhk_extra_data_get_viewer_strings(Ptr, u32)
@@ -1094,8 +1092,8 @@ fn bhk_extra_data_get_viewer_strings() {
         .assert_same();
     }
 
-#[test]
-fn copy_into_clone_adds_each_entry_clone_and_restores_the_scope() {
+    #[test]
+    fn copy_into_clone_adds_each_entry_clone_and_restores_the_scope() {
         Diff::new(entry!(
             0x00cc_2120,
             bhkextradata_object::copy_into_clone_adds_each_entry_clone_and_restores_the_scope(
@@ -1127,26 +1125,26 @@ fn copy_into_clone_adds_each_entry_clone_and_restores_the_scope() {
     }
 }
 mod bhkfixedconstraint_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkfixedconstraint_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkfixedconstraint_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const FIX: u32 = 0x00cc_7fe0;
+    const FIX: u32 = 0x00cc_7fe0;
 
-const FIXED_CONSTRUCT: u32 = 0x00cc_7dc0;
+    const FIXED_CONSTRUCT: u32 = 0x00cc_7dc0;
 
-const HOLDER_TEARDOWN: u32 = 0x00c8_9ac0;
+    const HOLDER_TEARDOWN: u32 = 0x00c8_9ac0;
 
-type Seen = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Seen = Rc<RefCell<Vec<Vec<u32>>>>;
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -1177,7 +1175,7 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-fn fix_doubles(e: &mut Engine, seen: &Seen) {
+    fn fix_doubles(e: &mut Engine, seen: &Seen) {
         let log = Rc::clone(seen);
         e.register_double(FIX, move |e, a| {
             let mut words = vec![a[0], a[1]];
@@ -1196,7 +1194,7 @@ fn fix_doubles(e: &mut Engine, seen: &Seen) {
         });
     }
 
-fn link_with_value(e: &mut Engine, value: u32) -> u32 {
+    fn link_with_value(e: &mut Engine, value: u32) -> u32 {
         let link = e.mem.alloc(0x100);
         let body = e.mem.alloc(0x20);
         e.mem.set_u32(link + 0xc, body);
@@ -1204,7 +1202,7 @@ fn link_with_value(e: &mut Engine, value: u32) -> u32 {
         link
     }
 
-fn linked_object(e: &mut Engine, link_d0: u32, link_cc: u32) -> u32 {
+    fn linked_object(e: &mut Engine, link_d0: u32, link_cc: u32) -> u32 {
         let object = e.mem.alloc(0x20);
         let vtable = e.mem.alloc(0x100);
         e.mem.set_u32(object, vtable);
@@ -1221,16 +1219,16 @@ fn linked_object(e: &mut Engine, link_d0: u32, link_cc: u32) -> u32 {
         object
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-#[test]
-fn bhk_fixed_constraint_fix_constraint() {
+    #[test]
+    fn bhk_fixed_constraint_fix_constraint() {
         Diff::new(entry!(0x00cc_81c0, bhkfixedconstraint_object::bhk_fixed_constraint_fix_constraint(Ptr, f32) -> u32))
 
             .goes_by_address(&[0x00cc_7fe0]).allow_nan_payloads()
@@ -1252,26 +1250,26 @@ fn bhk_fixed_constraint_fix_constraint() {
     }
 }
 mod bhkforcecontroller_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkforcecontroller_object;
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkforcecontroller_object;
+    const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-const CLONE_LOCK: u32 = 0x00c8_76f0;
+    const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const BASE_CONSTRUCT: u32 = 0x00a6_d220;
+    const BASE_CONSTRUCT: u32 = 0x00a6_d220;
 
-const BASE_COPY_MEMBERS: u32 = 0x00a6_cfe0;
+    const BASE_COPY_MEMBERS: u32 = 0x00a6_cfe0;
 
-const DEFAULT_VECTOR: u32 = 0x0126_7e30;
+    const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -1302,10 +1300,10 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-#[test]
-fn bhk_force_controller_create_clone() {
+    #[test]
+    fn bhk_force_controller_create_clone() {
         Diff::new(entry!(0x00cb_96c0, bhkforcecontroller_object::bhk_force_controller_create_clone(Ptr, u32) -> u32))
 
             .allow_nan_payloads()
@@ -1328,13 +1326,13 @@ fn bhk_force_controller_create_clone() {
     }
 }
 mod bhkdashpotaction_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkdashpotaction_sdk;
-use engine_typed::havok::HAVOK;
-const BINARY_ACTION_SAVE_BINARY: u32 = 0x00c8_aac0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkdashpotaction_sdk;
+    use engine_typed::havok::HAVOK;
+    const BINARY_ACTION_SAVE_BINARY: u32 = 0x00c8_aac0;
 
-fn action(e: &mut Engine) -> u32 {
+    fn action(e: &mut Engine) -> u32 {
         let this = object(
             e,
             &[
@@ -1352,7 +1350,7 @@ fn action(e: &mut Engine) -> u32 {
         this
     }
 
-fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
+    fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         let vtable = e.mem.alloc(0x200);
         for (offset, target) in slots {
             e.mem.set_u32(vtable + offset, *target);
@@ -1362,14 +1360,14 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn quiet(e: &mut Engine, addrs: &[u32]) {
+    fn quiet(e: &mut Engine, addrs: &[u32]) {
         for addr in addrs {
             e.register(*addr, |_, _| Ret::default());
         }
     }
 
-#[test]
-fn bhk_dashpot_action_save_binary() {
+    #[test]
+    fn bhk_dashpot_action_save_binary() {
         Diff::new(entry!(
             0x00cc_3c50,
             bhkdashpotaction_sdk::bhk_dashpot_action_save_binary(Ptr, u32)
@@ -1400,19 +1398,19 @@ fn bhk_dashpot_action_save_binary() {
     }
 }
 mod bhkgeometryutil_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkgeometryutil_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a630;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkgeometryutil_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a630;
 
-const GEOMETRY_DESTRUCTOR: u32 = 0x00cc_e530;
+    const GEOMETRY_DESTRUCTOR: u32 = 0x00cc_e530;
 
-type Seen = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Seen = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn bhk_geometry_util_compute_planes_from_vertices() {
+    #[test]
+    fn bhk_geometry_util_compute_planes_from_vertices() {
         Diff::new(entry!(
             0x00d5_a510,
             bhkgeometryutil_sdk::bhk_geometry_util_compute_planes_from_vertices(Ptr, u32, Ptr)
@@ -1458,10 +1456,10 @@ fn bhk_geometry_util_compute_planes_from_vertices() {
     }
 }
 mod bhkdashpotaction_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkdashpotaction_service;
-fn action(e: &mut Engine) -> u32 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkdashpotaction_service;
+    fn action(e: &mut Engine) -> u32 {
         let this = object(
             e,
             &[
@@ -1479,18 +1477,18 @@ fn action(e: &mut Engine) -> u32 {
         this
     }
 
-fn mark_scope(e: &mut Engine) {
+    fn mark_scope(e: &mut Engine) {
         let word = e.tls() + 0x2b4;
         e.mem.set_u32(word, 0x77);
     }
 
-fn quiet(e: &mut Engine, addrs: &[u32]) {
+    fn quiet(e: &mut Engine, addrs: &[u32]) {
         for addr in addrs {
             e.register(*addr, |_, _| Ret::default());
         }
     }
 
-fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
+    fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         let vtable = e.mem.alloc(0x200);
         for (offset, target) in slots {
             e.mem.set_u32(vtable + offset, *target);
@@ -1500,26 +1498,26 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
+    const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 
-const DEFAULT_FIRST_FLOAT: u32 = 0x0101_e2bc;
+    const DEFAULT_FIRST_FLOAT: u32 = 0x0101_e2bc;
 
-const DEFAULT_SECOND_FLOAT: u32 = 0x0101_3ea4;
+    const DEFAULT_SECOND_FLOAT: u32 = 0x0101_3ea4;
 
-const POOL_ALLOCATE: u32 = 0x00aa_3e40;
+    const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
-const BINARY_ACTION_GET_VIEWER_STRINGS: u32 = 0x00c8_ad40;
+    const BINARY_ACTION_GET_VIEWER_STRINGS: u32 = 0x00c8_ad40;
 
-const CLASS_TEXT: u32 = 0x0126_85c8;
+    const CLASS_TEXT: u32 = 0x0126_85c8;
 
-const DEFAULT_VECTOR_FLOAT: u32 = 0x0101_1d78;
+    const DEFAULT_VECTOR_FLOAT: u32 = 0x0101_1d78;
 
-const VECTOR_ASSIGN: u32 = 0x004b_4db0;
+    const VECTOR_ASSIGN: u32 = 0x004b_4db0;
 
-const VIEWER_STRING: u32 = 0x00a7_d330;
+    const VIEWER_STRING: u32 = 0x00a7_d330;
 
-#[test]
-fn bhk_dashpot_action_create_cinfo() {
+    #[test]
+    fn bhk_dashpot_action_create_cinfo() {
         Diff::new(entry!(0x00cc_3e50, bhkdashpotaction_service::bhk_dashpot_action_create_cinfo(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1551,8 +1549,8 @@ args![this, created].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn bhk_dashpot_action_get_viewer_strings() {
+    #[test]
+    fn bhk_dashpot_action_get_viewer_strings() {
         Diff::new(entry!(
             0x00cc_4070,
             bhkdashpotaction_service::bhk_dashpot_action_get_viewer_strings(Ptr, u32)
@@ -1610,29 +1608,29 @@ fn bhk_dashpot_action_get_viewer_strings() {
     }
 }
 mod bhkextendedmeshshape_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::constraints_and_entities::bhkextendedmeshshape_state;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::constraints_and_entities::bhkextendedmeshshape_state;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const COUNT_BASE_A: u32 = 0x0126_80f8;
+    const COUNT_BASE_A: u32 = 0x0126_80f8;
 
-const COUNT_BASE_B: u32 = 0x0126_86d0;
+    const COUNT_BASE_B: u32 = 0x0126_86d0;
 
-const COUNT_SHAPE: u32 = 0x0126_8678;
+    const COUNT_SHAPE: u32 = 0x0126_8678;
 
-const SLOT_A: u32 = 0x0900_1000;
+    const SLOT_A: u32 = 0x0900_1000;
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -1663,7 +1661,7 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-pub(crate) fn interlocked_doubles(e: &mut Engine) {
+    pub(crate) fn interlocked_doubles(e: &mut Engine) {
         e.register(INTERLOCKED_INCREMENT, |e, a| {
             let value = e.mem.u32(a[0]).wrapping_add(1);
             e.mem.set_u32(a[0], value);
@@ -1682,13 +1680,13 @@ pub(crate) fn interlocked_doubles(e: &mut Engine) {
         });
     }
 
-fn noop(e: &mut Engine, addrs: &[u32]) {
+    fn noop(e: &mut Engine, addrs: &[u32]) {
         for &addr in addrs {
             e.register(addr, |_, _| Ret::default());
         }
     }
 
-fn object_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
+    fn object_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         let object = e.mem.alloc(0x40);
         let vtable = e.mem.alloc(0x100);
         e.mem.set_u32(object, vtable);
@@ -1698,7 +1696,7 @@ fn object_with_slots(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-pub(crate) fn viewer_doubles(e: &mut Engine) {
+    pub(crate) fn viewer_doubles(e: &mut Engine) {
         e.register(NI_GET_VIEWER_STRING, |_, a| Ret {
             eax: 0x7000 + a[0],
             ..Ret::default()
@@ -1713,32 +1711,32 @@ pub(crate) fn viewer_doubles(e: &mut Engine) {
         });
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-pub(crate) const CLONE_LOCK: u32 = 0x00c8_76f0;
+    pub(crate) const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-pub(crate) const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    pub(crate) const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-pub(crate) const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+    pub(crate) const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    pub(crate) const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-type SlotLog = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type SlotLog = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
+    const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 
-fn scope_word(e: &mut Engine) -> u32 {
+    fn scope_word(e: &mut Engine) -> u32 {
         e.tls() + SCOPE_WORD
     }
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-#[test]
-fn factory_builds_a_shape_or_nothing() {
+    #[test]
+    fn factory_builds_a_shape_or_nothing() {
         Diff::new(entry!(0x00cc_bd70, bhkextendedmeshshape_state::factory_builds_a_shape_or_nothing() -> u32))
 
             .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()
@@ -1769,8 +1767,8 @@ fn factory_builds_a_shape_or_nothing() {
             .assert_same();
     }
 
-#[test]
-fn bhk_extended_mesh_shape_create_clone() {
+    #[test]
+    fn bhk_extended_mesh_shape_create_clone() {
         Diff::new(entry!(0x00cc_be10, bhkextendedmeshshape_state::bhk_extended_mesh_shape_create_clone(Ptr, u32) -> u32))
 
             .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()

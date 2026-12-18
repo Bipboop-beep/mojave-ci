@@ -34,7 +34,7 @@ const REPORT_SINK: u32 = 0x0126_8360;
 /// 1, 2 and 3.
 const MOTOR1_CONSTRUCT: u32 = 0x00cf_4190;
 const MOTOR1_LOAD: u32 = 0x00cf_41c0;
-const MOTOR1_SAVE: u32 = 0x00cf_4260;
+
 const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
 const MOTOR2_LOAD: u32 = 0x00cf_4400;
 const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
@@ -74,7 +74,7 @@ layout! {
 }
 
 /// Raises the per-thread allocation word to 0x10 and answers the old value.
-pub(super) fn enter_scope(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn enter_scope(e: &mut Engine) -> u32 {
     let word = e.tls() + SCOPE_WORD;
     let old = e.mem.u32(word);
     e.mem.set_u32(word, 0x10);
@@ -82,7 +82,7 @@ pub(super) fn enter_scope(e: &mut Engine) -> u32 {
 }
 
 /// Puts the per-thread allocation word back.
-pub(super) fn leave_scope(e: &mut Engine, old: u32) {
+pub(in crate::havok) fn leave_scope(e: &mut Engine, old: u32) {
     let word = e.tls() + SCOPE_WORD;
     e.mem.set_u32(word, old);
 }
@@ -889,7 +889,7 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
     stream_transfer(e, writer, 0xc, motor.addr() + 8, 1);
     match e.mem.i8(motor.addr() + 8) {
         1 => {
-            e.call(MOTOR1_SAVE, &args![motor, stream]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_4260, crate::havok::shapes_objects_and_actions::bhkpositionconstraintmotor_state::the_writer_writes_the_four_words_through_the_output_object(e, crate::word_as(motor), crate::word_as(stream)); words motor, stream);
         }
         2 => typed_call!(
             crate::havok::FAMILY,

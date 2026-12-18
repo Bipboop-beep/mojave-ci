@@ -1,3 +1,4 @@
+use crate::havok::simulation_jobs::hkpentityaabbutil_group::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -22,12 +23,12 @@ fn report_unsupported(e: &mut Engine, text: u32, line: u32) {
 
 const ID_UNSUPPORTED: u32 = 0xabba_bf3b;
 
-fn report(e: &mut Engine, id: u32, buffer: u32, line: u32) {
+pub(in crate::havok) fn report(e: &mut Engine, id: u32, buffer: u32, line: u32) {
     let sink = e.mem.u32(SINK);
     e.vcall(sink, 0xc, &args![1u32, id, buffer, SOURCE_FILE, line]);
 }
 
-fn with_builder(e: &mut Engine, body: impl FnOnce(&mut Engine, u32, u32)) {
+pub(in crate::havok) fn with_builder(e: &mut Engine, body: impl FnOnce(&mut Engine, u32, u32)) {
     e.with_stack(0x20c, |e, block| {
         let builder = block.addr();
         let buffer = builder + 0xc;
@@ -53,13 +54,6 @@ const TEXT_UNSUPPORTED_STOP: u32 = 0x010c_bd7c;
 
 const TEXT_STIFF_SPRING: u32 = 0x010c_bda8;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
-
 const TEXT_AND: u32 = 0x010c_bee8;
 
 const TEXT_DUPLICATE_BODY: u32 = 0x010c_bef0;
@@ -72,7 +66,7 @@ const TEXT_NO_BONE_NAME: u32 = 0x010c_be18;
 
 const TEXT_NO_CONSTRAINT: u32 = 0x010c_be48;
 
-fn local_ints_empty(e: &mut Engine, capacity: u32) -> LocalInts {
+pub(in crate::havok) fn local_ints_empty(e: &mut Engine, capacity: u32) -> LocalInts {
     let header = e.mem.alloc(12);
     e.mem.set_u32(header + 8, NOT_OWNED);
     let start = reserve_bytes(e, capacity.wrapping_mul(4));
@@ -81,7 +75,7 @@ fn local_ints_empty(e: &mut Engine, capacity: u32) -> LocalInts {
     LocalInts { header, start }
 }
 
-fn push_back_word(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn push_back_word(e: &mut Engine, array: u32, value: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if e.mem.u32(array + 4) == capacity {
@@ -119,14 +113,14 @@ fn report_creation(e: &mut Engine, id: u32, line: u32, build: impl FnOnce(&mut E
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-struct LocalInts {
-    header: u32,
+pub(in crate::havok) struct LocalInts {
+    pub(super) header: u32,
     start: u32,
 }
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn local_ints_release(e: &mut Engine, array: &LocalInts) {
+pub(in crate::havok) fn local_ints_release(e: &mut Engine, array: &LocalInts) {
     let header = array.header;
     if array.start == e.mem.u32(header) {
         e.mem.set_u32(header + 4, 0);
@@ -147,7 +141,7 @@ fn local_ints_release(e: &mut Engine, array: &LocalInts) {
     e.mem.free(header);
 }
 
-fn reserve_bytes(e: &mut Engine, bytes: u32) -> u32 {
+pub(in crate::havok) fn reserve_bytes(e: &mut Engine, bytes: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let start = e.mem.u32(router);
     e.mem.set_u32(

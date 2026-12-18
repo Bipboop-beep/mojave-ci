@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -49,17 +51,6 @@ pub fn world_space_pivots_go_into_each_entitys_space(
     e.mem.set_f32(base + 0x50, x87_quiet(length_of(delta)));
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

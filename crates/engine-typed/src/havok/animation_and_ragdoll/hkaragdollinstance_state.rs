@@ -1,15 +1,15 @@
+use crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::rotate_half;
+use crate::havok::animation_and_ragdoll::hkaragdollinstance_link::bone_count;
+use crate::havok::animation_tracks::element;
+use crate::havok::animation_tracks::xor_bits;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 type Vec4 = [f32; 4];
-
-fn bone_count(e: &Engine, this: u32) -> i32 {
-    e.mem.u32(e.mem.u32(this + 0x2c) + 0x1c) as i32
-}
-
-fn element(base: u32, index: i32) -> u32 {
-    base.wrapping_add((index as u32).wrapping_mul(0x30))
-}
 
 fn inverse_transform(e: &Engine, transform: u32) -> [Vec4; 3] {
     let rotation = load_vec(e, transform + 0x10);
@@ -35,10 +35,6 @@ const SIGN_BITS: u32 = 0x010c_44d0;
 
 const SIGN_BITS_XYZ: u32 = 0x010c_4c00;
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
 fn add4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
@@ -61,50 +57,6 @@ fn refined_reciprocal(x: f32) -> f32 {
 
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
-}
-
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let dot = dot3(q, v);
-    let cross = sub4(
-        mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
-        mul4(rotate_lanes_d2(q), rotate_lanes_c9(v)),
-    );
-    let w = splat(q[3]);
-    let scaled = mul4(cross, w);
-    let half = mul4(add4(mul4(w, w), load_vec(e, NEG_HALF_LANES)), v);
-    let along = mul4(splat(dot), q);
-    add4(scaled, add4(half, along))
-}
-
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    sum3(zip_with(a, b, |x, y| x * y))
-}
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
-
-fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xc9)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xd2)
-}
-
-fn splat(x: f32) -> Vec4 {
-    [x; 4]
-}
-
-fn sub4(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x - y)
 }
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
@@ -153,22 +105,4 @@ pub fn hka_ragdoll_instance_get_pose_model_space(
             store_vec(e, target + 0x20, scaled);
         }
     });
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

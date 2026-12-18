@@ -1,9 +1,7 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
-const ARCHIVE_WRITE_32U: u32 = 0x00d6_0960;
-const SNAPSHOT_SAVE: u32 = 0x00cc_0d60;
+
 const NATIVE_PROCESS_ID: u32 = 0x0126_8fc4;
 
 const PC_PROCESS_ID: u32 = 0x0126_8fc0;
@@ -79,27 +77,25 @@ fn snapshot_worlds(e: &mut Engine, t: u32, frame: u32) {
             let bodies = e.mem.u32(context + 0x6c);
             let body = e.mem.u32(bodies.wrapping_add(index.wrapping_mul(4)));
             let word = (allocator & 0xffff_ff00) | 1;
-            e.call(
-                SNAPSHOT_SAVE,
-                &args![frame + RESULT_BYTE, body, writer, word, tag, 0u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0d60, crate::havok::entity_simulation::hkp_havok_snapshot_save(e, crate::word_as(frame + RESULT_BYTE), crate::word_as(body), crate::word_as(writer), crate::word_as(word), crate::word_as(tag), crate::word_as(0u32)); words frame + RESULT_BYTE, body, writer, word, tag, 0u32);
             let size = e.mem.i32(buffer + 4);
             if size >= 1 {
                 let archive = e.mem.u32(t + 0xc);
-                e.call(ARCHIVE_WRITE_32U, &args![archive, size.wrapping_add(9)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0960, crate::havok::display_streams::hk_oarchive_write32u(e, crate::word_as(archive), crate::word_as(size.wrapping_add(9))); words archive, size.wrapping_add(9));
                 let archive = e.mem.u32(t + 0xc);
-                e.call(0x00d6_05d0, &args![
-                        Ptr::<()>::new(archive),
-                        0xd0u8]).u32();
+                e.call(0x00d6_05d0, &args![Ptr::<()>::new(archive), 0xd0u8])
+                    .u32();
                 for byte in 0..4 {
                     let value = e.mem.u8(tag + byte) as u32;
                     let archive = e.mem.u32(t + 0xc);
-                    e.call(0x00d6_05d0, &args![
-                            Ptr::<()>::new(archive),
-                            value.to_le_bytes()[0]]).u32();
+                    e.call(
+                        0x00d6_05d0,
+                        &args![Ptr::<()>::new(archive), value.to_le_bytes()[0]],
+                    )
+                    .u32();
                 }
                 let archive = e.mem.u32(t + 0xc);
-                e.call(ARCHIVE_WRITE_32, &args![archive, size]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(size)); words archive, size);
                 let data = e.mem.u32(buffer);
                 let archive = e.mem.u32(t + 0xc);
                 typed_call!(
@@ -123,10 +119,7 @@ fn snapshot_worlds(e: &mut Engine, t: u32, frame: u32) {
     typed_call!(
         FAMILY,
         0x00cc_0780,
-        crate::havok::components::hk_array_stream_writer_destructor(
-            e,
-            Ptr::new(writer)
-        )
+        crate::havok::components::hk_array_stream_writer_destructor(e, Ptr::new(writer))
     );
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
@@ -138,8 +131,6 @@ fn snapshot_worlds(e: &mut Engine, t: u32, frame: u32) {
     }
 }
 
-
-
 const BUFFER: u32 = 4;
 
 const BUFFER_SIZE: i32 = 0x19000;
@@ -147,7 +138,6 @@ const BUFFER_SIZE: i32 = 0x19000;
 const NOT_OWNED: u32 = 0x8000_0000;
 
 const RESULT_BYTE: u32 = 0;
-
 
 const TAG_CLEAR: u32 = 0x011b_7b88;
 

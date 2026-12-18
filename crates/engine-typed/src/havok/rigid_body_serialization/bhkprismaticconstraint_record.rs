@@ -1,12 +1,14 @@
 use super::BhkPrismaticConstraint;
 use super::PrismaticCinfo;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as havok_allocator;
+use crate::havok::rigid_body_serialization::bhkprismaticconstraint_group::transfer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
 const HAVOK_RELEASE: u32 = 0x00c9_05b0;
 
-fn copy_aligned_vector(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_aligned_vector(e: &mut Engine, from: u32, to: u32) {
     assert_eq!(
         from & 0xf,
         0,
@@ -23,7 +25,7 @@ fn copy_aligned_vector(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-fn enter_context(e: &mut Engine) -> (u32, u32) {
+pub(in crate::havok) fn enter_context(e: &mut Engine) -> (u32, u32) {
     let word = e.tls() + THREAD_CONTEXT;
     let previous = e.mem.u32(word);
     e.mem.set_u32(word, THREAD_CONTEXT_VALUE);
@@ -34,34 +36,11 @@ const THREAD_CONTEXT: u32 = 0x2b4;
 
 const THREAD_CONTEXT_VALUE: u32 = 0x10;
 
-fn havok_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 fn swap_four_words(e: &mut Engine, address: u32) {
     for word in 0..4 {
         let value = e.mem.u32(address + 4 * word);
         e.mem.set_u32(address + 4 * word, value.swap_bytes());
     }
-}
-
-fn transfer(e: &mut Engine, stream: u32, input: bool, address: u32, size: u32, raw: bool) {
-    let (io_pointer, slot) = if input { (0x24c, 8) } else { (0x250, 0xc) };
-    let io = e.mem.u32(stream + io_pointer);
-    let function = e.mem.u32(io + slot);
-    let transferred = if raw {
-        e.call(function, &args![io, address, size, 0u32, 0u32])
-            .u32()
-    } else {
-        e.with_stack(4, |e, cell| {
-            e.mem.set_u32(cell.addr(), size);
-            e.call(function, &args![io, address, size, cell, 1u32])
-                .u32()
-        })
-    };
-    let total = e.mem.u32(io + 4);
-    e.mem.set_u32(io + 4, total.wrapping_add(transferred));
 }
 
 // Typed from 00cc75b0

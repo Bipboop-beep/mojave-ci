@@ -1,13 +1,15 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::convex_hulls::reset_array_header as init_array;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const LAYOUT_RULES_COPY: u32 = 0x00dc_1680;
+
 const CONSTRUCTOR_FRAME_SIZE: u32 = 0x5c;
 
 const FRAME_INFO_CLASS: u32 = 0x0126_c860;
 
 const LAYOUT_RULES: u32 = 0x010d_6ae8;
-
 
 const PROCESS_VTABLE: u32 = 0x010d_1508;
 
@@ -19,7 +21,7 @@ const THOUSAND: u32 = 0x0101_7b70;
 
 const WRITE_OBJECT: u32 = 0x00e0_bd40;
 
-fn copy_words(e: &mut Engine, allocator: u32, dest: u32, source: u32) {
+pub(in crate::havok) fn copy_words(e: &mut Engine, allocator: u32, dest: u32, source: u32) {
     let flags = e.mem.u32(dest + 8);
     let capacity = (flags & 0x3fff_ffff) as i32;
     let wanted = e.mem.i32(source + 4);
@@ -54,22 +56,17 @@ fn copy_words(e: &mut Engine, allocator: u32, dest: u32, source: u32) {
     }
 }
 
-fn free_if_owned(e: &mut Engine, allocator: u32, array: u32, flags: u32, bytes: u32) {
+pub(in crate::havok) fn free_if_owned(
+    e: &mut Engine,
+    allocator: u32,
+    array: u32,
+    flags: u32,
+    bytes: u32,
+) {
     if flags & 0x8000_0000 == 0 {
         let data = e.mem.u32(array);
         e.vcall(allocator, 0x10, &args![data, bytes]);
     }
-}
-
-fn init_array(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
@@ -109,7 +106,7 @@ pub fn hk_statistics_process_hk_statistics_process(e: &mut Engine, this: Ptr, so
         e.mem.set_u32(frame_info + 0x10, per_tick);
         e.mem.set_u32(frame_info + 0x14, 0x3f80_0000);
         typed_call!(FAMILY,0x00cc_06f0, crate::havok::components::hk_array_stream_writer_constructor(e, Ptr::new(writer), Ptr::new(base + 0x2c), 1u32));
-        e.call(LAYOUT_RULES_COPY, &args![layout, LAYOUT_RULES]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1680, crate::havok::lifecycle::hk_structure_layout_hk_structure_layout_ov2(e, crate::word_as(layout), crate::word_as(LAYOUT_RULES)); words layout, LAYOUT_RULES);
         e.call(
             WRITE_OBJECT,
             &args![
@@ -160,14 +157,6 @@ pub fn destructor_body_frees_owned_arrays_and_restores_the_base_vtables(e: &mut 
     }
     e.mem.set_u32(base + 8, PROCESS_VTABLE);
     e.mem.set_u32(base, BASE_OBJECT_VTABLE);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

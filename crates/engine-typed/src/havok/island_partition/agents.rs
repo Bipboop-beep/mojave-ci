@@ -1,6 +1,5 @@
 use engine_core::prelude::*;
 
-
 const ENTITY_COLLIDABLE: u32 = 0x10;
 
 const ENTITY_ISLAND: u32 = 0xcc;

@@ -1,13 +1,16 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::convex_geometry::hkpconvexradiusbuilder_display_shapes::shufps;
+use crate::havok::mesh_pools::add_ps as addps;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
+use crate::havok::ragdoll::inverse_length;
+use crate::havok::vehicle_controls::hkpvehicleraycastbatchingmanager_group::reserve_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 type Vec4 = [f32; 4];
 
@@ -16,10 +19,6 @@ fn wheel_params(e: &Engine, this: u32, wheel: u32) -> u32 {
     e.mem
         .u32(data + 0x8c)
         .wrapping_add(wheel.wrapping_mul(0x28))
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
 }
 
 fn sum_of_three(v: Vec4) -> f32 {
@@ -42,39 +41,6 @@ fn add_weighted(
     );
 }
 
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
 fn chassis_speed(e: &Engine, this: u32) -> f32 {
     let body = e.mem.u32(this + 0x18);
     let velocity = load_vec(e, body + 0x1b0);
@@ -82,30 +48,6 @@ fn chassis_speed(e: &Engine, this: u32) -> f32 {
 }
 
 const UPDATE_PROFILE_LABEL: u32 = 0x010e_b830;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
@@ -115,29 +57,6 @@ fn normalise_in_place(e: &mut Engine, address: u32) {
     let v = load_vec(e, address);
     let scale = inverse_length(e, sum_of_three(mulps(v, v)));
     store_vec(e, address, mulps(splat(scale), v));
-}
-
-fn reserve_array(e: &mut Engine, array: u32, count: i32, element_size: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let mut capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < count {
-        capacity = capacity.wrapping_add(capacity);
-        if count >= capacity {
-            capacity = count;
-        }
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                capacity,
-                element_size as i32
-            )
-        );
-    }
 }
 
 const UPDATE_COMPONENTS_LABEL: u32 = 0x010e_b858;
@@ -1315,20 +1234,6 @@ pub fn copies_the_instance_state(e: &mut Engine, this: Ptr, source: u32) -> Ptr 
     let bits = x87_quiet_bits(e.mem.u32(s + 0xd0));
     e.mem.set_u32(t + 0xd0, bits);
     this
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }
 
 fn splat(value: f32) -> Vec4 {

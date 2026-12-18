@@ -1,3 +1,6 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::collision_builders::hkpbroadphaseviewer_scene::grown_capacity;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -8,11 +11,6 @@ const HANDLER_WORD_A: u32 = 0x0126_8ff0;
 const HANDLER_WORD_B: u32 = 0x0126_8ff4;
 
 const PROFILE_BEGIN_VIEWER: u32 = 0x010d_1c38;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 fn destroy_display_boxes(e: &mut Engine, first: u32, count: i32) {
     for index in 0..count.max(0) as u32 {
@@ -60,44 +58,11 @@ fn open_stack_array(
     second_count
 }
 
-fn grown_capacity(capacity: i32, wanted: i32) -> i32 {
-    let doubled = capacity.wrapping_add(capacity);
-    if wanted < doubled {
-        doubled
-    } else {
-        wanted
-    }
-}
-
 fn take_temporary_stack(e: &mut Engine, bytes: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let top = e.mem.u32(router);
     e.mem.set_u32(router, top.wrapping_add(bytes));
     top
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 const PROFILE_END: u32 = 0x010c_41f8;

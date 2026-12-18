@@ -1,21 +1,17 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::rigid_body_serialization::bhkragdolllimitsconstraint_object::push_viewer_string;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::copy_vector;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::load_vector;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::multiply;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::store_vector;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn copy_vector(e: &mut Engine, destination: u32, source: u32) {
-    for word in 0..4 {
-        let value = e.mem.u32(source + 4 * word);
-        e.mem.set_u32(destination + 4 * word, value);
-    }
-}
 
 const VSLOT_GET_ROTATION: u32 = 0xd8;
 
-fn add_vectors(a: Vector, b: Vector) -> Vector {
+pub(in crate::havok) fn add_vectors(a: Vector, b: Vector) -> Vector {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
-
-fn load_vector(e: &Engine, address: u32) -> Vector {
-    [0, 4, 8, 12].map(|lane| e.mem.f32(address + lane))
 }
 
 fn rotated_offset_half(e: &Engine, this: u32, q: Vector) -> Vector {
@@ -38,24 +34,11 @@ fn rotated_offset_half(e: &Engine, this: u32, q: Vector) -> Vector {
     add_vectors(cross, add_vectors(along, toward))
 }
 
-fn store_vector(e: &mut Engine, address: u32, vector: Vector) {
-    for (lane, value) in vector.into_iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
 const ROTATION_BIAS: u32 = 0x010c_71e0;
 
 type Vector = [f32; 4];
 
-fn multiply(a: Vector, b: Vector) -> Vector {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
-}
-
-fn subtract(a: Vector, b: Vector) -> Vector {
+pub(in crate::havok) fn subtract(a: Vector, b: Vector) -> Vector {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
@@ -69,8 +52,6 @@ const NAME_TEXT: u32 = 0x010c_3ccc;
 
 const NI_MATRIX_FROM_ROTATION: u32 = 0x0062_4b10;
 
-const OBJECT_SET_NAME: u32 = 0x00a5_b950;
-
 const VSLOT_ATTACH_CHILD: u32 = 0xdc;
 
 const CLASS_RTTI: u32 = 0x0126_83c8;
@@ -78,31 +59,6 @@ const CLASS_RTTI: u32 = 0x0126_83c8;
 const NAME_LOCAL_POSITION: u32 = 0x010c_889c;
 
 const NAME_LOCAL_ROTATION: u32 = 0x010c_88a8;
-
-const VIEWER_STRING_CLASS: u32 = 0x00a7_d330;
-
-fn push_viewer_string(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRINGS_GROW, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(array),
-                crate::word_as(size),
-                crate::word_as(slot)
-            )
-        );
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00cb3480
 pub fn bhk_rigid_body_t_set_position(e: &mut Engine, this: Ptr, position: Ptr) {
@@ -194,7 +150,7 @@ pub fn bhk_rigid_body_t_create_display_geometry(e: &mut Engine, this: Ptr, paren
     let name = e.call(FIXED_STRING_ASSIGN, &args![NAME_TEXT]).u32();
     e.with_stack(4, |e, handle| {
         e.mem.set_u32(handle.addr(), name);
-        e.call(OBJECT_SET_NAME, &args![node, handle]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(handle)); words node, handle);
         let handle = e.mem.u32(handle.addr());
         if handle != e.global::<u32>(FIXED_STRING_DEFAULT) {
             e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
@@ -259,7 +215,7 @@ pub fn bhk_rigid_body_t_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
         )
     );
     let class_name = e.mem.u32(CLASS_RTTI);
-    let class_text = e.call(VIEWER_STRING_CLASS, &args![class_name]).u32();
+    let class_text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings.addr(), class_text);
     e.with_stack(0x1c, |e, scratch| {
         let point = scratch.addr();
@@ -279,13 +235,4 @@ pub fn bhk_rigid_body_t_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
         push_viewer_string(e, strings.addr(), text);
     });
     e.mem.set_u32(word, saved);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
 }

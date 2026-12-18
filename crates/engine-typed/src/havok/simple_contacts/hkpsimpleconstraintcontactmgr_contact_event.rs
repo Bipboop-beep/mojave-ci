@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::simulation_jobs::hkpentityaabbutil_group::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -10,14 +12,7 @@ const ONE_OVER_128: u32 = 0x010c_c8d0;
 
 const TINY: u32 = 0x0109_cc78;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
-
-fn contact_point_properties(e: &Engine, this: u32, id: u32) -> u32 {
+pub(in crate::havok) fn contact_point_properties(e: &Engine, this: u32, id: u32) -> u32 {
     let slot = e.mem.u32(this + 0x20).wrapping_add(id);
     let index = e.mem.u8(slot);
     if index == 0xff {
@@ -342,14 +337,6 @@ pub fn hkp_dynamics_cp_id_mgr_get_all_used_ids(e: &mut Engine, this: Ptr, out: P
         if index >= e.mem.i32(base + 4) {
             break;
         }
-    }
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
     }
 }
 

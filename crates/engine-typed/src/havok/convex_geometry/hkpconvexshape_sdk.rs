@@ -6,7 +6,7 @@ const GETAABB_TRANSFORM: u32 = 0x0126_8370;
 
 const HALF: u32 = 0x0101_6248;
 
-fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
+pub(in crate::havok) fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_f32(
             addr + 4 * u32::try_from(lane).expect("index fits in a game word"),

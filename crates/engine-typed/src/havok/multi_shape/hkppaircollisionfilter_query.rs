@@ -8,7 +8,7 @@ fn halves(value: u64) -> (u32, u32) {
     )
 }
 
-fn pair_key(a: u32, b: u32) -> u64 {
+pub(in crate::havok) fn pair_key(a: u32, b: u32) -> u64 {
     let first = i64::from(a as i32) as u64;
     let second = i64::from(b as i32) as u64;
     if first < second {

@@ -1,15 +1,8 @@
+use crate::havok::blend_controller::enter_scope;
+use crate::havok::blend_controller::leave_scope;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 const CINFO_TRANSFORM: u32 = 0x20;
 
@@ -26,8 +19,6 @@ const VSLOT_SET_HK_OBJECT: u32 = 0x8c;
 const VSLOT_GET_WORLD: u32 = 0x94;
 
 const CLASS_RTTI: u32 = 0x0126_8230;
-
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
@@ -134,7 +125,7 @@ pub fn bhk_simple_shape_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, st
     let scope = enter_scope(e);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_ed30, crate::havok::shape_queries_and_streams::bhkshapephantom_service::bhk_shape_phantom_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
     let name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
     let size = u32::from(e.mem.u16(array + 0xa));
     if size >= u32::from(e.mem.u16(array + 8)) {
@@ -155,8 +146,4 @@ pub fn bhk_simple_shape_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, st
         );
     });
     leave_scope(e, scope);
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
 }

@@ -1,17 +1,20 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as group_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-
-fn group_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 // Typed from 00e5cce0
 pub fn hkx_attribute_group_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c30, crate::havok::operations::hk_string_ptr_operator_assign_ov2(e,crate::word_as(this),crate::word_as(other)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0c30,
+        crate::havok::operations::hk_string_ptr_operator_assign_ov2(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    );
     let array = this.addr() + 4;
     let allocator = group_allocator(e);
     let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
@@ -69,7 +72,18 @@ pub fn hkx_attribute_group_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr 
     if other_size != 0 {
         let other_data = e.mem.u32(other.addr() + 4);
         let allocator = group_allocator(e);
-        typed_call!(FAMILY,0x00e5_cec0, crate::havok::operations::hkxattributegroup_invoke(e, Ptr::new(array), allocator, 0i32, other_data, other_size as i32));
+        typed_call!(
+            FAMILY,
+            0x00e5_cec0,
+            crate::havok::operations::hkxattributegroup_invoke(
+                e,
+                Ptr::new(array),
+                allocator,
+                0i32,
+                other_data,
+                other_size as i32
+            )
+        );
     }
     this
 }

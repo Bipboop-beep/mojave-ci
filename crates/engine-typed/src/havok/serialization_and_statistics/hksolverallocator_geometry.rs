@@ -1,19 +1,10 @@
+use crate::havok::serialization_and_statistics::hksolverallocator_computation::close_gap;
 use engine_core::prelude::*;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-
-fn close_gap(e: &mut Engine, entry: u32, bytes: i32) {
-    if bytes > 0 {
-        let dwords = ((bytes - 1) as u32 >> 2) + 1;
-        for i in 0..dwords {
-            let value = e.mem.u32(entry.wrapping_add(8).wrapping_add(4 * i));
-            e.mem.set_u32(entry.wrapping_add(4 * i), value);
-        }
-    }
-}
 
 fn count_allocation(e: &mut Engine, base: u32) {
     let used = e.mem.u32(base + 0xc).wrapping_sub(e.mem.u32(base + 4));

@@ -1,3 +1,14 @@
+use crate::havok::animation_and_ragdoll::hkaragdollutils_agent::local_ints_empty;
+use crate::havok::animation_and_ragdoll::hkaragdollutils_agent::local_ints_release;
+use crate::havok::animation_and_ragdoll::hkaragdollutils_agent::push_back_word;
+use crate::havok::animation_and_ragdoll::hkaragdollutils_agent::report;
+use crate::havok::animation_and_ragdoll::hkaragdollutils_agent::reserve_bytes;
+use crate::havok::animation_and_ragdoll::hkaragdollutils_agent::with_builder;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::contacts::shufps;
+use crate::havok::simulation_jobs::hkpentityaabbutil_group::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -50,13 +61,6 @@ fn rotation(q: Vec4, v: Vec4, half: Vec4, inverse: bool) -> Vec4 {
     addps(addps(scaled, mulps([dot; 4], q)), mulps(cross, w))
 }
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
-
 fn xorps(a: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(a[lane].to_bits() ^ mask[lane]))
 }
@@ -82,11 +86,6 @@ fn refined_reciprocal(x: f32) -> f32 {
 
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
@@ -156,27 +155,6 @@ fn local_ints_filled(e: &mut Engine, count: u32, fill: u32) -> LocalInts {
     array
 }
 
-fn local_ints_release(e: &mut Engine, array: &LocalInts) {
-    let header = array.header;
-    if array.start == e.mem.u32(header) {
-        e.mem.set_u32(header + 4, 0);
-    }
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.set_u32(router, array.start);
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let capacity = e.mem.u32(header + 8);
-    e.mem.set_u32(header + 4, 0);
-    if capacity as i32 >= 0 {
-        let data = e.mem.u32(header);
-        let bytes = (capacity & CAPACITY_MASK).wrapping_mul(4);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-    e.mem.set_u32(header, 0);
-    e.mem.set_u32(header + 8, NOT_OWNED);
-    e.mem.free(header);
-}
-
 fn release_raw(e: &mut Engine, start: u32, capacity_word: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.set_u32(router, start);
@@ -186,21 +164,6 @@ fn release_raw(e: &mut Engine, start: u32, capacity_word: u32) {
         let bytes = (capacity_word & CAPACITY_MASK).wrapping_mul(4);
         e.vcall(allocator, 0x10, &args![start, bytes]);
     }
-}
-
-fn report(e: &mut Engine, id: u32, buffer: u32, line: u32) {
-    let sink = e.mem.u32(SINK);
-    e.vcall(sink, 0xc, &args![1u32, id, buffer, SOURCE_FILE, line]);
-}
-
-fn reserve_bytes(e: &mut Engine, bytes: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let start = e.mem.u32(router);
-    e.mem.set_u32(
-        router,
-        start.wrapping_add(bytes.wrapping_add(0x7f) & 0xffff_ff80),
-    );
-    start
 }
 
 fn resize_word_array(e: &mut Engine, array: u32, count: u32) {
@@ -229,59 +192,9 @@ fn resize_word_array(e: &mut Engine, array: u32, count: u32) {
     e.mem.set_u32(array + 4, count);
 }
 
-fn with_builder(e: &mut Engine, body: impl FnOnce(&mut Engine, u32, u32)) {
-    e.with_stack(0x20c, |e, block| {
-        let builder = block.addr();
-        let buffer = builder + 0xc;
-        typed_call!(
-            FAMILY,
-            0x00cb_1600,
-            crate::havok::methods::hk_err_stream_construct(e, Ptr::new(builder), buffer, 0x200u32)
-        );
-        body(e, builder, buffer);
-        typed_call!(
-            FAMILY,
-            0x00cc_00e0,
-            crate::havok::methods::hk_ostream_destruct(e, Ptr::new(builder))
-        );
-    });
-}
-
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-struct LocalInts {
-    header: u32,
-    start: u32,
-}
-
-const SOURCE_FILE: u32 = 0x010c_bd34;
-
-fn local_ints_empty(e: &mut Engine, capacity: u32) -> LocalInts {
-    let header = e.mem.alloc(12);
-    e.mem.set_u32(header + 8, NOT_OWNED);
-    let start = reserve_bytes(e, capacity.wrapping_mul(4));
-    e.mem.set_u32(header, start);
-    e.mem.set_u32(header + 8, capacity | NOT_OWNED);
-    LocalInts { header, start }
-}
-
-fn push_back_word(e: &mut Engine, array: u32, value: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(e, Ptr::new(allocator), Ptr::new(array), 4u32 as i32)
-        );
-    }
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-}
+use super::hkaragdollutils_agent::LocalInts;
 
 fn release_heap_ints(e: &mut Engine, array: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -1085,24 +998,6 @@ pub fn hka_ragdoll_utils_construct_skeleton_for_ragdoll(
         }
         skeleton
     })
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {

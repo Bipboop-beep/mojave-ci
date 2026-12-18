@@ -1,9 +1,15 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::contacts::shufps;
+use crate::havok::hkpaabbtreeworldmanager::array_push as push_pointer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const LABEL_POST_SIMULATION: u32 = 0x010d_1894;
 
-fn element(base: u32, index: i32) -> u32 {
+pub(in crate::havok) fn element(base: u32, index: i32) -> u32 {
     base.wrapping_add((index as u32).wrapping_mul(4))
 }
 
@@ -57,30 +63,6 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
 }
 
 type Vec4 = [f32; 4];
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
@@ -258,24 +240,6 @@ const WARNING_FILE: u32 = 0x010d_1928;
 
 const WARNING_TEXT: u32 = 0x010d_196c;
 
-fn push_pointer(e: &mut Engine, array: u32, value: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(e, Ptr::new(allocator), Ptr::new(array), 4u32 as i32)
-        );
-    }
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-}
-
 // Typed from 00d63e40
 pub fn hkp_swept_transform_display_viewer_post_simulation_callback(
     e: &mut Engine,
@@ -409,33 +373,10 @@ pub fn hkp_swept_transform_display_viewer_entity_added_callback(
     });
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
 fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }

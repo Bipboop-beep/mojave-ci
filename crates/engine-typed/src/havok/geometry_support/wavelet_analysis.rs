@@ -109,7 +109,7 @@ fn copy_rows(e: &mut Engine, rows: &[(u32, u32)]) {
     }
 }
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn addps(dest: Vec4, source: Vec4) -> Vec4 {
     std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
 }
 

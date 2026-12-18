@@ -1,7 +1,15 @@
+use crate::havok::animation_tracks::normalising_scale;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::convex_geometry::hkpconvexradiusbuilder_display_shapes::shufps;
+use crate::havok::mesh_pools::add_ps as addps;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const STEP_LABEL: u32 = 0x010d_17e4;
 
 fn draw_axles(e: &mut Engine, this: u32, scratch: u32, vehicle: u32, wheels: i32, points: u32) {
@@ -221,73 +229,15 @@ const NEGATIVE_HALVES: u32 = 0x010c_71e0;
 
 const PROCESS_ID: u32 = 0x0126_8fcc;
 
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 fn splat(value: f32) -> Vec4 {
     [value; 4]
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 fn sum_of_three(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 type Vec4 = [f32; 4];
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const HALF_F32: u32 = 0x0101_6248;
 
@@ -340,18 +290,4 @@ pub fn hkp_vehicle_viewer_post_simulation_callback(e: &mut Engine, this: Ptr, _u
         });
     }
     profile_record(e, PROFILE_END);
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

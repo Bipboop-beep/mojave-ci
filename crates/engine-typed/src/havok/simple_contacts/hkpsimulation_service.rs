@@ -1,3 +1,4 @@
+use crate::havok::simple_contacts::hkpsimulation_dispatch::store_step_info;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -19,7 +20,7 @@ fn make_step_info(start: f32, end: f32) -> [u32; 4] {
     ]
 }
 
-fn release_world_lock(e: &mut Engine, world: u32) {
+pub(in crate::havok) fn release_world_lock(e: &mut Engine, world: u32) {
     let count = e.mem.u32(world + 0x94).wrapping_sub(1);
     e.mem.set_u32(world + 0x94, count);
     if count != 0 || e.mem.u8(world + 0x9c) != 0 {
@@ -37,15 +38,6 @@ fn release_world_lock(e: &mut Engine, world: u32) {
             FAMILY,
             0x00c9_1140,
             crate::havok::hkpworld_c::flush_body_operations(e, Ptr::new(world))
-        );
-    }
-}
-
-fn store_step_info(e: &mut Engine, at: u32, info: [u32; 4]) {
-    for (index, word) in info.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(index).expect("index fits in a game word"),
-            word,
         );
     }
 }

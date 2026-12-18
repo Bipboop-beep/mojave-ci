@@ -1,3 +1,11 @@
+use crate::havok::animation_tracks::and_bits;
+use crate::havok::animation_tracks::cross;
+use crate::havok::animation_tracks::xor_bits;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -11,7 +19,7 @@ const MESSAGE_UNSUPPORTED: u32 = 0x010c_bb58;
 
 const MESSAGE_ZERO_LENGTH: u32 = 0x010c_bb78;
 
-fn inverse_compose(e: &mut Engine, a: u32, b: u32, out: u32) {
+pub(in crate::havok) fn inverse_compose(e: &mut Engine, a: u32, b: u32, out: u32) {
     let bias = load_vec(e, ROTATION_BIAS);
     let translation = load_vec(e, a);
     let rotation = load_vec(e, a + 0x10);
@@ -108,11 +116,7 @@ const ROTATION_BIAS: u32 = 0x010c_71e0;
 
 const XYZ_MASK: u32 = 0x010c_4c10;
 
-fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
-}
-
-fn rotate_twice(cross_term: Vec4, v: Vec4, q: Vec4, bias: Vec4) -> Vec4 {
+pub(in crate::havok) fn rotate_twice(cross_term: Vec4, v: Vec4, q: Vec4, bias: Vec4) -> Vec4 {
     let dot = sum3(mul(q, v));
     let w = splat(q, 3);
     let weighted = add_lanes(mul(w, w), bias);
@@ -123,19 +127,9 @@ fn rotate_twice(cross_term: Vec4, v: Vec4, q: Vec4, bias: Vec4) -> Vec4 {
     add_lanes(r, r)
 }
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
 const ONES: u32 = 0x010c_7170;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
-
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
-}
 
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
@@ -158,7 +152,7 @@ fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }
 
-fn copy_pair_array(e: &mut Engine, array: u32, source: u32) {
+pub(in crate::havok) fn copy_pair_array(e: &mut Engine, array: u32, source: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let source_size = e.mem.i32(source + 4);
@@ -344,24 +338,6 @@ pub fn hka_skeleton_mapper_utils_params_params(e: &mut Engine, this: Ptr, source
     this
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
@@ -371,18 +347,6 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {

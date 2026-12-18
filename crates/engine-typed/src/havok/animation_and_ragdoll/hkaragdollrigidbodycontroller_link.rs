@@ -25,7 +25,7 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn skeleton_count(e: &Engine, instance: u32) -> i32 {
+pub(in crate::havok) fn skeleton_count(e: &Engine, instance: u32) -> i32 {
     e.mem.u32(e.mem.u32(instance + 0x2c) + 0x1c) as i32
 }
 

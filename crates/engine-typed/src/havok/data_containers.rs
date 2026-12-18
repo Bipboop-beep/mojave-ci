@@ -1224,7 +1224,16 @@ pub fn write_class_name(e: &mut Engine, _unused_0: u32, context: u32, class: u32
         crate::havok::fields::hk_class_get_name(e, crate::word_as(class))
     );
     let position = e.vcall(stream, SLOT_2, &args![]).u32();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(context + FIELD_30),crate::word_as(name),crate::word_as(position.wrapping_sub(base))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_74d0,
+        crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(
+            e,
+            crate::word_as(context + FIELD_30),
+            crate::word_as(name),
+            crate::word_as(position.wrapping_sub(base))
+        )
+    );
     let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(name)); registers name).u32();
     let stream = e.mem.u32(context + FIELD_1C);
     e.vcall(stream, SLOT, &args![name, length.wrapping_add(1)]);

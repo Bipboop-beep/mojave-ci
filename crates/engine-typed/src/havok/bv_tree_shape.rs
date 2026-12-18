@@ -163,7 +163,15 @@ pub fn bhk_bv_tree_shape_copy_members(
 // Typed from 00ca4ec0
 pub fn bhk_bv_tree_shape_load_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
     e.call(STREAM_READ, &args![stream]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d00,
+        crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let cinfo = create_cinfo(e, this.addr());
     e.set(cinfo, HkBvTreeShapeCinfo::m_shapeCollection, Ptr::new(0));
 }
@@ -211,7 +219,15 @@ pub fn bhk_bv_tree_shape_register_streamables(
 pub fn bhk_bv_tree_shape_save_binary(e: &mut Engine, this: Ptr<BhkBvTreeShape>, stream: Ptr) {
     let wrapped = wrapped_shape(e, this.addr());
     e.vcall(stream.addr(), 0x30, &args![wrapped]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d50,
+        crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00ca4fd0
@@ -286,7 +302,15 @@ pub fn bhk_bv_tree_shape_get_viewer_strings(
     strings: Ptr,
 ) {
     let scope = enter_scope(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_51c0, crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_51c0,
+        crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(BV_TREE_SHAPE_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);

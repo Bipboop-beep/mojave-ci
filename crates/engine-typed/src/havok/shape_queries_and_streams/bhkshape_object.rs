@@ -1,7 +1,7 @@
+use crate::havok::blend_controller::enter_scope;
+use crate::havok::blend_controller::leave_scope;
 use engine_core::prelude::*;
 const CLASS_RTTI: u32 = 0x0126_8100;
-
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 const GET_VIEWER_STRING_FORMATTED: u32 = 0x00a7_d4d0;
 
@@ -9,14 +9,7 @@ const MATERIAL_FORMAT: u32 = 0x010c_59cc;
 
 const MATERIAL_MASK: u32 = 0x1f;
 
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn store_text(e: &mut Engine, array: u32, text: u32) {
+pub(in crate::havok) fn store_text(e: &mut Engine, array: u32, text: u32) {
     let size = u32::from(e.mem.u16(array + 0xa));
     if size >= u32::from(e.mem.u16(array + 8)) {
         let grow_by = u32::from(e.mem.u16(array + 0xe));
@@ -37,8 +30,6 @@ fn store_text(e: &mut Engine, array: u32, text: u32) {
     });
 }
 
-const SCOPE_WORD: u32 = 0x2b4;
-
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 // Typed from 00c851c0
@@ -54,7 +45,7 @@ pub fn bhk_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         )
     );
     let name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     let material = e.mem.u32(this.addr() + 0x10) & MATERIAL_MASK;
     let text = e
@@ -65,8 +56,4 @@ pub fn bhk_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         .u32();
     store_text(e, strings.addr(), text);
     leave_scope(e, scope);
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
 }

@@ -1,21 +1,7 @@
+use crate::havok::simple_contacts::hkpsimpleconstraintcontactmgr_contact_event::contact_point_properties;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn contact_point_properties(e: &Engine, this: u32, id: u32) -> u32 {
-    let slot = e.mem.u32(this + 0x20).wrapping_add(id);
-    let index = e.mem.u8(slot);
-    if index == 0xff {
-        return 0;
-    }
-    let atom = e.mem.u32(this + 0x3c);
-    let stride = u32::from(e.mem.u8(atom + 10));
-    let scaled = stride.wrapping_mul(u32::from(index));
-    let header = u32::from(e.mem.u16(atom + 6)) << 5;
-    header
-        .wrapping_add(0x30)
-        .wrapping_add(scaled)
-        .wrapping_add(atom)
-}
 
 // Typed from 00cfce80
 #[allow(clippy::too_many_arguments)]

@@ -1,88 +1,18 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
+use crate::havok::constraints_and_entities::bhkfixedconstraint_link::clone_constraint;
+use crate::havok::constraints_and_entities::bhkfixedconstraint_link::construct_constraint;
+use crate::havok::constraints_and_entities::bhkgenericconstraint_link::create_data_block;
 use engine_core::prelude::*;
-use crate::havok::FAMILY;
-use engine_core::typed_call;
 const LIMITS_COUNT: u32 = 0x0126_8630;
 
 const LIMITS_VTABLE: u32 = 0x010c_9f74;
 
 const LIMITS_CLASSES: &[(u32, u32)] = &[(LIMITS_VTABLE, LIMITS_COUNT)];
 
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
-
-fn construct_constraint(e: &mut Engine, block: u32, classes: &[(u32, u32)]) -> u32 {
-    if block == 0 {
-        return 0;
-    }
-    typed_call!(FAMILY,0x00c8_7c30, crate::havok::lifecycle::construct(e, Ptr::new(block)));
-    e.mem.set_u32(block, CONSTRAINT_BASE_VTABLE);
-    e.mem.set_u32(block + 0xc, 0);
-    bump(e, CONSTRAINT_COUNT);
-    for &(vtable, counter) in classes {
-        e.mem.set_u32(block, vtable);
-        bump(e, counter);
-    }
-    block
-}
-
-const CONSTRAINT_BASE_VTABLE: u32 = 0x0108_febc;
-
-const CONSTRAINT_COUNT: u32 = 0x0126_8188;
-
-fn bump(e: &mut Engine, counter: u32) {
-    let value = e.mem.u32(counter);
-    e.mem.set_u32(counter, value.wrapping_add(1));
-}
-
 const DATA_SIZE: u32 = 0xa0;
 
 const LIMITS_DATA_CONSTRUCT: u32 = 0x00d5_2fc0;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn havok_allocate(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn create_data_block(e: &mut Engine, this: Ptr, size: u32, construct: u32) {
-    let (word, saved) = enter_scope(e);
-    if e.mem.u32(this.addr() + 4) == 0 {
-        let block = havok_allocate(e, size);
-        let data = e.call(construct, &args![block]).u32();
-        e.mem.set_u32(this.addr() + 4, data);
-    }
-    e.mem.set_u32(word, saved);
-}
-
-fn clone_constraint(e: &mut Engine, this: Ptr, context: u32, classes: &[(u32, u32)]) -> u32 {
-    let (word, saved) = enter_scope(e);
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00c8_76f0, crate::dispatch::forward::bhk_serializable_clone_crit_lock(e));
-    let clone = new_constraint(e, classes);
-    e.call(CONSTRAINT_COPY_MEMBERS, &args![this, clone, context]);
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00c8_7700, crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e));
-    e.mem.set_u32(word, saved);
-    clone
-}
-
-const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
-
-fn new_constraint(e: &mut Engine, classes: &[(u32, u32)]) -> u32 {
-    let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
-    construct_constraint(e, block, classes)
-}
 
 const NAME_AXLE_IN_B: u32 = 0x010c_8388;
 
@@ -94,33 +24,13 @@ const NAME_PERP_2_AXLE_IN_A_2: u32 = 0x010c_8368;
 
 const NAME_SECOND_LIMIT: u32 = 0x010c_8350;
 
-const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
-
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-const VECTOR_TO_POINT: u32 = 0x004a_3970;
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
-
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
-
 // Typed from 00cc8520
 pub fn factory_builds_a_constraint_or_nothing(e: &mut Engine) -> u32 {
-    let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
+    let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32)); registers 0x10u32).u32();
     construct_constraint(e, block, LIMITS_CLASSES)
 }
 
@@ -142,7 +52,7 @@ pub fn hk_hinge_limits_constraint_cinfo_get_viewer_strings(
     strings: u32,
 ) {
     let (word, saved) = enter_scope(e);
-    e.call(CINFO_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a560, crate::havok::bhk_constraint::hk_constraint_cinfo_get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); words this, strings);
     let data = e.mem.u32(this.addr() + 4);
     if data != 0 {
         e.with_stack(12, |e, point| {
@@ -152,7 +62,7 @@ pub fn hk_hinge_limits_constraint_cinfo_get_viewer_strings(
                 (0x40, NAME_PERP_2_AXLE_IN_A_2),
             ];
             for (offset, name) in names {
-                e.call(VECTOR_TO_POINT, &args![point, data + offset]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3970, crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(e, crate::word_as(point), crate::word_as(data + offset)); words point, data + offset);
                 let text = e
                     .call(NI_POINT3_GET_VIEWER_STRING, &args![point, name])
                     .u32();

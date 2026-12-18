@@ -1,6 +1,6 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::ragdoll_motion::push_viewer_string;
 use engine_core::prelude::*;
-
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 const SPRING_ACTION_RTTI: u32 = 0x0126_85b0;
 
@@ -17,39 +17,7 @@ pub fn bhk_spring_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
         )
     );
     let class_name = e.global::<u32>(SPRING_ACTION_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     e.mem.set_u32(word, saved);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(strings),
-                crate::word_as(size),
-                crate::word_as(slot)
-            )
-        );
-    });
 }

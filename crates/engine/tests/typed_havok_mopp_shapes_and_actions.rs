@@ -51,24 +51,24 @@ fn stream_fixture(e: &mut Engine, log: &Calls) -> u32 {
     stream
 }
 mod bhkmoppbvtreeshape_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
+    const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
 
-const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
+    const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -76,14 +76,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -93,20 +93,18 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn wrapper(e: &mut Engine, slots: &[(u32, u32)]) -> (u32, u32) {
+    fn wrapper(e: &mut Engine, slots: &[(u32, u32)]) -> (u32, u32) {
         let this = vobject(e, 0x14, slots);
         let shape = e.mem.alloc(0x50);
         e.mem.set_u32(this + 8, shape);
         (this, shape)
     }
 
-#[test]
-fn builds_the_code_and_runs_init_with_a_stack_cinfo() {
+    #[test]
+    fn builds_the_code_and_runs_init_with_a_stack_cinfo() {
         Diff::new(entry!(
             0x00cc_a360,
-            bhkmoppbvtreeshape_dispatch::builds_the_code_and_runs_init_with_a_stack_cinfo(
-                Ptr, u32
-            )
+            bhkmoppbvtreeshape_dispatch::builds_the_code_and_runs_init_with_a_stack_cinfo(Ptr, u32)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
@@ -148,24 +146,24 @@ fn builds_the_code_and_runs_init_with_a_stack_cinfo() {
     }
 }
 mod bhkmultisphereshape_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const EMPTY_CAPACITY: u32 = 0x8000_0000;
+    const EMPTY_CAPACITY: u32 = 0x8000_0000;
 
-const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
+    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -173,7 +171,7 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-fn reserve_double(e: &mut Engine, log: &Calls, buffers: &Rc<RefCell<Vec<u32>>>) {
+    fn reserve_double(e: &mut Engine, log: &Calls, buffers: &Rc<RefCell<Vec<u32>>>) {
         let log = Rc::clone(log);
         let buffers = Rc::clone(buffers);
         e.register_double(ARRAY_RESERVE, move |e, a| {
@@ -186,14 +184,14 @@ fn reserve_double(e: &mut Engine, log: &Calls, buffers: &Rc<RefCell<Vec<u32>>>) 
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, u32) {
+    fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, u32) {
         let this = vobject(e, 0x14, slots);
         let havok = e.mem.alloc(0x30 + 0x10 * spheres.len() as u32);
         e.mem.set_u32(havok + 0x10, spheres.len() as u32);
@@ -207,7 +205,7 @@ fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, 
         (this, havok)
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -217,15 +215,15 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-pub(crate) fn allocator(e: &mut Engine) -> u32 {
+    pub(crate) fn allocator(e: &mut Engine) -> u32 {
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         e.mem.u32(router + 0x10)
     }
 
-pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-#[test]
-fn bhk_multi_sphere_shape_copy_cinfo() {
+    #[test]
+    fn bhk_multi_sphere_shape_copy_cinfo() {
         Diff::new(entry!(
             0x00cb_7c60,
             bhkmultisphereshape_dispatch::bhk_multi_sphere_shape_copy_cinfo(Ptr, u32)
@@ -275,21 +273,21 @@ fn bhk_multi_sphere_shape_copy_cinfo() {
     }
 }
 mod bhkmultisphereshape_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_link;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_link;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
+    const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -297,14 +295,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -314,16 +312,16 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
+    const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 
-const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
+    const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 
-const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
+    const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-#[test]
-fn bhk_multi_sphere_shape_copy_members() {
+    #[test]
+    fn bhk_multi_sphere_shape_copy_members() {
         Diff::new(entry!(
             0x00cb_7a90,
             bhkmultisphereshape_link::bhk_multi_sphere_shape_copy_members(Ptr, u32, u32)
@@ -357,8 +355,8 @@ fn bhk_multi_sphere_shape_copy_members() {
         .assert_same();
     }
 
-#[test]
-fn bhk_multi_sphere_shape_save_binary() {
+    #[test]
+    fn bhk_multi_sphere_shape_save_binary() {
         Diff::new(entry!(
             0x00cb_8010,
             bhkmultisphereshape_link::bhk_multi_sphere_shape_save_binary(Ptr, u32)
@@ -432,13 +430,13 @@ fn bhk_multi_sphere_shape_save_binary() {
     }
 }
 mod mopp_container_link {
-use engine_core::AbiFn;
-use engine_typed::havok::mopp_shapes_and_actions::mopp_container_link::child_container;
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::HAVOK;
-#[test]
-fn child_slot_receives_the_trailing_words() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_core::AbiFn;
+    use engine_typed::havok::mopp_shapes_and_actions::mopp_container_link::child_container;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn child_slot_receives_the_trailing_words() {
         for extra in [vec![], vec![3, 4, 5]] {
             Diff::new((0x00cc_9d70, child_container as AbiFn))
                 .family(&HAVOK)
@@ -464,20 +462,20 @@ fn child_slot_receives_the_trailing_words() {
     }
 }
 mod bhkmoppbvtreeshape_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -485,14 +483,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -502,37 +500,37 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn wrapper(e: &mut Engine, slots: &[(u32, u32)]) -> (u32, u32) {
+    fn wrapper(e: &mut Engine, slots: &[(u32, u32)]) -> (u32, u32) {
         let this = vobject(e, 0x14, slots);
         let shape = e.mem.alloc(0x50);
         e.mem.set_u32(this + 8, shape);
         (this, shape)
     }
 
-pub(crate) const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    pub(crate) const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const BV_TREE_GET_VIEWER_STRINGS: u32 = 0x00ca_5190;
+    const BV_TREE_GET_VIEWER_STRINGS: u32 = 0x00ca_5190;
 
-const FORMAT: u32 = 0x0040_6d00;
+    const FORMAT: u32 = 0x0040_6d00;
 
-const POINT_FROM_VECTOR: u32 = 0x004a_3970;
+    const POINT_FROM_VECTOR: u32 = 0x004a_3970;
 
-const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
+    const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-const RTTI_MOPP: u32 = 0x0126_8658;
+    const RTTI_MOPP: u32 = 0x0126_8658;
 
-const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
+    const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
 
-const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
+    const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
+    const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
 
-const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
+    const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
 
-#[test]
-fn bhk_mopp_bv_tree_shape_get_viewer_strings() {
+    #[test]
+    fn bhk_mopp_bv_tree_shape_get_viewer_strings() {
         Diff::new(entry!(
             0x00cc_a570,
             bhkmoppbvtreeshape_object::bhk_mopp_bv_tree_shape_get_viewer_strings(Ptr, u32)
@@ -586,8 +584,8 @@ fn bhk_mopp_bv_tree_shape_get_viewer_strings() {
         .assert_same();
     }
 
-#[test]
-fn bhk_mopp_bv_tree_shape_init() {
+    #[test]
+    fn bhk_mopp_bv_tree_shape_init() {
         Diff::new(entry!(
             0x00cc_a6f0,
             bhkmoppbvtreeshape_object::bhk_mopp_bv_tree_shape_init(Ptr, u32)
@@ -634,20 +632,20 @@ fn bhk_mopp_bv_tree_shape_init() {
     }
 }
 mod bhkmotoraction_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -655,27 +653,27 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-const MOTOR_ACTION_RTTI: u32 = 0x0126_85bc;
+    const MOTOR_ACTION_RTTI: u32 = 0x0126_85bc;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const UNARY_GET_VIEWER_STRINGS: u32 = 0x00c8_6b80;
+    const UNARY_GET_VIEWER_STRINGS: u32 = 0x00c8_6b80;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-#[test]
-fn bhk_motor_action_get_viewer_strings() {
+    #[test]
+    fn bhk_motor_action_get_viewer_strings() {
         Diff::new(entry!(
             0x00cc_3840,
             bhkmotoraction_object::bhk_motor_action_get_viewer_strings(Ptr, u32)
@@ -736,21 +734,21 @@ fn bhk_motor_action_get_viewer_strings() {
     }
 }
 mod bhkmotoraction_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const COPY_VECTOR: u32 = 0x004b_4db0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_service;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const COPY_VECTOR: u32 = 0x004b_4db0;
 
-const DEFAULT_GAIN: u32 = 0x0101_62c0;
+    const DEFAULT_GAIN: u32 = 0x0101_62c0;
 
-const UNARY_COPY_CINFO: u32 = 0x00c8_67d0;
+    const UNARY_COPY_CINFO: u32 = 0x00c8_67d0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -758,17 +756,17 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) const POOL_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
-#[test]
-fn bhk_motor_action_create_cinfo() {
+    #[test]
+    fn bhk_motor_action_create_cinfo() {
         Diff::new(entry!(0x00cc_3630, bhkmotoraction_service::bhk_motor_action_create_cinfo(Ptr, Ptr) -> u32)).family_with_doubles(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -793,25 +791,25 @@ args![this, created].to_vec()
     }
 }
 mod bhkmousespringaction_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmousespringaction_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmousespringaction_service;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const CINFO_CONSTRUCT: u32 = 0x004b_4f40;
+    const CINFO_CONSTRUCT: u32 = 0x004b_4f40;
 
-const COPY_VECTOR: u32 = 0x004b_4db0;
+    const COPY_VECTOR: u32 = 0x004b_4db0;
 
-const UNARY_COPY_CINFO: u32 = 0x00c8_67d0;
+    const UNARY_COPY_CINFO: u32 = 0x00c8_67d0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -819,33 +817,33 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) const POOL_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
-const DEFAULT_FLOATS: [u32; 4] = [0x0101_6248, 0x0101_7870, 0x0101_b2d0, 0x0101_ffc0];
+    const DEFAULT_FLOATS: [u32; 4] = [0x0101_6248, 0x0101_7870, 0x0101_b2d0, 0x0101_ffc0];
 
-const MOUSE_SPRING_RTTI: u32 = 0x0126_812c;
+    const MOUSE_SPRING_RTTI: u32 = 0x0126_812c;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const UNARY_GET_VIEWER_STRINGS: u32 = 0x00c8_6b80;
+    const UNARY_GET_VIEWER_STRINGS: u32 = 0x00c8_6b80;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-#[test]
-fn bhk_mouse_spring_action_create_cinfo() {
+    #[test]
+    fn bhk_mouse_spring_action_create_cinfo() {
         Diff::new(entry!(0x00c8_7100, bhkmousespringaction_service::bhk_mouse_spring_action_create_cinfo(Ptr, Ptr) -> u32)).family_with_doubles(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -870,8 +868,8 @@ args![this, created].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn bhk_mouse_spring_action_get_viewer_strings() {
+    #[test]
+    fn bhk_mouse_spring_action_get_viewer_strings() {
         Diff::new(entry!(
             0x00c8_73d0,
             bhkmousespringaction_service::bhk_mouse_spring_action_get_viewer_strings(Ptr, u32)
@@ -935,29 +933,29 @@ fn bhk_mouse_spring_action_get_viewer_strings() {
     }
 }
 mod bhkmultisphereshape_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_service;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_service;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const ARRAYS_EQUAL: u32 = 0x00cf_08c0;
+    const ARRAYS_EQUAL: u32 = 0x00cf_08c0;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
+    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 
-const SHAPE_IS_EQUAL: u32 = 0x00c8_4dc0;
+    const SHAPE_IS_EQUAL: u32 = 0x00c8_4dc0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -965,7 +963,7 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-fn reserve_double(e: &mut Engine, log: &Calls, buffers: &Rc<RefCell<Vec<u32>>>) {
+    fn reserve_double(e: &mut Engine, log: &Calls, buffers: &Rc<RefCell<Vec<u32>>>) {
         let log = Rc::clone(log);
         let buffers = Rc::clone(buffers);
         e.register_double(ARRAY_RESERVE, move |e, a| {
@@ -978,14 +976,14 @@ fn reserve_double(e: &mut Engine, log: &Calls, buffers: &Rc<RefCell<Vec<u32>>>) 
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, u32) {
+    fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, u32) {
         let this = vobject(e, 0x14, slots);
         let havok = e.mem.alloc(0x30 + 0x10 * spheres.len() as u32);
         e.mem.set_u32(havok + 0x10, spheres.len() as u32);
@@ -999,7 +997,7 @@ fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, 
         (this, havok)
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -1009,8 +1007,8 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn bhk_multi_sphere_shape_is_equal() {
+    #[test]
+    fn bhk_multi_sphere_shape_is_equal() {
         Diff::new(entry!(0x00cb_8150, bhkmultisphereshape_service::bhk_multi_sphere_shape_is_equal(Ptr, u32) -> u8)).goes_by_address(&[0x00cb_7c60,0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1050,40 +1048,40 @@ args![this, other].to_vec()
     }
 }
 mod bhkmultithreadedsystem_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmultithreadedsystem_service;
-use std::rc::Rc;
-use std::cell::Cell;
-use engine_typed::havok::mopp_shapes_and_actions::BhkMultithreadedSystem;
-const HAVOK_ALLOCATOR_HOLDER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmultithreadedsystem_service;
+    use engine_typed::havok::mopp_shapes_and_actions::BhkMultithreadedSystem;
+    use std::cell::Cell;
+    use std::rc::Rc;
+    const HAVOK_ALLOCATOR_HOLDER: u32 = 0x00c8_5750;
 
-const ALLOCATE_DOUBLE: u32 = 0x7100_0004;
+    const ALLOCATE_DOUBLE: u32 = 0x7100_0004;
 
-const ALLOCATOR: u32 = 0x7000_1000;
+    const ALLOCATOR: u32 = 0x7000_1000;
 
-const ALLOCATOR_VTABLE: u32 = 0x7000_2000;
+    const ALLOCATOR_VTABLE: u32 = 0x7000_2000;
 
-const FREE_ARRAY_DOUBLE: u32 = 0x7100_0010;
+    const FREE_ARRAY_DOUBLE: u32 = 0x7100_0010;
 
-const FREE_SIZED_DOUBLE: u32 = 0x7100_0008;
+    const FREE_SIZED_DOUBLE: u32 = 0x7100_0008;
 
-const HOLDER: u32 = 0x7000_0000;
+    const HOLDER: u32 = 0x7000_0000;
 
-const JOB_POOL_INFO_CONSTRUCTOR: u32 = 0x00d2_d380;
+    const JOB_POOL_INFO_CONSTRUCTOR: u32 = 0x00d2_d380;
 
-const JOB_QUEUE_CONSTRUCTOR: u32 = 0x00d0_5490;
+    const JOB_QUEUE_CONSTRUCTOR: u32 = 0x00d0_5490;
 
-const JOB_QUEUE_INFO_CONSTRUCTOR: u32 = 0x00d0_5450;
+    const JOB_QUEUE_INFO_CONSTRUCTOR: u32 = 0x00d0_5450;
 
-const JOB_QUEUE_INSTALL: u32 = 0x00d2_cca0;
+    const JOB_QUEUE_INSTALL: u32 = 0x00d2_cca0;
 
-const JOB_THREAD_POOL_CONSTRUCTOR: u32 = 0x00d2_d110;
+    const JOB_THREAD_POOL_CONSTRUCTOR: u32 = 0x00d2_d110;
 
-const THREAD_CONTEXT: u32 = 0x2b4;
+    const THREAD_CONTEXT: u32 = 0x2b4;
 
-#[test]
-fn bhk_multithreaded_system_init_mt_system() {
+    #[test]
+    fn bhk_multithreaded_system_init_mt_system() {
         Diff::new(entry!(
             0x00cb_f540,
             bhkmultithreadedsystem_service::bhk_multithreaded_system_init_mt_system(
@@ -1173,19 +1171,19 @@ fn bhk_multithreaded_system_init_mt_system() {
     }
 }
 mod bhkmoppbvtreeshape_shape_actions {
-use super::{record, ret, stream_fixture, vobject, Calls};
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_shape_actions;
-use std::rc::Rc;
-const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
+    use super::{record, ret, stream_fixture, vobject, Calls};
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_shape_actions;
+    use std::rc::Rc;
+    const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
 
-const BV_TREE_SAVE_BINARY: u32 = 0x00ca_4f80;
+    const BV_TREE_SAVE_BINARY: u32 = 0x00ca_4f80;
 
-const STREAM_SAVE_WORD: u32 = 0x00cf_0dc0;
+    const STREAM_SAVE_WORD: u32 = 0x00cf_0dc0;
 
-#[test]
-fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word() {
+    #[test]
+    fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word() {
         Diff::new(entry!(0x00cc_9f60, bhkmoppbvtreeshape_shape_actions::load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word(Ptr, u32) -> u32))
 
             .allow_nan_payloads()
@@ -1208,8 +1206,8 @@ fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word() {
             .assert_same();
     }
 
-#[test]
-fn bhk_mopp_bv_tree_shape_save_binary() {
+    #[test]
+    fn bhk_mopp_bv_tree_shape_save_binary() {
         Diff::new(entry!(
             0x00cc_a130,
             bhkmoppbvtreeshape_shape_actions::bhk_mopp_bv_tree_shape_save_binary(Ptr, u32)
@@ -1242,18 +1240,18 @@ fn bhk_mopp_bv_tree_shape_save_binary() {
     }
 }
 mod bhkmotoraction_shape_actions {
-use super::{record, ret, vobject, Calls};
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_shape_actions;
-use std::rc::Rc;
-use engine_typed::havok::HAVOK;
-const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
+    use super::{record, ret, vobject, Calls};
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_shape_actions;
+    use engine_typed::havok::HAVOK;
+    use std::rc::Rc;
+    const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
 
-const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
+    const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
 
-#[test]
-fn bhk_motor_action_load_binary() {
+    #[test]
+    fn bhk_motor_action_load_binary() {
         Diff::new(entry!(
             0x00cc_3440,
             bhkmotoraction_shape_actions::bhk_motor_action_load_binary(Ptr, u32)
@@ -1285,18 +1283,18 @@ fn bhk_motor_action_load_binary() {
     }
 }
 mod bhkmousespringaction_shape_actions {
-use super::{record, ret, vobject, Calls};
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmousespringaction_shape_actions;
-use std::rc::Rc;
-use engine_typed::havok::HAVOK;
-const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
+    use super::{record, ret, vobject, Calls};
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmousespringaction_shape_actions;
+    use engine_typed::havok::HAVOK;
+    use std::rc::Rc;
+    const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
 
-const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
+    const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
 
-#[test]
-fn bhk_mouse_spring_action_load_binary() {
+    #[test]
+    fn bhk_mouse_spring_action_load_binary() {
         Diff::new(entry!(
             0x00c8_6e80,
             bhkmousespringaction_shape_actions::bhk_mouse_spring_action_load_binary(Ptr, u32)
@@ -1329,19 +1327,19 @@ fn bhk_mouse_spring_action_load_binary() {
     }
 }
 mod bhkmultisphereshape_shape_actions {
-use super::{record, ret, vobject, Calls};
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_shape_actions;
-use std::rc::Rc;
-const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
+    use super::{record, ret, vobject, Calls};
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_shape_actions;
+    use std::rc::Rc;
+    const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 
-const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
+    const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
 
-const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
+    const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 
-#[test]
-fn bhk_multi_sphere_shape_load_binary() {
+    #[test]
+    fn bhk_multi_sphere_shape_load_binary() {
         Diff::new(entry!(
             0x00cb_7b20,
             bhkmultisphereshape_shape_actions::bhk_multi_sphere_shape_load_binary(Ptr, u32)
@@ -1370,19 +1368,19 @@ fn bhk_multi_sphere_shape_load_binary() {
     }
 }
 mod bhkmotoraction_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_state;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmotoraction_state;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
 
-const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
+    const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) fn calls_to(log: &Calls, addr: u32) -> Vec<Vec<u32>> {
+    pub(crate) fn calls_to(log: &Calls, addr: u32) -> Vec<Vec<u32>> {
         log.borrow()
             .iter()
             .filter(|c| c.0 == addr)
@@ -1390,7 +1388,7 @@ pub(crate) fn calls_to(log: &Calls, addr: u32) -> Vec<Vec<u32>> {
             .collect()
     }
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -1398,14 +1396,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -1415,8 +1413,8 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn bhk_motor_action_save_binary() {
+    #[test]
+    fn bhk_motor_action_save_binary() {
         Diff::new(entry!(
             0x00cc_34a0,
             bhkmotoraction_state::bhk_motor_action_save_binary(Ptr, u32)
@@ -1464,19 +1462,19 @@ fn bhk_motor_action_save_binary() {
     }
 }
 mod bhkmousespringaction_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmousespringaction_state;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmousespringaction_state;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const UNARY_LOAD_BINARY: u32 = 0x00c8_6790;
 
-const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
+    const UNARY_SAVE_BINARY: u32 = 0x00c8_68b0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) fn calls_to(log: &Calls, addr: u32) -> Vec<Vec<u32>> {
+    pub(crate) fn calls_to(log: &Calls, addr: u32) -> Vec<Vec<u32>> {
         log.borrow()
             .iter()
             .filter(|c| c.0 == addr)
@@ -1484,7 +1482,7 @@ pub(crate) fn calls_to(log: &Calls, addr: u32) -> Vec<Vec<u32>> {
             .collect()
     }
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -1492,14 +1490,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -1509,8 +1507,8 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn bhk_mouse_spring_action_save_binary() {
+    #[test]
+    fn bhk_mouse_spring_action_save_binary() {
         Diff::new(entry!(
             0x00c8_6f10,
             bhkmousespringaction_state::bhk_mouse_spring_action_save_binary(Ptr, u32)
@@ -1560,40 +1558,40 @@ fn bhk_mouse_spring_action_save_binary() {
     }
 }
 mod bhkmultisphereshape_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_state;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::mopp_shapes_and_actions::bhkmultisphereshape_state;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const FORMAT: u32 = 0x0040_6d00;
+    const FORMAT: u32 = 0x0040_6d00;
 
-const MULTI_SPHERE_RTTI: u32 = 0x0126_83e0;
+    const MULTI_SPHERE_RTTI: u32 = 0x0126_83e0;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
+    const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-const POSITION_SCALE: u32 = 0x011b_1cd4;
+    const POSITION_SCALE: u32 = 0x011b_1cd4;
 
-const SPHERE_REP_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
+    const SPHERE_REP_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
+    const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -1601,14 +1599,14 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, u32) {
+    fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, u32) {
         let this = vobject(e, 0x14, slots);
         let havok = e.mem.alloc(0x30 + 0x10 * spheres.len() as u32);
         e.mem.set_u32(havok + 0x10, spheres.len() as u32);
@@ -1622,7 +1620,7 @@ fn wrapper(e: &mut Engine, spheres: &[[f32; 4]], slots: &[(u32, u32)]) -> (u32, 
         (this, havok)
     }
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -1632,8 +1630,8 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn bhk_multi_sphere_shape_get_viewer_strings() {
+    #[test]
+    fn bhk_multi_sphere_shape_get_viewer_strings() {
         Diff::new(entry!(
             0x00cb_7d80,
             bhkmultisphereshape_state::bhk_multi_sphere_shape_get_viewer_strings(Ptr, u32)

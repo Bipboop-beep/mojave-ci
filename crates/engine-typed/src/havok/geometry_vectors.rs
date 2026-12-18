@@ -2503,7 +2503,18 @@ pub fn hkgpmesh_install_table_and_call(
         super::sdk::store4(e, c + FIELD_20, super::sdk::sub4(end, start));
         e.mem.set_u32(c + FIELD_30, 0);
         e.mem.set_f32(c + FIELD_34, 1.0f32);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d0b0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_ray_wide(e,crate::word_as(this.addr() + FIELD_40),crate::word_as(from),crate::word_as(to),crate::word_as(collector),crate::word_as(1.0f32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d1_d0b0,
+            crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_ray_wide(
+                e,
+                crate::word_as(this.addr() + FIELD_40),
+                crate::word_as(from),
+                crate::word_as(to),
+                crate::word_as(collector),
+                crate::word_as(1.0f32)
+            )
+        );
         let fraction = engine_core::x87::x87_quiet(e.mem.f32(c + FIELD_34));
         if hit_out != 0 {
             let hit = e.mem.u32(c + FIELD_30);
@@ -2545,7 +2556,16 @@ pub fn mesh_check_triangle_overlap(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr, c:
         super::capsule_triangle_agent::copy_vec(e, a.addr(), collector + FIELD_10);
         super::capsule_triangle_agent::copy_vec(e, b.addr(), collector + FIELD_20);
         super::capsule_triangle_agent::copy_vec(e, c.addr(), collector + FIELD_30);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(collector + FIELD_10),crate::word_as(ARGUMENT),crate::word_as(aabb)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(collector + FIELD_10),
+                crate::word_as(ARGUMENT),
+                crate::word_as(aabb)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d1_d570,
@@ -2819,7 +2839,16 @@ pub fn hkgp_mesh_triangle_shape_get_bounding_box(e: &mut Engine, this: Ptr, out:
                 local.addr() + VALUE_2 * slot,
             );
         }
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(local),crate::word_as(ARGUMENT),crate::word_as(out)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(local),
+                crate::word_as(ARGUMENT),
+                crate::word_as(out)
+            )
+        );
     });
     out
 }

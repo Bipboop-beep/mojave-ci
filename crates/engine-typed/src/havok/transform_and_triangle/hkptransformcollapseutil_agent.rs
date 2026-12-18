@@ -1,9 +1,17 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
+use crate::havok::constraint_tools::hkpcontactpointviewer_link::x87_constant as quiet_bits;
+use crate::havok::convex_vertices_shape::init_empty_array as set_empty_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const KIND_LIST: u32 = 9;
 
-fn array_push_word(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
     let allocator = allocator(e);
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if e.mem.u32(array + 4) == capacity {
@@ -22,12 +30,7 @@ fn array_push_word(e: &mut Engine, array: u32, value: u32) {
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn add_reference(e: &mut Engine, object: u32) {
+pub(in crate::havok) fn add_reference(e: &mut Engine, object: u32) {
     e.call(ADD_REFERENCE, &args![object]);
 }
 
@@ -48,7 +51,7 @@ fn find_entry(e: &Engine, array: u32, key: u32, either: bool) -> Option<u32> {
     None
 }
 
-fn release_array(e: &mut Engine, array: u32, element_size: u32) -> u32 {
+pub(in crate::havok) fn release_array(e: &mut Engine, array: u32, element_size: u32) -> u32 {
     let allocator = allocator(e);
     let capacity_word = e.mem.u32(array + 8);
     e.mem.set_u32(array + 4, 0);
@@ -58,12 +61,6 @@ fn release_array(e: &mut Engine, array: u32, element_size: u32) -> u32 {
     let data = e.mem.u32(array);
     let bytes = (capacity_word & CAPACITY_MASK).wrapping_mul(element_size);
     e.vcall(allocator, 0x10, &args![data, bytes]).u32()
-}
-
-fn set_empty_array(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
 fn signed_size(e: &Engine, array: u32) -> i32 {
@@ -509,7 +506,7 @@ const KIND_TRANSFORM: u32 = 0xf;
 
 const TRANSFORM_IS_APPROX_EQUAL: u32 = 0x00cb_2160;
 
-fn add_reference_and_answer(e: &mut Engine, object: u32) -> u32 {
+pub(in crate::havok) fn add_reference_and_answer(e: &mut Engine, object: u32) -> u32 {
     add_reference(e, object);
     object
 }
@@ -520,13 +517,9 @@ fn bump_counter(e: &mut Engine, counters: u32, index: u32) {
     e.mem.set_u32(address, value);
 }
 
-fn comparison_holds(e: &mut Engine, function: u32, words: &[u32]) -> bool {
+pub(in crate::havok) fn comparison_holds(e: &mut Engine, function: u32, words: &[u32]) -> bool {
     let flag = e.call(function, words).u32();
     e.mem.u8(flag) != 0
-}
-
-fn quiet_bits(e: &Engine, address: u32) -> u32 {
-    x87_quiet_bits(e.mem.u32(address))
 }
 
 fn set_replacement(e: &mut Engine, shared: u32, shape: u32, replacement: u32) {
@@ -540,13 +533,6 @@ fn set_replacement(e: &mut Engine, shared: u32, shape: u32, replacement: u32) {
             Ptr::new(replacement)
         )
     );
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
 }
 
 struct Recursion {
@@ -651,13 +637,17 @@ impl Recursion {
     }
 }
 
-fn make_convex_transform_shape(e: &mut Engine, child: u32, transform: u32) -> u32 {
+pub(in crate::havok) fn make_convex_transform_shape(
+    e: &mut Engine,
+    child: u32,
+    transform: u32,
+) -> u32 {
     let block = allocate_object(e, 0x60);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_d7a0, crate::havok::geometry_vectors::hkp_convex_transform_shape_constructor(e,crate::word_as(block),crate::word_as(child),crate::word_as(transform),crate::word_as(1u32)); registers block, child, transform, 1u32)
     .u32()
 }
 
-fn make_convex_translate(e: &mut Engine, child: u32, translation: u32) -> u32 {
+pub(in crate::havok) fn make_convex_translate(e: &mut Engine, child: u32, translation: u32) -> u32 {
     let block = allocate_object(e, 0x30);
     let radius = quiet_bits(e, child + 0x10);
     typed_call!(
@@ -684,7 +674,7 @@ fn make_convex_translate(e: &mut Engine, child: u32, translation: u32) -> u32 {
     block
 }
 
-fn make_transform_shape(e: &mut Engine, shape: u32, transform: u32) -> u32 {
+pub(in crate::havok) fn make_transform_shape(e: &mut Engine, shape: u32, transform: u32) -> u32 {
     let block = allocate_object(e, 0x70);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_5990, crate::havok::operations::hkp_transform_shape_hkp_transform_shape(e,crate::word_as(block),crate::word_as(shape),crate::word_as(transform)); registers block, shape, transform)
         .u32()
@@ -694,7 +684,7 @@ const CONVEX_TRANSLATE_VTABLE: u32 = 0x010d_0e5c;
 
 const TRANSLATION_MASK: u32 = 0x010c_4c10;
 
-fn allocate_object(e: &mut Engine, size: u16) -> u32 {
+pub(in crate::havok) fn allocate_object(e: &mut Engine, size: u16) -> u32 {
     let allocator = allocator(e);
     let block = e.vcall(allocator, 4, &args![u32::from(size)]).u32();
     e.mem.set_u16(block + 4, size);
@@ -706,15 +696,6 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 fn remove_reference(e: &mut Engine, object: u32) {
@@ -1144,24 +1125,6 @@ fn sum3(v: Vec4) -> f32 {
 
 type Vec4 = [f32; 4];
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

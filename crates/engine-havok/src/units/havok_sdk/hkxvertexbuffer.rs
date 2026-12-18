@@ -188,12 +188,25 @@ pub fn hkx_vertex_buffer_copy_vertex(
                     let usage = e.mem.u16(element + 6);
                     let slot = counts.wrapping_add(u32::from(usage) * 4);
                     let seen = e.mem.u32(slot);
-                    let found = e.call(0x00e3_df60, &engine_core::args![Ptr::<()>::new(other_base + 0x5c), usage, seen as i32]).u32();
+                    let found = e
+                        .call(
+                            0x00e3_df60,
+                            &engine_core::args![
+                                Ptr::<()>::new(other_base + 0x5c),
+                                usage,
+                                seen as i32
+                            ],
+                        )
+                        .u32();
                     if found != 0 && e.mem.u16(element + 4) == e.mem.u16(found + 4) {
                         let seen = e.mem.u32(slot);
                         e.mem.set_u32(slot, seen.wrapping_add(1));
-                        let mine =
-                            e.call(0x00e3_dfb0, &engine_core::args![this, Ptr::<()>::new(element)]).u32();
+                        let mine = e
+                            .call(
+                                0x00e3_dfb0,
+                                &engine_core::args![this, Ptr::<()>::new(element)],
+                            )
+                            .u32();
                         let theirs = e
                             .call(
                                 0x00e3_e020,

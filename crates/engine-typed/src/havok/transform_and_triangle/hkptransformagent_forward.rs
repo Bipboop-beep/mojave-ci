@@ -1,3 +1,7 @@
+use crate::havok::collision_builders::hkpbvagent_agent::create_function;
+use crate::havok::transform_and_triangle::hkptransformagent_agent::set_cd_body;
+use crate::havok::transform_and_triangle::hkptransformagent_agent::static_call;
+use crate::havok::transform_and_triangle::hkptransformagent_agent::with_child_body;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -60,81 +64,6 @@ fn create_transform_agent(
 }
 
 const AGENT_VTABLE: u32 = 0x010c_f280;
-
-fn create_function(e: &Engine, input: u32, type_a: u32, type_b: u32) -> u32 {
-    let dispatcher = e.mem.u32(input);
-    let row = if e.mem.u32(input + 0x14) == 0 {
-        0x1a0
-    } else {
-        0x5a0
-    };
-    let index = u32::from(
-        e.mem.u8((type_a << 5)
-            .wrapping_add(dispatcher.wrapping_add(row))
-            .wrapping_add(type_b)),
-    );
-    e.mem.u32(
-        dispatcher
-            .wrapping_add(index.wrapping_mul(0x14))
-            .wrapping_add(0x9a0),
-    )
-}
-
-fn set_cd_body(e: &mut Engine, body: u32, shape: u32, key: u32, motion: u32, parent: u32) {
-    e.mem.set_u32(body, shape);
-    e.mem.set_u32(body + 4, key);
-    e.mem.set_u32(body + 8, motion);
-    e.mem.set_u32(body + 0xc, parent);
-}
-
-fn with_child_body<R>(e: &mut Engine, body_a: Ptr, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    let shape = e.mem.u32(body_a.addr());
-    let motion = e.mem.u32(body_a.addr() + 8);
-    e.with_stack(0x50, |e, frame| {
-        let body = frame.addr();
-        let product = body + 0x10;
-        typed_call!(
-            FAMILY,
-            0x00cb_2240,
-            crate::havok::maths::set_mul(
-                e,
-                Ptr::new(product),
-                Ptr::new(motion),
-                Ptr::new(shape + 0x30)
-            )
-        );
-        let child = e.mem.u32(shape + 0x14);
-        set_cd_body(e, body, child, 0, product, body_a.addr());
-        f(e, body)
-    })
-}
-
-fn static_call(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, slot: u32, rest: &[u32]) {
-    with_child_body(e, body_a, |e, body| {
-        let child = e.mem.u32(body);
-        let type_a = e.mem.u32(child + 0xc);
-        let other_shape = e.mem.u32(body_b.addr());
-        let type_b = e.mem.u32(other_shape + 0xc);
-        let function = static_function(e, input.addr(), type_a, type_b, slot);
-        let mut words = vec![body, body_b.addr(), input.addr()];
-        words.extend_from_slice(rest);
-        e.call(function, &words);
-    });
-}
-
-fn static_function(e: &Engine, input: u32, type_a: u32, type_b: u32, slot: u32) -> u32 {
-    let dispatcher = e.mem.u32(input);
-    let index = u32::from(
-        e.mem.u8((type_a.wrapping_add(0xd) << 5)
-            .wrapping_add(dispatcher)
-            .wrapping_add(type_b)),
-    );
-    e.mem.u32(
-        dispatcher
-            .wrapping_add(index.wrapping_mul(0x14))
-            .wrapping_add(slot),
-    )
-}
 
 const SYMMETRIC_AGENT_VTABLE: u32 = 0x010c_f2c8;
 

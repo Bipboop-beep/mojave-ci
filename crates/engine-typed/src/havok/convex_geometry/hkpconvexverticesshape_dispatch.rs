@@ -44,7 +44,6 @@ const ROTATED_VERTICES: u32 = 0x40;
 
 const AABB_CENTRE: u32 = 0x30;
 
-
 const HALF_VECTOR: u32 = 0x010c_71d0;
 
 const ROTATED_VERTICES_SIZE: u32 = 0x44;
@@ -105,7 +104,17 @@ pub fn hkp_convex_vertices_shape_copy_vertex_data(
         store_vertex(e, me, index as u32, last);
     }
     let (minimum, maximum) = e.with_stack(0x20, |e, bounds| {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eaf0, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb(e,crate::word_as(source),crate::word_as(count),crate::word_as(stride),crate::word_as(bounds)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eaf0,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb(
+                e,
+                crate::word_as(source),
+                crate::word_as(count),
+                crate::word_as(stride),
+                crate::word_as(bounds)
+            )
+        );
         (
             load_vec(e, bounds.addr()),
             load_vec(e, bounds.addr() + 0x10),

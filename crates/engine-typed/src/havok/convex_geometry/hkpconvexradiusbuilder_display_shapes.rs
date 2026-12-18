@@ -442,7 +442,7 @@ fn sum_of_three(v: Vec4) -> f32 {
 
 const ZERO_VECTOR: u32 = 0x010c_7160;
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }

@@ -1,3 +1,5 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbvagent_agent::static_function;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,38 +7,28 @@ const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_TRANSFORM: u32 = 0x010c_f2b8;
 
-fn set_cd_body(e: &mut Engine, body: u32, shape: u32, key: u32, motion: u32, parent: u32) {
+pub(in crate::havok) fn set_cd_body(
+    e: &mut Engine,
+    body: u32,
+    shape: u32,
+    key: u32,
+    motion: u32,
+    parent: u32,
+) {
     e.mem.set_u32(body, shape);
     e.mem.set_u32(body + 4, key);
     e.mem.set_u32(body + 8, motion);
     e.mem.set_u32(body + 0xc, parent);
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn static_call(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, slot: u32, rest: &[u32]) {
+pub(in crate::havok) fn static_call(
+    e: &mut Engine,
+    body_a: Ptr,
+    body_b: Ptr,
+    input: Ptr,
+    slot: u32,
+    rest: &[u32],
+) {
     with_child_body(e, body_a, |e, body| {
         let child = e.mem.u32(body);
         let type_a = e.mem.u32(child + 0xc);
@@ -49,7 +41,11 @@ fn static_call(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, slot: u32, 
     });
 }
 
-fn with_child_body<R>(e: &mut Engine, body_a: Ptr, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
+pub(in crate::havok) fn with_child_body<R>(
+    e: &mut Engine,
+    body_a: Ptr,
+    f: impl FnOnce(&mut Engine, u32) -> R,
+) -> R {
     let shape = e.mem.u32(body_a.addr());
     let motion = e.mem.u32(body_a.addr() + 8);
     e.with_stack(0x50, |e, frame| {
@@ -69,20 +65,6 @@ fn with_child_body<R>(e: &mut Engine, body_a: Ptr, f: impl FnOnce(&mut Engine, u
         set_cd_body(e, body, child, 0, product, body_a.addr());
         f(e, body)
     })
-}
-
-fn static_function(e: &Engine, input: u32, type_a: u32, type_b: u32, slot: u32) -> u32 {
-    let dispatcher = e.mem.u32(input);
-    let index = u32::from(
-        e.mem.u8((type_a.wrapping_add(0xd) << 5)
-            .wrapping_add(dispatcher)
-            .wrapping_add(type_b)),
-    );
-    e.mem.u32(
-        dispatcher
-            .wrapping_add(index.wrapping_mul(0x14))
-            .wrapping_add(slot),
-    )
 }
 
 // Typed from 00d42b50

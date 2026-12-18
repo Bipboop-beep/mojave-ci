@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -67,12 +68,4 @@ pub fn cartesian_to_spherical_computes_length_and_angles(e: &mut Engine, vector:
     e.mem.set_f32(at + 4, theta);
     e.mem.set_f32(at + 8, phi);
     e.mem.set_u32(at + 12, last);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }

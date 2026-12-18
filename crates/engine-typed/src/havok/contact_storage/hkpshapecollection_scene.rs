@@ -1,3 +1,8 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent3_vector::profile_record;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
 use engine_core::prelude::*;
 const LABEL_END: u32 = 0x010c_41f8;
 
@@ -8,30 +13,6 @@ const MAXIMUM_FLOAT: u32 = 0x0104_da48;
 const MINIMUM_FLOAT: u32 = 0x0104_e148;
 
 const NO_KEY: u32 = 0xffff_ffff;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let index: u32 = e.global(MONITOR_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 fn maxps(dst: f32, src: f32) -> f32 {
     if dst > src {
@@ -86,31 +67,4 @@ pub fn hkp_shape_collection_get_aabb_impl(
         }
     });
     profile_record(e, LABEL_END);
-}
-
-type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

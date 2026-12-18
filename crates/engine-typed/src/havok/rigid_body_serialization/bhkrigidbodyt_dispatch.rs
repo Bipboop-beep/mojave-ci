@@ -2,22 +2,22 @@ use engine_core::prelude::*;
 
 const VSLOT_CREATE_CINFO: u32 = 0xb4;
 
-fn copy_vector(e: &mut Engine, destination: u32, source: u32) {
+pub(in crate::havok) fn copy_vector(e: &mut Engine, destination: u32, source: u32) {
     for word in 0..4 {
         let value = e.mem.u32(source + 4 * word);
         e.mem.set_u32(destination + 4 * word, value);
     }
 }
 
-fn load_vector(e: &Engine, address: u32) -> Vector {
+pub(in crate::havok) fn load_vector(e: &Engine, address: u32) -> Vector {
     [0, 4, 8, 12].map(|lane| e.mem.f32(address + lane))
 }
 
-fn multiply(a: Vector, b: Vector) -> Vector {
+pub(in crate::havok) fn multiply(a: Vector, b: Vector) -> Vector {
     [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
 }
 
-fn store_vector(e: &mut Engine, address: u32, vector: Vector) {
+pub(in crate::havok) fn store_vector(e: &mut Engine, address: u32, vector: Vector) {
     for (lane, value) in vector.into_iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),

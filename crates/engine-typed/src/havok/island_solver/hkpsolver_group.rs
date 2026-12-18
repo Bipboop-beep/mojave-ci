@@ -1,3 +1,6 @@
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::geometry_support::shared::load_vec_at as load_vec;
+use crate::havok::geometry_support::shared::store_vec_at as store_vec;
 use engine_core::prelude::*;
 fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
@@ -11,23 +14,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.iter().enumerate() {
-        e.mem.set_f32(
-            address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *part,
-        );
-    }
-}
 
 // Typed from 00d892f0
 pub fn body_integration_follows_the_damping_byte(
@@ -63,10 +50,6 @@ pub fn body_integration_follows_the_damping_byte(
         store_vec(e, body + 0x20, b);
         store_vec(e, body + 0x10, a);
     }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn splat(value: f32) -> Vec4 {

@@ -1,12 +1,6 @@
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::stream_transfer;
 use engine_core::prelude::*;
 const MESSAGE_SINK: u32 = 0x0126_8360;
-
-const OSTREAM_APPEND: u32 = 0x00cc_01c0;
-
-const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
-
 
 const TEXT_FILE: u32 = 0x010c_784c;
 
@@ -17,8 +11,6 @@ const TEXT_RE_EXPORT: u32 = 0x010c_7878;
 const TEXT_SOURCE: u32 = 0x010c_a368;
 
 const TEXT_UNNAMED: u32 = 0x010b_dd3c;
-
-const BV_TREE_SAVE_BINARY: u32 = 0x00ca_4f80;
 
 // Typed from 00cc9f60
 pub fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word(
@@ -46,10 +38,10 @@ pub fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word(
             // and writes only its low byte (`MOV byte ptr [EAX],0x1`, 00cca010). `00cc0500`
             // passes the word on unread to `00d274c0`, which reads only that byte (`MOV DL,byte
             // ptr [ESP + 0xc]`); the upper bytes are never read, so only the low byte (1) counts.
-            e.call(OSTREAM_CONSTRUCT, &args![object, text, 0x200u32, 1u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0500, crate::havok::components::hk_ostream_constructor(e, crate::word_as(object), crate::word_as(text), crate::word_as(0x200u32), crate::word_as(1u32)); words object, text, 0x200u32, 1u32);
             let mut chain = object;
             for part in [TEXT_FILE, name, TEXT_OLD_SHAPE, file, TEXT_RE_EXPORT] {
-                chain = e.call(OSTREAM_APPEND, &args![chain, part]).u32();
+                chain = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, crate::word_as(chain), crate::word_as(part)); registers chain, part).u32();
             }
             let sink = e.mem.u32(MESSAGE_SINK);
             e.vcall(
@@ -57,7 +49,7 @@ pub fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word(
                 0xc,
                 &args![1u32, 0x234f_2250u32, text, TEXT_SOURCE, 0xbbu32],
             );
-            e.call(OSTREAM_DESTRUCT, &args![object]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_00e0, crate::havok::methods::hk_ostream_destruct(e, crate::word_as(object)); words object);
         });
         remaining
     } else {
@@ -82,7 +74,7 @@ pub fn bhk_mopp_bv_tree_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32
         let word = e.mem.u32(info + 0xc);
         e.mem.set_u32(info + 0xc, word.swap_bytes());
     }
-    e.call(BV_TREE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4f80, crate::havok::bv_tree_shape::bhk_bv_tree_shape_save_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     let code = e.mem.u32(info + 8);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0dc0, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary_ov2(e,crate::word_as(stream),crate::word_as(code)); registers stream, code).u32();
     e.vcall(me, 0xa4, &args![created]);
@@ -90,18 +82,4 @@ pub fn bhk_mopp_bv_tree_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32
         let word = e.mem.u32(info + 0xc);
         e.mem.set_u32(info + 0xc, word.swap_bytes());
     }
-}
-
-fn stream_transfer(e: &mut Engine, io: u32, offset: u32, buffer: u32, size: u32, counted: bool) {
-    let function = e.mem.u32(io + offset);
-    let done = if counted {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), size);
-            e.call(function, &args![io, buffer, size, slot, 1u32]).u32()
-        })
-    } else {
-        e.call(function, &args![io, buffer, size, 0u32, 0u32]).u32()
-    };
-    let position = e.mem.u32(io + 4);
-    e.mem.set_u32(io + 4, position.wrapping_add(done));
 }

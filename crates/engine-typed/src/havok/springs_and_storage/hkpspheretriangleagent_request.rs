@@ -1,3 +1,10 @@
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_capsule_agent::transform_point;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::contacts::shufps;
 use engine_core::prelude::*;
 fn penetrations(e: &mut Engine, this: Option<u32>, body_a: u32, body_b: u32, collector: u32) {
     profile_record(e, LABEL_SPHERE_TRIANGLE);
@@ -51,13 +58,13 @@ fn into_triangle_space(rows: &[Vec4; 4], centre: Vec4) -> Vec4 {
     add_lanes(add_lanes(by_y, by_x), by_z)
 }
 
-fn radius_sum(e: &Engine, body_a: u32, body_b: u32) -> f32 {
+pub(in crate::havok) fn radius_sum(e: &Engine, body_a: u32, body_b: u32) -> f32 {
     crate::native::to_float(f64::from(radius(e, body_a)) + f64::from(radius(e, body_b)))
 }
 
 const CACHE: u32 = 0x40;
 
-fn radius(e: &Engine, body: u32) -> f32 {
+pub(in crate::havok) fn radius(e: &Engine, body: u32) -> f32 {
     x87_quiet(e.mem.f32(e.mem.u32(body) + 0x10))
 }
 
@@ -77,13 +84,6 @@ fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {
     [0, 0x10, 0x20, 0x30].map(|offset| load_vec(e, motion + offset))
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
 
 fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
@@ -94,54 +94,12 @@ fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }
 
 fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], b[0], a[1], b[1]]
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn closest_points(
@@ -261,28 +219,12 @@ const VERTICES: u32 = 0x50;
 
 const WELD_SLOT: u32 = 0x40;
 
-fn store_world_vertices(e: &mut Engine, at: u32, body_b: u32) {
+pub(in crate::havok) fn store_world_vertices(e: &mut Engine, at: u32, body_b: u32) {
     let shape = e.mem.u32(body_b);
     let rows = load_matrix(e, e.mem.u32(body_b + 8));
     for n in 0..3 {
         let vertex = transform_point(&rows, load_vec(e, shape + 0x20 + 0x10 * n));
         store_vec(e, at + 0x10 * n, vertex);
-    }
-}
-
-fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
-    let by_y = zip_with([point[1]; 4], rows[1], |a, b| a * b);
-    let by_x = zip_with([point[0]; 4], rows[0], |a, b| a * b);
-    let by_z = zip_with([point[2]; 4], rows[2], |a, b| a * b);
-    let moved = zip_with(by_z, rows[3], |a, b| a + b);
-    let first = zip_with(by_y, by_x, |a, b| a + b);
-    zip_with(first, moved, |a, b| a + b)
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
     }
 }
 

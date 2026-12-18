@@ -207,14 +207,14 @@ pub fn least_squares(
                 0x00e5_87a0,
                 crate::havok::spline_fitting::dense_matrix::columns(e, rhs)
             ) as i32);
-            let height = e.call(0x00cc_0760, &args![rhs]).i32();
+            let height = engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(rhs)); registers rhs).i32();
             typed_call!(
                 FAMILY,
                 0x00e5_8d90,
                 crate::havok::spline_fitting::dense_matrix::unfilled(e, solution, height, width)
             );
             let mut i = 0;
-            let mut rows = e.call(0x00cc_0760, &args![solution]).i32();
+            let mut rows = engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(solution)); registers solution).i32();
             let mut lanes = if rows > 0 {
                 typed_call!(
                     FAMILY,
@@ -243,7 +243,7 @@ pub fn least_squares(
                     ) as i32;
                 }
                 i += 1;
-                rows = e.call(0x00cc_0760, &args![solution]).i32();
+                rows = engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(solution)); registers solution).i32();
             }
             typed_call!(
                 FAMILY,

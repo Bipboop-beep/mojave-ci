@@ -1,10 +1,7 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00e029d0
 pub fn hk_storage_string_map_clear(e: &mut Engine, this: Ptr) {
@@ -19,5 +16,12 @@ pub fn hk_storage_string_map_clear(e: &mut Engine, this: Ptr) {
             typed_call!(FAMILY,0x00d8_74b0, crate::havok::methods::hk_cached_hash_map_is_valid(e, this.cast::<()>(), valid, iterator as i32));
         }
     });
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7760, crate::havok::strings_and_transforms::hkstringmap_record::hk_cached_hash_map_clear(e,crate::word_as(this.cast::<()>())));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7760,
+        crate::havok::strings_and_transforms::hkstringmap_record::hk_cached_hash_map_clear(
+            e,
+            crate::word_as(this.cast::<()>())
+        )
+    );
 }

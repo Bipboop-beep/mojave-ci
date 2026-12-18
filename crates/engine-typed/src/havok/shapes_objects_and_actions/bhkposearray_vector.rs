@@ -1,8 +1,7 @@
+use crate::havok::bhk_constraint::enter_scope;
+use crate::havok::bhk_constraint::leave_scope;
 use engine_core::prelude::*;
 const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-
-
-const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 
 const POOL: u32 = 0x011f_6238;
 
@@ -16,20 +15,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
 
 fn array_bytes(count: u32) -> u32 {
     count.saturating_mul(4)
-}
-
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
 }
 
 fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u32, size: u32) {
@@ -47,7 +32,7 @@ fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u32, size: u3
 pub fn bhk_pose_array_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let this = this.addr();
     let old = enter_scope(e);
-    e.call(NI_OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     let reader = e.mem.u32(stream + 0x24c);
     stream_transfer(e, reader, 8, this + 8, 4);
     let names = e.mem.u32(this + 8);

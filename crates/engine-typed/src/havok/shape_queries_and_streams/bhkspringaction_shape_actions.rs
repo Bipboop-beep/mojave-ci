@@ -6,7 +6,7 @@ fn scale_float(e: &mut Engine, address: u32, scale: f64) {
         .set_f32(address, crate::native::to_float(value * scale));
 }
 
-fn swap_cinfo_words(e: &mut Engine, info: u32) {
+pub(in crate::havok) fn swap_cinfo_words(e: &mut Engine, info: u32) {
     for index in 0..11 {
         let word = e.mem.u32(info + 0x10 + 4 * index);
         e.mem.set_u32(info + 0x10 + 4 * index, word.swap_bytes());

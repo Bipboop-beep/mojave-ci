@@ -359,7 +359,7 @@ fn set_centres_of_mass_sse(e: &mut Engine, state: u32, transform: u32, translati
     e.mem.set_f32(state + 0x5c, 0.0);
 }
 
-fn shuffle_lanes(dest: Lanes, src: Lanes, imm: u8) -> Lanes {
+pub(in crate::havok) fn shuffle_lanes(dest: Lanes, src: Lanes, imm: u8) -> Lanes {
     let pick = |v: Lanes, shift: u8| v[usize::from((imm >> shift) & 3)];
     [pick(dest, 0), pick(dest, 2), pick(src, 4), pick(src, 6)]
 }
@@ -368,7 +368,7 @@ fn splat_at(e: &Engine, at: u32) -> Lanes {
     [e.mem.f32(at); 4]
 }
 
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
+pub(in crate::havok) fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
     if dest.is_nan() {
         sse_quiet(dest)
     } else if source.is_nan() {
@@ -378,7 +378,7 @@ fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
     }
 }
 
-fn sse_quiet(value: f32) -> f32 {
+pub(in crate::havok) fn sse_quiet(value: f32) -> f32 {
     f32::from_bits(value.to_bits() | 0x0040_0000)
 }
 

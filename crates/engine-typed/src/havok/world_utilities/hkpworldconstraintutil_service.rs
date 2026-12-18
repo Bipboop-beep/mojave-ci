@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const ATOM_ADD_MODIFIER_DATA: u32 = 0x00d2_2090;
 
@@ -20,7 +20,11 @@ pub fn hkp_world_constraint_util_add_modifier(
     let owner_addr = owner.addr();
     let new = atom.addr();
     e.vcall(owner_addr, 0x18, &args![]);
-    let last = typed_call!(FAMILY,0x00d2_77f0, crate::havok::inertia_vectors::hkpworldconstraintutil_get_offset(e, instance));
+    let last = typed_call!(
+        FAMILY,
+        0x00d2_77f0,
+        crate::havok::inertia_vectors::hkpworldconstraintutil_get_offset(e, instance)
+    );
     let record = e.mem.u32(inst + 0x30);
     let first = e.mem.u32(inst + 0x10);
     let before = if e.mem.u16(new) == LAST_PLACED_TYPE && last != 0 {
@@ -67,7 +71,13 @@ pub fn hkp_world_constraint_util_add_modifier(
                 let answered = e
                     .call(ATOM_ADD_MODIFIER_DATA, &args![new, info, flag])
                     .u32();
-                typed_call!(FAMILY,0x00cb_74d0, crate::havok::world_simulation::hkp_constraint_owner_add_constraint_info(e, owner, instance, info));
+                typed_call!(
+                    FAMILY,
+                    0x00cb_74d0,
+                    crate::havok::world_simulation::hkp_constraint_owner_add_constraint_info(
+                        e, owner, instance, info
+                    )
+                );
                 let body_b = e.mem.u32(inst + 0x18);
                 let body_a = e.mem.u32(inst + 0x14);
                 let bodies = e.mem.u8(body_b + 0xd2) | e.mem.u8(body_a + 0xd2);

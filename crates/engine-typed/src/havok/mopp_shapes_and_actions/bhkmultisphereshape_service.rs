@@ -1,5 +1,6 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const ARRAYS_EQUAL: u32 = 0x00cf_08c0;
 
@@ -8,11 +9,6 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
 
 const SHAPE_IS_EQUAL: u32 = 0x00c8_4dc0;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00cb8150
 pub fn bhk_multi_sphere_shape_is_equal(e: &mut Engine, this: Ptr, other: u32) -> u8 {

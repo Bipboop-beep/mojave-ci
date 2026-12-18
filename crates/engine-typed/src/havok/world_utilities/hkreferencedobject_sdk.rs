@@ -1,8 +1,5 @@
+use crate::havok::world_utilities::hkreferencedobject_dispatch::adjust_count;
 use engine_core::prelude::*;
-fn adjust_count(e: &mut Engine, this: Ptr, delta: u16) {
-    let count = e.mem.u16(this.addr() + 6);
-    e.mem.set_u16(this.addr() + 6, count.wrapping_add(delta));
-}
 
 // Typed from 00c903b0
 pub fn remove_reference_lock_unchecked(e: &mut Engine, this: Ptr) {

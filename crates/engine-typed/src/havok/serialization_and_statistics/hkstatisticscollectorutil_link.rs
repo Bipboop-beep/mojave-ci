@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn add_object_with_flag(
     e: &mut Engine,
@@ -21,9 +21,12 @@ fn add_object_with_flag(
                 word,
             );
         }
-        let at = e.call(0x00d4_70f0, &args![
-                Ptr::<()>::new(class),
-                Ptr::<()>::new(frame + 0x10)]).u32();
+        let at = e
+            .call(
+                0x00d4_70f0,
+                &args![Ptr::<()>::new(class), Ptr::<()>::new(frame + 0x10)],
+            )
+            .u32();
         e.mem.u8(at) != 0
     });
     if has_vtable {
@@ -129,28 +132,45 @@ fn add_member_contents(
             let size = typed_call!(
                 FAMILY,
                 0x00d8_6940,
-                crate::havok::methods::hk_class_member_get_cstyle_array_size(
-                    e,
-                    Ptr::new(member)
-                )
+                crate::havok::methods::hk_class_member_get_cstyle_array_size(e, Ptr::new(member))
             );
             if size <= 1 {
                 let slot = typed_call!(
                     FAMILY,
                     0x00d8_7220,
-                    crate::havok::operations::hk_class_member_accessor_as_cstring(e, Ptr::new(accessor), 0u32 as i32)
+                    crate::havok::operations::hk_class_member_accessor_as_cstring(
+                        e,
+                        Ptr::new(accessor),
+                        0u32 as i32
+                    )
                 );
                 let string = e.mem.u32(slot);
-                typed_call!(FAMILY,0x00cf_5fe0, crate::havok::methods::hk_statistics_collector_util_add_cstring(e, member, string, collector));
+                typed_call!(
+                    FAMILY,
+                    0x00cf_5fe0,
+                    crate::havok::methods::hk_statistics_collector_util_add_cstring(
+                        e, member, string, collector
+                    )
+                );
             } else {
                 for index in 0..size {
                     let slot = typed_call!(
                         FAMILY,
                         0x00d8_7220,
-                        crate::havok::operations::hk_class_member_accessor_as_cstring(e, Ptr::new(accessor), index)
+                        crate::havok::operations::hk_class_member_accessor_as_cstring(
+                            e,
+                            Ptr::new(accessor),
+                            index
+                        )
                     );
                     let string = e.mem.u32(slot);
-                    typed_call!(FAMILY,0x00cf_5fe0, crate::havok::methods::hk_statistics_collector_util_add_cstring(e, member, string, collector));
+                    typed_call!(
+                        FAMILY,
+                        0x00cf_5fe0,
+                        crate::havok::methods::hk_statistics_collector_util_add_cstring(
+                            e, member, string, collector
+                        )
+                    );
                 }
             }
         }
@@ -169,28 +189,51 @@ fn add_member_contents(
             let size = typed_call!(
                 FAMILY,
                 0x00d8_6940,
-                crate::havok::methods::hk_class_member_get_cstyle_array_size(
-                    e,
-                    Ptr::new(member)
-                )
+                crate::havok::methods::hk_class_member_get_cstyle_array_size(e, Ptr::new(member))
             );
             if size <= 1 {
                 let name = e.mem.u32(member);
                 let slot = typed_call!(
                     FAMILY,
                     0x00d8_7230,
-                    crate::havok::operations::hk_class_member_accessor_as_string_ptr(e, Ptr::new(accessor), 0u32 as i32)
+                    crate::havok::operations::hk_class_member_accessor_as_string_ptr(
+                        e,
+                        Ptr::new(accessor),
+                        0u32 as i32
+                    )
                 );
-                typed_call!(FAMILY,0x00d0_7030, crate::havok::operations::hk_statistics_collector_add_string_ptr(e, Ptr::new(collector), name, slot));
+                typed_call!(
+                    FAMILY,
+                    0x00d0_7030,
+                    crate::havok::operations::hk_statistics_collector_add_string_ptr(
+                        e,
+                        Ptr::new(collector),
+                        name,
+                        slot
+                    )
+                );
             } else {
                 for index in 0..size {
                     let name = e.mem.u32(member);
                     let slot = typed_call!(
                         FAMILY,
                         0x00d8_7230,
-                        crate::havok::operations::hk_class_member_accessor_as_string_ptr(e, Ptr::new(accessor), index)
+                        crate::havok::operations::hk_class_member_accessor_as_string_ptr(
+                            e,
+                            Ptr::new(accessor),
+                            index
+                        )
                     );
-                    typed_call!(FAMILY,0x00d0_7030, crate::havok::operations::hk_statistics_collector_add_string_ptr(e, Ptr::new(collector), name, slot));
+                    typed_call!(
+                        FAMILY,
+                        0x00d0_7030,
+                        crate::havok::operations::hk_statistics_collector_add_string_ptr(
+                            e,
+                            Ptr::new(collector),
+                            name,
+                            slot
+                        )
+                    );
                 }
             }
         }
@@ -202,7 +245,13 @@ fn add_member_contents(
             }
             let size = e.mem.u32(array + 4);
             let capacity = flags & 0x3fff_ffff;
-            let element_size = typed_call!(FAMILY,0x00cf_61c0, crate::havok::methods::hk_statistics_collector_util_get_array_element_size(e, member));
+            let element_size = typed_call!(
+                FAMILY,
+                0x00cf_61c0,
+                crate::havok::methods::hk_statistics_collector_util_get_array_element_size(
+                    e, member
+                )
+            );
             if element_size < 0 {
                 return;
             }
@@ -213,7 +262,19 @@ fn add_member_contents(
                 name = ARRAY_GROUP_NAME;
             }
             let data = e.mem.u32(array);
-            typed_call!(FAMILY,0x00cf_6080, crate::havok::components::hk_statistics_collector_util_add_array_data(e, name, data, size as i32, capacity as i32, element_size, collector));
+            typed_call!(
+                FAMILY,
+                0x00cf_6080,
+                crate::havok::components::hk_statistics_collector_util_add_array_data(
+                    e,
+                    name,
+                    data,
+                    size as i32,
+                    capacity as i32,
+                    element_size,
+                    collector
+                )
+            );
             let data = e.mem.u32(array);
             typed_call!(FAMILY,0x00cf_6460, crate::havok::serialization_and_statistics::hkstatisticscollectorutil_link::hk_statistics_collector_util_add_array_contents(e, member, data, size as i32, collector));
             if pointer_array {
@@ -235,18 +296,40 @@ fn add_member_contents(
             let slot = typed_call!(
                 FAMILY,
                 0x00d8_7340,
-                crate::havok::operations::hk_class_member_accessor_as_simple_array(e, Ptr::new(accessor), 0u32 as i32)
+                crate::havok::operations::hk_class_member_accessor_as_simple_array(
+                    e,
+                    Ptr::new(accessor),
+                    0u32 as i32
+                )
             );
             let data = e.mem.u32(slot);
             let size = e.mem.i32(slot + 4);
-            let element_size = typed_call!(FAMILY,0x00cf_61c0, crate::havok::methods::hk_statistics_collector_util_get_array_element_size(e, member));
+            let element_size = typed_call!(
+                FAMILY,
+                0x00cf_61c0,
+                crate::havok::methods::hk_statistics_collector_util_get_array_element_size(
+                    e, member
+                )
+            );
             if element_size < 0 {
                 return;
             }
             let name = e.mem.u32(member);
             e.vcall(collector, SLOT_BEGIN_GROUP, &args![name]);
             let name = e.mem.u32(member);
-            typed_call!(FAMILY,0x00cf_6080, crate::havok::components::hk_statistics_collector_util_add_array_data(e, name, data, size, size, element_size, collector));
+            typed_call!(
+                FAMILY,
+                0x00cf_6080,
+                crate::havok::components::hk_statistics_collector_util_add_array_data(
+                    e,
+                    name,
+                    data,
+                    size,
+                    size,
+                    element_size,
+                    collector
+                )
+            );
             typed_call!(FAMILY,0x00cf_6460, crate::havok::serialization_and_statistics::hkstatisticscollectorutil_link::hk_statistics_collector_util_add_array_contents(e, member, data, size, collector));
             e.vcall(collector, SLOT_END_GROUP, &args![]);
         }
@@ -285,7 +368,19 @@ fn add_member_contents(
                 0x00d4_70d0,
                 crate::havok::fields::hk_class_get_object_size(e, Ptr::new(class))
             );
-            typed_call!(FAMILY,0x00cf_6080, crate::havok::components::hk_statistics_collector_util_add_array_data(e, name, data, size, size, element_size, collector));
+            typed_call!(
+                FAMILY,
+                0x00cf_6080,
+                crate::havok::components::hk_statistics_collector_util_add_array_data(
+                    e,
+                    name,
+                    data,
+                    size,
+                    size,
+                    element_size,
+                    collector
+                )
+            );
             let name = e.mem.u32(member);
             typed_call!(FAMILY,0x00cf_63c0, crate::havok::serialization_and_statistics::hkstatisticscollectorutil_link::hk_statistics_collector_util_add_homogeneous_array_contents(e, name, class, data, size, collector));
             e.vcall(collector, SLOT_END_GROUP, &args![]);
@@ -535,14 +630,29 @@ pub fn hk_statistics_collector_util_add_array_contents(
         MEMBER_CSTRING => {
             for index in 0..count as u32 {
                 let string = e.mem.u32(data.wrapping_add(index.wrapping_mul(4)));
-                typed_call!(FAMILY,0x00cf_5fe0, crate::havok::methods::hk_statistics_collector_util_add_cstring(e, member, string, collector));
+                typed_call!(
+                    FAMILY,
+                    0x00cf_5fe0,
+                    crate::havok::methods::hk_statistics_collector_util_add_cstring(
+                        e, member, string, collector
+                    )
+                );
             }
         }
         MEMBER_STRING_PTR => {
             let mut string_ptr = data;
             for _ in 0..count {
                 let name = e.mem.u32(member);
-                typed_call!(FAMILY,0x00d0_7030, crate::havok::operations::hk_statistics_collector_add_string_ptr(e, Ptr::new(collector), name, string_ptr));
+                typed_call!(
+                    FAMILY,
+                    0x00d0_7030,
+                    crate::havok::operations::hk_statistics_collector_add_string_ptr(
+                        e,
+                        Ptr::new(collector),
+                        name,
+                        string_ptr
+                    )
+                );
                 string_ptr = string_ptr.wrapping_add(4);
             }
         }

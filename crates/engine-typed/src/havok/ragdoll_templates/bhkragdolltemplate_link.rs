@@ -1,13 +1,8 @@
+use crate::havok::ragdoll_motion::release_reference as release;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object + 4]).u32() == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
 
 fn rescale_and_construct(
     e: &mut Engine,
@@ -58,13 +53,16 @@ fn rescale_and_construct(
     constraint
 }
 
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-const EXTRA_DATA_LOAD_BINARY: u32 = 0x00a7_b4a0;
-
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
-fn transfer(e: &mut Engine, stream: u32, file_slot: u32, function: u32, buffer: u32, size: u32) {
+pub(in crate::havok) fn transfer(
+    e: &mut Engine,
+    stream: u32,
+    file_slot: u32,
+    function: u32,
+    buffer: u32,
+    size: u32,
+) {
     let file = e.mem.u32(stream + file_slot);
     let routine = e.mem.u32(file + function);
     let count = e.with_stack(4, |e, slot| {
@@ -255,7 +253,7 @@ pub fn rebuilds_the_body_and_the_constraints_from_the_template(
 
 // Typed from 00cbb050
 pub fn bhk_ragdoll_template_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(EXTRA_DATA_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b4a0, crate::nimain::extra_data::load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     let count = e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
         transfer(e, stream.addr(), 0x24c, 8, local.addr(), 4);

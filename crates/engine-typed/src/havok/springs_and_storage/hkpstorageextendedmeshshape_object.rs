@@ -1,3 +1,5 @@
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as current_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -112,11 +114,6 @@ fn copy_vertex_data(e: &mut Engine, src: u32, dest: u32, storage: u32) {
         e.mem.set_u16(dest + 2, 0);
         e.mem.set_u16(dest + 0xa, 1);
     }
-}
-
-fn current_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 fn make_room_for_one(e: &mut Engine, array: u32, element: u32) {
@@ -319,13 +316,6 @@ const BASE_CONSTRUCT: u32 = 0x00d5_69c0;
 const SHAPE_SECONDARY_VTABLE: u32 = 0x010c_fd20;
 
 const SHAPE_VTABLE: u32 = 0x010c_fd44;
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 

@@ -1,20 +1,11 @@
+use crate::havok::animation_and_ragdoll::hkaragdollrigidbodycontroller_link::skeleton_count;
+use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const NOT_OWNED: u32 = 0x8000_0000;
-
-fn skeleton_count(e: &Engine, instance: u32) -> i32 {
-    e.mem.u32(e.mem.u32(instance + 0x2c) + 0x1c) as i32
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 // Typed from 00cdb7c0
 pub fn hka_ragdoll_rigid_body_controller_drive_to_pose(

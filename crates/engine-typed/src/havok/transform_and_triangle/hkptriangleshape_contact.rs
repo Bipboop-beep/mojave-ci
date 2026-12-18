@@ -1,4 +1,6 @@
 use super::HkpTriangleShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use engine_core::prelude::*;
 const EXTRUSION: u32 = 0x50;
 
@@ -37,18 +39,4 @@ pub fn hkp_triangle_shape_get_collision_spheres_impl(
         sphere(e, 5, addps(c, extrusion));
     }
     out
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

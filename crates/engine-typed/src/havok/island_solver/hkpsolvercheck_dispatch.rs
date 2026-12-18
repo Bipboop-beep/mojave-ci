@@ -9,7 +9,6 @@ const KEY_MASK_XOR: u32 = 0xf2e6_ef51;
 
 const KEY_TEXT: u32 = 0x010c_3a50;
 
-
 fn find_stop(e: &Engine, from: u32) -> Option<u32> {
     let mut p = from;
     loop {

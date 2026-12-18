@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 // Typed from 00d282c0
 pub fn hk_union_find_reindex(e: &mut Engine, this: Ptr, map: Ptr, count: u32, output: Ptr) {

@@ -1,3 +1,4 @@
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::load_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -42,13 +43,6 @@ fn largest_lane(lanes: Vec4) -> usize {
     } else {
         0
     }
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
 }
 
 fn store_vec(e: &mut Engine, address: u32, lanes: Vec4) {

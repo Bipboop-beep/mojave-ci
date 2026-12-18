@@ -862,7 +862,15 @@ pub fn bhk_list_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     const FIELD_4: u32 = 4;
     let me = this.addr();
     e.call(0x00a6_4670, &args![stream]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d00,
+        crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let info = e.with_stack(FRAME_BYTES, |e, created| {
         e.vcall(me, SLOT, &args![created]).u32()
     });
@@ -889,7 +897,15 @@ pub fn bhk_list_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
             )
         );
     }
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_10f0, crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary_ov2(e,crate::word_as(stream),crate::word_as(info + FIELD_10)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_10f0,
+        crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary_ov2(
+            e,
+            crate::word_as(stream),
+            crate::word_as(info + FIELD_10)
+        )
+    );
 }
 
 // Typed from 00c8d2f0
@@ -2243,7 +2259,15 @@ pub fn bhk_mopp_bv_tree_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32
         e.vcall(me, SLOT, &args![created]).u32()
     });
     let word = e.with_stack(FRAME_BYTES, |e, local| {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1270, crate::havok::shape_queries_and_streams::bhkstream_object::bhk_stream_load_binary_ov3(e,crate::word_as(stream),crate::word_as(local)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_1270,
+            crate::havok::shape_queries_and_streams::bhkstream_object::bhk_stream_load_binary_ov3(
+                e,
+                crate::word_as(stream),
+                crate::word_as(local)
+            )
+        );
         e.mem.u32(local.addr())
     });
     e.mem.set_u32(info + FIELD_8, word);

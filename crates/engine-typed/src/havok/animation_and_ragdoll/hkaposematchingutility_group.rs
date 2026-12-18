@@ -1,7 +1,15 @@
+use crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::rotate_half;
+use crate::havok::animation_tracks::xor_bits;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
+use crate::havok::contacts::shufps;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 fn cross(x: Vec4, a: Vec4) -> Vec4 {
     sub4(mul4(c9(x), d2(a)), mul4(d2(x), c9(a)))
 }
@@ -39,39 +47,7 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
 type Vec4 = [f32; 4];
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
 
 const ABS_MASK: u32 = 0x0101_7d10;
 
@@ -81,39 +57,8 @@ fn not_greater(a: f32, b: f32) -> bool {
     a <= b || a.is_nan() || b.is_nan()
 }
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
 fn add4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
-}
-
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let dot = dot3(q, v);
-    let cross = sub4(
-        mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
-        mul4(rotate_lanes_d2(q), rotate_lanes_c9(v)),
-    );
-    let w = splat(q[3]);
-    let scaled = mul4(cross, w);
-    let half = mul4(add4(mul4(w, w), load_vec(e, NEG_HALF_LANES)), v);
-    let along = mul4(splat(dot), q);
-    add4(scaled, add4(half, along))
-}
-
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
-
-fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xc9)
-}
-
-fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xd2)
-}
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    sum3(zip_with(a, b, |x, y| x * y))
 }
 
 const WORST_DISTANCE: u32 = 0x0104_da48;
@@ -121,15 +66,6 @@ const WORST_DISTANCE: u32 = 0x0104_da48;
 const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 
 const SCALE_FILL: u32 = 0x0101_2068;
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00ce0d30
 pub fn hka_pose_matching_utility_compute_orientation(
@@ -330,24 +266,6 @@ pub fn hka_pose_matching_utility_add_candidate_pose(
     let size = e.mem.u32(list + 4).wrapping_add(1);
     e.mem.set_u32(list + 4, size);
     size.wrapping_sub(1) as i32
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {

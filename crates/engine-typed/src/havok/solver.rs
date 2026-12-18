@@ -112,7 +112,14 @@ fn f<R: Real>(value: R) -> f32 {
 
 /// The row's velocity error: lane by lane `(B's angular * ang_b + A's angular * ang_a) + (A's
 /// linear - B's linear) * lin`, summed.
-fn velocity(e: &Engine, a: u32, b: u32, lin: u32, ang_a: u32, ang_b: u32) -> f32 {
+pub(in crate::havok) fn velocity(
+    e: &Engine,
+    a: u32,
+    b: u32,
+    lin: u32,
+    ang_a: u32,
+    ang_b: u32,
+) -> f32 {
     let dv = sub(ld(e, a + LINEAR), ld(e, b + LINEAR));
     let angular = add(
         mul(ld(e, b + ANGULAR), ld(e, ang_b)),
@@ -122,7 +129,13 @@ fn velocity(e: &Engine, a: u32, b: u32, lin: u32, ang_a: u32, ang_b: u32) -> f32
 }
 
 /// An angular row's velocity: lane by lane `B's angular * ang_b + A's angular * ang_a`, summed.
-fn angular_velocity(e: &Engine, a: u32, b: u32, ang_a: u32, ang_b: u32) -> f32 {
+pub(in crate::havok) fn angular_velocity(
+    e: &Engine,
+    a: u32,
+    b: u32,
+    ang_a: u32,
+    ang_b: u32,
+) -> f32 {
     hsum(add(
         mul(ld(e, b + ANGULAR), ld(e, ang_b)),
         mul(ld(e, a + ANGULAR), ld(e, ang_a)),
@@ -134,12 +147,20 @@ fn angular_velocity(e: &Engine, a: u32, b: u32, ang_a: u32, ang_b: u32) -> f32 {
 /// each angular velocity plus its scaled inertia times its angular part. Loads and stores in the
 /// exe's order (A's linear, B's linear, A's angular, B's angular), so one body as both sides comes
 /// out as the exe's.
-fn apply(e: &mut Engine, a: u32, b: u32, lin: u32, ang_a: u32, ang_b: u32, impulse: f32) {
+pub(in crate::havok) fn apply(
+    e: &mut Engine,
+    a: u32,
+    b: u32,
+    lin: u32,
+    ang_a: u32,
+    ang_b: u32,
+    impulse: f32,
+) {
     apply_split(e, a, b, [lin, lin], ang_a, ang_b, impulse);
 }
 
 /// [`apply`] with separate linear parts for A and B (record type 11).
-fn apply_split(
+pub(in crate::havok) fn apply_split(
     e: &mut Engine,
     a: u32,
     b: u32,
@@ -162,14 +183,21 @@ fn apply_split(
 
 /// The angular half of an impulse: each angular velocity plus its body's scaled inertia times the
 /// row's angular part.
-fn apply_angular(e: &mut Engine, a: u32, b: u32, ang_a: u32, ang_b: u32, impulse: f32) {
+pub(in crate::havok) fn apply_angular(
+    e: &mut Engine,
+    a: u32,
+    b: u32,
+    ang_a: u32,
+    ang_b: u32,
+    impulse: f32,
+) {
     let s = splat(impulse);
     let share_a = mul(ld(e, a + INVERSE), s);
     let share_b = mul(ld(e, b + INVERSE), s);
     apply_angular_shares(e, a, b, ang_a, ang_b, share_a, share_b);
 }
 
-fn apply_angular_shares(
+pub(in crate::havok) fn apply_angular_shares(
     e: &mut Engine,
     a: u32,
     b: u32,
@@ -185,7 +213,7 @@ fn apply_angular_shares(
 }
 
 /// `*at += value` (`ADDSS`).
-fn accumulate(e: &mut Engine, at: u32, value: f32) {
+pub(in crate::havok) fn accumulate(e: &mut Engine, at: u32, value: f32) {
     let sum = fl(e, at) + value;
     e.mem.set_f32(at, sum);
 }
@@ -193,11 +221,11 @@ fn accumulate(e: &mut Engine, at: u32, value: f32) {
 /// What one solve keeps across the rows: the parameter block, the elements, the gravity vector
 /// (`solver_info + 0x10`, read at the start), and the eight-byte block the chain solvers get (the
 /// iteration number, then `1.0` in an iteration's first sub-step and `0.0` after).
-struct Solve {
-    info: u32,
-    elements: u32,
-    gravity: Vec4,
-    block: u32,
+pub(super) struct Solve {
+    pub(super) info: u32,
+    pub(super) elements: u32,
+    pub(super) gravity: Vec4,
+    pub(super) block: u32,
 }
 
 impl Solve {
@@ -303,7 +331,7 @@ fn iterations<R: Real>(e: &mut Engine, solve: &Solve, schema: u32, accumulators:
 }
 
 /// The bodies a type 1 record selects: the elements at its 16-bit indices `+4` and `+6`.
-fn select(e: &Engine, elements: u32, record: u32) -> (u32, u32) {
+pub(in crate::havok) fn select(e: &Engine, elements: u32, record: u32) -> (u32, u32) {
     let index = |offset: u32| u32::from(e.mem.u16(record + offset)) << 7;
     (
         elements.wrapping_add(index(4)),
@@ -312,7 +340,7 @@ fn select(e: &Engine, elements: u32, record: u32) -> (u32, u32) {
 }
 
 /// The accumulator floats a row of the type at `row` uses.
-fn table(e: &Engine, row: u32) -> u32 {
+pub(in crate::havok) fn table(e: &Engine, row: u32) -> u32 {
     let kind = e.mem.i8(row) as u32;
     4 * u32::from(e.mem.u8(ACCUMULATOR_TABLE.wrapping_add(kind)))
 }
@@ -471,7 +499,7 @@ fn next_kind(e: &mut Engine, solve: &Solve, current: u32, row: u32) -> u32 {
 
 /// A chain record: the chain solver by address with the parameter block, the chain block, the
 /// elements, the record and the accumulators.
-fn chain(e: &mut Engine, solve: &Solve, solver: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn chain(e: &mut Engine, solve: &Solve, solver: u32, row: u32, acc: u32) {
     e.call(
         solver,
         &args![solve.info, solve.block, solve.elements, row, acc],
@@ -480,7 +508,7 @@ fn chain(e: &mut Engine, solve: &Solve, solver: u32, row: u32, acc: u32) {
 
 /// Type 5, a bilateral row: `(rhs - J.v) * mass` with the right-hand side in the linear part's
 /// last lane and the mass in A's angular part's, applied in full.
-fn one_dimensional(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn one_dimensional(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = velocity(e, a, b, row, row + 0x10, row + 0x20);
     let impulse = (fl(e, row + 0xc) - s) * fl(e, row + 0x1c);
     apply(e, a, b, row, row + 0x10, row + 0x20, impulse);
@@ -489,7 +517,7 @@ fn one_dimensional(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// Type 6: the bilateral row's impulse kept so the accumulated impulse stays within plus and
 /// minus the bound in B's angular part's last lane.
-fn limited(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn limited(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = velocity(e, a, b, row, row + 0x10, row + 0x20);
     let candidate = (fl(e, row + 0xc) - s) * fl(e, row + 0x1c);
     let accumulated = fl(e, acc);
@@ -501,7 +529,7 @@ fn limited(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 }
 
 /// Type 16 and 17: a one-sided row (the accumulated impulse stays at or above zero).
-fn one_sided(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn one_sided(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = velocity(e, a, b, row, row + 0x10, row + 0x20);
     let candidate = (fl(e, row + 0xc) - s) * fl(e, row + 0x1c);
     let impulse = max_lane(0.0 - fl(e, acc), candidate);
@@ -511,7 +539,7 @@ fn one_sided(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// Type 18 and 19: the accumulated impulse kept between zero and the bound in B's angular part's
 /// last lane.
-fn two_sided(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn two_sided(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = velocity(e, a, b, row, row + 0x10, row + 0x20);
     let candidate = (fl(e, row + 0xc) - s) * fl(e, row + 0x1c);
     let accumulated = fl(e, acc);
@@ -525,7 +553,7 @@ fn two_sided(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 /// parts at `+0x20` and `+0x30`: `(rhs - (A's linear * JA - B's linear * JB + angular)) * mass`,
 /// the right-hand side in `+0xc` and the mass in `+0x2c` (the exe's vector callees `00c6ccc0`,
 /// `00891060` and `00c6cce0`, done in place).
-fn split_linear(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn split_linear(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let linear = sub(
         mul(ld(e, row), ld(e, a + LINEAR)),
         mul(ld(e, row + 0x10), ld(e, b + LINEAR)),
@@ -542,7 +570,7 @@ fn split_linear(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// Type 12: an angular row, `(rhs - J.w) * mass` (right-hand side in B's part's last lane, mass in
 /// A's).
-fn angular(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn angular(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = angular_velocity(e, a, b, row, row + 0x10);
     let impulse = (fl(e, row + 0x1c) - s) * fl(e, row + 0xc);
     apply_angular(e, a, b, row, row + 0x10, impulse);
@@ -551,14 +579,21 @@ fn angular(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// The pseudo velocities' share of a position-corrected row: lane by lane `factor *
 /// relative + k * pseudo`, summed.
-fn corrected(factor: f32, relative: Vec4, k: f32, pseudo: Vec4) -> f32 {
+pub(in crate::havok) fn corrected(factor: f32, relative: Vec4, k: f32, pseudo: Vec4) -> f32 {
     hsum(add(mul(splat(factor), relative), mul(splat(k), pseudo)))
 }
 
 /// Type 7: a bilateral row with position correction: the velocities less the pseudo velocities
 /// times the factor at `+0x34`, plus the pseudo velocities times `solver_info + 0x40` times the
 /// tau at `+0x30`, from the tau times the right-hand side at `+0xc`; times the mass at `+0x1c`.
-fn position_corrected<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn position_corrected<R: Real>(
+    e: &mut Engine,
+    solve: &Solve,
+    a: u32,
+    b: u32,
+    row: u32,
+    acc: u32,
+) {
     let tau = fl(e, row + 0x30);
     let rhs = fl(e, row + 0xc);
     let factor = fl(e, row + 0x34);
@@ -599,7 +634,7 @@ fn position_corrected<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, ro
 
 /// Type 8: a row with two thresholds: `(error - low) * mass` applied when it pushes the
 /// accumulated impulse above zero, then `(error - high) * mass` when it pulls it below.
-fn two_limits<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn two_limits<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = fl(e, row + 0xc) - velocity(e, a, b, row, row + 0x10, row + 0x20);
     let negated = -fl(e, acc);
     let mass = fl(e, row + 0x1c);
@@ -617,7 +652,12 @@ fn two_limits<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// The friction clamp: the impulse `mass * error`; when its size passes the limit, it times
 /// `limit / |impulse|`, and that factor goes to `factor_at` (else `1.0`).
-fn clamp_friction<R: Real>(e: &mut Engine, impulse: f32, limit: f32, factor_at: u32) -> f32 {
+pub(in crate::havok) fn clamp_friction<R: Real>(
+    e: &mut Engine,
+    impulse: f32,
+    limit: f32,
+    factor_at: u32,
+) -> f32 {
     let size = impulse.abs();
     if limit < size {
         let factor = f(x::<R>(limit) / x::<R>(size));
@@ -631,7 +671,7 @@ fn clamp_friction<R: Real>(e: &mut Engine, impulse: f32, limit: f32, factor_at: 
 
 /// Type 9: a friction row: the mass (`+0x1c`) times the error, clamped to the limit at `+0x30`
 /// (the factor to the second accumulator).
-fn friction<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn friction<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s = fl(e, row + 0xc) - velocity(e, a, b, row, row + 0x10, row + 0x20);
     let impulse = f(x::<R>(fl(e, row + 0x1c)) * x::<R>(s));
     let impulse = clamp_friction::<R>(e, impulse, fl(e, row + 0x30), acc + 4);
@@ -641,7 +681,13 @@ fn friction<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// Type 14: an angular friction row (mass at `+0xc`, right-hand side at `+0x1c`, limit at
 /// `+0x20`).
-fn angular_friction<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn angular_friction<R: Real>(
+    e: &mut Engine,
+    a: u32,
+    b: u32,
+    row: u32,
+    acc: u32,
+) {
     let s = fl(e, row + 0x1c) - angular_velocity(e, a, b, row, row + 0x10);
     let impulse = f(x::<R>(fl(e, row + 0xc)) * x::<R>(s));
     let impulse = clamp_friction::<R>(e, impulse, fl(e, row + 0x20), acc + 4);
@@ -651,7 +697,13 @@ fn angular_friction<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32)
 
 /// A motor's impulse kept between its bounds: above `high` it is `high` and the second
 /// accumulator gets `high / impulse`, below `low` the same with `low`, else that factor is `1.0`.
-fn motor_bounds<R: Real>(e: &mut Engine, impulse: f32, high: f32, low: f32, factor_at: u32) -> f32 {
+pub(in crate::havok) fn motor_bounds<R: Real>(
+    e: &mut Engine,
+    impulse: f32,
+    high: f32,
+    low: f32,
+    factor_at: u32,
+) -> f32 {
     if high < impulse {
         e.mem.set_f32(factor_at, f(x::<R>(high) / x::<R>(impulse)));
         high
@@ -666,7 +718,7 @@ fn motor_bounds<R: Real>(e: &mut Engine, impulse: f32, high: f32, low: f32, fact
 
 /// The motor's target: the third accumulator plus the velocity at `velocity_at` times the
 /// sub-step factor (stored back), plus the offset at `offset_at`.
-fn motor_target<R: Real>(
+pub(in crate::havok) fn motor_target<R: Real>(
     e: &mut Engine,
     solve: &Solve,
     acc: u32,
@@ -683,7 +735,14 @@ fn motor_target<R: Real>(
 /// and the offset at `+0xc`, tau at `+0x3c`, factor at `+0x40`, mass at `+0x1c`, bounds at `+0x30`
 /// and `+0x34`); the accumulated impulse adds the impulse through the exe's `00c6cce0` (in
 /// place).
-fn motor<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn motor<R: Real>(
+    e: &mut Engine,
+    solve: &Solve,
+    a: u32,
+    b: u32,
+    row: u32,
+    acc: u32,
+) {
     let target = motor_target::<R>(e, solve, acc, row + 0x38, row + 0xc);
     let factor = fl(e, row + 0x40);
     let tau = fl(e, row + 0x3c);
@@ -727,7 +786,14 @@ fn motor<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u32, acc: 
 /// right-hand side at `+0x1c`, the factor `solver_info + 8`, mass at `+0xc`, thresholds at
 /// `+0x20` and `+0x24`): the first applied when it pushes the accumulated impulse above zero,
 /// else the second when it pulls it below.
-fn angular_limits<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn angular_limits<R: Real>(
+    e: &mut Engine,
+    solve: &Solve,
+    a: u32,
+    b: u32,
+    row: u32,
+    acc: u32,
+) {
     let tau = fl(e, row + 0x28);
     let rhs = fl(e, row + 0x1c);
     let factor = fl(e, solve.info + 8);
@@ -765,7 +831,14 @@ fn angular_limits<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u
 
 /// Type 15: an angular motor (the target from the velocity at `+0x28` and the offset at `+0x1c`,
 /// tau at `+0x2c`, factor at `+0x30`, mass at `+0xc`, bounds at `+0x20` and `+0x24`).
-fn angular_motor<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn angular_motor<R: Real>(
+    e: &mut Engine,
+    solve: &Solve,
+    a: u32,
+    b: u32,
+    row: u32,
+    acc: u32,
+) {
     let target = motor_target::<R>(e, solve, acc, row + 0x28, row + 0x1c);
     let factor = fl(e, row + 0x30);
     let tau = fl(e, row + 0x2c);
@@ -796,7 +869,7 @@ fn angular_motor<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u3
 /// `+0x5c`, the shared `+0x60`): both impulses when both keep their accumulated impulses above
 /// zero; else the second alone with its own mass (`+0x4c`) when that keeps its sum above zero;
 /// else the first alone with its own mass (`+0x1c`), kept at or above zero.
-fn contact_pair<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn contact_pair<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s1 = fl(e, row + 0xc) - velocity(e, a, b, row, row + 0x10, row + 0x20);
     let s2 = fl(e, row + 0x3c) - velocity(e, a, b, row + 0x30, row + 0x40, row + 0x50);
     let (r1, r2) = (x::<R>(s1), x::<R>(s2));
@@ -830,7 +903,7 @@ fn contact_pair<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// The circle clamp of a friction pair: when the squared limit is below the squared impulses'
 /// sum, both times the root of their quotient (that factor to `factor_at`, else `1.0`).
-fn clamp_pair<R: Real>(
+pub(in crate::havok) fn clamp_pair<R: Real>(
     e: &mut Engine,
     first: f32,
     second: f32,
@@ -851,7 +924,7 @@ fn clamp_pair<R: Real>(
 }
 
 /// The C runtime's root of a float, stored as a float.
-fn root<R: Real>(e: &mut Engine, value: f32) -> f32 {
+pub(in crate::havok) fn root<R: Real>(e: &mut Engine, value: f32) -> f32 {
     let wide = x::<R>(value).wide();
     let root = typed_call!(crt::FAMILY, 0x00ec_6040, crt::math::ci_sqrt(e, wide));
     f(R::narrow(root))
@@ -860,7 +933,7 @@ fn root<R: Real>(e: &mut Engine, value: f32) -> f32 {
 /// Type 22: two friction directions solved through their 2x2 inverse mass (`+0x2c`, `+0x5c`, the
 /// shared `+0x60`), kept within the circle of the radius at `+0x64` (the factor to the third
 /// accumulator).
-fn friction_2d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn friction_2d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s1 = fl(e, row + 0xc) - velocity(e, a, b, row, row + 0x10, row + 0x20);
     let s2 = fl(e, row + 0x3c) - velocity(e, a, b, row + 0x30, row + 0x40, row + 0x50);
     let (r1, r2) = (x::<R>(s1), x::<R>(s2));
@@ -878,7 +951,13 @@ fn friction_2d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 
 /// Type 24: two angular friction directions (each with its own mass, `+0xc` and `+0x2c`), kept
 /// within the circle of the radius at `+0x40` (the factor to the third accumulator).
-fn angular_friction_2d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn angular_friction_2d<R: Real>(
+    e: &mut Engine,
+    a: u32,
+    b: u32,
+    row: u32,
+    acc: u32,
+) {
     let radius = x::<R>(fl(e, row + 0x40));
     let limit_squared = f(radius * radius);
     let s1 = fl(e, row + 0x1c) - angular_velocity(e, a, b, row, row + 0x10);
@@ -906,7 +985,7 @@ fn angular_friction_2d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u
 /// `+0x6c`) solved through the 2x2 inverse mass (`+0x2c`, `+0x5c`, the shared `+0x80`), the three
 /// kept within the sphere of the radius at `+0x84` (one over the root of the sum, times the
 /// radius; the factor to the fourth accumulator); the twist then times `+0x88`.
-fn friction_3d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
+pub(in crate::havok) fn friction_3d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
     let s1 = fl(e, row + 0xc) - velocity(e, a, b, row, row + 0x10, row + 0x20);
     let s2 = fl(e, row + 0x3c) - velocity(e, a, b, row + 0x30, row + 0x40, row + 0x50);
     let s3 = fl(e, row + 0x7c) - angular_velocity(e, a, b, row + 0x60, row + 0x70);
@@ -944,7 +1023,13 @@ fn friction_3d<R: Real>(e: &mut Engine, a: u32, b: u32, row: u32, acc: u32) {
 /// the vector at `+0` added to its linear velocity, then the vector times `solver_info + 0x30`
 /// times the iteration number added to its linear and pseudo linear velocities (the exe's
 /// `005dbf20`, in place).
-fn velocity_change<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: u32) {
+pub(in crate::havok) fn velocity_change<R: Real>(
+    e: &mut Engine,
+    solve: &Solve,
+    a: u32,
+    b: u32,
+    row: u32,
+) {
     let word = e.mem.u32(row + 0x10);
     let body = ((a ^ b) & word.wrapping_neg()) ^ a;
     let product = f64::from(fl(e, solve.info + 0x30)) * f64::from(solve.iteration(e));
@@ -962,7 +1047,7 @@ fn velocity_change<R: Real>(e: &mut Engine, solve: &Solve, a: u32, b: u32, row: 
 /// Type 27: each body's linear and pseudo linear velocities plus the record's matrix (A's at `+0`,
 /// B's at `+0x30`) times its angular and pseudo angular velocities (`hkVector4::setMul3`, in
 /// place), all four products first.
-fn angular_to_linear(e: &mut Engine, a: u32, b: u32, row: u32) {
+pub(in crate::havok) fn angular_to_linear(e: &mut Engine, a: u32, b: u32, row: u32) {
     let (matrix_a, matrix_b) = (maths::columns(e, row), maths::columns(e, row + 0x30));
     let linear_a = maths::rotate(ld(e, a + ANGULAR), &matrix_a);
     let linear_b = maths::rotate(ld(e, b + ANGULAR), &matrix_b);

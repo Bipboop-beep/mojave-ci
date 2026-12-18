@@ -1,3 +1,20 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::fld;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::fstp;
+use crate::havok::geometry_support::corner_weights::addss;
+use crate::havok::geometry_support::corner_weights::mulss;
+use crate::havok::geometry_support::corner_weights::rsqrtss;
+use crate::havok::geometry_support::corner_weights::shufps;
+use crate::havok::geometry_support::corner_weights::subps;
+use crate::havok::geometry_support::corner_weights::subss;
+use crate::havok::geometry_support::pack_nibbles::andps;
+use crate::havok::geometry_support::pack_nibbles::from_lane_bits;
+use crate::havok::geometry_support::shared::fcom_status;
+use crate::havok::geometry_support::shared::mulps;
+use crate::havok::geometry_support::wavelet_analysis::addps;
+use crate::havok::vector_geometry::sse_quiet;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
@@ -28,10 +45,6 @@ const SIGN_MASK: u32 = 0x010c_44d0;
 const UFLOAT8_TABLE: u32 = 0x010c_7948;
 
 const ZERO: u32 = 0x0101_1d78;
-
-fn fld(e: &Engine, address: u32) -> f64 {
-    x87_load32(e.mem.u32(address))
-}
 
 fn friction_row(
     e: &mut Engine,
@@ -75,10 +88,6 @@ fn friction_row(
 
     let rhs = rounded(fld(e, atom_field) * m32(e, query + 0x28));
     fstp(e, row + 0xc, rhs);
-}
-
-fn fstp(e: &mut Engine, address: u32, value: f64) {
-    e.mem.set_u32(address, store_float(value));
 }
 
 fn inverse_masses(e: &Engine, accumulator: u32) -> Vec4 {
@@ -159,80 +168,18 @@ const HALF: u32 = 0x0101_6248;
 
 const THREE: u32 = 0x0101_7718;
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
-}
-
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a + b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
-
 fn andnps(dest: Vec4, source: Vec4) -> Vec4 {
     let (d, s) = (lane_bits(dest), lane_bits(source));
     from_lane_bits(std::array::from_fn(|lane| !d[lane] & s[lane]))
-}
-
-fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(bits[lane]))
 }
 
 fn lane_bits(v: Vec4) -> [u32; 4] {
     std::array::from_fn(|lane| v[lane].to_bits())
 }
 
-fn andps(dest: Vec4, source: Vec4) -> Vec4 {
-    let (d, s) = (lane_bits(dest), lane_bits(source));
-    from_lane_bits(std::array::from_fn(|lane| d[lane] & s[lane]))
-}
-
 fn cmpeqss(dest: Vec4, source: Vec4) -> Vec4 {
     let mask = if dest[0] == source[0] { u32::MAX } else { 0 };
     [f32::from_bits(mask), dest[1], dest[2], dest[3]]
-}
-
-fn fcom_status(st0: f64, operand: f64) -> u8 {
-    match st0.partial_cmp(&operand) {
-        Some(std::cmp::Ordering::Greater) => 0x00,
-        Some(std::cmp::Ordering::Less) => 0x01,
-        Some(std::cmp::Ordering::Equal) => 0x40,
-        None => 0x45,
-    }
-}
-
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
-
-fn mulss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a * b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
-
-fn rsqrtss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        engine_core::estimate::rsqrt(source[0]),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
-
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
-    [
-        dest[usize::from(selector & 3)],
-        dest[usize::from((selector >> 2) & 3)],
-        source[usize::from((selector >> 4) & 3)],
-        source[usize::from((selector >> 6) & 3)],
-    ]
 }
 
 fn sqrtss(dest: Vec4, source: Vec4) -> Vec4 {
@@ -242,19 +189,6 @@ fn sqrtss(dest: Vec4, source: Vec4) -> Vec4 {
         source[0].sqrt()
     };
     [root, dest[1], dest[2], dest[3]]
-}
-
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
-
-fn subss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a - b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
 }
 
 fn unpckhps(dest: Vec4, source: Vec4) -> Vec4 {
@@ -663,42 +597,6 @@ pub fn hk_simple_contact_constraint_data_build_jacobian(
     e.mem.set_u32(cursor, row.wrapping_add(0x90));
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
-
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
 }

@@ -1,3 +1,4 @@
+use crate::havok::rigid_body_serialization::bhkragdollconstraint_conversion::stream_transfer;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 
@@ -33,19 +34,6 @@ fn normalise_vector(e: &mut Engine, at: u32, zero: f32, three: f32, half: f32) {
             factor * lane,
         );
     }
-}
-
-fn stream_transfer(e: &mut Engine, owner: u32, field: u32, slot: u32, buffer: u32, size: u32) {
-    let stream = e.mem.u32(owner + field);
-    let callback = e.mem.u32(stream + slot);
-    e.with_stack(4, |e, count| {
-        e.mem.set_u32(count.addr(), size);
-        let done = e
-            .call(callback, &args![stream, buffer, size, count, 1u32])
-            .u32();
-        let position = e.mem.u32(stream + 4);
-        e.mem.set_u32(stream + 4, position.wrapping_add(done));
-    });
 }
 
 // Typed from 00cc6b80

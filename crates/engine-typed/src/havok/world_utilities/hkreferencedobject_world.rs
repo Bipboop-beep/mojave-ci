@@ -1,30 +1,8 @@
+use crate::havok::runtime_helpers::support_90_without_the_lock_the_objects_are_released_directly_traversal::count_main_lock;
+use crate::havok::world_utilities::hkreferencedobject_dispatch::adjust_count;
+use crate::havok::world_utilities::hkreferencedobject_dispatch::lock_enter;
 use engine_core::prelude::*;
 const LOCK_RECORD: u32 = 0x0126_81d4;
-
-fn adjust_count(e: &mut Engine, this: Ptr, delta: u16) {
-    let count = e.mem.u16(this.addr() + 6);
-    e.mem.set_u16(this.addr() + 6, count.wrapping_add(delta));
-}
-
-fn count_main_lock() {
-    if engine_core::hitch::on() && !engine_core::real_threads::on_other_game_thread() {
-        engine_core::hitch::one(engine_core::hitch::Count::HavokRefLocks);
-    }
-}
-
-fn lock_enter(e: &mut Engine, lock: u32) {
-    let index = e.mem.u32(LOCK_TLS_INDEX);
-    let owner = e.call(TLS_GET_VALUE, &args![index]).u32();
-    if owner == OWNER_MARK {
-        let depth = e.mem.u32(lock + 0xc);
-        e.mem.set_u32(lock + 0xc, depth.wrapping_add(1));
-        return;
-    }
-    e.call(ENTER_CRITICAL_SECTION, &args![lock + 0x18]);
-    e.mem.set_u32(lock + 0xc, 1);
-    let index = e.mem.u32(LOCK_TLS_INDEX);
-    e.call(TLS_SET_VALUE, &args![index, OWNER_MARK]);
-}
 
 fn lock_leave(e: &mut Engine, lock: u32) {
     let depth = (e.mem.u32(lock + 0xc) as i32).wrapping_sub(1);
@@ -43,8 +21,6 @@ fn needs_lock(e: &mut Engine, lock: u32) -> bool {
     let index = e.mem.u32(LOCK_TLS_INDEX);
     e.call(TLS_GET_VALUE, &args![index]).u32() != OWNER_MARK
 }
-
-const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 

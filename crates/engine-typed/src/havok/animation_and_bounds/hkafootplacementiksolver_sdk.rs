@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const BUILT_OBJECT_VTABLE: u32 = 0x010c_b644;
 
-fn copy_vector_global(e: &mut Engine, to: u32) {
+pub(in crate::havok) fn copy_vector_global(e: &mut Engine, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(VECTOR_GLOBAL + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);

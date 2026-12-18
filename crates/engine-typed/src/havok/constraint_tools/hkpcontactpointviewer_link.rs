@@ -40,7 +40,7 @@ fn sub(a: f32, b: f32) -> f32 {
     a - b
 }
 
-fn x87_constant(e: &Engine, address: u32) -> u32 {
+pub(in crate::havok) fn x87_constant(e: &Engine, address: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(address))
 }
 

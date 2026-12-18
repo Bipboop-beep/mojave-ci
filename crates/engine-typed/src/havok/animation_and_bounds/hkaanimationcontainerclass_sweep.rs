@@ -1,6 +1,5 @@
-use crate::havok::FAMILY;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 const BASE_VTABLE: u32 = 0x0102_e388;
 
 fn release_reference_array(e: &mut Engine, array: u32) {
@@ -30,11 +29,6 @@ fn release_reference_array(e: &mut Engine, array: u32) {
 }
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 

@@ -403,7 +403,10 @@ pub fn bhk_multi_sphere_shape_is_equal(e: &mut Engine, this: Ptr, other: u32) ->
             e.mem.set_u32(info + 0xc, EMPTY_CAPACITY);
         }
         e.call(0x00cb_7c60, &engine_core::args![this, first]);
-        e.call(0x00cb_7c60, &engine_core::args![Ptr::<()>::new(other), second]);
+        e.call(
+            0x00cb_7c60,
+            &engine_core::args![Ptr::<()>::new(other), second],
+        );
         let equal = e.call(ARRAYS_EQUAL, &args![first + 4, second + 4]).u32() as u8;
         for (info, reset) in [(second, true), (first, false)] {
             let heap = allocator(e);

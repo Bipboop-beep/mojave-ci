@@ -79,7 +79,6 @@ fn world(e: &mut Engine, seed: u32) {
     crate::serializable::install(e, ENTITY);
     const RIGID_BODY: u32 = 0x0103_01b4;
     crate::serializable::install(e, RIGID_BODY);
-    e.register(0x00c9_05b0, nothing);
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
     e.map(ROUTER, 0x1000);
@@ -139,8 +138,6 @@ fn world_object(e: &mut Engine, answer: u32) -> u32 {
 pub(super) const RIGID_BODY_POST_INIT: u32 = 0x00ff_81bc;
 pub(super) const SHAPE_BOUNDS: u32 = 0x00ff_821c;
 const UFLOAT_ASSIGN: u32 = 0x00ca_9360;
-const ADD_REFERENCE: u32 = 0x00c9_0510;
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SHAPE_KEY_LIMIT: u32 = 0x00d2_1960;
 
 // These nested maths paths inline helpers also reached at the water entry's own level.
@@ -229,9 +226,7 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
         }
     }
 
-    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE] {
-        e.register(address, nothing);
-    }
+    e.register(UFLOAT_ASSIGN, nothing);
     e.register(SHAPE_KEY_LIMIT, |_, _| ret(0));
     e.register(SHAPE_BOUNDS, |e, a| {
         for (offset, value) in [(0, -1.0f32), (0x10, 1.0f32)] {

@@ -1,3 +1,10 @@
+pub(super) use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+pub(super) use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+pub(super) use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+pub(super) use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
+pub(super) use crate::havok::mesh_geometry::geometry_shufps as shufps;
+pub(super) use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router as router;
+pub(super) use crate::havok::vector_geometry::sse_lane;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
@@ -17,19 +24,8 @@ pub(super) fn heap_allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router.wrapping_add(0x10))
 }
-pub(super) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-pub(super) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-pub(super) fn maxps(dest: Vec4, source: Vec4) -> Vec4 {
+
+pub(in crate::havok) fn maxps(dest: Vec4, source: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         if dest[lane] > source[lane] {
             dest[lane]
@@ -38,7 +34,7 @@ pub(super) fn maxps(dest: Vec4, source: Vec4) -> Vec4 {
         }
     })
 }
-pub(super) fn minps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn minps(dest: Vec4, source: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         if dest[lane] < source[lane] {
             dest[lane]
@@ -47,22 +43,11 @@ pub(super) fn minps(dest: Vec4, source: Vec4) -> Vec4 {
         }
     })
 }
-pub(super) fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
-pub(super) fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
-pub(super) fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
+
+pub(in crate::havok) fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
     std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
 }
-pub(super) fn fcom_status(st0: f64, operand: f64) -> u8 {
+pub(in crate::havok) fn fcom_status(st0: f64, operand: f64) -> u8 {
     match st0.partial_cmp(&operand) {
         Some(std::cmp::Ordering::Greater) => 0x00,
         Some(std::cmp::Ordering::Less) => 0x01,
@@ -76,24 +61,7 @@ pub(super) fn mul4_sse(a: Vec4, b: Vec4) -> Vec4 {
 pub(super) fn sub4_sse(a: Vec4, b: Vec4) -> Vec4 {
     engine_core::sse::subps(a, b)
 }
-pub(super) fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
-pub(super) fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
-pub(super) fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+
 pub(super) fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
@@ -104,7 +72,7 @@ pub(super) fn store_array_vtables(e: &mut Engine, this: u32) {
     e.mem.set_u32(this.wrapping_add(0x10), 0x010e_90bc);
     e.mem.set_u32(this.wrapping_add(0x14), 0x010e_90b0);
 }
-pub(super) fn load_vec_at(e: &Engine, address: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec_at(e: &Engine, address: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         e.mem
             .f32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
@@ -153,7 +121,7 @@ pub(super) fn put(e: &mut Engine, p: u32, v: V) {
             .set_f32(p + 4 * u32::try_from(i).expect("bounded index"), x);
     }
 }
-pub(super) fn store_vec_at(e: &mut Engine, address: u32, value: Vec4) {
+pub(in crate::havok) fn store_vec_at(e: &mut Engine, address: u32, value: Vec4) {
     for (lane, part) in value.iter().enumerate() {
         e.mem.set_f32(
             address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
@@ -161,9 +129,7 @@ pub(super) fn store_vec_at(e: &mut Engine, address: u32, value: Vec4) {
         );
     }
 }
-pub(super) fn router(e: &mut Engine) -> u32 {
-    typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
-}
+
 pub(super) fn rotate_by_columns(rows: [Vec4; 3], v: Vec4) -> Vec4 {
     let low = unpcklps(rows[0], rows[1]);
     let high = unpckhps(rows[0], rows[1]);

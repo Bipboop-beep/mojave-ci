@@ -1,5 +1,8 @@
 use super::shared::sum3;
 use super::shared::zip_with;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 use super::shared::cross;
 use super::shared::inverse_length;
@@ -11,13 +14,6 @@ const NEG_TINY: u32 = 0x010e_b190;
 
 const NINE_TENTHS: u32 = 0x0106_b9e8;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
 
 fn negated(e: &Engine, vector: Vec4) -> Vec4 {
@@ -27,15 +23,6 @@ fn negated(e: &Engine, vector: Vec4) -> Vec4 {
             .u32(SIGN_MASK + 4 * u32::try_from(lane).expect("index fits in a game word"));
         f32::from_bits(vector[lane].to_bits() ^ mask)
     })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 const SIGN_MASK: u32 = 0x010c_44d0;
@@ -49,13 +36,6 @@ const SHRINK: u32 = 0x0106_d508;
 const SMALL_STEP: u32 = 0x0101_7d00;
 
 const START_DIRECTIONS: u32 = 0x0126_8370;
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 fn negate_float(value: f32) -> f32 {
     f32::from_bits(engine_core::x87::x87_quiet_bits(value.to_bits()) ^ 0x8000_0000)

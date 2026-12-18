@@ -6512,7 +6512,12 @@ fn world_bhk_world_set_visual_debugger() {
         3 => prepare_set_visual_debugger_creates_and_releases_the_debugger(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[PHYSICS_REGISTER_PROCESSES, PHYSICS_CONTEXT_ADD_WORLD, VISUAL_DEBUGGER_CREATE, VISUAL_DEBUGGER_SERVE])
+    .goes_by_address(&[
+        PHYSICS_REGISTER_PROCESSES,
+        PHYSICS_CONTEXT_ADD_WORLD,
+        VISUAL_DEBUGGER_CREATE,
+        VISUAL_DEBUGGER_SERVE,
+    ])
     .run()
     .assert_same();
 }

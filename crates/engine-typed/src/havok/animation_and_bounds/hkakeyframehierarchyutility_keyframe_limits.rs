@@ -1,3 +1,10 @@
+use crate::havok::animation_tracks::rotate_and_move;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -24,26 +31,6 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
 const ELEMENT_FILL: u32 = 0x0126_7e30;
 
 const ONE_LANES: u32 = 0x010e_c7f0;
@@ -52,16 +39,11 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
-    let half = rotate_half(e, q, v);
-    add4(add4(half, half), t)
-}
-
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
+pub(in crate::havok) fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
     let dot = dot3(q, v);
     let cross = sub4(
         mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
@@ -84,32 +66,11 @@ fn rotate_lanes_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 const SIGN_BITS: u32 = 0x010c_44d0;

@@ -1,3 +1,8 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::mesh_pools::add_ps;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::mesh_pools::sub_ps;
 use engine_core::prelude::*;
 const NARROW_TREE_VTABLE: u32 = 0x010d_40ac;
 
@@ -5,23 +10,9 @@ const NONE_NARROW: u16 = 0x7fff;
 
 const ONES_VECTOR: u32 = 0x010c_7170;
 
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
 }
-
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
-type Vec4 = [f32; 4];
 
 // Typed from 00d9c180
 pub fn narrow_constructor_answers_this(
@@ -56,18 +47,4 @@ pub fn narrow_constructor_answers_this(
     e.mem.set_u32(me + 0x18, 0);
     e.mem.set_u16(me + 0x14, NONE_NARROW);
     this
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

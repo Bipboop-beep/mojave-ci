@@ -1,31 +1,32 @@
 //! Havok strings and transforms functions in FalloutNV.exe 1.4.0.525.
-use engine_core::prelude::*;
 use self::hkstringptr_formatted_text::format_string;
-pub mod hkstructurelayout_class_layout;
-pub mod hkvector4_conversion;
+use engine_core::prelude::*;
 pub mod hkstringmap_dispatch;
-pub mod hkswepttransformutil_dispatch;
-pub mod hkthreadmemory_dispatch;
-pub mod hkvector4_dispatch;
-pub mod hkstringptr_formatted_text;
-pub mod hktreebundleraycastutil_group;
-pub mod hkswepttransformutil_link;
-pub mod hkunionfind_link;
-pub mod hkswepttransformutil_manifold;
-pub mod hkvector4_map_storage;
-pub mod hkswepttransformutil_motion_freeze;
 pub mod hkstringmap_native_data;
-pub mod hksystemclock_object;
 pub mod hkstringmap_record;
-pub mod hkversionreporter_scene;
+pub mod hkstringptr_formatted_text;
+pub mod hkstructurelayout_class_layout;
+pub mod hkswepttransform_vector;
+pub mod hkswepttransformutil_dispatch;
+pub mod hkswepttransformutil_link;
+pub mod hkswepttransformutil_manifold;
+pub mod hkswepttransformutil_motion_freeze;
 pub mod hkswepttransformutil_sdk;
+pub mod hksystemclock_object;
 pub mod hksystemclock_sdk;
 pub mod hktagfilereader_sdk;
+pub mod hkthreadmemory_dispatch;
 pub mod hkthreadmemory_service;
 pub mod hkthreadmemory_spatial;
 pub mod hkthreadmemory_thread_cache;
-pub mod hkswepttransform_vector;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub mod hktreebundleraycastutil_group;
+pub mod hkunionfind_link;
+pub mod hkvector4_conversion;
+pub mod hkvector4_dispatch;
+pub mod hkvector4_map_storage;
+pub mod hkversionreporter_scene;
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 entry!(0x00c7_f4a0,hkvector4_dispatch::the_finite_check_stops_at_the_first_infinity_or_nan(Ptr, i32, Ptr)),
 entry!(0x00c7_f520,hkvector4_map_storage::hk_vector4_is_normalized3(Ptr, Ptr, f32) -> Ptr),
 entry!(0x00c7_f5b0,hkvector4_map_storage::check_unit_vector(Ptr, Ptr, f32) -> Ptr),
@@ -70,7 +71,8 @@ entry!(0x00e2_9b80,hktreebundleraycastutil_group::hk_tree_bundle_ray_cast_util_s
 entry!(0x00e2_9cd0,hktreebundleraycastutil_group::the_indexed_builder_bundles_alike_rays(Ptr, i32, Ptr, Ptr, u32, f32, f32, u32, u32, u32, u32, u32)),
 entry!(0x00e2_a010,hktreebundleraycastutil_group::the_octant_builder_takes_only_the_rays_of_its_octant(i32, Ptr, Ptr, i32, f32, f32, u32, u32, u32, u32, u32)),
 entry!(0x00e2_a390,hktreebundleraycastutil_group::hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(u32, u32, u32, f32, f32, Ptr, u32, Ptr, u32, bool)),
-]}
+]
+}
 
 crate::image! {
     pub struct HkCachedHashMap / HkCachedHashMapImage: 0x10 {

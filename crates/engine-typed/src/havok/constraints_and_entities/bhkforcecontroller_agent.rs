@@ -1,3 +1,4 @@
+use crate::havok::actions::enter_scope;
 use engine_core::prelude::*;
 const CONTROLLER_RTTI: u32 = 0x0126_83f4;
 
@@ -5,9 +6,9 @@ const FIND_CONTROLLER: u32 = 0x00a5_c570;
 
 const STORED_LIMIT: u32 = 0x0101_df44;
 
-fn create_controller(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn create_controller(e: &mut Engine) -> u32 {
     let controller = aligned_allocate(e, 0x70);
-    e.call(BASE_CONSTRUCT, &args![controller]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(controller)); words controller);
     e.mem.set_u32(controller, CONTROLLER_VTABLE);
     for lane in 0..4 {
         let word = e.mem.u32(DEFAULT_VECTOR + 4 * lane);
@@ -43,7 +44,7 @@ fn force_vector(
     let cast = if node == 0 {
         0
     } else {
-        e.call(IS_KIND_OF, &args![node, FORCE_TARGET_RTTI]).u32()
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3290, crate::dispatch::scene::cast(e, crate::word_as(node), crate::word_as(FORCE_TARGET_RTTI)); registers node, FORCE_TARGET_RTTI).u32()
     };
     if cast == 0 {
         return input;
@@ -65,8 +66,6 @@ fn force_vector(
     out
 }
 
-const BASE_CONSTRUCT: u32 = 0x00a6_d220;
-
 const CONTROLLER_VTABLE: u32 = 0x010c_8a2c;
 
 const DEFAULT_VECTOR: u32 = 0x0126_7e30;
@@ -75,15 +74,13 @@ const FORCE_TARGET_RTTI: u32 = 0x0120_43f8;
 
 const GET_MAGNITUDE: u32 = 0x0062_ab20;
 
-const IS_KIND_OF: u32 = 0x0065_3290;
-
 const MAGNITUDE_FACTOR: u32 = 0x011b_1d3c;
 
 const SPEED_FACTOR: u32 = 0x0101_de30;
 
 const STORED_STEP: u32 = 0x0101_5f5c;
 
-fn aligned_allocate(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn aligned_allocate(e: &mut Engine, size: u32) -> u32 {
     let block = e
         .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, size])
         .u32();
@@ -96,15 +93,6 @@ fn aligned_allocate(e: &mut Engine, size: u32) -> u32 {
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 // Typed from 00cb9320
 pub fn first_add_force_creates_a_controller_and_stores_the_scaled_vector(
@@ -144,7 +132,7 @@ pub fn second_add_force_uses_the_other_lane_formula_and_the_limit_argument(
     limit: f32,
 ) {
     let (word, saved) = enter_scope(e);
-    let mut controller = e.call(FIND_CONTROLLER, &args![node, CONTROLLER_RTTI]).u32();
+    let mut controller = engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_c570, crate::scene::passes::get_controller(e, crate::word_as(node), crate::word_as(CONTROLLER_RTTI)); registers node, CONTROLLER_RTTI).u32();
     if controller == 0 {
         controller = create_controller(e);
         e.vcall(controller, 0x98, &args![node]);

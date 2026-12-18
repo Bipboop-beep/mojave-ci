@@ -285,7 +285,9 @@ pub fn hk_serialize_util_save_tagfile(
         e.mem.set_u32(listener + 8, forwarded_listener);
         e.mem.set_u32(listener + 0xc, world);
         let contents = e.call(WORLD_GET_CONTENTS, &args![world, handle]).u32();
-        let result = e.call(0x00d48560, &engine_core::args![stream, listener, contents]).u32();
+        let result = e
+            .call(0x00d48560, &engine_core::args![stream, listener, contents])
+            .u32();
         e.call(DATA_OBJECT_DESTRUCTOR, &args![handle]);
         e.mem.set_u32(listener, BASE_OBJECT_VTABLE);
         e.call(WORLD_DESTRUCTOR, &args![world]);
@@ -479,7 +481,12 @@ fn load_new_packfile_in_frame(
         TYPE_INFO_REGISTRY_MERGE,
         &args![local_registry, type_info_registry],
     );
-    let resource = e.call(0x00d48760, &engine_core::args![error_details, header, stream, local_registry]).u32();
+    let resource = e
+        .call(
+            0x00d48760,
+            &engine_core::args![error_details, header, stream, local_registry],
+        )
+        .u32();
     let world = frame + 0x30;
     e.call(WORLD_CONSTRUCTOR, &args![world]);
     e.call(WORLD_SET_CLASS_REGISTRY, &args![world, class_registry]);
@@ -798,7 +805,12 @@ fn load_in_frame(
         if format <= FORMAT_XML_PACKFILE as i32 {
             let singleton = e.mem.u32(REGISTRIES_SINGLETON);
             let type_info_registry = e.vcall(singleton, 0xc, &args![]).u32();
-            let result = e.call(0x00d48760, &engine_core::args![error_details, info, stream, type_info_registry]).u32();
+            let result = e
+                .call(
+                    0x00d48760,
+                    &engine_core::args![error_details, info, stream, type_info_registry],
+                )
+                .u32();
             e.call(STRING_PTR_DESTRUCTOR, &args![info + 4]);
             return result;
         }
@@ -941,7 +953,12 @@ fn load_buffer_in_frame(
         .call(ISTREAM_CONSTRUCTOR, &args![istream, buffer, size])
         .u32();
     let reader = e.mem.u32(made + 8);
-    let result = e.call(0x00d48d30, &engine_core::args![reader, error_details, class_registry]).u32();
+    let result = e
+        .call(
+            0x00d48d30,
+            &engine_core::args![reader, error_details, class_registry],
+        )
+        .u32();
     e.call(ISTREAM_DESTRUCTOR, &args![istream]);
     result
 }
@@ -966,7 +983,12 @@ fn load_on_heap_in_frame(
     let format = e.mem.u32(info);
     match format {
         FORMAT_PACKFILE => {
-            let equal_at = e.call(0x00d493a0, &engine_core::args![info + 8, stream_slot, PLATFORM_LAYOUT_RULES]).u32();
+            let equal_at = e
+                .call(
+                    0x00d493a0,
+                    &engine_core::args![info + 8, stream_slot, PLATFORM_LAYOUT_RULES],
+                )
+                .u32();
             let equal = e.mem.u8(equal_at) != 0;
             if equal
                 && e.call(
@@ -975,7 +997,18 @@ fn load_on_heap_in_frame(
                 )
                 .bool()
             {
-                let result = e.call(0x00d48840, &engine_core::args![class_registry, stream, info, error_details, type_info_registry]).u32();
+                let result = e
+                    .call(
+                        0x00d48840,
+                        &engine_core::args![
+                            class_registry,
+                            stream,
+                            info,
+                            error_details,
+                            type_info_registry
+                        ],
+                    )
+                    .u32();
                 e.call(STRING_PTR_DESTRUCTOR, &args![info + 4]);
                 return result;
             }

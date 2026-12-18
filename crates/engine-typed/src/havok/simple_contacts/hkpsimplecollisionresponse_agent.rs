@@ -1,7 +1,12 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::contacts::shufps;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const FIXED_TYPE: u8 = 5;
 
 fn store_contact_basis(e: &mut Engine, normal: u32, rotation: u32) {
@@ -35,7 +40,7 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(a: Vec4, b: Vec4) -> Vec4 {
     let plus = mul(shufps(a, a, 0xc9), shufps(b, b, 0xd2));
     let minus = mul(shufps(a, a, 0xd2), shufps(b, b, 0xc9));
     sub(plus, minus)
@@ -45,7 +50,7 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn rows_times(v: Vec4, first: Vec4, second: Vec4, third: Vec4) -> Vec4 {
+pub(in crate::havok) fn rows_times(v: Vec4, first: Vec4, second: Vec4, third: Vec4) -> Vec4 {
     add_lanes(
         add_lanes(mul(splat(v[1]), second), mul(splat(v[0]), first)),
         mul(splat(v[2]), third),
@@ -56,33 +61,6 @@ fn splat(value: f32) -> Vec4 {
     [value; 4]
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
 type Vec4 = [f32; 4];
 
 fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
@@ -91,11 +69,6 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 
 fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn sum3(v: Vec4) -> f32 {
@@ -336,24 +309,6 @@ pub fn hk_simple_collision_response_solve_single_contact(
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

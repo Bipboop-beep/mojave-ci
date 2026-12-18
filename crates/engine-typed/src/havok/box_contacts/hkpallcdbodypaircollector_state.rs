@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const RECORD_SIZE: u32 = 0x10;
 
-fn chain_end(e: &Engine, start: u32) -> u32 {
+pub(in crate::havok) fn chain_end(e: &Engine, start: u32) -> u32 {
     let mut link = start;
     loop {
         let next = e.mem.u32(link + 0xc);

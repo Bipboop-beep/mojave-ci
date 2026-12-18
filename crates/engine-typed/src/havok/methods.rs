@@ -2163,7 +2163,14 @@ pub fn bhk_ragdoll_template_data_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x40;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_a1d0, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::destroys_a_template_data(e,crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_a1d0,
+        crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::destroys_a_template_data(
+            e,
+            crate::word_as(this)
+        )
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2181,7 +2188,14 @@ pub fn bhk_ragdoll_template_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x1c;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_af90, crate::havok::ragdoll_templates::bhkragdolltemplate_service::destroys_a_template(e,crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_af90,
+        crate::havok::ragdoll_templates::bhkragdolltemplate_service::destroys_a_template(
+            e,
+            crate::word_as(this)
+        )
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -5538,7 +5552,15 @@ pub fn query_argument(e: &mut Engine, text: u32, buffer: u32) -> u32 {
     const RECORD_2: u32 = 0x0106_3cbc;
     const RECORD_3: u32 = 0x010c_e594;
     const ARGUMENT_3: u32 = 2;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(buffer),crate::word_as(text)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_1c10,
+        crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(text)
+        )
+    );
     e.call(0x00d6_1840, &args![buffer, ARGUMENT, ARGUMENT_2, 1u32]);
     e.call(0x00d6_2190, &args![buffer, RECORD, RECORD_2, 1u32]);
     if e.call(0x00d6_1560, &args![buffer, RECORD_3]).u32() != 0 {
@@ -7458,7 +7480,16 @@ pub fn hk_dynamic_class_name_registry_register_class(
     } else {
         name
     };
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this.addr() + FIELD_C),crate::word_as(name),crate::word_as(class)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_74d0,
+        crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(
+            e,
+            crate::word_as(this.addr() + FIELD_C),
+            crate::word_as(name),
+            crate::word_as(class)
+        )
+    );
 }
 
 // Typed from 00d47fa0
@@ -8798,7 +8829,15 @@ pub fn initialize(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     e.mem.set_u32(at.wrapping_add(STEP_2), 0);
     e.mem.set_u32(at.wrapping_add(STEP_3), RECORD);
     let word = e.mem.u32(source.addr());
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(this),crate::word_as(word & MASK)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_1c10,
+        crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(
+            e,
+            crate::word_as(this),
+            crate::word_as(word & MASK)
+        )
+    );
     this
 }
 
@@ -9179,7 +9218,15 @@ pub fn hkp_mouse_picking_viewer_construct(e: &mut Engine, this: Ptr, contexts: P
     const STEP_5: u32 = 0x20;
     const VTABLE_FILTER: u32 = 0x010d_1cb4;
     let at = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(contexts)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(contexts)
+        )
+    );
     let spring = engine_core::x87::x87_quiet_bits(e.mem.u32(MOUSE_PICKING_SPRING));
     e.mem.set_u32(at.wrapping_add(STEP), spring);
     e.mem.set_u32(at.wrapping_add(STEP_2), 0);
@@ -9325,7 +9372,15 @@ pub fn hkp_toi_count_viewer_construct(e: &mut Engine, this: Ptr, world: u32) -> 
     const FIELD_4: u32 = 4;
     const FIELD_10: u32 = 0x10;
     let object = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(world)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(world)
+        )
+    );
     e.mem.set_u32(object + FIELD_28, RECORD);
     e.mem.set_u32(object + FIELD_2C, RECORD_2);
     e.mem.set_u32(object + FIELD_30, RECORD_3);
@@ -9539,7 +9594,15 @@ pub fn hkpconvexradiusviewer_construct(e: &mut Engine, this: Ptr, process_list: 
     const FIELD_3C: u32 = 0x3c;
     const FIELD_40: u32 = 0x40;
     let this = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(process_list)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(process_list)
+        )
+    );
     let colour_3c = e.mem.u32(COLOUR_AT_3C);
     let colour_40 = e.mem.u32(COLOUR_AT_40);
     e.mem.set_u32(this + FIELD_28, VTABLE_ENTITY_LISTENER_BASE);

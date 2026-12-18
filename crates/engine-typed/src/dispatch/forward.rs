@@ -6161,20 +6161,12 @@ pub fn hk_string_mem_set(e: &mut Engine, destination: Ptr, value: i32, size: u32
 
 // Typed from 00cb75f0
 pub fn bhk_sp_collision_object_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    const BHK_SP_COLLISION_OBJECT_LOAD_BINARY_TARGET: u32 = 0x00c8_7f60;
-    e.call(
-        BHK_SP_COLLISION_OBJECT_LOAD_BINARY_TARGET,
-        &args![this, stream],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7f60, crate::havok::shapes_objects_and_actions::bhkpcollisionobject_streaming::bhk_p_collision_object_load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
 }
 
 // Typed from 00cb7600
 pub fn bhk_sp_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    const BHK_SP_COLLISION_OBJECT_LINK_OBJECT_TARGET: u32 = 0x00c8_7f80;
-    e.call(
-        BHK_SP_COLLISION_OBJECT_LINK_OBJECT_TARGET,
-        &args![this, stream],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7f80, crate::havok::shapes_objects_and_actions::bhkpcollisionobject_streaming::bhk_p_collision_object_link_object(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
 }
 
 // Typed from 00cb7620

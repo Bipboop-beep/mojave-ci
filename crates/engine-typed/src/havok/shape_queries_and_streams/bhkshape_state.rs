@@ -1,3 +1,5 @@
+use crate::havok::blend_controller::enter_scope;
+use crate::havok::blend_controller::leave_scope;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -14,26 +16,11 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
-const SET_INTERNED_NAME: u32 = 0x00a5_b950;
-
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 
 fn allocation_size(count: u32, unit: u32) -> u32 {
     count.saturating_mul(unit)
 }
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 // Typed from 00c84fa0
 pub fn bhk_shape_build_display_from_hk_geometry(
@@ -112,7 +99,7 @@ pub fn bhk_shape_build_display_from_hk_geometry(
                 let interned = e.call(INTERN_STRING, &args![name]).u32();
                 let handle = e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), interned);
-                    e.call(SET_INTERNED_NAME, &args![shape, slot]);
+                    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_b950, crate::nimain::object_net::set_name(e, crate::word_as(shape), crate::word_as(slot)); words shape, slot);
                     e.mem.u32(slot.addr())
                 });
                 if handle != e.mem.u32(EMPTY_STRING) {

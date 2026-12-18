@@ -1,3 +1,4 @@
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::stream_transfer;
 use engine_core::prelude::*;
 fn write_to_stream(e: &mut Engine, stream: u32, buffer: u32, size: u32, counted: bool) {
     let io = e.mem.u32(stream + 0x250);
@@ -84,18 +85,4 @@ pub fn bhk_stream_save_binary_ov3(e: &mut Engine, stream: u32, array: Ptr) -> u3
         }
         result
     })
-}
-
-fn stream_transfer(e: &mut Engine, io: u32, offset: u32, buffer: u32, size: u32, counted: bool) {
-    let function = e.mem.u32(io + offset);
-    let done = if counted {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), size);
-            e.call(function, &args![io, buffer, size, slot, 1u32]).u32()
-        })
-    } else {
-        e.call(function, &args![io, buffer, size, 0u32, 0u32]).u32()
-    };
-    let position = e.mem.u32(io + 4);
-    e.mem.set_u32(io + 4, position.wrapping_add(done));
 }

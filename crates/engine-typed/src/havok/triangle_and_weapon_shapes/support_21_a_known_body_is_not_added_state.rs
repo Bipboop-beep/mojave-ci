@@ -1,25 +1,8 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::box_contacts::hkpallcdbodypaircollector_state::chain_end;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn chain_end(e: &Engine, start: u32) -> u32 {
-    let mut link = start;
-    loop {
-        let next = e.mem.u32(link + 0xc);
-        if next == 0 {
-            return link;
-        }
-        link = next;
-    }
-}
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 // Typed from 00cb9810
 pub fn a_known_body_is_not_added(e: &mut Engine, this: u32, first: u32, second: u32) {

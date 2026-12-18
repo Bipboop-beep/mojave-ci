@@ -53,7 +53,17 @@ pub fn hkp_default_world_maintenance_mgr_reset_world_time(
         let args_world_end = x87_quiet_bits(e.mem.u32(world + 0x1d4));
         let args_step_end = x87_quiet_bits(e.mem.u32(step + 4));
         let routine_word = e.mem.u32(world + 0x78);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0ed0, crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(e,crate::word_as(Ptr::<()>::new(island)),crate::word_as(f32::from_bits(args_step_end)),crate::word_as(f32::from_bits(args_world_end)),crate::word_as(routine_word)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_0ed0,
+            crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(
+                e,
+                crate::word_as(Ptr::<()>::new(island)),
+                crate::word_as(f32::from_bits(args_step_end)),
+                crate::word_as(f32::from_bits(args_world_end)),
+                crate::word_as(routine_word)
+            )
+        );
         index += 1;
     }
     e.vcall(simulation, SLOT_TIME_MOVED, &args![moved]);

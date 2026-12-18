@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-pub(super) fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![size]).u32();

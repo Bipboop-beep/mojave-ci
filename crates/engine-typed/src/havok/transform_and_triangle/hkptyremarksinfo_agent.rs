@@ -1,4 +1,6 @@
 use super::HkpTyremarksInfo;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::mesh_agents::hkpmoppbvtreeshape_object::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -73,15 +75,6 @@ const STRENGTH_MAX: f32 = 255.0;
 
 const STRENGTH_RANGE: f64 = 255.0;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
-}
-
 // Typed from 00e39fd0
 pub fn update_tyremarks_info(e: &mut Engine, this: Ptr<HkpTyremarksInfo>, time: f32, vehicle: Ptr) {
     let body = e.mem.u32(vehicle.addr() + 0x18);
@@ -110,11 +103,4 @@ pub fn update_tyremarks_info(e: &mut Engine, this: Ptr<HkpTyremarksInfo>, time: 
         count = i32::from(e.mem.u8(data + 0x20) as i8);
         i += 1;
     }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

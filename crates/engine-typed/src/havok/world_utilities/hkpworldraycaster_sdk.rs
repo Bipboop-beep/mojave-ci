@@ -1,71 +1,14 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent3_vector::profile_record;
+use crate::havok::mesh_pools::max_ps;
+use crate::havok::mesh_pools::min_ps;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const LABEL_CAST_RAY_GROUP: u32 = 0x010c_9278;
 
 const LABEL_END: u32 = 0x010c_41f8;
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dst[lane] > src[lane] {
-            dst[lane]
-        } else {
-            src[lane]
-        }
-    })
-}
-
-fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dst[lane] < src[lane] {
-            dst[lane]
-        } else {
-            src[lane]
-        }
-    })
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let index: u32 = e.global(MONITOR_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-type Vec4 = [f32; 4];
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const LABEL_CAST_RAYS_FROM_SINGLE_POINT: u32 = 0x010c_9288;
 

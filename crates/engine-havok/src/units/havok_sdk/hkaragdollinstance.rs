@@ -599,7 +599,7 @@ fn assign_array(e: &mut Engine, this: u32, field: u32, source: u32) {
 
 /// `addReference` on every non-null entry of the array at `this + field`, the size read again for
 /// every entry.
-fn add_references(e: &mut Engine, this: u32, field: u32) {
+fn retain_array_entries(e: &mut Engine, this: u32, field: u32) {
     let mut k = 0u32;
     while (k as i32) < e.mem.i32(this + field + 4) {
         let object = e.mem.u32(e.mem.u32(this + field).wrapping_add(4 * k));
@@ -654,8 +654,8 @@ pub fn fn_00ce22c0(e: &mut Engine, this: Ptr, bodies: Ptr, constraints: Ptr, ske
     e.mem.set_u32(this + 0x2c, skeleton);
     assign_array(e, this, 8, bodies.addr());
     assign_array(e, this, 0x14, constraints.addr());
-    add_references(e, this, 8);
-    add_references(e, this, 0x14);
+    retain_array_entries(e, this, 8);
+    retain_array_entries(e, this, 0x14);
 }
 
 // Translated from 00ce2510 (decompiled, FalloutNV.exe 1.4.0.525)

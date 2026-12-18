@@ -1,9 +1,7 @@
+use crate::havok::simple_contacts::hkpsimpleshapephantom_dispatch::item_address;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn item_address(table: u32, index: i32) -> u32 {
-    table.wrapping_add((index as u32).wrapping_mul(4))
-}
 
 // Typed from 00d1f230
 pub fn hkp_simple_shape_phantom_is_overlapping_collidable_added(

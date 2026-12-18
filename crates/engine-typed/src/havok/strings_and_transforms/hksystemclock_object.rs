@@ -1,8 +1,8 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const BUSY_LOOP_ITERATIONS: u32 = 5000;
 
 const CACHED_TICKS_PER_SECOND: u32 = 0x0126_9cc8;
-
 
 const INITIAL_RATIO: u32 = 0x0106_b798;
 
@@ -60,12 +60,4 @@ pub fn hk_windows_system_clock_get_ticks_per_second(e: &mut Engine, this: Ptr) -
     e.mem.set_u32(CACHED_TICKS_PER_SECOND, rate.eax);
     e.mem.set_u32(CACHED_TICKS_PER_SECOND + 4, rate.edx);
     u64::from(rate.edx) << 32 | u64::from(rate.eax)
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }

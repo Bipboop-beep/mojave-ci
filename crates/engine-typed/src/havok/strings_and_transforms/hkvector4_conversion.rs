@@ -1,13 +1,9 @@
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes as load;
+use crate::havok::convex_geometry::hkpconvexshape_sdk::store_lanes as store;
+use crate::havok::vector_geometry::shuffle_lanes as shufps;
 use engine_core::prelude::*;
 fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::addps(a, b)
-}
-
-fn load(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
 }
 
 fn mul(a: Lanes, b: Lanes) -> Lanes {
@@ -35,20 +31,6 @@ fn rotate_by_quaternion(
     let combined = add_lanes(along, dot_q);
     let sum = add_lanes(cross_w, combined);
     add_lanes(sum, sum)
-}
-
-fn shufps(dest: Lanes, src: Lanes, imm: u8) -> Lanes {
-    let pick = |v: Lanes, shift: u8| v[usize::from((imm >> shift) & 3)];
-    [pick(dest, 0), pick(dest, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
 }
 
 fn sub(a: Lanes, b: Lanes) -> Lanes {

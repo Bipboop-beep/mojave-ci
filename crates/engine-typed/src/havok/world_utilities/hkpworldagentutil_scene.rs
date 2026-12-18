@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 // Typed from 00cc0f40
 pub fn hkp_world_agent_util_add_agent(
@@ -16,7 +16,16 @@ pub fn hkp_world_agent_util_add_agent(
         && e.mem.u32(owner_a.wrapping_add(0xcc)) != e.mem.u32(owner_b.wrapping_add(0xcc))
     {
         let world = e.mem.u32(owner_a.wrapping_add(8));
-        typed_call!(FAMILY,0x00cb_5570, crate::havok::entity_simulation::hkp_world_operation_util_merge_islands(e, Ptr::new(world), Ptr::new(owner_a), Ptr::new(owner_b)));
+        typed_call!(
+            FAMILY,
+            0x00cb_5570,
+            crate::havok::entity_simulation::hkp_world_operation_util_merge_islands(
+                e,
+                Ptr::new(world),
+                Ptr::new(owner_a),
+                Ptr::new(owner_b)
+            )
+        );
     }
     let group_a = e.mem.u32(owner_a.wrapping_add(0xcc));
     let group_b = e.mem.u32(owner_b.wrapping_add(0xcc));
@@ -62,16 +71,7 @@ pub fn hkp_world_agent_util_add_agent(
                 )
                 .u32();
         }
-        e.call(
-            0x00cf_df60,
-            &args![
-                first_value,
-                second_value,
-                input,
-                frame.wrapping_add(0x2c),
-                frame.wrapping_add(0x28)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_df60, crate::havok::collision_manifolds::hk_agent_nn_machine_get_agent_type(e, crate::word_as(first_value), crate::word_as(second_value), crate::word_as(input), crate::word_as(frame.wrapping_add(0x2c)), crate::word_as(frame.wrapping_add(0x28))); words first_value, second_value, input, frame.wrapping_add(0x2c), frame.wrapping_add(0x28));
         if e.mem.u32(frame.wrapping_add(0x28)) != 0 {
             std::mem::swap(&mut first, &mut second);
             std::mem::swap(&mut first_value, &mut second_value);
@@ -86,20 +86,7 @@ pub fn hkp_world_agent_util_add_agent(
         let type_number = e.vcall(object, 0xc, &args![first, second, input]).u32();
         let output = e.mem.u32(frame.wrapping_add(0x2c));
         let flag = e.mem.u32(frame.wrapping_add(0x18));
-        e.call(
-            0x00cf_e8a0,
-            &args![
-                chosen.wrapping_add(0x58),
-                first,
-                first_value,
-                second,
-                second_value,
-                flag,
-                output,
-                input,
-                type_number
-            ],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_e8a0, crate::havok::collision_manifolds::hk_agent_nn_machine_create_agent(e, crate::word_as(chosen.wrapping_add(0x58)), crate::word_as(first), crate::word_as(first_value), crate::word_as(second), crate::word_as(second_value), crate::word_as(flag), crate::word_as(output), crate::word_as(input), crate::word_as(type_number)); registers chosen.wrapping_add(0x58), first, first_value, second, second_value, flag, output, input, type_number)
         .u32()
     })
 }

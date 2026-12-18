@@ -4,7 +4,8 @@ pub mod bhkhingeconstraint_link;
 pub mod bhkhingelimitsconstraint_link;
 pub mod bhklimitedhingeconstraint_object;
 pub mod bhkmalleableconstraint_object;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 entry!(0x00ca_a010,bhkmalleableconstraint_object::hk_malleable_constraint_cinfo_get_viewer_strings(Ptr, u32)),
 entry!(0x00ca_a250,bhklimitedhingeconstraint_object::clone_data_copies_the_blocks_and_the_floats(Ptr, u32, u32)),
 entry!(0x00ca_a4a0,bhklimitedhingeconstraint_object::bhk_limited_hinge_constraint_create_clone(Ptr, u32) -> u32),
@@ -17,4 +18,5 @@ entry!(0x00cc_8520,bhkhingelimitsconstraint_link::factory_builds_a_constraint_or
 entry!(0x00cc_86c0,bhkhingelimitsconstraint_link::hk_hinge_limits_constraint_cinfo_create_data(Ptr) -> u32),
 entry!(0x00cc_8770,bhkhingelimitsconstraint_link::bhk_hinge_limits_constraint_create_clone(Ptr, u32) -> u32),
 entry!(0x00cc_8ad0,bhkhingelimitsconstraint_link::hk_hinge_limits_constraint_cinfo_get_viewer_strings(Ptr, u32)),
-]}
+]
+}

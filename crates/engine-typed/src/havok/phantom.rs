@@ -17,8 +17,7 @@ use super::FAMILY;
 /// `MemoryManager` allocation (`00aa3e40`, `this` = the manager at `011f6238`, `(size)`).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// `bhkPhantom::GetViewerStrings` (Xbox PDB).
-const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
+
 /// Writes the two AABB corners of the phantom (`this`) to the 32 bytes at its argument
 /// (`006288c0`, unnamed in the engine map).
 const WRITE_AABB: u32 = 0x0062_88c0;
@@ -198,7 +197,7 @@ pub fn bhk_aabb_phantom_init(e: &mut Engine, this: Ptr, info: Ptr) {
 // Typed from 00c9f970
 pub fn bhk_aabb_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let (word, saved) = enter_scope(e);
-    e.call(PHANTOM_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_f480, crate::havok::shapes_objects_and_actions::bhkphantom_object::bhk_phantom_get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); words this, strings);
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));

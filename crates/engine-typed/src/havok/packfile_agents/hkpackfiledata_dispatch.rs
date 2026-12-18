@@ -65,7 +65,14 @@ pub fn hkp_packfile_data_call_destructors(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u32(base + 8, 0);
     e.call(MAP_CLEAR, &args![base + 0x10]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7760, crate::havok::strings_and_transforms::hkstringmap_record::hk_cached_hash_map_clear(e,crate::word_as(Ptr::<()>::new(base + 0x1c))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7760,
+        crate::havok::strings_and_transforms::hkstringmap_record::hk_cached_hash_map_clear(
+            e,
+            crate::word_as(Ptr::<()>::new(base + 0x1c))
+        )
+    );
 }
 
 // Typed from 00e05950

@@ -1,3 +1,4 @@
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes;
 use engine_core::prelude::*;
 const ABS_MASK: u32 = 0x0101_7d10;
 
@@ -5,13 +6,6 @@ const SIGN_MASK: u32 = 0x010c_44d0;
 
 fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::addps(a, b)
-}
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
 }
 
 fn mask_lanes(e: &Engine, mask_addr: u32, value: Lanes, xor: bool) -> Lanes {

@@ -20,14 +20,14 @@ const STATIC_FLAG: u32 = 0x0126_ef8c;
 
 const STATIC_SCALE: u32 = 0x0126_ef88;
 
-fn andps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn andps(dest: Vec4, source: Vec4) -> Vec4 {
     let (d, s) = (lane_bits(dest), lane_bits(source));
     from_lane_bits(std::array::from_fn(|lane| d[lane] & s[lane]))
 }
 
 type Vec4 = [f32; 4];
 
-fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
+pub(in crate::havok) fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(bits[lane]))
 }
 

@@ -330,15 +330,6 @@ fn stand_ins(e: &mut Engine) {
         copy_vector(e, a[1] + 0x40, ROTATION_SET);
         Ret::default()
     });
-    e.register(ADD_PROPERTY, |e, a| {
-        let properties = e.mem.alloc(0x10);
-        e.mem.set_u32(a[0] + 0x78, properties);
-        e.mem.set_u32(a[0] + 0x7c, 1);
-        e.mem.set_u32(properties, a[1]);
-        e.mem.set_u32(properties + 8, a[2]);
-        e.mem.set_u32(properties + 0xc, a[3]);
-        Ret::default()
-    });
     e.register(COPY_VECTOR4, |e, a| {
         assert!(
             a[0] % MOVAPS_ALIGN == 0 && a[1] % MOVAPS_ALIGN == 0,

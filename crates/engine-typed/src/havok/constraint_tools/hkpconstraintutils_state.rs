@@ -20,7 +20,7 @@ fn copy_atom_vectors(e: &mut Engine, data: u32, limits: u32) {
     }
 }
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
+pub(in crate::havok) fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     for word in 0..count {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);

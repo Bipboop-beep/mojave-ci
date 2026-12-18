@@ -1,9 +1,10 @@
-use engine_core::prelude::*;
+use crate::havok::actions::enter_scope;
+use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::allocate_sized;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
-const BV_TREE_GET_VIEWER_STRINGS: u32 = 0x00ca_5190;
 
 const FORMAT: u32 = 0x0040_6d00;
 
@@ -13,15 +14,7 @@ const NAME_CODE: u32 = 0x010c_a3e4;
 
 const NAME_CODE_OFFSET: u32 = 0x010c_a3d4;
 
-const POINT_FROM_VECTOR: u32 = 0x0045_8620;
-
-const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-
 const RTTI_MOPP: u32 = 0x0126_8658;
-
-const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
-
-const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 
 const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
 
@@ -29,27 +22,12 @@ const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
 
 const VTABLE_MOPP_CODE: u32 = 0x0102_e368;
 
-fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
-    let heap = allocator(e);
-    let block = e.vcall(heap, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 // Typed from 00cca570
 pub fn bhk_mopp_bv_tree_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let (word, saved) = enter_scope(e);
-    e.call(BV_TREE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_5190, crate::havok::bv_tree_shape::bhk_bv_tree_shape_get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); words this, strings);
     let name = e.mem.u32(RTTI_MOPP);
-    let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     push_viewer_string(e, strings, text);
     let shape = if this.addr() != 0 {
         e.mem.u32(this.addr() + 8)
@@ -63,12 +41,12 @@ pub fn bhk_mopp_bv_tree_shape_get_viewer_strings(e: &mut Engine, this: Ptr, stri
     };
     let text = e.with_stack(0x20, |e, buffer| {
         e.call(FORMAT, &args![buffer, 0x20u32, FORMAT_CODE, source]);
-        e.call(VIEWER_STRING_TEXT, &args![NAME_CODE, buffer]).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d5e0, crate::nimain::viewer_strings::str_value(e, crate::word_as(NAME_CODE), crate::word_as(buffer)); registers NAME_CODE, buffer).u32()
     });
     push_viewer_string(e, strings, text);
     let text = e.with_stack(12, |e, point| {
-        e.call(POINT_FROM_VECTOR, &args![point, source.wrapping_add(0x10)]);
-        e.call(POINT_GET_VIEWER_STRING, &args![point, NAME_CODE_OFFSET])
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(point), crate::word_as(source.wrapping_add(0x10))); words point, source.wrapping_add(0x10));
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e, crate::word_as(point), crate::word_as(NAME_CODE_OFFSET)); registers point, NAME_CODE_OFFSET)
             .u32()
     });
     push_viewer_string(e, strings, text);
@@ -128,7 +106,18 @@ pub fn bhk_mopp_bv_tree_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     e.mem.set_u8(block + 0x2c, 2);
     let object = allocate_sized(e, 0x50);
     let child = e.mem.u32(info + 4);
-    let shape = typed_call!(FAMILY,0x00cc_9d00, crate::havok::methods::bhkmoppbvtreeshape_construct(e, Ptr::new(object), child, block, code)).addr();
+    let shape = typed_call!(
+        FAMILY,
+        0x00cc_9d00,
+        crate::havok::methods::bhkmoppbvtreeshape_construct(
+            e,
+            Ptr::new(object),
+            child,
+            block,
+            code
+        )
+    )
+    .addr();
     e.call(REMOVE_REFERENCE, &args![block]);
     if built != 0 {
         e.call(REMOVE_REFERENCE, &args![built]);
@@ -137,29 +126,4 @@ pub fn bhk_mopp_bv_tree_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     e.call(REMOVE_REFERENCE, &args![shape]);
     e.vcall(this.addr(), 0xbc, &args![info]);
     e.mem.set_u32(word, saved);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
-
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }

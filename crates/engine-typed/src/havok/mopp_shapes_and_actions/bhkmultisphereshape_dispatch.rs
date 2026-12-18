@@ -1,5 +1,7 @@
-use engine_core::prelude::*;
+use crate::havok::actions::enter_scope;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn reserve_spheres(e: &mut Engine, array: u32, wanted: i32) {
     let heap = allocator(e);
@@ -22,20 +24,6 @@ fn reserve_spheres(e: &mut Engine, array: u32, wanted: i32) {
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 // Typed from 00cb7c60
 pub fn bhk_multi_sphere_shape_copy_cinfo(e: &mut Engine, this: Ptr, info: u32) {

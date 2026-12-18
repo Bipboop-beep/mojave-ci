@@ -12,7 +12,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-fn add_reference(e: &mut Engine, object: u32) {
+pub(in crate::havok) fn add_reference(e: &mut Engine, object: u32) {
     if object != 0 {
         e.call(ADD_REFERENCE, &args![object]);
     }
@@ -95,7 +95,7 @@ fn assign_reference_array(e: &mut Engine, this_array: u32, source_array: u32, sk
     e.mem.set_i32(this_array + 4, new_size);
 }
 
-fn remove_reference(e: &mut Engine, object: u32) {
+pub(in crate::havok) fn remove_reference(e: &mut Engine, object: u32) {
     if object != 0 {
         e.call(REMOVE_REFERENCE, &args![object]);
     }

@@ -2,9 +2,10 @@ use super::shared::addps;
 use super::shared::mulps;
 use super::shared::shufps;
 use super::shared::subps;
+use crate::havok::geometry_support::corner_weights::addss;
+use crate::havok::geometry_support::height_samples::reserve_block;
 
 use super::shared::load_vec;
-use super::shared::sse_lane;
 use super::shared::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -29,45 +30,6 @@ fn rotate_and_translate(e: &Engine, rotation: Vec4, v: Vec4, translation: Vec4) 
 }
 
 const ROTATION_CONSTANT: u32 = 0x010c_71e0;
-
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a + b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
-
-
-fn reserve_block(e: &mut Engine, allocator: u32, array: u32, count: i32, size: i32) {
-    let flags = e.mem.u32(array.wrapping_add(8));
-    let capacity = flags & 0x3fff_ffff;
-    if (capacity as i32) >= count {
-        return;
-    }
-    if (flags as i32) >= 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            allocator,
-            FREE_SLOT,
-            &args![data, (capacity as i32).wrapping_mul(size)],
-        );
-    }
-    let bytes = count.wrapping_mul(size);
-    let granted = e.with_stack(4, |e, slot| {
-        let slot = slot.addr();
-        e.mem.set_i32(slot, bytes);
-        let block = e.vcall(allocator, ALLOCATE_SLOT, &args![slot]).u32();
-        e.mem.set_u32(array, block);
-        e.mem.i32(slot)
-    });
-    e.mem.set_i32(array.wrapping_add(8), granted / size);
-}
-
-const ALLOCATE_SLOT: u32 = 0xc;
-
-const FREE_SLOT: u32 = 0x10;
 
 // Typed from 00e401d0
 pub fn identity_rotation_only_translates_the_position(
@@ -119,7 +81,15 @@ pub fn copy_constructor_allocates_and_copies_both_arrays(
     source: u32,
 ) -> u32 {
     let this = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_f500, crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(e,crate::word_as(this),crate::word_as(source)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_f500,
+        crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     e.mem.set_u32(this, 0x010e_5474);
     e.mem.set_u32(this.wrapping_add(0x28), 0);
     e.mem.set_u32(this.wrapping_add(0x2c), 0);

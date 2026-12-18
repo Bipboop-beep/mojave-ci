@@ -495,7 +495,15 @@ pub fn fn_00cc8dc0(e: &mut Engine) -> u32 {
 pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     let me = this.addr();
     e.vcall(me, 0x10, &args![]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0f40, crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(e,crate::word_as(stream),crate::word_as(me + 0x20)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_0f40,
+        crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(
+            e,
+            crate::word_as(stream),
+            crate::word_as(me + 0x20)
+        )
+    );
     let data = e.mem.u32(me + 4);
     if (e.mem.u32(me + 0x24) as i32) > 0 {
         let mut index = 0i32;
@@ -528,7 +536,15 @@ pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream:
 pub fn hk_ball_socket_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     let me = this.addr();
     let data = e.mem.u32(me + 4);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0cf0, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary(e,crate::word_as(stream),crate::word_as(me + 0x20)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_0cf0,
+        crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary(
+            e,
+            crate::word_as(stream),
+            crate::word_as(me + 0x20)
+        )
+    );
     for word in CHAIN_DATA_WORDS {
         transfer(e, stream.addr(), 0x250, 0xc, data + word, 4);
     }

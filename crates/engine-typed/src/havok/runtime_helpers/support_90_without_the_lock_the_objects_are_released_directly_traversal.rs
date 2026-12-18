@@ -62,7 +62,7 @@ pub fn without_the_lock_the_objects_are_released_directly(
     remove_references(e, objects.addr(), count, stride);
 }
 
-fn count_main_lock() {
+pub(in crate::havok) fn count_main_lock() {
     if engine_core::hitch::on() && !engine_core::real_threads::on_other_game_thread() {
         engine_core::hitch::one(engine_core::hitch::Count::HavokRefLocks);
     }

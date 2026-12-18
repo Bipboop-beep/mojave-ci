@@ -1,40 +1,13 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::contact_storage::hkpsavecontactpointsutil_saved_contacts::free_block;
+use crate::havok::contact_storage::hkpsavecontactpointsutil_saved_contacts::grow_array;
+use crate::havok::convex_hulls::reset_array_header as init_empty_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 fn allocate(e: &mut Engine, size: u32) -> u32 {
     let allocator = allocator(e);
     e.vcall(allocator, 4, &args![size]).u32()
-}
-
-fn grow_array(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
-    let allocator = allocator(e);
-    let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < wanted {
-        let doubled = capacity.wrapping_add(capacity);
-        let new_capacity = if wanted < doubled { doubled } else { wanted };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                new_capacity,
-                element_size as i32
-            )
-        );
-    }
-}
-
-fn init_empty_array(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 fn convert_contact_group_in_frame(
@@ -283,11 +256,6 @@ fn serialize_1n_track_in_frame(
         }
     }
     0
-}
-
-fn free_block(e: &mut Engine, block: u32, size: u32) {
-    let allocator = allocator(e);
-    e.vcall(allocator, 8, &args![block, size]);
 }
 
 // Typed from 00dcd950

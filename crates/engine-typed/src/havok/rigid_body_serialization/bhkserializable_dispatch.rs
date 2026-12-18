@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const VSLOT_CINFO_SIZE: u32 = 0xa8;
 
-fn create_cinfo(e: &mut Engine, this: u32) -> (u32, u32) {
+pub(in crate::havok) fn create_cinfo(e: &mut Engine, this: u32) -> (u32, u32) {
     e.with_stack(4, |e, created| {
         let cinfo = e.vcall(this, VSLOT_CREATE_CINFO, &args![created]).u32();
         (cinfo, e.mem.u32(created.addr()))

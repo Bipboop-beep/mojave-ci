@@ -1,3 +1,6 @@
+use crate::havok::ragdoll_motion::release_reference as release;
+use crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::free_array_buffer;
+use crate::havok::ragdoll_templates::bhkragdolltemplate_link::transfer;
 use engine_core::prelude::*;
 
 const VTABLE_BALL_AND_SOCKET_CINFO: u32 = 0x010c_8cc8;
@@ -8,35 +11,9 @@ const EXTRA_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
 
 const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 
-fn transfer(e: &mut Engine, stream: u32, file_slot: u32, function: u32, buffer: u32, size: u32) {
-    let file = e.mem.u32(stream + file_slot);
-    let routine = e.mem.u32(file + function);
-    let count = e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), size);
-        e.call(routine, &args![file, buffer, size, slot, 1u32])
-            .u32()
-    });
-    let position = e.mem.u32(file + 4);
-    e.mem.set_u32(file + 4, position.wrapping_add(count));
-}
-
-const EXTRA_DATA_LINK_OBJECT: u32 = 0x00a7_b3b0;
-
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const STREAM_GET_LINK_OBJECT: u32 = 0x00a6_3430;
-
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object + 4]).u32() == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-const EXTRA_DATA_SAVE_BINARY: u32 = 0x00a7_b2c0;
-
-const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 
 const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 
@@ -115,13 +92,6 @@ const ARRAY_RESERVED: u32 = 0xc;
 const ARRAY_SIZE: u32 = 8;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-
-fn free_array_buffer(e: &mut Engine, array: u32, buffer: u32) {
-    e.vcall(array, 8, &args![buffer]);
-    e.mem.set_u32(array + ARRAY_BUFFER, 0);
-    e.mem.set_u32(array + 0xc, 0);
-    e.mem.set_u32(array + ARRAY_SIZE, 0);
-}
 
 // Typed from 00cb9930
 pub fn moves_items_forwards_or_backwards_one_by_one(
@@ -231,7 +201,7 @@ pub fn bhk_ragdoll_template_data_save_binary(e: &mut Engine, this: Ptr, stream: 
 // Typed from 00cb9ee0
 pub fn bhk_ragdoll_template_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
-    e.call(EXTRA_DATA_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b3b0, crate::nimain::extra_data::link_object(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     if e.mem.u32(me + 0x14) == 0 {
         return;
     }
@@ -259,7 +229,7 @@ pub fn bhk_ragdoll_template_link_object(e: &mut Engine, this: Ptr, stream: Ptr) 
 // Typed from 00cb9f60
 pub fn bhk_ragdoll_template_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
-    e.call(EXTRA_DATA_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b2c0, crate::nimain::extra_data::save_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     let count = e.mem.u32(me + 0x14);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), count);
@@ -276,7 +246,7 @@ pub fn bhk_ragdoll_template_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
 // Typed from 00cba340
 pub fn bhk_ragdoll_template_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
-    e.call(OBJECT_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     e.call(STREAM_LOAD_FIXED_STRING, &args![stream, me + 8]);
     for offset in [0x2cu32, 0x30, 0x34, 0x38, 0x3c] {
         transfer(e, stream.addr(), 0x24c, 8, me + offset, 4);

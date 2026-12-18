@@ -1,3 +1,5 @@
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::fld;
+use crate::havok::data_objects::sse as sse_lane;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -20,17 +22,6 @@ const INFO_DELTA_TIME: u32 = 0x10c;
 const INFO_NUM_STEPS: u32 = 0x114;
 
 const FRAME_SIZE: u32 = 0x210;
-
-fn sse_lane(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
 
 fn sse_add(dest: u32, source: u32) -> u32 {
     sse_lane(dest, source, |a, b| a + b)
@@ -81,10 +72,6 @@ struct Constants {
     delta_time: f64,
     /// `ST0`: the `double` at `01016ff0`.
     one_and_a_half: f64,
-}
-
-fn fld(e: &Engine, address: u32) -> f64 {
-    x87_load32(e.mem.u32(address))
 }
 
 fn m32(e: &Engine, address: u32) -> f64 {

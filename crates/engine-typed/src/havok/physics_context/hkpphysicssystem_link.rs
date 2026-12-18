@@ -1,3 +1,5 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::physics_context::hkpphysicssystem_callback::element;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -12,11 +14,6 @@ const DONT_DEALLOCATE: u32 = 0x8000_0000;
 const NAME: u32 = 0x38;
 
 const PHANTOMS: u32 = 0x2c;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 fn array_release(e: &mut Engine, array: u32) {
     let allocator = allocator(e);
@@ -50,11 +47,6 @@ fn array_set_size(e: &mut Engine, array: u32, size: i32) {
         );
     }
     e.mem.set_i32(array + 4, size);
-}
-
-fn element(e: &Engine, array: u32, index: i32) -> u32 {
-    let data = e.mem.u32(array);
-    e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)))
 }
 
 fn index_of(e: &Engine, array: u32, value: u32) -> i32 {

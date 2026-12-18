@@ -1,3 +1,5 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::convex_hulls::reset_array_header as init_empty_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -11,7 +13,7 @@ fn adjusted_pointer(e: &Engine, pointer: u32) -> u32 {
     }
 }
 
-fn grow_array(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
+pub(in crate::havok) fn grow_array(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
     let allocator = allocator(e);
     let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
     if capacity < wanted {
@@ -31,24 +33,13 @@ fn grow_array(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
     }
 }
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 const ADDED_EVENT_FLOAT: u32 = 0x0104_da48;
 
 const COLLISION_FRAME: u32 = 0x3100;
 
-fn free_block(e: &mut Engine, block: u32, size: u32) {
+pub(in crate::havok) fn free_block(e: &mut Engine, block: u32, size: u32) {
     let allocator = allocator(e);
     e.vcall(allocator, 8, &args![block, size]);
-}
-
-fn init_empty_array(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
 }
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;

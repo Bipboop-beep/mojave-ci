@@ -1,6 +1,8 @@
 use super::HkCachedHashMap;
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::strings_and_transforms::hkstringmap_dispatch::word_address;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const EMPTY: u32 = 0xffff_ffff;
 
@@ -22,17 +24,7 @@ fn string_hash(e: &Engine, key: u32) -> u32 {
     hash
 }
 
-fn word_address(e: &Engine, this: Ptr<HkCachedHashMap>, index: u32) -> u32 {
-    e.get(this, HkCachedHashMap::m_elem)
-        .wrapping_add(index.wrapping_mul(4))
-}
-
 const SLOT_BYTES: u32 = 0xc;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00d874d0
 pub fn hk_cached_hash_map_insert(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr, value: u32) {

@@ -1,11 +1,7 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use engine_core::prelude::*;
-use crate::havok::FAMILY;
-use engine_core::typed_call;
-const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
-const MAP_CLEANUP: u32 = 0x00a2_9680;
+
 const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
-
-
 
 const PROCESS_HANDLER_VTABLE: u32 = 0x010d_1528;
 
@@ -16,11 +12,6 @@ const SERVER_HANDLER_PROCESS_HANDLER_VTABLE: u32 = 0x010d_1578;
 const SERVER_HANDLER_PROCESS_VTABLE: u32 = 0x010d_1558;
 
 const SERVER_HANDLER_VTABLE: u32 = 0x010d_1598;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 fn storage_bytes(flags: u32) -> u32 {
     (flags & 0x3fff_ffff).wrapping_mul(4)
@@ -73,8 +64,8 @@ pub fn hk_server_process_handler_destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this + 0x38, 0);
     let map = this + 0x2c;
     let allocator = router_allocator(e);
-    e.call(MAP_CLEAR_AND_DEALLOCATE, &args![map, allocator]);
-    e.call(MAP_CLEANUP, &args![map]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a90, crate::havok::operations::hk_map_base_u32_clear_and_deallocate(e, crate::word_as(map), crate::word_as(allocator)); words map, allocator);
+    engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words map);
     e.mem.set_u32(this + 0x24, BASE_OBJECT_VTABLE);
     e.mem.set_u32(this + 0xc, PROCESS_VTABLE);
     e.mem.set_u32(this + 8, PROCESS_HANDLER_VTABLE);

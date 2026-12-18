@@ -1,8 +1,6 @@
+use crate::havok::contact_storage::terrain_cast_havok::stored;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
-fn stored(x: f64) -> f32 {
-    f32::from_bits(engine_core::x87::x87_store32(x))
-}
 
 // Typed from 00e2d6c0
 pub fn closest_pair(e: &mut Engine, a: u32, b: u32, out: u32, first: u32, second: u32) {

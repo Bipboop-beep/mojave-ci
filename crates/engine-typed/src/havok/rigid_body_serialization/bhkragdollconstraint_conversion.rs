@@ -1,3 +1,6 @@
+use crate::havok::actions::count_up as increment_count;
+use crate::havok::actions::enter_scope;
+use crate::havok::ragdoll_motion::push_viewer_string;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,14 +8,7 @@ const COUNT_RAGDOLL_CONSTRAINT: u32 = 0x0126_860c;
 
 const VTABLE_RAGDOLL_CONSTRAINT: u32 = 0x010c_8bec;
 
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn new_constraint(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn new_constraint(e: &mut Engine) -> u32 {
     let object = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e,crate::word_as(0x10u32)); registers 0x10u32).u32();
     if object == 0 {
         return 0;
@@ -32,16 +28,16 @@ fn new_constraint(e: &mut Engine) -> u32 {
 
 const COUNT_CONSTRAINT: u32 = 0x0126_8188;
 
-const SCOPE_WORD: u32 = 0x2b4;
-
 const VTABLE_CONSTRAINT: u32 = 0x0108_febc;
 
-fn increment_count(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
-fn stream_transfer(e: &mut Engine, owner: u32, field: u32, slot: u32, buffer: u32, size: u32) {
+pub(in crate::havok) fn stream_transfer(
+    e: &mut Engine,
+    owner: u32,
+    field: u32,
+    slot: u32,
+    buffer: u32,
+    size: u32,
+) {
     let stream = e.mem.u32(owner + field);
     let callback = e.mem.u32(stream + slot);
     e.with_stack(4, |e, count| {
@@ -76,29 +72,6 @@ const VECTOR_NAMES: [(u32, u32); 6] = [
     (0x70, 0x010c_9c5c),
     (0x60, 0x010c_9c50),
 ];
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(strings),
-                crate::word_as(size),
-                crate::word_as(slot)
-            )
-        );
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00cc69d0
 pub fn bhk_ragdoll_constraint_create_clone(e: &mut Engine, this: Ptr, options: u32) -> Ptr {

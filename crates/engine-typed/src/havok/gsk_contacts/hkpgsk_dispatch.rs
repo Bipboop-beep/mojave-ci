@@ -6,7 +6,7 @@ const EDGE_TABLE_SECOND: u32 = 0x010c_b442;
 
 const MINUS_ONE: u32 = 0x0101_2054;
 
-pub(super) fn ld(e: &Engine, at: u32) -> Vec4 {
+pub(in crate::havok) fn ld(e: &Engine, at: u32) -> Vec4 {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
 }
 

@@ -91,7 +91,7 @@ fn send_object_request(
     }))
 }
 
-fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
+pub(in crate::havok) fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
     let record = e.call(OBJECT_RECORD, &args![object]).u32();
     record != 0 && e.mem.u32(record + 0xc) & 2 != 0
 }
@@ -510,7 +510,15 @@ pub fn hk_debug_display_display_geometry(
 pub fn bhk_extended_mesh_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.with_stack(8, |e, locals| {
         let cinfo = e.vcall(this.addr(), 0xb4, &args![locals.addr() + 3]).u32();
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_4d00,
+            crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+                e,
+                crate::word_as(this),
+                crate::word_as(stream)
+            )
+        );
         let reader = e.mem.u32(stream + STREAM_INPUT);
         super::bshavok::stream_transfer(e, reader, READ_SLOT, cinfo + 8, 4, Some(4), 1);
         let reader = e.mem.u32(stream + STREAM_INPUT);

@@ -1,12 +1,8 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const AGENT_VTABLE: u32 = 0x010c_edd4;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00d376b0
 pub fn the_constructor_makes_an_id_per_ray_and_grows_the_array_when_needed(

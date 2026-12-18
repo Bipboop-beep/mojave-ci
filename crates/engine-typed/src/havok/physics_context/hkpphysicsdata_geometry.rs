@@ -1,3 +1,4 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,7 +6,7 @@ const CINFO_VTABLE: u32 = 0x0102_f0ec;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn allocate_object(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn allocate_object(e: &mut Engine, size: u32) -> u32 {
     let allocator = heap_allocator(e);
     let block = e.vcall(allocator, 4, &args![size]).u32();
     e.mem.set_u16(
@@ -13,11 +14,6 @@ fn allocate_object(e: &mut Engine, size: u32) -> u32 {
         u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
     );
     block
-}
-
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 // Typed from 00d4c0c0

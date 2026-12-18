@@ -1,7 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn find_property(e: &Engine, object: u32, key: u32) -> Option<u32> {
+pub(in crate::havok) fn find_property(e: &Engine, object: u32, key: u32) -> Option<u32> {
     let count = e.mem.i32(object + 0x7c);
     let mut index = 0;
     if count > 0 {

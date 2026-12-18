@@ -1,15 +1,11 @@
 use engine_core::prelude::*;
-const CONTEXT_ADD_LISTENER: u32 = 0x00cd_2470;
+
 const LISTENER_VTABLE: u32 = 0x010d_7f04;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-
 const BASE_VTABLE_SECONDARY: u32 = 0x010d_1508;
 
-
 const PHYSICS_TEXT: u32 = 0x010c_b2c0;
-
-const STRING_COMPARE: u32 = 0x00cb_0fa0;
 
 const VIEWER_VTABLE_LISTENER: u32 = 0x010d_7f14;
 
@@ -35,7 +31,7 @@ pub fn hkp_world_viewer_base_construct(e: &mut Engine, this: Ptr, contexts: Ptr)
             let data = e.mem.u32(contexts.addr());
             let object = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
             let name = e.vcall(object, 4, &args![]).u32();
-            let equal = e.call(STRING_COMPARE, &args![PHYSICS_TEXT, name]).u32() == 0;
+            let equal = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e, crate::word_as(PHYSICS_TEXT), crate::word_as(name)); registers PHYSICS_TEXT, name).u32() == 0;
             if equal {
                 let data = e.mem.u32(contexts.addr());
                 let object = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
@@ -57,7 +53,7 @@ pub fn hkp_world_viewer_base_construct(e: &mut Engine, this: Ptr, contexts: Ptr)
     }
     let context = e.mem.u32(me + 0x24);
     if context != 0 {
-        e.call(CONTEXT_ADD_LISTENER, &args![context, me + 0x20]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2470, crate::havok::physics_context::hkpphysicscontext_listener::a_listener_is_added_once_growing_the_array_when_it_is_full(e, crate::word_as(context), crate::word_as(me + 0x20)); words context, me + 0x20);
         let context = e.mem.u32(me + 0x24);
         e.call(ADD_REFERENCE, &args![context]);
     }

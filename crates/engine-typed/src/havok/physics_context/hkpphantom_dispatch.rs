@@ -1,5 +1,6 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use engine_core::prelude::*;
-fn call_phantom_listeners(e: &mut Engine, this: Ptr, slot: u32) {
+pub(in crate::havok) fn call_phantom_listeners(e: &mut Engine, this: Ptr, slot: u32) {
     let me = this.addr();
     let mut index = e.mem.i32(me + 0x9c).wrapping_sub(1);
     while index >= 0 {
@@ -63,7 +64,7 @@ fn remove_null_entries(e: &mut Engine, array: u32) {
     }
 }
 
-fn remove_word_at(e: &mut Engine, array: u32, index: i32) {
+pub(in crate::havok) fn remove_word_at(e: &mut Engine, array: u32, index: i32) {
     let size = e.mem.i32(array + 4).wrapping_sub(1);
     e.mem.set_i32(array + 4, size);
     let bytes = size.wrapping_sub(index).wrapping_mul(4);
@@ -111,11 +112,4 @@ pub fn hkp_phantom_remove_null_overlap_listeners(e: &mut Engine, this: Ptr) {
 // Typed from 00d07af0
 pub fn null_phantom_listeners_are_swept_out(e: &mut Engine, this: Ptr) {
     remove_null_entries(e, this.addr() + 0x98);
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

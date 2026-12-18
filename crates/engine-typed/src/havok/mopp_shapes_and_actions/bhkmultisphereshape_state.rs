@@ -1,3 +1,5 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
 use engine_core::prelude::*;
 const FORMAT: u32 = 0x0040_6d00;
 
@@ -9,47 +11,16 @@ const MULTI_SPHERE_RTTI: u32 = 0x0126_83e0;
 
 const NAME_NUM_SPHERES: u32 = 0x010c_8900;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-
-const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-
 const POSITION_SCALE: u32 = 0x011b_1cd4;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-
 const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
-
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00cb7d80
 pub fn bhk_multi_sphere_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let (word, saved) = enter_scope(e);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_05b0, crate::havok::shape_queries_and_streams::bhksphererepshape_object::bhk_sphere_rep_shape_get_viewer_strings(e,crate::word_as(this),crate::word_as(Ptr::<()>::new(strings))));
     let class_name = e.global::<u32>(MULTI_SPHERE_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let havok = if this.addr() != 0 {
         e.mem.u32(this.addr() + 8)
@@ -92,13 +63,13 @@ pub fn bhk_multi_sphere_shape_get_viewer_strings(e: &mut Engine, this: Ptr, stri
                             value,
                         );
                     }
-                    e.call(POINT_GET_VIEWER_STRING, &args![local, buffer]).u32()
+                    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e, crate::word_as(local), crate::word_as(buffer)); registers local, buffer).u32()
                 })
             });
             push_viewer_string(e, strings, name);
             let text = e.with_stack(0x20, |e, buffer| {
                 e.call(FORMAT, &args![buffer, 0x20u32, FORMAT_RADIUS, index as u32]);
-                e.call(VIEWER_STRING_FLOAT, &args![buffer, radius]).u32()
+                engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(buffer), crate::word_as(radius)); registers buffer, radius).u32()
             });
             push_viewer_string(e, strings, text);
             sphere = sphere.wrapping_add(0x10);

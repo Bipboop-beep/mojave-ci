@@ -1,3 +1,8 @@
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -811,7 +816,7 @@ fn finish_object(e: &mut Engine, b: Build, object: u32) {
     push_back(e, b.array, object);
 }
 
-fn push_back(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn push_back(e: &mut Engine, array: u32, value: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {
@@ -854,11 +859,6 @@ fn reserve_to(e: &mut Engine, array: u32, need: i32) {
     }
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 fn set_triangle(e: &mut Engine, at: u32, first: u32, second: u32, third: u32) {
     e.mem.set_u32(at, first);
     e.mem.set_u32(at + 4, second);
@@ -871,37 +871,6 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-type Vec4 = [f32; 4];
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 const HALF_F32: u32 = 0x0101_6248;

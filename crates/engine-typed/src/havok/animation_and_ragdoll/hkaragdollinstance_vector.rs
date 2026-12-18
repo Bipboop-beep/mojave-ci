@@ -1,32 +1,18 @@
+use crate::havok::animation_and_ragdoll::hkaragdollinstance_link::bone_count;
+use crate::havok::animation_and_ragdoll::hkaragdollinstance_link::bone_entity;
+use crate::havok::animation_and_ragdoll::hkaragdollinstance_link::drive_velocity;
+use crate::havok::animation_and_ragdoll::hkaragdollinstance_link::place_in_world;
+use crate::havok::animation_tracks::element;
+use crate::havok::animation_tracks::rotate_and_move;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 type Vec4 = [f32; 4];
-
-fn bone_count(e: &Engine, this: u32) -> i32 {
-    e.mem.u32(e.mem.u32(this + 0x2c) + 0x1c) as i32
-}
-
-fn bone_entity(e: &Engine, this: u32, bone: i32) -> u32 {
-    let index = e.mem.i32(
-        e.mem
-            .u32(this + 0x20)
-            .wrapping_add((bone as u32).wrapping_mul(4)),
-    );
-    if index < 0 {
-        0
-    } else {
-        e.mem.u32(
-            e.mem
-                .u32(this + 8)
-                .wrapping_add((index as u32).wrapping_mul(4)),
-        )
-    }
-}
-
-fn element(base: u32, index: i32) -> u32 {
-    base.wrapping_add((index as u32).wrapping_mul(0x30))
-}
 
 fn parent_of(e: &Engine, this: u32, bone: i32) -> i32 {
     let parents = e.mem.u32(e.mem.u32(this + 0x2c) + 0xc);
@@ -40,102 +26,11 @@ fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
-    let half = rotate_half(e, q, v);
-    add4(add4(half, half), t)
-}
-
-fn add4(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x + y)
-}
-
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let dot = dot3(q, v);
-    let cross = sub4(
-        mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
-        mul4(rotate_lanes_d2(q), rotate_lanes_c9(v)),
-    );
-    let w = splat(q[3]);
-    let scaled = mul4(cross, w);
-    let half = mul4(add4(mul4(w, w), load_vec(e, NEG_HALF_LANES)), v);
-    let along = mul4(splat(dot), q);
-    add4(scaled, add4(half, along))
-}
-
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    sum3(zip_with(a, b, |x, y| x * y))
-}
-
-fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xc9)
-}
-
-fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xd2)
-}
-
 fn splat(x: f32) -> Vec4 {
     [x; 4]
 }
 
-fn sub4(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x - y)
-}
-
 const ZERO_VELOCITY: u32 = 0x0126_7e30;
-
-fn drive_velocity(e: &mut Engine, entity: u32, velocity: u32, current: Vec4, offset: u32) {
-    if !within_tolerance(e, load_vec(e, velocity), current) {
-        typed_call!(
-            FAMILY,
-            0x00c9_c1d0,
-            crate::havok::bodies::activate(e, Ptr::new(entity))
-        );
-        e.vcall(entity + 0xe0, offset, &args![velocity]);
-    }
-}
-
-fn place_in_world(e: &mut Engine, frame: u32, transform: u32, pose: u32) {
-    let moved = rotate_and_move(
-        e,
-        load_vec(e, transform + 0x10),
-        load_vec(e, pose),
-        load_vec(e, transform),
-    );
-    store_vec(e, frame, moved);
-    typed_call!(
-        FAMILY,
-        0x00c6_6320,
-        crate::havok::maths::quaternion_set_mul(
-            e,
-            Ptr::new(frame + 0x10),
-            Ptr::new(transform + 0x10),
-            Ptr::new(pose + 0x10)
-        )
-    );
-    let scale = mul4(load_vec(e, transform + 0x20), load_vec(e, pose + 0x20));
-    store_vec(e, frame + 0x20, scale);
-    typed_call!(
-        FAMILY,
-        0x0056_11c0,
-        crate::havok::maths::normalize(e, Ptr::new(frame + 0x10))
-    );
-}
-
-fn within_tolerance(e: &Engine, target: Vec4, value: Vec4) -> bool {
-    let tolerance = e.mem.f32(TOLERANCE);
-    let mask = load_bits(e, ABS_MASK);
-    sub4(target, value)
-        .iter()
-        .zip(mask)
-        .all(|(lane, mask)| f32::from_bits(lane.to_bits() & mask) <= tolerance)
-}
-
-const ABS_MASK: u32 = 0x0101_7d10;
-
-const TOLERANCE: u32 = 0x0101_7d00;
 
 fn compose_on_parent(e: &mut Engine, parent: u32, rest: u32, out: u32) {
     let moved = rotate_and_move(
@@ -229,11 +124,6 @@ fn release_clones(e: &mut Engine, array: u32, count: i32) {
         e.call(REMOVE_REFERENCE, &args![object]);
         k += 1;
     }
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
@@ -559,38 +449,4 @@ pub fn hka_ragdoll_instance_clone(e: &mut Engine, this: Ptr, world: Ptr) -> Ptr 
         end_stack_array(e, first, false);
         Ptr::new(instance)
     })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }

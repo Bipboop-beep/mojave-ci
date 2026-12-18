@@ -554,7 +554,7 @@ fn container_of(e: &mut Engine, this: u32) -> u32 {
     0
 }
 
-fn derives_from(e: &mut Engine, object: u32, rtti: u32) -> bool {
+pub(in crate::havok) fn derives_from(e: &mut Engine, object: u32, rtti: u32) -> bool {
     let mut node = e.vcall(object, 8, &args![]).u32();
     while node != 0 {
         if node == rtti {
@@ -849,7 +849,7 @@ fn part_count(e: &Engine, this: u32) -> u32 {
     0
 }
 
-fn part_material(e: &Engine, record: u32) -> u32 {
+pub(in crate::havok) fn part_material(e: &Engine, record: u32) -> u32 {
     let data = e.mem.u32(record);
     if data == 0 {
         0
@@ -858,7 +858,7 @@ fn part_material(e: &Engine, record: u32) -> u32 {
     }
 }
 
-fn part_record(e: &Engine, this: u32, index: u32) -> u32 {
+pub(in crate::havok) fn part_record(e: &Engine, this: u32, index: u32) -> u32 {
     if this != 0 {
         let havok = e.mem.u32(this + 8);
         if havok != 0 {
@@ -1013,7 +1013,15 @@ fn save_binary_in_frame(e: &mut Engine, this: Ptr, stream: u32, frame: u32) {
         let shape = if entry != 0 { e.mem.u32(entry + 8) } else { 0 };
         e.vcall(stream, 0x30, &args![shape]);
     }
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d50,
+        crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0e90, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary_ov3(e,crate::word_as(stream),crate::word_as(local)));
     if e.mem.u8(stream + 0x1e4) != 1 {
         let size = e.vcall(me, 0xa8, &args![]).u32();
@@ -1214,7 +1222,7 @@ fn stream_flags(
     e.mem.set_u32(stream_io + 4, total.wrapping_add(moved));
 }
 
-fn stream_transfer(
+pub(in crate::havok) fn stream_transfer(
     e: &mut Engine,
     object: u32,
     function_offset: u32,
@@ -1777,7 +1785,17 @@ pub fn bhk_ni_collision_object_set_world_object(
         let havok_object = e.mem.u32(attached.addr() + 8);
         if havok_object != 0 {
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words attached);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(havok_object),crate::word_as(COLLISION_CLASS_RTTI),crate::word_as(this),crate::word_as(0u32)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_2be0,
+                crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(
+                    e,
+                    crate::word_as(havok_object),
+                    crate::word_as(COLLISION_CLASS_RTTI),
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words attached);
         }
     }
@@ -2608,7 +2626,15 @@ pub fn bhk_packed_ni_tri_strips_shape_save_binary(
         e.mem.u8(created.addr())
     });
     let havok = e.mem.u32(this.addr() + 8);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d50,
+        crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let scale = x87_quiet_bits(e.mem.u32(havok + 0xa0));
     e.with_stack(4, |e, copy| {
         e.mem.set_u32(copy.addr(), scale);
@@ -2995,7 +3021,15 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
     if swap {
         swap_cinfo_words(e, cinfo);
     }
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d50,
+        crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     write_stream_word(e, stream_addr, count as u32);
     for index in 0..count {
         let object = e.mem.u32(e.mem.u32(local + 4) + index as u32 * 8);
@@ -3034,7 +3068,15 @@ pub fn bhk_ni_tri_strips_shape_load_binary(
     if version < 2 {
         load_old_mesh_shape(e, this, stream_addr, cinfo);
     } else {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_4d00,
+            crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+                e,
+                crate::word_as(this),
+                crate::word_as(stream)
+            )
+        );
         e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
         let io = e.mem.u32(stream_addr + 0x24c);
         let (count, read) = e.with_stack(8, |e, cells| {
@@ -3901,7 +3943,15 @@ pub fn bhk_extended_mesh_shape_save_binary(e: &mut Engine, this: Ptr, stream: u3
         let locals = locals.addr();
         e.vcall(me, 0xb4, &args![locals + 4]);
         let shape = e.mem.u32(me + 8);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_4d50,
+            crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+                e,
+                crate::word_as(this),
+                crate::word_as(stream)
+            )
+        );
         let scale = x87_quiet_bits(e.mem.u32(shape + 0xe4));
         e.mem.set_u32(locals, scale);
         let writer = e.mem.u32(stream + 0x250);

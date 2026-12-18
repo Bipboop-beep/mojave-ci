@@ -77,7 +77,7 @@ entry!(0x00e5_92a0,hkadelta_packed_samples::hk_inverse_delta_transform(Ptr, u32)
 ]
 }
 
-fn quiet(bits: u32) -> u32 {
+pub(in crate::havok) fn quiet(bits: u32) -> u32 {
     if f32::from_bits(bits).is_nan() {
         bits | 0x0040_0000
     } else {

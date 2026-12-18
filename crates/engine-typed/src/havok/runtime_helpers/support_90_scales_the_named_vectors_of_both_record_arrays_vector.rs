@@ -1,9 +1,8 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::mesh_pools::mul_ps as mulps;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
 
 const MAXIMUM_START: u32 = 0x0104_e148;
 
@@ -101,20 +100,6 @@ pub fn bounds_are_folded_lane_by_lane(
             }
         }
     }
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }
 
 fn splat(value: f32) -> Vec4 {

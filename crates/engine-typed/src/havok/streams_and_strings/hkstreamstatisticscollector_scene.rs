@@ -1,24 +1,17 @@
 use super::HkStreamStatisticsCollector;
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const STRING_PTR_FROM_TEXT: u32 = 0x00cb_0b80;
-const STRING_PTR_COPY: u32 = 0x00cb_0bd0;
-const ARRAY_INSERT: u32 = 0x00d1_0710;
+
 const NODE_SIZE: u32 = 0x58;
 
 const SLOT_FREE: u32 = 8;
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 const DEFAULT_NODE_NAME: u32 = 0x010d_8038;
 
 const SLOT_ALLOCATE: u32 = 4;
-
-
 
 fn array_capacity(e: &Engine, array: u32) -> i32 {
     (e.mem.u32(array + 8) & CAPACITY_MASK) as i32
@@ -100,20 +93,17 @@ const COMMAND_ROOM: i32 = 0x46;
 
 const COMMAND_POP: u8 = 0x70;
 
-
 const SELF_NODE_NAME: u32 = 0x010d_8060;
-const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 fn truncate(e: &mut Engine, bits: u32) -> i32 {
-    e.call(FLOAT_TO_INT, &args![x87_load32(bits)]).i32()
+    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(bits)); registers x87_load32(bits)).i32()
 }
-
 
 const ROOT_NODE_NAME: u32 = 0x0106_3cbc;
 
 fn destroy_node(e: &mut Engine, node: u32) {
     if node != 0 {
-        e.call(0x00e0_d0a0, &args![ Ptr::<()>::new(node)]);
+        e.call(0x00e0_d0a0, &args![Ptr::<()>::new(node)]);
         let allocator = heap_allocator(e);
         e.vcall(allocator, SLOT_FREE, &args![node, NODE_SIZE]);
     }
@@ -208,7 +198,7 @@ pub fn new_node(e: &mut Engine, eax: Ptr, ebx: Ptr, parent: Ptr, first: i32, sec
         if !ebx.is_null() && name != 0 {
             let names = ebx.addr();
             e.with_stack(4, |e, temporary| {
-                e.call(STRING_PTR_FROM_TEXT, &args![temporary, name]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0b80, crate::havok::operations::hk_string_ptr_hk_string_ptr_ov2(e, crate::word_as(temporary), crate::word_as(name)); words temporary, name);
                 let allocator = heap_allocator(e);
                 if e.mem.i32(names + 4) == array_capacity(e, names) {
                     typed_call!(
@@ -226,7 +216,7 @@ pub fn new_node(e: &mut Engine, eax: Ptr, ebx: Ptr, parent: Ptr, first: i32, sec
                 let data = e.mem.u32(names);
                 let slot = data.wrapping_add(size.wrapping_mul(4));
                 if slot != 0 {
-                    e.call(STRING_PTR_COPY, &args![slot, temporary]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0bd0, crate::havok::operations::hk_string_ptr_hk_string_ptr_ov3(e, crate::word_as(slot), crate::word_as(temporary)); words slot, temporary);
                 }
                 e.mem.set_u32(names + 4, size.wrapping_add(1));
                 typed_call!(
@@ -247,7 +237,18 @@ pub fn new_node(e: &mut Engine, eax: Ptr, ebx: Ptr, parent: Ptr, first: i32, sec
         node = if block == 0 {
             0
         } else {
-            typed_call!(FAMILY,0x00e0_d000, crate::havok::allocator_tables::hkmonitorstreamanalyzer_node(e, Ptr::new(block), parent, name, 1u32)).addr()
+            typed_call!(
+                FAMILY,
+                0x00e0_d000,
+                crate::havok::allocator_tables::hkmonitorstreamanalyzer_node(
+                    e,
+                    Ptr::new(block),
+                    parent,
+                    name,
+                    1u32
+                )
+            )
+            .addr()
         };
     }
     let count = e.mem.u16(node.wrapping_add(0x20)).wrapping_add(1);
@@ -271,11 +272,7 @@ pub fn hk_stream_statistics_collector_hk_stream_statistics_collector(
     typed_call!(
         FAMILY,
         0x00d0_6f50,
-        crate::havok::lifecycle::hk_statistics_collector_constructor(
-            e,
-            this.cast(),
-            registry
-        )
+        crate::havok::lifecycle::hk_statistics_collector_constructor(e, this.cast(), registry)
     );
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
     e.set(this, HkStreamStatisticsCollector::m_data, Ptr::NULL);
@@ -539,10 +536,6 @@ pub fn hk_stream_statistics_collector_push_dir(
 
 // Typed from 00ddf680
 pub fn sum_nodes(e: &mut Engine, node: Ptr, names: Ptr) {
-    visit_sum_nodes(e, node, names)
-}
-
-fn visit_sum_nodes(e: &mut Engine, node: Ptr, names: Ptr) {
     if node.is_null() {
         return;
     }
@@ -558,7 +551,15 @@ fn visit_sum_nodes(e: &mut Engine, node: Ptr, names: Ptr) {
             let child = e
                 .mem
                 .u32(children.wrapping_add((index as u32).wrapping_mul(4)));
-            visit_sum_nodes(e, Ptr::new(child), names);
+            typed_call!(
+                FAMILY,
+                0x00dd_f680,
+                crate::havok::streams_and_strings::hkstreamstatisticscollector_scene::sum_nodes(
+                    e,
+                    Ptr::new(child),
+                    names
+                )
+            );
             index += 1;
             if index >= e.mem.i32(node_address + 0x34) {
                 break;
@@ -596,10 +597,7 @@ fn visit_sum_nodes(e: &mut Engine, node: Ptr, names: Ptr) {
             let allocator = heap_allocator(e);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), own.addr());
-                e.call(
-                    ARRAY_INSERT,
-                    &args![node_address + 0x30, allocator, 0u32, slot],
-                );
+                engine_core::typed_call!(crate::dispatch::FAMILY, 0x00d1_0710, crate::dispatch::forward::hkpcontinuoussimulation_forward_array_insert_at(e, crate::word_as(node_address + 0x30), crate::word_as(allocator), crate::word_as(0u32), crate::word_as(slot)); words node_address + 0x30, allocator, 0u32, slot);
             });
         }
     }
@@ -769,15 +767,34 @@ pub fn hk_stream_statistics_collector_add_referenced_object(
         return;
     }
     if flags & 1 == 0 {
-        let size = typed_call!(FAMILY,0x00d0_6d90, crate::havok::methods::hk_statistics_collector_get_referenced_object_size(e, this.cast(), object.addr())) as i32;
+        let size = typed_call!(
+            FAMILY,
+            0x00d0_6d90,
+            crate::havok::methods::hk_statistics_collector_get_referenced_object_size(
+                e,
+                this.cast(),
+                object.addr()
+            )
+        ) as i32;
         typed_call!(FAMILY,0x00dd_f420, crate::havok::streams_and_strings::hkstreamstatisticscollector_scene::hk_stream_statistics_collector_start_object(e, this.cast(), name, object.addr(), size));
     }
     let vtable = e.mem.u32(object.addr());
-    let contents = typed_call!(FAMILY,0x00d0_6d50, crate::havok::methods::get_slot(e, this.cast(), object));
+    let contents = typed_call!(
+        FAMILY,
+        0x00d0_6d50,
+        crate::havok::methods::get_slot(e, this.cast(), object)
+    );
     let calculate = e.mem.u32(vtable.wrapping_add(8));
     e.call(calculate, &args![object, this, contents]);
     if flags & 1 == 0 {
-        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_f020, crate::dispatch::forward::hk_stream_statistics_collector_add_known(e,crate::word_as(Ptr::<()>::new(this.addr()))));
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00dd_f020,
+            crate::dispatch::forward::hk_stream_statistics_collector_add_known(
+                e,
+                crate::word_as(Ptr::<()>::new(this.addr()))
+            )
+        );
     }
 }
 
@@ -801,17 +818,25 @@ pub fn hk_stream_statistics_collector_add_object(
         );
         typed_call!(FAMILY,0x00dd_f420, crate::havok::streams_and_strings::hkstreamstatisticscollector_scene::hk_stream_statistics_collector_start_object(e, this.cast(), name, object.addr(), size));
     }
-    typed_call!(FAMILY,0x00cf_6920, crate::havok::entity_simulation::hk_statistics_collector_util_add_class_contents_all(e, object.addr(), class.addr(), this.addr()));
+    typed_call!(
+        FAMILY,
+        0x00cf_6920,
+        crate::havok::entity_simulation::hk_statistics_collector_util_add_class_contents_all(
+            e,
+            object.addr(),
+            class.addr(),
+            this.addr()
+        )
+    );
     if flags & 1 == 0 {
-        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_f020, crate::dispatch::forward::hk_stream_statistics_collector_add_known(e,crate::word_as(Ptr::<()>::new(this.addr()))));
-    }
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00dd_f020,
+            crate::dispatch::forward::hk_stream_statistics_collector_add_known(
+                e,
+                crate::word_as(Ptr::<()>::new(this.addr()))
+            )
+        );
     }
 }
 

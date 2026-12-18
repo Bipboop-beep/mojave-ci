@@ -1,3 +1,4 @@
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_dispatch::cast_collision_object as cast_scene_object;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,10 +7,6 @@ const NODE_BODY_TYPE: u32 = 0x0126_81c0;
 const NODE_CAST_TYPE: u32 = 0x011f_4428;
 
 const NODE_OWNER_TYPE: u32 = 0x0126_7e64;
-
-fn cast_scene_object(e: &mut Engine, object: u32, to: u32) -> u32 {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3290, crate::dispatch::scene::cast(e,crate::word_as(object),crate::word_as(to)); registers object, to).u32()
-}
 
 // Typed from 00ca1f00
 pub fn the_node_walk_hands_physics_objects_to_the_gatherer_and_recurses(

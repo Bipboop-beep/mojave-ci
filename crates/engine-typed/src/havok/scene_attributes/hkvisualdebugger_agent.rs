@@ -1,8 +1,9 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const NAME_SERVING: u32 = 0x010c_af40;
-
 
 const SERVER_FACTORY: u32 = 0x011b_3df0;
 
@@ -22,12 +23,7 @@ fn report_message(e: &mut Engine, line: u32, build: impl FnOnce(&mut Engine, u32
         typed_call!(
             FAMILY,
             0x00cb_1600,
-            crate::havok::methods::hk_err_stream_construct(
-                e,
-                stream,
-                buffer,
-                MESSAGE_SIZE
-            )
+            crate::havok::methods::hk_err_stream_construct(e, stream, buffer, MESSAGE_SIZE)
         );
         build(e, stream.addr());
         let handler = error_handler(e);
@@ -39,10 +35,7 @@ fn report_message(e: &mut Engine, line: u32, build: impl FnOnce(&mut Engine, u32
         typed_call!(
             FAMILY,
             0x00cc_00e0,
-            crate::havok::methods::hk_ostream_destruct(
-                e,
-                stream.cast()
-            )
+            crate::havok::methods::hk_ostream_destruct(e, stream.cast())
         );
     });
 }
@@ -61,11 +54,7 @@ fn write_text(e: &mut Engine, stream: u32, text: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x00cc_01c0,
-        crate::havok::operations::hkostream_query_offset(
-            e,
-            Ptr::new(stream),
-            Ptr::new(text)
-        )
+        crate::havok::operations::hkostream_query_offset(e, Ptr::new(stream), Ptr::new(text))
     )
     .addr()
 }
@@ -101,7 +90,11 @@ fn set_u64(e: &mut Engine, address: u32, value: u64) {
 }
 
 fn tick_counter(e: &mut Engine) -> u64 {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0570, crate::havok::streams_and_strings::hkstopwatch_sdk::hk_stopwatch_get_tick_counter(e))
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0570,
+        crate::havok::streams_and_strings::hkstopwatch_sdk::hk_stopwatch_get_tick_counter(e)
+    )
 }
 
 const NAME_SHUTTING_DOWN: u32 = 0x010c_afb8;
@@ -125,11 +118,6 @@ const PROCESS_NAMES: [u32; 3] = [0x010c_ae0c, 0x010c_41b0, 0x010c_b0a8];
 const TEXT_INSTANCE_CREATED: u32 = 0x010c_b0b8;
 
 const VISUAL_DEBUGGER_VTABLE: u32 = 0x010c_b100;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00cd0d00
 pub fn hk_visual_debugger_serve(e: &mut Engine, this: Ptr, port: u32) {
@@ -170,7 +158,13 @@ pub fn hk_visual_debugger_step(e: &mut Engine, this: Ptr, delta: f32) {
             total = total.wrapping_add(now.wrapping_sub(get_u64(e, base + 0x60)));
         }
         let per_second = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0580, crate::havok::streams_and_strings::hkstopwatch_dispatch::hk_stopwatch_get_ticks_per_second(e));
-        let ratio = f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0550, crate::havok::streams_and_strings::hkstopwatch_sdk::hk_stopwatch_divide64(e, total, per_second)));
+        let ratio = f64::from(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0550,
+            crate::havok::streams_and_strings::hkstopwatch_sdk::hk_stopwatch_divide64(
+                e, total, per_second
+            )
+        ));
         let thousand: f64 = e.global(THOUSAND);
         e.mem.set_u8(base + 0x80, 0);
         step_bits = store_float(rounded(ratio * thousand));
@@ -404,9 +398,17 @@ pub fn hk_visual_debugger_hk_visual_debugger(
     report_message(e, 0x28, |e, stream| {
         write_text(e, stream, TEXT_INSTANCE_CREATED);
     });
-    typed_call!(FAMILY,0x00d6_1420, crate::havok::lifecycle::hk_process_register_util_register_all_common_processes(e));
+    typed_call!(
+        FAMILY,
+        0x00d6_1420,
+        crate::havok::lifecycle::hk_process_register_util_register_all_common_processes(e)
+    );
     for name in PROCESS_NAMES {
-        typed_call!(FAMILY,0x00cd_12e0, crate::havok::components::hkvisualdebugger_update_array_reserve_more(e, this, name));
+        typed_call!(
+            FAMILY,
+            0x00cd_12e0,
+            crate::havok::components::hkvisualdebugger_update_array_reserve_more(e, this, name)
+        );
     }
     let reference = e.mem.u32(base + 0x4c);
     if reference != 0 {
@@ -414,14 +416,6 @@ pub fn hk_visual_debugger_hk_visual_debugger(
     }
     timer_end(e);
     this
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

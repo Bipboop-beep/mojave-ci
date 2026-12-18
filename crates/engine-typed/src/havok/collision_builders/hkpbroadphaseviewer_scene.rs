@@ -11,7 +11,7 @@ const PROCESS_ID: u32 = 0x0126_9028;
 
 const PROFILE_BEGIN_VIEWER: u32 = 0x010d_23c0;
 
-fn grown_capacity(capacity: i32, wanted: i32) -> i32 {
+pub(in crate::havok) fn grown_capacity(capacity: i32, wanted: i32) -> i32 {
     let doubled = capacity.wrapping_add(capacity);
     if wanted < doubled {
         doubled

@@ -1,17 +1,9 @@
+use crate::havok::rigid_body_serialization::bhkserializable_dispatch::create_cinfo;
 use engine_core::prelude::*;
 
 const VSLOT_CINFO_SIZE: u32 = 0xa8;
 
 const VSLOT_POST_INIT: u32 = 0xa4;
-
-fn create_cinfo(e: &mut Engine, this: u32) -> (u32, u32) {
-    e.with_stack(4, |e, created| {
-        let cinfo = e.vcall(this, VSLOT_CREATE_CINFO, &args![created]).u32();
-        (cinfo, e.mem.u32(created.addr()))
-    })
-}
-
-const VSLOT_CREATE_CINFO: u32 = 0xb4;
 
 // Typed from 00c87850
 pub fn bhk_serializable_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {

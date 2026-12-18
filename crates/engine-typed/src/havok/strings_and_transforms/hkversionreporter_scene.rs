@@ -1,8 +1,7 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const ARCHIVE_SIZE: u32 = 0x10;
-
 
 const ARRAY_SIZE: u32 = 0xc;
 
@@ -22,14 +21,11 @@ const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
 
 const STRING_BUF_CONSTRUCTOR: u32 = 0x00cb_bd80;
 
-
 const STRING_BUF_SIZE: u32 = 0x8c;
 
 const VERSION_WORD_FIRST: u32 = 0x011b_5dc0;
 
 const VERSION_WORD_SECOND: u32 = 0x011b_5dbc;
-
-
 
 fn cut_length(length: i32) -> u32 {
     if length > MAX_STRING_LENGTH {

@@ -16,7 +16,7 @@ fn array_remove(e: &mut Engine, array: u32, index: i32) {
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn element(e: &Engine, array: u32, index: i32) -> u32 {
+pub(in crate::havok) fn element(e: &Engine, array: u32, index: i32) -> u32 {
     let data = e.mem.u32(array);
     e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)))
 }

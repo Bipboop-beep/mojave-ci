@@ -1220,11 +1220,11 @@ fn epsilon_on_stack(e: &Engine) -> f64 {
     x87_load64(e.mem.u64(EPSILON))
 }
 
-fn fld(e: &Engine, address: u32) -> f64 {
+pub(in crate::havok) fn fld(e: &Engine, address: u32) -> f64 {
     x87_load32(e.mem.u32(address))
 }
 
-fn fstp(e: &mut Engine, address: u32, value: f64) {
+pub(in crate::havok) fn fstp(e: &mut Engine, address: u32, value: f64) {
     e.mem.set_u32(address, store_float(value));
 }
 
@@ -1257,7 +1257,7 @@ fn m32(e: &Engine, address: u32) -> f64 {
     x87_m32(e.mem.u32(address))
 }
 
-fn m64(e: &Engine, address: u32) -> f64 {
+pub(in crate::havok) fn m64(e: &Engine, address: u32) -> f64 {
     f64::from_bits(e.mem.u64(address))
 }
 

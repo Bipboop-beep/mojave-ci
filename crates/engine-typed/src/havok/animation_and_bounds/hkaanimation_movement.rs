@@ -1,3 +1,4 @@
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::reserve_at_least;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,32 +7,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 const ANIMATION_VTABLE: u32 = 0x010d_db3c;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
-fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
-    let alloc = allocator(e);
-    let capacity = (e.mem.u32(array + 8) & CAPACITY_MASK) as i32;
-    if capacity < wanted {
-        let new_capacity = capacity.wrapping_mul(2).max(wanted);
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(alloc),
-                Ptr::new(array),
-                new_capacity,
-                element_size as i32
-            )
-        );
-    }
-}
-
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00e2f500
 pub fn hka_animation_hka_animation(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {

@@ -1,5 +1,6 @@
 use super::HkpVehicleDefaultAnalogDriverInput;
 use super::HkpVehicleDriverInputAnalogStatus;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 fn pedal(
     e: &mut Engine,
@@ -141,12 +142,4 @@ pub fn calc_steering_input(
     x87_quiet(crate::native::to_float(rounded(
         wide(z) * x87_m32(sign.to_bits()),
     )))
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }

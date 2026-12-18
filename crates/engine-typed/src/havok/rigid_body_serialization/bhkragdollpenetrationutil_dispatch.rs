@@ -1,3 +1,4 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,7 +6,7 @@ const SYSTEM_ARRAY_VTABLE: u32 = 0x010c_7310;
 
 const BODY_LIST_TYPE: u32 = 0x0120_43f8;
 
-fn cast_collision_object(e: &mut Engine, object: u32, to: u32) -> u32 {
+pub(in crate::havok) fn cast_collision_object(e: &mut Engine, object: u32, to: u32) -> u32 {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3290, crate::dispatch::scene::cast(e,crate::word_as(object),crate::word_as(to)); registers object, to).u32()
 }
 
@@ -49,11 +50,6 @@ const LISTED_ITEM_RTTI: u32 = 0x0126_818c;
 const PROPERTY_CAST_TYPE: u32 = 0x0126_817c;
 
 const PROPERTY_KEY: u32 = 0x0126_7b70;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 fn hk_array_push(e: &mut Engine, array: u32, value: u32) {
     let heap = allocator(e);

@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const ERROR_FILE: u32 = 0x010c_85ac;
 
@@ -12,22 +12,13 @@ pub fn report_map_error(e: &mut Engine, text: u32) {
         typed_call!(
             FAMILY,
             0x00cb_1600,
-            crate::havok::methods::hk_err_stream_construct(
-                e,
-                Ptr::new(s),
-                s + 0xc,
-                0x200
-            )
+            crate::havok::methods::hk_err_stream_construct(e, Ptr::new(s), s + 0xc, 0x200)
         )
         .cast::<()>();
         typed_call!(
             FAMILY,
             0x00cc_01c0,
-            crate::havok::operations::hkostream_query_offset(
-                e,
-                Ptr::new(s),
-                Ptr::new(text)
-            )
+            crate::havok::operations::hkostream_query_offset(e, Ptr::new(s), Ptr::new(text))
         );
         let reporter: u32 = e.global(ERROR_REPORTER);
         let wanted_break = e
@@ -43,10 +34,7 @@ pub fn report_map_error(e: &mut Engine, text: u32) {
         typed_call!(
             FAMILY,
             0x00cc_00e0,
-            crate::havok::methods::hk_ostream_destruct(
-                e,
-                Ptr::new(s)
-            )
+            crate::havok::methods::hk_ostream_destruct(e, Ptr::new(s))
         );
     });
 }

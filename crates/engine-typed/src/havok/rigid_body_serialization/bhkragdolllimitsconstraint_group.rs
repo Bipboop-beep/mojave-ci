@@ -1,18 +1,7 @@
+use crate::havok::ragdoll_templates::bhkragdolltemplate_link::transfer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-
-fn transfer(e: &mut Engine, stream: u32, file_slot: u32, function: u32, buffer: u32, size: u32) {
-    let file = e.mem.u32(stream + file_slot);
-    let routine = e.mem.u32(file + function);
-    let count = e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), size);
-        e.call(routine, &args![file, buffer, size, slot, 1u32])
-            .u32()
-    });
-    let position = e.mem.u32(file + 4);
-    e.mem.set_u32(file + 4, position.wrapping_add(count));
-}
 
 // Typed from 00cc61f0
 pub fn hk_ragdoll_limits_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {

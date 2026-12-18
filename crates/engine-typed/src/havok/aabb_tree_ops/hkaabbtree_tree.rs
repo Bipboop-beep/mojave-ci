@@ -1,3 +1,11 @@
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+pub(super) use crate::havok::mesh_pools::add_ps;
+pub(super) use crate::havok::mesh_pools::max_ps;
+pub(super) use crate::havok::mesh_pools::min_ps;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::mesh_pools::sub_ps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,43 +13,8 @@ const LEAF_WIDE: u32 = 0x8000_0000;
 
 const NONE_WIDE: u32 = 0x7fff_ffff;
 
-pub(in crate::havok) fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
 fn all_three_le(a: Vec4, b: Vec4) -> bool {
     (0..3).all(|lane| a[lane] <= b[lane])
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-pub(in crate::havok) fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dst[lane] > src[lane] {
-            dst[lane]
-        } else {
-            src[lane]
-        }
-    })
-}
-
-pub(in crate::havok) fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dst[lane] < src[lane] {
-            dst[lane]
-        } else {
-            src[lane]
-        }
-    })
-}
-
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
 }
 
 fn nearer_child_sign(d0: Vec4, d1: Vec4) -> u32 {
@@ -55,19 +28,6 @@ fn node_wide(e: &mut Engine, manager: u32, index: u32) -> u32 {
         0x00d9_a4c0,
         crate::havok::methods::get_stride(e, Ptr::new(manager), index)
     )
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 type Vec4 = [f32; 4];
@@ -129,12 +89,12 @@ const FLOAT_ZERO: u32 = 0x0101_1d78;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
+pub(in crate::havok) fn reserve_at_least(
+    e: &mut Engine,
+    array: u32,
+    wanted: i32,
+    element_size: u32,
+) {
     let alloc = allocator(e);
     let capacity = (e.mem.u32(array + 8) & CAPACITY_MASK) as i32;
     if capacity < wanted {
@@ -153,7 +113,7 @@ fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element_size: u32) 
     }
 }
 
-fn release_array(e: &mut Engine, array: u32, element_size: u32) {
+pub(in crate::havok) fn release_array(e: &mut Engine, array: u32, element_size: u32) {
     let alloc = allocator(e);
     let capacity = e.mem.u32(array + 8);
     e.mem.set_u32(array + 4, 0);

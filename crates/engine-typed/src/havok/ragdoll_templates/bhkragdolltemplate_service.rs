@@ -1,3 +1,4 @@
+use crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::free_array_buffer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -30,15 +31,6 @@ const ARRAY_BUFFER: u32 = 4;
 const ARRAY_SIZE: u32 = 8;
 
 const VTABLE_TEMPLATE_ARRAY: u32 = 0x010c_8d28;
-
-fn free_array_buffer(e: &mut Engine, array: u32, buffer: u32) {
-    e.vcall(array, 8, &args![buffer]);
-    e.mem.set_u32(array + ARRAY_BUFFER, 0);
-    e.mem.set_u32(array + 0xc, 0);
-    e.mem.set_u32(array + ARRAY_SIZE, 0);
-}
-
-const EXTRA_DATA_DESTRUCT: u32 = 0x00a7_b300;
 
 const VTABLE_TEMPLATE: u32 = 0x010c_8dcc;
 
@@ -78,5 +70,5 @@ pub fn destroys_a_template(e: &mut Engine, this: Ptr) {
         free_array_buffer(e, array, buffer);
     }
     destruct_template_array(e, array);
-    e.call(EXTRA_DATA_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b300, crate::nimain::extra_data::destruct(e, crate::word_as(this)); words this);
 }

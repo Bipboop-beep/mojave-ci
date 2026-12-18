@@ -2,6 +2,9 @@
 use super::{
     character_proxy::allocator, components::component_release_array_2 as release_array, FAMILY,
 };
+use crate::havok::mesh_support::grown_bounds::lane_add;
+use crate::havok::mesh_support::grown_bounds::lane_sub;
+use crate::havok::mesh_support::grown_bounds::sse_nan;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -225,30 +228,6 @@ pub fn sort_records(e: &mut Engine, array: u32, lo: i32, hi: i32, extra: u32) {
 }
 
 type Lanes = [u32; 4];
-
-fn is_nan_bits(bits: u32) -> bool {
-    bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0
-}
-
-fn sse_nan(first: u32, second: u32) -> Option<u32> {
-    if is_nan_bits(first) {
-        Some(x87_quiet_bits(first))
-    } else if is_nan_bits(second) {
-        Some(x87_quiet_bits(second))
-    } else {
-        None
-    }
-}
-
-fn lane_add(first: u32, second: u32) -> u32 {
-    sse_nan(first, second)
-        .unwrap_or_else(|| (f32::from_bits(first) + f32::from_bits(second)).to_bits())
-}
-
-fn lane_sub(first: u32, second: u32) -> u32 {
-    sse_nan(first, second)
-        .unwrap_or_else(|| (f32::from_bits(first) - f32::from_bits(second)).to_bits())
-}
 
 fn lane_mul(first: u32, second: u32) -> u32 {
     sse_nan(first, second)

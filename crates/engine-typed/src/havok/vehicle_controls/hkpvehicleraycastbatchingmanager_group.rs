@@ -1,3 +1,4 @@
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,35 +6,11 @@ const BUILD_AND_ADD_LABEL: u32 = 0x010e_bec8;
 
 const BUILD_COMMANDS_LABEL: u32 = 0x010e_beb8;
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
 const PROFILE_END: u32 = 0x010c_41f8;
 
 const STEP_VEHICLES_LABEL: u32 = 0x010e_bee4;
 
-fn reserve_array(e: &mut Engine, array: u32, count: i32, element_size: u32) {
+pub(in crate::havok) fn reserve_array(e: &mut Engine, array: u32, count: i32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let mut capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;

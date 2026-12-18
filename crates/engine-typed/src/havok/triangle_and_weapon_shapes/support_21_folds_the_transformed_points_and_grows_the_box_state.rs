@@ -13,7 +13,7 @@ const TOLERANCE: u32 = 0x0101_7d00;
 
 const VERTEX_SCALE: u32 = 0x0126_82c8;
 
-fn max_lane(destination: f32, source: f32) -> f32 {
+pub(in crate::havok) fn max_lane(destination: f32, source: f32) -> f32 {
     if destination > source {
         destination
     } else {
@@ -21,7 +21,7 @@ fn max_lane(destination: f32, source: f32) -> f32 {
     }
 }
 
-fn min_lane(destination: f32, source: f32) -> f32 {
+pub(in crate::havok) fn min_lane(destination: f32, source: f32) -> f32 {
     if destination < source {
         destination
     } else {
@@ -33,7 +33,7 @@ fn read_lanes(e: &Engine, address: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|lane| e.mem.f32(address + 4 * lane))
 }
 
-fn write_lanes(e: &mut Engine, address: u32, lanes: [f32; 4]) {
+pub(in crate::havok) fn write_lanes(e: &mut Engine, address: u32, lanes: [f32; 4]) {
     for (lane, value) in lanes.iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),

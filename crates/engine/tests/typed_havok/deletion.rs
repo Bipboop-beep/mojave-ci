@@ -33,9 +33,9 @@ trait DeletionDiff {
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
         let diff = match base {
-            Base::Simulation | Base::Statistics(_) | Base::PairFilter => {
-                self.family_with_doubles(&HAVOK).goes_by_address(&[0x00a2_9680])
-            }
+            Base::Simulation | Base::Statistics(_) | Base::PairFilter => self
+                .family_with_doubles(&HAVOK)
+                .goes_by_address(&[0x00a2_9680]),
             Base::Contact
             | Base::Entity
             | Base::Native

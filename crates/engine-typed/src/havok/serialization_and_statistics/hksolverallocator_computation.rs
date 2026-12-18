@@ -3,7 +3,7 @@ const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-fn close_gap(e: &mut Engine, entry: u32, bytes: i32) {
+pub(in crate::havok) fn close_gap(e: &mut Engine, entry: u32, bytes: i32) {
     if bytes > 0 {
         let dwords = ((bytes - 1) as u32 >> 2) + 1;
         for i in 0..dwords {
@@ -124,7 +124,17 @@ pub fn hk_solver_allocator_buf_free(e: &mut Engine, this: Ptr, block: u32, size:
         let pair = frame.addr() + 0x10;
         e.mem.set_u32(pair, block);
         e.mem.set_u32(pair + 4, size);
-        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00d5_eda0, crate::dispatch::forward::hksolverallocator_forward_array_insert_at(e,crate::word_as(Ptr::<()>::new(base + 0x18)),crate::word_as(0),crate::word_as(index.wrapping_add(1) as u32),crate::word_as(pair)));
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00d5_eda0,
+            crate::dispatch::forward::hksolverallocator_forward_array_insert_at(
+                e,
+                crate::word_as(Ptr::<()>::new(base + 0x18)),
+                crate::word_as(0),
+                crate::word_as(index.wrapping_add(1) as u32),
+                crate::word_as(pair)
+            )
+        );
     });
     e.call(LEAVE_CRITICAL_SECTION, &args![section]);
 }

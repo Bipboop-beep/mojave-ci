@@ -1,3 +1,4 @@
+use crate::havok::gsk_contacts::hkpgsk_callback::monitor_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -15,25 +16,14 @@ fn load_columns(e: &Engine, at: u32) -> [Vec4; 4] {
     [0, 0x10, 0x20, 0x30].map(|offset| load_vec(e, at + offset))
 }
 
-fn load_vec(e: &Engine, at: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec(e: &Engine, at: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         e.mem
             .f32(at + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
 }
 
-fn monitor_record(e: &mut Engine, label: u32) {
-    let index: u32 = e.global(MONITOR_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0xc);
-    }
-}
-
-fn store_transformed_ray(
+pub(in crate::havok) fn store_transformed_ray(
     e: &mut Engine,
     ray: u32,
     columns: &[Vec4; 4],
@@ -46,7 +36,7 @@ fn store_transformed_ray(
     store_vec(e, end_at, end);
 }
 
-fn store_vec(e: &mut Engine, at: u32, v: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, at: u32, v: Vec4) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem.set_f32(
             at + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -55,20 +45,7 @@ fn store_vec(e: &mut Engine, at: u32, v: Vec4) {
     }
 }
 
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn transform_point(columns: &[Vec4; 4], v: Vec4) -> Vec4 {
+pub(in crate::havok) fn transform_point(columns: &[Vec4; 4], v: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         (v[1] * columns[1][lane] + v[0] * columns[0][lane])
             + (v[2] * columns[2][lane] + columns[3][lane])

@@ -1,15 +1,9 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as holder_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
 const HOLDER_VTABLE: u32 = 0x010e_310c;
-
-
-fn holder_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00e3e950
 pub fn hkx_attribute_holder_hkx_attribute_holder(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
@@ -46,7 +40,14 @@ pub fn hkx_attribute_holder_hkx_attribute_holder(e: &mut Engine, this: Ptr, othe
         .wrapping_add((count as u32).wrapping_shl(4));
     let mut surplus = own_size.wrapping_sub(count);
     while surplus > 0 {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_d840, crate::havok::geometry_vectors::hkx_attribute_group_destructor(e,crate::word_as(extra)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00df_d840,
+            crate::havok::geometry_vectors::hkx_attribute_group_destructor(
+                e,
+                crate::word_as(extra)
+            )
+        );
         extra = extra.wrapping_add(0x10);
         surplus -= 1;
     }
@@ -56,7 +57,15 @@ pub fn hkx_attribute_holder_hkx_attribute_holder(e: &mut Engine, this: Ptr, othe
     let mut left = common;
     while left > 0 {
         let source = at.wrapping_add(other_data.wrapping_sub(own_data));
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_cce0, crate::havok::scene_attributes::hkxattributegroup_link::hkx_attribute_group_assign(e,crate::word_as(at),crate::word_as(source)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e5_cce0,
+            crate::havok::scene_attributes::hkxattributegroup_link::hkx_attribute_group_assign(
+                e,
+                crate::word_as(at),
+                crate::word_as(source)
+            )
+        );
         at = at.wrapping_add(0x10);
         left -= 1;
     }
@@ -67,11 +76,23 @@ pub fn hkx_attribute_holder_hkx_attribute_holder(e: &mut Engine, this: Ptr, othe
     let delta = source_base.wrapping_sub(at);
     while left > 0 {
         if at != 0 {
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0a60, crate::havok::methods::hk_string_ptr_hk_string_ptr(e,crate::word_as(at)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_0a60,
+                crate::havok::methods::hk_string_ptr_hk_string_ptr(e, crate::word_as(at))
+            );
             e.mem.set_u32(at + 4, 0);
             e.mem.set_u32(at + 8, 0);
             e.mem.set_u32(at + 0xc, 0x8000_0000);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_cce0, crate::havok::scene_attributes::hkxattributegroup_link::hkx_attribute_group_assign(e,crate::word_as(at),crate::word_as(at.wrapping_add(delta))));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e5_cce0,
+                crate::havok::scene_attributes::hkxattributegroup_link::hkx_attribute_group_assign(
+                    e,
+                    crate::word_as(at),
+                    crate::word_as(at.wrapping_add(delta))
+                )
+            );
         }
         at = at.wrapping_add(0x10);
         left -= 1;

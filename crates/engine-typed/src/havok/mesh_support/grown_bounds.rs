@@ -24,12 +24,12 @@ fn lane_min(dst: u32, src: u32) -> u32 {
     }
 }
 
-fn lane_add(first: u32, second: u32) -> u32 {
+pub(in crate::havok) fn lane_add(first: u32, second: u32) -> u32 {
     sse_nan(first, second)
         .unwrap_or_else(|| (f32::from_bits(first) + f32::from_bits(second)).to_bits())
 }
 
-fn sse_nan(first: u32, second: u32) -> Option<u32> {
+pub(in crate::havok) fn sse_nan(first: u32, second: u32) -> Option<u32> {
     if is_nan_bits(first) {
         Some(x87_quiet_bits(first))
     } else if is_nan_bits(second) {
@@ -39,11 +39,11 @@ fn sse_nan(first: u32, second: u32) -> Option<u32> {
     }
 }
 
-fn is_nan_bits(bits: u32) -> bool {
+pub(in crate::havok) fn is_nan_bits(bits: u32) -> bool {
     bits & 0x7f80_0000 == 0x7f80_0000 && bits & 0x007f_ffff != 0
 }
 
-fn lane_sub(first: u32, second: u32) -> u32 {
+pub(in crate::havok) fn lane_sub(first: u32, second: u32) -> u32 {
     sse_nan(first, second)
         .unwrap_or_else(|| (f32::from_bits(first) - f32::from_bits(second)).to_bits())
 }

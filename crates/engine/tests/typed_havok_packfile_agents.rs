@@ -613,8 +613,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
 
     const STATE_REORDER: u32 = 0x00d2_eb50;
 
-    pub(crate) const SWEPT_LERP2: u32 = 0x00cf_1510;
-
     const TENTH: u32 = 0x0101_ffa0;
 
     pub(super) fn sector(e: &mut Engine, entries: &[(u8, u8, u8)]) -> (u32, Vec<u32>) {
@@ -667,7 +665,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
             eax: flags,
             ..Ret::default()
         });
-        e.register_double(SWEPT_LERP2, |_, _| Ret::default());
         let dispatcher = e.mem.alloc(0x2000);
         let methods = dispatcher + 5 * 0x50;
         e.mem.set_u32(methods + 0x16dc, 0x0900_0128);

@@ -1,7 +1,7 @@
-use super::hkstringbuf_dispatch::{capacity,reserve_for,temp_allocator};
+use super::hkstringbuf_dispatch::{capacity, reserve_for, temp_allocator};
 use super::HkStringBuf;
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn argument_block(e: &mut Engine, args: &[u32]) -> u32 {
     let count = u32::try_from(args.len()).unwrap().max(1);
@@ -80,7 +80,10 @@ pub fn append_six_strings(e: &mut Engine, words: &[u32]) -> Ret {
         *len = typed_call!(
             FAMILY,
             0x00cb_10d0,
-            crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e, Ptr::new(part))
+            crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(
+                e,
+                Ptr::new(part)
+            )
         );
         end = end.wrapping_add(*len);
     }

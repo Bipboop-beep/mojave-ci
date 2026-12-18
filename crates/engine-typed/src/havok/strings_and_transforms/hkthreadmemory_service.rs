@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const VTABLE: u32 = 0x010c_acd0;
 
@@ -15,6 +15,10 @@ pub fn hk_thread_memory_hk_thread_memory(e: &mut Engine, this: Ptr) -> Ptr {
         0x00d2_c100,
         crate::havok::strings_and_transforms::hkthreadmemory_dispatch::the_tables_are_filled_from_the_sizes(e, this)
     );
-    typed_call!(FAMILY,0x00d2_c3a0, crate::havok::methods::hkthreadmemory_initialize_offset(e, this, 0, 8));
+    typed_call!(
+        FAMILY,
+        0x00d2_c3a0,
+        crate::havok::methods::hkthreadmemory_initialize_offset(e, this, 0, 8)
+    );
     this
 }

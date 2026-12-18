@@ -1,4 +1,9 @@
 use super::HkpSphereShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 const BUNDLE_THRESHOLD_FACTOR: u32 = 0x0101_6410;
@@ -33,37 +38,13 @@ fn mask_of(test: bool) -> u32 {
     }
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 fn refined_reciprocal(x: f32) -> f32 {
     let r = rcp_estimate(x);
     (r + r) - (r * x) * r
 }
 
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
-}
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 // Typed from 00cd8220
@@ -205,34 +186,9 @@ pub fn hkp_sphere_shape_cast_ray_bundle_impl(
     Ptr::new(result)
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

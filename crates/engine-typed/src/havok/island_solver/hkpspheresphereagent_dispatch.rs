@@ -1,4 +1,7 @@
 use super::hkpsphereboxagent_dispatch::profile_record;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
 use engine_core::prelude::*;
 fn add(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
@@ -184,24 +187,6 @@ pub fn static_closest_pair(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr,
 }
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])

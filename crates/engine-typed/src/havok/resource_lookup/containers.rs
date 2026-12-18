@@ -23,10 +23,7 @@ pub fn find_container_by_name(e: &mut Engine, this: Ptr, name: u32, after: u32) 
             return container;
         }
         let container_name = e.mem.u32(container + 8) & 0xffff_fffe;
-        if e.call(
-            0x00cb_0fa0,
-            &args![Ptr::<()>::new(name), Ptr::<()>::new(container_name)],
-        )
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e, crate::word_as(Ptr::<()>::new(name)), crate::word_as(Ptr::<()>::new(container_name))); registers Ptr::<()>::new(name), Ptr::<()>::new(container_name))
         .i32()
             == 0
         {

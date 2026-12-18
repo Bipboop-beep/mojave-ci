@@ -1,10 +1,8 @@
 use super::BhkMultithreadedSystem;
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const ALLOCATOR_ALLOCATE: u32 = 0x04;
-
-const JOB_QUEUE_INSTALL: u32 = 0x00d2_cca0;
 
 const THREAD_CONTEXT: u32 = 0x2b4;
 
@@ -34,7 +32,11 @@ pub fn bhk_multithreaded_system_init_mt_system(
     let context = e.tls() + THREAD_CONTEXT;
     let previous = e.mem.u32(context);
     e.mem.set_u32(context, THREAD_CONTEXT_VALUE);
-    typed_call!(FAMILY,0x00cb_f2f0, crate::havok::world_shapes::bhkmultithreadedsystem_release(e, this.cast()));
+    typed_call!(
+        FAMILY,
+        0x00cb_f2f0,
+        crate::havok::world_shapes::bhkmultithreadedsystem_release(e, this.cast())
+    );
     let owner = e.mem.u32(thread_id.addr());
     e.set(this, BhkMultithreadedSystem::uiMTResourceOwner, owner);
 
@@ -73,7 +75,7 @@ pub fn bhk_multithreaded_system_init_mt_system(
             0
         };
         e.set(this, BhkMultithreadedSystem::pJobQueue, Ptr::new(queue));
-        e.call(JOB_QUEUE_INSTALL, &args![queue]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_cca0, crate::havok::collision_agents::init_mt_system_update_in_order(e, crate::word_as(queue)); words queue);
 
         typed_call!(FAMILY,0x00cb_f490, crate::havok::inertia_vectors::bhkmultithreadedsystem_update_offset(e, Ptr::new(queue_info)));
 

@@ -1,4 +1,5 @@
 //! World construction, batch updates and broad phase movement.
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 const PROFILE_END: u32 = 0x010c_41f8;
 
 use super::hkpworld_f::{
@@ -1221,14 +1222,6 @@ fn ctor_vector_length(e: &Engine, at: u32) -> f32 {
     let z = e.mem.f32(at + 8);
     let (xx, yy, zz) = (x * x, y * y, z * z);
     (zz + (yy + xx)).sqrt()
-}
-/// Round each arithmetic result to the precision selected by the current thread.
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

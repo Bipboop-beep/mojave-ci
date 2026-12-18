@@ -1,31 +1,12 @@
-use engine_core::prelude::*;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::load_vec;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::store_vec;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        f32::from_bits(
-            e.mem
-                .u32(address + 4 * u32::try_from(lane).expect("index fits in a game word")),
-        )
-    })
-}
-
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.into_iter().enumerate() {
-        e.mem.set_u32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            part.to_bits(),
-        );
-    }
-}
 
 fn sum_three(x: Vec4) -> f32 {
     x[2] + (x[1] + x[0])
@@ -44,7 +25,9 @@ pub fn hk_quaternion_decompose_rest_axis(
     typed_call!(
         FAMILY,
         0x00cb_2a50,
-        crate::havok::world_utilities::hkquaternion_link::hk_quaternion_remove_axis_component(e, rest, axis)
+        crate::havok::world_utilities::hkquaternion_link::hk_quaternion_remove_axis_component(
+            e, rest, axis
+        )
     );
     let signs = load_vec(e, VECTOR_SIGN_BITS);
     let rest_value = load_vec(e, rest.addr());

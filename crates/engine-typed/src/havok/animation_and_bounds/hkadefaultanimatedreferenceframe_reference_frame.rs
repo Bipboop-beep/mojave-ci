@@ -1,3 +1,10 @@
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::reserve_at_least;
+use crate::havok::animation_tracks::and_bits;
+use crate::havok::animation_tracks::xor_bits;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::mesh_pools::add_ps;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::mesh_pools::sub_ps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -18,26 +25,7 @@ fn store_lanes(e: &mut Engine, at: u32, lanes: Vec4) {
     }
 }
 
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
 
 const FLOAT_ONE: u32 = 0x0101_2068;
 
@@ -72,7 +60,7 @@ const REFERENCE_FRAME_SLOT: u32 = 0xc;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn copy_16_bytes(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_16_bytes(e: &mut Engine, from: u32, to: u32) {
     for word in 0..4 {
         let value = e.mem.u32(from.wrapping_add(4 * word));
         e.mem.set_u32(to.wrapping_add(4 * word), value);
@@ -110,17 +98,9 @@ fn splat_lane(v: Vec4, lane: usize) -> Vec4 {
     [v[lane]; 4]
 }
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
 const NEGATIVE_HALF_VECTOR: u32 = 0x010c_71e0;
 
 const THREE_LANE_MASK: u32 = 0x010c_4c10;
-
-fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
-}
 
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
@@ -257,32 +237,6 @@ const MESSAGE_ID: u32 = 0xabba_9245;
 const MESSAGE_SINK: u32 = 0x0126_8360;
 
 const SOURCE_FILE: u32 = 0x010e_bdec;
-
-fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
-    let alloc = allocator(e);
-    let capacity = (e.mem.u32(array + 8) & CAPACITY_MASK) as i32;
-    if capacity < wanted {
-        let new_capacity = capacity.wrapping_mul(2).max(wanted);
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(alloc),
-                Ptr::new(array),
-                new_capacity,
-                element_size as i32
-            )
-        );
-    }
-}
-
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 const FIRST_LANE_BASE: u32 = 0x010c_7160;
 

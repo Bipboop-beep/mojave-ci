@@ -25,7 +25,7 @@ const VECTOR_FILL: u32 = 0x0101_1d78;
 
 const VECTOR_THIRD: u32 = 0x0101_2068;
 
-fn addps(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn addps(a: Lanes, b: Lanes) -> Lanes {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
 }
 
@@ -92,7 +92,12 @@ fn root_bone_transform(e: &mut Engine, pose: u32) -> u32 {
     }
 }
 
-fn rotate_lanes(vector: Lanes, quaternion: Lanes, half: Lanes, negated_cross: bool) -> Lanes {
+pub(in crate::havok) fn rotate_lanes(
+    vector: Lanes,
+    quaternion: Lanes,
+    half: Lanes,
+    negated_cross: bool,
+) -> Lanes {
     let dot = dot_xyz(mulps(vector, quaternion));
     let forward = mulps(
         shufps(vector, vector, 0xc9),
@@ -116,7 +121,7 @@ fn rotate_lanes(vector: Lanes, quaternion: Lanes, half: Lanes, negated_cross: bo
     addps(total, total)
 }
 
-fn store4(e: &mut Engine, address: u32, lanes: [f32; 4]) {
+pub(in crate::havok) fn store4(e: &mut Engine, address: u32, lanes: [f32; 4]) {
     for (lane, value) in lanes.into_iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -125,7 +130,7 @@ fn store4(e: &mut Engine, address: u32, lanes: [f32; 4]) {
     }
 }
 
-fn subps(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn subps(a: Lanes, b: Lanes) -> Lanes {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
@@ -137,7 +142,7 @@ fn dot_xyz(product: Lanes) -> f32 {
     product[2] + (product[1] + product[0])
 }
 
-fn shufps(destination: Lanes, source: Lanes, selector: u8) -> Lanes {
+pub(in crate::havok) fn shufps(destination: Lanes, source: Lanes, selector: u8) -> Lanes {
     let pick = |lanes: Lanes, shift: u8| lanes[usize::from((selector >> shift) & 3)];
     [
         pick(destination, 0),

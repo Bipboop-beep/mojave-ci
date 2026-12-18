@@ -1,29 +1,30 @@
 //! Havok serialization and statistics functions in FalloutNV.exe 1.4.0.525.
 use engine_core::prelude::*;
-pub mod hksolverallocator_callback;
-pub mod hksolverallocator_computation;
 pub mod hkserializeutil_conversion;
 pub mod hkserializeutil_dispatch;
-pub mod hkserverprocesshandler_dispatch;
-pub mod hkstacktracer_dispatch;
-pub mod hkstatisticsprocess_dispatch;
-pub mod hksolverallocator_geometry;
-pub mod hkstacktracer_geometry;
 pub mod hkserializeutil_link;
-pub mod hkserverprocesshandler_link;
-pub mod hkstatisticscollectorutil_link;
-pub mod hkserverprocesshandler_object;
-pub mod hksingleton_object;
-pub mod hkstaticclassnameregistry_object;
-pub mod hkstatisticsprocess_object;
 pub mod hkserializeutil_query;
-pub mod hkserverprocesshandler_sdk;
-pub mod hksocket_sdk;
-pub mod hkstaticclassnameregistry_sdk;
 pub mod hkserializeutil_service;
+pub mod hkserverprocesshandler_dispatch;
+pub mod hkserverprocesshandler_link;
+pub mod hkserverprocesshandler_object;
+pub mod hkserverprocesshandler_sdk;
 pub mod hkserverprocesshandler_service;
+pub mod hksingleton_object;
+pub mod hksocket_sdk;
+pub mod hksolverallocator_callback;
+pub mod hksolverallocator_computation;
+pub mod hksolverallocator_geometry;
+pub mod hkstacktracer_dispatch;
+pub mod hkstacktracer_geometry;
+pub mod hkstaticclassnameregistry_object;
+pub mod hkstaticclassnameregistry_sdk;
+pub mod hkstatisticscollectorutil_link;
+pub mod hkstatisticsprocess_dispatch;
+pub mod hkstatisticsprocess_object;
 pub mod hkstatisticsprocess_sweep;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 entry!(0x00cf_6030,hkstatisticscollectorutil_link::hk_statistics_collector_util_add_object(u32, u32, u32, u32)),
 entry!(0x00cf_60d0,hkstatisticscollectorutil_link::hk_statistics_collector_util_add_object_contents(u32, u32, u32, u32)),
 entry!(0x00cf_6210,hkstatisticscollectorutil_link::find_object_name(u32, u32) -> u32),
@@ -68,7 +69,8 @@ entry!(0x00dd_bf00,hkstatisticsprocess_dispatch::hk_statistics_process_hk_statis
 entry!(0x00dd_c0b0,hkstatisticsprocess_dispatch::destructor_body_frees_owned_arrays_and_restores_the_base_vtables(Ptr)),
 entry!(0x00dd_c1c0,hkstatisticsprocess_object::hk_statistics_process_step(Ptr, f32)),
 entry!(0x00dd_c870,hkstatisticsprocess_sweep::hk_monitor_stream_string_map_destructor(Ptr)),
-]}
+]
+}
 
 crate::image! {
     pub struct ForwardingPackfileListerer / ForwardingPackfileListererImage: 0x10 {

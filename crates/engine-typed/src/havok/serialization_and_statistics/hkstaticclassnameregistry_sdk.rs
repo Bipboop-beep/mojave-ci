@@ -1,12 +1,11 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const RECOMPUTE_CLASS_MEMBER_OFFSETS: u32 = 0x00db_7a80;
 
 // Typed from 00db7b70
 pub fn hk_static_class_name_registry_get_classes(e: &mut Engine, this: Ptr, out: u32) {
     let base = this.addr();
-    e.call(RECOMPUTE_CLASS_MEMBER_OFFSETS, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_7a80, crate::havok::operations::hk_version_util_recompute_class_member_offsets(e, crate::word_as(this)); words this);
     let mut entry = e.mem.u32(base + 0xc);
     let mut count: i32 = 0;
     if e.mem.u32(entry) != 0 {

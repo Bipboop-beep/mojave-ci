@@ -1,43 +1,11 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::convex_transform_shape::mulps_lane;
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::allocate_sized;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
 const DATA_SIZE: u32 = 0x50;
-
-fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
-    let heap = allocator(e);
-    let block = e.vcall(heap, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn mulps_lane(dest: u32, source: u32) -> u32 {
-    let quiet_bit = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet_bit
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet_bit
-    } else {
-        (f32::from_bits(dest) * f32::from_bits(source)).to_bits()
-    }
-}
 
 // Typed from 00cc59c0
 pub fn hk_stiff_spring_constraint_cinfo_clone_data(

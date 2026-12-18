@@ -1,4 +1,6 @@
 use super::BhkSphereShape;
+use crate::havok::blend_controller::enter_scope;
+use crate::havok::blend_controller::leave_scope;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -10,15 +12,6 @@ fn load_quiet(e: &Engine, address: u32) -> f32 {
 }
 
 const VSLOT_COPY_MEMBERS: u32 = 0xc4;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 const DEFAULT_RADIUS: u32 = 0x010c_72bc;
 
@@ -35,8 +28,6 @@ const VSLOT_POST_INIT: u32 = 0xbc;
 const VSLOT_SET_HK_OBJECT: u32 = 0x8c;
 
 const CLASS_RTTI: u32 = 0x0126_8288;
-
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
@@ -131,7 +122,7 @@ pub fn bhk_sphere_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
         )
     );
     let name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
     let size = u32::from(e.mem.u16(array + 0xa));
     if size >= u32::from(e.mem.u16(array + 8)) {
@@ -152,8 +143,4 @@ pub fn bhk_sphere_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
         );
     });
     leave_scope(e, scope);
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
 }

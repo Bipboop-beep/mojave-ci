@@ -51,7 +51,7 @@ const PHYSICS_OBJECT_RTTI: u32 = 0x0120_43f8;
 const NODE_RTTI: u32 = 0x011f_4428;
 /// Called with the motion type flags of the world object (`00626cb0`).
 const SET_MOTION_FLAGS: u32 = 0x0062_6cb0;
-const APPLY_FORCE_VECTOR: u32 = 0x00cb_94a0;
+
 const RIGID_BODY_APPLY_FORCE: u32 = 0x0063_1100;
 const IDENTITY_TRANSFORM: u32 = 0x0126_7e30;
 /// Gain tables indexed by a five-bit class number (each entry two floats unless noted).
@@ -142,14 +142,14 @@ fn load_float(e: &Engine, address: u32) -> f32 {
 
 /// Sets the per-thread word `TLS + 0x2b4` to 0x10, answering the thread block and the old
 /// value.
-pub(super) fn enter_scope(e: &mut Engine) -> (u32, u32) {
+pub(in crate::havok) fn enter_scope(e: &mut Engine) -> (u32, u32) {
     let thread = e.tls();
     let saved = e.mem.u32(thread + SCOPE_WORD);
     e.mem.set_u32(thread + SCOPE_WORD, 0x10);
     (thread, saved)
 }
 
-pub(super) fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
+pub(in crate::havok) fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
     e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
 }
 
@@ -1105,7 +1105,7 @@ fn push_by_position(e: &mut Engine, object: Ptr, position: Ptr, rigid_body: Opti
         match rigid_body {
             None => {
                 let up = load_float(e, PASS_OUT_FORCE_UP);
-                e.call(APPLY_FORCE_VECTOR, &args![object, vector, up]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_94a0, crate::havok::constraints_and_entities::bhkforcecontroller_agent::second_add_force_uses_the_other_lane_formula_and_the_limit_argument(e, crate::word_as(object), crate::word_as(vector), crate::word_as(up)); words object, vector, up);
             }
             Some(body) => {
                 let time = load_float(e, PASS_OUT_TIME);

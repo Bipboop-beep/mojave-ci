@@ -1,7 +1,6 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const SPLIT_SIMULATION_ISLAND: u32 = 0x00cb_6e70;
 
 fn memory_available(e: &mut Engine, usage: u32) -> bool {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -31,7 +30,7 @@ pub fn hkp_world_memory_util_check_memory_for_integration(e: &mut Engine, world:
                     let start = island;
                     if bits != 0 {
                         loop {
-                            e.call(SPLIT_SIMULATION_ISLAND, &args![w, start]);
+                            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_6e70, crate::havok::world_simulation::split_island_groups(e, crate::word_as(w), crate::word_as(start)); words w, start);
                             typed_call!(FAMILY,0x00c9_2b50, crate::havok::hkpworld_e::mem_usage_for_integration(e, Ptr::new(w), usage));
                             island = e.mem.u32(usage + 8);
                             if island != start || e.mem.u32(usage) != largest {
@@ -107,7 +106,11 @@ pub fn hkp_world_memory_util_try_to_recover_from_memory_errors(e: &mut Engine, w
             0x00d8_8040,
             crate::havok::fields::hk_set_out_of_memory_state(e, 0u32)
         );
-        typed_call!(FAMILY,0x00d0_1ce0, crate::havok::methods::hkpworldmemoryutil_get_offset(e, Ptr::new(w)));
+        typed_call!(
+            FAMILY,
+            0x00d0_1ce0,
+            crate::havok::methods::hkpworldmemoryutil_get_offset(e, Ptr::new(w))
+        );
         let simulation = e.mem.u32(w + 8);
         if e.mem.u32(simulation + 0x28) == 0 {
             break;

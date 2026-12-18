@@ -1,5 +1,9 @@
 //! Four-by-four matrix operations and plane intersections.
 use super::FAMILY;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::sdk::add4 as add;
+use crate::havok::sdk::mul4 as mul;
+use crate::havok::sdk::sub4 as sub;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -27,18 +31,6 @@ fn store(e: &mut Engine, at: u32, v: Lanes) {
             *value,
         );
     }
-}
-
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn add(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 fn broadcast(value: f32) -> Lanes {
@@ -372,14 +364,6 @@ pub fn intersect_planes(e: &mut Engine, a: Ptr, b: Ptr, c: Ptr, out: Ptr) -> boo
         store(e, out.addr(), point);
         true
     })
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

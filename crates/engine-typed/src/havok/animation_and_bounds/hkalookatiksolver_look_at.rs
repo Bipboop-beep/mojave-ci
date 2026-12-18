@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_collection::add_lanes as lanes_add;
+use crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_collection::mul as lanes_mul;
+use crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_collection::sub as lanes_sub;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -254,7 +258,7 @@ fn absolute_quiet(e: &Engine, address: u32) -> f32 {
     x87_quiet(e.mem.f32(address)).abs()
 }
 
-fn copy_lanes(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_lanes(e: &mut Engine, from: u32, to: u32) {
     for offset in [0, 4, 8, 12] {
         let word = e.mem.u32(from + offset);
         e.mem.set_u32(to + offset, word);
@@ -274,14 +278,6 @@ fn lanes_max(a: Lanes, b: Lanes) -> Lanes {
 
 fn lanes_min(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| if a[lane] < b[lane] { a[lane] } else { b[lane] })
-}
-
-fn lanes_mul(a: Lanes, b: Lanes) -> Lanes {
-    [0, 1, 2, 3].map(|lane| a[lane] * b[lane])
-}
-
-fn lanes_sub(a: Lanes, b: Lanes) -> Lanes {
-    [0, 1, 2, 3].map(|lane| a[lane] - b[lane])
 }
 
 fn load_lanes(e: &Engine, address: u32) -> Lanes {
@@ -330,10 +326,6 @@ const ROOT_HALF: u32 = 0x0101_6248;
 
 const ROOT_THREE: u32 = 0x0101_7718;
 
-fn lanes_add(a: Lanes, b: Lanes) -> Lanes {
-    [0, 1, 2, 3].map(|lane| a[lane] + b[lane])
-}
-
 fn shuffle(v: Lanes, selector: u8) -> Lanes {
     [0, 2, 4, 6].map(|shift| v[usize::from((selector >> shift) & 3)])
 }
@@ -362,14 +354,6 @@ pub fn hka_look_at_ik_solver_solve(
         );
     });
     result
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

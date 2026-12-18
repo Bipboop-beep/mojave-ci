@@ -1,18 +1,19 @@
 //! Havok streams and strings functions in FalloutNV.exe 1.4.0.525.
-use engine_core::prelude::*;
 use self::formatting_text_replace::{append_six_strings, format_into_array, format_string_buffer};
+use engine_core::prelude::*;
+pub mod formatting_text_replace;
 pub mod hkstopwatch_dispatch;
-pub mod hkstring_dispatch;
-pub mod hkstringbuf_dispatch;
-pub mod hkstring_geometry;
-pub mod hkstringbuf_object;
-pub mod hkstringbuf_record;
-pub mod hkstreamstatisticscollector_scene;
 pub mod hkstopwatch_sdk;
 pub mod hkstreamreader_sdk;
+pub mod hkstreamstatisticscollector_scene;
+pub mod hkstring_dispatch;
+pub mod hkstring_geometry;
 pub mod hkstring_sdk;
-pub mod formatting_text_replace;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub mod hkstringbuf_dispatch;
+pub mod hkstringbuf_object;
+pub mod hkstringbuf_record;
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 (0x00cb_0f60, format_into_array as AbiFn),
 entry!(0x00cb_0fa0,hkstring_dispatch::hk_string_str_cmp(Ptr, Ptr) -> i32),
 entry!(0x00cb_0fe0,hkstring_sdk::hk_string_str_casecmp(u32, u32) -> i32),
@@ -41,7 +42,8 @@ entry!(0x00dd_f740,hkstreamstatisticscollector_scene::hk_stream_statistics_colle
 entry!(0x00dd_f970,hkstreamstatisticscollector_scene::hk_stream_statistics_collector_write_statistics(Ptr<HkStreamStatisticsCollector>, u32, u32)),
 entry!(0x00dd_fa10,hkstreamstatisticscollector_scene::hk_stream_statistics_collector_add_referenced_object(Ptr<HkStreamStatisticsCollector>, Ptr, Ptr, u8)),
 entry!(0x00dd_fab0,hkstreamstatisticscollector_scene::hk_stream_statistics_collector_add_object(Ptr<HkStreamStatisticsCollector>, Ptr, Ptr, Ptr, u8)),
-]}
+]
+}
 
 crate::image! {
     pub struct HkStreamStatisticsCollector / HkStreamStatisticsCollectorImage: 0x2c {

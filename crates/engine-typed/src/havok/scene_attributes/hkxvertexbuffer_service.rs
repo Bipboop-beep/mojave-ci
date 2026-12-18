@@ -1,5 +1,6 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
@@ -11,7 +12,6 @@ const DATA_ARRAYS: [(u32, u32, u32, u32); 5] = [
     (0x08, 0x48, 4, 0x10),
 ];
 
-
 fn data_stride_step(kind: u16) -> Option<(u32, u32)> {
     match kind {
         1 => Some((0x58, 4)),
@@ -22,11 +22,6 @@ fn data_stride_step(kind: u16) -> Option<(u32, u32)> {
         6 | 7 => Some((0x48, 0x10)),
         _ => None,
     }
-}
-
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 // Typed from 00e3e3a0
@@ -43,10 +38,7 @@ pub fn hkx_vertex_buffer_set_num_vertices(e: &mut Engine, this: Ptr, count: i32,
     typed_call!(
         FAMILY,
         0x00e3_e220,
-        crate::havok::vehicle_meshes::hkxvertexbuffer_clear_offset(
-            e,
-            Ptr::<()>::new(base + 8)
-        )
+        crate::havok::vehicle_meshes::hkxvertexbuffer_clear_offset(e, Ptr::<()>::new(base + 8))
     );
     if e.mem.i32(wanted + 4) > 0 {
         let mut offset = 0u32;

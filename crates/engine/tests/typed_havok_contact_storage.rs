@@ -2790,10 +2790,6 @@ mod hkpshapedisplayviewer_scene {
 
     const MAP_INSERT: u32 = 0x00cb_1870;
 
-    const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
-
-    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
     fn added_body(e: &mut Engine, props: &[(u32, u32)], shape: u32) -> u32 {
         let body = body_with(e, props);
         e.mem.set_u32(body + 8, WORLD);
@@ -2839,12 +2835,7 @@ mod hkpshapedisplayviewer_scene {
                 ..Ret::default()
             }
         });
-        for address in [
-            BUILDER_ENVIRONMENT,
-            BUILDER_CONSTRUCTOR,
-            REMOVE_PROPERTY,
-            REMOVE_REFERENCE,
-        ] {
+        for address in [BUILDER_ENVIRONMENT, BUILDER_CONSTRUCTOR] {
             log_double(e, log, address, 0);
         }
         Rig { listener }
@@ -3445,10 +3436,6 @@ mod hkpshapedisplayviewer_utility {
 
     const MAP_INSERT: u32 = 0x00cb_1870;
 
-    const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
-
-    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
     const ROUTER: u32 = 0x00c8_5750;
 
     fn added_body(e: &mut Engine, props: &[(u32, u32)], shape: u32) -> u32 {
@@ -3496,12 +3483,7 @@ mod hkpshapedisplayviewer_utility {
                 ..Ret::default()
             }
         });
-        for address in [
-            BUILDER_ENVIRONMENT,
-            BUILDER_CONSTRUCTOR,
-            REMOVE_PROPERTY,
-            REMOVE_REFERENCE,
-        ] {
+        for address in [BUILDER_ENVIRONMENT, BUILDER_CONSTRUCTOR] {
             log_double(e, log, address, 0);
         }
         Rig {

@@ -20,14 +20,14 @@ use super::FAMILY;
 const SCOPE_WORD: u32 = 0x2b4;
 
 /// Sets the allocation-scope word to 0x10 and returns its address and old value.
-pub(super) fn enter_scope(e: &mut Engine) -> (u32, u32) {
+pub(in crate::havok) fn enter_scope(e: &mut Engine) -> (u32, u32) {
     let word = e.tls() + SCOPE_WORD;
     let saved = e.mem.u32(word);
     e.mem.set_u32(word, 0x10);
     (word, saved)
 }
 
-pub(super) fn count_up(e: &mut Engine, counter: u32) {
+pub(in crate::havok) fn count_up(e: &mut Engine, counter: u32) {
     let value: u32 = e.global(counter);
     e.set_global(counter, value.wrapping_add(1));
 }
@@ -426,7 +426,15 @@ pub fn bhk_binary_action_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let owner = entity_owner(e, entity);
         e.vcall(stream.addr(), 0x30, &args![owner]);
     }
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7850,
+        crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c8ab30

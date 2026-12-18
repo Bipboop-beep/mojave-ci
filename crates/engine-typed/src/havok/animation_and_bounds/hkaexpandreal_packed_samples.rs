@@ -1,3 +1,5 @@
+use crate::havok::animation_and_bounds::hkablockdecode_packed_samples::read_word;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const ROUNDING_OFFSET: u32 = 0x0101_1588;
 
@@ -11,10 +13,6 @@ fn expand_value(e: &Engine, header: u32, scale: f64, half: f64, raw: i32) -> u32
 
     let offset = e.mem.u32(header + 8);
     store_float(rounded(super::combine(scaled, offset, |a, b| a + b)))
-}
-
-fn read_word(e: &Engine, at: u32) -> u32 {
-    u32::from(e.mem.u8(at)) | (u32::from(e.mem.u8(at.wrapping_add(1))) << 8)
 }
 
 // Typed from 00e51660
@@ -93,14 +91,6 @@ pub fn hk_expand_real(e: &mut Engine, stream: Ptr, header: Ptr, out: Ptr, total:
                 return;
             }
         }
-    }
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
     }
 }
 

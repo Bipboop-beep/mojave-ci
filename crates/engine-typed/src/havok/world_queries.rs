@@ -561,7 +561,7 @@ pub(super) fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
     product(2) + (product(1) + product(0))
 }
 
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
+pub(in crate::havok) fn enter_scope(e: &mut Engine) -> (u32, u32) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + SCOPE_WORD);
     e.mem.set_u32(tls + SCOPE_WORD, 0x10);
@@ -819,7 +819,7 @@ fn free_hk_array(e: &mut Engine, proxy_array: u32, element_size: u32) {
     e.mem.set_u32(proxy_array + 8, NO_STORAGE);
 }
 
-fn hk_world(e: &mut Engine, this: Ptr) -> u32 {
+pub(in crate::havok) fn hk_world(e: &mut Engine, this: Ptr) -> u32 {
     e.vcall(this.addr(), SLOT_GET_HK_WORLD, &[]).u32()
 }
 
@@ -3860,7 +3860,15 @@ pub fn bhk_world_update(e: &mut Engine, this: Ptr<BhkWorld>) -> bool {
         let factor = e.global::<f32>(GLOBAL_STEP_FACTOR) as f64;
         e.set_global(GLOBAL_STEP_DELTA, to_float(scale * factor));
         let step_time = e.global::<f32>(GLOBAL_STEP_TIME);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a540, crate::havok::world_object_updates::bhkworld_world::bhk_world_update_actions(e, this.cast(), step_time));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a540,
+            crate::havok::world_object_updates::bhkworld_world::bhk_world_update_actions(
+                e,
+                this.cast(),
+                step_time
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_6a00,
@@ -5508,7 +5516,17 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     let has_property = (0..property_count)
         .any(|i| e.mem.u32(properties.wrapping_add(16 * i as u32)) == PROXY_PROPERTY_KEY);
     if !has_property {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(phantom),crate::word_as(PROXY_PROPERTY_KEY),crate::word_as(me),crate::word_as(0u32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_2be0,
+            crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(PROXY_PROPERTY_KEY),
+                crate::word_as(me),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -5611,7 +5629,16 @@ pub fn destroy_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
     let phantom = e.mem.u32(me + 0x30);
     e.mem.set_u32(me + 0x9c, 0);
     e.with_stack(8, |e, removed| {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(phantom),crate::word_as(removed),crate::word_as(PROXY_PROPERTY_KEY)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_2a50,
+            crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(removed),
+                crate::word_as(PROXY_PROPERTY_KEY)
+            )
+        );
     });
     e.call(REMOVE_REFERENCE, &args![phantom]);
     free_hk_array(e, me + 0x98, 4);

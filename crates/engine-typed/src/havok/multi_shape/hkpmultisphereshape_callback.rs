@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 use engine_core::prelude::*;
 const ONES: u32 = 0x010e_c7f0;
 
@@ -65,18 +67,4 @@ pub fn best_hit_picks_the_smallest_fraction_below_the_output(
     let normal: Vec4 = point.map(|lane| inverse * lane);
     store_vec(e, output.addr() + OUT_NORMAL, normal);
     found
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

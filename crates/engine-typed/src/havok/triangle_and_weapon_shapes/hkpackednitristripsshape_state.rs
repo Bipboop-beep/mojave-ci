@@ -1,3 +1,8 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::character_controller::release_ni_object;
+use crate::havok::shape_resources::stream_transfer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -53,17 +58,6 @@ const SHAPE_VTABLE: u32 = 0x010c_755c;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-fn release_ni_object(e: &mut Engine, object: u32) {
-    let count = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .i32();
-    if count == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const WRITER_FUNCTION: u32 = 0xc;
 
 const WRITER_OBJECT: u32 = 0x250;
@@ -85,30 +79,6 @@ fn transfer_with_format(
     let moved = e
         .call(function, &args![object, buffer, size, format, flag])
         .u32();
-    let position = e.mem.u32(object + 4);
-    e.mem.set_u32(object + 4, position.wrapping_add(moved));
-}
-
-fn stream_transfer(
-    e: &mut Engine,
-    object: u32,
-    function_offset: u32,
-    buffer: u32,
-    size: u32,
-    length: Option<u32>,
-    flag: u32,
-) {
-    let function = e.mem.u32(object + function_offset);
-    let moved = match length {
-        Some(initial) => e.with_stack(4, |e, cell| {
-            e.mem.set_u32(cell.addr(), initial);
-            e.call(function, &args![object, buffer, size, cell, flag])
-                .u32()
-        }),
-        None => e
-            .call(function, &args![object, buffer, size, 0u32, flag])
-            .u32(),
-    };
     let position = e.mem.u32(object + 4);
     e.mem.set_u32(object + 4, position.wrapping_add(moved));
 }
@@ -407,22 +377,4 @@ pub fn hk_packed_ni_tri_strips_data_load_binary(e: &mut Engine, this: u32, strea
         READ_VERTEX_FORMAT,
         1,
     );
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

@@ -1650,7 +1650,15 @@ pub fn hkptrisampledheightfieldbvtreeshape_construct(
 pub fn query_argument_2(e: &mut Engine, source: u32, buffer: Ptr) -> u32 {
     const ARGUMENT_2: u32 = 0x2f;
     const ARGUMENT_3: u32 = 0x5c;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(buffer),crate::word_as(source)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_1c10,
+        crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(source)
+        )
+    );
     e.call(0x00d6_1840, &args![buffer, ARGUMENT_2, ARGUMENT_3, 1u32]);
     e.mem.u32(buffer.addr())
 }
@@ -2069,7 +2077,16 @@ pub fn construct_array_stream_writer(e: &mut Engine, this: Ptr, track: u32, owns
 pub fn hk_type_info_registry_register_type_info(e: &mut Engine, this: Ptr, type_info: u32) {
     const OFFSET_8: u32 = 8;
     let name = e.mem.u32(type_info);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this.addr() + OFFSET_8),crate::word_as(name),crate::word_as(type_info)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_74d0,
+        crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(
+            e,
+            crate::word_as(this.addr() + OFFSET_8),
+            crate::word_as(name),
+            crate::word_as(type_info)
+        )
+    );
 }
 
 // Typed from 00d47c40
@@ -2233,7 +2250,19 @@ pub fn hksolverallocator_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00d5ed80
 pub fn invoke(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u32, fourth: u32) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_ecc0, crate::havok::serialization_and_statistics::hksolverallocator_callback::allocator(e,crate::word_as(this),crate::word_as(first),crate::word_as(second),crate::word_as(0u32),crate::word_as(third),crate::word_as(fourth)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_ecc0,
+        crate::havok::serialization_and_statistics::hksolverallocator_callback::allocator(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(0u32),
+            crate::word_as(third),
+            crate::word_as(fourth)
+        )
+    );
 }
 
 // Typed from 00d5fb70
@@ -2344,7 +2373,15 @@ pub fn hkp_world_viewer_base_construct(e: &mut Engine, this: Ptr, contexts: Ptr,
     const VTABLE_FILTER: u32 = 0x010d_16f0;
     const OFFSET_28: u32 = 0x28;
     let at = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(contexts)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(contexts)
+        )
+    );
     e.mem.set_u32(at, VTABLE_VIEWER);
     e.mem.set_u32(at.wrapping_add(OFFSET_8), VTABLE_PROCESS);
     e.mem.set_u32(at.wrapping_add(OFFSET_20), VTABLE_FILTER);
@@ -2381,7 +2418,15 @@ pub fn hkp_world_memory_viewer_construct(
     const OFFSET_28: u32 = 0x28;
     const COLLECTOR_LIMIT: u32 = 0x0007_a120;
     let me = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(process_contexts)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(process_contexts)
+        )
+    );
     e.mem.set_u32(me, VTABLE_PRIMARY);
     e.mem.set_u32(me + OFFSET_8, VTABLE_SECONDARY);
     e.mem.set_u32(me + OFFSET_20, VTABLE_STREAM);
@@ -2446,7 +2491,15 @@ pub fn hkp_world_viewer_base_construct_2(e: &mut Engine, this: Ptr, world: u32) 
     const OFFSET_38: u32 = 0x38;
     const RECORD: u32 = 0x8000_0000;
     let t = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(t),crate::word_as(world)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(t),
+            crate::word_as(world)
+        )
+    );
     e.mem.set_u32(t + OFFSET_28, BASE_VTABLE_28);
     e.mem.set_u32(t + FIELD_2C, BASE_VTABLE_2C);
     e.mem.set_u32(t, VIEWER_VTABLE);
@@ -2478,7 +2531,15 @@ pub fn hkpswepttransformdisplayviewer_construct(e: &mut Engine, this: Ptr, world
     const OFFSET_38: u32 = 0x38;
     const RECORD: u32 = 0x8000_0000;
     let object = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(world)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(world)
+        )
+    );
     e.mem.set_u32(object + OFFSET_28, VTABLE);
     e.mem.set_u32(object + FIELD_2C, VTABLE_2);
     e.mem.set_u32(object, VTABLE_3);
@@ -2522,7 +2583,15 @@ pub fn hkp_phantom_display_viewer_construct(e: &mut Engine, this: Ptr, contexts:
     const OFFSET_38: u32 = 0x38;
     const RECORD: u32 = 0x8000_0000;
     let at = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(contexts)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(contexts)
+        )
+    );
     e.mem
         .set_u32(at.wrapping_add(OFFSET_28), PHANTOM_LISTENER_BASE_VTABLE);
     e.mem.set_u32(
@@ -2583,7 +2652,15 @@ pub fn hkp_rigid_body_inertia_viewer_construct(e: &mut Engine, this: Ptr, contex
     const OFFSET_40: u32 = 0x40;
     const OFFSET_44: u32 = 0x44;
     let at = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(contexts)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(contexts)
+        )
+    );
     e.mem
         .set_u32(at.wrapping_add(OFFSET_28), ENTITY_LISTENER_BASE_VTABLE);
     e.mem.set_u32(
@@ -2633,7 +2710,15 @@ pub fn hkp_toi_contact_point_viewer_construct(e: &mut Engine, this: Ptr, world: 
     const VTABLE_4: u32 = 0x010d_1edc;
     const VTABLE_5: u32 = 0x010d_1ebc;
     let object = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(world)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(world)
+        )
+    );
     e.mem.set_u32(object + OFFSET_28, VTABLE);
     e.mem.set_u32(object, VTABLE_2);
     e.mem.set_u32(object + OFFSET_8, VTABLE_3);
@@ -3365,7 +3450,15 @@ pub fn hkp_contact_point_viewer_construct(
     const VTABLE_POST_SIMULATION: u32 = 0x010d_8144;
     const OFFSET_30: u32 = 0x30;
     let me = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(me),crate::word_as(contexts)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(me),
+            crate::word_as(contexts)
+        )
+    );
     e.mem
         .set_u32(me.wrapping_add(OFFSET_28), VTABLE_POST_SIMULATION_BASE);
     e.mem.set_f32(me.wrapping_add(FIELD_2C), 0.0);

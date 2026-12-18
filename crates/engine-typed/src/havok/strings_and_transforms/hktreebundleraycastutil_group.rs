@@ -1,5 +1,12 @@
-use engine_core::prelude::*;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::router_allocator;
+use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
+use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router as router;
+use crate::havok::ragdoll::copy_vec;
+use crate::havok::sdk::mul4 as mul;
+use crate::havok::sdk::sub4 as sub;
+use crate::havok::simulation_jobs::hkpentityaabbutil_group::with_aligned_frame;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
 fn lane_sum(product: Lanes) -> f32 {
@@ -16,22 +23,7 @@ fn load(e: &Engine, addr: u32) -> Lanes {
     })
 }
 
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
 type Lanes = [f32; 4];
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from.wrapping_add(4 * lane));
-        e.mem.set_u32(to.wrapping_add(4 * lane), word);
-    }
-}
 
 fn word_at(base: u32, index: u32) -> u32 {
     base.wrapping_add(index.wrapping_mul(4))
@@ -45,11 +37,6 @@ fn power_of_length(e: &mut Engine, length_bits: u32) -> f32 {
     f32::from_bits(store_float(x87_load32(store_float(result))))
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = router(e);
-    e.mem.u32(router + 0x10)
-}
-
 fn store(e: &mut Engine, addr: u32, v: Lanes) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_u32(
@@ -59,12 +46,7 @@ fn store(e: &mut Engine, addr: u32, v: Lanes) {
     }
 }
 
-
 const POW_EXPONENT: u32 = 0x0101_1590;
-
-fn router(e: &mut Engine) -> u32 {
-    typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
-}
 
 const INDEXED_FRAME_BELOW: u32 = 0xd0;
 
@@ -137,7 +119,21 @@ fn place_ray(
                 store(e, start_at_b, start_b);
                 store(e, end_at_b, end_b);
                 store(e, direction_at_b, direction_b);
-                let alike = typed_call!(FAMILY,0x00e2_9920, crate::havok::vector_geometry::bundle_rays_are_close(e, Ptr::new(start_at_a), Ptr::new(end_at_a), Ptr::new(direction_at_a), Ptr::new(start_at_b), Ptr::new(end_at_b), Ptr::new(direction_at_b), x87_quiet(abs_cos), x87_quiet(limit)));
+                let alike = typed_call!(
+                    FAMILY,
+                    0x00e2_9920,
+                    crate::havok::vector_geometry::bundle_rays_are_close(
+                        e,
+                        Ptr::new(start_at_a),
+                        Ptr::new(end_at_a),
+                        Ptr::new(direction_at_a),
+                        Ptr::new(start_at_b),
+                        Ptr::new(end_at_b),
+                        Ptr::new(direction_at_b),
+                        x87_quiet(abs_cos),
+                        x87_quiet(limit)
+                    )
+                );
                 if alike {
                     let held = e.mem.u32(bundle + 0x10);
                     e.mem.set_u32(word_at(bundle, held), ray_index);
@@ -172,13 +168,6 @@ fn take_bundle_buffer(e: &mut Engine, count: i32) -> BundleBuild {
     BundleBuild { buffer, made: 0 }
 }
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
-
 const BUNDLE_SIZE: u32 = 0x14;
 
 struct BundleBuild {
@@ -186,7 +175,6 @@ struct BundleBuild {
 
     made: i32,
 }
-
 
 const DONT_DEALLOCATE: u32 = 0x8000_0000;
 
@@ -329,15 +317,6 @@ fn release_buffer(e: &mut Engine, allocator: u32, block: u32, capacity: u32, ent
 const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00e29a10
 #[allow(clippy::too_many_arguments)] // Registered argument list.
@@ -657,10 +636,7 @@ pub fn hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(
             typed_call!(
                 FAMILY,
                 0x00d0_4380,
-                crate::havok::lifecycle::hk_semaphore_acquire(
-                    e,
-                    Ptr::new(semaphore)
-                )
+                crate::havok::lifecycle::hk_semaphore_acquire(e, Ptr::new(semaphore))
             );
             return;
         }
@@ -745,10 +721,7 @@ pub fn hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(
         typed_call!(
             FAMILY,
             0x00d0_4380,
-            crate::havok::lifecycle::hk_semaphore_acquire(
-                e,
-                Ptr::new(semaphore)
-            )
+            crate::havok::lifecycle::hk_semaphore_acquire(e, Ptr::new(semaphore))
         );
         profile_record(e, LABEL_END, 0xc, None);
 

@@ -1,3 +1,4 @@
+use crate::havok::actions::count_up;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -27,11 +28,6 @@ const VTABLE_BASE: u32 = 0x0108_febc;
 
 const VTABLE_CLASS: u32 = 0x010c_9b0c;
 
-fn count_up(e: &mut Engine, counter: u32) {
-    let value: u32 = e.global(counter);
-    e.set_global(counter, value.wrapping_add(1));
-}
-
 const NAME_CONE_MIN_ANGLE: u32 = 0x010c_9c40;
 
 const NAME_PLANE_MAX_ANGLE: u32 = 0x010c_9c20;
@@ -42,9 +38,7 @@ const NAME_TWIST_MAX_ANGLE: u32 = 0x010c_9c00;
 
 const NAME_TWIST_MIN_ANGLE: u32 = 0x010c_9c10;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-
-fn push_viewer_string(e: &mut Engine, array: u32, text: u32) {
+pub(in crate::havok) fn push_viewer_string(e: &mut Engine, array: u32, text: u32) {
     let size = u32::from(e.mem.u16(array + 0xa));
     if size >= u32::from(e.mem.u16(array + 8)) {
         let grow_by = u32::from(e.mem.u16(array + 0xe));
@@ -125,7 +119,7 @@ pub fn hk_ragdoll_limits_constraint_cinfo_get_viewer_strings(
         (0x8c, NAME_TWIST_MAX_ANGLE),
     ] {
         let value = x87_quiet_bits(e.mem.u32(data + offset));
-        let text = e.call(VIEWER_STRING_FLOAT, &args![name, value]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
         push_viewer_string(e, array.addr(), text);
     }
 }

@@ -1,14 +1,11 @@
+use crate::havok::bhk_constraint::enter_scope;
+use crate::havok::bhk_constraint::leave_scope;
+use crate::havok::constraint_tools::hkpconstraintchainutil_conversion::allocate_sized as allocate_havok;
+use crate::havok::convex_shape::cinfo_of;
+use crate::havok::convex_transform_shape::copy_bytes;
 use engine_core::prelude::*;
-use crate::havok::FAMILY;
-use engine_core::typed_call;
-const BINARY_ACTION_LOAD_BINARY: u32 = 0x00c8_a7a0;
 
-fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
-    e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
-        .u32()
-}
-
-fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
+pub(in crate::havok) fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
     for offset in (0x10..=0x34).step_by(4) {
         let word = e.mem.u32(cinfo + offset);
         e.mem.set_u32(cinfo + offset, word.swap_bytes());
@@ -19,39 +16,9 @@ const HK_DASHPOT_CONSTRUCT: u32 = 0x00d4_d980;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
-    let data = e.mem.bytes(from, len);
-    e.mem.write(to, &data);
-}
-
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
-
 // Typed from 00cc3bd0
 pub fn bhk_dashpot_action_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(BINARY_ACTION_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a7a0, crate::havok::actions::bhk_binary_action_load_binary(e, crate::word_as(this), crate::word_as(stream)); words this, stream);
     if e.mem.u8(stream + 0x1e5) != 1 {
         let cinfo = cinfo_of(e, this);
         swap_cinfo_words(e, cinfo);

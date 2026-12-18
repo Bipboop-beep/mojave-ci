@@ -1,11 +1,5 @@
+use crate::havok::shape_queries_and_streams::bhkspringaction_shape_actions::swap_cinfo_words;
 use engine_core::prelude::*;
-
-fn swap_cinfo_words(e: &mut Engine, info: u32) {
-    for index in 0..11 {
-        let word = e.mem.u32(info + 0x10 + 4 * index);
-        e.mem.set_u32(info + 0x10 + 4 * index, word.swap_bytes());
-    }
-}
 
 // Typed from 00cc2e50
 pub fn bhk_spring_action_save_binary(e: &mut Engine, this: Ptr, stream: u32) {

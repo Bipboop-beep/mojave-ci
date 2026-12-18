@@ -758,7 +758,10 @@ pub fn hk_visual_debugger_poll_for_new_clients(e: &mut Engine, this: Ptr) {
             report_message(e, 0xe8, |e, stream| {
                 write_text(e, stream, TEXT_NEW_CLIENT);
             });
-            e.call(0x00cd1440, &engine_core::args![this, client, client + 8, client + 0x14]);
+            e.call(
+                0x00cd1440,
+                &engine_core::args![this, client, client + 8, client + 0x14],
+            );
         }
     }
     if e.mem.u8(base + 0x5c) != 0 {

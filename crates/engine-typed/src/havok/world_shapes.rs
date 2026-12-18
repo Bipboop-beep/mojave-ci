@@ -874,7 +874,15 @@ pub fn bhk_serializable_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
     let thread = e.tls();
     let saved = e.mem.u32(thread + SCOPE_WORD);
     e.mem.set_u32(thread + SCOPE_WORD, VALUE);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7de0, crate::havok::rigid_body_serialization::bhkrefobject_sdk::bhk_ref_object_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7de0,
+        crate::havok::rigid_body_serialization::bhkrefobject_sdk::bhk_ref_object_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(CLASS_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
@@ -1148,7 +1156,16 @@ pub fn bhk_list_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     for index in 0..count {
         let shapes = e.mem.u32(info + FIELD_10);
         let shape = e.mem.u32(shapes + index * STEP);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_50a0, crate::havok::runtime_helpers::scalar::store_indexed_word(e,crate::word_as(list),crate::word_as(key),crate::word_as(shape)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_50a0,
+            crate::havok::runtime_helpers::scalar::store_indexed_word(
+                e,
+                crate::word_as(list),
+                crate::word_as(key),
+                crate::word_as(shape)
+            )
+        );
         e.vcall(list + FIELD_10, SLOT_2, &args![key]);
     }
     e.vcall(this.addr(), SLOT_3, &args![list]);

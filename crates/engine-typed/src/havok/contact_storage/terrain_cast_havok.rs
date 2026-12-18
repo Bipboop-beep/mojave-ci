@@ -7,7 +7,7 @@ fn interpolate(from: f32, to: f32, t: f32) -> f32 {
         x87_mul(x87_sub(f64::from(to), f64::from(from)), f64::from(t)),
     ))
 }
-fn stored(x: f64) -> f32 {
+pub(in crate::havok) fn stored(x: f64) -> f32 {
     f32::from_bits(engine_core::x87::x87_store32(x))
 }
 

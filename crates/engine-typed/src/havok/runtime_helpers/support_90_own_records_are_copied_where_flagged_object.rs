@@ -1,10 +1,5 @@
+use crate::havok::ragdoll::copy_vec as copy_vector;
 use engine_core::prelude::*;
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from.wrapping_add(4 * lane));
-        e.mem.set_u32(to.wrapping_add(4 * lane), word);
-    }
-}
 
 fn copy_flagged_records(e: &mut Engine, object: u32, from_base: u32, to_base: u32) {
     let count = e.mem.i32(object + 0x1c);

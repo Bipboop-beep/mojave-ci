@@ -1,31 +1,18 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::m64 as double_at;
+use crate::havok::constraint_tools::hkpcontactpointviewer_link::x87_constant as quiet_float_at;
+use crate::havok::mesh_pools::add_ps;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::load_vec;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::refined_rsqrt;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::store_vec;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-const CI_SIN: u32 = 0x00ec_a0a0;
-const CI_SQRT: u32 = 0x00ec_6040;
-const VECTOR_IS_OK4: u32 = 0x00c7_f500;
+
 const DOUBLE_ONE: u32 = 0x0101_2070;
 
 const IS_OK_LENGTH_TOLERANCE: u32 = 0x0101_7d00;
-
-
-fn double_at(e: &Engine, address: u32) -> f64 {
-    f64::from_bits(e.mem.u64(address))
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        f32::from_bits(
-            e.mem
-                .u32(address + 4 * u32::try_from(lane).expect("index fits in a game word")),
-        )
-    })
-}
-
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
 
 fn sum_four(x: Vec4) -> f32 {
     (x[3] + x[1]) + (x[2] + x[0])
@@ -33,57 +20,18 @@ fn sum_four(x: Vec4) -> f32 {
 
 type Vec4 = [f32; 4];
 
-
-
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 
 const SLERP_THRESHOLD: u32 = 0x010c_8758;
-
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
 
 fn normalized(e: &Engine, v: Vec4) -> Vec4 {
     let scale = refined_rsqrt(e, sum_four(mul_ps(v, v)));
     mul_ps([scale; 4], v)
 }
 
-fn quiet_float_at(e: &Engine, address: u32) -> u32 {
-    x87_quiet_bits(e.mem.u32(address))
-}
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.into_iter().enumerate() {
-        e.mem.set_u32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            part.to_bits(),
-        );
-    }
-}
-
-fn refined_rsqrt(e: &Engine, x: f32) -> f32 {
-    let zero = e.mem.f32(FLOAT_ZERO);
-    let three = e.mem.f32(FLOAT_THREE);
-    let half = e.mem.f32(FLOAT_HALF);
-    let r = rsqrt_estimate(x);
-    let value = (half * r) * (three - (x * r) * r);
-    if x == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const FLOAT_HALF: u32 = 0x0101_6248;
-
-const FLOAT_THREE: u32 = 0x0101_7718;
-
-const FLOAT_ZERO: u32 = 0x0101_1d78;
-
-
 // Typed from 00cb24c0
 pub fn accepts_unit_quaternions_only(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
-    e.call(VECTOR_IS_OK4, &args![this, result]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f500, crate::havok::operations::hkvector4_query_argument_2(e, crate::word_as(this), crate::word_as(result)); words this, result);
     let lanes = load_vec(e, this.addr());
     let length_squared = sum_four(mul_ps(lanes, lanes));
     let difference = store_float(rounded(
@@ -117,13 +65,13 @@ pub fn hk_quaternion_set_slerp(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, t:
         )));
         let work_value = x87_load32(work);
         let sin_squared = store_float(rounded(1.0 - rounded(work_value * work_value)));
-        let sine = store_float(e.call(CI_SQRT, &args![x87_load32(sin_squared)]).f64());
+        let sine = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e, x87_load32(sin_squared)); registers x87_load32(sin_squared)).f64());
         let inverse = store_float(rounded(1.0 / x87_load32(sine)));
         let scaled = store_float(rounded(x87_load32(theta) * x87_m32(t_bits)));
         let rest = store_float(rounded(x87_load32(theta) - x87_m32(scaled)));
-        let sine_rest = store_float(e.call(CI_SIN, &args![x87_load32(rest)]).f64());
+        let sine_rest = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e, x87_load32(rest)); registers x87_load32(rest)).f64());
         let first = store_float(rounded(x87_load32(sine_rest) * x87_m32(inverse)));
-        let sine_scaled = store_float(e.call(CI_SIN, &args![x87_load32(scaled)]).f64());
+        let sine_scaled = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e, x87_load32(scaled)); registers x87_load32(scaled)).f64());
         let second_unsigned = store_float(rounded(x87_load32(sine_scaled) * x87_m32(inverse)));
         let second = store_float(rounded(x87_load32(second_unsigned) * x87_m32(sign)));
         add_ps(
@@ -140,14 +88,6 @@ pub fn hk_quaternion_set_slerp(e: &mut Engine, this: Ptr, from: Ptr, to: Ptr, t:
     };
     let result = normalized(e, blended);
     store_vec(e, this.addr(), result);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

@@ -1,21 +1,5 @@
+use crate::havok::physics_context::hkpphantom_dispatch::remove_word_at;
 use engine_core::prelude::*;
-fn remove_word_at(e: &mut Engine, array: u32, index: i32) {
-    let size = e.mem.i32(array + 4).wrapping_sub(1);
-    e.mem.set_i32(array + 4, size);
-    let bytes = size.wrapping_sub(index).wrapping_mul(4);
-    let mut slot = e
-        .mem
-        .u32(array)
-        .wrapping_add((index as u32).wrapping_mul(4));
-    if bytes > 0 {
-        let words = ((bytes - 1) as u32 >> 2) + 1;
-        for _ in 0..words {
-            let next = e.mem.u32(slot.wrapping_add(4));
-            e.mem.set_u32(slot, next);
-            slot = slot.wrapping_add(4);
-        }
-    }
-}
 
 // Typed from 00d07c10
 pub fn remove_listener_shifts_the_rest_down(e: &mut Engine, this: Ptr, listener: u32) {

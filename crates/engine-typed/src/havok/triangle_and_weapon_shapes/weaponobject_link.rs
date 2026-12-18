@@ -1,7 +1,11 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::capsule_shape::copy_words;
+use crate::havok::ragdoll::inverse_length;
+use crate::havok::shape_resources::derives_from as is_kind_of;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 fn build_hinge(
@@ -212,24 +216,6 @@ const SET_COLLISION_FILTER: u32 = 0x0062_6cb0;
 
 const WORLD_OF: u32 = 0x0062_1480;
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
-
-fn is_kind_of(e: &mut Engine, object: u32, rtti: u32) -> bool {
-    let mut node = e.vcall(object, 8, &args![]).u32();
-    while node != 0 {
-        if node == rtti {
-            return true;
-        }
-        node = e.mem.u32(node + 4);
-    }
-    false
-}
-
 fn normalized_axis(e: &Engine, x: f32, y: f32, z: f32) -> Vec4 {
     let vector: Vec4 = [x, y, z, 0.0];
     let squares = vector.map(|lane| lane * lane);
@@ -237,35 +223,6 @@ fn normalized_axis(e: &Engine, x: f32, y: f32, z: f32) -> Vec4 {
     let inverse = inverse_length(e, sum);
     vector.map(|lane| lane * inverse)
 }
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 const BACKPACK_DESTRUCTOR: u32 = 0x00fd_e170;
 
@@ -400,13 +357,6 @@ pub fn weapon_object_update_constraints(
         .call(GET_OBJECT_BY_NAME, &args![root, BACKPACK_HANDLE, 0u32])
         .u32();
     constrain_found(e, (create, filter, root, mode), backpack);
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }
 
 fn sum3(v: Vec4) -> f32 {

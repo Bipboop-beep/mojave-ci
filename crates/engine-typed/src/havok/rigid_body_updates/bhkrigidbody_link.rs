@@ -1,20 +1,10 @@
 use super::BhkRigidBody;
+use crate::havok::actions::enter_scope;
+use crate::havok::components::component_increment as count_object;
+use crate::havok::ragdoll_motion::lock;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn lock(e: &mut Engine, this: Ptr<BhkRigidBody>) {
-    engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 const FIX_LAYER: u32 = 0x0062_6cb0;
 
@@ -22,7 +12,7 @@ const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
 
 const VSLOT_SET_HAVOK_ASSERT_STATE: u32 = 0xfc;
 
-fn construct_rigid_body(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn construct_rigid_body(e: &mut Engine) -> u32 {
     let object = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e,crate::word_as(0x1cu32)); registers 0x1cu32).u32();
     if object == 0 {
         return 0;
@@ -56,11 +46,6 @@ const ENTITY_COUNT: u32 = 0x0126_81fc;
 const RIGID_BODY_COUNT: u32 = 0x0126_81bc;
 
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
-
-fn count_object(e: &mut Engine, counter: u32) {
-    let count = e.mem.u32(counter);
-    e.mem.set_u32(counter, count.wrapping_add(1));
-}
 
 // Typed from 00c8dd10
 pub fn bhk_rigid_body_set_motion_type(

@@ -1,3 +1,4 @@
+use crate::havok::hkpaabbtreeworldmanager::array_push as push_word;
 use crate::havok::{lifecycle, methods, viewers, FAMILY};
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -13,7 +14,7 @@ const ACTIONS: (u32, u32) = (0x0126_90d4, 0x010c_41dc);
 
 const RELEASE: u32 = 0x00c9_05b0;
 
-fn find_word(e: &Engine, array: u32, value: u32) -> Option<u32> {
+pub(in crate::havok) fn find_word(e: &Engine, array: u32, value: u32) -> Option<u32> {
     let size = e.mem.i32(array + 4);
     if size <= 0 {
         return None;
@@ -41,7 +42,7 @@ const LISTENER_KINDS: [(u32, u32, u32); 4] = [
     (0x14, 0x18, 0x64),
 ];
 
-fn remove_word_swap_last(e: &mut Engine, array: u32, index: u32) {
+pub(in crate::havok) fn remove_word_swap_last(e: &mut Engine, array: u32, index: u32) {
     let size = e.mem.u32(array + 4).wrapping_sub(1);
     e.mem.set_u32(array + 4, size);
     if size != index {
@@ -52,24 +53,6 @@ fn remove_word_swap_last(e: &mut Engine, array: u32, index: u32) {
 }
 
 const WORLD_RECORDS: (u32, u32) = (0x0126_9104, 0x010c_b20c);
-
-fn push_word(e: &mut Engine, array: u32, value: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(e, Ptr::new(allocator), Ptr::new(array), 4u32 as i32)
-        );
-    }
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-}
 
 const ACTION_LISTENER_FINAL_VTABLE: u32 = 0x010c_b230;
 

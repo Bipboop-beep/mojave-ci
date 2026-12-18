@@ -1,14 +1,7 @@
+use crate::havok::contact_storage::hkpsavecontactpointsendianutil_geometry::swap_bytes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn swap_bytes(e: &mut Engine, base: u32, first: i32, second: i32) {
-    let first = first as u32;
-    let second = second as u32;
-    let held = e.mem.u8(base.wrapping_add(first));
-    let other = e.mem.u8(base.wrapping_add(second));
-    e.mem.set_u8(base.wrapping_add(first), other);
-    e.mem.set_u8(base.wrapping_add(second), held);
-}
 
 // Typed from 00e05e50
 pub fn the_second_swapper_swaps_three_dwords_and_hands_the_next(e: &mut Engine, block: Ptr) {

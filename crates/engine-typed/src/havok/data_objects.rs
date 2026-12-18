@@ -844,7 +844,7 @@ fn snap_up(value: i32, shift: u32) -> i32 {
         .wrapping_shl(shift)
 }
 
-pub(super) fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
+pub(in crate::havok) fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
     let quiet = 0x0040_0000;
     if f32::from_bits(dest).is_nan() {
         dest | quiet

@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -270,14 +271,6 @@ pub fn hk_simple_contact_constraint_data_fire_callbacks(
     });
     let bits = e.mem.u32(owner + 0x30) + 0x12;
     e.mem.set_u8(bits, e.mem.u8(bits) & 0xf6);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

@@ -1,36 +1,17 @@
-use engine_core::prelude::*;
+use crate::havok::actions::enter_scope;
+use crate::havok::character_controller::release_ni_object;
+use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const RAW_FREE: u32 = 0x00aa_10f0;
-
-const BASE_REGISTER_STREAMABLES: u32 = 0x00a7_b290;
-
-const RAW_ALLOCATE: u32 = 0x00aa_1070;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-fn release_ni_object(e: &mut Engine, object: u32) {
-    let count = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .i32();
-    if count == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00a7_b580;
-
 const EXTRA_DATA_RTTI: u32 = 0x0126_8598;
-
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-
-const BASE_COPY_MEMBERS: u32 = 0x00a7_b330;
 
 // Typed from 00cc1990
 pub fn bhk_extra_data_register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u8 {
-    let registered = e.call(BASE_REGISTER_STREAMABLES, &args![this, stream]).u8();
+    let registered = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b290, crate::nimain::extra_data::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u8();
     let count = e.mem.u32(this.addr() + 0x1c);
     let mut index = 0;
     while index < count {
@@ -75,7 +56,7 @@ pub fn set_size_grows_by_copying_entries_and_adding_references(
     let old_block = e.mem.u32(array + 4);
     e.mem.set_u32(array + 8, new_size);
     if new_size > 0 {
-        let block = e.call(RAW_ALLOCATE, &args![new_size.wrapping_mul(4)]).u32();
+        let block = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(new_size.wrapping_mul(4))); registers new_size.wrapping_mul(4)).u32();
         e.mem.set_u32(array + 4, block);
         if e.mem.u32(array + 0xc) > 0 {
             let mut index = 0u32;
@@ -117,7 +98,7 @@ pub fn set_size_grows_by_copying_entries_and_adding_references(
     } else {
         e.mem.set_u32(array + 4, 0);
     }
-    e.call(RAW_FREE, &args![old_block]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_10f0, crate::dispatch::object_callbacks::release(e, crate::word_as(old_block)); words old_block);
 }
 
 // Typed from 00cc1cf0
@@ -145,9 +126,9 @@ pub fn remove_all_releases_and_clears_every_entry(e: &mut Engine, this: Ptr) {
 // Typed from 00cc1f80
 pub fn bhk_extra_data_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let (word, saved) = enter_scope(e);
-    e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b580, crate::nimain::extra_data::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); words this, strings);
     let class_name = e.global::<u32>(EXTRA_DATA_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let count = e.mem.u32(this.addr() + 0x1c);
     let mut index = 0;
@@ -170,7 +151,7 @@ pub fn copy_into_clone_adds_each_entry_clone_and_restores_the_scope(
     context: u32,
 ) {
     let (word, saved) = enter_scope(e);
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, context]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b330, crate::nimain::extra_data::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(context)); words this, clone, context);
     let count = e.mem.u32(this.addr() + 0x1c);
     typed_call!(FAMILY,0x00cc_1b40, crate::havok::constraints_and_entities::bhkextradata_object::set_size_grows_by_copying_entries_and_adding_references(e, Ptr::new(clone + 0xc), count));
     let mut index = 0;
@@ -194,29 +175,4 @@ pub fn copy_into_clone_adds_each_entry_clone_and_restores_the_scope(
         index += 1;
     }
     e.mem.set_u32(word, saved);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
-
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
 }

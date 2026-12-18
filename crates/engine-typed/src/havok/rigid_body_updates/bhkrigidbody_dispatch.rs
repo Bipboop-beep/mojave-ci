@@ -1,4 +1,5 @@
 use super::BhkRigidBody;
+use crate::havok::ragdoll_motion::push_viewer_string;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -7,29 +8,6 @@ const HK_UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 const QUANTISED_FLOAT_TABLE: u32 = 0x010c_7948;
 
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(strings),
-                crate::word_as(size),
-                crate::word_as(slot)
-            )
-        );
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00c8cd20
 pub fn bhk_rigid_body_get_max_angular_velocity(e: &mut Engine, this: Ptr<BhkRigidBody>) -> f32 {

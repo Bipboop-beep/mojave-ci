@@ -1,11 +1,7 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00cd12b0
 pub fn the_sweep_deletes_the_clients_whose_first_word_is_null(e: &mut Engine, this: Ptr) {
@@ -96,8 +92,6 @@ pub fn hk_visual_debugger_create_client(
     typed_call!(
         FAMILY,
         0x00cd_0e00,
-        crate::havok::constraint_context::hk_visual_debugger_write_step(
-            e, this, last, 0.0
-        )
+        crate::havok::constraint_context::hk_visual_debugger_write_step(e, this, last, 0.0)
     );
 }

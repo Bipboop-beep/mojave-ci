@@ -1,17 +1,9 @@
 use super::BhkOrientHingedBodyAction;
-use engine_core::prelude::*;
+use crate::havok::rigid_body_serialization::bhkprismaticconstraint_record::copy_aligned_vector;
+use crate::havok::rigid_body_serialization::bhkprismaticconstraint_record::enter_context;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-fn enter_context(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + THREAD_CONTEXT;
-    let previous = e.mem.u32(word);
-    e.mem.set_u32(word, THREAD_CONTEXT_VALUE);
-    (word, previous)
-}
-
-const THREAD_CONTEXT: u32 = 0x2b4;
-
-const THREAD_CONTEXT_VALUE: u32 = 0x10;
 
 const DEFAULT_FLOAT_30: u32 = 0x0101_6248;
 
@@ -22,23 +14,6 @@ const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-
-fn copy_aligned_vector(e: &mut Engine, from: u32, to: u32) {
-    assert_eq!(
-        from & 0xf,
-        0,
-        "MOVAPS source {from:#010x} is not 16-byte aligned"
-    );
-    assert_eq!(
-        to & 0xf,
-        0,
-        "MOVAPS destination {to:#010x} is not 16-byte aligned"
-    );
-    for word in 0..4 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
 
 // Typed from 00cb87e0
 pub fn bhk_orient_hinged_body_action_create_cinfo(

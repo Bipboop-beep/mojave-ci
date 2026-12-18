@@ -18,7 +18,7 @@ impl FlagBits {
     }
 }
 
-fn read_word(e: &Engine, at: u32) -> u32 {
+pub(in crate::havok) fn read_word(e: &Engine, at: u32) -> u32 {
     u32::from(e.mem.u8(at)) | (u32::from(e.mem.u8(at.wrapping_add(1))) << 8)
 }
 

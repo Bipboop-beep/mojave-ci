@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const DATA_ARRAYS: [(u32, u32, u32, u32); 5] = [
     (0x38, 0x58, 0, 1),
@@ -8,9 +8,6 @@ const DATA_ARRAYS: [(u32, u32, u32, u32); 5] = [
     (0x14, 0x4c, 2, 4),
     (0x08, 0x48, 4, 0x10),
 ];
-
-
-
 
 // Typed from 00e3e030
 pub fn hkx_vertex_buffer_copy_vertex(

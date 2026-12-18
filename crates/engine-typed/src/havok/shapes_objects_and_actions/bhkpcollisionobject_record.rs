@@ -1,10 +1,10 @@
+use crate::havok::constraints_and_entities::bhkentity_group::push_viewer_string;
+use crate::havok::rigid_body_serialization::bhkprismaticconstraint_record::enter_context;
 use crate::havok::shape_resources::BhkNiCollisionObject;
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const HALF: u32 = 0x0101_6248;
-
-const SCALE_VECTOR: u32 = 0x0045_8620;
 
 fn combine(a: [f32; 4], b: [f32; 4], f: impl Fn(f32, f32) -> f32) -> [f32; 4] {
     std::array::from_fn(|lane| f(a[lane], b[lane]))
@@ -30,46 +30,11 @@ fn write_lanes(e: &mut Engine, address: u32, lanes: [f32; 4]) {
 
 const BOX_FACTOR: u32 = 0x0101_2054;
 
-const BOX_HOOK: u32 = 0x00a2_9680;
-
 const HAVOK_SCALE: u32 = 0x0126_8170;
 
 const LOCK: u32 = 0x0126_7b80;
 
-const LOCK_ACQUIRE: u32 = 0x0040_fbf0;
-
-const REFRESH_LOCAL_TRANSFORM: u32 = 0x00a6_8bf0;
-
-fn enter_context(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + THREAD_CONTEXT;
-    let previous = e.mem.u32(word);
-    e.mem.set_u32(word, THREAD_CONTEXT_VALUE);
-    (word, previous)
-}
-
-const THREAD_CONTEXT: u32 = 0x2b4;
-
-const THREAD_CONTEXT_VALUE: u32 = 0x10;
-
 const CLASS_RTTI: u32 = 0x0126_8168;
-
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
-
-fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        e.call(STRINGS_SET_AT, &args![strings, size, slot]);
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
-
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00c88020
 pub fn bhk_p_collision_object_hk_to_ni_transform(e: &mut Engine, this: Ptr<BhkNiCollisionObject>) {
@@ -99,7 +64,7 @@ pub fn bhk_p_collision_object_hk_to_ni_transform(e: &mut Engine, this: Ptr<BhkNi
         let center = combine(half_extent, min, |h, low| h + low);
         write_lanes(e, aabb + 0x10, half_extent);
         write_lanes(e, aabb, center);
-        e.call(SCALE_VECTOR, &args![transform + 0x24, aabb + 0x10]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(transform + 0x24), crate::word_as(aabb + 0x10)); words transform + 0x24, aabb + 0x10);
         e.vcall(this.addr(), 0xb8, &args![transform]);
     });
 }
@@ -111,7 +76,7 @@ pub fn bhk_p_collision_object_ni_to_hk_transform(e: &mut Engine, this: Ptr<BhkNi
     if scene == 0 {
         return;
     }
-    e.call(REFRESH_LOCAL_TRANSFORM, &args![scene]);
+    engine_core::typed_call!(crate::culling::FAMILY, 0x00a6_8bf0, crate::culling::update::update_world_transform(e, crate::word_as(scene)); words scene);
     if world == 0 {
         return;
     }
@@ -147,10 +112,10 @@ pub fn bhk_p_collision_object_ni_to_hk_transform(e: &mut Engine, this: Ptr<BhkNi
         write_lanes(e, vector, translation);
         write_lanes(e, aabb, first);
         write_lanes(e, aabb + 0x10, second);
-        e.call(LOCK_ACQUIRE, &args![LOCK, 0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_fbf0, crate::dispatch::refs::lock(e, crate::word_as(LOCK), crate::word_as(0u32)); words LOCK, 0u32);
         let havok = e.mem.u32(world + 8);
         if havok != 0 {
-            e.call(BOX_HOOK, &args![world]);
+            engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words world);
             typed_call!(
                 FAMILY,
                 0x00cf_24a0,
@@ -160,7 +125,7 @@ pub fn bhk_p_collision_object_ni_to_hk_transform(e: &mut Engine, this: Ptr<BhkNi
                     Ptr::new(aabb)
                 )
             );
-            e.call(BOX_HOOK, &args![world]);
+            engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words world);
         }
         let count = e.mem.u32(LOCK + 4).wrapping_sub(1);
         e.mem.set_u32(LOCK + 4, count);
@@ -180,12 +145,10 @@ pub fn bhk_p_collision_object_add_viewer_strings(
     typed_call!(
         FAMILY,
         0x00c6_c430,
-        crate::havok::shape_resources::bhk_ni_collision_object_add_viewer_strings(
-            e, this, strings
-        )
+        crate::havok::shape_resources::bhk_ni_collision_object_add_viewer_strings(e, this, strings)
     );
     let class_name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings.addr(), text);
     e.mem.set_u32(word, saved);
 }

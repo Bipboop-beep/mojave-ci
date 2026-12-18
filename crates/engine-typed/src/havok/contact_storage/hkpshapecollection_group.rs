@@ -1,33 +1,10 @@
+use crate::havok::box_contacts::hkpboxboxagent3_vector::profile_record;
 use engine_core::prelude::*;
 const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_SHAPE_COLLECT: u32 = 0x010c_e1f8;
 
 const NO_KEY: u32 = 0xffff_ffff;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let index: u32 = e.global(MONITOR_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00d21450
 pub fn walk_without_a_filter_remembers_the_last_hitting_key(

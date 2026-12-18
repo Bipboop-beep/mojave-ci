@@ -1,6 +1,11 @@
 use super::HkpTriangleShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
+use crate::havok::transform_and_triangle::hkptriangleshape_geometry::cross;
+use crate::havok::transform_and_triangle::hkptriangleshape_geometry::normalised;
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 const ALL_ONES: u32 = 0x010c_e1c0;
@@ -15,12 +20,6 @@ const VERTEX_B: u32 = 0x30;
 
 const VERTEX_C: u32 = 0x40;
 
-fn cross(x: Vec4, y: Vec4) -> Vec4 {
-    let left = zip_with(shufps(x, x, 0xc9), shufps(y, y, 0xd2), |p, q| p * q);
-    let right = zip_with(shufps(x, x, 0xd2), shufps(y, y, 0xc9), |p, q| p * q);
-    zip_with(left, right, |p, q| p - q)
-}
-
 fn edge_function(a: Vec4, s: [Vec4; 3], b: Vec4, n: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         let d = [a[0] - s[0][lane], a[1] - s[1][lane], a[2] - s[2][lane]];
@@ -30,11 +29,6 @@ fn edge_function(a: Vec4, s: [Vec4; 3], b: Vec4, n: Vec4) -> Vec4 {
         let c3 = v[1] * d[0] - d[1] * v[0];
         n[2] * c3 + ((n[1] * c2) + ((n[0] * c1) + 0.0))
     })
-}
-
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
-    let inverse = inverse_length(e, dot3(v, v));
-    v.map(|lane| inverse * lane)
 }
 
 const LANE_BITS: u32 = 0x010c_92e0;
@@ -55,56 +49,12 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
     sum3(zip_with(a, b, |x, y| x * y))
 }
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
 fn mask_of(test: bool) -> u32 {
     if test {
         u32::MAX
     } else {
         0
     }
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 fn refined_reciprocal(x: f32) -> f32 {
@@ -244,24 +194,8 @@ pub fn hkp_triangle_shape_cast_ray_bundle_impl(
     Ptr::new(result)
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
@@ -269,11 +203,4 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

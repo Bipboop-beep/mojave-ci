@@ -1,3 +1,4 @@
+pub(super) use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const STATIC_UNPACK_40: (u32, u32) = (0x0126_efac, 0x0126_efa8);
 const STEPS_2047_DOUBLE: u32 = 0x010e_c948;
@@ -124,15 +125,6 @@ pub fn pack_48_and_its_unpacker_round_trip(e: &mut Engine, packed: Ptr, out: Ptr
         out.addr() + 4 * u32::try_from(largest).expect("index fits in a game word"),
         stored,
     );
-}
-
-/// Round each arithmetic result to the precision selected by the current thread.
-pub(super) fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 pub(super) fn store_float(v: f64) -> u32 {

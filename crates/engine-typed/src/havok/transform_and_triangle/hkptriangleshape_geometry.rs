@@ -1,8 +1,14 @@
 use super::HkpTriangleShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_manifolds::inverse_rotate;
+use crate::havok::contacts::shufps;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const NEXT_VERTEX_INDEX_TABLE: u32 = 0x011b_3b50;
 
 const VERTEX_A: u32 = 0x20;
@@ -17,16 +23,7 @@ const WELDING_ROWS: u32 = 0x0126_9210;
 
 const WELD_FACTOR_TABLE: u32 = 0x011b_3b38;
 
-fn inverse_rotate(columns: [Vec4; 3], v: Vec4) -> Vec4 {
-    let lower = unpcklps(columns[0], columns[1]);
-    let upper = unpckhps(columns[0], columns[1]);
-    let x_table = movlhps(lower, columns[2]);
-    let y_table = shufps(movhlps(x_table, lower), columns[2], 0xd4);
-    let z_table = shufps(upper, columns[2], 0xe4);
-    std::array::from_fn(|lane| (v[1] * y_table[lane] + v[0] * x_table[lane]) + v[2] * z_table[lane])
-}
-
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
+pub(in crate::havok) fn normalised(e: &Engine, v: Vec4) -> Vec4 {
     let inverse = inverse_length(e, dot3(v, v));
     v.map(|lane| inverse * lane)
 }
@@ -36,7 +33,7 @@ fn weld_blend(t: Vec4, en: Vec4, a: f32, b: f32) -> Vec4 {
     std::array::from_fn(|lane| crossed[lane] * b + a * t[lane])
 }
 
-fn cross(x: Vec4, y: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(x: Vec4, y: Vec4) -> Vec4 {
     let left = zip_with(shufps(x, x, 0xc9), shufps(y, y, 0xd2), |p, q| p * q);
     let right = zip_with(shufps(x, x, 0xd2), shufps(y, y, 0xc9), |p, q| p * q);
     zip_with(left, right, |p, q| p - q)
@@ -47,47 +44,6 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
 }
 
 type Vec4 = [f32; 4];
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
-fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
-    [b[2], b[3], a[2], a[3]]
-}
-
-fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0], a[1], b[0], b[1]]
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[2], b[2], a[3], b[3]]
-}
-
-fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0], b[0], a[1], b[1]]
-}
 
 const PROFILE_BEGIN_CAST_RAY: u32 = 0x010c_e1d0;
 
@@ -169,30 +125,6 @@ fn triangle_cast(e: &mut Engine, me: u32, input: u32, out: u32) -> bool {
 const EDGE_THRESHOLD_FACTOR: u32 = 0x010c_b430;
 
 const ONES_CAST_RAY: u32 = 0x010e_c7f0;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const OUT_HIT_FRACTION: u32 = 0x10;
 
@@ -446,24 +378,6 @@ pub fn hkp_triangle_shape_cast_ray_impl(
     result
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

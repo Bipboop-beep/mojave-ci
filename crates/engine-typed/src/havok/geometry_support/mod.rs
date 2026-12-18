@@ -27,7 +27,7 @@ pub mod primitive_indices;
 pub mod random_sample;
 pub mod record_arrays;
 pub mod referenced_arrays;
-mod shared;
+pub(super) mod shared;
 pub mod simplex_search;
 pub mod support_direction;
 pub mod support_matrix;

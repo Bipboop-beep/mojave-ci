@@ -1,5 +1,6 @@
 use super::BhkRagdollPenetrationUtil;
 use super::ConstrainedSystem;
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::system_at;
 use engine_core::prelude::*;
 const BUDGET_SECONDS: u32 = 0x0126_82b4;
 
@@ -10,17 +11,6 @@ const MILLISECONDS: u32 = 0x0101_7b70;
 const RESET_DETECTION: u32 = 0x00d1_fa20;
 
 const TICK_SCALE: u32 = 0x011a_c39c;
-
-fn system_at(
-    e: &Engine,
-    this: Ptr<BhkRagdollPenetrationUtil>,
-    index: u32,
-) -> Ptr<ConstrainedSystem> {
-    let data = e
-        .get(this, BhkRagdollPenetrationUtil::pActiveSystems)
-        .addr();
-    Ptr::new(e.mem.u32(data + 4 * index))
-}
 
 // Typed from 00ca0cd0
 pub fn restarting_detection_marks_every_system_and_resets_the_timer(

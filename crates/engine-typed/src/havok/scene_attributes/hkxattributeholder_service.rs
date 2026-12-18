@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 
@@ -25,13 +25,21 @@ pub fn hkx_attribute_holder_find_attribute_variant_by_name(
         e.mem.set_u32(frame + 0x14, out.addr());
         e.mem.set_u32(temporary, name);
         let slot = if index >= 0 {
-            e
-                .mem
+            e.mem
                 .u32(this.addr() + 4)
                 .wrapping_add((index as u32).wrapping_mul(8))
                 .wrapping_add(4)
         } else {
-            typed_call!(FAMILY,0x00d4_7750, crate::havok::methods::copy_construct(e, Ptr::new(temporary), Ptr::new(null_source))).addr()
+            typed_call!(
+                FAMILY,
+                0x00d4_7750,
+                crate::havok::methods::copy_construct(
+                    e,
+                    Ptr::new(temporary),
+                    Ptr::new(null_source)
+                )
+            )
+            .addr()
         };
         let value = e.mem.u32(slot);
         if value != 0 {

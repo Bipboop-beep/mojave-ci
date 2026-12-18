@@ -1,23 +1,18 @@
 use engine_core::prelude::*;
-const STRING_MAP_CONSTRUCTOR: u32 = 0x00d8_7790;
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
+
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_MAP_DESTRUCTOR: u32 = 0x00d8_77d0;
+
 const ADD_REFERENCE_LOCK_UNCHECKED: u32 = 0x00c9_03a0;
 
-
-
 fn build_map(e: &mut Engine, map: u32, sources: u32) {
-    e.call(STRING_MAP_CONSTRUCTOR, &args![map, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7790, crate::havok::components::hk_cached_hash_map_hk_cached_hash_map(e, crate::word_as(map), crate::word_as(0u32)); words map, 0u32);
     let mut node = sources;
     while node != 0 {
         let name = e.mem.u32(node);
-        e.call(STRING_MAP_INSERT, &args![map, name, node]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e, crate::word_as(map), crate::word_as(name), crate::word_as(node)); words map, name, node);
         node = e.mem.u32(node + 8);
     }
 }
-
-
 
 const REMOVE_REFERENCE_LOCK_UNCHECKED: u32 = 0x00c9_03b0;
 
@@ -46,7 +41,7 @@ pub fn hk_singleton_init_node_populate(e: &mut Engine, targets: u32, sources: u3
             }
             node = e.mem.u32(node + 8);
         }
-        e.call(STRING_MAP_DESTRUCTOR, &args![map]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_77d0, crate::havok::components::hk_cached_hash_map_dtor(e, crate::word_as(map)); words map);
     });
 }
 
@@ -73,6 +68,6 @@ pub fn hk_singleton_init_node_depopulate(e: &mut Engine, targets: u32, sources: 
             }
             node = e.mem.u32(node + 8);
         }
-        e.call(STRING_MAP_DESTRUCTOR, &args![map]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_77d0, crate::havok::components::hk_cached_hash_map_dtor(e, crate::word_as(map)); words map);
     });
 }

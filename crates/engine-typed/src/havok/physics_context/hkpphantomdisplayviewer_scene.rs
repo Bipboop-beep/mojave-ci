@@ -1,3 +1,4 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -7,11 +8,6 @@ const HANDLER_WORD_A: u32 = 0x0126_8ff0;
 const HANDLER_WORD_B: u32 = 0x0126_8ff4;
 
 const SHOWN_TYPES: u32 = 0x0126_8fec;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 fn report_geometry_error(e: &mut Engine, stream: u32, buffer: u32) {
     typed_call!(

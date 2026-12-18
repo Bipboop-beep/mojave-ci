@@ -1,3 +1,10 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::capsule_triangle_agent::copy_vec as copy_vector;
+use crate::havok::mesh_pools::add_ps as addps;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
@@ -13,13 +20,6 @@ fn andps(a: V, b: V) -> V {
     std::array::from_fn(|lane| f32::from_bits(a[lane].to_bits() & b[lane].to_bits()))
 }
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 fn ld(e: &Engine, at: u32) -> V {
     load_vec(e, at)
 }
@@ -29,18 +29,6 @@ fn st(e: &mut Engine, at: u32, v: V) {
 }
 
 type V = Vec4;
-
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
 
 fn sum_of_three(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -203,30 +191,8 @@ pub fn single_cast_places_the_position(
     })
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }
 
 fn splat(value: f32) -> Vec4 {

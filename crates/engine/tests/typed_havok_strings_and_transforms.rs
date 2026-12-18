@@ -3,12 +3,12 @@ use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 type Recorded<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 mod hkstructurelayout_class_layout {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkstructurelayout_class_layout;
-use engine_typed::havok::HAVOK;
-#[test]
-fn compute_member_size() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkstructurelayout_class_layout;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn compute_member_size() {
         Diff::new(entry!(0x00dc_1690, hkstructurelayout_class_layout::compute_member_size(Ptr, Ptr, u32) -> u32))
 
             .allow_nan_payloads()
@@ -30,8 +30,8 @@ fn compute_member_size() {
             .assert_same();
     }
 
-#[test]
-fn get_layout_alignment() {
+    #[test]
+    fn get_layout_alignment() {
         Diff::new(entry!(0x00dc_1850, hkstructurelayout_class_layout::get_layout_alignment(Ptr, u32, i32) -> i32))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -47,8 +47,8 @@ fn get_layout_alignment() {
             .assert_same();
     }
 
-#[test]
-fn retarget_class_inplace() {
+    #[test]
+    fn retarget_class_inplace() {
         Diff::new(entry!(
             0x00dc_1960,
             hkstructurelayout_class_layout::retarget_class_inplace(Ptr, Ptr, Ptr, u32)
@@ -112,12 +112,12 @@ fn retarget_class_inplace() {
     }
 }
 mod hkvector4_conversion {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkvector4_conversion;
-use engine_typed::havok::HAVOK;
-#[test]
-fn undoes_the_transform_of() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkvector4_conversion;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn undoes_the_transform_of() {
         Diff::new(entry!(
             0x00c7_f840,
             hkvector4_conversion::undoes_the_transform_of(Ptr, Ptr, Ptr)
@@ -154,20 +154,20 @@ fn undoes_the_transform_of() {
     }
 }
 mod hkstringmap_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkstringmap_dispatch;
-use engine_typed::havok::strings_and_transforms::HkCachedHashMap;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const GET_MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkstringmap_dispatch;
+    use engine_typed::havok::strings_and_transforms::HkCachedHashMap;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const GET_MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_SET: u32 = 0x00cb_1280;
+    const MEM_SET: u32 = 0x00cb_1280;
 
-const STR_CMP: u32 = 0x00cb_0fa0;
+    const STR_CMP: u32 = 0x00cb_0fa0;
 
-fn install(e: &mut Engine) -> Blocks {
+    fn install(e: &mut Engine) -> Blocks {
         let vtable = e.mem.alloc(0x20);
         e.mem.set_u32(vtable + 4, ALLOCATE_SLOT);
         e.mem.set_u32(vtable + 8, FREE_SLOT);
@@ -213,20 +213,20 @@ fn install(e: &mut Engine) -> Blocks {
         freed
     }
 
-fn new_map(e: &mut Engine) -> u32 {
+    fn new_map(e: &mut Engine) -> u32 {
         let this = e.mem.alloc(0x10);
         assert_eq!(e.call(0x00d8_7790, &args![this, 0u32]).u32(), this);
         this
     }
 
-const ALLOCATE_SLOT: u32 = 0x0900_0050;
+    const ALLOCATE_SLOT: u32 = 0x0900_0050;
 
-type Blocks = Rc<RefCell<Vec<(u32, i32)>>>;
+    type Blocks = Rc<RefCell<Vec<(u32, i32)>>>;
 
-const FREE_SLOT: u32 = 0x0900_0051;
+    const FREE_SLOT: u32 = 0x0900_0051;
 
-#[test]
-fn hk_cached_hash_map_get_iterator() {
+    #[test]
+    fn hk_cached_hash_map_get_iterator() {
         Diff::new(entry!(
             0x00d8_7410,
             hkstringmap_dispatch::hk_cached_hash_map_get_iterator(Ptr<HkCachedHashMap>) -> i32
@@ -243,14 +243,11 @@ fn hk_cached_hash_map_get_iterator() {
         .assert_same();
     }
 
-#[test]
-fn hk_cached_hash_map_get_next() {
+    #[test]
+    fn hk_cached_hash_map_get_next() {
         Diff::new(entry!(
             0x00d8_7480,
-            hkstringmap_dispatch::hk_cached_hash_map_get_next(
-                Ptr<HkCachedHashMap>,
-                i32,
-            ) -> i32
+            hkstringmap_dispatch::hk_cached_hash_map_get_next(Ptr<HkCachedHashMap>, i32) -> i32
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
@@ -267,54 +264,54 @@ fn hk_cached_hash_map_get_next() {
     }
 }
 mod hkswepttransformutil_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkswepttransformutil_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const EIGHTH_F64: u32 = 0x0109_24a8;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkswepttransformutil_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const EIGHTH_F64: u32 = 0x0109_24a8;
 
-const EPSILON_F32: u32 = 0x0104_da4c;
+    const EPSILON_F32: u32 = 0x0104_da4c;
 
-const HALF_F32: u32 = 0x0101_6248;
+    const HALF_F32: u32 = 0x0101_6248;
 
-const HALF_F64: u32 = 0x0101_1588;
+    const HALF_F64: u32 = 0x0101_1588;
 
-type Lanes = [f32; 4];
+    type Lanes = [f32; 4];
 
-const ONES_F32X4: u32 = 0x010e_c7f0;
+    const ONES_F32X4: u32 = 0x010e_c7f0;
 
-const ONE_F64: u32 = 0x0101_2070;
+    const ONE_F64: u32 = 0x0101_2070;
 
-const ROTATION_SET: u32 = 0x00cb_2d90;
+    const ROTATION_SET: u32 = 0x00cb_2d90;
 
-const THREE_F32: u32 = 0x0101_7718;
+    const THREE_F32: u32 = 0x0101_7718;
 
-const THREE_HALVES_F64: u32 = 0x0101_6ff0;
+    const THREE_HALVES_F64: u32 = 0x0101_6ff0;
 
-const THREE_QUARTERS_F64: u32 = 0x0101_de30;
+    const THREE_QUARTERS_F64: u32 = 0x0101_de30;
 
-const XYZ_MASK: u32 = 0x010c_bfc0;
+    const XYZ_MASK: u32 = 0x010c_bfc0;
 
-const ZERO_F32: u32 = 0x0101_1d78;
+    const ZERO_F32: u32 = 0x0101_1d78;
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
+    fn load_lanes(e: &Engine, address: u32) -> Lanes {
         std::array::from_fn(|lane| e.mem.f32(address + 4 * lane as u32))
     }
 
-fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
+    fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
         for (lane, word) in value.iter().enumerate() {
             e.mem.set_f32(address + 4 * lane as u32, *word);
         }
     }
 
-const IDENTITY: [Lanes; 3] = [
+    const IDENTITY: [Lanes; 3] = [
         [1.0, 0.0, 0.0, 0.0],
         [0.0, 1.0, 0.0, 0.0],
         [0.0, 0.0, 1.0, 0.0],
     ];
 
-fn install_rotation_set(e: &mut Engine, columns: [Lanes; 3]) -> Quaternions {
+    fn install_rotation_set(e: &mut Engine, columns: [Lanes; 3]) -> Quaternions {
         let log: Quaternions = Rc::new(RefCell::new(Vec::new()));
         let seen = Rc::clone(&log);
         e.register_double(ROTATION_SET, move |e, a| {
@@ -327,7 +324,7 @@ fn install_rotation_set(e: &mut Engine, columns: [Lanes; 3]) -> Quaternions {
         log
     }
 
-fn motion_state(e: &mut Engine) -> u32 {
+    fn motion_state(e: &mut Engine) -> u32 {
         record(
             e,
             0xa0,
@@ -342,7 +339,7 @@ fn motion_state(e: &mut Engine) -> u32 {
         )
     }
 
-fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
+    fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
         let at = e.mem.alloc(size);
         for (offset, lanes) in fields {
             store_lanes(e, at + offset, *lanes);
@@ -350,10 +347,10 @@ fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
         at
     }
 
-type Quaternions = Rc<RefCell<Vec<Lanes>>>;
+    type Quaternions = Rc<RefCell<Vec<Lanes>>>;
 
-#[test]
-fn hk_swept_transform_util_warp_to() {
+    #[test]
+    fn hk_swept_transform_util_warp_to() {
         Diff::new(entry!(
             0x00cf_1f80,
             hkswepttransformutil_dispatch::hk_swept_transform_util_warp_to(Ptr, Ptr, Ptr)
@@ -391,12 +388,12 @@ fn hk_swept_transform_util_warp_to() {
     }
 }
 mod hkthreadmemory_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkthreadmemory_dispatch;
-use engine_typed::havok::HAVOK;
-#[test]
-fn the_tables_are_filled_from_the_sizes() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkthreadmemory_dispatch;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn the_tables_are_filled_from_the_sizes() {
         Diff::new(entry!(
             0x00d2_c100,
             hkthreadmemory_dispatch::the_tables_are_filled_from_the_sizes(Ptr)
@@ -415,25 +412,23 @@ fn the_tables_are_filled_from_the_sizes() {
     }
 }
 mod hkvector4_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkvector4_dispatch;
-use engine_typed::havok::HAVOK;
-fn store(e: &mut Engine, addr: u32, v: Lanes) {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkvector4_dispatch;
+    use engine_typed::havok::HAVOK;
+    fn store(e: &mut Engine, addr: u32, v: Lanes) {
         for (lane, value) in v.iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, *value);
         }
     }
 
-type Lanes = [f32; 4];
+    type Lanes = [f32; 4];
 
-#[test]
-fn the_finite_check_stops_at_the_first_infinity_or_nan() {
+    #[test]
+    fn the_finite_check_stops_at_the_first_infinity_or_nan() {
         Diff::new(entry!(
             0x00c7_f4a0,
-            hkvector4_dispatch::the_finite_check_stops_at_the_first_infinity_or_nan(
-                Ptr, i32, Ptr
-            )
+            hkvector4_dispatch::the_finite_check_stops_at_the_first_infinity_or_nan(Ptr, i32, Ptr)
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
@@ -451,61 +446,61 @@ fn the_finite_check_stops_at_the_first_infinity_or_nan() {
     }
 }
 mod hkstringptr_formatted_text {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_core::AbiFn;
-use engine_typed::havok::strings_and_transforms::hkstringptr_formatted_text::format_string;
-#[test]
-fn format_two_words_and_assign_twice() {
-    Diff::new((0x00cb_0c70, format_string as AbiFn))
-        .goes_by_address(&[0x00cb_0f50, 0x00cb_0c10, 0x00c8_5750])
-        .setup(|e, _| {
-            let receiver = e.mem.alloc(4);
-            let format = e.mem.alloc(8);
-            let router = e.mem.alloc(32);
-            e.mem.set_u32(format, 0x6425_6425);
-            e.register_double(0x00c8_5750, move |_, _| router.into_ret());
-            e.register_double(0x00cb_0f50, |e, a| {
-                let first = e.mem.u8(a[3]);
-                let second = e.mem.u8(a[3] + 4);
-                e.mem.set_u8(a[0], b'0' + first);
-                e.mem.set_u8(a[0] + 1, b'0' + second);
-                e.mem.set_u8(a[0] + 2, 0);
-                2i32.into_ret()
-            });
-            e.register_double(0x00cb_0c10, |e, a| {
-                let previous = e.mem.u32(a[0]);
-                let pair = e.mem.u16(a[1]);
-                e.mem.set_u32(a[0], previous << 16 | u32::from(pair));
-                a[0].into_ret()
-            });
-            vec![receiver, format, 3, 7]
-        })
-        .run()
-        .assert_same();
-}
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_core::AbiFn;
+    use engine_typed::havok::strings_and_transforms::hkstringptr_formatted_text::format_string;
+    #[test]
+    fn format_two_words_and_assign_twice() {
+        Diff::new((0x00cb_0c70, format_string as AbiFn))
+            .goes_by_address(&[0x00cb_0f50, 0x00cb_0c10, 0x00c8_5750])
+            .setup(|e, _| {
+                let receiver = e.mem.alloc(4);
+                let format = e.mem.alloc(8);
+                let router = e.mem.alloc(32);
+                e.mem.set_u32(format, 0x6425_6425);
+                e.register_double(0x00c8_5750, move |_, _| router.into_ret());
+                e.register_double(0x00cb_0f50, |e, a| {
+                    let first = e.mem.u8(a[3]);
+                    let second = e.mem.u8(a[3] + 4);
+                    e.mem.set_u8(a[0], b'0' + first);
+                    e.mem.set_u8(a[0] + 1, b'0' + second);
+                    e.mem.set_u8(a[0] + 2, 0);
+                    2i32.into_ret()
+                });
+                e.register_double(0x00cb_0c10, |e, a| {
+                    let previous = e.mem.u32(a[0]);
+                    let pair = e.mem.u16(a[1]);
+                    e.mem.set_u32(a[0], previous << 16 | u32::from(pair));
+                    a[0].into_ret()
+                });
+                vec![receiver, format, 3, 7]
+            })
+            .run()
+            .assert_same();
+    }
 }
 mod hktreebundleraycastutil_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hktreebundleraycastutil_group;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-type Lanes = [f32; 4];
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hktreebundleraycastutil_group;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    type Lanes = [f32; 4];
 
-fn store(e: &mut Engine, addr: u32, v: Lanes) {
+    fn store(e: &mut Engine, addr: u32, v: Lanes) {
         for (lane, value) in v.iter().enumerate() {
             e.mem
                 .set_u32(addr.wrapping_add(4 * lane as u32), value.to_bits());
         }
     }
 
-fn put_vec(e: &mut Engine, addr: u32, v: Lanes) {
+    fn put_vec(e: &mut Engine, addr: u32, v: Lanes) {
         store(e, addr, v);
     }
 
-fn put_rays(e: &mut Engine) -> (u32, u32) {
+    fn put_rays(e: &mut Engine) -> (u32, u32) {
         let starts = e.mem.alloc(0x40);
         let ends = e.mem.alloc(0x40);
         let rays = [
@@ -520,9 +515,9 @@ fn put_rays(e: &mut Engine) -> (u32, u32) {
         (starts, ends)
     }
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-fn memory_fixture(e: &mut Engine) -> (Log, Log) {
+    fn memory_fixture(e: &mut Engine) -> (Log, Log) {
         e.map(ROUTER_OBJECT, 0x100);
         e.map(ALLOCATOR_OBJECT, 0x100);
         e.map(TEMP_STACK, 0x1_0000);
@@ -556,19 +551,19 @@ fn memory_fixture(e: &mut Engine) -> (Log, Log) {
         (allocs, frees)
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0070_1000;
+    const ALLOCATOR_OBJECT: u32 = 0x0070_1000;
 
-const ALLOCATOR_TABLE: u32 = 0x0070_2000;
+    const ALLOCATOR_TABLE: u32 = 0x0070_2000;
 
-const ALLOC_DOUBLE: u32 = 0x0070_3000;
+    const ALLOC_DOUBLE: u32 = 0x0070_3000;
 
-const FREE_DOUBLE: u32 = 0x0070_3010;
+    const FREE_DOUBLE: u32 = 0x0070_3010;
 
-const ROUTER_OBJECT: u32 = 0x0070_0000;
+    const ROUTER_OBJECT: u32 = 0x0070_0000;
 
-const TEMP_STACK: u32 = 0x0072_0000;
+    const TEMP_STACK: u32 = 0x0072_0000;
 
-fn group_doubles(e: &mut Engine) -> Log {
+    fn group_doubles(e: &mut Engine) -> Log {
         let cosines: Log = Rc::new(RefCell::new(Vec::new()));
         let log = cosines.clone();
         e.register_double(0x00ec_9f70, move |_, a| {
@@ -587,7 +582,7 @@ fn group_doubles(e: &mut Engine) -> Log {
         cosines
     }
 
-fn group_outputs(e: &mut Engine) -> [u32; 5] {
+    fn group_outputs(e: &mut Engine) -> [u32; 5] {
         [
             0x5000_0000,
             e.mem.alloc(0x80),
@@ -597,7 +592,7 @@ fn group_outputs(e: &mut Engine) -> [u32; 5] {
         ]
     }
 
-fn job_fixture(e: &mut Engine) -> JobFixture {
+    fn job_fixture(e: &mut Engine) -> JobFixture {
         e.map(MONITOR_STREAM, 0x100);
         e.map(0x0126_835c, 4);
         e.mem.set_u32(0x0126_835c, TLS_INDEX);
@@ -653,20 +648,20 @@ fn job_fixture(e: &mut Engine) -> JobFixture {
         }
     }
 
-#[allow(dead_code)] // Fixtures retain the handles and observations created by the original setup.
-struct JobFixture {
+    #[allow(dead_code)] // Fixtures retain the handles and observations created by the original setup.
+    struct JobFixture {
         jobs: Log,
         events: Rc<RefCell<Vec<String>>>,
         params: u32,
         runner: u32,
     }
 
-const MONITOR_STREAM: u32 = 0x0070_4000;
+    const MONITOR_STREAM: u32 = 0x0070_4000;
 
-const TLS_INDEX: u32 = 7;
+    const TLS_INDEX: u32 = 7;
 
-#[test]
-fn the_bundle_writer_makes_single_and_group_records() {
+    #[test]
+    fn the_bundle_writer_makes_single_and_group_records() {
         Diff::new(entry!(
             0x00e2_9a10,
             hktreebundleraycastutil_group::the_bundle_writer_makes_single_and_group_records(
@@ -714,8 +709,8 @@ fn the_bundle_writer_makes_single_and_group_records() {
         .assert_same();
     }
 
-#[test]
-fn hk_tree_bundle_ray_cast_util_split_to_octant() {
+    #[test]
+    fn hk_tree_bundle_ray_cast_util_split_to_octant() {
         Diff::new(entry!(
             0x00e2_9b80,
             hktreebundleraycastutil_group::hk_tree_bundle_ray_cast_util_split_to_octant(
@@ -780,15 +775,21 @@ fn hk_tree_bundle_ray_cast_util_split_to_octant() {
         .assert_same();
     }
 
-#[test]
-fn the_indexed_builder_bundles_alike_rays() {
+    #[test]
+    fn the_indexed_builder_bundles_alike_rays() {
         Diff::new(entry!(
             0x00e2_9cd0,
             hktreebundleraycastutil_group::the_indexed_builder_bundles_alike_rays(
                 Ptr, i32, Ptr, Ptr, u32, f32, f32, u32, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00e2_9920, 0x00e2_9a10, 0x00ec_9b00, 0x00ec_9f70])
+        .goes_by_address(&[
+            0x00c8_5750,
+            0x00e2_9920,
+            0x00e2_9a10,
+            0x00ec_9b00,
+            0x00ec_9f70,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -811,22 +812,39 @@ fn the_indexed_builder_bundles_alike_rays() {
         .assert_same();
     }
 
-#[test]
-fn the_octant_builder_takes_only_the_rays_of_its_octant() {
-        Diff::new(entry!(0x00e2_a010, hktreebundleraycastutil_group::the_octant_builder_takes_only_the_rays_of_its_octant(i32, Ptr, Ptr, i32, f32, f32, u32, u32, u32, u32, u32))).goes_by_address(&[0x00c8_5750,0x00e2_9920,0x00e2_9a10,0x00ec_9b00,0x00ec_9f70]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+    #[test]
+    fn the_octant_builder_takes_only_the_rays_of_its_octant() {
+        Diff::new(entry!(
+            0x00e2_a010,
+            hktreebundleraycastutil_group::the_octant_builder_takes_only_the_rays_of_its_octant(
+                i32, Ptr, Ptr, i32, f32, f32, u32, u32, u32, u32, u32
+            )
+        ))
+        .goes_by_address(&[
+            0x00c8_5750,
+            0x00e2_9920,
+            0x00e2_9a10,
+            0x00ec_9b00,
+            0x00ec_9f70,
+        ])
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            memory_fixture(e);
+            group_doubles(e);
+            let (starts, ends) = put_rays(e);
 
-
-        memory_fixture(e);
-        group_doubles(e);
-        let (starts, ends) = put_rays(e);
-
-        let out = group_outputs(e);
-args![0i32, starts, ends, 3i32, 0.25f32, 2.0f32, out[0], out[1], out[2], out[3], out[4]].to_vec()
-}).run().assert_same();
+            let out = group_outputs(e);
+            args![0i32, starts, ends, 3i32, 0.25f32, 2.0f32, out[0], out[1], out[2], out[3], out[4]]
+                .to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
-#[test]
-fn hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs() {
+    #[test]
+    fn hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs() {
         Diff::new(entry!(0x00e2_a390, hktreebundleraycastutil_group::hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(u32, u32, u32, f32, f32, Ptr, u32, Ptr, u32, bool))).goes_by_address(&[0x00d0_4b90,0x00d0_4380]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -845,54 +863,54 @@ args![0x10u32,
     }
 }
 mod hkswepttransformutil_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkswepttransformutil_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-const EIGHTH_F64: u32 = 0x0109_24a8;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkswepttransformutil_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const EIGHTH_F64: u32 = 0x0109_24a8;
 
-const EPSILON_F32: u32 = 0x0104_da4c;
+    const EPSILON_F32: u32 = 0x0104_da4c;
 
-const HALF_F32: u32 = 0x0101_6248;
+    const HALF_F32: u32 = 0x0101_6248;
 
-const HALF_F64: u32 = 0x0101_1588;
+    const HALF_F64: u32 = 0x0101_1588;
 
-type Lanes = [f32; 4];
+    type Lanes = [f32; 4];
 
-const ONES_F32X4: u32 = 0x010e_c7f0;
+    const ONES_F32X4: u32 = 0x010e_c7f0;
 
-const ONE_F64: u32 = 0x0101_2070;
+    const ONE_F64: u32 = 0x0101_2070;
 
-const ROTATION_SET: u32 = 0x00cb_2d90;
+    const ROTATION_SET: u32 = 0x00cb_2d90;
 
-const THREE_F32: u32 = 0x0101_7718;
+    const THREE_F32: u32 = 0x0101_7718;
 
-const THREE_HALVES_F64: u32 = 0x0101_6ff0;
+    const THREE_HALVES_F64: u32 = 0x0101_6ff0;
 
-const THREE_QUARTERS_F64: u32 = 0x0101_de30;
+    const THREE_QUARTERS_F64: u32 = 0x0101_de30;
 
-const XYZ_MASK: u32 = 0x010c_bfc0;
+    const XYZ_MASK: u32 = 0x010c_bfc0;
 
-const ZERO_F32: u32 = 0x0101_1d78;
+    const ZERO_F32: u32 = 0x0101_1d78;
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
+    fn load_lanes(e: &Engine, address: u32) -> Lanes {
         std::array::from_fn(|lane| e.mem.f32(address + 4 * lane as u32))
     }
 
-fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
+    fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
         for (lane, word) in value.iter().enumerate() {
             e.mem.set_f32(address + 4 * lane as u32, *word);
         }
     }
 
-const IDENTITY: [Lanes; 3] = [
+    const IDENTITY: [Lanes; 3] = [
         [1.0, 0.0, 0.0, 0.0],
         [0.0, 1.0, 0.0, 0.0],
         [0.0, 0.0, 1.0, 0.0],
     ];
 
-fn install_rotation_set(e: &mut Engine, columns: [Lanes; 3]) -> Quaternions {
+    fn install_rotation_set(e: &mut Engine, columns: [Lanes; 3]) -> Quaternions {
         let log: Quaternions = Rc::new(RefCell::new(Vec::new()));
         let seen = Rc::clone(&log);
         e.register_double(ROTATION_SET, move |e, a| {
@@ -905,7 +923,7 @@ fn install_rotation_set(e: &mut Engine, columns: [Lanes; 3]) -> Quaternions {
         log
     }
 
-fn swept(e: &mut Engine, start: f32, inverse_step: f32) -> u32 {
+    fn swept(e: &mut Engine, start: f32, inverse_step: f32) -> u32 {
         record(
             e,
             0x50,
@@ -919,9 +937,9 @@ fn swept(e: &mut Engine, start: f32, inverse_step: f32) -> u32 {
         )
     }
 
-type Quaternions = Rc<RefCell<Vec<Lanes>>>;
+    type Quaternions = Rc<RefCell<Vec<Lanes>>>;
 
-fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
+    fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
         let at = e.mem.alloc(size);
         for (offset, lanes) in fields {
             store_lanes(e, at + offset, *lanes);
@@ -929,7 +947,7 @@ fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
         at
     }
 
-fn motion_state(e: &mut Engine) -> u32 {
+    fn motion_state(e: &mut Engine) -> u32 {
         record(
             e,
             0xa0,
@@ -944,8 +962,8 @@ fn motion_state(e: &mut Engine) -> u32 {
         )
     }
 
-#[test]
-fn hk_swept_transform_util_lerp2() {
+    #[test]
+    fn hk_swept_transform_util_lerp2() {
         Diff::new(entry!(
             0x00cf_1510,
             hkswepttransformutil_link::hk_swept_transform_util_lerp2(Ptr, f32, Ptr)
@@ -979,13 +997,11 @@ fn hk_swept_transform_util_lerp2() {
         .assert_same();
     }
 
-#[test]
-fn hk_swept_transform_util_back_step_motion_state() {
+    #[test]
+    fn hk_swept_transform_util_back_step_motion_state() {
         Diff::new(entry!(
             0x00cf_1b10,
-            hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(
-                f32, Ptr
-            )
+            hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(f32, Ptr)
         ))
         .goes_by_address(&[0x00cb_2d90])
         .allow_nan_payloads()
@@ -1016,13 +1032,13 @@ fn hk_swept_transform_util_back_step_motion_state() {
     }
 }
 mod hkunionfind_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkunionfind_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-#[test]
-fn hk_union_find_reindex() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkunionfind_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    #[test]
+    fn hk_union_find_reindex() {
         Diff::new(entry!(
             0x00d2_82c0,
             hkunionfind_link::hk_union_find_reindex(Ptr, Ptr, u32, Ptr)
@@ -1100,17 +1116,15 @@ fn hk_union_find_reindex() {
     }
 }
 mod hkswepttransformutil_manifold {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkswepttransformutil_manifold;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_swept_transform_util_lerp2_ha() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkswepttransformutil_manifold;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_swept_transform_util_lerp2_ha() {
         Diff::new(entry!(
             0x00cf_1710,
-            hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(
-                Ptr, f32, f32, Ptr
-            )
+            hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(Ptr, f32, f32, Ptr)
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
@@ -1140,8 +1154,8 @@ fn hk_swept_transform_util_lerp2_ha() {
         .assert_same();
     }
 
-#[test]
-fn interpolate_by_fraction() {
+    #[test]
+    fn interpolate_by_fraction() {
         Diff::new(entry!(
             0x00cf_1920,
             hkswepttransformutil_manifold::interpolate_by_fraction(Ptr, f32, Ptr)
@@ -1175,12 +1189,12 @@ fn interpolate_by_fraction() {
     }
 }
 mod hkvector4_map_storage {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkvector4_map_storage;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_vector4_is_normalized3() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkvector4_map_storage;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_vector4_is_normalized3() {
         Diff::new(entry!(0x00c7_f520, hkvector4_map_storage::hk_vector4_is_normalized3(Ptr, Ptr, f32) -> Ptr))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1200,34 +1214,36 @@ fn hk_vector4_is_normalized3() {
             .assert_same();
     }
 
-#[test]
-fn check_unit_vector() {
-        Diff::new(entry!(0x00c7_f5b0, hkvector4_map_storage::check_unit_vector(Ptr, Ptr, f32) -> Ptr))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .float_sweep(24)
-            .setup(|e, _| {
-                e.map(0x0101_2000, 0x1000);
-                e.mem.set_f64(0x0101_2070, 1.0);
-                let v = e.mem.alloc(16);
-                let out = e.mem.alloc(4);
-                for (i, x) in (0u32..).zip([0.5f32, 0.5, 0.5, 0.5]) {
-                    e.mem.set_f32(v + i * 4, x);
-                }
-                args![v, out, 0.01f32].to_vec()
-            })
-            .run()
-            .assert_same();
+    #[test]
+    fn check_unit_vector() {
+        Diff::new(
+            entry!(0x00c7_f5b0, hkvector4_map_storage::check_unit_vector(Ptr, Ptr, f32) -> Ptr),
+        )
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            e.map(0x0101_2000, 0x1000);
+            e.mem.set_f64(0x0101_2070, 1.0);
+            let v = e.mem.alloc(16);
+            let out = e.mem.alloc(4);
+            for (i, x) in (0u32..).zip([0.5f32, 0.5, 0.5, 0.5]) {
+                e.mem.set_f32(v + i * 4, x);
+            }
+            args![v, out, 0.01f32].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkswepttransformutil_motion_freeze {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkswepttransformutil_motion_freeze;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_swept_transform_util_freeze_motion_state() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkswepttransformutil_motion_freeze;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_swept_transform_util_freeze_motion_state() {
         Diff::new(entry!(
             0x00cf_1d50,
             hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(
@@ -1265,13 +1281,13 @@ fn hk_swept_transform_util_freeze_motion_state() {
     }
 }
 mod hkstringmap_native_data {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkstringmap_native_data;
-use engine_typed::havok::strings_and_transforms::HkCachedHashMap;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_cached_hash_map_insert() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkstringmap_native_data;
+    use engine_typed::havok::strings_and_transforms::HkCachedHashMap;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_cached_hash_map_insert() {
         Diff::new(entry!(
             0x00d8_74d0,
             hkstringmap_native_data::hk_cached_hash_map_insert(Ptr<HkCachedHashMap>, Ptr, u32)
@@ -1302,8 +1318,8 @@ fn hk_cached_hash_map_insert() {
         .assert_same();
     }
 
-#[test]
-fn find_existing_string() {
+    #[test]
+    fn find_existing_string() {
         Diff::new(entry!(
             0x00d8_7580,
             hkstringmap_native_data::find_existing_string(Ptr<HkCachedHashMap>, Ptr) -> i32
@@ -1336,8 +1352,8 @@ fn find_existing_string() {
         .assert_same();
     }
 
-#[test]
-fn erase_and_relocate() {
+    #[test]
+    fn erase_and_relocate() {
         Diff::new(entry!(
             0x00d8_76a0,
             hkstringmap_native_data::erase_and_relocate(Ptr<HkCachedHashMap>, u32)
@@ -1370,8 +1386,8 @@ fn erase_and_relocate() {
         .assert_same();
     }
 
-#[test]
-fn expand_string_table() {
+    #[test]
+    fn expand_string_table() {
         Diff::new(entry!(
             0x00d8_7860,
             hkstringmap_native_data::expand_string_table(Ptr<HkCachedHashMap>, i32)
@@ -1426,26 +1442,26 @@ fn expand_string_table() {
     }
 }
 mod hksystemclock_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hksystemclock_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const CACHED_TICKS_PER_SECOND: u32 = 0x0126_9cc8;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hksystemclock_object;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const CACHED_TICKS_PER_SECOND: u32 = 0x0126_9cc8;
 
-const FLOAT_TO_INT64: u32 = 0x00ec_62f6;
+    const FLOAT_TO_INT64: u32 = 0x00ec_62f6;
 
-const INITIAL_RATIO: u32 = 0x0106_b798;
+    const INITIAL_RATIO: u32 = 0x0106_b798;
 
-const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
+    const QUERY_PERFORMANCE_COUNTER: u32 = 0x00fd_f0a0;
 
-const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
+    const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 
-type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-#[test]
-fn hk_windows_system_clock_get_ticks_per_second() {
+    #[test]
+    fn hk_windows_system_clock_get_ticks_per_second() {
         Diff::new(entry!(0x00dd_8e20, hksystemclock_object::hk_windows_system_clock_get_ticks_per_second(Ptr) -> u64))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1508,23 +1524,23 @@ fn hk_windows_system_clock_get_ticks_per_second() {
     }
 }
 mod hkstringmap_record {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkstringmap_record;
-use engine_typed::havok::strings_and_transforms::HkCachedHashMap;
-use std::rc::Rc;
-use std::cell::RefCell;
-const GET_MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkstringmap_record;
+    use engine_typed::havok::strings_and_transforms::HkCachedHashMap;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const GET_MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_SET: u32 = 0x00cb_1280;
+    const MEM_SET: u32 = 0x00cb_1280;
 
-const STR_CMP: u32 = 0x00cb_0fa0;
+    const STR_CMP: u32 = 0x00cb_0fa0;
 
-fn insert(e: &mut Engine, map: u32, key: u32, value: u32) {
+    fn insert(e: &mut Engine, map: u32, key: u32, value: u32) {
         e.call(0x00d8_74d0, &args![map, key, value]);
     }
 
-fn install(e: &mut Engine) -> Blocks {
+    fn install(e: &mut Engine) -> Blocks {
         let vtable = e.mem.alloc(0x20);
         e.mem.set_u32(vtable + 4, ALLOCATE_SLOT);
         e.mem.set_u32(vtable + 8, FREE_SLOT);
@@ -1570,27 +1586,27 @@ fn install(e: &mut Engine) -> Blocks {
         freed
     }
 
-fn new_map(e: &mut Engine) -> u32 {
+    fn new_map(e: &mut Engine) -> u32 {
         let this = e.mem.alloc(0x10);
         assert_eq!(e.call(0x00d8_7790, &args![this, 0u32]).u32(), this);
         this
     }
 
-fn put_string(e: &mut Engine, text: &[u8]) -> u32 {
+    fn put_string(e: &mut Engine, text: &[u8]) -> u32 {
         let address = e.mem.alloc(text.len() as u32 + 4);
         e.mem.write(address, text);
         e.mem.set_u8(address + text.len() as u32, 0);
         address
     }
 
-const ALLOCATE_SLOT: u32 = 0x0900_0050;
+    const ALLOCATE_SLOT: u32 = 0x0900_0050;
 
-type Blocks = Rc<RefCell<Vec<(u32, i32)>>>;
+    type Blocks = Rc<RefCell<Vec<(u32, i32)>>>;
 
-const FREE_SLOT: u32 = 0x0900_0051;
+    const FREE_SLOT: u32 = 0x0900_0051;
 
-#[test]
-fn hk_cached_hash_map_clear() {
+    #[test]
+    fn hk_cached_hash_map_clear() {
         Diff::new(entry!(
             0x00d8_7760,
             hkstringmap_record::hk_cached_hash_map_clear(Ptr<HkCachedHashMap>)
@@ -1612,54 +1628,54 @@ fn hk_cached_hash_map_clear() {
     }
 }
 mod hkversionreporter_scene {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkversionreporter_scene;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const ARCHIVE_DESTRUCTOR: u32 = 0x00d6_0590;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkversionreporter_scene;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARCHIVE_DESTRUCTOR: u32 = 0x00d6_0590;
 
-const ARRAY_ARCHIVE_CONSTRUCTOR: u32 = 0x00dd_a690;
+    const ARRAY_ARCHIVE_CONSTRUCTOR: u32 = 0x00dd_a690;
 
-const COMPILER_STRING: u32 = 0x010d_15ac;
+    const COMPILER_STRING: u32 = 0x010d_15ac;
 
-const DISPLAY_STREAM_CONSTRUCTOR: u32 = 0x00dd_a6e0;
+    const DISPLAY_STREAM_CONSTRUCTOR: u32 = 0x00dd_a6e0;
 
-const FORMAT_STRING: u32 = 0x010d_15a4;
+    const FORMAT_STRING: u32 = 0x010d_15a4;
 
-const GET_MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const GET_MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const PLATFORM_STRING: u32 = 0x010d_15b4;
+    const PLATFORM_STRING: u32 = 0x010d_15b4;
 
-const STRING_BUF_CONSTRUCTOR: u32 = 0x00cb_bd80;
+    const STRING_BUF_CONSTRUCTOR: u32 = 0x00cb_bd80;
 
-const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
+    const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
 
-const STR_LEN: u32 = 0x00cb_10d0;
+    const STR_LEN: u32 = 0x00cb_10d0;
 
-const VERSION_WORD_FIRST: u32 = 0x011b_5dc0;
+    const VERSION_WORD_FIRST: u32 = 0x011b_5dc0;
 
-const VERSION_WORD_SECOND: u32 = 0x011b_5dbc;
+    const VERSION_WORD_SECOND: u32 = 0x011b_5dbc;
 
-const WRITE16_UNSIGNED: u32 = 0x00d6_0920;
+    const WRITE16_UNSIGNED: u32 = 0x00d6_0920;
 
-const WRITE32: u32 = 0x00d6_0940;
+    const WRITE32: u32 = 0x00d6_0940;
 
-const WRITE_BYTE: u32 = 0x00d6_05d0;
+    const WRITE_BYTE: u32 = 0x00d6_05d0;
 
-const WRITE_RAW: u32 = 0x00d6_07b0;
+    const WRITE_RAW: u32 = 0x00d6_07b0;
 
-type Bytes = Rc<RefCell<Vec<u8>>>;
+    type Bytes = Rc<RefCell<Vec<u8>>>;
 
-const FREE_HEAP_SLOT: u32 = 0x0900_00a1;
+    const FREE_HEAP_SLOT: u32 = 0x0900_00a1;
 
-const FREE_TEMPORARY_SLOT: u32 = 0x0900_00a0;
+    const FREE_TEMPORARY_SLOT: u32 = 0x0900_00a0;
 
-type Frees = crate::Observations<(u32, u32, u32)>;
+    type Frees = crate::Observations<(u32, u32, u32)>;
 
-#[allow(dead_code)] // Fixtures retain the handles and observations created by the original setup.
-struct Rig {
+    #[allow(dead_code)] // Fixtures retain the handles and observations created by the original setup.
+    struct Rig {
         sink: Bytes,
         frees: Frees,
 
@@ -1668,8 +1684,8 @@ struct Rig {
         display_writer: Rc<Cell<u32>>,
     }
 
-#[test]
-fn hk_version_reporter_send_version_information() {
+    #[test]
+    fn hk_version_reporter_send_version_information() {
         Diff::new(entry!(0x00d6_1290, hkversionreporter_scene::hk_version_reporter_send_version_information(Ptr) -> u32)).goes_by_address(&[0x00d6_05d0, 0x00cb_10d0, 0x00d6_07b0, 0x00dd_a6e0, 0x00d6_0590, 0x00c8_5750, 0x00dd_a690, 0x00d6_0940, 0x00d6_0920]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1800,50 +1816,50 @@ args![writer].to_vec()
     }
 }
 mod hkswepttransformutil_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkswepttransformutil_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const EIGHTH_F64: u32 = 0x0109_24a8;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkswepttransformutil_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const EIGHTH_F64: u32 = 0x0109_24a8;
 
-const EPSILON_F32: u32 = 0x0104_da4c;
+    const EPSILON_F32: u32 = 0x0104_da4c;
 
-const HALF_F32: u32 = 0x0101_6248;
+    const HALF_F32: u32 = 0x0101_6248;
 
-const HALF_F64: u32 = 0x0101_1588;
+    const HALF_F64: u32 = 0x0101_1588;
 
-type Lanes = [f32; 4];
+    type Lanes = [f32; 4];
 
-const ONES_F32X4: u32 = 0x010e_c7f0;
+    const ONES_F32X4: u32 = 0x010e_c7f0;
 
-const ONE_F64: u32 = 0x0101_2070;
+    const ONE_F64: u32 = 0x0101_2070;
 
-const SET_ROTATED_DIR: u32 = 0x00c7_f700;
+    const SET_ROTATED_DIR: u32 = 0x00c7_f700;
 
-const THREE_F32: u32 = 0x0101_7718;
+    const THREE_F32: u32 = 0x0101_7718;
 
-const THREE_HALVES_F64: u32 = 0x0101_6ff0;
+    const THREE_HALVES_F64: u32 = 0x0101_6ff0;
 
-const THREE_QUARTERS_F64: u32 = 0x0101_de30;
+    const THREE_QUARTERS_F64: u32 = 0x0101_de30;
 
-const XYZ_MASK: u32 = 0x010c_bfc0;
+    const XYZ_MASK: u32 = 0x010c_bfc0;
 
-const ZERO_F32: u32 = 0x0101_1d78;
+    const ZERO_F32: u32 = 0x0101_1d78;
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
+    fn load_lanes(e: &Engine, address: u32) -> Lanes {
         std::array::from_fn(|lane| e.mem.f32(address + 4 * lane as u32))
     }
 
-fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
+    fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
         for (lane, word) in value.iter().enumerate() {
             e.mem.set_f32(address + 4 * lane as u32, *word);
         }
     }
 
-const QUATERNION_SET: u32 = 0x00cb_26e0;
+    const QUATERNION_SET: u32 = 0x00cb_26e0;
 
-fn motion_state(e: &mut Engine) -> u32 {
+    fn motion_state(e: &mut Engine) -> u32 {
         record(
             e,
             0xa0,
@@ -1858,7 +1874,7 @@ fn motion_state(e: &mut Engine) -> u32 {
         )
     }
 
-fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
+    fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
         let at = e.mem.alloc(size);
         for (offset, lanes) in fields {
             store_lanes(e, at + offset, *lanes);
@@ -1866,8 +1882,8 @@ fn record(e: &mut Engine, size: u32, fields: &[(u32, Lanes)]) -> u32 {
         at
     }
 
-#[test]
-fn hk_swept_transform_util_set_centre_of_rotation_local() {
+    #[test]
+    fn hk_swept_transform_util_set_centre_of_rotation_local() {
         Diff::new(entry!(
             0x00cf_14a0,
             hkswepttransformutil_sdk::hk_swept_transform_util_set_centre_of_rotation_local(
@@ -1910,8 +1926,8 @@ fn hk_swept_transform_util_set_centre_of_rotation_local() {
         .assert_same();
     }
 
-#[test]
-fn hk_swept_transform_util_warp_to_ov2() {
+    #[test]
+    fn hk_swept_transform_util_warp_to_ov2() {
         Diff::new(entry!(
             0x00cf_2020,
             hkswepttransformutil_sdk::hk_swept_transform_util_warp_to_ov2(Ptr, Ptr)
@@ -1959,12 +1975,12 @@ fn hk_swept_transform_util_warp_to_ov2() {
     }
 }
 mod hksystemclock_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hksystemclock_sdk;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_windows_system_clock_get_tick_counter() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hksystemclock_sdk;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_windows_system_clock_get_tick_counter() {
         Diff::new(entry!(
             0x00dd_8e00,
             hksystemclock_sdk::hk_windows_system_clock_get_tick_counter(Ptr) -> u64
@@ -1979,15 +1995,15 @@ fn hk_windows_system_clock_get_tick_counter() {
     }
 }
 mod hktagfilereader_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hktagfilereader_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-type RecordedCalls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hktagfilereader_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    type RecordedCalls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn stream(e: &mut Engine, data: &[u8]) -> (u32, RecordedCalls) {
+    fn stream(e: &mut Engine, data: &[u8]) -> (u32, RecordedCalls) {
         let log = Rc::new(RefCell::new(Vec::new()));
         for slot in [0x1cu32, 0x20] {
             let l = Rc::clone(&log);
@@ -2014,8 +2030,8 @@ fn stream(e: &mut Engine, data: &[u8]) -> (u32, RecordedCalls) {
         (object, log)
     }
 
-#[test]
-fn hk_tagfile_reader_detect_format() {
+    #[test]
+    fn hk_tagfile_reader_detect_format() {
         Diff::new(entry!(0x00dc_ca60, hktagfilereader_sdk::hk_tagfile_reader_detect_format(u32, u32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
         let mut magic = vec![];
@@ -2033,12 +2049,12 @@ args![out, binary].to_vec()
     }
 }
 mod hkthreadmemory_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkthreadmemory_service;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_thread_memory_hk_thread_memory() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkthreadmemory_service;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_thread_memory_hk_thread_memory() {
         Diff::new(entry!(0x00d2_c720, hkthreadmemory_service::hk_thread_memory_hk_thread_memory(Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2049,15 +2065,15 @@ args![object].to_vec()
     }
 }
 mod hkthreadmemory_spatial {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkthreadmemory_spatial;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const VTABLE: u32 = 0x010c_acd0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkthreadmemory_spatial;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const VTABLE: u32 = 0x010c_acd0;
 
-fn fixture(e: &mut Engine) -> (u32, u32, Calls) {
+    fn fixture(e: &mut Engine) -> (u32, u32, Calls) {
         e.map(BLOCKS, 0x1_0000);
         e.put_vtable(VTABLE, &[0, 0x00d2_c5a0, 0x00d2_c600]);
         let this = e.mem.alloc(THREAD_MEMORY_SIZE);
@@ -2103,23 +2119,23 @@ fn fixture(e: &mut Engine) -> (u32, u32, Calls) {
         (this, allocator, calls)
     }
 
-const ALLOCATOR_TABLE: u32 = 0x0060_0000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_0000;
 
-const BLOCKS: u32 = 0x0090_0000;
+    const BLOCKS: u32 = 0x0090_0000;
 
-type Calls = crate::Observations<(u32, Vec<u32>)>;
+    type Calls = crate::Observations<(u32, Vec<u32>)>;
 
-const NEW_BLOCK: u32 = 0xa110;
+    const NEW_BLOCK: u32 = 0xa110;
 
-const THREAD_MEMORY_SIZE: u32 = 0x138;
+    const THREAD_MEMORY_SIZE: u32 = 0x138;
 
-fn double_at(slot: u32) -> u32 {
+    fn double_at(slot: u32) -> u32 {
         DOUBLES + slot
     }
 
-const DOUBLES: u32 = 0x0060_1000;
+    const DOUBLES: u32 = 0x0060_1000;
 
-fn put_list(e: &mut Engine, this: u32, class: u32, count: u32) {
+    fn put_list(e: &mut Engine, this: u32, class: u32, count: u32) {
         for n in 0..count {
             let next = if n + 1 < count {
                 BLOCKS + 0x10 * (n + 1)
@@ -2133,8 +2149,8 @@ fn put_list(e: &mut Engine, this: u32, class: u32, count: u32) {
         e.mem.set_u32(this + 0x10 + 8 * class, count);
     }
 
-#[test]
-fn hk_thread_memory_block_alloc_batch() {
+    #[test]
+    fn hk_thread_memory_block_alloc_batch() {
         Diff::new(entry!(
             0x00d2_c030,
             hkthreadmemory_spatial::hk_thread_memory_block_alloc_batch(Ptr, Ptr, i32, i32)
@@ -2152,8 +2168,8 @@ fn hk_thread_memory_block_alloc_batch() {
         .assert_same();
     }
 
-#[test]
-fn hk_thread_memory_block_free_batch() {
+    #[test]
+    fn hk_thread_memory_block_free_batch() {
         Diff::new(entry!(
             0x00d2_c090,
             hkthreadmemory_spatial::hk_thread_memory_block_free_batch(Ptr, Ptr, i32, i32)
@@ -2173,19 +2189,29 @@ fn hk_thread_memory_block_free_batch() {
         .assert_same();
     }
 
-#[test]
-fn the_row_emptier_pops_blocks_and_stores_a_null_for_a_null_head() {
-        Diff::new(entry!(0x00d2_c520, hkthreadmemory_spatial::the_row_emptier_pops_blocks_and_stores_a_null_for_a_null_head(Ptr, i32))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
-
-
-        let (this, _, _calls) = fixture(e);
-        put_list(e, this, 2, 6);
-args![this, 2i32].to_vec()
-}).run().assert_same();
+    #[test]
+    fn the_row_emptier_pops_blocks_and_stores_a_null_for_a_null_head() {
+        Diff::new(entry!(
+            0x00d2_c520,
+            hkthreadmemory_spatial::the_row_emptier_pops_blocks_and_stores_a_null_for_a_null_head(
+                Ptr, i32
+            )
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            let (this, _, _calls) = fixture(e);
+            put_list(e, this, 2, 6);
+            args![this, 2i32].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
-#[test]
-fn hk_thread_memory_get_allocated_size() {
+    #[test]
+    fn hk_thread_memory_get_allocated_size() {
         Diff::new(entry!(0x00d2_c680, hkthreadmemory_spatial::hk_thread_memory_get_allocated_size(Ptr, u32, i32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2197,12 +2223,12 @@ args![this, 0x4321u32, 0x25i32].to_vec()
     }
 }
 mod hkthreadmemory_thread_cache {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkthreadmemory_thread_cache;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hk_thread_memory_on_row_full() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkthreadmemory_thread_cache;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hk_thread_memory_on_row_full() {
         Diff::new(entry!(
             0x00d2_c450,
             hkthreadmemory_thread_cache::hk_thread_memory_on_row_full(Ptr, i32, u32)
@@ -2236,8 +2262,8 @@ fn hk_thread_memory_on_row_full() {
         .assert_same();
     }
 
-#[test]
-fn hk_thread_memory_block_alloc() {
+    #[test]
+    fn hk_thread_memory_block_alloc() {
         Diff::new(entry!(0x00d2_c5a0, hkthreadmemory_thread_cache::hk_thread_memory_block_alloc(Ptr, i32) -> u32))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -2260,8 +2286,8 @@ fn hk_thread_memory_block_alloc() {
             .assert_same();
     }
 
-#[test]
-fn hk_thread_memory_block_free() {
+    #[test]
+    fn hk_thread_memory_block_free() {
         Diff::new(entry!(
             0x00d2_c600,
             hkthreadmemory_thread_cache::hk_thread_memory_block_free(Ptr, u32, i32)
@@ -2288,8 +2314,8 @@ fn hk_thread_memory_block_free() {
         .assert_same();
     }
 
-#[test]
-fn hk_thread_memory_release_cached_memory() {
+    #[test]
+    fn hk_thread_memory_release_cached_memory() {
         Diff::new(entry!(
             0x00d2_c7a0,
             hkthreadmemory_thread_cache::hk_thread_memory_release_cached_memory(Ptr)
@@ -2321,16 +2347,16 @@ fn hk_thread_memory_release_cached_memory() {
     }
 }
 mod hkswepttransform_vector {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::strings_and_transforms::hkswepttransform_vector;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ROTATION_SET: u32 = 0x00cb_2d90;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::strings_and_transforms::hkswepttransform_vector;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ROTATION_SET: u32 = 0x00cb_2d90;
 
-const VECTOR_ONES: u32 = 0x010e_c7f0;
+    const VECTOR_ONES: u32 = 0x010e_c7f0;
 
-fn rotation_double(e: &mut Engine) -> Rc<RefCell<Vec<Vec4>>> {
+    fn rotation_double(e: &mut Engine) -> Rc<RefCell<Vec<Vec4>>> {
         let log = Rc::new(RefCell::new(Vec::new()));
         let seen = Rc::clone(&log);
         e.register_double(ROTATION_SET, move |e, a| {
@@ -2343,7 +2369,7 @@ fn rotation_double(e: &mut Engine) -> Rc<RefCell<Vec<Vec4>>> {
         log
     }
 
-fn swept(e: &mut Engine, rotations: [Vec4; 2], offset: Vec4) -> u32 {
+    fn swept(e: &mut Engine, rotations: [Vec4; 2], offset: Vec4) -> u32 {
         let this = e.mem.alloc(0x50);
         store_vec(e, this, [1.0, 2.0, 3.0, 2.0]);
         store_vec(e, this + 0x10, [5.0, 6.0, 7.0, 0.5]);
@@ -2353,20 +2379,20 @@ fn swept(e: &mut Engine, rotations: [Vec4; 2], offset: Vec4) -> u32 {
         this
     }
 
-type Vec4 = [f32; 4];
+    type Vec4 = [f32; 4];
 
-pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
+    pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
         std::array::from_fn(|lane| f32::from_bits(e.mem.u32(address + 4 * lane as u32)))
     }
 
-pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
         for (lane, part) in value.into_iter().enumerate() {
             e.mem.set_u32(address + 4 * lane as u32, part.to_bits());
         }
     }
 
-#[test]
-fn hk_swept_transform_approx_transform_at() {
+    #[test]
+    fn hk_swept_transform_approx_transform_at() {
         Diff::new(entry!(
             0x00cf_22d0,
             hkswepttransform_vector::hk_swept_transform_approx_transform_at(Ptr, f32, Ptr)

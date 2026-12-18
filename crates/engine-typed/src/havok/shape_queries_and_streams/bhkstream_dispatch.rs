@@ -1,25 +1,20 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::stream_transfer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const FOURTH_LANE: u32 = 0x0101_1d78;
 
-fn read_from_stream(e: &mut Engine, stream: u32, buffer: u32, size: u32, counted: bool) {
+pub(in crate::havok) fn read_from_stream(
+    e: &mut Engine,
+    stream: u32,
+    buffer: u32,
+    size: u32,
+    counted: bool,
+) {
     let io = e.mem.u32(stream + 0x24c);
     stream_transfer(e, io, 8, buffer, size, counted);
-}
-
-fn stream_transfer(e: &mut Engine, io: u32, offset: u32, buffer: u32, size: u32, counted: bool) {
-    let function = e.mem.u32(io + offset);
-    let done = if counted {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), size);
-            e.call(function, &args![io, buffer, size, slot, 1u32]).u32()
-        })
-    } else {
-        e.call(function, &args![io, buffer, size, 0u32, 0u32]).u32()
-    };
-    let position = e.mem.u32(io + 4);
-    e.mem.set_u32(io + 4, position.wrapping_add(done));
 }
 
 fn reset_array(e: &mut Engine, array: u32, count: i32, size_shift: u32, element_size: u32) {
@@ -53,26 +48,12 @@ fn reset_array(e: &mut Engine, array: u32, count: i32, size_shift: u32, element_
     e.mem.set_u32(array + 4, count as u32);
 }
 
-fn swap_four_words(e: &mut Engine, address: u32) {
+pub(in crate::havok) fn swap_four_words(e: &mut Engine, address: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(address + 4 * lane);
         e.mem.set_u32(address + 4 * lane, word.swap_bytes());
     }
 }
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 // Typed from 00cf0b00
 pub fn reads_three_vectors_and_stores_each_after_its_words(e: &mut Engine, stream: u32, dest: u32) {

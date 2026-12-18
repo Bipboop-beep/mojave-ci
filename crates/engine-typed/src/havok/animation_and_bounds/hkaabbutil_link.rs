@@ -1,3 +1,4 @@
+use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -56,15 +57,6 @@ fn recentre(e: &mut Engine, input: u32, base: u32) {
         base + 0x30,
         [0, 1, 2, 3].map(|i| translation[i] - moved[i]),
     );
-}
-
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 fn shufps(dst: [f32; 4], src: [f32; 4], imm: u32) -> [f32; 4] {

@@ -1,4 +1,5 @@
 use super::HkpVehicleDefaultAerodynamics;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const HALF: f64 = 0.5;
 
@@ -130,12 +131,4 @@ pub fn calc_aerodynamics(
     let stored = read_vec4(e, output.addr());
     write_vec4(e, output.addr(), add_lanes(gravity, stored));
     write_vec4(e, output.addr() + 0x10, [0.0; 4]);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }

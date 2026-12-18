@@ -7,7 +7,7 @@ const HEADER_ADDEND: u32 = 0x010c_9300;
 
 const ONES: u32 = 0x010e_c7f0;
 
-pub(super) fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] + b[lane])
 }
 
@@ -44,7 +44,7 @@ pub(super) fn mass_term(e: &Engine, body_a: u32, body_b: u32, first: Lanes, seco
     add_lanes(shuffle(folded, folded, 0xb1), folded)[0]
 }
 
-pub(super) fn mul(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn mul(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] * b[lane])
 }
 
@@ -79,7 +79,7 @@ pub(super) fn store_quotient(e: &mut Engine, record: u32, numerator: f32, diviso
     );
 }
 
-pub(super) fn sub(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn sub(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] - b[lane])
 }
 

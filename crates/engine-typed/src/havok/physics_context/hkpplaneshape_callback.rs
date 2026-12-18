@@ -1,7 +1,11 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
 const PLANE: u32 = 0x10;
 
-fn plane_distance(first: Vec4, second: Vec4, plane_offset: f32) -> f32 {
+pub(in crate::havok) fn plane_distance(first: Vec4, second: Vec4, plane_offset: f32) -> f32 {
     let p = engine_core::sse::mulps(first, second);
     engine_core::sse::add(
         engine_core::sse::add(p[2], plane_offset),
@@ -32,30 +36,6 @@ const ONES: u32 = 0x010e_c7f0;
 type Vec4 = [f32; 4];
 
 const PROFILE_BEGIN_CAST_RAY: u32 = 0x010d_0e4c;
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 const PROFILE_END: u32 = 0x010c_41f8;
 
@@ -133,24 +113,6 @@ pub fn plane_shape_cast_ray_impl(
     e.mem.set_u8(result, u8::from(hit));
     profile_record(e, PROFILE_END);
     result
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {

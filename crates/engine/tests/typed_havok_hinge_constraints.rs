@@ -1,36 +1,36 @@
 //! Differential fixtures for Havok hinge constraints and the malleable constraint.
 use engine as _;
 mod bhkhingeconstraint_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::hinge_constraints::bhkhingeconstraint_link;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::hinge_constraints::bhkhingeconstraint_link;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
+    pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
-pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
+    pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
 
-pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
+    pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
 
-pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
+    pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
 
-pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
+    pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
 
-pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
+    pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 
-pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
+    pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
 
-pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
+    pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
-pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
+    pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
 
-const HINGE_COUNT: u32 = 0x0126_8434;
+    const HINGE_COUNT: u32 = 0x0126_8434;
 
-pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
+    pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         e.map(CONSTRAINT_COUNT, 4);
         for &counter in counters {
             e.map(counter, 4);
@@ -50,9 +50,9 @@ pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         }
     }
 
-pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
+    pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
-pub(crate) fn holder_with_data(e: &mut Engine, size: u32) -> (u32, u32) {
+    pub(crate) fn holder_with_data(e: &mut Engine, size: u32) -> (u32, u32) {
         let holder = e.mem.alloc(0x20);
         let data = e.mem.alloc(size);
         for offset in (0..size).step_by(4) {
@@ -62,7 +62,7 @@ pub(crate) fn holder_with_data(e: &mut Engine, size: u32) -> (u32, u32) {
         (holder, data)
     }
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -93,21 +93,21 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-pub(crate) const CLONE_LOCK: u32 = 0x00c8_76f0;
+    pub(crate) const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-pub(crate) const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    pub(crate) const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-const HINGE_DATA_CONSTRUCT: u32 = 0x00cb_e7b0;
+    const HINGE_DATA_CONSTRUCT: u32 = 0x00cb_e7b0;
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
+    pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
         let strings = e.mem.alloc(0x80);
         e.mem.set_u16(strings + 8, capacity);
         e.mem.set_u16(strings + 0xa, size);
@@ -115,7 +115,7 @@ pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16
         strings
     }
 
-pub(crate) fn viewer_doubles(e: &mut Engine) {
+    pub(crate) fn viewer_doubles(e: &mut Engine) {
         e.register(NI_GET_VIEWER_STRING, |_, a| Ret {
             eax: 0x7000 + a[0],
             ..Ret::default()
@@ -130,14 +130,14 @@ pub(crate) fn viewer_doubles(e: &mut Engine) {
         });
     }
 
-pub(crate) const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
+    pub(crate) const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-pub(crate) const VECTOR_TO_POINT: u32 = 0x004a_3970;
+    pub(crate) const VECTOR_TO_POINT: u32 = 0x004a_3970;
 
-#[test]
-fn factory_builds_a_hinge_constraint_or_nothing() {
+    #[test]
+    fn factory_builds_a_hinge_constraint_or_nothing() {
         Diff::new(entry!(0x00cb_dae0, bhkhingeconstraint_link::factory_builds_a_hinge_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -149,8 +149,8 @@ args![].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn bhk_hinge_constraint_create_clone() {
+    #[test]
+    fn bhk_hinge_constraint_create_clone() {
         Diff::new(entry!(0x00cb_dd60, bhkhingeconstraint_link::bhk_hinge_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -183,8 +183,8 @@ args![this, 0x1234u32].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn hk_hinge_constraint_cinfo_get_viewer_strings() {
+    #[test]
+    fn hk_hinge_constraint_cinfo_get_viewer_strings() {
         Diff::new(entry!(
             0x00cb_df80,
             bhkhingeconstraint_link::hk_hinge_constraint_cinfo_get_viewer_strings(Ptr, u32)
@@ -211,22 +211,22 @@ fn hk_hinge_constraint_cinfo_get_viewer_strings() {
     }
 }
 mod bhkhingelimitsconstraint_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::hinge_constraints::bhkhingelimitsconstraint_link;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::hinge_constraints::bhkhingelimitsconstraint_link;
+    const CLONE_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+    const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
-const STRINGS_GROW: u32 = 0x0096_ad30;
+    const STRINGS_GROW: u32 = 0x0096_ad30;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const LIMITS_COUNT: u32 = 0x0126_8630;
+    const LIMITS_COUNT: u32 = 0x0126_8630;
 
-pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
+    pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         e.map(CONSTRAINT_COUNT, 4);
         for &counter in counters {
             e.map(counter, 4);
@@ -246,27 +246,27 @@ pub(crate) fn constraint_doubles(e: &mut Engine, counters: &[u32]) {
         }
     }
 
-pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
+    pub(crate) const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
-pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
+    pub(crate) const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
 
-pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
+    pub(crate) const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
 
-pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
+    pub(crate) const CINFO_SAVE_BINARY: u32 = 0x00c8_a280;
 
-pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
+    pub(crate) const CONSTRAINT_ADOPT_CINFO: u32 = 0x00c8_9c80;
 
-pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
+    pub(crate) const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 
-pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
+    pub(crate) const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
 
-pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
+    pub(crate) const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
-pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
+    pub(crate) const CONSTRAINT_DESTRUCT: u32 = 0x00c8_9640;
 
-pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
+    pub(crate) const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
-pub(crate) fn allocator_doubles(e: &mut Engine) {
+    pub(crate) fn allocator_doubles(e: &mut Engine) {
         let router = e.mem.alloc(0x20);
         let allocator = e.mem.alloc(0x10);
         let vtable = e.mem.alloc(0x20);
@@ -297,15 +297,15 @@ pub(crate) fn allocator_doubles(e: &mut Engine) {
         e.register(CLONE_UNLOCK, |_, _| Ret::default());
     }
 
-const ROUTER_CELL: u32 = 0x0900_0f00;
+    const ROUTER_CELL: u32 = 0x0900_0f00;
 
-pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
+    pub(crate) const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
-pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    pub(crate) const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
-const LIMITS_DATA_CONSTRUCT: u32 = 0x00d5_2fc0;
+    const LIMITS_DATA_CONSTRUCT: u32 = 0x00d5_2fc0;
 
-pub(crate) fn holder_with_data(e: &mut Engine, size: u32) -> (u32, u32) {
+    pub(crate) fn holder_with_data(e: &mut Engine, size: u32) -> (u32, u32) {
         let holder = e.mem.alloc(0x20);
         let data = e.mem.alloc(size);
         for offset in (0..size).step_by(4) {
@@ -315,9 +315,9 @@ pub(crate) fn holder_with_data(e: &mut Engine, size: u32) -> (u32, u32) {
         (holder, data)
     }
 
-pub(crate) const SCOPE_WORD: u32 = 0x2b4;
+    pub(crate) const SCOPE_WORD: u32 = 0x2b4;
 
-pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
+    pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16) -> u32 {
         let strings = e.mem.alloc(0x80);
         e.mem.set_u16(strings + 8, capacity);
         e.mem.set_u16(strings + 0xa, size);
@@ -325,7 +325,7 @@ pub(crate) fn strings_header(e: &mut Engine, size: u16, capacity: u16, step: u16
         strings
     }
 
-pub(crate) fn viewer_doubles(e: &mut Engine) {
+    pub(crate) fn viewer_doubles(e: &mut Engine) {
         e.register(NI_GET_VIEWER_STRING, |_, a| Ret {
             eax: 0x7000 + a[0],
             ..Ret::default()
@@ -340,16 +340,16 @@ pub(crate) fn viewer_doubles(e: &mut Engine) {
         });
     }
 
-pub(crate) const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    pub(crate) const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-pub(crate) const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
+    pub(crate) const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    pub(crate) const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-pub(crate) const VECTOR_TO_POINT: u32 = 0x004a_3970;
+    pub(crate) const VECTOR_TO_POINT: u32 = 0x004a_3970;
 
-#[test]
-fn factory_builds_a_constraint_or_nothing() {
+    #[test]
+    fn factory_builds_a_constraint_or_nothing() {
         Diff::new(entry!(0x00cc_8520, bhkhingelimitsconstraint_link::factory_builds_a_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -361,8 +361,8 @@ args![].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn hk_hinge_limits_constraint_cinfo_create_data() {
+    #[test]
+    fn hk_hinge_limits_constraint_cinfo_create_data() {
         Diff::new(entry!(0x00cc_86c0, bhkhingelimitsconstraint_link::hk_hinge_limits_constraint_cinfo_create_data(Ptr) -> u32)).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -381,8 +381,8 @@ args![holder].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn bhk_hinge_limits_constraint_create_clone() {
+    #[test]
+    fn bhk_hinge_limits_constraint_create_clone() {
         Diff::new(entry!(0x00cc_8770, bhkhingelimitsconstraint_link::bhk_hinge_limits_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -397,8 +397,8 @@ args![this, 0x1234u32].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn hk_hinge_limits_constraint_cinfo_get_viewer_strings() {
+    #[test]
+    fn hk_hinge_limits_constraint_cinfo_get_viewer_strings() {
         Diff::new(entry!(
             0x00cc_8ad0,
             bhkhingelimitsconstraint_link::hk_hinge_limits_constraint_cinfo_get_viewer_strings(
@@ -432,15 +432,15 @@ fn hk_hinge_limits_constraint_cinfo_get_viewer_strings() {
     }
 }
 mod bhklimitedhingeconstraint_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::hinge_constraints::bhklimitedhingeconstraint_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::hinge_constraints::bhklimitedhingeconstraint_object;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -448,32 +448,32 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-pub(crate) const ALLOCATE: u32 = 0x00aa_13e0;
+    pub(crate) const ALLOCATE: u32 = 0x00aa_13e0;
 
-const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
+    const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 
-const APPLY_SCALE: u32 = 0x00cb_d9e0;
+    const APPLY_SCALE: u32 = 0x00cb_d9e0;
 
-const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
+    const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
-const DATA_CONSTRUCT: u32 = 0x00cb_9090;
+    const DATA_CONSTRUCT: u32 = 0x00cb_9090;
 
-const DATA_SIZE: u32 = 0xe0;
+    const DATA_SIZE: u32 = 0xe0;
 
-pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const SCOPE_WORD: u32 = 0x2b4;
+    const SCOPE_WORD: u32 = 0x2b4;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-fn source_data(e: &mut Engine) -> u32 {
+    fn source_data(e: &mut Engine) -> u32 {
         let data = e.mem.alloc(DATA_SIZE);
         for word in 0..(DATA_SIZE / 4) {
             e.mem.set_u32(data + word * 4, 0x1000 + word);
@@ -484,13 +484,13 @@ fn source_data(e: &mut Engine) -> u32 {
         data
     }
 
-const CLONE_CRIT_LOCK: u32 = 0x00c8_76f0;
+    const CLONE_CRIT_LOCK: u32 = 0x00c8_76f0;
 
-const CLONE_CRIT_UNLOCK: u32 = 0x00c8_7700;
+    const CLONE_CRIT_UNLOCK: u32 = 0x00c8_7700;
 
-const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
+    const CONSTRAINT_COPY_MEMBERS: u32 = 0x00c8_9730;
 
-fn constraint(e: &mut Engine, hk_object: u32, info: u32) -> u32 {
+    fn constraint(e: &mut Engine, hk_object: u32, info: u32) -> u32 {
         let this = e.mem.alloc(0x10);
         e.mem.set_u32(this + 8, hk_object);
         e.mem.set_u32(this + 0xc, info);
@@ -499,11 +499,11 @@ fn constraint(e: &mut Engine, hk_object: u32, info: u32) -> u32 {
         this
     }
 
-const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
+    const CINFO_LOAD_BINARY: u32 = 0x00c8_a230;
 
-const DEFAULT_MAX_FRICTION: u32 = 0x0101_6410;
+    const DEFAULT_MAX_FRICTION: u32 = 0x0101_6410;
 
-pub(crate) fn stream_fixture(e: &mut Engine, log: &Calls) -> u32 {
+    pub(crate) fn stream_fixture(e: &mut Engine, log: &Calls) -> u32 {
         let io = e.mem.alloc(0x20);
         e.mem.set_u32(io + 8, 0x0900_0008);
         e.mem.set_u32(io + 0xc, 0x0900_000c);
@@ -528,22 +528,22 @@ pub(crate) fn stream_fixture(e: &mut Engine, log: &Calls) -> u32 {
         stream
     }
 
-const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
+    const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
 
-const DEGREES_FACTOR: u32 = 0x0102_f248;
+    const DEGREES_FACTOR: u32 = 0x0102_f248;
 
-const POINT_FROM_VECTOR: u32 = 0x004a_3970;
+    const POINT_FROM_VECTOR: u32 = 0x004a_3970;
 
-const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
+    const POINT_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
+    const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 
-#[test]
-fn clone_data_copies_the_blocks_and_the_floats() {
+    #[test]
+    fn clone_data_copies_the_blocks_and_the_floats() {
         Diff::new(entry!(
             0x00ca_a250,
             bhklimitedhingeconstraint_object::clone_data_copies_the_blocks_and_the_floats(
@@ -586,8 +586,8 @@ fn clone_data_copies_the_blocks_and_the_floats() {
         .assert_same();
     }
 
-#[test]
-fn bhk_limited_hinge_constraint_create_clone() {
+    #[test]
+    fn bhk_limited_hinge_constraint_create_clone() {
         Diff::new(entry!(0x00ca_a4a0, bhklimitedhingeconstraint_object::bhk_limited_hinge_constraint_create_clone(Ptr, u32) -> u32))
 
             .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()
@@ -637,8 +637,8 @@ fn bhk_limited_hinge_constraint_create_clone() {
             .assert_same();
     }
 
-#[test]
-fn load_binary_reads_the_blocks_and_defaults_a_zero_friction() {
+    #[test]
+    fn load_binary_reads_the_blocks_and_defaults_a_zero_friction() {
         Diff::new(entry!(0x00ca_a6a0, bhklimitedhingeconstraint_object::load_binary_reads_the_blocks_and_defaults_a_zero_friction(Ptr, u32)))
             .family_with_doubles(&HAVOK)
             .allow_nan_payloads()
@@ -661,8 +661,8 @@ fn load_binary_reads_the_blocks_and_defaults_a_zero_friction() {
             .assert_same();
     }
 
-#[test]
-fn get_viewer_strings_lists_the_points_angles_and_motor_state() {
+    #[test]
+    fn get_viewer_strings_lists_the_points_angles_and_motor_state() {
         Diff::new(entry!(0x00ca_a960, bhklimitedhingeconstraint_object::get_viewer_strings_lists_the_points_angles_and_motor_state(Ptr, u32)))
 
             .allow_nan_payloads()
@@ -718,22 +718,22 @@ fn get_viewer_strings_lists_the_points_angles_and_motor_state() {
     }
 }
 mod bhkmalleableconstraint_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::hinge_constraints::bhkmalleableconstraint_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const SCOPE_WORD: u32 = 0x02b4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::hinge_constraints::bhkmalleableconstraint_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const SCOPE_WORD: u32 = 0x02b4;
 
-const DATA_SIZE: u32 = 0xe0;
+    const DATA_SIZE: u32 = 0xe0;
 
-pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    pub(crate) const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    pub(crate) type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
+    pub(crate) const FREE_TARGET: u32 = 0x0900_0010;
 
-fn cinfo_with_data(e: &mut Engine, wrapped: u32, strength: u32) -> (u32, u32) {
+    fn cinfo_with_data(e: &mut Engine, wrapped: u32, strength: u32) -> (u32, u32) {
         let data = e.mem.alloc(DATA_SIZE);
         e.mem.set_u32(data + 0xc, wrapped);
         e.mem.set_u32(data + 0x1c, strength);
@@ -742,7 +742,7 @@ fn cinfo_with_data(e: &mut Engine, wrapped: u32, strength: u32) -> (u32, u32) {
         (cinfo, data)
     }
 
-pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
+    pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         let log = Rc::clone(log);
         e.register_double(addr, move |_, a| {
             log.borrow_mut().push((addr, a.to_vec()));
@@ -750,24 +750,24 @@ pub(crate) fn record(e: &mut Engine, addr: u32, eax: u32, log: &Calls) {
         });
     }
 
-pub(crate) fn ret(eax: u32) -> Ret {
+    pub(crate) fn ret(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
         }
     }
 
-const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
+    const CINFO_GET_VIEWER_STRINGS: u32 = 0x00c8_a560;
 
-const CINFO_SET_DATA: u32 = 0x00c8_9ac0;
+    const CINFO_SET_DATA: u32 = 0x00c8_9ac0;
 
-const MANAGER_GET_INFO: u32 = 0x00cf_4840;
+    const MANAGER_GET_INFO: u32 = 0x00cf_4840;
 
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+    const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
-const STRINGS_SET_AT: u32 = 0x0096_ae90;
+    const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
+    pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x400);
         for (slot, target) in slots {
             e.mem.set_u32(table + slot, *target);
@@ -777,8 +777,8 @@ pub(crate) fn vobject(e: &mut Engine, size: u32, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn hk_malleable_constraint_cinfo_get_viewer_strings() {
+    #[test]
+    fn hk_malleable_constraint_cinfo_get_viewer_strings() {
         Diff::new(entry!(
             0x00ca_a010,
             bhkmalleableconstraint_object::hk_malleable_constraint_cinfo_get_viewer_strings(

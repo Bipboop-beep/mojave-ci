@@ -102,7 +102,7 @@ fn store_vec(e: &mut Engine, address: u32, lanes: Vec4) {
 }
 
 /// A bit-for-bit copy of `words` dwords.
-pub(super) fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
+pub(in crate::havok) fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
     for word in 0..words {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);
@@ -121,7 +121,7 @@ fn sum3(lanes: Vec4) -> f32 {
 
 /// The `RSQRTSS` estimate refined once, with the `CMPEQSS`/`ANDNPS` zero guard:
 /// `(half * r) * (three - (sum * r) * r)`, `+0.0` when `sum == zero`.
-pub(super) fn inverse_length(e: &Engine, sum: f32) -> f32 {
+pub(in crate::havok) fn inverse_length(e: &Engine, sum: f32) -> f32 {
     let zero: f32 = e.global(ZERO);
     let three: f32 = e.global(THREE);
     let half: f32 = e.global(HALF);

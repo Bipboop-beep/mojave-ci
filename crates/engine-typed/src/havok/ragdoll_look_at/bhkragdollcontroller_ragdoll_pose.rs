@@ -1,82 +1,26 @@
+use crate::havok::animation_and_bounds::hkalookatiksolver_look_at::copy_lanes as copy16;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::addps;
+use crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::rotate_lanes;
+use crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::shufps;
+use crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::store4;
+use crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::subps;
+use crate::havok::ragdoll_motion::andps;
+use crate::havok::ragdoll_motion::load_pose_constants;
+use crate::havok::ragdoll_motion::multiply as mulps;
+use crate::havok::ragdoll_motion::unpckhps;
+use crate::havok::ragdoll_motion::xorps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 type Lanes = [f32; 4];
 
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
-
-fn addps(a: Lanes, b: Lanes) -> Lanes {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
-
-fn andps(a: Lanes, mask: Lanes) -> Lanes {
-    [0, 1, 2, 3].map(|lane| f32::from_bits(a[lane].to_bits() & mask[lane].to_bits()))
-}
-
-fn copy16(e: &mut Engine, from: u32, to: u32) {
-    for offset in [0, 4, 8, 12] {
-        let word = e.mem.u32(from + offset);
-        e.mem.set_u32(to + offset, word);
-    }
-}
-
 fn load4(e: &Engine, address: u32) -> [f32; 4] {
     [0, 4, 8, 12].map(|offset| e.mem.f32(address + offset))
 }
 
-fn mulps(a: Lanes, b: Lanes) -> Lanes {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
-}
-
-fn rotate_lanes(vector: Lanes, quaternion: Lanes, half: Lanes, negated_cross: bool) -> Lanes {
-    let dot = dot_xyz(mulps(vector, quaternion));
-    let forward = mulps(
-        shufps(vector, vector, 0xc9),
-        shufps(quaternion, quaternion, 0xd2),
-    );
-    let backward = mulps(
-        shufps(vector, vector, 0xd2),
-        shufps(quaternion, quaternion, 0xc9),
-    );
-    let cross = if negated_cross {
-        subps(backward, forward)
-    } else {
-        subps(forward, backward)
-    };
-    let w = shufps(quaternion, quaternion, 0xff);
-    let by_w = mulps(cross, w);
-    let scaled = mulps(addps(mulps(w, w), half), vector);
-    let along = mulps([dot; 4], quaternion);
-    let sum = addps(scaled, along);
-    let total = addps(by_w, sum);
-    addps(total, total)
-}
-
-fn store4(e: &mut Engine, address: u32, lanes: [f32; 4]) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn subps(a: Lanes, b: Lanes) -> Lanes {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
-}
-
 fn dot_xyz(product: Lanes) -> f32 {
     product[2] + (product[1] + product[0])
-}
-
-fn shufps(destination: Lanes, source: Lanes, selector: u8) -> Lanes {
-    let pick = |lanes: Lanes, shift: u8| lanes[usize::from((selector >> shift) & 3)];
-    [
-        pick(destination, 0),
-        pick(destination, 2),
-        pick(source, 4),
-        pick(source, 6),
-    ]
 }
 
 const AXIS_MINUS_ONE: u32 = 0x0101_2054;
@@ -138,16 +82,6 @@ fn compose_with_parent(
     store4(e, output + 0x20, mulps(local_scale, inverse));
 }
 
-fn load_pose_constants(e: &Engine) -> PoseConstants {
-    PoseConstants {
-        half: load4(e, NEG_HALF_LANES),
-        ones: load4(e, ONE_LANES),
-        sign: load4(e, SIGN_LANES),
-        sign_xyz: load4(e, SIGN_XYZ_LANES),
-        mask_xyz: load4(e, MASK_XYZ_LANES),
-    }
-}
-
 fn quarter_turn_minus_arc_cosine(e: &mut Engine, dot: f32) -> u32 {
     let loaded = x87_load32(dot.to_bits());
     let angle = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a1d0, crate::crt::math_a::ci_acos(e,loaded); registers loaded).f64());
@@ -176,23 +110,9 @@ fn target_bone_transform(e: &mut Engine, base: u32) -> u32 {
     }
 }
 
-const MASK_XYZ_LANES: u32 = 0x010c_4c10;
-
-const ONE_LANES: u32 = 0x010c_7170;
-
-struct PoseConstants {
-    half: Lanes,
-    ones: Lanes,
-    sign: Lanes,
-    sign_xyz: Lanes,
-    mask_xyz: Lanes,
-}
+use crate::havok::ragdoll_motion::PoseConstants;
 
 const QUARTER_TURN: u32 = 0x0103_0f38;
-
-const SIGN_LANES: u32 = 0x010c_44d0;
-
-const SIGN_XYZ_LANES: u32 = 0x010c_4c00;
 
 fn reciprocal_scale(scale: Lanes, ones: Lanes, mask: Lanes) -> Lanes {
     let unpacked = unpckhps(scale, ones);
@@ -202,16 +122,8 @@ fn reciprocal_scale(scale: Lanes, ones: Lanes, mask: Lanes) -> Lanes {
     andps(subps(addps(estimate, estimate), product), mask)
 }
 
-fn xorps(a: Lanes, mask: Lanes) -> Lanes {
-    [0, 1, 2, 3].map(|lane| f32::from_bits(a[lane].to_bits() ^ mask[lane].to_bits()))
-}
-
 fn rcpps(a: Lanes) -> Lanes {
     a.map(engine_core::estimate::rcp)
-}
-
-fn unpckhps(destination: Lanes, source: Lanes) -> Lanes {
-    [destination[2], source[2], destination[3], source[3]]
 }
 
 // Typed from 00c7aa60
@@ -396,14 +308,6 @@ pub fn bhk_ragdoll_controller_do_look_at_ik(e: &mut Engine, this: Ptr, transform
         0x00cd_a110,
         crate::havok::animation_tracks::hka_pose_set_to_reference_pose(e, Ptr::new(other_pose))
     );
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

@@ -1,9 +1,14 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
 use engine_core::prelude::*;
-fn item_address(table: u32, index: i32) -> u32 {
+pub(in crate::havok) fn item_address(table: u32, index: i32) -> u32 {
     table.wrapping_add((index as u32).wrapping_mul(4))
 }
 
-fn item_at(e: &Engine, table: u32, index: i32) -> u32 {
+pub(in crate::havok) fn item_at(e: &Engine, table: u32, index: i32) -> u32 {
     e.mem.u32(item_address(table, index))
 }
 
@@ -16,7 +21,7 @@ const CAST_RECORD_EPSILON: u32 = 0x0104_da4c;
 
 const TOLERANCE_SCALE: u32 = 0x0101_1588;
 
-fn collision_function(
+pub(in crate::havok) fn collision_function(
     e: &Engine,
     base: u32,
     index: i32,
@@ -39,13 +44,6 @@ fn collision_function(
             .wrapping_add(offset),
     );
     (function, other)
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
 }
 
 fn maxps(dst: f32, src: f32) -> f32 {
@@ -203,24 +201,6 @@ pub fn hkp_simple_shape_phantom_set_position_and_linear_cast(
 
 type Vec4 = [f32; 4];
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
@@ -230,11 +210,4 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

@@ -1,3 +1,4 @@
+use crate::havok::object_patches::free_storage;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -39,16 +40,6 @@ fn report_error(e: &mut Engine, texts: impl FnOnce(&mut Engine) -> Vec<u32>, id:
 const LOGGER_GLOBAL: u32 = 0x0126_8360;
 
 const RESOURCE_FILE_NAME: u32 = 0x010e_b1c4;
-
-fn free_storage(e: &mut Engine, allocator: u32, data: u32, capacity: u32, element_size: u32) {
-    if (capacity as i32) >= 0 {
-        e.vcall(
-            allocator,
-            0x10,
-            &args![data, (capacity & 0x3fff_ffff).wrapping_mul(element_size)],
-        );
-    }
-}
 
 const TEXT_CLASS_MISMATCH: u32 = 0x010e_b20c;
 
@@ -111,7 +102,7 @@ fn resource_name_matches(e: &mut Engine, resource: u32, name: u32) -> bool {
     })
 }
 
-fn temporary_allocator(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn temporary_allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router + 0xc)
 }

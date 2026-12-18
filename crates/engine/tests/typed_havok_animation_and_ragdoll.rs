@@ -4742,7 +4742,10 @@ mod hkaskeletonmapper_state {
             put_simple(
                 e,
                 me,
-                &[(0, 1, at([1.0+case.word(0) as f32; 4], 1.0)), (1, 0, at([2.0; 4], 1.0))],
+                &[
+                    (0, 1, at([1.0 + case.word(0) as f32; 4], 1.0)),
+                    (1, 0, at([2.0; 4], 1.0)),
+                ],
             );
             let pose_a = pose(e, &[at([0.0; 4], 1.0); 2]);
             let pose_b = pose(e, &[at([0.0; 4], 1.0); 2]);

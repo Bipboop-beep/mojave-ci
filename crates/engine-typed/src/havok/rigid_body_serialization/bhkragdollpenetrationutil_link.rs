@@ -1,10 +1,17 @@
 use super::BhkRagdollPenetrationUtil;
 use super::ConstrainedSystem;
 use super::DetectionInput;
+use crate::havok::keyframe::add as addps;
+use crate::havok::keyframe::mul as mulps;
+use crate::havok::keyframe::sub as subps;
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_agent::load_vec;
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_agent::refined_rsqrt;
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_agent::reserve;
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_agent::shufps;
+use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_agent::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 fn push_realloc(e: &mut Engine, list: u32, value: u32) {
     let capacity = e.mem.u32(list + 0xc);
     if e.mem.u32(list + 8) == capacity {
@@ -43,7 +50,7 @@ fn budget_exceeded(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>) -> bool
     (now.wrapping_sub(start) as i64) > (limit as i64)
 }
 
-fn system_at(
+pub(in crate::havok) fn system_at(
     e: &Engine,
     this: Ptr<BhkRagdollPenetrationUtil>,
     index: u32,
@@ -149,7 +156,6 @@ fn update_system(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u3
     });
 }
 
-
 const GET_TIMER: u32 = 0x00aa_4d80;
 
 fn align_phantom_world(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u32) {
@@ -226,34 +232,6 @@ fn push_out_penetrating(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, in
         }
         bone += 1;
     }
-}
-
-fn reserve(e: &mut Engine, array: u32, needed: i32, element: u32, double: bool) {
-    let heap = allocator(e);
-    let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < needed {
-        let new_capacity = if double && 2 * capacity > needed {
-            2 * capacity
-        } else {
-            needed
-        };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(heap),
-                Ptr::new(array),
-                new_capacity,
-                element as i32
-            )
-        );
-    }
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 fn apply_push(
@@ -373,57 +351,6 @@ const THREE: u32 = 0x0101_7718;
 type Vec4 = [f32; 4];
 
 const ZERO: u32 = 0x0101_1d78;
-
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    [
-        e.mem.f32(address),
-        e.mem.f32(address + 4),
-        e.mem.f32(address + 8),
-        e.mem.f32(address + 12),
-    ]
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
-}
-
-fn refined_rsqrt(sum: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == 0.0 {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let select = |lane: u8| usize::from((imm >> (2 * lane)) & 3);
-    [
-        dst[select(0)],
-        dst[select(1)],
-        src[select(2)],
-        src[select(3)],
-    ]
-}
-
-fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-    for (lane, value) in vector.iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
-}
 
 fn sum_xyz(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])

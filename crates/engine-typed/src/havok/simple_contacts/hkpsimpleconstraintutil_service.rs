@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::simple_contacts::hkpsimplecollisionresponse_agent::rows_times;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -104,22 +108,11 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn rows_times(v: Vec4, first: Vec4, second: Vec4, third: Vec4) -> Vec4 {
-    add_lanes(
-        add_lanes(mul(splat(v[1]), second), mul(splat(v[0]), first)),
-        mul(splat(v[2]), third),
-    )
-}
-
 fn splat(value: f32) -> Vec4 {
     [value; 4]
 }
 
 const FRICTION_LIMIT: u32 = 0x0101_2060;
-
-fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x + y)
-}
 
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
@@ -204,22 +197,4 @@ pub fn hk_simple_constraint_util_collide(
         typed_call!(FAMILY,0x00df_5d20, crate::havok::simple_contacts::hkpsimpleconstraintutil_dispatch::apply_impulse_moves_both_records_and_clears_the_fourth_lanes(e, info, impulse, first, second));
         result
     })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

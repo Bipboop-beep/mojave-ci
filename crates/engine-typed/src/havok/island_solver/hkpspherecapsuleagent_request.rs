@@ -1,7 +1,12 @@
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::capsule_capsule_agent::transform_point;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_SPHERE_CAPSULE: u32 = 0x010c_f158;
@@ -10,7 +15,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn store_ends(e: &mut Engine, at: u32, ends: [Vec4; 2]) {
+pub(in crate::havok) fn store_ends(e: &mut Engine, at: u32, ends: [Vec4; 2]) {
     store_vec(e, at, ends[0]);
     store_vec(e, at + 0x10, ends[1]);
 }
@@ -26,63 +31,10 @@ fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {
     [0, 0x10, 0x20, 0x30].map(|offset| load_vec(e, motion + offset))
 }
 
-fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
-    let by_y = zip_with([point[1]; 4], rows[1], |a, b| a * b);
-    let by_x = zip_with([point[0]; 4], rows[0], |a, b| a * b);
-    let by_z = zip_with([point[2]; 4], rows[2], |a, b| a * b);
-    let moved = zip_with(by_z, rows[3], |a, b| a + b);
-    let first = zip_with(by_y, by_x, |a, b| a + b);
-    zip_with(first, moved, |a, b| a + b)
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
 }
 
 fn closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, collector: Ptr) {
@@ -100,7 +52,12 @@ fn closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, collecto
     profile_record(e, LABEL_END);
 }
 
-fn contact(e: &mut Engine, body_a: u32, body_b: u32, input: u32) -> Option<Contact> {
+pub(in crate::havok) fn contact(
+    e: &mut Engine,
+    body_a: u32,
+    body_b: u32,
+    input: u32,
+) -> Option<Contact> {
     let shape_a = e.mem.u32(body_a);
     let centre_at = e.mem.u32(body_a + 8) + 0x30;
     let shape_b = e.mem.u32(body_b);
@@ -147,12 +104,12 @@ fn contact(e: &mut Engine, body_a: u32, body_b: u32, input: u32) -> Option<Conta
     Some(Contact { position, normal })
 }
 
-struct Contact {
-    position: Vec4,
-    normal: Vec4,
+pub(in crate::havok) struct Contact {
+    pub(super) position: Vec4,
+    pub(super) normal: Vec4,
 }
 
-fn perpendicular(ends: [Vec4; 2]) -> Vec4 {
+pub(in crate::havok) fn perpendicular(ends: [Vec4; 2]) -> Vec4 {
     let direction = zip_with(ends[1], ends[0], |end, start| end - start);
     let magnitude = |lane: usize| x87_quiet(direction[lane]).abs();
     let (x, y, z) = (magnitude(0), magnitude(1), magnitude(2));
@@ -167,26 +124,6 @@ fn perpendicular(ends: [Vec4; 2]) -> Vec4 {
 fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 // Typed from 00d3e330
 pub fn hkp_sphere_capsule_agent_static_get_penetrations(

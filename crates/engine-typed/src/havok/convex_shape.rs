@@ -29,7 +29,7 @@ const DEFAULT_RADIUS: u32 = 0x010c_72bc;
 const RADIUS_SCALE: u32 = 0x011b_15c0;
 const RADIUS_NAME: u32 = 0x0101_5a9c;
 /// The Cinfo of `this`: virtual slot `0xB4` fills a flag byte and answers it.
-pub(super) fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
+pub(in crate::havok) fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]))
         .u32()
 }
@@ -116,7 +116,15 @@ pub fn bhk_convex_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
 /// `bhkConvexShape::LoadBinary`: `bhkShape::LoadBinary`, then, when the stream's byte at
 /// `+0x1E5` is not 1, the Cinfo's radius (`+4`) is byte-swapped.
 pub fn bhk_convex_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d00,
+        crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u8(stream + 0x1e5) != 1 {
         let cinfo = cinfo_of(e, this);
         let radius = e.mem.u32(cinfo + 4);
@@ -134,7 +142,15 @@ pub fn bhk_convex_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
         let radius = e.mem.u32(cinfo + 4);
         e.mem.set_u32(cinfo + 4, radius.swap_bytes());
     }
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d50,
+        crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     if e.mem.u8(stream + 0x1e4) != 1 {
         let radius = e.mem.u32(cinfo + 4);
         e.mem.set_u32(cinfo + 4, radius.swap_bytes());

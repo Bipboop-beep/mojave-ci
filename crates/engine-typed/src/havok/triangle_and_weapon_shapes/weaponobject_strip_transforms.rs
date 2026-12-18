@@ -1,3 +1,5 @@
+use crate::havok::actions::enter_scope;
+use crate::havok::character_controller::release_ni_object;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -9,26 +11,6 @@ const RTTI_BLEND_COLLISION: u32 = 0x0126_7e64;
 const RTTI_CONTROLLER: u32 = 0x0126_81f0;
 
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn release_ni_object(e: &mut Engine, object: u32) {
-    let count = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .i32();
-    if count == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 

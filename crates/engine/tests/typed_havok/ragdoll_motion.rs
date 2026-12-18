@@ -7068,7 +7068,13 @@ fn motion_initialize_controller() {
     })
     .goes_by_address(&[0x00c8_02d0, 0x00ce_5310])
     .goes_by_address(&[0x00a5_d3a0])
-    .goes_by_address(&[0x00ce_a030, 0x00ce_b2c0, 0x00ce_a810, 0x00cd_b400, 0x00ce_61c0])
+    .goes_by_address(&[
+        0x00ce_a030,
+        0x00ce_b2c0,
+        0x00ce_a810,
+        0x00cd_b400,
+        0x00ce_61c0,
+    ])
     .run()
     .assert_same();
 }

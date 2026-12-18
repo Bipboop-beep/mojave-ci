@@ -1,19 +1,8 @@
-use engine_core::prelude::*;
+use crate::havok::bhk_constraint::enter_scope;
+use crate::havok::bhk_constraint::leave_scope;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-fn enter_scope(e: &mut Engine) -> u32 {
-    let word = e.tls() + SCOPE_WORD;
-    let old = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    old
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn leave_scope(e: &mut Engine, old: u32) {
-    let word = e.tls() + SCOPE_WORD;
-    e.mem.set_u32(word, old);
-}
 
 const DEFAULT_FIRST_FLOAT: u32 = 0x0101_e2bc;
 
@@ -23,11 +12,7 @@ const POOL: u32 = 0x011f_6238;
 
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 
-const BINARY_ACTION_GET_VIEWER_STRINGS: u32 = 0x00c8_ad40;
-
 const CLASS_TEXT: u32 = 0x0126_85c8;
-
-const VIEWER_STRING: u32 = 0x00a7_d330;
 
 fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     let index = e.mem.u16(list + 0xa) as u32;
@@ -38,13 +23,11 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), text);
-        e.call(ARRAY_SET_AT, &args![list, index, value]);
+        engine_core::typed_call!(crate::process::FAMILY, 0x0096_ae90, crate::process::array::set_element(e, crate::word_as(list), crate::word_as(index), crate::word_as(value)); words list, index, value);
     });
 }
 
 const ARRAY_GROW: u32 = 0x0096_ad30;
-
-const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00cc3e50
 pub fn bhk_dashpot_action_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
@@ -86,9 +69,9 @@ pub fn bhk_dashpot_action_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) 
 // Typed from 00cc4070
 pub fn bhk_dashpot_action_get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
     let old = enter_scope(e);
-    e.call(BINARY_ACTION_GET_VIEWER_STRINGS, &args![this, list]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_ad40, crate::havok::actions::bhk_binary_action_get_viewer_strings(e, crate::word_as(this), crate::word_as(list)); words this, list);
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = e.call(VIEWER_STRING, &args![class_text]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     e.with_stack(0x3c, |e, local| {
         let cinfo = local.addr();

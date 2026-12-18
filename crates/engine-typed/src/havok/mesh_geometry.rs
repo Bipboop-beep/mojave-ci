@@ -631,7 +631,7 @@ fn collect_fan(e: &mut Engine, array: u32, triangle: u32, edge: u32) {
     }
 }
 
-fn compare_flags(a: f64, b: f64) -> u8 {
+pub(in crate::havok) fn compare_flags(a: f64, b: f64) -> u8 {
     if a.is_nan() || b.is_nan() {
         0x45
     } else if a > b {
@@ -1389,7 +1389,7 @@ fn geometry_normalised(v: Vec4, zero: f32, half: f32, three: f32) -> Vec4 {
     mul4([inverse; 4], v)
 }
 
-fn geometry_shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
+pub(in crate::havok) fn geometry_shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
     [
         dst[(imm & 3) as usize],
         dst[((imm >> 2) & 3) as usize],

@@ -1,3 +1,4 @@
+use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -61,7 +62,7 @@ const POST_COLLIDE_STATE_TABLE: u32 = 0x0126_9210;
 
 const DONT_DEALLOCATE_FLAG: u32 = 0x8000_0000;
 
-fn release_block(e: &mut Engine, data: u32, capacity: u32, element_size: u32) {
+pub(in crate::havok) fn release_block(e: &mut Engine, data: u32, capacity: u32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     if capacity & DONT_DEALLOCATE_FLAG == 0 {
@@ -79,12 +80,12 @@ const MAP_INSERT: u32 = 0x00cb_1870;
 
 const RELEASE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn add_to_word(e: &mut Engine, addr: u32, amount: i32) {
+pub(in crate::havok) fn add_to_word(e: &mut Engine, addr: u32, amount: i32) {
     let value = e.mem.u32(addr).wrapping_add(amount as u32);
     e.mem.set_u32(addr, value);
 }
 
-fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
+pub(in crate::havok) fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let capacity = e.mem.u32(array + 8);
@@ -141,7 +142,7 @@ fn island_group(e: &mut Engine, groups: u32, island: u32) -> u32 {
     record
 }
 
-fn leave_world_scope(e: &mut Engine, world: u32) {
+pub(in crate::havok) fn leave_world_scope(e: &mut Engine, world: u32) {
     add_to_word(e, world + 0x94, -1);
     if e.mem.u32(world + 0x94) != 0 || e.mem.u8(world + 0x9c) != 0 {
         return;
@@ -164,30 +165,6 @@ fn leave_world_scope(e: &mut Engine, world: u32) {
 
 fn signed_byte(e: &Engine, addr: u32) -> u32 {
     i32::from(e.mem.i8(addr)) as u32
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 const PROFILE_END: u32 = 0x010c_41f8;

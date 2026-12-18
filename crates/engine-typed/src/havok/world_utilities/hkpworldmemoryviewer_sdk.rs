@@ -1,9 +1,4 @@
 use engine_core::prelude::*;
-const STREAM_END: u32 = 0x00dd_f040;
-const STREAM_SET_FLAG: u32 = 0x00dd_f030;
-const STREAM_BEGIN: u32 = 0x00dd_f050;
-
-
 
 const WORLD_TEXT: u32 = 0x0108_2c9c;
 
@@ -38,8 +33,8 @@ pub fn dump_writes_each_world_entry_and_hands_the_stream_data_on(
 ) {
     let me = this.addr();
     let stream = me + 0x20;
-    e.call(STREAM_BEGIN, &args![stream]);
-    e.call(STREAM_SET_FLAG, &args![stream, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_f050, crate::havok::lifecycle::hkstreamstatisticscollector_clear(e, crate::word_as(stream)); words stream);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_f030, crate::dispatch::forward::hkstreamstatisticscollector_forward_to_member_map_clear(e, crate::word_as(stream), crate::word_as(0u32)); words stream, 0u32);
     let mut world = e.mem.u32(me + 0x1c);
     let mut index = 0i32;
     if e.mem.i32(world + 0x70) > index {
@@ -54,7 +49,7 @@ pub fn dump_writes_each_world_entry_and_hands_the_stream_data_on(
             }
         }
     }
-    e.call(STREAM_END, &args![stream]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_f040, crate::dispatch::forward::hkstreamstatisticscollector_forward_to_member_map_clear_2(e, crate::word_as(stream)); words stream);
     if e.mem.i32(stream + 0x18) > 0 && e.mem.u32(stream + 0x14) != 0 {
         let size = e.mem.u32(me + 0x38);
         let sink = e.mem.u32(me + 0x10);

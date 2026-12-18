@@ -68,7 +68,7 @@ struct Pair {
     cache: u32,
 }
 
-pub(super) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);

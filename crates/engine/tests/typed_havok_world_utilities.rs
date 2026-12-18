@@ -2,35 +2,35 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 mod hkpworldconstraintutil_agent {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldconstraintutil_agent;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_CONSTRAINT_INFO: u32 = 0x00cb_74d0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldconstraintutil_agent;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_CONSTRAINT_INFO: u32 = 0x00cb_74d0;
 
-const ADD_REFERENCE: u32 = 0x00c9_0510;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const ARRAY_INSERT: u32 = 0x00d2_7ec0;
+    const ARRAY_INSERT: u32 = 0x00d2_7ec0;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_MOVE: u32 = 0x00cb_1270;
+    const MEM_MOVE: u32 = 0x00cb_1270;
 
-const MERGE_ISLANDS: u32 = 0x00cb_5570;
+    const MERGE_ISLANDS: u32 = 0x00cb_5570;
 
-struct AddRig {
+    struct AddRig {
         instance: u32,
         master: u32,
         other: u32,
         island: u32,
     }
 
-type Log = crate::Observations<(u32, Vec<u32>)>;
+    type Log = crate::Observations<(u32, Vec<u32>)>;
 
-fn body(e: &mut Engine) -> u32 {
+    fn body(e: &mut Engine) -> u32 {
         let body = e.mem.alloc(0x100);
         let records = e.mem.alloc(0x30 * 4);
         e.mem.set_u32(body + 0xac, records);
@@ -44,7 +44,7 @@ fn body(e: &mut Engine) -> u32 {
         body
     }
 
-fn log_double(e: &mut Engine, log: &Log, address: u32) {
+    fn log_double(e: &mut Engine, log: &Log, address: u32) {
         let log = Rc::clone(log);
         e.register_double(address, move |_, a| {
             log.borrow_mut().push((address, a.to_vec()));
@@ -52,7 +52,7 @@ fn log_double(e: &mut Engine, log: &Log, address: u32) {
         });
     }
 
-fn mem_move_double(e: &mut Engine, log: &Log) {
+    fn mem_move_double(e: &mut Engine, log: &Log) {
         let log = Rc::clone(log);
         e.register_double(MEM_MOVE, move |e, a| {
             log.borrow_mut().push((MEM_MOVE, a.to_vec()));
@@ -62,8 +62,8 @@ fn mem_move_double(e: &mut Engine, log: &Log) {
         });
     }
 
-#[test]
-fn hkp_world_constraint_util_add_constraint() {
+    #[test]
+    fn hkp_world_constraint_util_add_constraint() {
         Diff::new(entry!(
             0x00d2_7ac0,
             hkpworldconstraintutil_agent::hkp_world_constraint_util_add_constraint(u32, Ptr)
@@ -71,8 +71,8 @@ fn hkp_world_constraint_util_add_constraint() {
         .goes_by_address(&[0x00cb_74d0, 0x00d2_7f50, 0x00c8_5750, 0x00cb_1270])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let master_fixed: bool = false;
 
             e.map(0x0100_0000, 0x0030_0000);
@@ -183,18 +183,18 @@ fn hkp_world_constraint_util_add_constraint() {
             let (instance, _master, _other, _island) =
                 (rig.instance, rig.master, rig.other, rig.island);
 
-            args![0xdeadu32+case.word(0), instance].to_vec()
+            args![0xdeadu32 + case.word(0), instance].to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkpworldagentutil_computation {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldagentutil_computation;
-#[test]
-fn hkp_world_agent_util_remove_agent() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldagentutil_computation;
+    #[test]
+    fn hkp_world_agent_util_remove_agent() {
         Diff::new(entry!(0x00cc_10b0, hkpworldagentutil_computation::hkp_world_agent_util_remove_agent(Ptr) -> u32))
 
             .allow_nan_payloads()
@@ -234,11 +234,11 @@ fn hkp_world_agent_util_remove_agent() {
     }
 }
 mod hkpworldagentutil_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldagentutil_dispatch;
-use engine_typed::havok::HAVOK;
-fn block(e: &mut Engine, chunks: &[u32]) -> u32 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldagentutil_dispatch;
+    use engine_typed::havok::HAVOK;
+    fn block(e: &mut Engine, chunks: &[u32]) -> u32 {
         let b = e.mem.alloc(0x80);
         let array = e.mem.alloc(4 * chunks.len().max(1) as u32);
         for (i, c) in chunks.iter().enumerate() {
@@ -249,8 +249,8 @@ fn block(e: &mut Engine, chunks: &[u32]) -> u32 {
         b
     }
 
-#[test]
-fn hkp_world_agent_util_get_island_from_agent_entry() {
+    #[test]
+    fn hkp_world_agent_util_get_island_from_agent_entry() {
         Diff::new(entry!(0x00cc_0e20, hkpworldagentutil_dispatch::hkp_world_agent_util_get_island_from_agent_entry(u32, Ptr, Ptr) -> Ptr))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -266,18 +266,18 @@ fn hkp_world_agent_util_get_island_from_agent_entry() {
     }
 }
 mod hkpworldlinearcaster_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldlinearcaster_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const HALF_01016248: u32 = 0x0101_6248;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldlinearcaster_dispatch;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const HALF_01016248: u32 = 0x0101_6248;
 
-const ONES_010EC7F0: u32 = 0x010e_c7f0;
+    const ONES_010EC7F0: u32 = 0x010e_c7f0;
 
-#[test]
-fn hkp_world_linear_caster_linear_cast() {
+    #[test]
+    fn hkp_world_linear_caster_linear_cast() {
         Diff::new(entry!(
             0x00cf_aed0,
             hkpworldlinearcaster_dispatch::hkp_world_linear_caster_linear_cast(
@@ -287,8 +287,8 @@ fn hkp_world_linear_caster_linear_cast() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0101_6000, 0x1000);
             e.map(0x010e_c000, 0x1000);
             e.set_global(HALF_01016248, 0.5f32);
@@ -349,7 +349,7 @@ fn hkp_world_linear_caster_linear_cast() {
                 Ptr::<()>::new(input),
                 11u32,
                 Ptr::<()>::new(config),
-                33u32+case.word(0),
+                33u32 + case.word(0),
                 44u32,
                 55u32,
                 66u32
@@ -361,19 +361,19 @@ fn hkp_world_linear_caster_linear_cast() {
     }
 }
 mod hkreferencedobject_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkreferencedobject_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const LOCK_RECORD: u32 = 0x0126_81d4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkreferencedobject_dispatch;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const LOCK_RECORD: u32 = 0x0126_81d4;
 
-const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
+    const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
 
-const LOCK: u32 = 0x0900_0000;
+    const LOCK: u32 = 0x0900_0000;
 
-fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>) {
+    fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>) {
         let vtable = e.mem.alloc(0x10);
         e.mem.set_u32(vtable, DESTRUCTOR_DOUBLE);
         let object = e.mem.alloc(0x10);
@@ -389,17 +389,17 @@ fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>)
         (object, log)
     }
 
-const DESTRUCTOR_DOUBLE: u32 = 0x0900_0100;
+    const DESTRUCTOR_DOUBLE: u32 = 0x0900_0100;
 
-const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
+    const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
-const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+    const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const TLS_SET_VALUE: u32 = 0x00fd_f04c;
+    const TLS_SET_VALUE: u32 = 0x00fd_f04c;
 
-fn install_imports(e: &mut Engine) -> (Rc<RefCell<u32>>, CallLog) {
+    fn install_imports(e: &mut Engine) -> (Rc<RefCell<u32>>, CallLog) {
         let slot = Rc::new(RefCell::new(0u32));
         let log: CallLog = Rc::new(RefCell::new(Vec::new()));
         let (s, l) = (Rc::clone(&slot), Rc::clone(&log));
@@ -426,10 +426,10 @@ fn install_imports(e: &mut Engine) -> (Rc<RefCell<u32>>, CallLog) {
         (slot, log)
     }
 
-type CallLog = Rc<RefCell<Vec<(u32, u32)>>>;
+    type CallLog = Rc<RefCell<Vec<(u32, u32)>>>;
 
-#[test]
-fn add_reference_lock_unchecked() {
+    #[test]
+    fn add_reference_lock_unchecked() {
         Diff::new(entry!(
             0x00c9_03a0,
             hkreferencedobject_dispatch::add_reference_lock_unchecked(Ptr)
@@ -437,67 +437,70 @@ fn add_reference_lock_unchecked() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
             e.mem.set_u32(LOCK_RECORD, LOCK);
             e.mem.set_u32(LOCK_TLS_INDEX, 3);
 
-            let (counted, _) = object(e, 0x20, 5+case.word(0) as u16);
+            let (counted, _) = object(e, 0x20, 5 + case.word(0) as u16);
             args![counted].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn lock_enter_takes_the_critical_section_once_and_recurses() {
-        Diff::new(entry!(0x00c9_0490, hkreferencedobject_dispatch::lock_enter_takes_the_critical_section_once_and_recurses()))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+    #[test]
+    fn lock_enter_takes_the_critical_section_once_and_recurses() {
+        Diff::new(entry!(
+            0x00c9_0490,
+            hkreferencedobject_dispatch::lock_enter_takes_the_critical_section_once_and_recurses()
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
+            e.map(0x0126_8000, 0x1000);
+            e.map(LOCK, 0x100);
+            e.mem.set_u32(LOCK_RECORD, LOCK);
+            e.mem.set_u32(LOCK_TLS_INDEX, 3 + case.word(0));
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
-                e.map(0x0126_8000, 0x1000);
-                e.map(LOCK, 0x100);
-                e.mem.set_u32(LOCK_RECORD, LOCK);
-                e.mem.set_u32(LOCK_TLS_INDEX, 3+case.word(0));
-
-                let (_slot, _log) = install_imports(e);
-                args![].to_vec()
-            })
-            .run()
-            .assert_same();
+            let (_slot, _log) = install_imports(e);
+            args![].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkrelocationinfo_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkrelocationinfo_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const MAP_CLEAR: u32 = 0x00d8_7760;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkrelocationinfo_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MAP_CLEAR: u32 = 0x00d8_7760;
 
-const MAP_IS_VALID: u32 = 0x00d8_74b0;
+    const MAP_IS_VALID: u32 = 0x00d8_74b0;
 
-const MAP_ITERATOR: u32 = 0x00d8_7410;
+    const MAP_ITERATOR: u32 = 0x00d8_7410;
 
-const MAP_KEY: u32 = 0x00d8_7430;
+    const MAP_KEY: u32 = 0x00d8_7430;
 
-const MAP_NEXT: u32 = 0x00d8_7480;
+    const MAP_NEXT: u32 = 0x00d8_7480;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const STRING_FREE: u32 = 0x00cb_1190;
+    const STRING_FREE: u32 = 0x00cb_1190;
 
-const FREE_ARRAY: u32 = 0x0900_0020;
+    const FREE_ARRAY: u32 = 0x0900_0020;
 
-const FREE_BLOCK: u32 = 0x0900_0010;
+    const FREE_BLOCK: u32 = 0x0900_0010;
 
-type Log = Rc<RefCell<Vec<String>>>;
+    type Log = Rc<RefCell<Vec<String>>>;
 
-fn install_map(e: &mut Engine, log: &Log) {
+    fn install_map(e: &mut Engine, log: &Log) {
         let seen = Rc::clone(log);
         e.register_double(MAP_ITERATOR, move |_, a| {
             seen.borrow_mut().push(format!("iterator:{:x}", a[0]));
@@ -527,8 +530,8 @@ fn install_map(e: &mut Engine, log: &Log) {
         });
     }
 
-#[test]
-fn hk_storage_string_map_clear() {
+    #[test]
+    fn hk_storage_string_map_clear() {
         Diff::new(entry!(
             0x00e0_29d0,
             hkrelocationinfo_dispatch::hk_storage_string_map_clear(Ptr)
@@ -544,8 +547,8 @@ fn hk_storage_string_map_clear() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             let vtable = e.mem.alloc(0x20);
             e.mem.set_u32(vtable + 8, FREE_BLOCK);
@@ -572,42 +575,43 @@ fn hk_storage_string_map_clear() {
             });
             install_map(e, &log);
             let map = e.mem.alloc(0x20);
-            e.mem.set_u32(map+8,case.word(0)); args![map].to_vec()
+            e.mem.set_u32(map + 8, case.word(0));
+            args![map].to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkpwheelconstraintdata_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpwheelconstraintdata_group;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-pub(crate) const HALF_F32: u32 = 0x0101_6248;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpwheelconstraintdata_group;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    pub(crate) const HALF_F32: u32 = 0x0101_6248;
 
-pub(crate) const THREE_F32: u32 = 0x0101_7718;
+    pub(crate) const THREE_F32: u32 = 0x0101_7718;
 
-pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
+    pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
-fn put(e: &mut Engine, vector: [f32; 4]) -> u32 {
+    fn put(e: &mut Engine, vector: [f32; 4]) -> u32 {
         let address = e.mem.alloc(0x10);
         store_vec(e, address, vector);
         address
     }
 
-pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, value);
         }
     }
 
-pub(crate) type Vec4 = [f32; 4];
+    pub(crate) type Vec4 = [f32; 4];
 
-const MEMSET: u32 = 0x00ec_61c0;
+    const MEMSET: u32 = 0x00ec_61c0;
 
-fn log_memset(e: &mut Engine, log: &Log) {
+    fn log_memset(e: &mut Engine, log: &Log) {
         let sink = Rc::clone(log);
         e.register_double(MEMSET, move |_, a| {
             sink.borrow_mut().push((MEMSET, a.to_vec()));
@@ -615,12 +619,12 @@ fn log_memset(e: &mut Engine, log: &Log) {
         });
     }
 
-type Log = crate::Observations<(u32, Vec<u32>)>;
+    type Log = crate::Observations<(u32, Vec<u32>)>;
 
-const IS_ORTHONORMAL: u32 = 0x00cb_2e70;
+    const IS_ORTHONORMAL: u32 = 0x00cb_2e70;
 
-#[test]
-fn hkp_wheel_constraint_data_set_in_body_space() {
+    #[test]
+    fn hkp_wheel_constraint_data_set_in_body_space() {
         Diff::new(entry!(
             0x00d4_e960,
             hkpwheelconstraintdata_group::hkp_wheel_constraint_data_set_in_body_space(
@@ -630,8 +634,8 @@ fn hkp_wheel_constraint_data_set_in_body_space() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f32(ZERO_F32, 0.0);
             e.mem.set_f32(THREE_F32, 3.0);
@@ -642,7 +646,7 @@ fn hkp_wheel_constraint_data_set_in_body_space() {
             let pivot_b = put(e, [5.0, 6.0, 7.0, 8.0]);
             let first = put(e, [0.0, 0.0, 2.0, 0.0]);
             let second = put(e, [3.0, 0.0, 0.0, 0.0]);
-            let axle = put(e, [1.0, 2.0, -3.0+case.word(0) as f32, 0.0]);
+            let axle = put(e, [1.0, 2.0, -3.0 + case.word(0) as f32, 0.0]);
             let third = put(e, [0.0, 0.0, 5.0, 0.0]);
             args![this, pivot_a, pivot_b, first, second, axle, third].to_vec()
         })
@@ -650,8 +654,8 @@ fn hkp_wheel_constraint_data_set_in_body_space() {
         .assert_same();
     }
 
-#[test]
-fn hkp_wheel_constraint_data_is_valid() {
+    #[test]
+    fn hkp_wheel_constraint_data_is_valid() {
         Diff::new(entry!(0x00d4_eec0, hkpwheelconstraintdata_group::hkp_wheel_constraint_data_is_valid(Ptr, u32) -> u32)).goes_by_address(&[0x00cb_2e70]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -673,56 +677,64 @@ args![this, out].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn stores_the_atom_types() {
-        Diff::new(entry!(0x00d4_f000, hkpwheelconstraintdata_group::stores_the_atom_types(Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
-
-
-        e.map(0x0100_0000, 0x0030_0000);
-        e.mem.set_f32(ZERO_F32, 0.0);
-        e.mem.set_f32(THREE_F32, 3.0);
-        e.mem.set_f32(HALF_F32, 0.5);
-        let log = Rc::new(RefCell::new(Vec::new()));
-        log_memset(e, &log);
-        let this = e.mem.alloc(0x140);
-e.mem.set_u32(this,case.word(0));args![this].to_vec()
-}).run().assert_same();
+    #[test]
+    fn stores_the_atom_types() {
+        Diff::new(
+            entry!(0x00d4_f000, hkpwheelconstraintdata_group::stores_the_atom_types(Ptr) -> Ptr),
+        )
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.mem.set_f32(ZERO_F32, 0.0);
+            e.mem.set_f32(THREE_F32, 3.0);
+            e.mem.set_f32(HALF_F32, 0.5);
+            let log = Rc::new(RefCell::new(Vec::new()));
+            log_memset(e, &log);
+            let this = e.mem.alloc(0x140);
+            e.mem.set_u32(this, case.word(0));
+            args![this].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkpworldsnapshotviewer_group {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldsnapshotviewer_group;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldsnapshotviewer_group;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
 
-const ARCHIVE_WRITE_32U: u32 = 0x00d6_0960;
+    const ARCHIVE_WRITE_32U: u32 = 0x00d6_0960;
 
-const ARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
+    const ARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
 
-const ARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
+    const ARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const NATIVE_PROCESS_ID: u32 = 0x0126_8fc4;
+    const NATIVE_PROCESS_ID: u32 = 0x0126_8fc4;
 
-const PC_PROCESS_ID: u32 = 0x0126_8fc0;
+    const PC_PROCESS_ID: u32 = 0x0126_8fc0;
 
-const SNAPSHOT_SAVE: u32 = 0x00cc_0d60;
+    const SNAPSHOT_SAVE: u32 = 0x00cc_0d60;
 
-const STREAM_WRITER_CONSTRUCT: u32 = 0x00cc_06f0;
+    const STREAM_WRITER_CONSTRUCT: u32 = 0x00cc_06f0;
 
-const STREAM_WRITER_DESTRUCT: u32 = 0x00cc_0780;
+    const STREAM_WRITER_DESTRUCT: u32 = 0x00cc_0780;
 
-const TAG_CLEAR: u32 = 0x011b_7b88;
+    const TAG_CLEAR: u32 = 0x011b_7b88;
 
-const TAG_SET: u32 = 0x010d_6ae8;
+    const TAG_SET: u32 = 0x010d_6ae8;
 
-fn buffer_doubles(e: &mut Engine, log: &Log, buffer: u32, reserves: bool, sizes: Vec<u32>) {
+    fn buffer_doubles(e: &mut Engine, log: &Log, buffer: u32, reserves: bool, sizes: Vec<u32>) {
         let sink = Rc::clone(log);
         e.register_double(ARRAY_RESERVE, move |e, a| {
             sink.borrow_mut().push((ARRAY_RESERVE, a.to_vec()));
@@ -751,7 +763,7 @@ fn buffer_doubles(e: &mut Engine, log: &Log, buffer: u32, reserves: bool, sizes:
         });
     }
 
-fn viewer(e: &mut Engine, log: &Log, archive: u32, flag: u8, count: u32) -> (u32, u32, u32) {
+    fn viewer(e: &mut Engine, log: &Log, archive: u32, flag: u8, count: u32) -> (u32, u32, u32) {
         e.set_global(NATIVE_PROCESS_ID, 0x40u32);
         e.set_global(PC_PROCESS_ID, 0x70u32);
         e.mem.set_u8(TAG_SET, 1);
@@ -800,11 +812,11 @@ fn viewer(e: &mut Engine, log: &Log, archive: u32, flag: u8, count: u32) -> (u32
         (this, next, allocator)
     }
 
-type Log = crate::Observations<(u32, Vec<u32>)>;
+    type Log = crate::Observations<(u32, Vec<u32>)>;
 
-const SLOT_BASE: u32 = 0x0900_0000;
+    const SLOT_BASE: u32 = 0x0900_0000;
 
-fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
+    fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
         for &address in addresses {
             let sink = Rc::clone(log);
             e.register_double(address, move |_, a| {
@@ -814,8 +826,8 @@ fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
         }
     }
 
-#[test]
-fn hkp_world_snapshot_viewer_step() {
+    #[test]
+    fn hkp_world_snapshot_viewer_step() {
         Diff::new(entry!(
             0x00d6_3040,
             hkpworldsnapshotviewer_group::hkp_world_snapshot_viewer_step(Ptr, u32)
@@ -830,62 +842,62 @@ fn hkp_world_snapshot_viewer_step() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log = Rc::new(RefCell::new(Vec::new()));
             let (this, _next, _allocator) = viewer(e, &log, 0xa000, 1, 2);
             let buffer = e.mem.alloc(0x40);
             buffer_doubles(e, &log, buffer, true, vec![0, 5]);
-            args![this, 0x1234u32+case.word(0)].to_vec()
+            args![this, 0x1234u32 + case.word(0)].to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkquaternion_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkquaternion_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-const DOUBLE_HALF: u32 = 0x0101_1588;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkquaternion_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const DOUBLE_HALF: u32 = 0x0101_1588;
 
-const DOUBLE_ONE: u32 = 0x0101_2070;
+    const DOUBLE_ONE: u32 = 0x0101_2070;
 
-const FLOAT_HALF: u32 = 0x0101_6248;
+    const FLOAT_HALF: u32 = 0x0101_6248;
 
-const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
+    const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 
-const FLOAT_PI: u32 = 0x0102_b3c8;
+    const FLOAT_PI: u32 = 0x0102_b3c8;
 
-const FLOAT_THREE: u32 = 0x0101_7718;
+    const FLOAT_THREE: u32 = 0x0101_7718;
 
-const FLOAT_ZERO: u32 = 0x0101_1d78;
+    const FLOAT_ZERO: u32 = 0x0101_1d78;
 
-const MATH_ACOS: u32 = 0x00c7_4a70;
+    const MATH_ACOS: u32 = 0x00c7_4a70;
 
-const REMOVE_LOWER_LIMIT: u32 = 0x010c_8760;
+    const REMOVE_LOWER_LIMIT: u32 = 0x010c_8760;
 
-const REMOVE_UPPER_LIMIT: u32 = 0x0101_6978;
+    const REMOVE_UPPER_LIMIT: u32 = 0x0101_6978;
 
-const SLERP_THRESHOLD: u32 = 0x010c_8758;
+    const SLERP_THRESHOLD: u32 = 0x010c_8758;
 
-const VECTOR_IDENTITY: u32 = 0x010c_71b0;
+    const VECTOR_IDENTITY: u32 = 0x010c_71b0;
 
-const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
+    const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
 
-const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
+    const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
 
-pub(crate) type Vec4 = [f32; 4];
+    pub(crate) type Vec4 = [f32; 4];
 
-pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
         for (lane, part) in value.into_iter().enumerate() {
             e.mem.set_u32(address + 4 * lane as u32, part.to_bits());
         }
     }
 
-fn rotation(e: &mut Engine, columns: [[f32; 3]; 3]) -> u32 {
+    fn rotation(e: &mut Engine, columns: [[f32; 3]; 3]) -> u32 {
         let matrix = e.mem.alloc(0x30);
         for (column, values) in columns.iter().enumerate() {
             for (row, value) in values.iter().enumerate() {
@@ -896,19 +908,19 @@ fn rotation(e: &mut Engine, columns: [[f32; 3]; 3]) -> u32 {
         matrix
     }
 
-fn vec_at(e: &mut Engine, lanes: Vec4) -> u32 {
+    fn vec_at(e: &mut Engine, lanes: Vec4) -> u32 {
         let address = e.mem.alloc(0x10);
         store_vec(e, address, lanes);
         address
     }
 
-pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
+    pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
         std::array::from_fn(|lane| f32::from_bits(e.mem.u32(address + 4 * lane as u32)))
     }
 
-const SET_AXIS_ANGLE: u32 = 0x00cb_2450;
+    const SET_AXIS_ANGLE: u32 = 0x00cb_2450;
 
-fn axis_angle_log(e: &mut Engine) -> AxisAngleLog {
+    fn axis_angle_log(e: &mut Engine) -> AxisAngleLog {
         let log = Rc::new(RefCell::new(Vec::new()));
         let seen = Rc::clone(&log);
         e.register_double(SET_AXIS_ANGLE, move |e, a| {
@@ -919,10 +931,10 @@ fn axis_angle_log(e: &mut Engine) -> AxisAngleLog {
         log
     }
 
-type AxisAngleLog = Rc<RefCell<Vec<(u32, Vec4, f32)>>>;
+    type AxisAngleLog = Rc<RefCell<Vec<(u32, Vec4, f32)>>>;
 
-#[test]
-fn quaternion_from_rotation() {
+    #[test]
+    fn quaternion_from_rotation() {
         Diff::new(entry!(
             0x00cb_2550,
             hkquaternion_link::quaternion_from_rotation(Ptr, Ptr)
@@ -930,8 +942,8 @@ fn quaternion_from_rotation() {
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0020_0000);
             e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
             e.mem.set_u64(DOUBLE_HALF, 0.5f64.to_bits());
@@ -957,23 +969,30 @@ fn quaternion_from_rotation() {
             });
 
             let out = vec_at(e, [9.0; 4]);
-            let identity = rotation(e, [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0-case.word(0) as f32]]);
+            let identity = rotation(
+                e,
+                [
+                    [1.0, 0.0, 0.0],
+                    [0.0, 1.0, 0.0],
+                    [0.0, 0.0, 1.0 - case.word(0) as f32],
+                ],
+            );
             args![identity, out].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn hk_quaternion_remove_axis_component() {
+    #[test]
+    fn hk_quaternion_remove_axis_component() {
         Diff::new(entry!(
             0x00cb_2a50,
             hkquaternion_link::hk_quaternion_remove_axis_component(Ptr, Ptr)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0020_0000);
             e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
             e.mem.set_u64(DOUBLE_HALF, 0.5f64.to_bits());
@@ -999,7 +1018,7 @@ fn hk_quaternion_remove_axis_component() {
             });
 
             let h = std::f32::consts::FRAC_1_SQRT_2;
-            let this = vec_at(e, [0.0, 0.0, h, if case.word(0)==0 {h} else {-h}]);
+            let this = vec_at(e, [0.0, 0.0, h, if case.word(0) == 0 { h } else { -h }]);
             let axis = vec_at(e, [0.0, 0.0, 1.0, 0.0]);
             let _log = axis_angle_log(e);
             args![this, axis].to_vec()
@@ -1009,20 +1028,20 @@ fn hk_quaternion_remove_axis_component() {
     }
 }
 mod hkpwheelconstraintdata_numeric {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpwheelconstraintdata_numeric;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ROTATE_INVERSE: u32 = 0x004b_4ab0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpwheelconstraintdata_numeric;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ROTATE_INVERSE: u32 = 0x004b_4ab0;
 
-fn put(e: &mut Engine, vector: [f32; 4]) -> u32 {
+    fn put(e: &mut Engine, vector: [f32; 4]) -> u32 {
         let address = e.mem.alloc(0x10);
         crate::store_vec(e, address, vector);
         address
     }
 
-fn rotate_double(e: &mut Engine, log: &Log) {
+    fn rotate_double(e: &mut Engine, log: &Log) {
         let sink = Rc::clone(log);
         e.register_double(ROTATE_INVERSE, move |e, a| {
             let mut logged = a.to_vec();
@@ -1033,23 +1052,23 @@ fn rotate_double(e: &mut Engine, log: &Log) {
         });
     }
 
-type Log = crate::Observations<(u32, Vec<u32>)>;
+    type Log = crate::Observations<(u32, Vec<u32>)>;
 
-pub(crate) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+    pub(crate) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
         for lane in 0..4 {
             let word = e.mem.u32(from + 4 * lane);
             e.mem.set_u32(to + 4 * lane, word);
         }
     }
 
-pub(crate) const HALF_F32: u32 = 0x0101_6248;
+    pub(crate) const HALF_F32: u32 = 0x0101_6248;
 
-pub(crate) const THREE_F32: u32 = 0x0101_7718;
+    pub(crate) const THREE_F32: u32 = 0x0101_7718;
 
-pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
+    pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
-#[test]
-fn sets_up_the_world_space_data() {
+    #[test]
+    fn sets_up_the_world_space_data() {
         Diff::new(entry!(
             0x00d4_e5c0,
             hkpwheelconstraintdata_numeric::sets_up_the_world_space_data(
@@ -1058,8 +1077,8 @@ fn sets_up_the_world_space_data() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f32(ZERO_F32, 0.0);
             e.mem.set_f32(THREE_F32, 3.0);
@@ -1073,7 +1092,7 @@ fn sets_up_the_world_space_data() {
             crate::store_vec(e, transform_b + 0x30, [2.0, 4.0, 6.0, 0.0]);
             let pivot = put(e, [10.0, 20.0, 30.0, 0.0]);
             let first = put(e, [0.0, 0.0, 2.0, 0.0]);
-            let axle = put(e, [1.0, 2.0, -3.0+case.word(0) as f32, 0.0]);
+            let axle = put(e, [1.0, 2.0, -3.0 + case.word(0) as f32, 0.0]);
             let second = put(e, [3.0, 0.0, 0.0, 0.0]);
             args![this, transform_a, transform_b, pivot, first, axle, second].to_vec()
         })
@@ -1083,24 +1102,24 @@ fn sets_up_the_world_space_data() {
     }
 }
 mod hkpworldmemoryutil_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldmemoryutil_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const GET_MEM_USAGE_FOR_INTEGRATION: u32 = 0x00c9_2b50;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldmemoryutil_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const GET_MEM_USAGE_FOR_INTEGRATION: u32 = 0x00c9_2b50;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const SPLIT_SIMULATION_ISLAND: u32 = 0x00cb_6e70;
+    const SPLIT_SIMULATION_ISLAND: u32 = 0x00cb_6e70;
 
-const WORLD_LOCK_ENTER: u32 = 0x00c9_1180;
+    const WORLD_LOCK_ENTER: u32 = 0x00c9_1180;
 
-const WORLD_LOCK_LEAVE: u32 = 0x00c9_1190;
+    const WORLD_LOCK_LEAVE: u32 = 0x00c9_1190;
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
+    fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
         for &address in addresses {
             let sink = Rc::clone(log);
             e.register_double(address, move |_, a| {
@@ -1110,7 +1129,7 @@ fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
         }
     }
 
-fn memory(e: &mut Engine, log: &Log, answers: Vec<bool>, allocator_ok: bool) -> u32 {
+    fn memory(e: &mut Engine, log: &Log, answers: Vec<bool>, allocator_ok: bool) -> u32 {
         let router = e.mem.alloc(0x20);
         let checker = e.mem.alloc(0x10);
         let checker_table = e.mem.alloc(0x40);
@@ -1151,7 +1170,7 @@ fn memory(e: &mut Engine, log: &Log, answers: Vec<bool>, allocator_ok: bool) -> 
         router
     }
 
-fn usages(e: &mut Engine, log: &Log, usages: Vec<[u32; 3]>) {
+    fn usages(e: &mut Engine, log: &Log, usages: Vec<[u32; 3]>) {
         let mut usages: std::collections::VecDeque<[u32; 3]> = usages.into();
         let sink = Rc::clone(log);
         e.register_double(GET_MEM_USAGE_FOR_INTEGRATION, move |e, a| {
@@ -1169,12 +1188,12 @@ fn usages(e: &mut Engine, log: &Log, usages: Vec<[u32; 3]>) {
         });
     }
 
-const SLOT_BASE: u32 = 0x0900_0000;
+    const SLOT_BASE: u32 = 0x0900_0000;
 
-const GET_MEMORY_WATCH_DOG: u32 = 0x00c9_3570;
+    const GET_MEMORY_WATCH_DOG: u32 = 0x00c9_3570;
 
-#[test]
-fn hkp_world_memory_util_check_memory_for_integration() {
+    #[test]
+    fn hkp_world_memory_util_check_memory_for_integration() {
         Diff::new(entry!(
             0x00d0_1bc0,
             hkpworldmemoryutil_object::hkp_world_memory_util_check_memory_for_integration(Ptr)
@@ -1182,8 +1201,8 @@ fn hkp_world_memory_util_check_memory_for_integration() {
         .goes_by_address(&[0x00c9_1180, 0x00c9_2b50, 0x00c8_5750, 0x00c9_1190])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let mode: u32 = 0;
 
             e.map(0x0100_0000, 0x0030_0000);
@@ -1200,26 +1219,24 @@ fn hkp_world_memory_util_check_memory_for_integration() {
             );
 
             memory(e, &log, vec![true], true);
-            usages(e, &log, vec![[0x300, 0, 0x7000+case.word(0)]]);
+            usages(e, &log, vec![[0x300, 0, 0x7000 + case.word(0)]]);
             args![world].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn hkp_world_memory_util_try_to_recover_from_memory_errors() {
+    #[test]
+    fn hkp_world_memory_util_try_to_recover_from_memory_errors() {
         Diff::new(entry!(
             0x00d0_1df0,
-            hkpworldmemoryutil_object::hkp_world_memory_util_try_to_recover_from_memory_errors(
-                Ptr
-            )
+            hkpworldmemoryutil_object::hkp_world_memory_util_try_to_recover_from_memory_errors(Ptr)
         ))
         .goes_by_address(&[0x00c9_3570])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let mode: u32 = case.word(0);
 
             e.map(0x0100_0000, 0x0030_0000);
@@ -1243,70 +1260,77 @@ fn hkp_world_memory_util_try_to_recover_from_memory_errors() {
     }
 }
 mod hkquaternion_query {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkquaternion_query;
-const DOUBLE_HALF: u32 = 0x0101_1588;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkquaternion_query;
+    const DOUBLE_HALF: u32 = 0x0101_1588;
 
-const DOUBLE_ONE: u32 = 0x0101_2070;
+    const DOUBLE_ONE: u32 = 0x0101_2070;
 
-const FLOAT_HALF: u32 = 0x0101_6248;
+    const FLOAT_HALF: u32 = 0x0101_6248;
 
-const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
+    const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 
-const FLOAT_PI: u32 = 0x0102_b3c8;
+    const FLOAT_PI: u32 = 0x0102_b3c8;
 
-const FLOAT_THREE: u32 = 0x0101_7718;
+    const FLOAT_THREE: u32 = 0x0101_7718;
 
-const FLOAT_ZERO: u32 = 0x0101_1d78;
+    const FLOAT_ZERO: u32 = 0x0101_1d78;
 
-const GET_ANGLE: u32 = 0x00c7_4c20;
+    const GET_ANGLE: u32 = 0x00c7_4c20;
 
-const MATH_ACOS: u32 = 0x00c7_4a70;
+    const MATH_ACOS: u32 = 0x00c7_4a70;
 
-const REMOVE_LOWER_LIMIT: u32 = 0x010c_8760;
+    const REMOVE_LOWER_LIMIT: u32 = 0x010c_8760;
 
-const REMOVE_UPPER_LIMIT: u32 = 0x0101_6978;
+    const REMOVE_UPPER_LIMIT: u32 = 0x0101_6978;
 
-const SET_MUL: u32 = 0x00c6_6320;
+    const SET_MUL: u32 = 0x00c6_6320;
 
-const SLERP_THRESHOLD: u32 = 0x010c_8758;
+    const SLERP_THRESHOLD: u32 = 0x010c_8758;
 
-const VECTOR_IDENTITY: u32 = 0x010c_71b0;
+    const VECTOR_IDENTITY: u32 = 0x010c_71b0;
 
-const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
+    const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
 
-const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
+    const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
 
-pub(crate) type Vec4 = [f32; 4];
+    pub(crate) type Vec4 = [f32; 4];
 
-pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
+    pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
         std::array::from_fn(|lane| f32::from_bits(e.mem.u32(address + 4 * lane as u32)))
     }
 
-pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
         for (lane, part) in value.into_iter().enumerate() {
             e.mem.set_u32(address + 4 * lane as u32, part.to_bits());
         }
     }
 
-fn vec_at(e: &mut Engine, lanes: Vec4) -> u32 {
+    fn vec_at(e: &mut Engine, lanes: Vec4) -> u32 {
         let address = e.mem.alloc(0x10);
         store_vec(e, address, lanes);
         address
     }
 
-#[test]
-fn hk_quaternion_decompose_rest_axis() {
+    #[test]
+    fn hk_quaternion_decompose_rest_axis() {
         Diff::new(entry!(
             0x00cb_2ca0,
             hkquaternion_query::hk_quaternion_decompose_rest_axis(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_2a50, 0x00c6_6320, 0x00c7_4c20, 0x00ed_2808, 0x00ed_5ae4, 0x00ed_5abb])
+        .goes_by_address(&[
+            0x00cb_2a50,
+            0x00c6_6320,
+            0x00c7_4c20,
+            0x00ed_2808,
+            0x00ed_5ae4,
+            0x00ed_5abb,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let (quaternion, _expected) = [
                 ([0.0, 0.0, 0.6, 0.8], 1.0f32),
                 ([0.0, 0.0, -0.6, 0.8], -1.0f32),
@@ -1346,7 +1370,7 @@ fn hk_quaternion_decompose_rest_axis() {
                 ..Ret::default()
             });
             let this = vec_at(e, quaternion);
-            let axis = vec_at(e, [0.0, 0.0, 1.0-case.word(0) as f32, 0.0]);
+            let axis = vec_at(e, [0.0, 0.0, 1.0 - case.word(0) as f32, 0.0]);
             let rest = vec_at(e, [9.0; 4]);
             let angle = e.mem.alloc(4);
             args![this, axis, rest, angle].to_vec()
@@ -1356,17 +1380,17 @@ fn hk_quaternion_decompose_rest_axis() {
     }
 }
 mod hkpworldagentutil_scene {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldagentutil_scene;
-struct Setup00cc0f40 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldagentutil_scene;
+    struct Setup00cc0f40 {
         a: u32,
         b: u32,
         input: u32,
     }
 
-#[test]
-fn hkp_world_agent_util_add_agent() {
+    #[test]
+    fn hkp_world_agent_util_add_agent() {
         Diff::new(entry!(0x00cc_0f40, hkpworldagentutil_scene::hkp_world_agent_util_add_agent(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00cb_5570]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -1421,16 +1445,16 @@ args![a, b, input].to_vec()
     }
 }
 mod hkpworldagentutil_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldagentutil_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const INVALIDATE_TIM_IN_AGENT: u32 = 0x00cf_dbe0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldagentutil_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const INVALIDATE_TIM_IN_AGENT: u32 = 0x00cf_dbe0;
 
-const WARP_TIME_IN_AGENT: u32 = 0x00cf_dc90;
+    const WARP_TIME_IN_AGENT: u32 = 0x00cf_dc90;
 
-fn block(e: &mut Engine, chunks: &[u32]) -> u32 {
+    fn block(e: &mut Engine, chunks: &[u32]) -> u32 {
         let b = e.mem.alloc(0x80);
         let array = e.mem.alloc(4 * chunks.len().max(1) as u32);
         for (i, c) in chunks.iter().enumerate() {
@@ -1441,16 +1465,16 @@ fn block(e: &mut Engine, chunks: &[u32]) -> u32 {
         b
     }
 
-#[test]
-fn hkp_world_agent_util_invalidate_tim() {
+    #[test]
+    fn hkp_world_agent_util_invalidate_tim() {
         Diff::new(entry!(
             0x00cc_0ea0,
             hkpworldagentutil_sdk::hkp_world_agent_util_invalidate_tim(Ptr, u32)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let container = e.mem.alloc(0x80);
             let elements = e.mem.alloc(0x20);
             for (i, agent) in [0x11u32, 0x22, 0x33].iter().enumerate() {
@@ -1468,22 +1492,22 @@ fn hkp_world_agent_util_invalidate_tim() {
                 }
                 Ret::default()
             });
-            args![container, 0x99u32+case.word(0)].to_vec()
+            args![container, 0x99u32 + case.word(0)].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn hkp_world_agent_util_warp_time() {
+    #[test]
+    fn hkp_world_agent_util_warp_time() {
         Diff::new(entry!(
             0x00cc_0ed0,
             hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(Ptr, f32, f32, u32)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let first_chunk = e.mem.alloc(0x200);
             let last_chunk = e.mem.alloc(0x200);
 
@@ -1500,37 +1524,43 @@ fn hkp_world_agent_util_warp_time() {
                 log.borrow_mut().push(a.to_vec());
                 Ret::default()
             });
-            args![island, f32::from_bits(0x7f80_0001), 2.5f32+case.word(0) as f32, 0x77u32].to_vec()
+            args![
+                island,
+                f32::from_bits(0x7f80_0001),
+                2.5f32 + case.word(0) as f32,
+                0x77u32
+            ]
+            .to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkpworldconstraintutil_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldconstraintutil_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldconstraintutil_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const SIZE_TABLE: u32 = 0x010c_b7a8;
+    const SIZE_TABLE: u32 = 0x010c_b7a8;
 
-const MEM_MOVE: u32 = 0x00cb_1270;
+    const MEM_MOVE: u32 = 0x00cb_1270;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn atom(e: &mut Engine, kind: u16, size: u16) -> u32 {
+    fn atom(e: &mut Engine, kind: u16, size: u16) -> u32 {
         let atom = e.mem.alloc(0x20);
         e.mem.set_u16(atom, kind);
         e.mem.set_u16(atom + 0x10, size);
         atom
     }
 
-fn chain(e: &mut Engine, instance: u32, atoms: &[u32]) {
+    fn chain(e: &mut Engine, instance: u32, atoms: &[u32]) {
         let end = atom(e, 0x10, 0);
         for (i, &a) in atoms.iter().enumerate() {
             let next = atoms.get(i + 1).copied().unwrap_or(end);
@@ -1541,7 +1571,7 @@ fn chain(e: &mut Engine, instance: u32, atoms: &[u32]) {
         e.mem.set_u32(instance + 0x10, atoms[0]);
     }
 
-fn instance_with_bodies(e: &mut Engine, a: u8, b: u8) -> u32 {
+    fn instance_with_bodies(e: &mut Engine, a: u8, b: u8) -> u32 {
         let instance = e.mem.alloc(0x40);
         let body_a = e.mem.alloc(0x100);
         let body_b = e.mem.alloc(0x100);
@@ -1552,7 +1582,7 @@ fn instance_with_bodies(e: &mut Engine, a: u8, b: u8) -> u32 {
         instance
     }
 
-fn world(e: &mut Engine, log: &Log) -> u32 {
+    fn world(e: &mut Engine, log: &Log) -> u32 {
         let owner = object_with(e, &[(0x18, OWNER_HOOK)]);
         fn log_answer(e: &mut Engine, log: &Log, address: u32, answer: u32) {
             let log = Rc::clone(log);
@@ -1576,11 +1606,11 @@ fn world(e: &mut Engine, log: &Log) -> u32 {
         owner
     }
 
-const FREE_HOOK: u32 = 0x0900_0002;
+    const FREE_HOOK: u32 = 0x0900_0002;
 
-const OWNER_HOOK: u32 = 0x0900_0001;
+    const OWNER_HOOK: u32 = 0x0900_0001;
 
-fn log_double(e: &mut Engine, log: &Log, address: u32) {
+    fn log_double(e: &mut Engine, log: &Log, address: u32) {
         let log = Rc::clone(log);
         e.register_double(address, move |_, a| {
             log.borrow_mut().push((address, a.to_vec()));
@@ -1588,7 +1618,7 @@ fn log_double(e: &mut Engine, log: &Log, address: u32) {
         });
     }
 
-fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
+    fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x80);
         for &(slot, target) in hooks {
             e.mem.set_u32(table + slot, target);
@@ -1598,7 +1628,7 @@ fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn body(e: &mut Engine) -> u32 {
+    fn body(e: &mut Engine) -> u32 {
         let body = e.mem.alloc(0x100);
         let records = e.mem.alloc(0x30 * 4);
         e.mem.set_u32(body + 0xac, records);
@@ -1612,7 +1642,7 @@ fn body(e: &mut Engine) -> u32 {
         body
     }
 
-fn mem_move_double(e: &mut Engine, log: &Log) {
+    fn mem_move_double(e: &mut Engine, log: &Log) {
         let log = Rc::clone(log);
         e.register_double(MEM_MOVE, move |e, a| {
             log.borrow_mut().push((MEM_MOVE, a.to_vec()));
@@ -1622,8 +1652,8 @@ fn mem_move_double(e: &mut Engine, log: &Log) {
         });
     }
 
-#[test]
-fn hkp_world_constraint_util_update_father_of_moved_atom() {
+    #[test]
+    fn hkp_world_constraint_util_update_father_of_moved_atom() {
         Diff::new(entry!(
             0x00d2_75a0,
             hkpworldconstraintutil_sdk::hkp_world_constraint_util_update_father_of_moved_atom(
@@ -1633,22 +1663,28 @@ fn hkp_world_constraint_util_update_father_of_moved_atom() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let instance = e.mem.alloc(0x40);
             let record = e.mem.alloc(0x40);
 
             e.mem.set_u32(instance + 0x30, record);
-            args![instance, 0x1000u32, 0x2000u32, 0xffff_0007u32+case.word(0)].to_vec()
+            args![
+                instance,
+                0x1000u32,
+                0x2000u32,
+                0xffff_0007u32 + case.word(0)
+            ]
+            .to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn record_search_xors_the_body_words_with_the_body() {
+    #[test]
+    fn record_search_xors_the_body_words_with_the_body() {
         Diff::new(entry!(0x00d2_7610, hkpworldconstraintutil_sdk::record_search_xors_the_body_words_with_the_body(u32, u32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -1661,8 +1697,8 @@ args![body_a, if case.word(0)==0 {body_b} else {body_a}].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn hkp_world_constraint_util_remove_and_delete_modifier() {
+    #[test]
+    fn hkp_world_constraint_util_remove_and_delete_modifier() {
         Diff::new(entry!(
             0x00d2_7690,
             hkpworldconstraintutil_sdk::hkp_world_constraint_util_remove_and_delete_modifier(
@@ -1671,8 +1707,8 @@ fn hkp_world_constraint_util_remove_and_delete_modifier() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -1682,14 +1718,14 @@ fn hkp_world_constraint_util_remove_and_delete_modifier() {
             let second = atom(e, 0x1b, 0x40);
             let third = atom(e, 0x1c, 0x50);
             chain(e, instance, &[first, second, third]);
-            args![instance, owner, 0x1du32+case.word(0)].to_vec()
+            args![instance, owner, 0x1du32 + case.word(0)].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn hkp_world_constraint_util_find_modifier() {
+    #[test]
+    fn hkp_world_constraint_util_find_modifier() {
         Diff::new(entry!(0x00d2_77c0, hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(Ptr, u32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -1700,16 +1736,16 @@ args![instance, 0x1au32+case.word(0)].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn hkp_world_constraint_util_remove_constraint() {
+    #[test]
+    fn hkp_world_constraint_util_remove_constraint() {
         Diff::new(entry!(
             0x00d2_7820,
             hkpworldconstraintutil_sdk::hkp_world_constraint_util_remove_constraint(Ptr)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
@@ -1762,7 +1798,7 @@ fn hkp_world_constraint_util_remove_constraint() {
             let doomed_record = records + 0x30;
             e.mem.set_u16(doomed_record + 0x14, 1);
             e.mem.set_u16(doomed_record + 0x16, 2);
-            e.mem.set_u16(doomed_record + 0x18, 3+case.word(0) as u16);
+            e.mem.set_u16(doomed_record + 0x18, 3 + case.word(0) as u16);
             args![doomed].to_vec()
         })
         .run()
@@ -1770,15 +1806,15 @@ fn hkp_world_constraint_util_remove_constraint() {
     }
 }
 mod hkpworldlinearcaster_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldlinearcaster_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const DISPATCH: u32 = 0x0a00_1000;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldlinearcaster_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const DISPATCH: u32 = 0x0a00_1000;
 
-fn caster(e: &mut Engine, accepts: bool) -> (u32, u32, u32, u32) {
+    fn caster(e: &mut Engine, accepts: bool) -> (u32, u32, u32, u32) {
         let this = e.mem.alloc(0x40);
         let handle = e.mem.alloc(0x40);
         let collidable = handle + 0x10;
@@ -1813,10 +1849,10 @@ fn caster(e: &mut Engine, accepts: bool) -> (u32, u32, u32, u32) {
         (this, handle, collidable, output)
     }
 
-const FILTER_SLOT: u32 = 0x0a00_0004;
+    const FILTER_SLOT: u32 = 0x0a00_0004;
 
-#[test]
-fn hkp_world_linear_caster_add_broad_phase_handle() {
+    #[test]
+    fn hkp_world_linear_caster_add_broad_phase_handle() {
         Diff::new(entry!(0x00cf_ae50, hkpworldlinearcaster_sdk::hkp_world_linear_caster_add_broad_phase_handle(Ptr, u32, u32) -> f32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -1832,21 +1868,21 @@ args![this, handle, case.word(0)].to_vec()
     }
 }
 mod hkpworldmemoryviewer_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldmemoryviewer_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const STREAM_BEGIN: u32 = 0x00dd_f050;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldmemoryviewer_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const STREAM_BEGIN: u32 = 0x00dd_f050;
 
-const STREAM_END: u32 = 0x00dd_f040;
+    const STREAM_END: u32 = 0x00dd_f040;
 
-const STREAM_SET_FLAG: u32 = 0x00dd_f030;
+    const STREAM_SET_FLAG: u32 = 0x00dd_f030;
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn log_double(e: &mut Engine, log: &Log, address: u32) {
+    fn log_double(e: &mut Engine, log: &Log, address: u32) {
         let log = Rc::clone(log);
         e.register_double(address, move |_, a| {
             log.borrow_mut().push((address, a.to_vec()));
@@ -1854,7 +1890,7 @@ fn log_double(e: &mut Engine, log: &Log, address: u32) {
         });
     }
 
-fn viewer(e: &mut Engine, log: &Log, entries: &[u32]) -> u32 {
+    fn viewer(e: &mut Engine, log: &Log, entries: &[u32]) -> u32 {
         let (write_hook, sink_hook) = (0x0900_0002, 0x0900_0003);
         log_double(e, log, write_hook);
         log_double(e, log, sink_hook);
@@ -1872,7 +1908,7 @@ fn viewer(e: &mut Engine, log: &Log, entries: &[u32]) -> u32 {
         this
     }
 
-fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
+    fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x80);
         for &(slot, target) in hooks {
             e.mem.set_u32(table + slot, target);
@@ -1882,7 +1918,7 @@ fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn world_with(e: &mut Engine, entries: &[u32]) -> u32 {
+    fn world_with(e: &mut Engine, entries: &[u32]) -> u32 {
         let world = e.mem.alloc(0x80);
         let array = e.mem.alloc(0x40);
         for (i, &entry) in entries.iter().enumerate() {
@@ -1893,8 +1929,8 @@ fn world_with(e: &mut Engine, entries: &[u32]) -> u32 {
         world
     }
 
-#[test]
-fn each_world_entry_goes_to_the_embedded_object() {
+    #[test]
+    fn each_world_entry_goes_to_the_embedded_object() {
         Diff::new(entry!(
             0x00d6_3300,
             hkpworldmemoryviewer_sdk::each_world_entry_goes_to_the_embedded_object(Ptr)
@@ -1902,12 +1938,12 @@ fn each_world_entry_goes_to_the_embedded_object() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::default();
-            let hook = 0x0900_0001+4*case.word(0);
+            let hook = 0x0900_0001 + 4 * case.word(0);
             let sink = Rc::clone(&log);
             e.register_double(hook, move |e, a| {
                 sink.borrow_mut().push((hook, a.to_vec()));
@@ -1924,8 +1960,8 @@ fn each_world_entry_goes_to_the_embedded_object() {
         .assert_same();
     }
 
-#[test]
-fn dump_writes_each_world_entry_and_hands_the_stream_data_on() {
+    #[test]
+    fn dump_writes_each_world_entry_and_hands_the_stream_data_on() {
         Diff::new(entry!(
             0x00d6_3370,
             hkpworldmemoryviewer_sdk::dump_writes_each_world_entry_and_hands_the_stream_data_on(
@@ -1934,32 +1970,32 @@ fn dump_writes_each_world_entry_and_hands_the_stream_data_on() {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::default();
             let this = viewer(e, &log, &[0x11, 0x22]);
             e.mem.set_u32(this + 0x34, 0x7000);
             e.mem.set_u32(this + 0x38, 12);
-            args![this, 0xdeadu32+case.word(0)].to_vec()
+            args![this, 0xdeadu32 + case.word(0)].to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkpworldobject_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldobject_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldobject_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-fn object_with_properties(e: &mut Engine, entries: &[(u32, u32, u32)], room: u32) -> u32 {
+    fn object_with_properties(e: &mut Engine, entries: &[(u32, u32, u32)], room: u32) -> u32 {
         let object = e.mem.alloc(0x100);
         let data = e.mem.alloc(16 * room.max(1));
         for (i, &(key, a, b)) in entries.iter().enumerate() {
@@ -1974,9 +2010,9 @@ fn object_with_properties(e: &mut Engine, entries: &[(u32, u32, u32)], room: u32
         object
     }
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn log_double(e: &mut Engine, log: &Log, address: u32, answer: u32) {
+    fn log_double(e: &mut Engine, log: &Log, address: u32, answer: u32) {
         let log = Rc::clone(log);
         e.register_double(address, move |_, a| {
             log.borrow_mut().push((address, a.to_vec()));
@@ -1987,8 +2023,8 @@ fn log_double(e: &mut Engine, log: &Log, address: u32, answer: u32) {
         });
     }
 
-#[test]
-fn hkp_world_object_remove_property() {
+    #[test]
+    fn hkp_world_object_remove_property() {
         Diff::new(entry!(
             0x00cd_2a50,
             hkpworldobject_sdk::hkp_world_object_remove_property(Ptr, Ptr, u32)
@@ -1996,29 +2032,29 @@ fn hkp_world_object_remove_property() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let object =
                 object_with_properties(e, &[(1, 10, 11), (2, 20, 21), (3, 30, 31), (4, 40, 41)], 4);
             let out = e.mem.alloc(8);
-            args![object, out, 2u32-case.word(0)].to_vec()
+            args![object, out, 2u32 - case.word(0)].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn hkp_world_object_add_property() {
+    #[test]
+    fn hkp_world_object_add_property() {
         Diff::new(entry!(
             0x00cd_2be0,
             hkpworldobject_sdk::hkp_world_object_add_property(Ptr, u32, u32, u32)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::default();
@@ -2039,36 +2075,36 @@ fn hkp_world_object_add_property() {
                 Ret::default()
             });
             let object = object_with_properties(e, &[(1, 10, 11)], 2);
-            args![object, 1u32, 99u32+case.word(0), 98u32].to_vec()
+            args![object, 1u32, 99u32 + case.word(0), 98u32].to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkpworldraycaster_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldraycaster_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldraycaster_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MONITOR_SLOT: u32 = 0x0126_835c;
+    const MONITOR_SLOT: u32 = 0x0126_835c;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, value);
         }
     }
 
-type Vec4 = [f32; 4];
+    type Vec4 = [f32; 4];
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn monitor_stream(e: &mut Engine) -> u32 {
+    fn monitor_stream(e: &mut Engine) -> u32 {
         let stream = e.mem.alloc(0x100);
         e.mem.set_u32(stream + 4, stream + 0x40);
         e.mem.set_u32(stream + 0xc, stream + 0x40);
@@ -2083,7 +2119,7 @@ fn monitor_stream(e: &mut Engine) -> u32 {
         stream
     }
 
-fn object_with(e: &mut Engine, log: &Log, slots: &[(u32, u32)]) -> u32 {
+    fn object_with(e: &mut Engine, log: &Log, slots: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x100);
         for &(slot, target) in slots {
             e.mem.set_u32(table + slot, target);
@@ -2098,12 +2134,12 @@ fn object_with(e: &mut Engine, log: &Log, slots: &[(u32, u32)]) -> u32 {
         object
     }
 
-fn set_vec(e: &mut Engine, at: u32, v: [f32; 4]) {
+    fn set_vec(e: &mut Engine, at: u32, v: [f32; 4]) {
         store_vec(e, at, v);
     }
 
-#[test]
-fn hkp_world_ray_caster_cast_ray_group() {
+    #[test]
+    fn hkp_world_ray_caster_cast_ray_group() {
         Diff::new(entry!(
             0x00cb_f950,
             hkpworldraycaster_sdk::hkp_world_ray_caster_cast_ray_group(
@@ -2113,8 +2149,8 @@ fn hkp_world_ray_caster_cast_ray_group() {
         .goes_by_address(&[0x00c8_5750, 0x00cb_f860])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::default();
@@ -2168,14 +2204,23 @@ fn hkp_world_ray_caster_cast_ray_group() {
                 ));
                 Ret::default()
             });
-            args![this, world, rays, 3i32, 0x9000u32+case.word(0), 0x7000u32, 0x20u32].to_vec()
+            args![
+                this,
+                world,
+                rays,
+                3i32,
+                0x9000u32 + case.word(0),
+                0x7000u32,
+                0x20u32
+            ]
+            .to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn hkp_world_ray_caster_cast_rays_from_single_point() {
+    #[test]
+    fn hkp_world_ray_caster_cast_rays_from_single_point() {
         Diff::new(entry!(
             0x00cb_faa0,
             hkpworldraycaster_sdk::hkp_world_ray_caster_cast_rays_from_single_point(
@@ -2185,8 +2230,8 @@ fn hkp_world_ray_caster_cast_rays_from_single_point() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::default();
@@ -2203,33 +2248,43 @@ fn hkp_world_ray_caster_cast_rays_from_single_point() {
                 sink.borrow_mut().push(words);
                 Ret::default()
             });
-            args![this, world, input, 7u32, 0x9000u32, 0x1111u32+case.word(0), 0x2222u32, 0x30u32].to_vec()
+            args![
+                this,
+                world,
+                input,
+                7u32,
+                0x9000u32,
+                0x1111u32 + case.word(0),
+                0x2222u32,
+                0x30u32
+            ]
+            .to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkpworldviewerbase_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldviewerbase_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_REFERENCE: u32 = 0x00c9_0510;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldviewerbase_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const CONTEXT_ADD_LISTENER: u32 = 0x00cd_2470;
+    const CONTEXT_ADD_LISTENER: u32 = 0x00cd_2470;
 
-const CONTEXT_REMOVE_LISTENER: u32 = 0x00cd_2210;
+    const CONTEXT_REMOVE_LISTENER: u32 = 0x00cd_2210;
 
-const OPERATOR_DELETE: u32 = 0x0040_1030;
+    const OPERATOR_DELETE: u32 = 0x0040_1030;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const PHYSICS_TEXT: u32 = 0x010c_b2c0;
+    const PHYSICS_TEXT: u32 = 0x010c_b2c0;
 
-const STRING_COMPARE: u32 = 0x00cb_0fa0;
+    const STRING_COMPARE: u32 = 0x00cb_0fa0;
 
-fn log_callees(e: &mut Engine) -> Log {
+    fn log_callees(e: &mut Engine) -> Log {
         let log: Log = Rc::default();
         for address in [
             OPERATOR_DELETE,
@@ -2247,9 +2302,9 @@ fn log_callees(e: &mut Engine) -> Log {
         log
     }
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn contexts_named(e: &mut Engine, names: &[u32]) -> (Ptr, Vec<u32>) {
+    fn contexts_named(e: &mut Engine, names: &[u32]) -> (Ptr, Vec<u32>) {
         let list = e.mem.alloc(0x10);
         let data = e.mem.alloc(0x40);
         e.mem.set_u32(list, data);
@@ -2271,7 +2326,7 @@ fn contexts_named(e: &mut Engine, names: &[u32]) -> (Ptr, Vec<u32>) {
         (Ptr::new(list), objects)
     }
 
-fn register_compare(e: &mut Engine) {
+    fn register_compare(e: &mut Engine) {
         e.register_double(STRING_COMPARE, |_, a| {
             assert_eq!(a[0], PHYSICS_TEXT);
             Ret {
@@ -2281,8 +2336,8 @@ fn register_compare(e: &mut Engine) {
         });
     }
 
-#[test]
-fn hkp_world_viewer_base_construct() {
+    #[test]
+    fn hkp_world_viewer_base_construct() {
         Diff::new(entry!(0x00dd_ccb0, hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -2297,11 +2352,11 @@ args![this, list].to_vec()
     }
 }
 mod hkradixsort_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkradixsort_sdk;
-use engine_typed::havok::HAVOK;
-fn array(e: &mut Engine, values: &[u32]) -> u32 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkradixsort_sdk;
+    use engine_typed::havok::HAVOK;
+    fn array(e: &mut Engine, values: &[u32]) -> u32 {
         let address = e.mem.alloc(4 * values.len() as u32);
         for (i, value) in values.iter().enumerate() {
             e.mem.set_u32(address + 4 * i as u32, *value);
@@ -2309,8 +2364,8 @@ fn array(e: &mut Engine, values: &[u32]) -> u32 {
         address
     }
 
-#[test]
-fn hk_radix_sort_sort16() {
+    #[test]
+    fn hk_radix_sort_sort16() {
         Diff::new(entry!(
             0x00d9_fcf0,
             hkradixsort_sdk::hk_radix_sort_sort16(Ptr, i32, Ptr)
@@ -2318,15 +2373,15 @@ fn hk_radix_sort_sort16() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             let input = [
                 0xa000_0102,
                 0xb000_0001,
                 0xc000_0102,
                 0xd000_00ff,
                 0xe000_0100,
-                0xf000_0001+case.word(0),
+                0xf000_0001 + case.word(0),
                 0x1000_ffff,
                 0x2000_0000,
             ];
@@ -2339,19 +2394,19 @@ fn hk_radix_sort_sort16() {
     }
 }
 mod hkreferencedobject_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkreferencedobject_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const LOCK_RECORD: u32 = 0x0126_81d4;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkreferencedobject_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const LOCK_RECORD: u32 = 0x0126_81d4;
 
-const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
+    const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
 
-const LOCK: u32 = 0x0900_0000;
+    const LOCK: u32 = 0x0900_0000;
 
-fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>) {
+    fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>) {
         let vtable = e.mem.alloc(0x10);
         e.mem.set_u32(vtable, DESTRUCTOR_DOUBLE);
         let object = e.mem.alloc(0x10);
@@ -2367,10 +2422,10 @@ fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>)
         (object, log)
     }
 
-const DESTRUCTOR_DOUBLE: u32 = 0x0900_0100;
+    const DESTRUCTOR_DOUBLE: u32 = 0x0900_0100;
 
-#[test]
-fn remove_reference_lock_unchecked() {
+    #[test]
+    fn remove_reference_lock_unchecked() {
         Diff::new(entry!(
             0x00c9_03b0,
             hkreferencedobject_sdk::remove_reference_lock_unchecked(Ptr)
@@ -2378,14 +2433,14 @@ fn remove_reference_lock_unchecked() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
             e.mem.set_u32(LOCK_RECORD, LOCK);
             e.mem.set_u32(LOCK_TLS_INDEX, 3);
 
-            let (obj, _log) = object(e, 0x20, 2+case.word(0) as u16);
+            let (obj, _log) = object(e, 0x20, 2 + case.word(0) as u16);
             args![obj].to_vec()
         })
         .run()
@@ -2393,14 +2448,14 @@ fn remove_reference_lock_unchecked() {
     }
 }
 mod hkrootlevelcontainer_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkrootlevelcontainer_sdk;
-const REF_VARIANT_GET_CLASS: u32 = 0x00d4_77a0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkrootlevelcontainer_sdk;
+    const REF_VARIANT_GET_CLASS: u32 = 0x00d4_77a0;
 
-const STRING_COMPARE: u32 = 0x00cb_0fa0;
+    const STRING_COMPARE: u32 = 0x00cb_0fa0;
 
-fn container(e: &mut Engine, elements: &[(u32, u32, u32)]) -> u32 {
+    fn container(e: &mut Engine, elements: &[(u32, u32, u32)]) -> u32 {
         let data = e.mem.alloc(0xc * elements.len().max(1) as u32);
         for (i, (name, class_name, object)) in elements.iter().enumerate() {
             let at = data + 0xc * i as u32;
@@ -2414,14 +2469,14 @@ fn container(e: &mut Engine, elements: &[(u32, u32, u32)]) -> u32 {
         this
     }
 
-fn text(e: &mut Engine, s: &[u8]) -> u32 {
+    fn text(e: &mut Engine, s: &[u8]) -> u32 {
         let at = e.mem.alloc(s.len() as u32 + 1);
         e.mem.set_cstr(at, s);
         at
     }
 
-#[test]
-fn hk_root_level_container_find_object_by_type() {
+    #[test]
+    fn hk_root_level_container_find_object_by_type() {
         Diff::new(entry!(0x00d4_8080, hkrootlevelcontainer_sdk::hk_root_level_container_find_object_by_type(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00d4_77a0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -2443,8 +2498,8 @@ args![this, beta, case.word(0)].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn find_by_name_compares_the_element_names() {
+    #[test]
+    fn find_by_name_compares_the_element_names() {
         Diff::new(entry!(0x00d4_8150, hkrootlevelcontainer_sdk::find_by_name_compares_the_element_names(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
@@ -2464,29 +2519,29 @@ args![this, graphics, case.word(0)].to_vec()
     }
 }
 mod hkpworldconstraintutil_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkpworldconstraintutil_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_CONSTRAINT_INFO: u32 = 0x00cb_74d0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkpworldconstraintutil_service;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_CONSTRAINT_INFO: u32 = 0x00cb_74d0;
 
-const ATOM_ADD_MODIFIER_DATA: u32 = 0x00d2_2090;
+    const ATOM_ADD_MODIFIER_DATA: u32 = 0x00d2_2090;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const SIZE_TABLE: u32 = 0x010c_b7a8;
+    const SIZE_TABLE: u32 = 0x010c_b7a8;
 
-type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-fn atom(e: &mut Engine, kind: u16, size: u16) -> u32 {
+    fn atom(e: &mut Engine, kind: u16, size: u16) -> u32 {
         let atom = e.mem.alloc(0x20);
         e.mem.set_u16(atom, kind);
         e.mem.set_u16(atom + 0x10, size);
         atom
     }
 
-fn chain(e: &mut Engine, instance: u32, atoms: &[u32]) {
+    fn chain(e: &mut Engine, instance: u32, atoms: &[u32]) {
         let end = atom(e, 0x10, 0);
         for (i, &a) in atoms.iter().enumerate() {
             let next = atoms.get(i + 1).copied().unwrap_or(end);
@@ -2497,7 +2552,7 @@ fn chain(e: &mut Engine, instance: u32, atoms: &[u32]) {
         e.mem.set_u32(instance + 0x10, atoms[0]);
     }
 
-fn instance_with_bodies(e: &mut Engine, a: u8, b: u8) -> u32 {
+    fn instance_with_bodies(e: &mut Engine, a: u8, b: u8) -> u32 {
         let instance = e.mem.alloc(0x40);
         let body_a = e.mem.alloc(0x100);
         let body_b = e.mem.alloc(0x100);
@@ -2508,7 +2563,7 @@ fn instance_with_bodies(e: &mut Engine, a: u8, b: u8) -> u32 {
         instance
     }
 
-fn log_double(e: &mut Engine, log: &Log, address: u32, answer: u32) {
+    fn log_double(e: &mut Engine, log: &Log, address: u32, answer: u32) {
         let log = Rc::clone(log);
         e.register_double(address, move |_, a| {
             log.borrow_mut().push((address, a.to_vec()));
@@ -2519,7 +2574,7 @@ fn log_double(e: &mut Engine, log: &Log, address: u32, answer: u32) {
         });
     }
 
-fn world(e: &mut Engine, log: &Log) -> u32 {
+    fn world(e: &mut Engine, log: &Log) -> u32 {
         let owner = object_with(e, &[(0x18, OWNER_HOOK)]);
         log_double(e, log, OWNER_HOOK, 0);
         let allocator = object_with(e, &[(8, FREE_HOOK)]);
@@ -2533,11 +2588,11 @@ fn world(e: &mut Engine, log: &Log) -> u32 {
         owner
     }
 
-const FREE_HOOK: u32 = 0x0900_0002;
+    const FREE_HOOK: u32 = 0x0900_0002;
 
-const OWNER_HOOK: u32 = 0x0900_0001;
+    const OWNER_HOOK: u32 = 0x0900_0001;
 
-fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
+    fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
         let table = e.mem.alloc(0x80);
         for &(slot, target) in hooks {
             e.mem.set_u32(table + slot, target);
@@ -2547,19 +2602,17 @@ fn object_with(e: &mut Engine, hooks: &[(u32, u32)]) -> u32 {
         object
     }
 
-#[test]
-fn hkp_world_constraint_util_add_modifier() {
+    #[test]
+    fn hkp_world_constraint_util_add_modifier() {
         Diff::new(entry!(
             0x00d2_7960,
-            hkpworldconstraintutil_service::hkp_world_constraint_util_add_modifier(
-                Ptr, Ptr, Ptr
-            )
+            hkpworldconstraintutil_service::hkp_world_constraint_util_add_modifier(Ptr, Ptr, Ptr)
         ))
         .goes_by_address(&[0x00d2_77f0, 0x00cb_74d0])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let log: Log = Rc::new(RefCell::new(Vec::new()));
@@ -2583,7 +2636,7 @@ fn hkp_world_constraint_util_add_modifier() {
             });
             log_double(e, &log, ADD_CONSTRAINT_INFO, 0);
 
-            let new = atom(e, 0x1a, 0x20+case.word(0) as u16);
+            let new = atom(e, 0x1a, 0x20 + case.word(0) as u16);
             args![instance, owner, new].to_vec()
         })
         .run()
@@ -2591,116 +2644,118 @@ fn hkp_world_constraint_util_add_modifier() {
     }
 }
 mod hkrotation_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkrotation_state;
-use engine_typed::havok::HAVOK;
-const ABSOLUTE_VALUE_MASK_01017D10: u32 = 0x0101_7d10;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkrotation_state;
+    use engine_typed::havok::HAVOK;
+    const ABSOLUTE_VALUE_MASK_01017D10: u32 = 0x0101_7d10;
 
-const SIGN_LANES_0_2_3_010C8770: u32 = 0x010c_8770;
+    const SIGN_LANES_0_2_3_010C8770: u32 = 0x010c_8770;
 
-const SIGN_LANES_1_TO_3_010C8780: u32 = 0x010c_8780;
+    const SIGN_LANES_1_TO_3_010C8780: u32 = 0x010c_8780;
 
-const UNIT_FIRST_LANE_010C7180: u32 = 0x010c_7180;
+    const UNIT_FIRST_LANE_010C7180: u32 = 0x010c_7180;
 
-#[test]
-fn hk_rotation_is_orthonormal() {
-        Diff::new(entry!(0x00cb_2e70, hkrotation_state::hk_rotation_is_orthonormal(Ptr, u32, f32) -> u32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+    #[test]
+    fn hk_rotation_is_orthonormal() {
+        Diff::new(
+            entry!(0x00cb_2e70, hkrotation_state::hk_rotation_is_orthonormal(Ptr, u32, f32) -> u32),
+        )
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
+            let identity = [
+                [1.0, 0.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0, 0.0],
+            ];
+            let columns: [[f32; 4]; 3] = identity;
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
-                let identity = [
-                    [1.0, 0.0, 0.0, 0.0],
-                    [0.0, 1.0, 0.0, 0.0],
-                    [0.0, 0.0, 1.0, 0.0],
-                ];
-                let columns: [[f32; 4]; 3] = identity;
+            e.map(0x010c_7000, 0x2000);
+            e.mem.set_f32(UNIT_FIRST_LANE_010C7180, 1.0);
+            for lane in 1..4 {
+                e.mem
+                    .set_u32(SIGN_LANES_1_TO_3_010C8780 + 4 * lane, 0x8000_0000);
+            }
+            for lane in [0, 2, 3] {
+                e.mem
+                    .set_u32(SIGN_LANES_0_2_3_010C8770 + 4 * lane, 0x8000_0000);
+            }
 
-                e.map(0x010c_7000, 0x2000);
-                e.mem.set_f32(UNIT_FIRST_LANE_010C7180, 1.0);
-                for lane in 1..4 {
+            e.map(0x0101_7000, 0x1000);
+            for lane in 0..4 {
+                e.mem
+                    .set_u32(ABSOLUTE_VALUE_MASK_01017D10 + 4 * lane, 0x7fff_ffff);
+            }
+            let matrix = e.mem.alloc(0x30);
+            for (column, lanes) in columns.iter().enumerate() {
+                for (lane, value) in lanes.iter().enumerate() {
                     e.mem
-                        .set_u32(SIGN_LANES_1_TO_3_010C8780 + 4 * lane, 0x8000_0000);
+                        .set_f32(matrix + 0x10 * column as u32 + 4 * lane as u32, *value);
                 }
-                for lane in [0, 2, 3] {
-                    e.mem
-                        .set_u32(SIGN_LANES_0_2_3_010C8770 + 4 * lane, 0x8000_0000);
-                }
+            }
+            let result = e.mem.alloc(4);
 
-                e.map(0x0101_7000, 0x1000);
-                for lane in 0..4 {
-                    e.mem
-                        .set_u32(ABSOLUTE_VALUE_MASK_01017D10 + 4 * lane, 0x7fff_ffff);
-                }
-                let matrix = e.mem.alloc(0x30);
-                for (column, lanes) in columns.iter().enumerate() {
-                    for (lane, value) in lanes.iter().enumerate() {
-                        e.mem
-                            .set_f32(matrix + 0x10 * column as u32 + 4 * lane as u32, *value);
-                    }
-                }
-                let result = e.mem.alloc(4);
-
-                args![matrix, result, 0.01f32+case.word(0) as f32].to_vec()
-            })
-            .run()
-            .assert_same();
+            args![matrix, result, 0.01f32 + case.word(0) as f32].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkquaternion_vector {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkquaternion_vector;
-const DOUBLE_HALF: u32 = 0x0101_1588;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkquaternion_vector;
+    const DOUBLE_HALF: u32 = 0x0101_1588;
 
-const DOUBLE_ONE: u32 = 0x0101_2070;
+    const DOUBLE_ONE: u32 = 0x0101_2070;
 
-const FLOAT_HALF: u32 = 0x0101_6248;
+    const FLOAT_HALF: u32 = 0x0101_6248;
 
-const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
+    const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 
-const FLOAT_PI: u32 = 0x0102_b3c8;
+    const FLOAT_PI: u32 = 0x0102_b3c8;
 
-const FLOAT_THREE: u32 = 0x0101_7718;
+    const FLOAT_THREE: u32 = 0x0101_7718;
 
-const FLOAT_ZERO: u32 = 0x0101_1d78;
+    const FLOAT_ZERO: u32 = 0x0101_1d78;
 
-const IS_OK_LENGTH_TOLERANCE: u32 = 0x0101_7d00;
+    const IS_OK_LENGTH_TOLERANCE: u32 = 0x0101_7d00;
 
-const MATH_ACOS: u32 = 0x00c7_4a70;
+    const MATH_ACOS: u32 = 0x00c7_4a70;
 
-const REMOVE_LOWER_LIMIT: u32 = 0x010c_8760;
+    const REMOVE_LOWER_LIMIT: u32 = 0x010c_8760;
 
-const REMOVE_UPPER_LIMIT: u32 = 0x0101_6978;
+    const REMOVE_UPPER_LIMIT: u32 = 0x0101_6978;
 
-const SLERP_THRESHOLD: u32 = 0x010c_8758;
+    const SLERP_THRESHOLD: u32 = 0x010c_8758;
 
-const VECTOR_IDENTITY: u32 = 0x010c_71b0;
+    const VECTOR_IDENTITY: u32 = 0x010c_71b0;
 
-const VECTOR_IS_OK4: u32 = 0x00c7_f500;
+    const VECTOR_IS_OK4: u32 = 0x00c7_f500;
 
-const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
+    const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
 
-const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
+    const VECTOR_SIGN_BITS: u32 = 0x010c_4c00;
 
-pub(crate) type Vec4 = [f32; 4];
+    pub(crate) type Vec4 = [f32; 4];
 
-pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
         for (lane, part) in value.into_iter().enumerate() {
             e.mem.set_u32(address + 4 * lane as u32, part.to_bits());
         }
     }
 
-fn vec_at(e: &mut Engine, lanes: Vec4) -> u32 {
+    fn vec_at(e: &mut Engine, lanes: Vec4) -> u32 {
         let address = e.mem.alloc(0x10);
         store_vec(e, address, lanes);
         address
     }
 
-#[test]
-fn accepts_unit_quaternions_only() {
+    #[test]
+    fn accepts_unit_quaternions_only() {
         Diff::new(entry!(0x00cb_24c0, hkquaternion_vector::accepts_unit_quaternions_only(Ptr, Ptr) -> Ptr))
             .allow_nan_payloads()
             .max_calls(2000)
@@ -2744,8 +2799,8 @@ fn accepts_unit_quaternions_only() {
             .assert_same();
     }
 
-#[test]
-fn hk_quaternion_set_slerp() {
+    #[test]
+    fn hk_quaternion_set_slerp() {
         Diff::new(entry!(
             0x00cb_2850,
             hkquaternion_vector::hk_quaternion_set_slerp(Ptr, Ptr, Ptr, f32)
@@ -2759,8 +2814,8 @@ fn hk_quaternion_set_slerp() {
         ])
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0100_0000, 0x0020_0000);
             e.mem.set_u64(DOUBLE_ONE, 1.0f64.to_bits());
             e.mem.set_u64(DOUBLE_HALF, 0.5f64.to_bits());
@@ -2789,34 +2844,34 @@ fn hk_quaternion_set_slerp() {
             let from = vec_at(e, [0.0, 0.0, 0.0, 1.0]);
             let to = vec_at(e, [0.0, 0.0, h, h]);
             let out = vec_at(e, [9.0; 4]);
-            args![out, from, to, 0.5f32+case.word(0) as f32].to_vec()
+            args![out, from, to, 0.5f32 + case.word(0) as f32].to_vec()
         })
         .run()
         .assert_same();
     }
 }
 mod hkreferencedobject_world {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::world_utilities::hkreferencedobject_world;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::world_utilities::hkreferencedobject_world;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
-const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+    const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-const LOCK_RECORD: u32 = 0x0126_81d4;
+    const LOCK_RECORD: u32 = 0x0126_81d4;
 
-const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
+    const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const TLS_SET_VALUE: u32 = 0x00fd_f04c;
+    const TLS_SET_VALUE: u32 = 0x00fd_f04c;
 
-const LOCK: u32 = 0x0900_0000;
+    const LOCK: u32 = 0x0900_0000;
 
-fn install_imports(e: &mut Engine) -> (Rc<RefCell<u32>>, CallLog) {
+    fn install_imports(e: &mut Engine) -> (Rc<RefCell<u32>>, CallLog) {
         let slot = Rc::new(RefCell::new(0u32));
         let log: CallLog = Rc::new(RefCell::new(Vec::new()));
         let (s, l) = (Rc::clone(&slot), Rc::clone(&log));
@@ -2843,7 +2898,7 @@ fn install_imports(e: &mut Engine) -> (Rc<RefCell<u32>>, CallLog) {
         (slot, log)
     }
 
-fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>) {
+    fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>) {
         let vtable = e.mem.alloc(0x10);
         e.mem.set_u32(vtable, DESTRUCTOR_DOUBLE);
         let object = e.mem.alloc(0x10);
@@ -2859,11 +2914,11 @@ fn object(e: &mut Engine, size: u16, count: u16) -> (u32, Rc<RefCell<Vec<u32>>>)
         (object, log)
     }
 
-type CallLog = crate::Observations<(u32, u32)>;
+    type CallLog = crate::Observations<(u32, u32)>;
 
-const DESTRUCTOR_DOUBLE: u32 = 0x0900_0100;
+    const DESTRUCTOR_DOUBLE: u32 = 0x0900_0100;
 
-fn add_references_objects(e: &mut Engine) -> (u32, u32, u32) {
+    fn add_references_objects(e: &mut Engine) -> (u32, u32, u32) {
         let (first, _) = object(e, 0x20, 1);
         let (second, _) = object(e, 0x20, 7);
 
@@ -2873,8 +2928,8 @@ fn add_references_objects(e: &mut Engine) -> (u32, u32, u32) {
         (array, first, second)
     }
 
-#[test]
-fn add_reference_locks_only_when_enabled_and_not_owner() {
+    #[test]
+    fn add_reference_locks_only_when_enabled_and_not_owner() {
         Diff::new(entry!(
             0x00c9_0510,
             hkreferencedobject_world::add_reference_locks_only_when_enabled_and_not_owner(Ptr)
@@ -2882,40 +2937,50 @@ fn add_reference_locks_only_when_enabled_and_not_owner() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
             e.mem.set_u32(LOCK_RECORD, LOCK);
             e.mem.set_u32(LOCK_TLS_INDEX, 3);
 
             let (_, _log) = install_imports(e);
-            let (obj, _) = object(e, 0x20, 1+case.word(0) as u16);
+            let (obj, _) = object(e, 0x20, 1 + case.word(0) as u16);
             args![obj].to_vec()
         })
         .run()
         .assert_same();
     }
 
-#[test]
-fn remove_reference_destroys_the_last_reference_without_locking() {
-        Diff::new(entry!(0x00c9_05b0, hkreferencedobject_world::remove_reference_destroys_the_last_reference_without_locking(Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+    #[test]
+    fn remove_reference_destroys_the_last_reference_without_locking() {
+        Diff::new(entry!(
+            0x00c9_05b0,
+            hkreferencedobject_world::remove_reference_destroys_the_last_reference_without_locking(
+                Ptr
+            )
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
+            e.map(0x0126_8000, 0x1000);
+            e.map(LOCK, 0x100);
+            e.mem.set_u32(LOCK_RECORD, LOCK);
+            e.mem.set_u32(LOCK_TLS_INDEX, 3);
 
-
-        e.map(0x0126_8000, 0x1000);
-        e.map(LOCK, 0x100);
-        e.mem.set_u32(LOCK_RECORD, LOCK);
-        e.mem.set_u32(LOCK_TLS_INDEX, 3);
-
-        let (_, _log) = install_imports(e);
-        e.mem.set_u32(LOCK + 8, 1);
-        let (obj, _destroyed) = object(e, 0x20, 1+case.word(0) as u16);
-args![obj].to_vec()
-}).run().assert_same();
+            let (_, _log) = install_imports(e);
+            e.mem.set_u32(LOCK + 8, 1);
+            let (obj, _destroyed) = object(e, 0x20, 1 + case.word(0) as u16);
+            args![obj].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
-#[test]
-fn add_references() {
+    #[test]
+    fn add_references() {
         Diff::new(entry!(
             0x00c9_0670,
             hkreferencedobject_world::add_references(Ptr, i32, u32)
@@ -2923,8 +2988,8 @@ fn add_references() {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-
-        .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .setup(|e, case| {
             e.map(0x0126_8000, 0x1000);
             e.map(LOCK, 0x100);
             e.mem.set_u32(LOCK_RECORD, LOCK);
@@ -2932,7 +2997,7 @@ fn add_references() {
 
             let (_, _log) = install_imports(e);
             let (array, _first, _second) = add_references_objects(e);
-            args![array, 2u32-case.word(0), 8u32].to_vec()
+            args![array, 2u32 - case.word(0), 8u32].to_vec()
         })
         .run()
         .assert_same();

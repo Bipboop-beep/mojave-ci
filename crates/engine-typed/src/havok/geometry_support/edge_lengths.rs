@@ -4,17 +4,13 @@ use super::shared::rounded;
 use super::shared::shufps;
 use super::shared::store_float;
 use super::shared::sub4_sse;
+use crate::havok::box_contacts::hkpboxmotion_contact::sum3_sse;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
-type Vec4 = [f32; 4];
 
 const HALVES: u32 = 0x010c_71d0;
 
 const THREES: u32 = 0x010c_71c0;
-
-fn sum3_sse(v: Vec4) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
-}
 
 // Typed from 00e61e70
 pub fn gives_inverse_edge_lengths_and_the_normal_length(e: &mut Engine, triangle: Ptr, out: Ptr) {

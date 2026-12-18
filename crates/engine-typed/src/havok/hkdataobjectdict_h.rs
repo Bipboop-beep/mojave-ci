@@ -17,7 +17,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// and its insert.
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 
-
 /// `hkArray::reserve` growth as the exe inlines it: when the capacity (without its flag bits) is
 /// below `wanted`, `hkArrayUtil::_reserve` gets the larger of `wanted` and twice the capacity.
 fn array_reserve(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {

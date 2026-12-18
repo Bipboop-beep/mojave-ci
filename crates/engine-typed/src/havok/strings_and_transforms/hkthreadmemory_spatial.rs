@@ -1,3 +1,4 @@
+use crate::havok::springs_and_storage::hkpswepttransformdisplayviewer_scene::element as word_at;
 use engine_core::prelude::*;
 const SLOT_BLOCK_ALLOC: u32 = 4;
 
@@ -9,19 +10,15 @@ const LARGEST_ROW_SIZE: i32 = 0x2000;
 
 const SLOT_BLOCK_ALLOC_BATCH: u32 = 0x18;
 
-fn word_at(base: u32, index: i32) -> u32 {
-    base.wrapping_add((index as u32).wrapping_mul(4))
-}
-
 const SLOT_BLOCK_FREE_BATCH: u32 = 0x1c;
 
 const ROW_COUNT: u32 = 0x10;
 
-fn class_size_field(this: u32, class: i32) -> u32 {
+pub(in crate::havok) fn class_size_field(this: u32, class: i32) -> u32 {
     word_at(this.wrapping_add(CLASS_SIZE), class)
 }
 
-fn pop_block(e: &mut Engine, this: u32, class: i32) -> u32 {
+pub(in crate::havok) fn pop_block(e: &mut Engine, this: u32, class: i32) -> u32 {
     let head = e.mem.u32(row_field(this, class, ROW_HEAD));
     if head != 0 {
         let count = e.mem.i32(row_field(this, class, ROW_COUNT));
@@ -33,7 +30,7 @@ fn pop_block(e: &mut Engine, this: u32, class: i32) -> u32 {
     head
 }
 
-fn row_field(this: u32, class: i32, field: u32) -> u32 {
+pub(in crate::havok) fn row_field(this: u32, class: i32, field: u32) -> u32 {
     this.wrapping_add((class as u32).wrapping_mul(8))
         .wrapping_add(field)
 }
@@ -44,7 +41,7 @@ const ROW_HEAD: u32 = 0xc;
 
 const SLOT_GET_ALLOCATED_SIZE: u32 = 0x2c;
 
-fn class_of(e: &Engine, this: u32, size: i32) -> i32 {
+pub(in crate::havok) fn class_of(e: &Engine, this: u32, size: i32) -> i32 {
     if size <= 0x280 {
         let index = size.wrapping_add(0xf) >> 4;
         let table = this.wrapping_add(SMALL_CLASS_TABLE);

@@ -1,38 +1,39 @@
 //! Havok runtime helpers functions in FalloutNV.exe 1.4.0.525.
 use engine_core::prelude::*;
-pub mod support_90_run_callback;
-pub mod support_90_line_triangle_intersection_contact;
-pub mod support_90_right_angle_triangle_factors_contact;
-pub mod support_90_constructor_writes_the_final_tables_and_numbers_dispatch;
-pub mod support_90_single_cast_places_the_position_dispatch;
-pub mod foot_placement;
-pub mod support_90_a_missing_modifier_is_made_and_filled_on_either_side_2_forward;
-pub mod support_90_listeners_are_notified_inside_the_section_1_forward;
-pub mod support_90_report_map_error_job_results;
-pub mod support_90_a_count_of_zero_changes_nothing_link;
-pub mod support_90_multiplies_two_quaternions_link;
-pub mod support_90_quaternion_identity_and_half_turn_link;
-pub mod support_90_weights_numeric;
-pub mod support_90_a_count_of_zero_moves_nothing_object;
-pub mod support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object;
-pub mod support_90_own_records_are_copied_where_flagged_object;
-pub mod support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object;
-pub mod support_90_the_one_vector_function_handles_new_and_existing_modifiers_query;
-pub mod scalar;
-pub mod support_90_an_existing_modifier_is_updated_in_place_scene;
 pub mod class_name_dispatch_sdk;
+pub mod foot_placement;
+pub mod scalar;
+pub mod support_90_a_count_of_zero_changes_nothing_link;
+pub mod support_90_a_count_of_zero_moves_nothing_object;
+pub mod support_90_a_missing_modifier_is_made_and_filled_on_either_side_2_forward;
+pub mod support_90_an_existing_modifier_is_updated_in_place_scene;
+pub mod support_90_calc_size_for_spu_fills_the_entries_vector;
+pub mod support_90_cast_ray_with_collector_builds_the_body_record_state;
 pub mod support_90_constructor_writes_every_default_and_nothing_else_sdk;
+pub mod support_90_constructor_writes_the_final_tables_and_numbers_dispatch;
 pub mod support_90_copying_the_words_recounts_the_clear_bits_sdk;
 pub mod support_90_initialiser_writes_the_defaults_sdk;
+pub mod support_90_line_triangle_intersection_contact;
+pub mod support_90_listeners_are_notified_inside_the_section_1_forward;
 pub mod support_90_masks_the_first_vector_and_copies_the_second_sdk;
+pub mod support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object;
 pub mod support_90_min_returns_a_only_when_b_is_greater_sdk;
-pub mod support_90_sets_every_word_to_one_and_flags_the_object_sdk;
-pub mod support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk;
-pub mod support_90_cast_ray_with_collector_builds_the_body_record_state;
-pub mod support_90_without_the_lock_the_objects_are_released_directly_traversal;
-pub mod support_90_calc_size_for_spu_fills_the_entries_vector;
+pub mod support_90_multiplies_two_quaternions_link;
+pub mod support_90_own_records_are_copied_where_flagged_object;
+pub mod support_90_quaternion_identity_and_half_turn_link;
+pub mod support_90_report_map_error_job_results;
+pub mod support_90_right_angle_triangle_factors_contact;
+pub mod support_90_run_callback;
 pub mod support_90_scales_the_named_vectors_of_both_record_arrays_vector;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub mod support_90_sets_every_word_to_one_and_flags_the_object_sdk;
+pub mod support_90_single_cast_places_the_position_dispatch;
+pub mod support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object;
+pub mod support_90_the_one_vector_function_handles_new_and_existing_modifiers_query;
+pub mod support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk;
+pub mod support_90_weights_numeric;
+pub mod support_90_without_the_lock_the_objects_are_released_directly_traversal;
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 entry!(0x00c9_0740,support_90_without_the_lock_the_objects_are_released_directly_traversal::without_the_lock_the_objects_are_released_directly(Ptr, i32, u32)),
 entry!(0x00c9_0b80,support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(Ptr) -> Ptr),
 entry!(0x00c9_83e0,support_90_listeners_are_notified_inside_the_section_1_forward::listeners_are_notified_inside_the_section_1(Ptr, u32, u32, u32, u32, u32)),
@@ -76,4 +77,5 @@ entry!(0x00cf_5140,support_90_calc_size_for_spu_fills_the_entries_vector::cast_r
 entry!(0x00cf_52c0,support_90_cast_ray_with_collector_builds_the_body_record_state::cast_ray_with_collector_builds_the_body_record(Ptr, Ptr, Ptr, u32)),
 entry!(0x00cf_5750,support_90_constructor_writes_the_final_tables_and_numbers_dispatch::destructor_releases_children_and_frees_the_array(Ptr)),
 entry!(0x00cf_5840,support_90_constructor_writes_the_final_tables_and_numbers_dispatch::next_set_bit_walks_up_to_the_count(Ptr, i32) -> i32),
-]}
+]
+}

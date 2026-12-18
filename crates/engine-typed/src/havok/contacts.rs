@@ -49,7 +49,7 @@ const SECOND_BASE_VTABLE: u32 = 0x010c_925c;
 const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 
 /// `SHUFPS dst, src, imm`: lanes 0 and 1 from `dst`, lanes 2 and 3 from `src`.
-pub(super) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }

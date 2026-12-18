@@ -247,7 +247,15 @@ pub fn bhk_character_proxy_save_binary(e: &mut Engine, this: Ptr<BhkCharacterPro
         }
     }
     e.vcall(stream, 0x30, &args![owner]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7850,
+        crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00cac120

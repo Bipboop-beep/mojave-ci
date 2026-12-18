@@ -319,7 +319,19 @@ pub fn weapon_object_weapon_object(
         crate::havok::blend::fn_00c81600(e, crate::word_as(this))
     );
     e.mem.set_u32(this, WEAPON_VTABLE);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_92c0, crate::havok::triangle_and_weapon_shapes::weaponobject_strip_transforms::weapon_object_init(e,crate::word_as(this),crate::word_as(first),crate::word_as(root),crate::word_as(third),crate::word_as(collision),crate::word_as(last)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_92c0,
+        crate::havok::triangle_and_weapon_shapes::weaponobject_strip_transforms::weapon_object_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(root),
+            crate::word_as(third),
+            crate::word_as(collision),
+            crate::word_as(last)
+        )
+    );
     this
 }
 
@@ -786,12 +798,28 @@ pub fn hkmap_query_m_hash_mod_2(e: &mut Engine, this: Ptr, key_low: u32, key_hig
 
 // Typed from 00cb26e0
 pub fn hk_quaternion_set(e: &mut Engine, this: Ptr, rotation: Ptr) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2550, crate::havok::world_utilities::hkquaternion_link::quaternion_from_rotation(e,crate::word_as(rotation),crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2550,
+        crate::havok::world_utilities::hkquaternion_link::quaternion_from_rotation(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00cb2830
 pub fn hk_quaternion_set_and_normalize(e: &mut Engine, this: Ptr, rotation: Ptr) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2550, crate::havok::world_utilities::hkquaternion_link::quaternion_from_rotation(e,crate::word_as(rotation),crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2550,
+        crate::havok::world_utilities::hkquaternion_link::quaternion_from_rotation(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x0056_11c0,
@@ -884,7 +912,7 @@ pub fn bhkprismaticconstraint_construct(e: &mut Engine) -> Ptr {
 // Typed from 00cca4e0
 pub fn bhk_mopp_bv_tree_shape_construct(e: &mut Engine, this: Ptr, shape: u32) -> Ptr {
     construct_classes(e, this, SHAPE_BYTES, &[SHAPE, BV_TREE, MOPP_BV_TREE]);
-    e.call(0x00cc_a360, &args![this, shape]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_a360, crate::havok::mopp_shapes_and_actions::bhkmoppbvtreeshape_dispatch::builds_the_code_and_runs_init_with_a_stack_cinfo(e, crate::word_as(this), crate::word_as(shape)); words this, shape);
     this
 }
 
@@ -1635,7 +1663,19 @@ pub fn hkaabbtreequeryutils_invoke(
     collectors: Ptr,
     fractions: Ptr,
 ) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_bfa0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_narrow(e,crate::word_as(tree),crate::word_as(start),crate::word_as(stop),crate::word_as(rays),crate::word_as(collectors),crate::word_as(fractions)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_bfa0,
+        crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_narrow(
+            e,
+            crate::word_as(tree),
+            crate::word_as(start),
+            crate::word_as(stop),
+            crate::word_as(rays),
+            crate::word_as(collectors),
+            crate::word_as(fractions)
+        )
+    );
 }
 
 // Typed from 00d1d4a0
@@ -1696,7 +1736,19 @@ pub fn hkaabbtreequeryutils_invoke_2(
     collectors: Ptr,
     fractions: Ptr,
 ) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_ca00, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_float16(e,crate::word_as(tree),crate::word_as(start),crate::word_as(stop),crate::word_as(rays),crate::word_as(collectors),crate::word_as(fractions)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_ca00,
+        crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_float16(
+            e,
+            crate::word_as(tree),
+            crate::word_as(start),
+            crate::word_as(stop),
+            crate::word_as(rays),
+            crate::word_as(collectors),
+            crate::word_as(fractions)
+        )
+    );
 }
 
 // Typed from 00d1d540
@@ -2362,7 +2414,16 @@ pub fn hkp_symmetric_agent_linear_cast_bv_agent_update_shape_collection_filter(
 pub fn memory_track_stream_writer_write(e: &mut Engine, this: Ptr, source: u32, size: i32) -> i32 {
     const FIELD_8: u32 = 8;
     let track = e.mem.u32(this.addr() + FIELD_8);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_67c0, crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_write(e,crate::word_as(Ptr::<()>::new(track)),crate::word_as(source),crate::word_as(size)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_67c0,
+        crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_write(
+            e,
+            crate::word_as(Ptr::<()>::new(track)),
+            crate::word_as(source),
+            crate::word_as(size)
+        )
+    );
     size
 }
 
@@ -2370,7 +2431,14 @@ pub fn memory_track_stream_writer_write(e: &mut Engine, this: Ptr, source: u32, 
 pub fn memory_track_stream_writer_clear(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     let track = e.mem.u32(this.addr() + FIELD_8);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_69e0, crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_clear(e,crate::word_as(Ptr::<()>::new(track))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_69e0,
+        crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_clear(
+            e,
+            crate::word_as(Ptr::<()>::new(track))
+        )
+    );
 }
 
 // Typed from 00d46f60
@@ -3366,7 +3434,14 @@ pub fn destroy_bsd_socket(e: &mut Engine, this: Ptr) {
 pub fn construct_bsd_socket(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
     const VTABLE: u32 = 0x010d_5030;
     const HANDLE: u32 = 0x20;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_b850, crate::havok::serialization_and_statistics::hksocket_sdk::hk_socket_constructor(e,crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_b850,
+        crate::havok::serialization_and_statistics::hksocket_sdk::hk_socket_constructor(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr() + HANDLE, handle);
     if handle == u32::MAX {
@@ -3651,7 +3726,16 @@ pub fn hkp_packfile_writer_set_section_for_class(e: &mut Engine, this: Ptr, clas
         0x00d4_6d40,
         crate::havok::fields::hk_class_get_name(e, crate::word_as(class))
     );
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this.addr() + FIELD_A8),crate::word_as(name),crate::word_as(index)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_74d0,
+        crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(
+            e,
+            crate::word_as(this.addr() + FIELD_A8),
+            crate::word_as(name),
+            crate::word_as(index)
+        )
+    );
 }
 
 // Typed from 00dbe950

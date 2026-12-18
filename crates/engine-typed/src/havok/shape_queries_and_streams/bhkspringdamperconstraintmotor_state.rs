@@ -1,6 +1,12 @@
 use super::BhkSpringDamperConstraintMotor;
 use engine_core::prelude::*;
-fn transfer_word(e: &mut Engine, stream: u32, io_pointer: u32, function_slot: u32, address: u32) {
+pub(in crate::havok) fn transfer_word(
+    e: &mut Engine,
+    stream: u32,
+    io_pointer: u32,
+    function_slot: u32,
+    address: u32,
+) {
     let io = e.mem.u32(stream + io_pointer);
     let function = e.mem.u32(io + function_slot);
     let transferred = e.with_stack(4, |e, size| {

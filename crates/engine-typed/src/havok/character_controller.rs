@@ -630,7 +630,7 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// `NiPointer` release: `InterlockedDecrement(&object->m_uiRefCount)`, then
 /// `DeleteThis` (slot 4) when it reached 0.
-pub(super) fn release_ni_object(e: &mut Engine, object: u32) {
+pub(in crate::havok) fn release_ni_object(e: &mut Engine, object: u32) {
     let count = e
         .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
         .i32();
@@ -1044,7 +1044,17 @@ pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     if hk != 0 {
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
         let high = (value >> 31) as u32;
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(hk),crate::word_as(key),crate::word_as(value as u32),crate::word_as(high)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_2be0,
+            crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(
+                e,
+                crate::word_as(hk),
+                crate::word_as(key),
+                crate::word_as(value as u32),
+                crate::word_as(high)
+            )
+        );
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
     }
 }

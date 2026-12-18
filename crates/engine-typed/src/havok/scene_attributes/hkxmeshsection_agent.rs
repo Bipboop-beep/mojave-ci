@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn push_triangle(e: &mut Engine, array: u32, triangle: [u32; 4]) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -34,12 +34,7 @@ fn report_unsupported_index_buffer(e: &mut Engine) {
         typed_call!(
             FAMILY,
             0x00cb_1600,
-            crate::havok::methods::hk_err_stream_construct(
-                e,
-                stream,
-                buffer,
-                MESSAGE_SIZE
-            )
+            crate::havok::methods::hk_err_stream_construct(e, stream, buffer, MESSAGE_SIZE)
         );
         typed_call!(
             FAMILY,
@@ -65,10 +60,7 @@ fn report_unsupported_index_buffer(e: &mut Engine) {
         typed_call!(
             FAMILY,
             0x00cc_00e0,
-            crate::havok::methods::hk_ostream_destruct(
-                e,
-                stream.cast()
-            )
+            crate::havok::methods::hk_ostream_destruct(e, stream.cast())
         );
     });
 }

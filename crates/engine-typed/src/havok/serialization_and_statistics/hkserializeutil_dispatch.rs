@@ -1,13 +1,12 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const PATCH_MANAGER_GET_UID: u32 = 0x00db_7dd0;
 const STRING_PTR_PRINTF: u32 = 0x00cb_0c70;
-const RECOMPUTE_PATCH_DEPENDENCIES: u32 = 0x00db_8670;
+
 const TAGFILE_WRITER_SAVE_SLOT: u32 = TAGFILE_WRITER_VTABLE + 0xc;
 
 const TAGFILE_WRITER_VTABLE: u32 = 0x010c_f9c8;
-
 
 fn check_tagfile_world_in_frame(
     e: &mut Engine,
@@ -93,9 +92,7 @@ const FORMAT_UNABLE_TO_VERSION: u32 = 0x010c_f9f4;
 
 const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1cb0;
 
-
-
-fn release_storage(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
+pub(in crate::havok) fn release_storage(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
     e.vcall(allocator, 0x10, &args![data, bytes]);
 }
 
@@ -127,7 +124,7 @@ pub fn check_tagfile_world(
     patch_manager: u32,
     class_registry: u32,
 ) -> u32 {
-    e.call(RECOMPUTE_PATCH_DEPENDENCIES, &args![patch_manager]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_8670, crate::havok::object_patches::hk_version_patch_manager_recompute_patch_dependencies(e, crate::word_as(patch_manager)); words patch_manager);
     // The exe's frame (`SUB ESP,0xc`, four pushes): 0x1c bytes, the class array at +0x10
     // (00d4896b).
     e.with_stack(0x1c, |e, frame| {

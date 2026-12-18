@@ -1,11 +1,5 @@
+use crate::havok::capsule_shape::copy_words;
 use engine_core::prelude::*;
-
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
 
 const CHAIN_TEXT: u32 = 0x010c_5dd8;
 

@@ -5,7 +5,6 @@ const FORMAT_OTHER: u32 = 1;
 
 const FORMAT_UNKNOWN: u32 = 0;
 
-
 // Typed from 00dcca60
 pub fn hk_tagfile_reader_detect_format(e: &mut Engine, out: u32, stream: u32) -> u32 {
     e.vcall(stream, 0x1c, &args![0x10u32]);

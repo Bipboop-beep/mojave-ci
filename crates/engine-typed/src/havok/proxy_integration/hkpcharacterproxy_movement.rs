@@ -51,7 +51,7 @@ pub(super) fn reserve_more_if_full(e: &mut Engine, array: u32, element_size: u32
     }
 }
 
-pub(super) fn memory_router(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn memory_router(e: &mut Engine) -> u32 {
     typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
 }
 

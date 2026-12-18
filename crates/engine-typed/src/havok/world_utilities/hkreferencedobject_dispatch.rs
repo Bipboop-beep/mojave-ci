@@ -1,12 +1,12 @@
 use engine_core::prelude::*;
-fn adjust_count(e: &mut Engine, this: Ptr, delta: u16) {
+pub(in crate::havok) fn adjust_count(e: &mut Engine, this: Ptr, delta: u16) {
     let count = e.mem.u16(this.addr() + 6);
     e.mem.set_u16(this.addr() + 6, count.wrapping_add(delta));
 }
 
 const LOCK_RECORD: u32 = 0x0126_81d4;
 
-fn lock_enter(e: &mut Engine, lock: u32) {
+pub(in crate::havok) fn lock_enter(e: &mut Engine, lock: u32) {
     let index = e.mem.u32(LOCK_TLS_INDEX);
     let owner = e.call(TLS_GET_VALUE, &args![index]).u32();
     if owner == OWNER_MARK {

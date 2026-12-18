@@ -1,12 +1,12 @@
-use engine_core::prelude::*;
+use crate::havok::serialization_and_statistics::hkserializeutil_dispatch::release_storage;
+use crate::havok::serialization_and_statistics::hkserializeutil_link::report_error;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const STRING_PTR_ASSIGN: u32 = 0x00cb_0c10;
-const WORLD_CONSTRUCTOR: u32 = 0x00db_b360;
+
 const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 
 const LISTENER_VTABLE: u32 = 0x010c_f9b4;
-
 
 const DEPRECATED_LOADER_SINGLETON: u32 = 0x0126_9b74;
 
@@ -19,18 +19,6 @@ const MESSAGE_WRONG_PLATFORM: u32 = 0x010c_f9d8;
 const NATIVE_PACKFILE_LOAD: u32 = 0x00dc_0cd0;
 
 const PLATFORM_LAYOUT_RULES: u32 = 0x011b_7b88;
-
-fn release_storage(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
-    e.vcall(allocator, 0x10, &args![data, bytes]);
-}
-
-fn report_error(e: &mut Engine, error_details: u32, code: u32, message: u32) {
-    if error_details != 0 {
-        e.mem.set_u32(error_details, code);
-        e.call(STRING_PTR_ASSIGN, &args![error_details + 4, message]);
-    }
-}
-
 
 // Typed from 00d485a0
 pub fn hk_serialize_util_save_tagfile(
@@ -55,7 +43,7 @@ pub fn hk_serialize_util_save_tagfile(
                 word,
             );
         }
-        e.call(WORLD_CONSTRUCTOR, &args![world]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_b360, crate::havok::object_patches::hk_data_world_native_constructor(e, crate::word_as(world)); words world);
         typed_call!(
             FAMILY,
             0x00db_b730,
@@ -149,9 +137,7 @@ pub fn load_packfile(
                 typed_call!(
                     FAMILY,
                     0x00d4_8680,
-                    crate::havok::collision_agents::load_stream_into_buffer(
-                        e, stream, buffer
-                    )
+                    crate::havok::collision_agents::load_stream_into_buffer(e, stream, buffer)
                 );
                 let data = e.mem.u32(buffer);
                 let size = e.mem.u32(buffer + 4);

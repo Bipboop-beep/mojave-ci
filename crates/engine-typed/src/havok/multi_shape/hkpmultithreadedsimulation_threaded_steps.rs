@@ -1,3 +1,7 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
+use crate::havok::multi_shape::hkpmultithreadedsimulation_geometry::add_to_word;
+use crate::havok::multi_shape::hkpmultithreadedsimulation_geometry::leave_world_scope;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,32 +10,6 @@ const POST_COLLIDE_STATE_TABLE: u32 = 0x0126_9210;
 const SIM_IN_STEP: u32 = 0x68;
 
 const SIM_WORLD: u32 = 0x0c;
-
-fn add_to_word(e: &mut Engine, addr: u32, amount: i32) {
-    let value = e.mem.u32(addr).wrapping_add(amount as u32);
-    e.mem.set_u32(addr, value);
-}
-
-fn leave_world_scope(e: &mut Engine, world: u32) {
-    add_to_word(e, world + 0x94, -1);
-    if e.mem.u32(world + 0x94) != 0 || e.mem.u8(world + 0x9c) != 0 {
-        return;
-    }
-    if e.mem.u32(world + 0x8c) != 0 {
-        typed_call!(
-            FAMILY,
-            0x00c9_1120,
-            crate::havok::hkpworld_c::flush_pending_operations(e, Ptr::new(world))
-        );
-    }
-    if e.mem.u32(world + 0xa4) == 1 && e.mem.u32(world + 0x90) != 0 {
-        typed_call!(
-            FAMILY,
-            0x00c9_1140,
-            crate::havok::hkpworld_c::flush_body_operations(e, Ptr::new(world))
-        );
-    }
-}
 
 fn step_info(start: u32, end: u32) -> [u32; 4] {
     let (start, end) = (x87_quiet_bits(start), x87_quiet_bits(end));
@@ -42,30 +20,6 @@ fn step_info(start: u32, end: u32) -> [u32; 4] {
         crate::native::to_float(1.0 / f64::from(delta))
     };
     [start, end, delta.to_bits(), inverse.to_bits()]
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 const SIM_ADD_PAIRS: u32 = 0x6c;
@@ -646,18 +600,6 @@ pub fn finish_mt_step(e: &mut Engine, this: Ptr, queue: u32, pool: u32) -> u32 {
         }
     }
     e.mem.u32(me + 0x28)
-}
-
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
 }
 
 fn load_float(bits: u32) -> f64 {

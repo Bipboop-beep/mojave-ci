@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpboxmotion_contact::sum3_sse as sum_of_three;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
+use crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::load;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
@@ -5,22 +9,8 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
     sum_of_three(mulps(a, b))
 }
 
-fn load(e: &Engine, at: Ptr) -> Vec4 {
-    let at = at.addr();
-    [
-        e.mem.f32(at),
-        e.mem.f32(at + 4),
-        e.mem.f32(at + 8),
-        e.mem.f32(at + 12),
-    ]
-}
-
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     subps(a, b)
-}
-
-fn sum_of_three(v: Vec4) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 
 // Typed from 00cd7530
@@ -96,14 +86,6 @@ pub fn weights(e: &mut Engine, p: Ptr, a: Ptr, b: Ptr, c: Ptr, out: Ptr) {
             e.mem.set_f32(out + 8, 0.0);
         }
     }
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 fn store_float(v: f64) -> u32 {

@@ -1,3 +1,5 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
 const FOUR: u32 = 0x0101_db80;
 
@@ -13,32 +15,8 @@ const RAY_TO: u32 = 0x10;
 
 type Vec4 = [f32; 4];
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 fn sum_lanes(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 // Typed from 00d2a960
@@ -107,11 +85,4 @@ pub fn internal_records_the_hit_spheres_with_their_fractions(
     }
     profile_record(e, PROFILE_END);
     hits
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

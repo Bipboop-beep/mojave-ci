@@ -1,7 +1,11 @@
+use crate::havok::agents::copy_float as copy_through_x87;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::box_contacts::hkpboxmotion_contact::sum3_sse as sum_of_three;
+use crate::havok::convex_geometry::hkpconvexradiusbuilder_display_shapes::shufps;
 use engine_core::prelude::*;
 use engine_core::sse::{mulps, subps};
 use engine_core::x87::rsqrt_estimate;
-fn load(e: &Engine, at: Ptr) -> Vec4 {
+pub(in crate::havok) fn load(e: &Engine, at: Ptr) -> Vec4 {
     let at = at.addr();
     [
         e.mem.f32(at),
@@ -15,28 +19,14 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     subps(a, b)
 }
 
-fn sum_of_three(v: Vec4) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
-}
-
 fn through_memory(value: f64) -> f64 {
     x87_load32(store_float(value))
 }
 
 type Vec4 = [f32; 4];
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 fn dot3(a: Vec4, b: Vec4) -> f32 {
     sum_of_three(mulps(a, b))
-}
-
-fn copy_through_x87(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
 }
 
 fn cross_with(x: Vec4, normal: Vec4) -> Vec4 {
@@ -182,14 +172,6 @@ pub fn frame_matrix_and_normal_follow_the_formulas(
     let first = x87_load32(e.mem.u32(factors.addr()));
     e.mem
         .set_u32(matrix + 0x30, store_float(rounded(last * -first)));
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

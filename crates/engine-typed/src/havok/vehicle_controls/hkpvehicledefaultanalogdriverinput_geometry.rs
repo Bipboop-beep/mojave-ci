@@ -20,7 +20,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|i| a[i] * b[i])
 }
 
-fn read_vec4(e: &Engine, address: u32) -> Vec4 {
+pub(in crate::havok) fn read_vec4(e: &Engine, address: u32) -> Vec4 {
     std::array::from_fn(|i| {
         f32::from_bits(
             e.mem

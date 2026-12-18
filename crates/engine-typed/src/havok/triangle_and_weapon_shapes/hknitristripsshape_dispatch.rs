@@ -1,15 +1,5 @@
+use crate::havok::character_controller::release_ni_object;
 use engine_core::prelude::*;
-
-fn release_ni_object(e: &mut Engine, object: u32) {
-    let count = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .i32();
-    if count == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 // Typed from 00ca4520
 pub fn a_triangle_is_degenerate_when_two_indices_match(

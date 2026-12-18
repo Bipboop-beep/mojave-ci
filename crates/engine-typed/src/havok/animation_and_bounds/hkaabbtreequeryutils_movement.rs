@@ -1,4 +1,10 @@
-use super::super::aabb_tree_ops::hkaabbtree_tree::{add_ps, max_ps, min_ps};
+pub(super) use crate::havok::aabb_tree_ops::hkaabbtree_tree::release_array;
+pub(super) use crate::havok::aabb_tree_ops::hkaabbtree_tree::reserve_at_least;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+pub(super) use crate::havok::mesh_pools::mul_ps;
+pub(super) use crate::havok::mesh_pools::sub_ps;
+use crate::havok::mesh_pools::{add_ps, max_ps, min_ps};
 use crate::havok::FAMILY;
 use engine_core::estimate::rcp as rcp_estimate;
 use engine_core::prelude::*;
@@ -103,11 +109,6 @@ fn next_slot(e: &mut Engine, array: u32, element_size: u32) -> u32 {
         .wrapping_add(size.wrapping_mul(element_size))
 }
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
@@ -175,13 +176,6 @@ fn all_three_le(a: Vec4, b: Vec4) -> bool {
 }
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
 
 const FLOAT_ZERO: u32 = 0x0101_1d78;
 
@@ -462,54 +456,11 @@ pub(crate) const NONE_NARROW: u16 = 0x7fff;
 
 pub(crate) const NONE_WIDE: u32 = 0x7fff_ffff;
 
-pub(crate) fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
 pub(crate) fn narrow_bounds(e: &Engine, node: u32) -> [u16; 6] {
     std::array::from_fn(|word| {
         e.mem
             .u16(node + 2 * u32::try_from(word).expect("index fits in a game word"))
     })
-}
-
-pub(crate) fn release_array(e: &mut Engine, array: u32, element_size: u32) {
-    let alloc = allocator(e);
-    let capacity = e.mem.u32(array + 8);
-    e.mem.set_u32(array + 4, 0);
-    if (capacity as i32) >= 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            alloc,
-            0x10,
-            &args![data, (capacity & CAPACITY_MASK).wrapping_mul(element_size)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
-}
-
-pub(crate) fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
-    let alloc = allocator(e);
-    let capacity = (e.mem.u32(array + 8) & CAPACITY_MASK) as i32;
-    if capacity < wanted {
-        let new_capacity = capacity.wrapping_mul(2).max(wanted);
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(alloc),
-                Ptr::new(array),
-                new_capacity,
-                element_size as i32
-            )
-        );
-    }
-}
-
-pub(crate) fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 const ZERO_VECTOR: u32 = 0x0126_7e30;

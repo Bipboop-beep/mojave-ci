@@ -1,10 +1,14 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::box_contacts::hkpboxmotion_contact::sum3_sse as sum_of_three;
+use crate::havok::convex_geometry::hkpconvexradiusbuilder_display_shapes::shufps;
 use engine_core::prelude::*;
 use engine_core::sse::{mulps, subps};
 const EPSILON: u32 = 0x0103_2980;
 
 const MINUS_EPSILON: u32 = 0x010c_b430;
 
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(a: Vec4, b: Vec4) -> Vec4 {
     subps(
         mulps(shufps(a, a, 0xc9), shufps(b, b, 0xd2)),
         mulps(shufps(a, a, 0xd2), shufps(b, b, 0xc9)),
@@ -13,15 +17,6 @@ fn cross(a: Vec4, b: Vec4) -> Vec4 {
 
 fn loaded(value: f32) -> f64 {
     x87_load32(value.to_bits())
-}
-
-fn sum_of_three(v: Vec4) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 type Vec4 = [f32; 4];
@@ -103,21 +98,6 @@ pub fn line_triangle_intersection(
     e.mem.set_u32(out_v.addr(), store_float(scaled_v));
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

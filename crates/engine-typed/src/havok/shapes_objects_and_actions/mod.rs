@@ -1,22 +1,23 @@
 //! Havok plane and tri-strips shapes, collision objects, phantoms and constraint actions in FalloutNV.exe 1.4.0.525.
-use engine_core::prelude::*;
 use crate::havok::shape_resources::BhkNiCollisionObject;
 use crate::havok::shape_resources::BhkNiTriStripsShape;
-pub mod bhkorienthingedbodyaction_dispatch;
+use engine_core::prelude::*;
 pub mod bhknitristripsshape_group;
-pub mod bhkorienthingedbodyaction_group;
-pub mod bhkplaneshape_group;
-pub mod bhkphantom_object;
-pub mod bhkpointtopathconstraint_object;
-pub mod bhkpositionconstraintmotor_object;
 pub mod bhknitristripsshape_record;
+pub mod bhkorienthingedbodyaction_dispatch;
+pub mod bhkorienthingedbodyaction_group;
 pub mod bhkorienthingedbodyaction_record;
-pub mod bhkpcollisionobject_record;
 pub mod bhkorienthingedbodyaction_service;
-pub mod bhkpositionconstraintmotor_state;
+pub mod bhkpcollisionobject_record;
 pub mod bhkpcollisionobject_streaming;
+pub mod bhkphantom_object;
+pub mod bhkplaneshape_group;
+pub mod bhkpointtopathconstraint_object;
 pub mod bhkposearray_vector;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub mod bhkpositionconstraintmotor_object;
+pub mod bhkpositionconstraintmotor_state;
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 entry!(0x00c8_7f60,bhkpcollisionobject_streaming::bhk_p_collision_object_load_binary(Ptr<BhkNiCollisionObject>, Ptr)),
 entry!(0x00c8_7f80,bhkpcollisionobject_streaming::bhk_p_collision_object_link_object(Ptr<BhkNiCollisionObject>, Ptr)),
 entry!(0x00c8_8020,bhkpcollisionobject_record::bhk_p_collision_object_hk_to_ni_transform(Ptr<BhkNiCollisionObject>)),
@@ -40,7 +41,8 @@ entry!(0x00cf_41c0,bhkpositionconstraintmotor_state::the_reader_reads_the_four_w
 entry!(0x00cf_4260,bhkpositionconstraintmotor_state::the_writer_writes_the_four_words_through_the_output_object(Ptr<BhkPositionConstraintMotor>, Ptr)),
 entry!(0x00cf_4300,bhkpositionconstraintmotor_object::bhk_position_constraint_motor_get_viewer_strings(Ptr<BhkPositionConstraintMotor>, Ptr)),
 entry!(0x00d8_6300,bhkpointtopathconstraint_object::hk_point_to_path_constraint_cinfo_clone_data(Ptr, u32, u32)),
-]}
+]
+}
 
 crate::image! {
     pub struct BhkOrientHingedBodyAction / BhkOrientHingedBodyActionImage: 0x10 {

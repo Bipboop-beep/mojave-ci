@@ -1,5 +1,6 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const BASE_VTABLE: u32 = 0x0102_e388;
 
@@ -7,7 +8,7 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
 const VISUAL_DEBUGGER_VTABLE: u32 = 0x010c_b100;
 
-fn clear_array(
+pub(in crate::havok) fn clear_array(
     e: &mut Engine,
     allocator: u32,
     data_field: u32,
@@ -29,16 +30,18 @@ fn clear_array(
     e.mem.set_u32(capacity_field, 0x8000_0000);
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 // Typed from 00cd1970
 pub fn hk_visual_debugger_destructor(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VISUAL_DEBUGGER_VTABLE);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_11a0, crate::havok::scene_attributes::hkvisualdebugger_agent::hk_visual_debugger_shutdown(e,crate::word_as(this)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_11a0,
+        crate::havok::scene_attributes::hkvisualdebugger_agent::hk_visual_debugger_shutdown(
+            e,
+            crate::word_as(this)
+        )
+    );
     let mut index = 0i32;
     while index < e.mem.i32(base + 0x20) {
         let process = e.mem.u32(

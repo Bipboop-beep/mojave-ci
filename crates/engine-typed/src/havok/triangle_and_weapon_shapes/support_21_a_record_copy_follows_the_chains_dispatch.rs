@@ -1,14 +1,5 @@
+use crate::havok::box_contacts::hkpallcdbodypaircollector_state::chain_end;
 use engine_core::prelude::*;
-fn chain_end(e: &Engine, start: u32) -> u32 {
-    let mut link = start;
-    loop {
-        let next = e.mem.u32(link + 0xc);
-        if next == 0 {
-            return link;
-        }
-        link = next;
-    }
-}
 
 // Typed from 00cbd700
 pub fn a_record_copy_follows_the_chains(e: &mut Engine, source: u32, destination: u32) {

@@ -1,9 +1,7 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const NAMED_VARIANT_SIZE: u32 = 0xc;
-
-const STRING_COMPARE: u32 = 0x00cb_0fa0;
 
 fn element_class_name(e: &mut Engine, element: u32) -> u32 {
     let variant = element + 8;
@@ -63,7 +61,7 @@ pub fn hk_root_level_container_find_object_by_type(
         if element_class_name(e, element) != 0 {
             let element = e.mem.u32(container).wrapping_add(offset);
             let class_name = element_class_name(e, element);
-            if e.call(STRING_COMPARE, &args![name, class_name]).u32() == 0 {
+            if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e, crate::word_as(name), crate::word_as(class_name)); registers name, class_name).u32() == 0 {
                 let data = e.mem.u32(container);
                 return e.mem.u32(data + 8 + (index as u32).wrapping_mul(12));
             }
@@ -92,7 +90,7 @@ pub fn find_by_name_compares_the_element_names(
     loop {
         let data = e.mem.u32(container);
         let element_name = e.mem.u32(data.wrapping_add(offset)) & 0xffff_fffe;
-        if element_name != 0 && e.call(STRING_COMPARE, &args![name, element_name]).u32() == 0 {
+        if element_name != 0 && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e, crate::word_as(name), crate::word_as(element_name)); registers name, element_name).u32() == 0 {
             let data = e.mem.u32(container);
             return e.mem.u32(data + 8 + (index as u32).wrapping_mul(12));
         }

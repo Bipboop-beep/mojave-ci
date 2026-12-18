@@ -1,34 +1,19 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const OARCHIVE_WRITE_32: u32 = 0x00d6_0940;
-const OARCHIVE_WRITE_16: u32 = 0x00d6_0920;
-const OARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
-const INPUT_OBJECT_CONSTRUCTOR: u32 = 0x00dd_abe0;
-const ROUTER_OBJECT_CONSTRUCTOR: u32 = 0x00dd_9cc0;
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-
 
 const OARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
-
-
-const STRING_LEN: u32 = 0x00cb_10d0;
 
 const ROUTER_CONSUME_COMMANDS: u32 = 0x00dd_9660;
 
 const COMMAND_ROUTER_VTABLE: u32 = 0x010d_1548;
-
 
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
 const PROCESS_HANDLER_VTABLE: u32 = 0x010d_1528;
 
 const PROCESS_VTABLE: u32 = 0x010d_1508;
-
 
 const SERVER_HANDLER_PROCESS_HANDLER_VTABLE: u32 = 0x010d_1578;
 
@@ -52,18 +37,18 @@ pub fn hk_server_process_handler_register_process(
     name: u32,
     id: u32,
 ) -> u32 {
-    let length = e.call(STRING_LEN, &args![name]).i32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e, crate::word_as(name)); registers name).i32();
     let length = if length > 0xffff { 0xffff } else { length };
     let archive = e.mem.u32(this + 0x10);
-    e.call(OARCHIVE_WRITE_32, &args![archive, length.wrapping_add(7)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(length.wrapping_add(7))); words archive, length.wrapping_add(7));
     let archive = e.mem.u32(this + 0x10);
     e.call(OARCHIVE_WRITE_BYTE, &args![archive, 0xc0u32]);
     let archive = e.mem.u32(this + 0x10);
-    e.call(OARCHIVE_WRITE_32, &args![archive, id]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(id)); words archive, id);
     let archive = e.mem.u32(this + 0x10);
-    e.call(OARCHIVE_WRITE_16, &args![archive, length]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0920, crate::havok::display_streams::hk_oarchive_write16u(e, crate::word_as(archive), crate::word_as(length)); words archive, length);
     let archive = e.mem.u32(this + 0x10);
-    e.call(OARCHIVE_WRITE_RAW, &args![archive, name, length]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_07b0, crate::havok::methods::hk_oarchive_write_raw(e, crate::word_as(archive), crate::word_as(name), crate::word_as(length)); words archive, name, length);
     0
 }
 
@@ -119,7 +104,7 @@ pub fn hk_server_process_handler_constructor(
     e.mem.set_u32(this + 0x44, 0);
     e.mem.set_u32(this + 0x48, 0);
     e.mem.set_u32(this + 0x4c, 0x8000_0000);
-    e.call(0x00dd_9600, &args![ router, this + 0xc]);
+    e.call(0x00dd_9600, &args![router, this + 0xc]);
     // The second array takes a copy of `commands` (words).
     let allocator = router_allocator(e);
     let flags = e.mem.u32(this + 0x4c);
@@ -166,7 +151,7 @@ pub fn hk_server_process_handler_constructor(
     } else {
         let allocator = router_allocator(e);
         let block = allocate_object(e, allocator, 0x10);
-        e.call(INPUT_OBJECT_CONSTRUCTOR, &args![block, input]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_abe0, crate::havok::methods::hk_i_archive_construct_3(e, crate::word_as(block), crate::word_as(input)); registers block, input).u32()
     };
     e.mem.set_u32(this + 0x14, input_object);
     let output_object = if output == 0 {
@@ -174,13 +159,22 @@ pub fn hk_server_process_handler_constructor(
     } else {
         let allocator = router_allocator(e);
         let block = allocate_object(e, allocator, 0x10);
-        typed_call!(FAMILY,0x00dd_a6e0, crate::havok::methods::hk_display_serialize_o_stream_constructor(e, Ptr::new(block), output)).addr()
+        typed_call!(
+            FAMILY,
+            0x00dd_a6e0,
+            crate::havok::methods::hk_display_serialize_o_stream_constructor(
+                e,
+                Ptr::new(block),
+                output
+            )
+        )
+        .addr()
     };
     e.mem.set_u32(this + 0x18, output_object);
     let allocator = router_allocator(e);
     let block = allocate_object(e, allocator, 0x14);
     let made = e.mem.u32(this + 0x18);
-    let made = e.call(ROUTER_OBJECT_CONSTRUCTOR, &args![block, made]).u32();
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9cc0, crate::havok::methods::hk_server_debug_display_handler_construct(e, crate::word_as(block), crate::word_as(made)); registers block, made).u32();
     let mut adjusted = 0;
     if made != 0 {
         adjusted = made.wrapping_add(8);

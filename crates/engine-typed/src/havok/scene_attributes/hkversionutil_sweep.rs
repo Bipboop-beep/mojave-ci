@@ -1,7 +1,6 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-
 
 // Typed from 00dc1230
 pub fn the_map_starts_as_zero_zero_minus_one(e: &mut Engine, classes: Ptr, extra: u32) {

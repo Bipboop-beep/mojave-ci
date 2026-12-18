@@ -2328,7 +2328,7 @@ const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 
 const MATERIAL_KIND_OF: u32 = 0x0062_05a0;
-const RELEASE_FORCE: u32 = 0x00cb_9650;
+
 const PUSH_BODY: u32 = 0x0062_b660;
 
 // Typed from 008cba30
@@ -2968,7 +2968,7 @@ fn push_target(e: &mut Engine, this: Ptr, node: u32, target_node: u32, local: &d
         )
     ));
     let impulse = x87_store32(impulse);
-    e.call(RELEASE_FORCE, &args![target_node]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9650, crate::havok::constraints_and_entities::bhkforcecontroller_link::bhk_force_controller_remove_force(e, crate::word_as(target_node)); words target_node);
     typed_call!(
         crate::havok::FAMILY,
         0x00c6_a350,

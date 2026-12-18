@@ -1,3 +1,4 @@
+use crate::havok::multi_shape::hkppaircollisionfilter_query::pair_key;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -14,16 +15,6 @@ fn halves(value: u64) -> (u32, u32) {
         u32::from_le_bytes(value.to_le_bytes()[..4].try_into().unwrap()),
         (value >> 32) as u32,
     )
-}
-
-fn pair_key(a: u32, b: u32) -> u64 {
-    let first = i64::from(a as i32) as u64;
-    let second = i64::from(b as i32) as u64;
-    if first < second {
-        (first << 32).wrapping_add(second)
-    } else {
-        (second << 32).wrapping_add(first)
-    }
 }
 
 fn store_count(e: &mut Engine, map: u32, key: u64, value: u64) {

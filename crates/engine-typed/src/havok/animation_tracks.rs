@@ -194,7 +194,7 @@ fn allocate_chunk_array(e: &mut Engine, slot: u32, array: u32, count: u32, eleme
     );
 }
 
-fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
+pub(in crate::havok) fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
 }
 
@@ -540,7 +540,7 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     store_bits(e, to, bits);
 }
 
-pub(super) fn cross(r: Vec4, v: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(r: Vec4, v: Vec4) -> Vec4 {
     let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
     let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
     sub(plus, minus)
@@ -592,7 +592,7 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
     pose_sum3(zip_with(a, b, |x, y| x * y))
 }
 
-fn element(base: u32, index: i32) -> u32 {
+pub(in crate::havok) fn element(base: u32, index: i32) -> u32 {
     base.wrapping_add((index as u32).wrapping_mul(0x30))
 }
 
@@ -1111,7 +1111,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-pub(super) fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
+pub(in crate::havok) fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
     let estimate = rsqrt_estimate(sum);
     let value = (half * estimate) * (three - (sum * estimate) * estimate);
     if sum == zero {
@@ -1617,7 +1617,7 @@ fn reserve_for(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
     }
 }
 
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
+pub(in crate::havok) fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
     let half = rotate_half(e, q, v);
     add4(add4(half, half), t)
 }
@@ -1884,7 +1884,7 @@ fn update_local(e: &mut Engine, pose: u32, index: i32, parent: u16) {
     clear_flags(e, pose, index, 0xffff_fffe);
 }
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
+pub(in crate::havok) fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
 }
 
@@ -3831,7 +3831,15 @@ pub fn hka_spline_compressed_animation_constructor(
     settings: u32,
 ) -> u32 {
     let this = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_f500, crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(e,crate::word_as(this),crate::word_as(source)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_f500,
+        crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     e.mem.set_u32(this, COMPRESSION_VTABLE);
     for at in [0x44, 0x50, 0x5c, 0x68, 0x74] {
         init_array(e, this + at);

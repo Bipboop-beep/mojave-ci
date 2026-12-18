@@ -1,11 +1,14 @@
 use super::BhkRigidBody;
+use crate::havok::ragdoll_motion::hk_body;
+use crate::havok::ragdoll_motion::lock;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::load_vector;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::multiply;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::store_vector;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_object::add_vectors;
+use crate::havok::rigid_body_serialization::bhkrigidbodyt_object::subtract;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-
-fn lock(e: &mut Engine, this: Ptr<BhkRigidBody>) {
-    engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
-}
 
 fn property_record(e: &mut Engine, body: u32) -> u32 {
     let property = e.with_stack(8, |e, out| {
@@ -44,26 +47,6 @@ const VSLOT_GET_ROTATION_OV2: u32 = 0xd8;
 
 type Vector = [f32; 4];
 
-fn add_vectors(a: Vector, b: Vector) -> Vector {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
-
-fn hk_body(e: &Engine, this: Ptr<BhkRigidBody>) -> u32 {
-    if this.is_null() {
-        0
-    } else {
-        e.get(this, BhkRigidBody::phkObject).addr()
-    }
-}
-
-fn load_vector(e: &Engine, address: u32) -> Vector {
-    [0, 4, 8, 12].map(|lane| e.mem.f32(address + lane))
-}
-
-fn multiply(a: Vector, b: Vector) -> Vector {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
-}
-
 fn rotate_half(c: Vector, q: Vector, bias: Vector) -> Vector {
     let product = multiply(c, q);
     let dot = product[2] + (product[1] + product[0]);
@@ -83,19 +66,6 @@ fn splat(value: f32) -> Vector {
 fn squared_length(vector: Vector) -> f32 {
     let squares = multiply(vector, vector);
     squares[2] + (squares[1] + squares[0])
-}
-
-fn store_vector(e: &mut Engine, address: u32, vector: Vector) {
-    for (lane, value) in vector.into_iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn subtract(a: Vector, b: Vector) -> Vector {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
 // Typed from 00c8dcb0

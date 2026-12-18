@@ -488,7 +488,7 @@ fn fill_input(e: &mut Engine, base: u32, first: u32, second: u32, ctx: u32, entr
 }
 
 /// A float copied through the x87 (`FLD`/`FSTP`).
-pub(super) fn copy_float(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_float(e: &mut Engine, from: u32, to: u32) {
     let bits = x87_quiet_bits(e.mem.u32(from));
     e.mem.set_u32(to, bits);
 }

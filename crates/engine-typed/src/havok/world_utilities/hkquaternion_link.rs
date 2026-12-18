@@ -1,22 +1,22 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::m64 as double_at;
+use crate::havok::constraint_tools::hkpcontactpointviewer_link::x87_constant as quiet_float_at;
+use crate::havok::mesh_pools::add_ps;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::mesh_pools::sub_ps;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::load_vec;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::refined_rsqrt;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::shufps;
+use crate::havok::strings_and_transforms::hkswepttransform_vector::store_vec;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-const CI_SQRT: u32 = 0x00ec_6040;
 
 const DOUBLE_HALF: u32 = 0x0101_1588;
 
 const DOUBLE_ONE: u32 = 0x0101_2070;
 
-fn double_at(e: &Engine, address: u32) -> f64 {
-    f64::from_bits(e.mem.u64(address))
-}
-
 type Vec4 = [f32; 4];
-
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
 
 fn perpendicular(e: &Engine, vector: u32) -> [u32; 4] {
     let lane = |index: u32| x87_quiet_bits(e.mem.u32(vector + 4 * index));
@@ -30,38 +30,9 @@ fn perpendicular(e: &Engine, vector: u32) -> [u32; 4] {
     result
 }
 
-fn refined_rsqrt(e: &Engine, x: f32) -> f32 {
-    let zero = e.mem.f32(FLOAT_ZERO);
-    let three = e.mem.f32(FLOAT_THREE);
-    let half = e.mem.f32(FLOAT_HALF);
-    let r = rsqrt_estimate(x);
-    let value = (half * r) * (three - (x * r) * r);
-    if x == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.into_iter().enumerate() {
-        e.mem.set_u32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            part.to_bits(),
-        );
-    }
-}
-
 fn sum_three(x: Vec4) -> f32 {
     x[2] + (x[1] + x[0])
 }
-
-const FLOAT_HALF: u32 = 0x0101_6248;
-
-const FLOAT_THREE: u32 = 0x0101_7718;
-
-const FLOAT_ZERO: u32 = 0x0101_1d78;
-
 
 const FLOAT_PI: u32 = 0x0102_b3c8;
 
@@ -73,36 +44,6 @@ const VECTOR_IDENTITY: u32 = 0x010c_71b0;
 
 const VECTOR_MINUS_HALF: u32 = 0x010c_71e0;
 
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        f32::from_bits(
-            e.mem
-                .u32(address + 4 * u32::try_from(lane).expect("index fits in a game word")),
-        )
-    })
-}
-
-fn quiet_float_at(e: &Engine, address: u32) -> u32 {
-    x87_quiet_bits(e.mem.u32(address))
-}
-
-fn shufps(a: Vec4, b: Vec4, imm: u8) -> Vec4 {
-    [
-        a[usize::from(imm & 3)],
-        a[usize::from((imm >> 2) & 3)],
-        b[usize::from((imm >> 4) & 3)],
-        b[usize::from((imm >> 6) & 3)],
-    ]
-}
-
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
-
 // Typed from 00cb2550
 pub fn quaternion_from_rotation(e: &mut Engine, rotation: Ptr, dest: Ptr) {
     let m = |e: &Engine, index: u32| e.mem.u32(rotation.addr() + 4 * index);
@@ -113,7 +54,7 @@ pub fn quaternion_from_rotation(e: &mut Engine, rotation: Ptr, dest: Ptr) {
     ));
     let result = if f32::from_bits(trace) > 0.0 {
         let s = store_float(rounded(x87_load32(trace) + one));
-        let w = store_float(e.call(CI_SQRT, &args![x87_load32(s)]).f64());
+        let w = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e, x87_load32(s)); registers x87_load32(s)).f64());
         let inv = store_float(rounded(half / x87_load32(w)));
         let lane = |first: u32, second: u32| {
             store_float(rounded(
@@ -145,7 +86,7 @@ pub fn quaternion_from_rotation(e: &mut Engine, rotation: Ptr, dest: Ptr) {
         );
         let sum = rounded(x87_load32(m(e, 5 * k)) + x87_m32(m(e, 5 * j)));
         let s = store_float(rounded(rounded(x87_load32(m(e, 5 * i)) - sum) + one));
-        let w = store_float(e.call(CI_SQRT, &args![x87_load32(s)]).f64());
+        let w = store_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e, x87_load32(s)); registers x87_load32(s)).f64());
         let inv = store_float(rounded(half / x87_load32(w)));
         let mut lanes = [0u32; 4];
         lanes[usize::try_from(i).expect("axis fits in an index")] =
@@ -230,14 +171,6 @@ pub fn hk_quaternion_remove_axis_component(e: &mut Engine, this: Ptr, axis: Ptr)
             crate::havok::world::set_axis_angle(e, this, buffer, f32::from_bits(angle))
         );
     });
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

@@ -326,7 +326,7 @@ fn add_translation(e: &mut Engine, this: Ptr<HkpConvexTranslateShape>, address: 
     store4(e, address, moved);
 }
 
-fn agent_function(
+pub(in crate::havok) fn agent_function(
     e: &Engine,
     dispatcher: u32,
     table: u32,
@@ -403,10 +403,32 @@ fn drop_last_entry_slot(e: &mut Engine, track: u32) {
     let wanted = rounded_capacity(e.mem.i32(sectors + 4));
     if wanted < 1 {
         let allocator = router_allocator(e);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(sectors),crate::word_as(4u32),crate::word_as(sectors + 0xc),crate::word_as(1u32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_09d0,
+            crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(sectors),
+                crate::word_as(4u32),
+                crate::word_as(sectors + 0xc),
+                crate::word_as(1u32)
+            )
+        );
     } else if wanted < (capacity & 0x3fff_ffff) as i32 {
         let allocator = router_allocator(e);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(sectors),crate::word_as(4u32),crate::word_as(0u32),crate::word_as(wanted as u32)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_09d0,
+            crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(sectors),
+                crate::word_as(4u32),
+                crate::word_as(0u32),
+                crate::word_as(wanted as u32)
+            )
+        );
     }
 }
 
@@ -891,7 +913,7 @@ fn shape_inheritance_entry(
     (e.mem.u32(entry), e.mem.u32(entry + 4))
 }
 
-fn shape_type(e: &Engine, body: u32) -> u32 {
+pub(in crate::havok) fn shape_type(e: &Engine, body: u32) -> u32 {
     let shape = e.mem.u32(body);
     e.mem.u32(shape + 0xc)
 }
@@ -2542,7 +2564,18 @@ pub fn hk_agent_nn_machine_destroy_agent(
         let allocator = router_allocator(e);
         let wanted = rounded_capacity(e.mem.i32(array + 4));
         if wanted < (e.mem.u32(array + 8) & 0x3fff_ffff) as i32 {
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(array),crate::word_as(8u32),crate::word_as(0u32),crate::word_as(wanted as u32)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_09d0,
+                crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(
+                    e,
+                    crate::word_as(allocator),
+                    crate::word_as(array),
+                    crate::word_as(8u32),
+                    crate::word_as(0u32),
+                    crate::word_as(wanted as u32)
+                )
+            );
         }
     }
     typed_call!(
@@ -3787,7 +3820,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     ]
 }
 
-fn inverse_rotate(columns: [Vec4; 3], v: Vec4) -> Vec4 {
+pub(in crate::havok) fn inverse_rotate(columns: [Vec4; 3], v: Vec4) -> Vec4 {
     let lower = unpcklps(columns[0], columns[1]);
     let upper = unpckhps(columns[0], columns[1]);
     let x_table = movlhps(lower, columns[2]);

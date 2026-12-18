@@ -1,3 +1,13 @@
+use crate::havok::animation_and_ragdoll::hkaskeletonmapperutils_dispatch::copy_pair_array;
+use crate::havok::animation_and_ragdoll::hkaskeletonmapperutils_dispatch::inverse_compose;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
+use crate::havok::contacts::shufps;
+use crate::havok::convex_vertices_shape::init_empty_array as clear_chain;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -32,30 +42,10 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 const CREATE_FRAME_SIZE: u32 = 0x490;
@@ -390,63 +380,6 @@ fn bone_at(e: &Engine, holder: u32, index: i32) -> u16 {
     e.mem.u16(data.wrapping_add((index as u32).wrapping_mul(2)))
 }
 
-fn copy_pair_array(e: &mut Engine, array: u32, source: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let source_size = e.mem.i32(source + 4);
-    let size = e.mem.i32(array + 4);
-    let common = if source_size > size {
-        size
-    } else {
-        source_size
-    };
-    let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < source_size {
-        let doubled = capacity.wrapping_add(capacity);
-        let wanted = if source_size < doubled {
-            doubled
-        } else {
-            source_size
-        };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                wanted,
-                8u32 as i32
-            )
-        );
-    }
-    let source_data = e.mem.u32(source);
-    let data = e.mem.u32(array);
-    if common > 0 {
-        for index in 0..common as u32 {
-            let word = e.mem.u32(source_data.wrapping_add(8 * index));
-            e.mem.set_u32(data.wrapping_add(8 * index), word);
-            let word = e.mem.u32(source_data.wrapping_add(8 * index + 4));
-            e.mem.set_u32(data.wrapping_add(8 * index + 4), word);
-        }
-    }
-    let mut from = source_data.wrapping_add((common as u32).wrapping_mul(8));
-    let mut to = data.wrapping_add((common as u32).wrapping_mul(8));
-    let mut remaining = source_size.wrapping_sub(common);
-    while remaining > 0 {
-        if to != 0 {
-            let word = e.mem.u32(from);
-            e.mem.set_u32(to, word);
-            let word = e.mem.u32(from + 4);
-            e.mem.set_u32(to + 4, word);
-        }
-        from = from.wrapping_add(8);
-        to = to.wrapping_add(8);
-        remaining -= 1;
-    }
-    e.mem.set_i32(array + 4, source_size);
-}
-
 fn hierarchy_chains(e: &mut Engine, c: &MappingContext) {
     let mut bone = 0i32;
     while bone < c.count_a as i32 {
@@ -696,12 +629,6 @@ fn bone_record(e: &Engine, skeleton: u32, bone: u16) -> u32 {
     e.mem
         .u32(skeleton + 0x18)
         .wrapping_add((signed(bone) as u32).wrapping_mul(8))
-}
-
-fn clear_chain(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
 fn hierarchy_chain(e: &mut Engine, c: &MappingContext, bone: i32) {
@@ -1277,11 +1204,6 @@ fn quad_chain(e: &mut Engine, c: &MappingContext, quad: u32) {
     free_chain(e, chain_a);
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
 fn set_bone_at(e: &mut Engine, holder: u32, index: i32, value: u16) {
     let data = e.mem.u32(holder);
     e.mem
@@ -1368,55 +1290,6 @@ fn free_chain(e: &mut Engine, array: u32) {
     e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
-fn inverse_compose(e: &mut Engine, a: u32, b: u32, out: u32) {
-    let bias = load_vec(e, ROTATION_BIAS);
-    let translation = load_vec(e, a);
-    let rotation = load_vec(e, a + 0x10);
-    let scale = load_vec(e, a + 0x20);
-    let forward = sub(
-        mul(
-            shufps(translation, translation, 0xc9),
-            shufps(rotation, rotation, 0xd2),
-        ),
-        mul(
-            shufps(translation, translation, 0xd2),
-            shufps(rotation, rotation, 0xc9),
-        ),
-    );
-    let moved = rotate_twice(forward, translation, rotation, bias);
-    let negated = xor_bits(moved, load_bits(e, SIGN_MASK));
-    let conjugate = xor_bits(load_vec(e, a + 0x10), load_bits(e, CONJUGATE_MASK));
-    let ones = load_vec(e, ONES);
-    let reciprocal_input = shufps(scale, unpckhps(scale, ones), 0xc4);
-    let inverse_scale = and_bits(
-        reciprocal_input.map(refined_reciprocal),
-        load_bits(e, XYZ_MASK),
-    );
-    let b_translation = load_vec(e, b);
-    let backward = rotate_twice(
-        cross(conjugate, b_translation),
-        b_translation,
-        conjugate,
-        bias,
-    );
-    store_vec(e, out, add_lanes(backward, negated));
-    e.with_stack(0x10, |e, copy| {
-        store_vec(e, copy.addr(), conjugate);
-        typed_call!(
-            FAMILY,
-            0x00c6_6320,
-            crate::havok::maths::quaternion_set_mul(
-                e,
-                Ptr::new(out + 0x10),
-                Ptr::new(copy.addr()),
-                Ptr::new(b + 0x10)
-            )
-        );
-    });
-    let b_scale = load_vec(e, b + 0x20);
-    store_vec(e, out + 0x20, mul(b_scale, inverse_scale));
-}
-
 fn make_room(e: &mut Engine, array: u32, size: u32) {
     let allocator = router_allocator(e);
     if e.mem.u32(array + 4) == e.mem.u32(array + 8) & CAPACITY_BITS {
@@ -1445,83 +1318,6 @@ fn push_chain_mapping(e: &mut Engine, array: u32, entry: u32) {
 fn transform_of(base: u32, bone: u16) -> u32 {
     base.wrapping_add((signed(bone) as u32).wrapping_mul(0x30))
 }
-
-const CONJUGATE_MASK: u32 = 0x010c_4c00;
-
-const ROTATION_BIAS: u32 = 0x010c_71e0;
-
-const XYZ_MASK: u32 = 0x010c_4c10;
-
-fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
-}
-
-fn rotate_twice(cross_term: Vec4, v: Vec4, q: Vec4, bias: Vec4) -> Vec4 {
-    let dot = sum3(mul(q, v));
-    let w = splat(q, 3);
-    let weighted = add_lanes(mul(w, w), bias);
-    let r = add_lanes(
-        mul(cross_term, w),
-        add_lanes(mul(weighted, v), mul([dot; 4], q)),
-    );
-    add_lanes(r, r)
-}
-
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
-fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x + y)
-}
-
-fn cross(r: Vec4, v: Vec4) -> Vec4 {
-    let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
-    let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
-    sub(plus, minus)
-}
-
-fn splat(v: Vec4, lane: u8) -> Vec4 {
-    shufps(v, v, 0x55 * lane)
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn refined_reciprocal(x: f32) -> f32 {
-    let r = rcp_estimate(x);
-    (r + r) - (r * x) * r
-}
-
-fn rcp_estimate(x: f32) -> f32 {
-    engine_core::estimate::rcp(x)
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[2], b[2], a[3], b[3]]
-}
-
-const ONES: u32 = 0x010c_7170;
-
-const SIGN_MASK: u32 = 0x010c_44d0;
 
 // Typed from 00ce55d0
 #[allow(clippy::too_many_arguments)] // Matches the engine ABI.

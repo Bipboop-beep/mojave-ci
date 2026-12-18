@@ -1,14 +1,13 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
+use crate::havok::contacts::shufps;
+use crate::havok::simple_contacts::hkpsimplecollisionresponse_agent::rows_times;
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
 const KEEP_XYZ_MASK: u32 = 0x010c_bfc0;
-
-fn rows_times(v: Vec4, first: Vec4, second: Vec4, third: Vec4) -> Vec4 {
-    add_lanes(
-        add_lanes(mul(splat(v[1]), second), mul(splat(v[0]), first)),
-        mul(splat(v[2]), third),
-    )
-}
 
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
@@ -118,41 +117,11 @@ pub fn hk_simple_constraint_util_get_point_velocity(
     store_vec(e, out, add_lanes(angular, linear));
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {

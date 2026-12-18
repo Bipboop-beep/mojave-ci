@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const ABSOLUTE_VALUE_MASK: u32 = 0x0101_7d10;
 
@@ -64,14 +65,6 @@ pub fn hk_rotation_is_orthonormal(e: &mut Engine, this: Ptr, result: u32, epsilo
     }
     e.mem.set_u8(result, u8::from(mask & 7 == 7));
     result
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

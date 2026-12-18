@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 // Typed from 00cb0fe0
 pub fn hk_string_str_casecmp(e: &mut Engine, left: u32, right: u32) -> i32 {

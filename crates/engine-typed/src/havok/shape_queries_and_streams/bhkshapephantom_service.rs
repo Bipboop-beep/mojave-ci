@@ -1,3 +1,6 @@
+use crate::havok::blend_controller::enter_scope;
+use crate::havok::blend_controller::leave_scope;
+use crate::havok::shape_queries_and_streams::bhkshape_object::store_text;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -12,49 +15,11 @@ const CLASS_RTTI: u32 = 0x0126_8224;
 
 const GAME_TRANSFORM_SIZE: u32 = 0x30;
 
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-
 const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
 
 const ROTATION_LABEL: u32 = 0x010c_604c;
 
 const TRANSLATION_LABEL: u32 = 0x010c_6050;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let thread = e.tls();
-    let saved = e.mem.u32(thread + SCOPE_WORD);
-    e.mem.set_u32(thread + SCOPE_WORD, 0x10);
-    (thread, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-fn store_text(e: &mut Engine, array: u32, text: u32) {
-    let size = u32::from(e.mem.u16(array + 0xa));
-    if size >= u32::from(e.mem.u16(array + 8)) {
-        let grow_by = u32::from(e.mem.u16(array + 0xe));
-        e.call(STRING_ARRAY_SET_SIZE, &args![array, grow_by + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(
-            crate::process::FAMILY,
-            0x0096_ae90,
-            crate::process::array::set_element(
-                e,
-                crate::word_as(array),
-                crate::word_as(size),
-                crate::word_as(slot)
-            )
-        );
-    });
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 // Typed from 00c9ed30
 pub fn bhk_shape_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
@@ -69,7 +34,7 @@ pub fn bhk_shape_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
         )
     );
     let name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     e.with_stack(TRANSFORM_SIZE, |e, transform| {
         e.with_stack(GAME_TRANSFORM_SIZE, |e, game| {

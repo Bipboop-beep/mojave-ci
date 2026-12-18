@@ -1,20 +1,16 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const CONTROLLER_RTTI: u32 = 0x0126_83f4;
-
-const FIND_CONTROLLER: u32 = 0x00a5_c570;
-
-const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 
 // Typed from 00cb9650
 pub fn bhk_force_controller_remove_force(e: &mut Engine, node: u32) {
     if node == 0 {
         return;
     }
-    let controller = e.call(FIND_CONTROLLER, &args![node, CONTROLLER_RTTI]).u32();
+    let controller = engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_c570, crate::scene::passes::get_controller(e, crate::word_as(node), crate::word_as(CONTROLLER_RTTI)); registers node, CONTROLLER_RTTI).u32();
     if controller != 0 {
-        e.call(REMOVE_CONTROLLER, &args![node, controller]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c480, crate::nimain::object_net::remove_controller(e, crate::word_as(node), crate::word_as(controller)); words node, controller);
     }
     let parent = e.vcall(node, 0xc, &args![]).u32();
     if parent == 0 {

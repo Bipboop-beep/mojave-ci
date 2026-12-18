@@ -1,7 +1,11 @@
+use crate::havok::animation_tracks::normalising_scale;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const CHAIN_TOLERANCE: u32 = 0x0107_18c0;
 
 const HALF_F32: u32 = 0x0101_6248;
@@ -9,16 +13,6 @@ const HALF_F32: u32 = 0x0101_6248;
 const THREE_F32: u32 = 0x0101_7718;
 
 const ZERO_F32: u32 = 0x0101_1d78;
-
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
 
 // Typed from 00ce5fe0
 #[allow(clippy::too_many_arguments)] // Matches the engine ABI.
@@ -98,24 +92,6 @@ pub fn fills_a_chain_mapping(
 
 type Vec4 = [f32; 4];
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
@@ -125,13 +101,6 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
         e.mem
             .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
     })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {

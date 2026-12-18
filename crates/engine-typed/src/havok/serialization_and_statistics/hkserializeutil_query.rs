@@ -1,20 +1,19 @@
-use engine_core::prelude::*;
+use crate::havok::serialization_and_statistics::hkserializeutil_dispatch::release_storage;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const CRT_MEMSET: u32 = 0x00ec_61c0;
-const STRING_PTR_CONSTRUCTOR: u32 = 0x00cb_0a60;
-const STRING_PTR_ASSIGN: u32 = 0x00cb_0c10;
+
 fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) {
     let buffer = frame + 8;
     let tail = frame + 0x88;
     let string_buf = frame + 0xc8;
     e.mem.set_u32(result, 0);
-    e.call(STRING_PTR_ASSIGN, &args![result + 4, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c10, crate::havok::operations::hk_string_ptr_operator_assign(e, crate::word_as(result + 4), crate::word_as(0u32)); words result + 4, 0u32);
     e.mem.set_u32(frame, result + 8);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00d2_cab0, crate::dispatch::forward::hk_mem_util_mem_set(e,crate::word_as(Ptr::<()>::new(result + 8)),crate::word_as(0u32 as i32),crate::word_as(4u32)); registers Ptr::<()>::new(result + 8),
             0u32 as i32,
             4u32).u32();
-    e.call(CRT_MEMSET, &args![buffer, 0u32, 0x80u32]);
+    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(buffer), crate::word_as(0u32), crate::word_as(0x80u32)); words buffer, 0u32, 0x80u32);
     e.vcall(stream, 0x1c, &args![0x80u32]);
     let bytes_read = e.vcall(stream, 0x10, &args![buffer, 0x80u32]).i32();
     e.vcall(stream, 0x20, &args![]);
@@ -27,7 +26,7 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
     e.mem.set_u8(tail + 0x28, 0);
     if bytes_read >= 8 {
         let second = e.mem.u32(buffer + 4);
-        let magic = e.call(0x00d4_83a0, &args![frame + 7, first, second]).u32();
+        let magic = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_83a0, crate::havok::methods::hk_binary_tagfile_is_binary_magic(e, crate::word_as(frame + 7), crate::word_as(first), crate::word_as(second)); registers frame + 7, first, second).u32();
         if e.mem.u8(magic) != 0 {
             e.mem.set_u32(result, FORMAT_BINARY_TAGFILE);
             return;
@@ -38,7 +37,7 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
         && e.mem.u32(buffer + 4) == PACKFILE_MAGIC_SECOND
     {
         e.mem.set_u32(result, FORMAT_PACKFILE);
-        e.call(STRING_PTR_ASSIGN, &args![result + 4, buffer + 0x28]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c10, crate::havok::operations::hk_string_ptr_operator_assign(e, crate::word_as(result + 4), crate::word_as(buffer + 0x28)); words result + 4, buffer + 0x28);
         let destination = e.mem.u32(frame);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00d2_caa0, crate::dispatch::forward::hk_mem_util_mem_cpy(e,crate::word_as(Ptr::<()>::new(destination)),crate::word_as(Ptr::<()>::new(buffer + 0x10)),crate::word_as(4u32)); registers Ptr::<()>::new(destination),
                 Ptr::<()>::new(buffer + 0x10),
@@ -60,18 +59,13 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
     let tag = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00cb_1130, crate::dispatch::forward::hk_string_str_str(e,crate::word_as(Ptr::<()>::new(buffer)),crate::word_as(Ptr::<()>::new(TAG_PACKFILE_OPEN))); registers Ptr::<()>::new(buffer),
             Ptr::<()>::new(TAG_PACKFILE_OPEN)).ptr::<()>()
     .addr();
-    e.call(STRING_BUF_CONSTRUCTOR, &args![string_buf, tag]);
-    e.call(STRING_PTR_CONSTRUCTOR, &args![frame]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1a50, crate::havok::streams_and_strings::hkstringbuf_record::hk_string_buf_hk_string_buf(e, crate::word_as(string_buf), crate::word_as(tag)); words string_buf, tag);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0a60, crate::havok::methods::hk_string_ptr_hk_string_ptr(e, crate::word_as(frame)); words frame);
     let text = e.mem.u32(string_buf);
     let found = typed_call!(
         FAMILY,
         0x00d4_8440,
-        crate::havok::simulation_operations::find_text_value(
-            e,
-            text,
-            KEY_CLASS_VERSION,
-            frame
-        )
+        crate::havok::simulation_operations::find_text_value(e, text, KEY_CLASS_VERSION, frame)
     );
 
     let assign = if found == 0 {
@@ -104,7 +98,7 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
         }
     };
     if let Some(version) = assign {
-        e.call(STRING_PTR_ASSIGN, &args![result + 4, version]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0c10, crate::havok::operations::hk_string_ptr_operator_assign(e, crate::word_as(result + 4), crate::word_as(version)); words result + 4, version);
     }
     typed_call!(
         FAMILY,
@@ -121,7 +115,6 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
     }
 }
 
-
 const FORMAT_BINARY_TAGFILE: u32 = 4;
 
 const FORMAT_PACKFILE: u32 = 2;
@@ -136,10 +129,6 @@ const PACKFILE_MAGIC_FIRST: u32 = 0x57e0_e057;
 
 const PACKFILE_MAGIC_SECOND: u32 = 0x10c0_c010;
 
-const STRING_BUF_CONSTRUCTOR: u32 = 0x00d6_1a50;
-
-
-
 const TAG_PACKFILE_OPEN: u32 = 0x010c_fa68;
 
 const TAG_PACKFILE_OPEN_CLOSE: u32 = 0x010c_fa74;
@@ -151,10 +140,6 @@ const VERSION_3_0_0: u32 = 0x010c_fa28;
 const VERSION_3_1_0: u32 = 0x010c_fa3c;
 
 const VERSION_ERROR: u32 = 0x010c_fa34;
-
-fn release_storage(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
-    e.vcall(allocator, 0x10, &args![data, bytes]);
-}
 
 // Typed from 00d48af0
 pub fn hk_serialize_util_detect_format(e: &mut Engine, stream: u32, result: u32) {

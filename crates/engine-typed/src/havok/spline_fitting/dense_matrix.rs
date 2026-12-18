@@ -335,7 +335,7 @@ pub fn cleared_product(e: &mut Engine, m: Ptr, out: Ptr, source: Ptr, scratch: P
     });
 }
 fn rows(e: &mut Engine, m: Ptr) -> i32 {
-    e.call(0x00cc_0760, &args![m]).i32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00cc_0760, crate::shader::program_creator_hlsl::get_name(e, crate::word_as(m)); registers m).i32()
 }
 fn sparse_rows(e: &mut Engine, m: Ptr) -> i32 {
     typed_call!(

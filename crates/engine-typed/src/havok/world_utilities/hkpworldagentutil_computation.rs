@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 // Typed from 00cc10b0
 pub fn hkp_world_agent_util_remove_agent(e: &mut Engine, entry: Ptr) -> u32 {

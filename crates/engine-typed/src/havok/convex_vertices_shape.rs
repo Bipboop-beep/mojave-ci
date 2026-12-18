@@ -65,7 +65,7 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const NOT_OWNED: u32 = 0x8000_0000;
 
 /// Gives the array an empty state: no data, no size, not owned.
-pub(super) fn init_empty_array(e: &mut Engine, array: u32) {
+pub(in crate::havok) fn init_empty_array(e: &mut Engine, array: u32) {
     e.mem.set_u32(array, 0);
     e.mem.set_u32(array + 4, 0);
     e.mem.set_u32(array + 8, NOT_OWNED);
@@ -289,8 +289,24 @@ pub fn bhk_convex_vertices_shape_load_binary(e: &mut Engine, this: Ptr, stream: 
             )
         );
     }
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0f40, crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(e,crate::word_as(stream),crate::word_as(cinfo + 8)));
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0f40, crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(e,crate::word_as(stream),crate::word_as(cinfo + 0x14)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_0f40,
+        crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(
+            e,
+            crate::word_as(stream),
+            crate::word_as(cinfo + 8)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_0f40,
+        crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(
+            e,
+            crate::word_as(stream),
+            crate::word_as(cinfo + 0x14)
+        )
+    );
 }
 
 // Typed from 00ccde60

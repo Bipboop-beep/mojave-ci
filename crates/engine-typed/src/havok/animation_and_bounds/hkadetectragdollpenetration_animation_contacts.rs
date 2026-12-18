@@ -1,3 +1,9 @@
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::release_array;
+use crate::havok::animation_and_bounds::hkadefaultanimatedreferenceframe_reference_frame::copy_16_bytes;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::mesh_pools::max_ps;
+use crate::havok::mesh_pools::min_ps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -24,13 +30,6 @@ fn bone_transform(e: &mut Engine, pose: u32, bone: i32) -> u32 {
     }
 }
 
-fn copy_16_bytes(e: &mut Engine, from: u32, to: u32) {
-    for word in 0..4 {
-        let value = e.mem.u32(from.wrapping_add(4 * word));
-        e.mem.set_u32(to.wrapping_add(4 * word), value);
-    }
-}
-
 fn state_slot(e: &Engine, this: u32, bone: i32) -> u32 {
     e.mem
         .u32(this + 0x18)
@@ -46,57 +45,7 @@ fn store_lanes(e: &mut Engine, at: u32, lanes: Vec4) {
     }
 }
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
 type Vec4 = [f32; 4];
-
-fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dst[lane] > src[lane] {
-            dst[lane]
-        } else {
-            src[lane]
-        }
-    })
-}
-
-fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dst[lane] < src[lane] {
-            dst[lane]
-        } else {
-            src[lane]
-        }
-    })
-}
-
-fn release_array(e: &mut Engine, array: u32, element_size: u32) {
-    let alloc = allocator(e);
-    let capacity = e.mem.u32(array + 8);
-    e.mem.set_u32(array + 4, 0);
-    if (capacity as i32) >= 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            alloc,
-            0x10,
-            &args![data, (capacity & CAPACITY_MASK).wrapping_mul(element_size)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
-}
-
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 // Typed from 00d1fb00
 pub fn hka_detect_ragdoll_penetration_detect_penetration(

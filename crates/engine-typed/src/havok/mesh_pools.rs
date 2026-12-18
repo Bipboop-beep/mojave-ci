@@ -72,7 +72,7 @@ fn add_located_distance(e: &mut Engine, this: Ptr, point: Vec4, sum_bits: &mut u
     });
 }
 
-pub(super) fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] + b[lane])
 }
 
@@ -715,7 +715,7 @@ pub(crate) fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
     })
 }
 
-pub(super) fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] * b[lane])
 }
 
@@ -936,7 +936,7 @@ pub(crate) fn static_zero_pair(e: &mut Engine) -> (u32, u32) {
     (e.mem.u32(0x0126_ebe8), e.mem.u32(0x0126_ebec))
 }
 
-pub(super) fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
@@ -2328,7 +2328,16 @@ pub fn mesh_enumerate_triangle_overlaps(
         e.mem.set_u32(collector + 4, 0);
         e.mem.set_u32(collector + 8, 0);
         e.mem.set_u32(collector + 0xc, 0x8000_0000);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(query),crate::word_as(3u32),crate::word_as(aabb)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(query),
+                crate::word_as(3u32),
+                crate::word_as(aabb)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d1_d570,
@@ -2410,7 +2419,16 @@ pub fn get_loop_surface_area(e: &mut Engine, edges: Ptr) -> f32 {
         }
         let positions = e.mem.u32(array);
         let size = e.mem.u32(array + 4);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(positions),crate::word_as(size),crate::word_as(aabb)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(positions),
+                crate::word_as(size),
+                crate::word_as(aabb)
+            )
+        );
         let minimum = load_vec(e, aabb);
         let maximum = load_vec(e, aabb + 0x10);
         let extent = sub_ps(maximum, minimum);
@@ -2923,7 +2941,14 @@ pub fn hkgp_mesh_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t + 0x2c, 0);
     e.mem.set_u32(t + 0x30, 0);
     e.mem.set_u32(t, 0x010e_b000);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c110, crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(e,crate::word_as(t + 0x40)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_c110,
+        crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(
+            e,
+            crate::word_as(t + 0x40)
+        )
+    );
     let tolerance = e.mem.u32(0x010d_51c4);
     for offset in [0xc0u32, 0xcc, 0xd8] {
         e.mem.set_u32(t + offset, 0);
@@ -3362,7 +3387,16 @@ pub fn hkgp_mesh_prism_shape_get_bounding_box(e: &mut Engine, this: Ptr, out: Pt
             point[3] = f32::from_bits(index | 0x3f00_0000);
             store_vec(e, local.addr() + 0x10 * index, point);
         }
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(local),crate::word_as(6u32),crate::word_as(out)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(local),
+                crate::word_as(6u32),
+                crate::word_as(out)
+            )
+        );
     });
     out
 }

@@ -1367,7 +1367,17 @@ pub fn number_marked_groups(
     if (next as i32) <= count {
         let restored = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), marks);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_82c0, crate::havok::strings_and_transforms::hkunionfind_link::hk_union_find_reindex(e,crate::word_as(union_find),crate::word_as(slot),crate::word_as(next),crate::word_as(parents)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d2_82c0,
+                crate::havok::strings_and_transforms::hkunionfind_link::hk_union_find_reindex(
+                    e,
+                    crate::word_as(union_find),
+                    crate::word_as(slot),
+                    crate::word_as(next),
+                    crate::word_as(parents)
+                )
+            );
             e.mem.u32(slot.addr())
         });
         let router = engine_core::typed_call!(
@@ -1488,7 +1498,17 @@ pub fn merge_light_groups(
     }
     let restored = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), marks);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_82c0, crate::havok::strings_and_transforms::hkunionfind_link::hk_union_find_reindex(e,crate::word_as(union_find),crate::word_as(slot),crate::word_as(next_group as u32),crate::word_as(parents)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_82c0,
+            crate::havok::strings_and_transforms::hkunionfind_link::hk_union_find_reindex(
+                e,
+                crate::word_as(union_find),
+                crate::word_as(slot),
+                crate::word_as(next_group as u32),
+                crate::word_as(parents)
+            )
+        );
         e.mem.u32(slot.addr())
     });
     let router = engine_core::typed_call!(
@@ -1825,7 +1845,17 @@ pub fn internal_activate_island(e: &mut Engine, world: Ptr, island: Ptr, flag: u
     let island_time = x87_quiet_bits(e.mem.u32(island + ISLAND_TIME));
     let step_time = x87_quiet_bits(e.mem.u32(world + WORLD_STEP_TIME));
     let collision_input = e.mem.u32(world + WORLD_COLLISION_INPUT);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0ed0, crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(e,crate::word_as(island),crate::word_as(island_time),crate::word_as(step_time),crate::word_as(collision_input)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_0ed0,
+        crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(
+            e,
+            crate::word_as(island),
+            crate::word_as(island_time),
+            crate::word_as(step_time),
+            crate::word_as(collision_input)
+        )
+    );
     let entities = e.mem.u32(island + ISLAND_ENTITIES);
     let first_entity = e.mem.u32(entities);
     e.call(ADD_REFERENCE, &args![first_entity]);

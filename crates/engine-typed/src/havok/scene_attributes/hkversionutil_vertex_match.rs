@@ -1,5 +1,5 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn struct_class_matches(e: &mut Engine, member: Ptr) -> bool {
     let struct_class = typed_call!(

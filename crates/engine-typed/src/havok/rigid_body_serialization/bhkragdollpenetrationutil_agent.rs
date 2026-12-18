@@ -1,3 +1,7 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
+use crate::havok::keyframe::add as addps;
+use crate::havok::keyframe::mul as mulps;
+use crate::havok::keyframe::sub as subps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -107,11 +111,6 @@ fn add_extra_bones(e: &mut Engine, skeleton: u32, body_count: u32, extras: u32, 
         }
         record += 1;
     }
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
 }
 
 fn relative_transform(e: &mut Engine, destination: u32, rigid_body: u32, parent_body: u32) {
@@ -236,7 +235,13 @@ fn report_missing_name(e: &mut Engine) {
     });
 }
 
-fn reserve(e: &mut Engine, array: u32, needed: i32, element: u32, double: bool) {
+pub(in crate::havok) fn reserve(
+    e: &mut Engine,
+    array: u32,
+    needed: i32,
+    element: u32,
+    double: bool,
+) {
     let heap = allocator(e);
     let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
     if capacity < needed {
@@ -293,10 +298,6 @@ const TWO_DOUBLE: u32 = 0x0101_1590;
 
 const UNIT_SCALE_VECTOR: u32 = 0x010c_7170;
 
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
-}
-
 fn bitwise(a: Vec4, mask: [u32; 4], combine: fn(u32, u32) -> u32) -> Vec4 {
     [
         f32::from_bits(combine(a[0].to_bits(), mask[0])),
@@ -315,17 +316,13 @@ fn load_mask(e: &Engine, address: u32) -> [u32; 4] {
     ]
 }
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec(e: &Engine, address: u32) -> Vec4 {
     [
         e.mem.f32(address),
         e.mem.f32(address + 4),
         e.mem.f32(address + 8),
         e.mem.f32(address + 12),
     ]
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
 }
 
 fn pair_length(v: Vec4) -> f32 {
@@ -337,7 +334,7 @@ fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
 }
 
-fn refined_rsqrt(sum: f32, half: f32, three: f32) -> f32 {
+pub(in crate::havok) fn refined_rsqrt(sum: f32, half: f32, three: f32) -> f32 {
     let estimate = rsqrt_estimate(sum);
     let step = three - (sum * estimate) * estimate;
     let value = (half * estimate) * step;
@@ -348,7 +345,7 @@ fn refined_rsqrt(sum: f32, half: f32, three: f32) -> f32 {
     }
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let select = |lane: u8| usize::from((imm >> (2 * lane)) & 3);
     [
         dst[select(0)],
@@ -362,17 +359,13 @@ fn splat(value: f32) -> Vec4 {
     [value; 4]
 }
 
-fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
     for (lane, value) in vector.iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),
             *value,
         );
     }
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
 fn sum_xyz(v: Vec4) -> f32 {

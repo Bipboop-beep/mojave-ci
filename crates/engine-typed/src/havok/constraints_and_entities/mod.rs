@@ -1,20 +1,21 @@
 //! Havok constraints, entities and geometry helpers in FalloutNV.exe 1.4.0.525.
 use engine_core::prelude::*;
-pub mod bhkforcecontroller_agent;
 pub mod bhkdashpotaction_dispatch;
-pub mod bhkentity_group;
-pub mod bhkfixedconstraint_link;
-pub mod bhkforcecontroller_link;
-pub mod bhkgenericconstraint_link;
 pub mod bhkdashpotaction_object;
-pub mod bhkextradata_object;
-pub mod bhkfixedconstraint_object;
-pub mod bhkforcecontroller_object;
 pub mod bhkdashpotaction_sdk;
-pub mod bhkgeometryutil_sdk;
 pub mod bhkdashpotaction_service;
+pub mod bhkentity_group;
 pub mod bhkextendedmeshshape_state;
-pub fn funcs()->Vec<(u32,AbiFn)>{vec![
+pub mod bhkextradata_object;
+pub mod bhkfixedconstraint_link;
+pub mod bhkfixedconstraint_object;
+pub mod bhkforcecontroller_agent;
+pub mod bhkforcecontroller_link;
+pub mod bhkforcecontroller_object;
+pub mod bhkgenericconstraint_link;
+pub mod bhkgeometryutil_sdk;
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
 entry!(0x00c9_d4f0,bhkentity_group::bhk_entity_load_binary(Ptr<BhkEntity>, u32)),
 entry!(0x00c9_d530,bhkentity_group::bhk_entity_save_binary(Ptr<BhkEntity>, u32)),
 entry!(0x00c9_d6b0,bhkentity_group::bhk_entity_get_viewer_strings(Ptr<BhkEntity>, u32)),
@@ -43,8 +44,8 @@ entry!(0x00cc_be10,bhkextendedmeshshape_state::bhk_extended_mesh_shape_create_cl
 entry!(0x00d5_0140,bhkgenericconstraint_link::create_data_builds_the_block_once(Ptr) -> u32),
 entry!(0x00d5_01f0,bhkgenericconstraint_link::bhk_generic_constraint_create_clone(Ptr, u32) -> u32),
 entry!(0x00d5_a510,bhkgeometryutil_sdk::bhk_geometry_util_compute_planes_from_vertices(Ptr, u32, Ptr)),
-]}
-
+]
+}
 
 crate::image! {
     pub struct BhkEntity / BhkEntityImage: 0x14 {

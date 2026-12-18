@@ -1,6 +1,6 @@
 use super::ForwardingPackfileListerer;
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 fn forward_data_object_in_frame(
     e: &mut Engine,
@@ -54,7 +54,17 @@ fn forward_data_object_in_frame(
         let class_cell = e.mem.u32(pair + 4);
         let changed = object_cell != e.mem.u32(pair + 8) || class_cell != class;
         if changed {
-            typed_call!(FAMILY,0x00d4_93e0, crate::havok::methods::forwarding_packfile_listerer_wrap_object(e, this.cast(), out, object_cell, class_cell));
+            typed_call!(
+                FAMILY,
+                0x00d4_93e0,
+                crate::havok::methods::forwarding_packfile_listerer_wrap_object(
+                    e,
+                    this.cast(),
+                    out,
+                    object_cell,
+                    class_cell
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x00db_a660,

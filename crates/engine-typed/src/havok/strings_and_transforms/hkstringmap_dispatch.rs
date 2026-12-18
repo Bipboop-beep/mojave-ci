@@ -2,7 +2,7 @@ use super::HkCachedHashMap;
 use engine_core::prelude::*;
 const EMPTY: u32 = 0xffff_ffff;
 
-fn word_address(e: &Engine, this: Ptr<HkCachedHashMap>, index: u32) -> u32 {
+pub(in crate::havok) fn word_address(e: &Engine, this: Ptr<HkCachedHashMap>, index: u32) -> u32 {
     e.get(this, HkCachedHashMap::m_elem)
         .wrapping_add(index.wrapping_mul(4))
 }

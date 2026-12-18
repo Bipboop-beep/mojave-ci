@@ -1,14 +1,21 @@
-use engine_core::prelude::*;
+use crate::havok::sdk::add4 as lanes_add;
+use crate::havok::sdk::mul4 as lanes_mul;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
+pub(in crate::havok) fn load_lanes(e: &Engine, address: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
     })
 }
 
-fn set_centres_of_mass(e: &mut Engine, state: u32, transform: u32, translation: Lanes) {
+pub(in crate::havok) fn set_centres_of_mass(
+    e: &mut Engine,
+    state: u32,
+    transform: u32,
+    translation: Lanes,
+) {
     let time = x87_quiet_bits(e.mem.u32(state + 0x4c));
     let local = load_lanes(e, state + 0x80);
     let rotated = rotated_by_columns(e, transform, local);
@@ -23,7 +30,7 @@ fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
+pub(in crate::havok) fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
     for (lane, word) in value.iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),
@@ -34,11 +41,7 @@ fn store_lanes(e: &mut Engine, address: u32, value: Lanes) {
 
 type Lanes = [f32; 4];
 
-fn lanes_add(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn rotated_by_columns(e: &Engine, transform: u32, v: Lanes) -> Lanes {
+pub(in crate::havok) fn rotated_by_columns(e: &Engine, transform: u32, v: Lanes) -> Lanes {
     rotate(
         v,
         load_lanes(e, transform),
@@ -47,13 +50,9 @@ fn rotated_by_columns(e: &Engine, transform: u32, v: Lanes) -> Lanes {
     )
 }
 
-fn rotate(v: Lanes, c0: Lanes, c1: Lanes, c2: Lanes) -> Lanes {
+pub(in crate::havok) fn rotate(v: Lanes, c0: Lanes, c1: Lanes, c2: Lanes) -> Lanes {
     let mixed = lanes_add(lanes_mul(splat(v[1]), c1), lanes_mul(splat(v[0]), c0));
     lanes_add(mixed, lanes_mul(splat(v[2]), c2))
-}
-
-fn lanes_mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
 }
 
 // Typed from 00cf1f80

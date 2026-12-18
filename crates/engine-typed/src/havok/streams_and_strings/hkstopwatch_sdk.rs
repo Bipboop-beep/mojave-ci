@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const SYSTEM_CLOCK: u32 = 0x0126_9cc0;
 
@@ -11,14 +12,6 @@ pub fn hk_stopwatch_divide64(_e: &mut Engine, dividend: u64, divisor: u64) -> f3
 pub fn hk_stopwatch_get_tick_counter(e: &mut Engine) -> u64 {
     let clock = e.mem.u32(SYSTEM_CLOCK);
     e.vcall(clock, 0xc, &args![]).u64()
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

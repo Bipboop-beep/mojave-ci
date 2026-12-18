@@ -1,15 +1,15 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::mesh_pools::add_ps;
+use crate::havok::mesh_pools::mul_ps;
+use crate::havok::mesh_pools::sub_ps;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 type Vec4 = [f32; 4];
 
 const VECTOR_ONES: u32 = 0x010e_c7f0;
 
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec(e: &Engine, address: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         f32::from_bits(
             e.mem
@@ -18,11 +18,7 @@ fn load_vec(e: &Engine, address: u32) -> Vec4 {
     })
 }
 
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn refined_rsqrt(e: &Engine, x: f32) -> f32 {
+pub(in crate::havok) fn refined_rsqrt(e: &Engine, x: f32) -> f32 {
     let zero = e.mem.f32(FLOAT_ZERO);
     let three = e.mem.f32(FLOAT_THREE);
     let half = e.mem.f32(FLOAT_HALF);
@@ -45,7 +41,7 @@ fn rsqrt_estimate(x: f32) -> f32 {
     engine_core::estimate::rsqrt(x)
 }
 
-fn shufps(a: Vec4, b: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(a: Vec4, b: Vec4, imm: u8) -> Vec4 {
     [
         a[usize::from(imm & 3)],
         a[usize::from((imm >> 2) & 3)],
@@ -54,17 +50,13 @@ fn shufps(a: Vec4, b: Vec4, imm: u8) -> Vec4 {
     ]
 }
 
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
     for (lane, part) in value.into_iter().enumerate() {
         e.mem.set_u32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),
             part.to_bits(),
         );
     }
-}
-
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 fn sum_four(x: Vec4) -> f32 {
@@ -110,14 +102,6 @@ pub fn hk_swept_transform_approx_transform_at(e: &mut Engine, this: Ptr, time: f
     let rotated = add_ps(sum, by_z);
     let translation = sub_ps(load_vec(e, out.addr() + 0x30), rotated);
     store_vec(e, out.addr() + 0x30, translation);
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
 }
 
 fn store_float(v: f64) -> u32 {

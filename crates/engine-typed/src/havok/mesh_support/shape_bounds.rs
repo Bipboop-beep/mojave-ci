@@ -9,6 +9,8 @@ use super::shared::scaled_offset;
 use super::shared::shufps;
 use super::shared::store_rows;
 use super::shared::subps;
+use crate::havok::geometry_support::shared::load_vec_at as load_vec;
+use crate::havok::geometry_support::shared::store_vec_at as store_vec;
 
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -263,22 +265,6 @@ const HALF_VECTOR: u32 = 0x010c_71d0;
 const POINT_BUFFER: u32 = 0x0126_ec10;
 
 const SECOND_FORM_VTABLE: u32 = 0x010c_749c;
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.iter().enumerate() {
-        e.mem.set_f32(
-            address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *part,
-        );
-    }
-}
 
 // Typed from 00e3d3f0
 pub fn whole_shape_writes_the_transposed_points_and_the_box(

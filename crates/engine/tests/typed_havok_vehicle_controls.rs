@@ -2583,7 +2583,13 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 HkpVehicleLinearCastWheelCollide,
             >
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00d0_7c80, 0x00d0_7de0, 0x00e3_6b20])
+        .goes_by_address(&[
+            0x00c8_5750,
+            0x00c9_08c0,
+            0x00d0_7c80,
+            0x00d0_7de0,
+            0x00e3_6b20,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

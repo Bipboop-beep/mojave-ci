@@ -416,7 +416,15 @@ const VTABLE_POST_SIMULATION_LISTENER_BASE: u32 = 0x010c_cf7c;
 /// viewer's), and the body array (`+0x30`) starts empty with the capacity word `0x80000000`.
 pub fn viewer_construct(e: &mut Engine, this: Ptr, context: u32) -> Ptr {
     let me = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(context)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_ccb0,
+        crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem
         .set_u32(me.wrapping_add(0x28), VTABLE_ENTITY_LISTENER_BASE);
     e.mem

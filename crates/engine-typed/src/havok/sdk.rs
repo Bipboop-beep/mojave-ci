@@ -81,17 +81,17 @@ pub(super) fn max_lane(dest: f32, src: f32) -> f32 {
 }
 
 /// `ADDPS` per lane.
-pub(super) fn add4(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn add4(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|lane| a[lane] + b[lane])
 }
 
 /// `SUBPS` per lane.
-pub(super) fn sub4(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn sub4(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 /// `MULPS` per lane.
-pub(super) fn mul4(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn mul4(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|lane| a[lane] * b[lane])
 }
 

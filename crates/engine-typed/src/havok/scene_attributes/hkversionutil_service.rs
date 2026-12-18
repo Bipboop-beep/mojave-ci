@@ -1,17 +1,12 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
-
 const LAYOUT_RULES: u32 = 0x011b_7b88;
-
-
 
 const MAP_INSERT: u32 = 0x00cb_1870;
 
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 
 // Typed from 00dc12c0
 pub fn copy_some_objects(

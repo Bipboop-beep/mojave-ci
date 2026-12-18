@@ -1,27 +1,13 @@
 use super::BhkWorld;
+use crate::havok::blend_controller::leave_scope;
+use crate::havok::display_streams::object_is_registered;
+use crate::havok::world_queries::enter_scope;
+use crate::havok::world_queries::hk_world;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn hk_world(e: &mut Engine, this: Ptr) -> u32 {
-    e.vcall(this.addr(), SLOT_GET_HK_WORLD, &[]).u32()
-}
-
-const SLOT_GET_HK_WORLD: u32 = 0x94;
 
 const GLOBAL_ZERO_VECTOR: u32 = 0x0126_7e30;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let tls = e.tls();
-    let saved = e.mem.u32(tls + SCOPE_WORD);
-    e.mem.set_u32(tls + SCOPE_WORD, 0x10);
-    (tls, saved)
-}
-
-fn leave_scope(e: &mut Engine, scope: (u32, u32)) {
-    e.mem.set_u32(scope.0 + SCOPE_WORD, scope.1);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
 
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
@@ -52,8 +38,7 @@ fn body_for_move(e: &mut Engine, collision: u32, body: u32) -> u32 {
             crate::word_as(GLOBAL_BODY_CHECK_TABLE),
             crate::word_as(body)
         )
-    )
-    {
+    ) {
         return body;
     }
     let cloned = e.vcall(body, 0x40, &[]).u32();
@@ -186,11 +171,6 @@ fn move_body_to_other(e: &mut Engine, node: Ptr, other: Ptr, collision: u32, bod
     });
 }
 
-fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
-    let record = e.call(OBJECT_RECORD, &args![object]).u32();
-    record != 0 && e.mem.u32(record + 0xc) & 2 != 0
-}
-
 const GLOBAL_BODY_CHECK_TABLE: u32 = 0x0126_83c8;
 
 const GLOBAL_BODY_ZERO_ARGUMENT: u32 = 0x0126_83b0;
@@ -198,8 +178,6 @@ const GLOBAL_BODY_ZERO_ARGUMENT: u32 = 0x0126_83b0;
 const GLOBAL_QUATERNION_BIAS: u32 = 0x010c_71e0;
 
 const NI_TO_HK_TRANSFORM: u32 = 0x0056_df80;
-
-const OBJECT_RECORD: u32 = 0x00c4_3490;
 
 fn read_vector(e: &mut Engine, address: u32) -> [f32; 4] {
     [

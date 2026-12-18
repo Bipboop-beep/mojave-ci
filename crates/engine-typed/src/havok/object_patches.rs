@@ -699,7 +699,13 @@ fn first_occupied_slot(e: &Engine, map: u32, from: i32) -> i32 {
     slot
 }
 
-fn free_storage(e: &mut Engine, allocator: u32, data: u32, capacity: u32, element_size: u32) {
+pub(in crate::havok) fn free_storage(
+    e: &mut Engine,
+    allocator: u32,
+    data: u32,
+    capacity: u32,
+    element_size: u32,
+) {
     if (capacity as i32) >= 0 {
         e.vcall(
             allocator,

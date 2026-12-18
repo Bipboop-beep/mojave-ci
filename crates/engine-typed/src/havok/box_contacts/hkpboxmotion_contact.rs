@@ -66,7 +66,7 @@ fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], b[0], a[1], b[1]]
 }
 
-fn sum3_sse(v: Vec4) -> f32 {
+pub(in crate::havok) fn sum3_sse(v: Vec4) -> f32 {
     engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 

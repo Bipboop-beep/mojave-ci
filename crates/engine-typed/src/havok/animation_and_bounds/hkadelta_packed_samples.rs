@@ -1,3 +1,4 @@
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 fn add_delta(first: u32, second: u32) -> u32 {
     store_float(rounded(super::combine(
@@ -33,14 +34,6 @@ pub fn hk_inverse_delta_transform(e: &mut Engine, values: Ptr, count: u32) {
             e.mem.set_u32(at, running);
             at = at.wrapping_add(4);
         }
-    }
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
     }
 }
 

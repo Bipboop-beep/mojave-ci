@@ -1,3 +1,4 @@
+use crate::havok::vehicle_controls::hkpvehicledefaultanalogdriverinput_geometry::read_vec4;
 use engine_core::prelude::*;
 const FIRST_EXPONENT_BITS: u64 = 0x3fb1_1111_2000_0000;
 
@@ -15,15 +16,6 @@ fn load(e: &Engine, address: u32) -> f64 {
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|i| a[i] * b[i])
-}
-
-fn read_vec4(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|i| {
-        f32::from_bits(
-            e.mem
-                .u32(address + 4 * u32::try_from(i).expect("index fits in a game word")),
-        )
-    })
 }
 
 fn sub(a: Vec4, b: Vec4) -> Vec4 {

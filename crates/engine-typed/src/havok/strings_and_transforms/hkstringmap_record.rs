@@ -1,11 +1,7 @@
 use super::HkCachedHashMap;
+use crate::havok::strings_and_transforms::hkstringmap_dispatch::word_address;
 use engine_core::prelude::*;
 const EMPTY: u32 = 0xffff_ffff;
-
-fn word_address(e: &Engine, this: Ptr<HkCachedHashMap>, index: u32) -> u32 {
-    e.get(this, HkCachedHashMap::m_elem)
-        .wrapping_add(index.wrapping_mul(4))
-}
 
 // Typed from 00d87760
 pub fn hk_cached_hash_map_clear(e: &mut Engine, this: Ptr<HkCachedHashMap>) {

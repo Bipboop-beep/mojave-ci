@@ -1,3 +1,6 @@
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::load_vec;
+use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -11,29 +14,6 @@ const VTABLE: u32 = 0x010e_222c;
 type Vec4 = [f32; 4];
 
 const ZERO: u32 = 0x0101_1d78;
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn load_vec(e: &Engine, at: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn store_vec(e: &mut Engine, at: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00e3c680
 pub fn initialize_ray_shape(e: &mut Engine, this: Ptr, rays: Ptr, count: i32, scale: f32) -> Ptr {

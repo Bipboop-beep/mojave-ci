@@ -1,15 +1,10 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
+use crate::havok::physics_context::hkpplaneshape_callback::plane_distance;
 use engine_core::prelude::*;
-type Vec4 = [f32; 4];
 
 const PLANE: u32 = 0x10;
-
-fn plane_distance(first: Vec4, second: Vec4, plane_offset: f32) -> f32 {
-    let p = engine_core::sse::mulps(first, second);
-    engine_core::sse::add(
-        engine_core::sse::add(p[2], plane_offset),
-        engine_core::sse::add(p[1], p[0]),
-    )
-}
 
 // Typed from 00d55160
 pub fn plane_shape_collide_spheres(e: &mut Engine, this: Ptr, spheres: u32, output: u32) {
@@ -40,28 +35,6 @@ pub fn plane_shape_collide_spheres(e: &mut Engine, this: Ptr, spheres: u32, outp
     }
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

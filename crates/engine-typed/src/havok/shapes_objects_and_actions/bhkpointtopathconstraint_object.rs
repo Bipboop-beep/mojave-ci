@@ -1,24 +1,10 @@
-use engine_core::prelude::*;
+use crate::havok::actions::enter_scope;
+use crate::havok::hinge_constraints::bhklimitedhingeconstraint_object::allocate_sized;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
 const DATA_SIZE: u32 = 0xb0;
-
-fn allocate_sized(e: &mut Engine, size: u32) -> u32 {
-    let heap = allocator(e);
-    let block = e.vcall(heap, 4, &args![size]).u32();
-    e.mem.set_u16(
-        block + 4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00d86300
 pub fn hk_point_to_path_constraint_cinfo_clone_data(
@@ -35,10 +21,7 @@ pub fn hk_point_to_path_constraint_cinfo_clone_data(
         target = typed_call!(
             FAMILY,
             0x00de_e750,
-            crate::havok::geometry_vectors::point_to_path_construct(
-                e,
-                Ptr::new(block)
-            )
+            crate::havok::geometry_vectors::point_to_path_construct(e, Ptr::new(block))
         )
         .addr();
     }
@@ -60,15 +43,6 @@ pub fn hk_point_to_path_constraint_cinfo_clone_data(
             }
         }
     }
-    e.call(CINFO_CLONE_DATA, &args![this, target, info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a1b0, crate::havok::bhk_constraint::hk_constraint_cinfo_clone_data(e, crate::word_as(this), crate::word_as(target), crate::word_as(info)); words this, target, info);
     e.mem.set_u32(word, saved);
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
 }

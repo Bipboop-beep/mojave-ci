@@ -1,6 +1,5 @@
-use crate::havok::FAMILY;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 const ACTIONS: u32 = 0x20;
 
 const BODIES: u32 = 0x08;
@@ -46,11 +45,6 @@ fn array_assign(e: &mut Engine, array: u32, other: u32) {
 }
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00d06290
 pub fn assignment_copies_the_arrays_the_name_and_the_trailing_fields(

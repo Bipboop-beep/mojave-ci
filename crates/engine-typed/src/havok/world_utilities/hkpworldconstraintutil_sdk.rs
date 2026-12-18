@@ -1,17 +1,13 @@
-use engine_core::prelude::*;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-const MEM_MOVE: u32 = 0x00cb_1270;
-const ATOM_ADD_MODIFIER_DATA: u32 = 0x00d2_2090;
 
 const FIRST_MODIFIER_TYPE: u16 = 0x17;
 
 const SIZE_TABLE: u32 = 0x010c_b7a8;
 
-
 const RECORD_SIZE: u32 = 0x30;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-
 
 // Typed from 00d275a0
 pub fn hkp_world_constraint_util_update_father_of_moved_atom(
@@ -126,7 +122,7 @@ pub fn hkp_world_constraint_util_remove_and_delete_modifier(
             // The 16-byte info (zeroed) and, after it, the flag byte (zero), as in the exe.
             let info = buffer.addr();
             let flag = info + 0x10;
-            e.call(ATOM_ADD_MODIFIER_DATA, &args![removed, info, flag]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_2090, crate::havok::collision_utilities::hkpconstraintatom_query::hkp_modifier_constraint_atom_add_modifier_data_to_constraint_info(e, crate::word_as(removed), crate::word_as(info), crate::word_as(flag)); words removed, info, flag);
             let body_b = e.mem.u32(inst + 0x18);
             let body_a = e.mem.u32(inst + 0x14);
             let bodies = e.mem.u8(body_b + 0xd2) | e.mem.u8(body_a + 0xd2);
@@ -235,7 +231,7 @@ pub fn hkp_world_constraint_util_remove_constraint(e: &mut Engine, instance: Ptr
             .u32(master + 0xc4)
             .wrapping_sub(source)
             .wrapping_add(e.mem.u32(master + 0xc0));
-        e.call(MEM_MOVE, &args![runtime, source, bytes]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00cb_1270, crate::dispatch::forward::hk_string_mem_move(e, crate::word_as(runtime), crate::word_as(source), crate::word_as(bytes)); words runtime, source, bytes);
         let used = e.mem.u32(master + 0xc4);
         e.mem.set_u32(
             master + 0xc4,

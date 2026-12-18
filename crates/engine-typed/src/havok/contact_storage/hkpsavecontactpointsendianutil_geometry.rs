@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-fn swap_bytes(e: &mut Engine, base: u32, first: i32, second: i32) {
+pub(in crate::havok) fn swap_bytes(e: &mut Engine, base: u32, first: i32, second: i32) {
     let first = first as u32;
     let second = second as u32;
     let held = e.mem.u8(base.wrapping_add(first));

@@ -1,3 +1,11 @@
+use crate::havok::animation_and_bounds::hkakeyframehierarchyutility_link::within_tolerance;
+use crate::havok::animation_tracks::element;
+use crate::havok::animation_tracks::rotate_and_move;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::contacts::shufps;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -5,11 +13,11 @@ type Vec4 = [f32; 4];
 
 const SMALLEST_ROTATION: u32 = 0x0104_da4c;
 
-fn bone_count(e: &Engine, this: u32) -> i32 {
+pub(in crate::havok) fn bone_count(e: &Engine, this: u32) -> i32 {
     e.mem.u32(e.mem.u32(this + 0x2c) + 0x1c) as i32
 }
 
-fn bone_entity(e: &Engine, this: u32, bone: i32) -> u32 {
+pub(in crate::havok) fn bone_entity(e: &Engine, this: u32, bone: i32) -> u32 {
     let index = e.mem.i32(
         e.mem
             .u32(this + 0x20)
@@ -26,7 +34,13 @@ fn bone_entity(e: &Engine, this: u32, bone: i32) -> u32 {
     }
 }
 
-fn drive_velocity(e: &mut Engine, entity: u32, velocity: u32, current: Vec4, offset: u32) {
+pub(in crate::havok) fn drive_velocity(
+    e: &mut Engine,
+    entity: u32,
+    velocity: u32,
+    current: Vec4,
+    offset: u32,
+) {
     if !within_tolerance(e, load_vec(e, velocity), current) {
         typed_call!(
             FAMILY,
@@ -37,11 +51,7 @@ fn drive_velocity(e: &mut Engine, entity: u32, velocity: u32, current: Vec4, off
     }
 }
 
-fn element(base: u32, index: i32) -> u32 {
-    base.wrapping_add((index as u32).wrapping_mul(0x30))
-}
-
-fn place_in_world(e: &mut Engine, frame: u32, transform: u32, pose: u32) {
+pub(in crate::havok) fn place_in_world(e: &mut Engine, frame: u32, transform: u32, pose: u32) {
     let moved = rotate_and_move(
         e,
         load_vec(e, transform + 0x10),
@@ -76,38 +86,6 @@ fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
-    let half = rotate_half(e, q, v);
-    add4(add4(half, half), t)
-}
-
-fn add4(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x + y)
-}
-
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let dot = dot3(q, v);
-    let cross = sub4(
-        mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
-        mul4(rotate_lanes_d2(q), rotate_lanes_c9(v)),
-    );
-    let w = splat(q[3]);
-    let scaled = mul4(cross, w);
-    let half = mul4(add4(mul4(w, w), load_vec(e, NEG_HALF_LANES)), v);
-    let along = mul4(splat(dot), q);
-    add4(scaled, add4(half, along))
-}
-
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
-
-fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xc9)
-}
-
-fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xd2)
-}
-
 fn splat(x: f32) -> Vec4 {
     [x; 4]
 }
@@ -115,19 +93,6 @@ fn splat(x: f32) -> Vec4 {
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
-
-fn within_tolerance(e: &Engine, target: Vec4, value: Vec4) -> bool {
-    let tolerance = e.mem.f32(TOLERANCE);
-    let mask = load_bits(e, ABS_MASK);
-    sub4(target, value)
-        .iter()
-        .zip(mask)
-        .all(|(lane, mask)| f32::from_bits(lane.to_bits() & mask) <= tolerance)
-}
-
-const ABS_MASK: u32 = 0x0101_7d10;
-
-const TOLERANCE: u32 = 0x0101_7d00;
 
 const BASE_VTABLE: u32 = 0x0102_e388;
 
@@ -160,11 +125,6 @@ fn remove_references(e: &mut Engine, this: u32, field: u32) {
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const NOT_OWNED: u32 = 0x8000_0000;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00ce1ca0
 pub fn placing_the_bodies_between_two_poses_gives_them_the_velocities_that_lead_there(
@@ -265,36 +225,6 @@ pub fn the_destructor_gives_up_references_and_frees_what_it_owns(e: &mut Engine,
     e.mem.set_u32(this, BASE_VTABLE);
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

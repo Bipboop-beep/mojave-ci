@@ -1,3 +1,4 @@
+use crate::havok::collision_utilities::hkpcharactermovementutil_link::set_lanes;
 use engine_core::prelude::*;
 fn keep_three_lanes(e: &Engine, value: [f32; 4]) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| {
@@ -25,15 +26,6 @@ fn point_through_x87(e: &Engine, at: u32) -> [f32; 4] {
         x87_quiet(e.mem.f32(at + 8)),
         0.0,
     ]
-}
-
-fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane,
-        );
-    }
 }
 
 const KEEP_THREE_LANES: u32 = 0x010c_4c10;

@@ -29,7 +29,15 @@ fn recalc_children(
     let aabbs = carve(e, children << 5);
     let keys = carve(e, children.wrapping_mul(4));
     let offset_input = frame + FRAME_OFFSET_INPUT;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ec90, crate::havok::animation_and_bounds::hkaabbutil_link::hk_aabb_util_init_offset_aabb_input(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(offset_input))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_ec90,
+        crate::havok::animation_and_bounds::hkaabbutil_link::hk_aabb_util_init_offset_aabb_input(
+            e,
+            crate::word_as(Ptr::<()>::new(motion)),
+            crate::word_as(Ptr::<()>::new(offset_input))
+        )
+    );
     let start = load_vec(e, motion + MOTION_CENTRE_1);
 
     let mut union_expanded_min = start;
@@ -227,7 +235,11 @@ fn recalc_single(
     );
 }
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
+pub(in crate::havok) fn with_aligned_frame<R>(
+    e: &mut Engine,
+    below: u32,
+    f: impl FnOnce(&mut Engine, u32) -> R,
+) -> R {
     e.with_stack(below + 0x10, |e, raw| {
         let boundary = (raw.addr() + below + 0xf) & !0xf;
         f(e, boundary - below)

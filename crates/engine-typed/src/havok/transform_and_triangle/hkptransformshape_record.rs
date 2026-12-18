@@ -1,19 +1,13 @@
 use super::HkpTransformShape;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::mesh_agents::hkpmoppbvtreeshape_object::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 const TRANSFORM: u32 = 0x30;
 
 type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
-}
 
 fn through_columns(e: &Engine, this: Ptr<HkpTransformShape>, v: Vec4) -> Vec4 {
     let c0 = load_vec(e, this.addr() + TRANSFORM);
@@ -34,30 +28,6 @@ fn point_into_child_space(e: &Engine, this: Ptr<HkpTransformShape>, address: u32
     let translation = load_vec(e, this.addr() + TRANSFORM + 0x30);
     let offset: Vec4 = std::array::from_fn(|lane| point[lane] - translation[lane]);
     through_columns(e, this, offset)
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 // Typed from 00cf5a20
@@ -177,11 +147,4 @@ pub fn cast_ray_with_collector_impl(
         e.vcall(child.addr(), 0x24, &args![local, record, collector]);
     });
     profile_record(e, LABEL_END);
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

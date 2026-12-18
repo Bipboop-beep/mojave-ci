@@ -1,3 +1,5 @@
+use crate::havok::components::component_add_word as add_word;
+use crate::havok::hkpaabbtreeworldmanager::array_push as push_word;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -508,11 +510,33 @@ fn split_simulation_island_body(
         if wanted < 1 {
             let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(Ptr::<()>::new(track_sectors)),crate::word_as(4u32 as i32),crate::word_as(Ptr::<()>::new(track_sectors + 0xc)),crate::word_as(1u32 as i32)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_09d0,
+                crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(
+                    e,
+                    crate::word_as(Ptr::<()>::new(allocator)),
+                    crate::word_as(Ptr::<()>::new(track_sectors)),
+                    crate::word_as(4u32 as i32),
+                    crate::word_as(Ptr::<()>::new(track_sectors + 0xc)),
+                    crate::word_as(1u32 as i32)
+                )
+            );
         } else if wanted < (capacity_word & 0x3fff_ffff) as i32 {
             let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(Ptr::<()>::new(track_sectors)),crate::word_as(4u32 as i32),crate::word_as(Ptr::<()>::new(0u32)),crate::word_as(wanted)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_09d0,
+                crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(
+                    e,
+                    crate::word_as(Ptr::<()>::new(allocator)),
+                    crate::word_as(Ptr::<()>::new(track_sectors)),
+                    crate::word_as(4u32 as i32),
+                    crate::word_as(Ptr::<()>::new(0u32)),
+                    crate::word_as(wanted)
+                )
+            );
         }
     }
     let mut group = 1u32;
@@ -594,12 +618,6 @@ const WORLD_MIN_ISLAND_SIZE: u32 = 0xb4;
 
 const WORLD_RANKING_ENABLED: u32 = 0xd5;
 
-fn add_word(e: &mut Engine, addr: u32, delta: u32) -> u32 {
-    let value = e.mem.u32(addr).wrapping_add(delta);
-    e.mem.set_u32(addr, value);
-    value
-}
-
 fn agent_entry_island(e: &Engine, entry: u32) -> u32 {
     let island_behind = |collidable: u32| {
         let adjust = i32::from(e.mem.i8(collidable + 0x10)) as u32;
@@ -624,24 +642,6 @@ fn free_stack_array(e: &mut Engine, array: u32) {
         let bytes = (capacity & 0x3fff_ffff).wrapping_mul(4);
         e.vcall(allocator, ALLOCATOR_FREE_ARRAY, &args![data, bytes]);
     }
-}
-
-fn push_word(e: &mut Engine, array: u32, value: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(e, Ptr::new(allocator), Ptr::new(array), 4u32 as i32)
-        );
-    }
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
 }
 
 fn release_split_frame(e: &mut Engine, sizes: u32, union_find_array: u32) {

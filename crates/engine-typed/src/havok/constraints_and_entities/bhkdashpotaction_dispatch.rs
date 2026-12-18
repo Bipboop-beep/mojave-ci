@@ -1,20 +1,9 @@
+use crate::havok::convex_list_shape::list_object as action_of;
+use crate::havok::convex_transform_shape::copy_bytes;
 use engine_core::prelude::*;
 const DEFAULT_VECTOR_FLOAT: u32 = 0x0101_1d78;
 
 const VECTOR_ASSIGN: u32 = 0x004b_4db0;
-
-fn action_of(e: &Engine, this: Ptr) -> u32 {
-    if this.is_null() {
-        0
-    } else {
-        e.mem.u32(this.addr() + 8)
-    }
-}
-
-fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
-    let data = e.mem.bytes(from, len);
-    e.mem.write(to, &data);
-}
 
 // Typed from 00cc3a50
 pub fn bhk_dashpot_action_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {

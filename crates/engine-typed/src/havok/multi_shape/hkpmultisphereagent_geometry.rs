@@ -1,3 +1,7 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::collision_manifolds::agent_function;
+use crate::havok::collision_manifolds::shape_type;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -29,25 +33,6 @@ const TABLE_AGENT: u32 = 0x1a0;
 
 const TABLE_PREDICTIVE: u32 = 0x5a0;
 
-fn agent_function(
-    e: &Engine,
-    dispatcher: u32,
-    table: u32,
-    own_type: u32,
-    other_type: u32,
-    slot: u32,
-) -> u32 {
-    let kind = e.mem.u8(dispatcher
-        .wrapping_add(table)
-        .wrapping_add(own_type << 5)
-        .wrapping_add(other_type));
-    e.mem.u32(
-        dispatcher
-            .wrapping_add(u32::from(kind) * 0x14)
-            .wrapping_add(FUNCTIONS + slot),
-    )
-}
-
 fn place_sphere(e: &mut Engine, frame: u32, body_a: u32, sphere: u32, outputs: &[u32]) {
     let rotated = rotate(e, frame + MOTION, load_vec(e, sphere));
     let motion = e.mem.u32(body_a + 8);
@@ -64,14 +49,7 @@ fn place_sphere(e: &mut Engine, frame: u32, body_a: u32, sphere: u32, outputs: &
     e.mem.set_u32(frame + CD_SHAPE, frame + SPHERE);
 }
 
-fn shape_type(e: &Engine, body: u32) -> u32 {
-    let shape = e.mem.u32(body);
-    e.mem.u32(shape + 0xc)
-}
-
 const CD_SHAPE: u32 = 0x00;
-
-const FUNCTIONS: u32 = 0x9a0;
 
 const SPHERE_RADIUS: u32 = 0x10;
 
@@ -163,18 +141,4 @@ pub fn hkp_multi_sphere_agent_construct(
         }
     });
     this
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }

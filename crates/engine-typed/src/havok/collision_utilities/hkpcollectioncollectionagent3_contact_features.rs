@@ -36,7 +36,15 @@ pub(super) fn init_offset_input(e: &mut Engine, body: u32, offset_input: u32) {
         root = parent;
     }
     let motion = e.mem.u32(root + 8);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ec90, crate::havok::animation_and_bounds::hkaabbutil_link::hk_aabb_util_init_offset_aabb_input(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(offset_input))));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_ec90,
+        crate::havok::animation_and_bounds::hkaabbutil_link::hk_aabb_util_init_offset_aabb_input(
+            e,
+            crate::word_as(Ptr::<()>::new(motion)),
+            crate::word_as(Ptr::<()>::new(offset_input))
+        )
+    );
 }
 
 fn sort_boxes(e: &mut Engine, out: u32, count: u32) -> u32 {

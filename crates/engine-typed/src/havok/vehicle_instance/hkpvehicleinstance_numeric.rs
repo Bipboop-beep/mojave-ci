@@ -1,3 +1,11 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+use crate::havok::contacts::shufps;
+use crate::havok::mesh_pools::add_ps as addps;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::mesh_pools::sub_ps as subps;
+use crate::havok::vehicle_controls::hkpvehicleraycastbatchingmanager_group::reserve_array;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -23,14 +31,6 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
 
 fn splat(value: f32) -> Vec4 {
     [value; 4]
-}
-
-fn addps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
@@ -68,11 +68,6 @@ fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }
@@ -82,33 +77,6 @@ fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
 }
 
 const ABS_MASK: u32 = 0x0101_7d10;
-
-fn reserve_array(e: &mut Engine, array: u32, count: i32, element_size: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let mut capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < count {
-        capacity = capacity.wrapping_add(capacity);
-        if count >= capacity {
-            capacity = count;
-        }
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                capacity,
-                element_size as i32
-            )
-        );
-    }
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
 
 // Typed from 00e38140
 pub fn clamps_the_velocities_to_the_limit(
@@ -267,22 +235,4 @@ pub fn hkp_vehicle_instance_init(e: &mut Engine, this: Ptr) {
     e.vcall(wheel_collide, 0xc, &args![t]);
     let wheel_collide = e.mem.u32(t + 0x3c);
     e.mem.set_u8(wheel_collide + 8, 1);
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }

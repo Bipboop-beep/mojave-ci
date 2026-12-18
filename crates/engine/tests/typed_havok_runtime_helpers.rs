@@ -2,36 +2,42 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 mod support_90_run_callback {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_run_callback;
-use std::rc::Rc;
-use std::cell::RefCell;
-const BUILD_MATRIX: u32 = 0x00cb_2d90;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_run_callback;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const BUILD_MATRIX: u32 = 0x00cb_2d90;
 
-const FILL_LOCAL: u32 = 0x00c7_4ac0;
+    const FILL_LOCAL: u32 = 0x00c7_4ac0;
 
-const LENGTH_FLAG: u32 = 0x00ce_1500;
+    const LENGTH_FLAG: u32 = 0x00ce_1500;
 
-const LOCAL_SCALAR: u32 = 0x00c7_4c20;
+    const LOCAL_SCALAR: u32 = 0x00c7_4c20;
 
-const LOCAL_VECTOR: u32 = 0x00c7_4c90;
+    const LOCAL_VECTOR: u32 = 0x00c7_4c90;
 
-type Log = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn put(e: &mut Engine, at: u32, v: [f32; 4]) {
+    fn put(e: &mut Engine, at: u32, v: [f32; 4]) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(at + 4 * lane as u32, value);
         }
     }
 
-#[test]
-fn run() {
+    #[test]
+    fn run() {
         Diff::new(entry!(
             0x00cf_2180,
             support_90_run_callback::run(Ptr, Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c7_4c20, 0x00c7_4c90, 0x00cb_2d90, 0x00c7_4ac0, 0x00ce_1500])
+        .goes_by_address(&[
+            0x00c7_4c20,
+            0x00c7_4c90,
+            0x00cb_2d90,
+            0x00c7_4ac0,
+            0x00ce_1500,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -96,23 +102,23 @@ fn run() {
     }
 }
 mod support_90_line_triangle_intersection_contact {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_line_triangle_intersection_contact;
-use engine_typed::havok::HAVOK;
-const EPSILON: u32 = 0x0103_2980;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_line_triangle_intersection_contact;
+    use engine_typed::havok::HAVOK;
+    const EPSILON: u32 = 0x0103_2980;
 
-const MINUS_EPSILON: u32 = 0x010c_b430;
+    const MINUS_EPSILON: u32 = 0x010c_b430;
 
-const HIT: u32 = 0;
+    const HIT: u32 = 0;
 
-const SCALED: u32 = 4;
+    const SCALED: u32 = 4;
 
-const U: u32 = 8;
+    const U: u32 = 8;
 
-const V: u32 = 12;
+    const V: u32 = 12;
 
-fn vector(e: &mut Engine, v: [f32; 3]) -> Ptr {
+    fn vector(e: &mut Engine, v: [f32; 3]) -> Ptr {
         let at = e.mem.alloc(0x10);
         for (i, value) in v.into_iter().enumerate() {
             e.mem.set_f32(at + 4 * i as u32, value);
@@ -120,8 +126,8 @@ fn vector(e: &mut Engine, v: [f32; 3]) -> Ptr {
         Ptr::new(at)
     }
 
-#[test]
-fn line_triangle_intersection() {
+    #[test]
+    fn line_triangle_intersection() {
         Diff::new(entry!(
             0x00ce_b6f0,
             support_90_line_triangle_intersection_contact::line_triangle_intersection(
@@ -168,11 +174,11 @@ fn line_triangle_intersection() {
     }
 }
 mod support_90_right_angle_triangle_factors_contact {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact;
-use engine_typed::havok::HAVOK;
-fn triangle(e: &mut Engine, vertices: [[f32; 4]; 3]) -> u32 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact;
+    use engine_typed::havok::HAVOK;
+    fn triangle(e: &mut Engine, vertices: [[f32; 4]; 3]) -> u32 {
         let at = e.mem.alloc(0x30);
         for (i, vertex) in vertices.into_iter().enumerate() {
             for (lane, value) in vertex.into_iter().enumerate() {
@@ -182,13 +188,11 @@ fn triangle(e: &mut Engine, vertices: [[f32; 4]; 3]) -> u32 {
         at
     }
 
-#[test]
-fn right_angle_triangle_factors() {
+    #[test]
+    fn right_angle_triangle_factors() {
         Diff::new(entry!(
             0x00cd_7160,
-            support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(
-                Ptr, Ptr
-            )
+            support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(Ptr, Ptr)
         ))
         .family(&HAVOK)
         .allow_nan_payloads()
@@ -203,8 +207,8 @@ fn right_angle_triangle_factors() {
         .assert_same();
     }
 
-#[test]
-fn edge_lengths_and_normal_length_are_inverted() {
+    #[test]
+    fn edge_lengths_and_normal_length_are_inverted() {
         Diff::new(entry!(0x00cd_72a0, support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -222,8 +226,8 @@ args![triangle, out].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn frame_matrix_and_normal_follow_the_formulas() {
+    #[test]
+    fn frame_matrix_and_normal_follow_the_formulas() {
         Diff::new(entry!(0x00cd_73e0, support_90_right_angle_triangle_factors_contact::frame_matrix_and_normal_follow_the_formulas(Ptr, Ptr, Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -243,21 +247,21 @@ args![t, factors, matrix, normal].to_vec()
     }
 }
 mod support_90_constructor_writes_the_final_tables_and_numbers_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_constructor_writes_the_final_tables_and_numbers_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_constructor_writes_the_final_tables_and_numbers_dispatch;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const FREE_ARRAY_DOUBLE: u32 = 0x0900_0521;
+    const FREE_ARRAY_DOUBLE: u32 = 0x0900_0521;
 
-const FREE_BLOCK_DOUBLE: u32 = 0x0900_0511;
+    const FREE_BLOCK_DOUBLE: u32 = 0x0900_0511;
 
-const RELEASE_REFERENCE: u32 = 0x00c9_05b0;
+    const RELEASE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn bit_set(e: &mut Engine, count: i32, bits: &[u32]) -> u32 {
+    fn bit_set(e: &mut Engine, count: i32, bits: &[u32]) -> u32 {
         let this = e.mem.alloc(0x80);
         e.mem.set_i32(this + 0xc, count);
         for bit in bits {
@@ -268,8 +272,8 @@ fn bit_set(e: &mut Engine, count: i32, bits: &[u32]) -> u32 {
         this
     }
 
-#[test]
-fn destructor_releases_children_and_frees_the_array() {
+    #[test]
+    fn destructor_releases_children_and_frees_the_array() {
         Diff::new(entry!(0x00cf_5750, support_90_constructor_writes_the_final_tables_and_numbers_dispatch::destructor_releases_children_and_frees_the_array(Ptr)))
 
             .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
@@ -319,8 +323,8 @@ fn destructor_releases_children_and_frees_the_array() {
             .assert_same();
     }
 
-#[test]
-fn next_set_bit_walks_up_to_the_count() {
+    #[test]
+    fn next_set_bit_walks_up_to_the_count() {
         Diff::new(entry!(0x00cf_5840, support_90_constructor_writes_the_final_tables_and_numbers_dispatch::next_set_bit_walks_up_to_the_count(Ptr, i32) -> i32))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -335,57 +339,57 @@ fn next_set_bit_walks_up_to_the_count() {
     }
 }
 mod support_90_single_cast_places_the_position_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_single_cast_places_the_position_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-use std::collections::VecDeque;
-use engine_typed::havok::HAVOK;
-type Vec4 = [f32; 4];
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_single_cast_places_the_position_dispatch;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+    use std::rc::Rc;
+    type Vec4 = [f32; 4];
 
-const ABSOLUTE_MASK: u32 = 0x0101_7d10;
+    const ABSOLUTE_MASK: u32 = 0x0101_7d10;
 
-const FRACTION_START: u32 = 0x0104_da48;
+    const FRACTION_START: u32 = 0x0104_da48;
 
-const HALF_SCALAR: u32 = 0x0101_6248;
+    const HALF_SCALAR: u32 = 0x0101_6248;
 
-const HALF_VECTOR: u32 = 0x010c_71d0;
+    const HALF_VECTOR: u32 = 0x010c_71d0;
 
-const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
+    const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 
-const NEAR_MINUS_ONE: u32 = 0x010c_b630;
+    const NEAR_MINUS_ONE: u32 = 0x010c_b630;
 
-const NEAR_ONE: u32 = 0x010c_b620;
+    const NEAR_ONE: u32 = 0x010c_b620;
 
-const SIGN_MASK: u32 = 0x010c_44d0;
+    const SIGN_MASK: u32 = 0x010c_44d0;
 
-const THREE_SCALAR: u32 = 0x0101_7718;
+    const THREE_SCALAR: u32 = 0x0101_7718;
 
-const THREE_VECTOR: u32 = 0x010c_71c0;
+    const THREE_VECTOR: u32 = 0x010c_71c0;
 
-const TOLERANCE: u32 = 0x0101_7d00;
+    const TOLERANCE: u32 = 0x0101_7d00;
 
-type V = Vec4;
+    type V = Vec4;
 
-const ZERO_SCALAR: u32 = 0x0101_1d78;
+    const ZERO_SCALAR: u32 = 0x0101_1d78;
 
-const ZERO_VECTOR: u32 = 0x010c_7160;
+    const ZERO_VECTOR: u32 = 0x010c_7160;
 
-fn st(e: &mut Engine, at: u32, v: V) {
+    fn st(e: &mut Engine, at: u32, v: V) {
         store_vec(e, at, v);
     }
 
-type Calls = Rc<RefCell<Vec<(u32, Vec<u32>, V, V)>>>;
+    type Calls = Rc<RefCell<Vec<(u32, Vec<u32>, V, V)>>>;
 
-#[derive(Clone)]
-struct Reply {
+    #[derive(Clone)]
+    struct Reply {
         hit: bool,
         fraction: f32,
         normal: V,
     }
 
-fn collidable(e: &mut Engine, replies: &[Reply], calls: &Calls) -> u32 {
+    fn collidable(e: &mut Engine, replies: &[Reply], calls: &Calls) -> u32 {
         let queue = Rc::new(RefCell::new(VecDeque::from(replies.to_vec())));
         for (address, slot) in [(SLOT_FOUR_DOUBLE, 4u32), (SLOT_EIGHT_DOUBLE, 8)] {
             let queue = Rc::clone(&queue);
@@ -419,7 +423,7 @@ fn collidable(e: &mut Engine, replies: &[Reply], calls: &Calls) -> u32 {
         object
     }
 
-fn constants(e: &mut Engine) {
+    fn constants(e: &mut Engine) {
         e.map(0x0100_0000, 0x0030_0000);
         put_bits(e, SIGN_MASK, [0x8000_0000; 4]);
         put(e, NEAR_ONE, [0.99999; 4]);
@@ -442,7 +446,7 @@ fn constants(e: &mut Engine) {
         put(e, 0x010e_c7f0, [1.0; 4]);
     }
 
-fn probe(e: &mut Engine, collidable: u32, second: V) -> (u32, u32, u32, u32, u32, u32) {
+    fn probe(e: &mut Engine, collidable: u32, second: V) -> (u32, u32, u32, u32, u32, u32) {
         let this = e.mem.alloc(0x100);
         put(e, this + 0x40, [0.0, 0.0, 1.0, 0.0]);
         e.mem.set_f32(this + 0x7c, 0.5);
@@ -459,32 +463,32 @@ fn probe(e: &mut Engine, collidable: u32, second: V) -> (u32, u32, u32, u32, u32
         (this, query, point, other, position, normal)
     }
 
-const SLOT_EIGHT_DOUBLE: u32 = 0x0900_0711;
+    const SLOT_EIGHT_DOUBLE: u32 = 0x0900_0711;
 
-const SLOT_FOUR_DOUBLE: u32 = 0x0900_0701;
+    const SLOT_FOUR_DOUBLE: u32 = 0x0900_0701;
 
-fn put(e: &mut Engine, at: u32, v: V) {
+    fn put(e: &mut Engine, at: u32, v: V) {
         st(e, at, v);
     }
 
-fn put_bits(e: &mut Engine, at: u32, words: [u32; 4]) {
+    fn put_bits(e: &mut Engine, at: u32, words: [u32; 4]) {
         for (lane, word) in words.into_iter().enumerate() {
             e.mem.set_u32(at + 4 * lane as u32, word);
         }
     }
 
-pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
+    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
         std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
     }
 
-pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, value);
         }
     }
 
-#[test]
-fn single_cast_places_the_position() {
+    #[test]
+    fn single_cast_places_the_position() {
         Diff::new(entry!(0x00cd_8a50, support_90_single_cast_places_the_position_dispatch::single_cast_places_the_position(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -509,134 +513,134 @@ fn single_cast_places_the_position() {
     }
 }
 mod foot_placement {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::foot_placement;
-use engine_typed::havok::HAVOK;
-fn buffers(e: &mut Engine) -> [u32; 8] {
-    e.map(0x0100_0000, 0x0030_0000);
-    for (p, n) in [
-        (0x0101_2068, 1.),
-        (0x0101_6248, 0.5),
-        (0x0101_7718, 3.),
-        (0x0104_da48, f32::MAX),
-        (0x0104_e148, -f32::MAX),
-        (0x0104_da4c, f32::EPSILON),
-        (0x0107_18c0, 0.00001),
-        (0x0104_f498, 1.4),
-    ] {
-        e.mem.set_f32(p, n);
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::foot_placement;
+    use engine_typed::havok::HAVOK;
+    fn buffers(e: &mut Engine) -> [u32; 8] {
+        e.map(0x0100_0000, 0x0030_0000);
+        for (p, n) in [
+            (0x0101_2068, 1.),
+            (0x0101_6248, 0.5),
+            (0x0101_7718, 3.),
+            (0x0104_da48, f32::MAX),
+            (0x0104_e148, -f32::MAX),
+            (0x0104_da4c, f32::EPSILON),
+            (0x0107_18c0, 0.00001),
+            (0x0104_f498, 1.4),
+        ] {
+            e.mem.set_f32(p, n);
+        }
+        for i in 0..4 {
+            e.mem.set_u32(0x010c_44d0 + 4 * i, 0x8000_0000);
+            e.mem.set_u32(0x0101_7d10 + 4 * i, 0x7fff_ffff);
+        }
+        e.mem.set_f32(0x0109_59f4, 1e-6);
+        e.mem.set_f64(0x0102_17d0, 65535.);
+        e.mem.set_f32(0x010c_d644, f32::from_bits(0x5a0e_1bca));
+        e.mem.set_f32(0x010d_4080, f32::from_bits(0x3780_0080));
+        for i in 0..4 {
+            e.mem.set_f32(0x010c_7170 + 4 * i, 1.);
+            e.mem
+                .set_f32(0x011b_6de0 + 4 * i, f32::from_bits(0x3780_0080));
+            e.mem.set_f32(0x010c_71c0 + 4 * i, 3.);
+            e.mem.set_f32(0x010c_71d0 + 4 * i, 0.5);
+            e.mem
+                .set_u32(0x010c_4c10 + 4 * i, if i < 3 { u32::MAX } else { 0 });
+        }
+        let stream = e.mem.alloc(64);
+        e.register_double(0x00fd_f044, move |_, _| stream.into_ret());
+        std::array::from_fn(|_| e.mem.alloc(0x1800))
     }
-    for i in 0..4 {
-        e.mem.set_u32(0x010c_44d0 + 4 * i, 0x8000_0000);
-        e.mem.set_u32(0x0101_7d10 + 4 * i, 0x7fff_ffff);
-    }
-    e.mem.set_f32(0x0109_59f4, 1e-6);
-    e.mem.set_f64(0x0102_17d0, 65535.);
-    e.mem.set_f32(0x010c_d644, f32::from_bits(0x5a0e_1bca));
-    e.mem.set_f32(0x010d_4080, f32::from_bits(0x3780_0080));
-    for i in 0..4 {
-        e.mem.set_f32(0x010c_7170 + 4 * i, 1.);
-        e.mem
-            .set_f32(0x011b_6de0 + 4 * i, f32::from_bits(0x3780_0080));
-        e.mem.set_f32(0x010c_71c0 + 4 * i, 3.);
-        e.mem.set_f32(0x010c_71d0 + 4 * i, 0.5);
-        e.mem
-            .set_u32(0x010c_4c10 + 4 * i, if i < 3 { u32::MAX } else { 0 });
-    }
-    let stream = e.mem.alloc(64);
-    e.register_double(0x00fd_f044, move |_, _| stream.into_ret());
-    std::array::from_fn(|_| e.mem.alloc(0x1800))
-}
 
-fn values(e: &mut Engine, p: u32, data: &[f32]) {
-    for (k, v) in data.iter().enumerate() {
-        e.mem.set_f32(p + 4 * u32::try_from(k).unwrap(), *v);
+    fn values(e: &mut Engine, p: u32, data: &[f32]) {
+        for (k, v) in data.iter().enumerate() {
+            e.mem.set_f32(p + 4 * u32::try_from(k).unwrap(), *v);
+        }
     }
-}
 
-#[test]
-fn foot_placement_place() {
-    Diff::new(entry!(
-        0x00cd_8d90,
-        foot_placement::place(Ptr, Ptr, Ptr, Ptr)
-    ))
-    .family(&HAVOK)
-    .allow_nan_payloads()
-    .max_calls(2000)
-    .setup(|e, _| {
-        let [a, b, c, d, u, v, _, _] = buffers(e);
-        values(e, 0x010c_71e0, &[-0.5; 4]);
-        values(e, 0x010c_71c0, &[3.; 4]);
-        values(e, 0x010c_71d0, &[0.5; 4]);
-        e.mem.set_f32(0x0101_6248, 0.5);
-        e.mem.set_f32(0x0101_7718, 3.);
-        e.mem.set_f32(0x0101_3ea4, 0.01);
-        e.mem.set_f32(0x010c_71bc, 1.);
-        e.mem.set_f32(0x0104_da48, f32::MAX);
-        e.mem.set_f32(0x0101_7d00, 0.001);
-        values(e, 0x010e_c7f0, &[1.; 4]);
-        e.mem.set_u16(a + 24, 1);
-        e.mem.set_f32(a + 96, 0.25);
-        e.mem.set_f32(a + 104, 3.);
-        e.mem.set_f32(a + 108, 100.);
-        e.mem.set_f32(a + 112, -100.);
-        e.mem.set_f32(a + 116, 0.125);
-        e.mem.set_f32(a + 120, 0.375);
-        e.mem.set_f32(a + 128, 2.);
-        let bone = u + 48;
-        values(e, bone + 32, &[1.; 4]);
-        e.mem.set_u32(d + 16, u);
-        e.mem.set_u32(d + 28, v);
-        e.mem.set_f32(a + 72, 1.);
-        e.mem.set_f32(a + 88, 1.);
-        e.mem.set_f32(a + 124, 0.5);
-        e.mem.set_f32(a + 176, 0.5);
-        e.mem.set_f32(b + 8, 1.5);
-        e.mem.set_f32(b + 28, 1.);
-        e.mem.set_f32(b + 76, 1.);
-        values(e, b + 80, &[1.; 4]);
-        values(e, b + 48, &[1., 2., 3., 0.]);
-        values(e, bone, &[1., 1., 1., 0.]);
-        e.mem.set_f32(bone + 28, 1.);
-        args![a, b, c, d].to_vec()
-    })
-    .run()
-    .assert_same();
-}
+    #[test]
+    fn foot_placement_place() {
+        Diff::new(entry!(
+            0x00cd_8d90,
+            foot_placement::place(Ptr, Ptr, Ptr, Ptr)
+        ))
+        .family(&HAVOK)
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .setup(|e, _| {
+            let [a, b, c, d, u, v, _, _] = buffers(e);
+            values(e, 0x010c_71e0, &[-0.5; 4]);
+            values(e, 0x010c_71c0, &[3.; 4]);
+            values(e, 0x010c_71d0, &[0.5; 4]);
+            e.mem.set_f32(0x0101_6248, 0.5);
+            e.mem.set_f32(0x0101_7718, 3.);
+            e.mem.set_f32(0x0101_3ea4, 0.01);
+            e.mem.set_f32(0x010c_71bc, 1.);
+            e.mem.set_f32(0x0104_da48, f32::MAX);
+            e.mem.set_f32(0x0101_7d00, 0.001);
+            values(e, 0x010e_c7f0, &[1.; 4]);
+            e.mem.set_u16(a + 24, 1);
+            e.mem.set_f32(a + 96, 0.25);
+            e.mem.set_f32(a + 104, 3.);
+            e.mem.set_f32(a + 108, 100.);
+            e.mem.set_f32(a + 112, -100.);
+            e.mem.set_f32(a + 116, 0.125);
+            e.mem.set_f32(a + 120, 0.375);
+            e.mem.set_f32(a + 128, 2.);
+            let bone = u + 48;
+            values(e, bone + 32, &[1.; 4]);
+            e.mem.set_u32(d + 16, u);
+            e.mem.set_u32(d + 28, v);
+            e.mem.set_f32(a + 72, 1.);
+            e.mem.set_f32(a + 88, 1.);
+            e.mem.set_f32(a + 124, 0.5);
+            e.mem.set_f32(a + 176, 0.5);
+            e.mem.set_f32(b + 8, 1.5);
+            e.mem.set_f32(b + 28, 1.);
+            e.mem.set_f32(b + 76, 1.);
+            values(e, b + 80, &[1.; 4]);
+            values(e, b + 48, &[1., 2., 3., 0.]);
+            values(e, bone, &[1., 1., 1., 0.]);
+            e.mem.set_f32(bone + 28, 1.);
+            args![a, b, c, d].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }
 mod support_90_a_missing_modifier_is_made_and_filled_on_either_side_2_forward {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_a_missing_modifier_is_made_and_filled_on_either_side_2_forward;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_MODIFIER: u32 = 0x00d2_7960;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_a_missing_modifier_is_made_and_filled_on_either_side_2_forward;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_MODIFIER: u32 = 0x00d2_7960;
 
-const FIND_MODIFIER: u32 = 0x00d2_77c0;
+    const FIND_MODIFIER: u32 = 0x00d2_77c0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MONITOR_SLOT: u32 = 0x0126_835c;
+    const MONITOR_SLOT: u32 = 0x0126_835c;
 
-const ONE: u32 = 0x0101_2068;
+    const ONE: u32 = 0x0101_2068;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const ALLOCATE_DOUBLE: u32 = 0x0900_0021;
+    const ALLOCATE_DOUBLE: u32 = 0x0900_0021;
 
-type Log = crate::Observations<(&'static str, Vec<u32>)>;
+    type Log = crate::Observations<(&'static str, Vec<u32>)>;
 
-const NOTIFY_SLOT_DOUBLE: u32 = 0x0900_0061;
+    const NOTIFY_SLOT_DOUBLE: u32 = 0x0900_0061;
 
-const OWNER_SLOT_DOUBLE: u32 = 0x0900_0041;
+    const OWNER_SLOT_DOUBLE: u32 = 0x0900_0041;
 
-struct Rig {
+    struct Rig {
         first: u32,
         second: u32,
     }
 
-fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
+    fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
         let at = e.mem.alloc(0x10);
         for (i, word) in words.into_iter().enumerate() {
             e.mem.set_u32(at + 4 * i as u32, word);
@@ -644,8 +648,8 @@ fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
         at
     }
 
-#[test]
-fn a_missing_modifier_is_made_and_filled_on_either_side_2() {
+    #[test]
+    fn a_missing_modifier_is_made_and_filled_on_either_side_2() {
         Diff::new(entry!(0x00cd_fac0, support_90_a_missing_modifier_is_made_and_filled_on_either_side_2_forward::a_missing_modifier_is_made_and_filled_on_either_side_2(u32, u32, u32, u32, Ptr, Ptr))).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -733,24 +737,24 @@ args![r.first, 7u32, 0u32, r.second, a, b].to_vec()
     }
 }
 mod support_90_listeners_are_notified_inside_the_section_1_forward {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_listeners_are_notified_inside_the_section_1_forward;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_listeners_are_notified_inside_the_section_1_forward;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
-const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+    const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-type Log = crate::Observations<(&'static str, Vec<u32>)>;
+    type Log = crate::Observations<(&'static str, Vec<u32>)>;
 
-const SLOT_4_DOUBLE: u32 = 0x0900_0041;
+    const SLOT_4_DOUBLE: u32 = 0x0900_0041;
 
-const SLOT_8_DOUBLE: u32 = 0x0900_0081;
+    const SLOT_8_DOUBLE: u32 = 0x0900_0081;
 
-#[test]
-fn listeners_are_notified_inside_the_section_1() {
+    #[test]
+    fn listeners_are_notified_inside_the_section_1() {
         Diff::new(entry!(0x00c9_83e0, support_90_listeners_are_notified_inside_the_section_1_forward::listeners_are_notified_inside_the_section_1(Ptr, u32, u32, u32, u32, u32))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -801,8 +805,8 @@ args![list, 1u32, 2u32, 3u32, 4u32, 5u32].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn listeners_are_notified_inside_the_section_2() {
+    #[test]
+    fn listeners_are_notified_inside_the_section_2() {
         Diff::new(entry!(0x00c9_8440, support_90_listeners_are_notified_inside_the_section_1_forward::listeners_are_notified_inside_the_section_2(Ptr, u32, u32, u32, u32, u32))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -854,19 +858,19 @@ args![list, 1u32, 2u32, 3u32, 4u32, 5u32].to_vec()
     }
 }
 mod support_90_report_map_error_job_results {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_report_map_error_job_results;
-const ADD_REFERENCE: u32 = 0x00c9_03a0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_report_map_error_job_results;
+    const ADD_REFERENCE: u32 = 0x00c9_03a0;
 
-const OSTREAM_CONSTRUCT: u32 = 0x00cc_00b0;
+    const OSTREAM_CONSTRUCT: u32 = 0x00cc_00b0;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const OSTREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
+    const OSTREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
 
-#[test]
-fn report_map_error() {
+    #[test]
+    fn report_map_error() {
         Diff::new(entry!(
             0x00cb_1750,
             support_90_report_map_error_job_results::report_map_error(u32)
@@ -903,23 +907,23 @@ fn report_map_error() {
     }
 }
 mod support_90_a_count_of_zero_changes_nothing_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_a_count_of_zero_changes_nothing_link;
-use engine_typed::havok::HAVOK;
-const HALF: u32 = 0x0101_6248;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_a_count_of_zero_changes_nothing_link;
+    use engine_typed::havok::HAVOK;
+    const HALF: u32 = 0x0101_6248;
 
-const HALF_VECTOR: u32 = 0x010c_71d0;
+    const HALF_VECTOR: u32 = 0x010c_71d0;
 
-const ONE: u32 = 0x0101_2068;
+    const ONE: u32 = 0x0101_2068;
 
-const THREE: u32 = 0x0101_7718;
+    const THREE: u32 = 0x0101_7718;
 
-const THREE_VECTOR: u32 = 0x010c_71c0;
+    const THREE_VECTOR: u32 = 0x010c_71c0;
 
-const ZERO: u32 = 0x0101_1d78;
+    const ZERO: u32 = 0x0101_1d78;
 
-const MIDDLE: [[f32; 4]; 6] = [
+    const MIDDLE: [[f32; 4]; 6] = [
         [1.0, 2.0, 2.0, 0.0],
         [0.0, 3.0, 4.0, 0.0],
         [1.0, 1.0, 1.0, 1.0],
@@ -928,7 +932,7 @@ const MIDDLE: [[f32; 4]; 6] = [
         [8.0, 0.0, 0.0, 6.0],
     ];
 
-fn blocks(e: &mut Engine, middle: &[[f32; 4]]) -> u32 {
+    fn blocks(e: &mut Engine, middle: &[[f32; 4]]) -> u32 {
         let at = e.mem.alloc(0x30 * middle.len().max(1) as u32);
         for (i, row) in middle.iter().enumerate() {
             let block = at + 0x30 * i as u32;
@@ -943,7 +947,7 @@ fn blocks(e: &mut Engine, middle: &[[f32; 4]]) -> u32 {
         at
     }
 
-fn scales(e: &mut Engine, values: &[f32]) -> u32 {
+    fn scales(e: &mut Engine, values: &[f32]) -> u32 {
         let at = e.mem.alloc(4 * values.len().max(1) as u32);
         for (i, value) in values.iter().enumerate() {
             e.mem.set_f32(at + 4 * i as u32, *value);
@@ -951,8 +955,8 @@ fn scales(e: &mut Engine, values: &[f32]) -> u32 {
         at
     }
 
-#[test]
-fn a_count_of_zero_changes_nothing() {
+    #[test]
+    fn a_count_of_zero_changes_nothing() {
         Diff::new(entry!(
             0x00ce_4e20,
             support_90_a_count_of_zero_changes_nothing_link::a_count_of_zero_changes_nothing(
@@ -983,11 +987,11 @@ fn a_count_of_zero_changes_nothing() {
     }
 }
 mod support_90_multiplies_two_quaternions_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_multiplies_two_quaternions_link;
-use engine_typed::havok::HAVOK;
-fn set_quaternion(e: &mut Engine, values: [f32; 4]) -> u32 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_multiplies_two_quaternions_link;
+    use engine_typed::havok::HAVOK;
+    fn set_quaternion(e: &mut Engine, values: [f32; 4]) -> u32 {
         let at = e.mem.alloc(0x10);
         for (i, value) in values.iter().enumerate() {
             e.mem.set_f32(at + 4 * i as u32, *value);
@@ -995,8 +999,8 @@ fn set_quaternion(e: &mut Engine, values: [f32; 4]) -> u32 {
         at
     }
 
-#[test]
-fn multiplies_two_quaternions() {
+    #[test]
+    fn multiplies_two_quaternions() {
         Diff::new(entry!(
             0x00ce_0ca0,
             support_90_multiplies_two_quaternions_link::multiplies_two_quaternions(u32, u32)
@@ -1015,48 +1019,48 @@ fn multiplies_two_quaternions() {
     }
 }
 mod support_90_quaternion_identity_and_half_turn_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_quaternion_identity_and_half_turn_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-type Vec4 = [f32; 4];
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_quaternion_identity_and_half_turn_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    type Vec4 = [f32; 4];
 
-const ABSOLUTE_MASK: u32 = 0x0101_7d10;
+    const ABSOLUTE_MASK: u32 = 0x0101_7d10;
 
-const FRACTION_START: u32 = 0x0104_da48;
+    const FRACTION_START: u32 = 0x0104_da48;
 
-const HALF_SCALAR: u32 = 0x0101_6248;
+    const HALF_SCALAR: u32 = 0x0101_6248;
 
-const HALF_TURN: u32 = 0x00cb_2700;
+    const HALF_TURN: u32 = 0x00cb_2700;
 
-const HALF_VECTOR: u32 = 0x010c_71d0;
+    const HALF_VECTOR: u32 = 0x010c_71d0;
 
-const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
+    const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 
-const NEAR_MINUS_ONE: u32 = 0x010c_b630;
+    const NEAR_MINUS_ONE: u32 = 0x010c_b630;
 
-const NEAR_ONE: u32 = 0x010c_b620;
+    const NEAR_ONE: u32 = 0x010c_b620;
 
-const SIGN_MASK: u32 = 0x010c_44d0;
+    const SIGN_MASK: u32 = 0x010c_44d0;
 
-const THREE_SCALAR: u32 = 0x0101_7718;
+    const THREE_SCALAR: u32 = 0x0101_7718;
 
-const THREE_VECTOR: u32 = 0x010c_71c0;
+    const THREE_VECTOR: u32 = 0x010c_71c0;
 
-const TOLERANCE: u32 = 0x0101_7d00;
+    const TOLERANCE: u32 = 0x0101_7d00;
 
-type V = Vec4;
+    type V = Vec4;
 
-const ZERO_SCALAR: u32 = 0x0101_1d78;
+    const ZERO_SCALAR: u32 = 0x0101_1d78;
 
-const ZERO_VECTOR: u32 = 0x010c_7160;
+    const ZERO_VECTOR: u32 = 0x010c_7160;
 
-fn st(e: &mut Engine, at: u32, v: V) {
+    fn st(e: &mut Engine, at: u32, v: V) {
         store_vec(e, at, v);
     }
 
-fn constants(e: &mut Engine) {
+    fn constants(e: &mut Engine) {
         e.map(0x0100_0000, 0x0030_0000);
         put_bits(e, SIGN_MASK, [0x8000_0000; 4]);
         put(e, NEAR_ONE, [0.99999; 4]);
@@ -1079,11 +1083,11 @@ fn constants(e: &mut Engine) {
         put(e, 0x010e_c7f0, [1.0; 4]);
     }
 
-fn put(e: &mut Engine, at: u32, v: V) {
+    fn put(e: &mut Engine, at: u32, v: V) {
         st(e, at, v);
     }
 
-fn quaternion(e: &mut Engine, p: V, q: V) -> V {
+    fn quaternion(e: &mut Engine, p: V, q: V) -> V {
         let this = e.mem.alloc(0x10);
         let a0 = e.mem.alloc(0x10);
         let a1 = e.mem.alloc(0x10);
@@ -1093,51 +1097,61 @@ fn quaternion(e: &mut Engine, p: V, q: V) -> V {
         load_vec(e, this)
     }
 
-fn put_bits(e: &mut Engine, at: u32, words: [u32; 4]) {
+    fn put_bits(e: &mut Engine, at: u32, words: [u32; 4]) {
         for (lane, word) in words.into_iter().enumerate() {
             e.mem.set_u32(at + 4 * lane as u32, word);
         }
     }
 
-pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
+    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
         std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
     }
 
-pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, value);
         }
     }
 
-#[test]
-fn quaternion_identity_and_half_turn() {
-        Diff::new(entry!(0x00cd_9d10, support_90_quaternion_identity_and_half_turn_link::quaternion_identity_and_half_turn(Ptr, Ptr, Ptr))).goes_by_address(&[0x00cb_2700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
-
-
-        constants(e);
-        let p = [0.6, 0.8, 0.0, 0.0];
-        assert_eq!(quaternion(e, p, p), [0.0, 0.0, 0.0, 1.0]);
-        let log = Rc::new(RefCell::new(Vec::new()));
-        let sink = Rc::clone(&log);
-        e.register_double(HALF_TURN, move |_, a| {
-            sink.borrow_mut().push(a.to_vec());
-            Ret::default()
-        });
-        let this = e.mem.alloc(0x10);
-        let a0 = e.mem.alloc(0x10);
-        let a1 = e.mem.alloc(0x10);
-        put(e, a0, [1.0, 0.0, 0.0, 0.0]);
-        put(e, a1, [-1.0, 0.0, 0.0, 0.0]);
-args![this, a0, a1].to_vec()
-}).run().assert_same();
+    #[test]
+    fn quaternion_identity_and_half_turn() {
+        Diff::new(entry!(
+            0x00cd_9d10,
+            support_90_quaternion_identity_and_half_turn_link::quaternion_identity_and_half_turn(
+                Ptr, Ptr, Ptr
+            )
+        ))
+        .goes_by_address(&[0x00cb_2700])
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            constants(e);
+            let p = [0.6, 0.8, 0.0, 0.0];
+            assert_eq!(quaternion(e, p, p), [0.0, 0.0, 0.0, 1.0]);
+            let log = Rc::new(RefCell::new(Vec::new()));
+            let sink = Rc::clone(&log);
+            e.register_double(HALF_TURN, move |_, a| {
+                sink.borrow_mut().push(a.to_vec());
+                Ret::default()
+            });
+            let this = e.mem.alloc(0x10);
+            let a0 = e.mem.alloc(0x10);
+            let a1 = e.mem.alloc(0x10);
+            put(e, a0, [1.0, 0.0, 0.0, 0.0]);
+            put(e, a1, [-1.0, 0.0, 0.0, 0.0]);
+            args![this, a0, a1].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod support_90_weights_numeric {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_weights_numeric;
-use engine_typed::havok::HAVOK;
-fn vector(e: &mut Engine, v: [f32; 3]) -> Ptr {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_weights_numeric;
+    use engine_typed::havok::HAVOK;
+    fn vector(e: &mut Engine, v: [f32; 3]) -> Ptr {
         let at = e.mem.alloc(0x40);
         for (i, c) in v.into_iter().enumerate() {
             e.mem.set_f32(at + 4 * i as u32, c);
@@ -1146,8 +1160,8 @@ fn vector(e: &mut Engine, v: [f32; 3]) -> Ptr {
         Ptr::new(at)
     }
 
-#[test]
-fn weights() {
+    #[test]
+    fn weights() {
         Diff::new(entry!(
             0x00cd_7530,
             support_90_weights_numeric::weights(Ptr, Ptr, Ptr, Ptr, Ptr)
@@ -1175,22 +1189,22 @@ fn weights() {
     }
 }
 mod support_90_a_count_of_zero_moves_nothing_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_a_count_of_zero_moves_nothing_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ABSOLUTE_MASK: u32 = 0x0101_7d10;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_a_count_of_zero_moves_nothing_object;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ABSOLUTE_MASK: u32 = 0x0101_7d10;
 
-const ACTIVATE: u32 = 0x00c9_c1d0;
+    const ACTIVATE: u32 = 0x00c9_c1d0;
 
-const SET_POSITION_AND_ROTATION: u32 = 0x00ca_8860;
+    const SET_POSITION_AND_ROTATION: u32 = 0x00ca_8860;
 
-const TOLERANCE: u32 = 0x0101_7d00;
+    const TOLERANCE: u32 = 0x0101_7d00;
 
-const VELOCITY_VECTOR: u32 = 0x0126_7e30;
+    const VELOCITY_VECTOR: u32 = 0x0126_7e30;
 
-fn rig(e: &mut Engine, stored_a: [f32; 4], stored_b: [f32; 4]) -> (Log, u32, u32, u32) {
+    fn rig(e: &mut Engine, stored_a: [f32; 4], stored_b: [f32; 4]) -> (Log, u32, u32, u32) {
         e.map(0x0100_0000, 0x0030_0000);
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         for (address, name) in [
@@ -1238,14 +1252,14 @@ fn rig(e: &mut Engine, stored_a: [f32; 4], stored_b: [f32; 4]) -> (Log, u32, u32
         (log, this, body, bodies)
     }
 
-type Log = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Log = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-const MOTION_SLOT_40: u32 = 0x0900_0401;
+    const MOTION_SLOT_40: u32 = 0x0900_0401;
 
-const MOTION_SLOT_44: u32 = 0x0900_0441;
+    const MOTION_SLOT_44: u32 = 0x0900_0441;
 
-#[test]
-fn a_count_of_zero_moves_nothing() {
+    #[test]
+    fn a_count_of_zero_moves_nothing() {
         Diff::new(entry!(
             0x00ce_1560,
             support_90_a_count_of_zero_moves_nothing_object::a_count_of_zero_moves_nothing(
@@ -1267,16 +1281,16 @@ fn a_count_of_zero_moves_nothing() {
     }
 }
 mod support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object;
-use engine_typed::havok::HAVOK;
-const LAST_ROW_CONSTANT: u32 = 0x010c_7170;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object;
+    use engine_typed::havok::HAVOK;
+    const LAST_ROW_CONSTANT: u32 = 0x010c_7170;
 
-const ROW_MASK: u32 = 0x010c_4c10;
+    const ROW_MASK: u32 = 0x010c_4c10;
 
-#[test]
-fn matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word() {
+    #[test]
+    fn matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word() {
         Diff::new(entry!(0x00cb_2050, support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object::matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word(Ptr, Ptr)))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1304,8 +1318,8 @@ fn matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word() {
             .assert_same();
     }
 
-#[test]
-fn matrix_copy_in_the_other_direction_is_the_same_copy() {
+    #[test]
+    fn matrix_copy_in_the_other_direction_is_the_same_copy() {
         Diff::new(entry!(0x00cb_20b0, support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object::matrix_copy_in_the_other_direction_is_the_same_copy(Ptr, Ptr)))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1334,12 +1348,12 @@ fn matrix_copy_in_the_other_direction_is_the_same_copy() {
     }
 }
 mod support_90_own_records_are_copied_where_flagged_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_own_records_are_copied_where_flagged_object;
-use engine_typed::havok::HAVOK;
-#[test]
-fn own_records_are_copied_where_flagged() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_own_records_are_copied_where_flagged_object;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn own_records_are_copied_where_flagged() {
         Diff::new(entry!(0x00cd_d2d0, support_90_own_records_are_copied_where_flagged_object::own_records_are_copied_where_flagged(Ptr, Ptr)))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1367,8 +1381,8 @@ fn own_records_are_copied_where_flagged() {
             .assert_same();
     }
 
-#[test]
-fn explicit_source_records_are_copied_where_flagged() {
+    #[test]
+    fn explicit_source_records_are_copied_where_flagged() {
         Diff::new(entry!(0x00cd_d320, support_90_own_records_are_copied_where_flagged_object::explicit_source_records_are_copied_where_flagged(Ptr, Ptr, Ptr)))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -1397,22 +1411,22 @@ fn explicit_source_records_are_copied_where_flagged() {
     }
 }
 mod support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const ARC_FUNCTION: u32 = 0x00ec_9650;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARC_FUNCTION: u32 = 0x00ec_9650;
 
-const ONE: u32 = 0x0101_2068;
+    const ONE: u32 = 0x0101_2068;
 
-const OTHER_RESULT: u32 = 0x0101_6b78;
+    const OTHER_RESULT: u32 = 0x0101_6b78;
 
-const POSITIVE_RESULT: u32 = 0x0101_ff38;
+    const POSITIVE_RESULT: u32 = 0x0101_ff38;
 
-#[test]
-fn small_magnitudes_call_the_library_and_large_ones_clamp() {
+    #[test]
+    fn small_magnitudes_call_the_library_and_large_ones_clamp() {
         Diff::new(entry!(0x00ce_0c40, support_90_small_magnitudes_call_the_library_and_large_ones_clamp_object::small_magnitudes_call_the_library_and_large_ones_clamp(f32) -> f32))
             .goes_by_address(&[0x00ec_9650])
             .family(&HAVOK)
@@ -1441,37 +1455,37 @@ fn small_magnitudes_call_the_library_and_large_ones_clamp() {
     }
 }
 mod support_90_the_one_vector_function_handles_new_and_existing_modifiers_query {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_the_one_vector_function_handles_new_and_existing_modifiers_query;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_MODIFIER: u32 = 0x00d2_7960;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_the_one_vector_function_handles_new_and_existing_modifiers_query;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_MODIFIER: u32 = 0x00d2_7960;
 
-const FIND_MODIFIER: u32 = 0x00d2_77c0;
+    const FIND_MODIFIER: u32 = 0x00d2_77c0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MONITOR_SLOT: u32 = 0x0126_835c;
+    const MONITOR_SLOT: u32 = 0x0126_835c;
 
-const ONE: u32 = 0x0101_2068;
+    const ONE: u32 = 0x0101_2068;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const ALLOCATE_DOUBLE: u32 = 0x0900_0021;
+    const ALLOCATE_DOUBLE: u32 = 0x0900_0021;
 
-type Log = crate::Observations<(&'static str, Vec<u32>)>;
+    type Log = crate::Observations<(&'static str, Vec<u32>)>;
 
-const NOTIFY_SLOT_DOUBLE: u32 = 0x0900_0061;
+    const NOTIFY_SLOT_DOUBLE: u32 = 0x0900_0061;
 
-const OWNER_SLOT_DOUBLE: u32 = 0x0900_0041;
+    const OWNER_SLOT_DOUBLE: u32 = 0x0900_0041;
 
-struct Rig {
+    struct Rig {
         first: u32,
         second: u32,
     }
 
-fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
+    fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
         let at = e.mem.alloc(0x10);
         for (i, word) in words.into_iter().enumerate() {
             e.mem.set_u32(at + 4 * i as u32, word);
@@ -1479,8 +1493,8 @@ fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
         at
     }
 
-#[test]
-fn the_one_vector_function_handles_new_and_existing_modifiers() {
+    #[test]
+    fn the_one_vector_function_handles_new_and_existing_modifiers() {
         Diff::new(entry!(0x00cd_f960, support_90_the_one_vector_function_handles_new_and_existing_modifiers_query::the_one_vector_function_handles_new_and_existing_modifiers(u32, u32, u32, Ptr))).goes_by_address(&[0x00d2_77c0,0x00c8_5750,0x00d2_7960]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
         let (side, _vector_at, _ones_at) = [(7u32, 0x20u32, 0x30u32), (8, 0x30, 0x20)][0];
@@ -1565,105 +1579,105 @@ args![r.first, side, r.second, v].to_vec()
     }
 }
 mod scalar {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_core::typed::diff::Input;
-use engine_typed::havok::runtime_helpers::scalar;
-use engine_typed::havok::HAVOK;
-fn record(e: &mut Engine, word: u32) -> u32 {
-    let p = e.mem.alloc(0x400);
-    for i in 0..0x100 {
-        e.mem.set_u32(p + i * 4, word);
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_core::typed::diff::Input;
+    use engine_typed::havok::runtime_helpers::scalar;
+    use engine_typed::havok::HAVOK;
+    fn record(e: &mut Engine, word: u32) -> u32 {
+        let p = e.mem.alloc(0x400);
+        for i in 0..0x100 {
+            e.mem.set_u32(p + i * 4, word);
+        }
+        p
     }
-    p
-}
 
-fn linked(e: &mut Engine, word: u32, offset: u32) -> u32 {
-    let p = record(e, word);
-    let target = record(e, word);
-    e.mem.set_u32(p + offset, target);
-    p
-}
+    fn linked(e: &mut Engine, word: u32, offset: u32) -> u32 {
+        let p = record(e, word);
+        let target = record(e, word);
+        e.mem.set_u32(p + offset, target);
+        p
+    }
 
-#[test]
-fn clear_collision_bit() {
-    Diff::new(entry!(0x00cf_4f00, scalar::clear_collision_bit(Ptr, u32)))
+    #[test]
+    fn clear_collision_bit() {
+        Diff::new(entry!(0x00cf_4f00, scalar::clear_collision_bit(Ptr, u32)))
+            .family(&HAVOK)
+            .allow_nan_payloads()
+            .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
+            .setup(|e, c| vec![record(e, c.word(0)), c.word(0) & 63])
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn set_collision_bit() {
+        Diff::new(entry!(0x00cf_4f30, scalar::set_collision_bit(Ptr, u32)))
+            .family(&HAVOK)
+            .allow_nan_payloads()
+            .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
+            .setup(|e, c| vec![record(e, c.word(0)), c.word(0) & 63])
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn read_key_second() {
+        Diff::new(entry!(0x00cf_5080, scalar::read_key_second(Ptr, u32) -> u32))
+            .family(&HAVOK)
+            .allow_nan_payloads()
+            .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
+            .setup(|e, c| vec![linked(e, c.word(0), 8), c.word(0) & 3])
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn store_indexed_word() {
+        Diff::new(entry!(
+            0x00cf_50a0,
+            scalar::store_indexed_word(Ptr, u32, u32)
+        ))
         .family(&HAVOK)
         .allow_nan_payloads()
         .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
-        .setup(|e, c| vec![record(e, c.word(0)), c.word(0) & 63])
+        .setup(|e, c| vec![linked(e, c.word(0), 24), c.word(0) & 3, c.word(0)])
         .run()
         .assert_same();
-}
-
-#[test]
-fn set_collision_bit() {
-    Diff::new(entry!(0x00cf_4f30, scalar::set_collision_bit(Ptr, u32)))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
-        .setup(|e, c| vec![record(e, c.word(0)), c.word(0) & 63])
-        .run()
-        .assert_same();
-}
-
-#[test]
-fn read_key_second() {
-    Diff::new(entry!(0x00cf_5080, scalar::read_key_second(Ptr, u32) -> u32))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
-        .setup(|e, c| vec![linked(e, c.word(0), 8), c.word(0) & 3])
-        .run()
-        .assert_same();
-}
-
-#[test]
-fn store_indexed_word() {
-    Diff::new(entry!(
-        0x00cf_50a0,
-        scalar::store_indexed_word(Ptr, u32, u32)
-    ))
-    .family(&HAVOK)
-    .allow_nan_payloads()
-    .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
-    .setup(|e, c| vec![linked(e, c.word(0), 24), c.word(0) & 3, c.word(0)])
-    .run()
-    .assert_same();
-}
+    }
 }
 mod support_90_an_existing_modifier_is_updated_in_place_scene {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_an_existing_modifier_is_updated_in_place_scene;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_MODIFIER: u32 = 0x00d2_7960;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_an_existing_modifier_is_updated_in_place_scene;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_MODIFIER: u32 = 0x00d2_7960;
 
-const FIND_MODIFIER: u32 = 0x00d2_77c0;
+    const FIND_MODIFIER: u32 = 0x00d2_77c0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MONITOR_SLOT: u32 = 0x0126_835c;
+    const MONITOR_SLOT: u32 = 0x0126_835c;
 
-const ONE: u32 = 0x0101_2068;
+    const ONE: u32 = 0x0101_2068;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const ALLOCATE_DOUBLE: u32 = 0x0900_0021;
+    const ALLOCATE_DOUBLE: u32 = 0x0900_0021;
 
-type Log = crate::Observations<(&'static str, Vec<u32>)>;
+    type Log = crate::Observations<(&'static str, Vec<u32>)>;
 
-const NOTIFY_SLOT_DOUBLE: u32 = 0x0900_0061;
+    const NOTIFY_SLOT_DOUBLE: u32 = 0x0900_0061;
 
-const OWNER_SLOT_DOUBLE: u32 = 0x0900_0041;
+    const OWNER_SLOT_DOUBLE: u32 = 0x0900_0041;
 
-struct Rig {
+    struct Rig {
         first: u32,
         second: u32,
     }
 
-fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
+    fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
         let at = e.mem.alloc(0x10);
         for (i, word) in words.into_iter().enumerate() {
             e.mem.set_u32(at + 4 * i as u32, word);
@@ -1671,8 +1685,8 @@ fn vector(e: &mut Engine, words: [u32; 4]) -> u32 {
         at
     }
 
-#[test]
-fn an_existing_modifier_is_updated_in_place() {
+    #[test]
+    fn an_existing_modifier_is_updated_in_place() {
         Diff::new(entry!(0x00cd_f850, support_90_an_existing_modifier_is_updated_in_place_scene::an_existing_modifier_is_updated_in_place(u32, u32, u32, u32, Ptr, Ptr))).goes_by_address(&[0x00d2_77c0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
         let owner_answer: bool = true;
@@ -1764,23 +1778,23 @@ args![r.first, 7u32, 0u32, r.second, a, b].to_vec()
     }
 }
 mod class_name_dispatch_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::class_name_dispatch_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const CLASS_GET_NAME: u32 = 0x00d4_6d40;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::class_name_dispatch_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const CLASS_GET_NAME: u32 = 0x00d4_6d40;
 
-const FIND_CLASS: u32 = 0x00d4_7f90;
+    const FIND_CLASS: u32 = 0x00d4_7f90;
 
-const SOURCE_OBJECT: u32 = 0x0126_8b08;
+    const SOURCE_OBJECT: u32 = 0x0126_8b08;
 
-const NAME_SLOT_DOUBLE: u32 = 0x0900_0181;
+    const NAME_SLOT_DOUBLE: u32 = 0x0900_0181;
 
-const SOURCE_SLOT_DOUBLE: u32 = 0x0900_00c1;
+    const SOURCE_SLOT_DOUBLE: u32 = 0x0900_00c1;
 
-#[test]
-fn dispatch_class_name() {
+    #[test]
+    fn dispatch_class_name() {
         Diff::new(entry!(
             0x00cc_0820,
             class_name_dispatch_sdk::dispatch_class_name(Ptr)
@@ -1840,11 +1854,11 @@ fn dispatch_class_name() {
     }
 }
 mod support_90_constructor_writes_every_default_and_nothing_else_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk;
-use engine_typed::havok::HAVOK;
-const SOURCES: [u32; 18] = [
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk;
+    use engine_typed::havok::HAVOK;
+    const SOURCES: [u32; 18] = [
         0x0101_1d78,
         0x010c_6370,
         0x0105_9ac8,
@@ -1865,8 +1879,8 @@ const SOURCES: [u32; 18] = [
         0x0101_41cc,
     ];
 
-#[test]
-fn constructor_writes_every_default_and_nothing_else() {
+    #[test]
+    fn constructor_writes_every_default_and_nothing_else() {
         Diff::new(entry!(0x00c9_0b80, support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1884,14 +1898,14 @@ args![this].to_vec()
     }
 }
 mod support_90_copying_the_words_recounts_the_clear_bits_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_copying_the_words_recounts_the_clear_bits_sdk;
-use engine_typed::havok::HAVOK;
-const COUNT_SET_BITS: u32 = 0x00d8_6680;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_copying_the_words_recounts_the_clear_bits_sdk;
+    use engine_typed::havok::HAVOK;
+    const COUNT_SET_BITS: u32 = 0x00d8_6680;
 
-#[test]
-fn copying_the_words_recounts_the_clear_bits() {
+    #[test]
+    fn copying_the_words_recounts_the_clear_bits() {
         Diff::new(entry!(0x00cf_4f70, support_90_copying_the_words_recounts_the_clear_bits_sdk::copying_the_words_recounts_the_clear_bits(Ptr, Ptr))).goes_by_address(&[0x00d8_6680]).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1917,19 +1931,19 @@ args![this, array].to_vec()
     }
 }
 mod support_90_initialiser_writes_the_defaults_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const RELEASE_FIELD: u32 = 0x00c9_05b0;
+    const RELEASE_FIELD: u32 = 0x00c9_05b0;
 
-const FREE_SLOT_DOUBLE: u32 = 0x0900_0101;
+    const FREE_SLOT_DOUBLE: u32 = 0x0900_0101;
 
-#[test]
-fn destructor_frees_owned_arrays_and_releases_the_pointers() {
+    #[test]
+    fn destructor_frees_owned_arrays_and_releases_the_pointers() {
         Diff::new(entry!(0x00ce_5370, support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(Ptr))).goes_by_address(&[0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1973,14 +1987,14 @@ args![this].to_vec()
     }
 }
 mod support_90_masks_the_first_vector_and_copies_the_second_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_masks_the_first_vector_and_copies_the_second_sdk;
-use engine_typed::havok::HAVOK;
-const MASK_010C4C10: u32 = 0x010c_4c10;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_masks_the_first_vector_and_copies_the_second_sdk;
+    use engine_typed::havok::HAVOK;
+    const MASK_010C4C10: u32 = 0x010c_4c10;
 
-#[test]
-fn masks_the_first_vector_and_copies_the_second() {
+    #[test]
+    fn masks_the_first_vector_and_copies_the_second() {
         Diff::new(entry!(0x00cf_2280, support_90_masks_the_first_vector_and_copies_the_second_sdk::masks_the_first_vector_and_copies_the_second(Ptr, Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2006,18 +2020,18 @@ args![Ptr::<()>::new(this),
     }
 }
 mod support_90_min_returns_a_only_when_b_is_greater_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_min_returns_a_only_when_b_is_greater_sdk;
-use engine_typed::havok::HAVOK;
-const ABS_MASK: u32 = 0x0101_7d10;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_min_returns_a_only_when_b_is_greater_sdk;
+    use engine_typed::havok::HAVOK;
+    const ABS_MASK: u32 = 0x0101_7d10;
 
-type Lanes = [f32; 4];
+    type Lanes = [f32; 4];
 
-const SIGN_MASK: u32 = 0x010c_44d0;
+    const SIGN_MASK: u32 = 0x010c_44d0;
 
-#[test]
-fn aabb_of_a_transformed_box_spreads_around_the_translation() {
+    #[test]
+    fn aabb_of_a_transformed_box_spreads_around_the_translation() {
         Diff::new(entry!(0x00c9_e120, support_90_min_returns_a_only_when_b_is_greater_sdk::aabb_of_a_transformed_box_spreads_around_the_translation(Ptr, Ptr, f32, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2049,12 +2063,12 @@ args![transform, half, 0.25f32, out].to_vec()
     }
 }
 mod support_90_sets_every_word_to_one_and_flags_the_object_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_sets_every_word_to_one_and_flags_the_object_sdk;
-use engine_typed::havok::HAVOK;
-#[test]
-fn sets_every_word_to_one_and_flags_the_object() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_sets_every_word_to_one_and_flags_the_object_sdk;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn sets_every_word_to_one_and_flags_the_object() {
         Diff::new(entry!(0x00cd_9fe0, support_90_sets_every_word_to_one_and_flags_the_object_sdk::sets_every_word_to_one_and_flags_the_object(Ptr) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2073,19 +2087,19 @@ args![this].to_vec()
     }
 }
 mod support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-type RecordedCalls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    type RecordedCalls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
-const INIT_PART: u32 = 0x00cf_2280;
+    const INIT_PART: u32 = 0x00cf_2280;
 
-const INIT_SELF: u32 = 0x00cb_2d90;
+    const INIT_SELF: u32 = 0x00cb_2d90;
 
-#[test]
-fn the_record_takes_the_vector_the_unit_float_and_a_zero_vector() {
+    #[test]
+    fn the_record_takes_the_vector_the_unit_float_and_a_zero_vector() {
         Diff::new(entry!(0x00cf_2410, support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk::the_record_takes_the_vector_the_unit_float_and_a_zero_vector(Ptr, Ptr, Ptr))).goes_by_address(&[0x00cf_2280,0x00cb_2d90]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2109,19 +2123,19 @@ args![this, first, second].to_vec()
     }
 }
 mod support_90_cast_ray_with_collector_builds_the_body_record_state {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_cast_ray_with_collector_builds_the_body_record_state;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-pub(crate) const PROFILE_SLOT: u32 = 0x0126_835c;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_cast_ray_with_collector_builds_the_body_record_state;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    pub(crate) const PROFILE_SLOT: u32 = 0x0126_835c;
 
-pub(crate) const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    pub(crate) const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const CHILD_DOUBLE: u32 = 0x0900_0200;
+    const CHILD_DOUBLE: u32 = 0x0900_0200;
 
-fn list_shape(e: &mut Engine, count: u32, slot: u32) -> (u32, Vec<u32>) {
+    fn list_shape(e: &mut Engine, count: u32, slot: u32) -> (u32, Vec<u32>) {
         let vtable = e.mem.alloc(0x40);
         e.mem.set_u32(vtable + slot, CHILD_DOUBLE);
         let data = e.mem.alloc(16 * count.max(1));
@@ -2139,8 +2153,8 @@ fn list_shape(e: &mut Engine, count: u32, slot: u32) -> (u32, Vec<u32>) {
         (shape, children)
     }
 
-#[test]
-fn cast_ray_with_collector_builds_the_body_record() {
+    #[test]
+    fn cast_ray_with_collector_builds_the_body_record() {
         Diff::new(entry!(0x00cf_52c0, support_90_cast_ray_with_collector_builds_the_body_record_state::cast_ray_with_collector_builds_the_body_record(Ptr, Ptr, Ptr, u32)))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -2186,29 +2200,29 @@ fn cast_ray_with_collector_builds_the_body_record() {
     }
 }
 mod support_90_without_the_lock_the_objects_are_released_directly_traversal {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_without_the_lock_the_objects_are_released_directly_traversal;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_without_the_lock_the_objects_are_released_directly_traversal;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
-const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+    const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-const LOCK_STRUCTURE: u32 = 0x0126_81d4;
+    const LOCK_STRUCTURE: u32 = 0x0126_81d4;
 
-const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
+    const LOCK_TLS_INDEX: u32 = 0x0126_81d8;
 
-const REMOVE_REFERENCE_UNCHECKED: u32 = 0x00c9_03b0;
+    const REMOVE_REFERENCE_UNCHECKED: u32 = 0x00c9_03b0;
 
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const TLS_SET_VALUE: u32 = 0x00fd_f04c;
+    const TLS_SET_VALUE: u32 = 0x00fd_f04c;
 
-type Log = crate::Observations<(&'static str, u32, u32)>;
+    type Log = crate::Observations<(&'static str, u32, u32)>;
 
-#[test]
-fn without_the_lock_the_objects_are_released_directly() {
+    #[test]
+    fn without_the_lock_the_objects_are_released_directly() {
         Diff::new(entry!(0x00c9_0740, support_90_without_the_lock_the_objects_are_released_directly_traversal::without_the_lock_the_objects_are_released_directly(Ptr, i32, u32)))
 
             .allow_nan_payloads()
@@ -2270,19 +2284,19 @@ fn without_the_lock_the_objects_are_released_directly() {
     }
 }
 mod support_90_calc_size_for_spu_fills_the_entries_vector {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_calc_size_for_spu_fills_the_entries_vector;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-pub(crate) const PROFILE_SLOT: u32 = 0x0126_835c;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_calc_size_for_spu_fills_the_entries_vector;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    pub(crate) const PROFILE_SLOT: u32 = 0x0126_835c;
 
-pub(crate) const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    pub(crate) const TLS_GET_VALUE: u32 = 0x00fd_f044;
 
-const CHILD_DOUBLE: u32 = 0x0900_0200;
+    const CHILD_DOUBLE: u32 = 0x0900_0200;
 
-fn list_shape(e: &mut Engine, count: u32, slot: u32) -> (u32, Vec<u32>) {
+    fn list_shape(e: &mut Engine, count: u32, slot: u32) -> (u32, Vec<u32>) {
         let vtable = e.mem.alloc(0x40);
         e.mem.set_u32(vtable + slot, CHILD_DOUBLE);
         let data = e.mem.alloc(16 * count.max(1));
@@ -2300,8 +2314,8 @@ fn list_shape(e: &mut Engine, count: u32, slot: u32) -> (u32, Vec<u32>) {
         (shape, children)
     }
 
-#[test]
-fn calc_size_for_spu_fills_the_entries() {
+    #[test]
+    fn calc_size_for_spu_fills_the_entries() {
         Diff::new(entry!(0x00cf_50c0, support_90_calc_size_for_spu_fills_the_entries_vector::calc_size_for_spu_fills_the_entries(Ptr, Ptr, u32) -> i32))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -2336,8 +2350,8 @@ fn calc_size_for_spu_fills_the_entries() {
             .assert_same();
     }
 
-#[test]
-fn cast_ray_reports_the_last_child_that_hits() {
+    #[test]
+    fn cast_ray_reports_the_last_child_that_hits() {
         Diff::new(entry!(0x00cf_5140, support_90_calc_size_for_spu_fills_the_entries_vector::cast_ray_reports_the_last_child_that_hits(Ptr, Ptr, Ptr, Ptr) -> Ptr))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -2376,22 +2390,22 @@ fn cast_ray_reports_the_last_child_that_hits() {
     }
 }
 mod support_90_scales_the_named_vectors_of_both_record_arrays_vector {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::runtime_helpers::support_90_scales_the_named_vectors_of_both_record_arrays_vector;
-use engine_typed::havok::HAVOK;
-const MAXIMUM_START: u32 = 0x0104_e148;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::runtime_helpers::support_90_scales_the_named_vectors_of_both_record_arrays_vector;
+    use engine_typed::havok::HAVOK;
+    const MAXIMUM_START: u32 = 0x0104_e148;
 
-const MINIMUM_START: u32 = 0x0104_da48;
+    const MINIMUM_START: u32 = 0x0104_da48;
 
-fn put(e: &mut Engine, at: u32, v: [f32; 4]) {
+    fn put(e: &mut Engine, at: u32, v: [f32; 4]) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(at + 4 * lane as u32, value);
         }
     }
 
-#[test]
-fn scales_the_named_vectors_of_both_record_arrays() {
+    #[test]
+    fn scales_the_named_vectors_of_both_record_arrays() {
         Diff::new(entry!(0x00ce_54c0, support_90_scales_the_named_vectors_of_both_record_arrays_vector::scales_the_named_vectors_of_both_record_arrays(Ptr, f32)))
             .family(&HAVOK)
             .allow_nan_payloads()
@@ -2422,8 +2436,8 @@ fn scales_the_named_vectors_of_both_record_arrays() {
             .assert_same();
     }
 
-#[test]
-fn bounds_are_folded_lane_by_lane() {
+    #[test]
+    fn bounds_are_folded_lane_by_lane() {
         Diff::new(entry!(0x00ce_5560, support_90_scales_the_named_vectors_of_both_record_arrays_vector::bounds_are_folded_lane_by_lane(Ptr, i32, Ptr, Ptr)))
             .family(&HAVOK)
             .allow_nan_payloads()

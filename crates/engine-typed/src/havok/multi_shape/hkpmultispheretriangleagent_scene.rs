@@ -1,3 +1,6 @@
+use crate::havok::multi_shape::hkpmultispheretriangleagent_ray_contacts::closest_point;
+use crate::havok::multi_shape::hkpmultispheretriangleagent_ray_contacts::rounded_sum as x87_sum;
+use crate::havok::multi_shape::hkpmultispheretriangleagent_ray_contacts::transform_into;
 use engine_core::prelude::*;
 const IDS: u32 = 0x1c;
 
@@ -36,87 +39,13 @@ fn find_penetration(
     }
 }
 
-fn transform_into(e: &mut Engine, frame: u32, body_a: u32, body_b: u32) -> i32 {
-    let multi = e.mem.u32(body_a);
-    let triangle = e.mem.u32(body_b);
-    let transform_b = e.mem.u32(body_b + 8);
-    let matrix = load_matrix(e, transform_b);
-    for vertex in (0..3).rev() {
-        let at = triangle + TRIANGLE_VERTICES + 16 * vertex;
-        let v = load_vec(e, at);
-        store_vec(
-            e,
-            frame + FRAME_VERTICES + 16 * vertex,
-            transform_point(&matrix, v),
-        );
-    }
-    let transform_a = e.mem.u32(body_a + 8);
-    let matrix = load_matrix(e, transform_a);
-    let count = e.mem.i32(multi + SPHERE_COUNT);
-    let mut index = count - 1;
-    loop {
-        let offset = (index as u32).wrapping_mul(16);
-        let v = load_vec(e, (multi + SPHERES).wrapping_add(offset));
-        let centre = transform_point(&matrix, v);
-        store_vec(e, (frame + FRAME_SPHERES).wrapping_add(offset), centre);
-        index -= 1;
-        if index < 0 {
-            break;
-        }
-    }
-    count
-}
-
 const COLLECTOR_SLOT: u32 = 0x04;
-
-const FRAME_SPHERES: u32 = 0x30;
-
-const FRAME_VERTICES: u32 = 0x00;
-
-const SPHERES: u32 = 0x20;
-
-const SPHERE_COUNT: u32 = 0x10;
 
 const SPHERE_RADIUS: u32 = 0x2c;
 
 const TRIANGLE_RADIUS: u32 = 0x10;
 
 const TRIANGLE_VERTICES: u32 = 0x20;
-
-fn closest_point(e: &mut Engine, frame: u32, index: u32, cache: u32) -> f32 {
-    let result = frame + FRAME_RESULT;
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7850, crate::havok::collision_utilities::hkpcollidetriangleutil_contact_features::hkp_collide_triangle_util_closest_point_triangle(e,crate::word_as(frame + FRAME_SPHERES + 16 * index),crate::word_as(frame + FRAME_VERTICES),crate::word_as(cache),crate::word_as(result),crate::word_as(0u32)));
-    e.mem.f32(result + RESULT_DISTANCE)
-}
-
-fn load_matrix(e: &Engine, at: u32) -> Matrix {
-    std::array::from_fn(|column| {
-        load_vec(
-            e,
-            at + 16 * u32::try_from(column).expect("index fits in a game word"),
-        )
-    })
-}
-
-fn transform_point(matrix: &Matrix, v: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        (v[0] * matrix[0][lane] + v[1] * matrix[1][lane])
-            + (v[2] * matrix[2][lane] + matrix[3][lane])
-    })
-}
-
-fn x87_sum(a: f32, b: f32) -> f32 {
-    crate::native::to_float(rounded(f64::from(a) + f64::from(b)))
-}
-
-const FRAME_RESULT: u32 = 0x130;
-
-type Matrix = [Vec4; 4];
-
-const RESULT_DISTANCE: u32 = 0x10;
-
-type Vec4 = [f32; 4];
-
 
 const FRAME_CACHE: u32 = 0x190;
 
@@ -168,26 +97,4 @@ pub fn static_get_penetrations_builds_its_own_cache(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(triangle + TRIANGLE_VERTICES),crate::word_as(cache)));
         find_penetration(e, frame, cache, (body_a, body_b), collector, count);
     });
-}
-
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
 }

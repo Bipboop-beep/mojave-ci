@@ -1,3 +1,6 @@
+use crate::havok::triangle_and_weapon_shapes::support_21_folds_the_transformed_points_and_grows_the_box_state::max_lane;
+use crate::havok::triangle_and_weapon_shapes::support_21_folds_the_transformed_points_and_grows_the_box_state::min_lane;
+use crate::havok::triangle_and_weapon_shapes::support_21_folds_the_transformed_points_and_grows_the_box_state::write_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -9,33 +12,8 @@ const BOX_START_LOW: u32 = 0x0104_da48;
 
 const VERTEX_SCALE: u32 = 0x0126_82c8;
 
-fn max_lane(destination: f32, source: f32) -> f32 {
-    if destination > source {
-        destination
-    } else {
-        source
-    }
-}
-
-fn min_lane(destination: f32, source: f32) -> f32 {
-    if destination < source {
-        destination
-    } else {
-        source
-    }
-}
-
 fn read_lanes(e: &Engine, address: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|lane| e.mem.f32(address + 4 * lane))
-}
-
-fn write_lanes(e: &mut Engine, address: u32, lanes: [f32; 4]) {
-    for (lane, value) in lanes.iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
 }
 
 // Typed from 00ca4120

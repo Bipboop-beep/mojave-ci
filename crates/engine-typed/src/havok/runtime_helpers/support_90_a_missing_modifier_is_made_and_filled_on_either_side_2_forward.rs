@@ -1,7 +1,9 @@
-use engine_core::prelude::*;
+use crate::havok::box_contacts::hkpboxboxagent3_vector::profile_record;
+use crate::havok::capsule_triangle_agent::copy_vec as copy_vector;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-fn set_vector_pair(
+pub(in crate::havok) fn set_vector_pair(
     e: &mut Engine,
     kind: u32,
     first_object: u32,
@@ -31,14 +33,12 @@ const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_START: u32 = 0x010c_b7b8;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn find_or_make_modifier(e: &mut Engine, owner: u32, entity: u32, kind: u32) -> (u32, bool) {
+pub(in crate::havok) fn find_or_make_modifier(
+    e: &mut Engine,
+    owner: u32,
+    entity: u32,
+    kind: u32,
+) -> (u32, bool) {
     let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_77c0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(kind)); registers Ptr::<()>::new(owner),
             kind).u32();
     if found != 0 {
@@ -67,31 +67,7 @@ fn find_or_make_modifier(e: &mut Engine, owner: u32, entity: u32, kind: u32) -> 
     (modifier, true)
 }
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let index: u32 = e.global(MONITOR_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
 const MODIFIER_SIZE: u32 = 0x40;
-
-const MONITOR_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00cdfac0
 pub fn a_missing_modifier_is_made_and_filled_on_either_side_2(

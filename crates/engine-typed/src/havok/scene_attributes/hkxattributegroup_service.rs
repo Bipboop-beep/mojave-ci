@@ -1,14 +1,8 @@
-use engine_core::prelude::*;
+use crate::havok::capsule_triangle_agent::copy_vec as copy_16;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const TEXT_QUATERNION_ATTRIBUTE: u32 = 0x010e_cd5c;
-
-fn copy_16(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 fn report_attribute_missing(e: &mut Engine, this: Ptr, kind: u32, name: u32, line: u32) {
     e.with_stack(0xc + MESSAGE_SIZE, |e, stream| {
@@ -16,31 +10,18 @@ fn report_attribute_missing(e: &mut Engine, this: Ptr, kind: u32, name: u32, lin
         typed_call!(
             FAMILY,
             0x00cb_1600,
-            crate::havok::methods::hk_err_stream_construct(
-                e,
-                stream,
-                buffer,
-                MESSAGE_SIZE
-            )
+            crate::havok::methods::hk_err_stream_construct(e, stream, buffer, MESSAGE_SIZE)
         );
         let s = typed_call!(
             FAMILY,
             0x00cc_01c0,
-            crate::havok::operations::hkostream_query_offset(
-                e,
-                stream,
-                Ptr::new(kind)
-            )
+            crate::havok::operations::hkostream_query_offset(e, stream, Ptr::new(kind))
         )
         .addr();
         let s = typed_call!(
             FAMILY,
             0x00cc_01c0,
-            crate::havok::operations::hkostream_query_offset(
-                e,
-                Ptr::new(s),
-                Ptr::new(name)
-            )
+            crate::havok::operations::hkostream_query_offset(e, Ptr::new(s), Ptr::new(name))
         )
         .addr();
         let s = typed_call!(
@@ -83,10 +64,7 @@ fn report_attribute_missing(e: &mut Engine, this: Ptr, kind: u32, name: u32, lin
         typed_call!(
             FAMILY,
             0x00cc_00e0,
-            crate::havok::methods::hk_ostream_destruct(
-                e,
-                stream.cast()
-            )
+            crate::havok::methods::hk_ostream_destruct(e, stream.cast())
         );
     });
 }

@@ -2,42 +2,42 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 mod hkvisualdebugger_agent {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkvisualdebugger_agent;
-use std::rc::Rc;
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::collections::VecDeque;
-const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkvisualdebugger_agent;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::collections::VecDeque;
+    use std::rc::Rc;
+    const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
 
-const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
+    const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
 
-const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
+    const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
 
-const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
+    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-const ERROR_HANDLER: u32 = 0x0126_8360;
+    const ERROR_HANDLER: u32 = 0x0126_8360;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
+    const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const OSTREAM_INT: u32 = 0x00cc_0280;
+    const OSTREAM_INT: u32 = 0x00cc_0280;
 
-const OSTREAM_TEXT: u32 = 0x00cc_01c0;
+    const OSTREAM_TEXT: u32 = 0x00cc_01c0;
 
-const SERVER_FACTORY: u32 = 0x011b_3df0;
+    const SERVER_FACTORY: u32 = 0x011b_3df0;
 
-const DOUBLES: u32 = 0x0067_0000;
+    const DOUBLES: u32 = 0x0067_0000;
 
-type Events = crate::Observations<(&'static str, Vec<u32>)>;
+    type Events = crate::Observations<(&'static str, Vec<u32>)>;
 
-const SERVER_TABLE: u32 = 0x0065_0000;
+    const SERVER_TABLE: u32 = 0x0065_0000;
 
-fn install_world(e: &mut Engine, events: &Events) -> u32 {
+    fn install_world(e: &mut Engine, events: &Events) -> u32 {
         e.map(ERROR_HANDLER, 4);
         let handler = e.mem.alloc(8);
         e.mem.set_u32(ERROR_HANDLER, handler);
@@ -108,7 +108,7 @@ fn install_world(e: &mut Engine, events: &Events) -> u32 {
         handler
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -119,31 +119,31 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0062_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0062_1000;
 
-const HANDLER_TABLE: u32 = 0x0061_0000;
+    const HANDLER_TABLE: u32 = 0x0061_0000;
 
-const WRITER_TABLE: u32 = 0x0064_0000;
+    const WRITER_TABLE: u32 = 0x0064_0000;
 
-const DEFAULT_STEP: u32 = 0x0101_e57c;
+    const DEFAULT_STEP: u32 = 0x0101_e57c;
 
-const DIVIDE64: u32 = 0x00d6_0550;
+    const DIVIDE64: u32 = 0x00d6_0550;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STEP_EPSILON: u32 = 0x0104_da4c;
+    const STEP_EPSILON: u32 = 0x0104_da4c;
 
-const THOUSAND: u32 = 0x0101_7b70;
+    const THOUSAND: u32 = 0x0101_7b70;
 
-const TICKS_PER_SECOND: u32 = 0x00d6_0580;
+    const TICKS_PER_SECOND: u32 = 0x00d6_0580;
 
-const TICK_COUNTER: u32 = 0x00d6_0570;
+    const TICK_COUNTER: u32 = 0x00d6_0570;
 
-type Lives = Rc<RefCell<HashMap<u32, VecDeque<bool>>>>;
+    type Lives = Rc<RefCell<HashMap<u32, VecDeque<bool>>>>;
 
-fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
+    fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
         let this = e.mem.alloc(0x90);
         let data = e.mem.alloc(8 * clients.len() as u32 + 8);
         for (index, (id, client)) in clients.iter().enumerate() {
@@ -157,7 +157,7 @@ fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
         this
     }
 
-fn install_client(e: &mut Engine, lives: &Lives, answers: &[bool]) -> u32 {
+    fn install_client(e: &mut Engine, lives: &Lives, answers: &[bool]) -> u32 {
         let client = e.mem.alloc(0x50);
         e.mem.set_u32(client + 0xc, EMBEDDED_TABLE);
         e.mem.set_u32(client + 0x18, client + 0x40);
@@ -167,7 +167,7 @@ fn install_client(e: &mut Engine, lives: &Lives, answers: &[bool]) -> u32 {
         client
     }
 
-fn install_clock(e: &mut Engine, events: &Events) {
+    fn install_clock(e: &mut Engine, events: &Events) {
         let ticks = Rc::new(RefCell::new(1000u64));
         e.register_double(TICK_COUNTER, move |_, _| {
             let mut now = ticks.borrow_mut();
@@ -199,7 +199,7 @@ fn install_clock(e: &mut Engine, events: &Events) {
         e.mem.set_f32(STEP_EPSILON, 1.0e-6);
     }
 
-fn install_embedded_table(e: &mut Engine, events: &Events, lives: &Lives) {
+    fn install_embedded_table(e: &mut Engine, events: &Events, lives: &Lives) {
         let mut table = vec![0u32; 7];
         table[2] = DOUBLES + 0x70;
         table[4] = DOUBLES + 0x80;
@@ -231,7 +231,7 @@ fn install_embedded_table(e: &mut Engine, events: &Events, lives: &Lives) {
         tag_calls(e, events, DOUBLES + 0xa0, "select", 0);
     }
 
-fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
+    fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -241,19 +241,19 @@ fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         log
     }
 
-const EMBEDDED_TABLE: u32 = 0x0063_0000;
+    const EMBEDDED_TABLE: u32 = 0x0063_0000;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const CLIENT_CONSTRUCT: u32 = 0x00d6_0f30;
+    const CLIENT_CONSTRUCT: u32 = 0x00d6_0f30;
 
-const CLIENT_START: u32 = 0x00d6_0d80;
+    const CLIENT_START: u32 = 0x00d6_0d80;
 
-const SEND_VERSION_INFORMATION: u32 = 0x00d6_1290;
+    const SEND_VERSION_INFORMATION: u32 = 0x00d6_1290;
 
-fn install_client_factory(e: &mut Engine, events: &Events, lives: &Lives) -> Rc<RefCell<u32>> {
+    fn install_client_factory(e: &mut Engine, events: &Events, lives: &Lives) -> Rc<RefCell<u32>> {
         let mut table = vec![0u32; 5];
         table[2] = DOUBLES + 0x70;
         table[4] = DOUBLES + 0xa0;
@@ -282,7 +282,7 @@ fn install_client_factory(e: &mut Engine, events: &Events, lives: &Lives) -> Rc<
         made
     }
 
-fn install_reserve(e: &mut Engine, events: &Events) {
+    fn install_reserve(e: &mut Engine, events: &Events) {
         let kept = events.clone();
         e.register_double(ARRAY_RESERVE, move |e, a| {
             kept.borrow_mut().push(("reserve", a.to_vec()));
@@ -293,22 +293,22 @@ fn install_reserve(e: &mut Engine, events: &Events) {
         });
     }
 
-const FINDER_TABLE: u32 = 0x006a_0000;
+    const FINDER_TABLE: u32 = 0x006a_0000;
 
-const ADD_REFERENCE: u32 = 0x00c9_0510;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
+    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-const REGISTER_COMMON_PROCESSES: u32 = 0x00d6_1420;
+    const REGISTER_COMMON_PROCESSES: u32 = 0x00d6_1420;
 
-const STRING_PTR_ASSIGN_TEXT: u32 = 0x00cb_0c10;
+    const STRING_PTR_ASSIGN_TEXT: u32 = 0x00cb_0c10;
 
-const STRING_PTR_CONSTRUCT: u32 = 0x00cb_0a60;
+    const STRING_PTR_CONSTRUCT: u32 = 0x00cb_0a60;
 
-const PROCESS_TABLE: u32 = 0x0066_0000;
+    const PROCESS_TABLE: u32 = 0x0066_0000;
 
-#[test]
-fn hk_visual_debugger_serve() {
+    #[test]
+    fn hk_visual_debugger_serve() {
         Diff::new(entry!(
             0x00cd_0d00,
             hkvisualdebugger_agent::hk_visual_debugger_serve(Ptr, u32)
@@ -336,8 +336,8 @@ fn hk_visual_debugger_serve() {
         .assert_same();
     }
 
-#[test]
-fn hk_visual_debugger_step() {
+    #[test]
+    fn hk_visual_debugger_step() {
         Diff::new(entry!(
             0x00cd_0ec0,
             hkvisualdebugger_agent::hk_visual_debugger_step(Ptr, f32)
@@ -376,8 +376,8 @@ fn hk_visual_debugger_step() {
         .assert_same();
     }
 
-#[test]
-fn hk_visual_debugger_shutdown() {
+    #[test]
+    fn hk_visual_debugger_shutdown() {
         Diff::new(entry!(
             0x00cd_11a0,
             hkvisualdebugger_agent::hk_visual_debugger_shutdown(Ptr)
@@ -414,8 +414,8 @@ fn hk_visual_debugger_shutdown() {
         .assert_same();
     }
 
-#[test]
-fn hk_visual_debugger_poll_for_new_clients() {
+    #[test]
+    fn hk_visual_debugger_poll_for_new_clients() {
         Diff::new(entry!(
             0x00cd_1520,
             hkvisualdebugger_agent::hk_visual_debugger_poll_for_new_clients(Ptr)
@@ -440,8 +440,8 @@ fn hk_visual_debugger_poll_for_new_clients() {
         .assert_same();
     }
 
-#[test]
-fn hk_visual_debugger_hk_visual_debugger() {
+    #[test]
+    fn hk_visual_debugger_hk_visual_debugger() {
         Diff::new(entry!(0x00cd_1780, hkvisualdebugger_agent::hk_visual_debugger_hk_visual_debugger(Ptr, Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00cb_1600,0x00cc_01c0,0x00cc_00e0,0x00d6_1420,0x00cd_12e0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -481,22 +481,22 @@ args![this, array, 0x777u32].to_vec()
     }
 }
 mod hkxmeshsection_agent {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxmeshsection_agent;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxmeshsection_agent;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
+    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-const GET_ELEMENT_DECL: u32 = 0x00e3_df60;
+    const GET_ELEMENT_DECL: u32 = 0x00e3_df60;
 
-const GET_VERTEX_DATA_PTR: u32 = 0x00e3_dfb0;
+    const GET_VERTEX_DATA_PTR: u32 = 0x00e3_dfb0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-fn install_growth(e: &mut Engine) -> (Log, Log) {
+    fn install_growth(e: &mut Engine) -> (Log, Log) {
         let reserves = log_calls_with(e, ARRAY_RESERVE, |e, a| {
             let new_capacity = a[2];
             move_array(e, a[1], new_capacity, a[3]);
@@ -508,7 +508,7 @@ fn install_growth(e: &mut Engine) -> (Log, Log) {
         (reserves, grows)
     }
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -536,7 +536,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn install_vertex_buffer(e: &mut Engine, count: u32, stride: u32) -> (u32, u32) {
+    fn install_vertex_buffer(e: &mut Engine, count: u32, stride: u32) -> (u32, u32) {
         let section = e.mem.alloc(0x20);
         let buffer = e.mem.alloc(0x80);
         e.mem.set_u32(section + 8, buffer);
@@ -570,17 +570,17 @@ fn install_vertex_buffer(e: &mut Engine, count: u32, stride: u32) -> (u32, u32) 
         (section, buffer)
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-fn log_calls_with(
+    fn log_calls_with(
         e: &mut Engine,
         addr: u32,
         action: impl Fn(&mut Engine, &[u32]) + 'static,
@@ -595,7 +595,7 @@ fn log_calls_with(
         log
     }
 
-fn move_array(e: &mut Engine, array: u32, new_capacity: u32, element: u32) {
+    fn move_array(e: &mut Engine, array: u32, new_capacity: u32, element: u32) {
         let size = e.mem.u32(array + 4);
         let old = e.mem.u32(array);
         let new = e.mem.alloc(new_capacity * element);
@@ -605,7 +605,7 @@ fn move_array(e: &mut Engine, array: u32, new_capacity: u32, element: u32) {
         e.mem.set_u32(array + 8, new_capacity);
     }
 
-fn index_buffer(e: &mut Engine, kind: u8, words16: &[u16], words32: &[u32]) -> u32 {
+    fn index_buffer(e: &mut Engine, kind: u8, words16: &[u16], words32: &[u32]) -> u32 {
         let buffer = e.mem.alloc(0x30);
         e.mem.set_u8(buffer + 8, kind);
         let data16 = e.mem.alloc(2 * words16.len() as u32 + 2);
@@ -623,7 +623,7 @@ fn index_buffer(e: &mut Engine, kind: u8, words16: &[u16], words32: &[u32]) -> u
         buffer
     }
 
-fn section_with(e: &mut Engine, buffers: &[u32]) -> u32 {
+    fn section_with(e: &mut Engine, buffers: &[u32]) -> u32 {
         let section = e.mem.alloc(0x20);
         let list = e.mem.alloc(4 * buffers.len() as u32 + 4);
         for (i, buffer) in buffers.iter().enumerate() {
@@ -634,8 +634,8 @@ fn section_with(e: &mut Engine, buffers: &[u32]) -> u32 {
         section
     }
 
-#[test]
-fn hkx_mesh_section_collect_vertex_positions() {
+    #[test]
+    fn hkx_mesh_section_collect_vertex_positions() {
         Diff::new(entry!(
             0x00e6_1480,
             hkxmeshsection_agent::hkx_mesh_section_collect_vertex_positions(Ptr, Ptr)
@@ -660,8 +660,8 @@ fn hkx_mesh_section_collect_vertex_positions() {
         .assert_same();
     }
 
-#[test]
-fn hkx_mesh_section_append_geometry() {
+    #[test]
+    fn hkx_mesh_section_append_geometry() {
         Diff::new(entry!(
             0x00e6_1530,
             hkxmeshsection_agent::hkx_mesh_section_append_geometry(Ptr, Ptr, u32)
@@ -686,12 +686,12 @@ fn hkx_mesh_section_append_geometry() {
     }
 }
 mod hkvisualdebugger_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkvisualdebugger_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkvisualdebugger_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
         let this = e.mem.alloc(0x90);
         let data = e.mem.alloc(8 * clients.len() as u32 + 8);
         for (index, (id, client)) in clients.iter().enumerate() {
@@ -705,9 +705,9 @@ fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
         this
     }
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
+    fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -717,10 +717,10 @@ fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         log
     }
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hk_visual_debugger_delete_client() {
+    #[test]
+    fn hk_visual_debugger_delete_client() {
         Diff::new(entry!(
             0x00cd_0e60,
             hkvisualdebugger_dispatch::hk_visual_debugger_delete_client(Ptr, u32)
@@ -738,12 +738,12 @@ fn hk_visual_debugger_delete_client() {
     }
 }
 mod hkxattributeholder_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxattributeholder_dispatch;
-const STRING_CASECMP: u32 = 0x00cb_0fe0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxattributeholder_dispatch;
+    const STRING_CASECMP: u32 = 0x00cb_0fe0;
 
-fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
+    fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
         let this = e.mem.alloc(0x10);
         let data = e.mem.alloc(8 * attributes.len() as u32 + 8);
         for (index, (name, value)) in attributes.iter().enumerate() {
@@ -756,7 +756,7 @@ fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
         this
     }
 
-fn install_casecmp(e: &mut Engine) {
+    fn install_casecmp(e: &mut Engine) {
         e.register(STRING_CASECMP, |e, a| {
             let left: Vec<u8> = e.mem.cstr(a[0]).to_ascii_lowercase();
             let right: Vec<u8> = e.mem.cstr(a[1]).to_ascii_lowercase();
@@ -767,14 +767,14 @@ fn install_casecmp(e: &mut Engine) {
         });
     }
 
-fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
+    fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
         let at = e.mem.alloc(text.len() as u32 + 1);
         e.mem.set_cstr(at, text);
         at
     }
 
-#[test]
-fn the_name_search_ignores_case_and_the_flag_bit() {
+    #[test]
+    fn the_name_search_ignores_case_and_the_flag_bit() {
         Diff::new(entry!(0x00e5_c490, hkxattributeholder_dispatch::the_name_search_ignores_case_and_the_flag_bit(Ptr, u32) -> i32))
 
             .goes_by_address(&[0x00cb_0fe0]).allow_nan_payloads()
@@ -791,12 +791,12 @@ fn the_name_search_ignores_case_and_the_flag_bit() {
     }
 }
 mod hkxenvironment_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxenvironment_dispatch;
-const STRING_CASECMP: u32 = 0x00cb_0fe0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxenvironment_dispatch;
+    const STRING_CASECMP: u32 = 0x00cb_0fe0;
 
-fn environment(e: &mut Engine, names: &[&str]) -> (u32, u32) {
+    fn environment(e: &mut Engine, names: &[&str]) -> (u32, u32) {
         let this = e.mem.alloc(0x20);
         let data = e.mem.alloc(8 * 4);
         for (index, name) in names.iter().enumerate() {
@@ -812,7 +812,7 @@ fn environment(e: &mut Engine, names: &[&str]) -> (u32, u32) {
         (this, data)
     }
 
-fn install_casecmp(e: &mut Engine) {
+    fn install_casecmp(e: &mut Engine) {
         e.register(STRING_CASECMP, |e, a| {
             let left: Vec<u8> = e.mem.cstr(a[0]).to_ascii_lowercase();
             let right: Vec<u8> = e.mem.cstr(a[1]).to_ascii_lowercase();
@@ -823,14 +823,14 @@ fn install_casecmp(e: &mut Engine) {
         });
     }
 
-fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
+    fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
         let at = e.mem.alloc(text.len() as u32 + 1);
         e.mem.set_cstr(at, text);
         at
     }
 
-#[test]
-fn hkx_environment_find_variable_by_name() {
+    #[test]
+    fn hkx_environment_find_variable_by_name() {
         Diff::new(entry!(0x00e3_f230, hkxenvironment_dispatch::hkx_environment_find_variable_by_name(Ptr, u32) -> i32))
 
             .goes_by_address(&[0x00cb_0fe0]).allow_nan_payloads()
@@ -848,20 +848,20 @@ fn hkx_environment_find_variable_by_name() {
     }
 }
 mod hkxmaterial_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxmaterial_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const HOLDER_DESTRUCT: u32 = 0x00e3_eaa0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxmaterial_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const HOLDER_DESTRUCT: u32 = 0x00e3_eaa0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -889,7 +889,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -902,18 +902,18 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_material_destructor() {
+    #[test]
+    fn hkx_material_destructor() {
         Diff::new(entry!(
             0x00e3_f110,
             hkxmaterial_dispatch::hkx_material_destructor(Ptr)
@@ -949,16 +949,16 @@ fn hkx_material_destructor() {
     }
 }
 mod hkxmaterialshaderset_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxmaterialshaderset_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxmaterialshaderset_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -986,7 +986,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -999,51 +999,56 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn the_references_are_released_and_the_array_given_back() {
-        Diff::new(entry!(0x00e4_ae90, hkxmaterialshaderset_dispatch::the_references_are_released_and_the_array_given_back(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
-            .max_calls(2000)
-            .float_sweep(24)
-            .setup(|e, _| {
-                let (_frees, _) = install_memory(e);
-                let _removed = log_calls(e, REMOVE_REFERENCE, 0);
-                let this = e.mem.alloc(0x20);
-                let refs = e.mem.alloc(12);
-                e.mem.set_u32(refs, 0x11);
-                e.mem.set_u32(refs + 4, 0);
-                e.mem.set_u32(refs + 8, 0x33);
-                e.mem.set_u32(this + 8, refs);
-                e.mem.set_u32(this + 0xc, 3);
-                e.mem.set_u32(this + 0x10, 5);
-                args![this].to_vec()
-            })
-            .run()
-            .assert_same();
+    #[test]
+    fn the_references_are_released_and_the_array_given_back() {
+        Diff::new(entry!(
+            0x00e4_ae90,
+            hkxmaterialshaderset_dispatch::the_references_are_released_and_the_array_given_back(
+                Ptr
+            )
+        ))
+        .goes_by_address(&[0x00c8_5750])
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            let (_frees, _) = install_memory(e);
+            let _removed = log_calls(e, REMOVE_REFERENCE, 0);
+            let this = e.mem.alloc(0x20);
+            let refs = e.mem.alloc(12);
+            e.mem.set_u32(refs, 0x11);
+            e.mem.set_u32(refs + 4, 0);
+            e.mem.set_u32(refs + 8, 0x33);
+            e.mem.set_u32(this + 8, refs);
+            e.mem.set_u32(this + 0xc, 3);
+            e.mem.set_u32(this + 0x10, 5);
+            args![this].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkxmesh_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxmesh_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxmesh_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -1071,7 +1076,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -1084,18 +1089,18 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn the_two_reference_arrays_are_cleared_in_order() {
+    #[test]
+    fn the_two_reference_arrays_are_cleared_in_order() {
         Diff::new(entry!(
             0x00e4_ad10,
             hkxmesh_dispatch::the_two_reference_arrays_are_cleared_in_order(Ptr)
@@ -1126,16 +1131,16 @@ fn the_two_reference_arrays_are_cleared_in_order() {
     }
 }
 mod hkxmeshsectionclass_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxmeshsectionclass_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxmeshsectionclass_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -1163,7 +1168,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -1176,61 +1181,66 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn both_arrays_and_both_references_are_released_in_order() {
-        Diff::new(entry!(0x00e0_1f70, hkxmeshsectionclass_dispatch::both_arrays_and_both_references_are_released_in_order(Ptr)))
-
-            .goes_by_address(&[0x00c8_5750]).allow_nan_payloads()
-            .max_calls(2000)
-            .float_sweep(24)
-            .setup(|e, _| {
-                let (_frees, _) = install_memory(e);
-                let _removed = log_calls(e, REMOVE_REFERENCE, 0);
-                let this = e.mem.alloc(0x30);
-                let array_a = e.mem.alloc(8);
-                e.mem.set_u32(array_a, 0xa1);
-                e.mem.set_u32(array_a + 4, 0xa2);
-                e.mem.set_u32(this + 0x1c, array_a);
-                e.mem.set_u32(this + 0x20, 2);
-                e.mem.set_u32(this + 0x24, 4);
-                e.mem.set_u32(this + 0x18, 0xc1);
-                let array_b = e.mem.alloc(4);
-                e.mem.set_u32(array_b, 0xb1);
-                e.mem.set_u32(this + 0xc, array_b);
-                e.mem.set_u32(this + 0x10, 1);
-                e.mem.set_u32(this + 0x14, 3);
-                e.mem.set_u32(this + 8, 0xd1);
-                args![this].to_vec()
-            })
-            .run()
-            .assert_same();
+    #[test]
+    fn both_arrays_and_both_references_are_released_in_order() {
+        Diff::new(entry!(
+            0x00e0_1f70,
+            hkxmeshsectionclass_dispatch::both_arrays_and_both_references_are_released_in_order(
+                Ptr
+            )
+        ))
+        .goes_by_address(&[0x00c8_5750])
+        .allow_nan_payloads()
+        .max_calls(2000)
+        .float_sweep(24)
+        .setup(|e, _| {
+            let (_frees, _) = install_memory(e);
+            let _removed = log_calls(e, REMOVE_REFERENCE, 0);
+            let this = e.mem.alloc(0x30);
+            let array_a = e.mem.alloc(8);
+            e.mem.set_u32(array_a, 0xa1);
+            e.mem.set_u32(array_a + 4, 0xa2);
+            e.mem.set_u32(this + 0x1c, array_a);
+            e.mem.set_u32(this + 0x20, 2);
+            e.mem.set_u32(this + 0x24, 4);
+            e.mem.set_u32(this + 0x18, 0xc1);
+            let array_b = e.mem.alloc(4);
+            e.mem.set_u32(array_b, 0xb1);
+            e.mem.set_u32(this + 0xc, array_b);
+            e.mem.set_u32(this + 0x10, 1);
+            e.mem.set_u32(this + 0x14, 3);
+            e.mem.set_u32(this + 8, 0xd1);
+            args![this].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkxnode_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxnode_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const HOLDER_DESTRUCT: u32 = 0x00e3_eaa0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxnode_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const HOLDER_DESTRUCT: u32 = 0x00e3_eaa0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -1258,7 +1268,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -1271,18 +1281,18 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_node_destructor() {
+    #[test]
+    fn hkx_node_destructor() {
         Diff::new(entry!(
             0x00e3_ed80,
             hkxnode_dispatch::hkx_node_destructor(Ptr)
@@ -1320,20 +1330,20 @@ fn hkx_node_destructor() {
     }
 }
 mod hkxnodeselectionsetclass_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxnodeselectionsetclass_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const HOLDER_DESTRUCT: u32 = 0x00e3_eaa0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxnodeselectionsetclass_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const HOLDER_DESTRUCT: u32 = 0x00e3_eaa0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -1361,7 +1371,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -1374,18 +1384,18 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_node_selection_set_destructor() {
+    #[test]
+    fn hkx_node_selection_set_destructor() {
         Diff::new(entry!(
             0x00e0_1d40,
             hkxnodeselectionsetclass_dispatch::hkx_node_selection_set_destructor(Ptr)
@@ -1412,18 +1422,18 @@ fn hkx_node_selection_set_destructor() {
     }
 }
 mod hkxscene_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxscene_dispatch;
-use std::rc::Rc;
-use std::cell::RefCell;
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxscene_dispatch;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -1451,7 +1461,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -1464,18 +1474,18 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_scene_destructor() {
+    #[test]
+    fn hkx_scene_destructor() {
         Diff::new(entry!(
             0x00e4_a750,
             hkxscene_dispatch::hkx_scene_destructor(Ptr)
@@ -1508,24 +1518,24 @@ fn hkx_scene_destructor() {
     }
 }
 mod hkxvertexbuffer_dispatch {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxvertexbuffer_dispatch;
-const ARRAY_GROW: u32 = 0x00c9_0940;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxvertexbuffer_dispatch;
+    const ARRAY_GROW: u32 = 0x00c9_0940;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
+    const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_COPY: u32 = 0x00cb_1260;
+    const MEM_COPY: u32 = 0x00cb_1260;
 
-const MEM_SET: u32 = 0x00cb_1280;
+    const MEM_SET: u32 = 0x00cb_1280;
 
-const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
+    const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
 
-fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
+    fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         let new = e.mem.alloc(capacity * element_size);
         let size = e.mem.u32(array + 4);
         if size <= capacity {
@@ -1537,7 +1547,7 @@ fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         e.mem.set_u32(array + 8, capacity);
     }
 
-fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
+    fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
         let this = e.mem.alloc(0x10);
         let data = e.mem.alloc(0xc * elements.len().max(1) as u32);
         for (i, &(kind, usage)) in elements.iter().enumerate() {
@@ -1550,8 +1560,8 @@ fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
         this
     }
 
-#[test]
-fn hkx_vertex_description_get_element_decl() {
+    #[test]
+    fn hkx_vertex_description_get_element_decl() {
         Diff::new(entry!(0x00e3_df60, hkxvertexbuffer_dispatch::hkx_vertex_description_get_element_decl(Ptr, u16, i32) -> u32))
 
             .allow_nan_payloads()
@@ -1597,23 +1607,23 @@ fn hkx_vertex_description_get_element_decl() {
     }
 }
 mod hkversionutil_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkversionutil_link;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkversionutil_link;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
 
-const MAP_DESTRUCT: u32 = 0x00a2_9680;
+    const MAP_DESTRUCT: u32 = 0x00a2_9680;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
+    const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
+    fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
         let router = e.mem.alloc(0x20);
         let allocator_b = e.mem.alloc(8);
         let allocator_c = e.mem.alloc(8);
@@ -1645,7 +1655,7 @@ fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
         (allocator_b, allocator_c)
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -1656,33 +1666,33 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-const DOUBLES: u32 = 0x0064_0000;
+    const DOUBLES: u32 = 0x0064_0000;
 
-const ROUTER_TABLE_B: u32 = 0x0062_0000;
+    const ROUTER_TABLE_B: u32 = 0x0062_0000;
 
-const ROUTER_TABLE_C: u32 = 0x0062_1000;
+    const ROUTER_TABLE_C: u32 = 0x0062_1000;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const COPIER_CONSTRUCT: u32 = 0x00e0_3120;
+    const COPIER_CONSTRUCT: u32 = 0x00e0_3120;
 
-const COPIER_COPY_OBJECT: u32 = 0x00e0_4920;
+    const COPIER_COPY_OBJECT: u32 = 0x00e0_4920;
 
-const COPIER_DESTRUCT: u32 = 0x00e0_3160;
+    const COPIER_DESTRUCT: u32 = 0x00e0_3160;
 
-const LAYOUT_CONSTRUCT_FROM_RULES: u32 = 0x00dc_1680;
+    const LAYOUT_CONSTRUCT_FROM_RULES: u32 = 0x00dc_1680;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
+    const MAP_INSERT: u32 = 0x00cb_1870;
 
-const MEM_CPY: u32 = 0x00cb_1260;
+    const MEM_CPY: u32 = 0x00cb_1260;
 
-const OSTREAM_CONSTRUCT_FROM_ARRAY: u32 = 0x00cc_0630;
+    const OSTREAM_CONSTRUCT_FROM_ARRAY: u32 = 0x00cc_0630;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const RELOCATION_INFO_DESTRUCT: u32 = 0x00e0_28e0;
+    const RELOCATION_INFO_DESTRUCT: u32 = 0x00e0_28e0;
 
-fn install_copy_doubles(
+    fn install_copy_doubles(
         e: &mut Engine,
         events: &Events,
         bytes_per_copy: u32,
@@ -1756,7 +1766,7 @@ fn install_copy_doubles(
         copies
     }
 
-fn install_sink(e: &mut Engine, events: &Events) -> Ptr {
+    fn install_sink(e: &mut Engine, events: &Events) -> Ptr {
         let sink = e.mem.alloc(8);
         e.mem.set_u32(sink, SINK_TABLE);
         let mut table = vec![0u32; 6];
@@ -1768,7 +1778,7 @@ fn install_sink(e: &mut Engine, events: &Events) -> Ptr {
         Ptr::new(sink)
     }
 
-fn object_arrays(e: &mut Engine, count: u32) -> (Ptr, Ptr, Ptr) {
+    fn object_arrays(e: &mut Engine, count: u32) -> (Ptr, Ptr, Ptr) {
         let records = e.mem.alloc(0x10);
         let record_data = e.mem.alloc(8 * count + 8);
         let offsets = e.mem.alloc(0x10);
@@ -1791,10 +1801,10 @@ fn object_arrays(e: &mut Engine, count: u32) -> (Ptr, Ptr, Ptr) {
         (Ptr::new(records), Ptr::new(offsets), Ptr::new(indices))
     }
 
-const SINK_TABLE: u32 = 0x0063_0000;
+    const SINK_TABLE: u32 = 0x0063_0000;
 
-#[test]
-fn hk_version_util_copy_objects() {
+    #[test]
+    fn hk_version_util_copy_objects() {
         Diff::new(entry!(0x00dc_15a0, hkversionutil_link::hk_version_util_copy_objects(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00dc_12c0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -1816,42 +1826,42 @@ args![records, offsets, sink].to_vec()
     }
 }
 mod hkvisualdebugger_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkvisualdebugger_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkvisualdebugger_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
 
-const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
+    const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
 
-const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
+    const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
 
-const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
+    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-const ERROR_HANDLER: u32 = 0x0126_8360;
+    const ERROR_HANDLER: u32 = 0x0126_8360;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
+    const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const OSTREAM_INT: u32 = 0x00cc_0280;
+    const OSTREAM_INT: u32 = 0x00cc_0280;
 
-const OSTREAM_TEXT: u32 = 0x00cc_01c0;
+    const OSTREAM_TEXT: u32 = 0x00cc_01c0;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-const DOUBLES: u32 = 0x0067_0000;
+    const DOUBLES: u32 = 0x0067_0000;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-const PROCESS_TABLE: u32 = 0x0066_0000;
+    const PROCESS_TABLE: u32 = 0x0066_0000;
 
-fn install_world(e: &mut Engine, events: &Events) -> u32 {
+    fn install_world(e: &mut Engine, events: &Events) -> u32 {
         e.map(ERROR_HANDLER, 4);
         let handler = e.mem.alloc(8);
         e.mem.set_u32(ERROR_HANDLER, handler);
@@ -1922,7 +1932,7 @@ fn install_world(e: &mut Engine, events: &Events) -> u32 {
         handler
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -1933,16 +1943,16 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0062_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0062_1000;
 
-const HANDLER_TABLE: u32 = 0x0061_0000;
+    const HANDLER_TABLE: u32 = 0x0061_0000;
 
-const WRITER_TABLE: u32 = 0x0064_0000;
+    const WRITER_TABLE: u32 = 0x0064_0000;
 
-#[test]
-fn hk_visual_debugger_destructor() {
+    #[test]
+    fn hk_visual_debugger_destructor() {
         Diff::new(entry!(
             0x00cd_1970,
             hkvisualdebugger_link::hk_visual_debugger_destructor(Ptr)
@@ -1992,28 +2002,28 @@ fn hk_visual_debugger_destructor() {
     }
 }
 mod hkxattributegroup_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxattributegroup_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_REFERENCE: u32 = 0x00c9_0510;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxattributegroup_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_MOVE: u32 = 0x00d2_cc70;
+    const MEM_MOVE: u32 = 0x00d2_cc70;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_PTR_ASSIGN: u32 = 0x00cb_0c30;
+    const STRING_PTR_ASSIGN: u32 = 0x00cb_0c30;
 
-const STRING_PTR_COPY_CONSTRUCT: u32 = 0x00cb_0bd0;
+    const STRING_PTR_COPY_CONSTRUCT: u32 = 0x00cb_0bd0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn install_array_doubles(e: &mut Engine, events: &Events) {
+    fn install_array_doubles(e: &mut Engine, events: &Events) {
         tag_calls(e, events, STRING_PTR_DESTRUCT, "destroy", 0);
         tag_calls(e, events, REMOVE_REFERENCE, "remove", 0);
         tag_calls(e, events, ADD_REFERENCE, "add", 0);
@@ -2033,7 +2043,7 @@ fn install_array_doubles(e: &mut Engine, events: &Events) {
         });
     }
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -2061,7 +2071,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -2072,18 +2082,18 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_attribute_group_assign() {
+    #[test]
+    fn hkx_attribute_group_assign() {
         Diff::new(entry!(0x00e5_cce0, hkxattributegroup_link::hkx_attribute_group_assign(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750, 0x00cb_0c00, 0x00e5_cec0, 0x00cb_0c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2111,26 +2121,26 @@ args![this, other].to_vec()
     }
 }
 mod hkxattributeholder_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxattributeholder_link;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_REFERENCE: u32 = 0x00c9_0510;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxattributeholder_link;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const CLASS_GET_NAME: u32 = 0x00d4_6d40;
+    const CLASS_GET_NAME: u32 = 0x00d4_6d40;
 
-const REF_PTR_COPY: u32 = 0x00d4_7750;
+    const REF_PTR_COPY: u32 = 0x00d4_7750;
 
-const REF_VARIANT_GET_CLASS: u32 = 0x00d4_77a0;
+    const REF_VARIANT_GET_CLASS: u32 = 0x00d4_77a0;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_CASECMP: u32 = 0x00cb_0fe0;
+    const STRING_CASECMP: u32 = 0x00cb_0fe0;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
+    fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
         let this = e.mem.alloc(0x10);
         let data = e.mem.alloc(8 * attributes.len() as u32 + 8);
         for (index, (name, value)) in attributes.iter().enumerate() {
@@ -2143,7 +2153,7 @@ fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
         this
     }
 
-fn install_casecmp(e: &mut Engine) {
+    fn install_casecmp(e: &mut Engine) {
         e.register(STRING_CASECMP, |e, a| {
             let left: Vec<u8> = e.mem.cstr(a[0]).to_ascii_lowercase();
             let right: Vec<u8> = e.mem.cstr(a[1]).to_ascii_lowercase();
@@ -2154,7 +2164,7 @@ fn install_casecmp(e: &mut Engine) {
         });
     }
 
-fn install_class_doubles(e: &mut Engine) {
+    fn install_class_doubles(e: &mut Engine) {
         e.register(REF_VARIANT_GET_CLASS, |e, a| {
             let object = e.mem.u32(a[0]);
             Ret {
@@ -2168,7 +2178,7 @@ fn install_class_doubles(e: &mut Engine) {
         });
     }
 
-fn install_ref_copy(e: &mut Engine, events: &Events) {
+    fn install_ref_copy(e: &mut Engine, events: &Events) {
         let kept = events.clone();
         e.register_double(REF_PTR_COPY, move |e, a| {
             kept.borrow_mut().push(("copy", a.to_vec()));
@@ -2181,13 +2191,13 @@ fn install_ref_copy(e: &mut Engine, events: &Events) {
         });
     }
 
-fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
+    fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
         let at = e.mem.alloc(text.len() as u32 + 1);
         e.mem.set_cstr(at, text);
         at
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -2198,8 +2208,8 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-#[test]
-fn hkx_attribute_holder_find_attribute_object_by_name() {
+    #[test]
+    fn hkx_attribute_holder_find_attribute_object_by_name() {
         Diff::new(entry!(0x00e5_c540, hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00e5_c4d0,0x00d4_77a0,0x00d4_6d40,0x00cb_0fe0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2230,38 +2240,38 @@ args![this, name, wanted].to_vec()
     }
 }
 mod hkxvertexbuffer_link {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxvertexbuffer_link;
-const ARRAY_GROW: u32 = 0x00c9_0940;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxvertexbuffer_link;
+    const ARRAY_GROW: u32 = 0x00c9_0940;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
+    const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_COPY: u32 = 0x00cb_1260;
+    const MEM_COPY: u32 = 0x00cb_1260;
 
-const MEM_SET: u32 = 0x00cb_1280;
+    const MEM_SET: u32 = 0x00cb_1280;
 
-const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
+    const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
 
-fn buffer(e: &mut Engine, elements: &[(u16, u16)], count: i32) -> u32 {
+    fn buffer(e: &mut Engine, elements: &[(u16, u16)], count: i32) -> u32 {
         let wanted = wanted_description(e, elements);
         let buffer = e.mem.alloc(0x70);
         e.call(0x00e3_e3a0, &args![buffer, count, wanted]);
         buffer
     }
 
-fn fill(e: &mut Engine, buffer: u32, array: u32, len: u32, seed: u8) {
+    fn fill(e: &mut Engine, buffer: u32, array: u32, len: u32, seed: u8) {
         let data = e.mem.u32(buffer + array);
         for i in 0..len {
             e.mem.set_u8(data + i, seed.wrapping_add(i as u8));
         }
     }
 
-fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
+    fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         let new = e.mem.alloc(capacity * element_size);
         let size = e.mem.u32(array + 4);
         if size <= capacity {
@@ -2273,7 +2283,7 @@ fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         e.mem.set_u32(array + 8, capacity);
     }
 
-fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
+    fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
         let this = e.mem.alloc(0x10);
         let data = e.mem.alloc(0xc * elements.len().max(1) as u32);
         for (i, &(kind, usage)) in elements.iter().enumerate() {
@@ -2286,13 +2296,20 @@ fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
         this
     }
 
-#[test]
-fn hkx_vertex_buffer_copy_vertex() {
+    #[test]
+    fn hkx_vertex_buffer_copy_vertex() {
         Diff::new(entry!(
             0x00e3_e030,
             hkxvertexbuffer_link::hkx_vertex_buffer_copy_vertex(Ptr, Ptr, i32, i32)
         ))
-        .goes_by_address(&[0x00e3_df60, 0x00e3_dee0, 0x00cb_1280, 0x00e3_dfb0, 0x00e3_e020, 0x00cb_1260])
+        .goes_by_address(&[
+            0x00e3_df60,
+            0x00e3_dee0,
+            0x00cb_1280,
+            0x00e3_dfb0,
+            0x00e3_e020,
+            0x00cb_1260,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -2340,24 +2357,24 @@ fn hkx_vertex_buffer_copy_vertex() {
     }
 }
 mod hkxvertexbuffer_query {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxvertexbuffer_query;
-const ARRAY_GROW: u32 = 0x00c9_0940;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxvertexbuffer_query;
+    const ARRAY_GROW: u32 = 0x00c9_0940;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
+    const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_COPY: u32 = 0x00cb_1260;
+    const MEM_COPY: u32 = 0x00cb_1260;
 
-const MEM_SET: u32 = 0x00cb_1280;
+    const MEM_SET: u32 = 0x00cb_1280;
 
-const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
+    const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
 
-fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
+    fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         let new = e.mem.alloc(capacity * element_size);
         let size = e.mem.u32(array + 4);
         if size <= capacity {
@@ -2369,8 +2386,8 @@ fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         e.mem.set_u32(array + 8, capacity);
     }
 
-#[test]
-fn hkx_vertex_buffer_get_vertex_data_ptr() {
+    #[test]
+    fn hkx_vertex_buffer_get_vertex_data_ptr() {
         Diff::new(entry!(0x00e3_dfb0, hkxvertexbuffer_query::hkx_vertex_buffer_get_vertex_data_ptr(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2433,35 +2450,35 @@ args![this, element].to_vec()
     }
 }
 mod hkvisualdebugger_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkvisualdebugger_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-use engine_typed::havok::HAVOK;
-const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkvisualdebugger_sdk;
+    use engine_typed::havok::HAVOK;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
 
-const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
+    const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
 
-const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
+    const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
 
-const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
+    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
+    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-const ERROR_HANDLER: u32 = 0x0126_8360;
+    const ERROR_HANDLER: u32 = 0x0126_8360;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
+    const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const OSTREAM_INT: u32 = 0x00cc_0280;
+    const OSTREAM_INT: u32 = 0x00cc_0280;
 
-const OSTREAM_TEXT: u32 = 0x00cc_01c0;
+    const OSTREAM_TEXT: u32 = 0x00cc_01c0;
 
-fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
+    fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -2471,11 +2488,11 @@ fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         log
     }
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn install_world(e: &mut Engine, events: &Events) -> u32 {
+    fn install_world(e: &mut Engine, events: &Events) -> u32 {
         e.map(ERROR_HANDLER, 4);
         let handler = e.mem.alloc(8);
         e.mem.set_u32(ERROR_HANDLER, handler);
@@ -2546,17 +2563,17 @@ fn install_world(e: &mut Engine, events: &Events) -> u32 {
         handler
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0062_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0062_1000;
 
-const DOUBLES: u32 = 0x0067_0000;
+    const DOUBLES: u32 = 0x0067_0000;
 
-const HANDLER_TABLE: u32 = 0x0061_0000;
+    const HANDLER_TABLE: u32 = 0x0061_0000;
 
-const WRITER_TABLE: u32 = 0x0064_0000;
+    const WRITER_TABLE: u32 = 0x0064_0000;
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -2567,8 +2584,8 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-#[test]
-fn the_key_removal_calls_the_listeners_only_when_it_found_the_key() {
+    #[test]
+    fn the_key_removal_calls_the_listeners_only_when_it_found_the_key() {
         Diff::new(entry!(
             0x00cd_10a0,
             hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(
@@ -2607,8 +2624,8 @@ fn the_key_removal_calls_the_listeners_only_when_it_found_the_key() {
         .assert_same();
     }
 
-#[test]
-fn the_listener_removal_takes_the_function_and_its_user_word() {
+    #[test]
+    fn the_listener_removal_takes_the_function_and_its_user_word() {
         Diff::new(entry!(
             0x00cd_1140,
             hkvisualdebugger_sdk::the_listener_removal_takes_the_function_and_its_user_word(
@@ -2637,8 +2654,8 @@ fn the_listener_removal_takes_the_function_and_its_user_word() {
         .assert_same();
     }
 
-#[test]
-fn a_registration_is_stored_and_announced_to_the_listeners() {
+    #[test]
+    fn a_registration_is_stored_and_announced_to_the_listeners() {
         Diff::new(entry!(
             0x00cd_1330,
             hkvisualdebugger_sdk::a_registration_is_stored_and_announced_to_the_listeners(
@@ -2674,24 +2691,24 @@ fn a_registration_is_stored_and_announced_to_the_listeners() {
     }
 }
 mod hkxattributeholder_sdk {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxattributeholder_sdk;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxattributeholder_sdk;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const GROUP_ASSIGN: u32 = 0x00e5_cce0;
+    const GROUP_ASSIGN: u32 = 0x00e5_cce0;
 
-const GROUP_DESTRUCT: u32 = 0x00df_d840;
+    const GROUP_DESTRUCT: u32 = 0x00df_d840;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const STRING_PTR_CONSTRUCT: u32 = 0x00cb_0a60;
+    const STRING_PTR_CONSTRUCT: u32 = 0x00cb_0a60;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn install_memory(e: &mut Engine) -> (Log, Log) {
+    fn install_memory(e: &mut Engine) -> (Log, Log) {
         e.map(ALLOCATOR_OBJECT, 0x100);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, ALLOCATOR_OBJECT);
@@ -2719,7 +2736,7 @@ fn install_memory(e: &mut Engine) -> (Log, Log) {
         (frees, deletes)
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -2730,18 +2747,18 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0060_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0060_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0060_1000;
 
-const DELETE_DOUBLE: u32 = 0x0060_2008;
+    const DELETE_DOUBLE: u32 = 0x0060_2008;
 
-const FREE_DOUBLE: u32 = 0x0060_2010;
+    const FREE_DOUBLE: u32 = 0x0060_2010;
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_attribute_holder_hkx_attribute_holder() {
+    #[test]
+    fn hkx_attribute_holder_hkx_attribute_holder() {
         Diff::new(entry!(0x00e3_e950, hkxattributeholder_sdk::hkx_attribute_holder_hkx_attribute_holder(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00cb_0a60, 0x00e5_cce0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2769,41 +2786,41 @@ args![this, other].to_vec()
     }
 }
 mod hkversionutil_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkversionutil_service;
-use std::rc::Rc;
-use std::cell::Cell;
-use std::cell::RefCell;
-const COPIER_CONSTRUCT: u32 = 0x00e0_3120;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkversionutil_service;
+    use std::cell::Cell;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const COPIER_CONSTRUCT: u32 = 0x00e0_3120;
 
-const COPIER_COPY_OBJECT: u32 = 0x00e0_4920;
+    const COPIER_COPY_OBJECT: u32 = 0x00e0_4920;
 
-const COPIER_DESTRUCT: u32 = 0x00e0_3160;
+    const COPIER_DESTRUCT: u32 = 0x00e0_3160;
 
-const LAYOUT_CONSTRUCT_FROM_RULES: u32 = 0x00dc_1680;
+    const LAYOUT_CONSTRUCT_FROM_RULES: u32 = 0x00dc_1680;
 
-const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
+    const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
 
-const MAP_DESTRUCT: u32 = 0x00a2_9680;
+    const MAP_DESTRUCT: u32 = 0x00a2_9680;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
+    const MAP_INSERT: u32 = 0x00cb_1870;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
+    const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_CPY: u32 = 0x00cb_1260;
+    const MEM_CPY: u32 = 0x00cb_1260;
 
-const OSTREAM_CONSTRUCT_FROM_ARRAY: u32 = 0x00cc_0630;
+    const OSTREAM_CONSTRUCT_FROM_ARRAY: u32 = 0x00cc_0630;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const RELOCATION_INFO_DESTRUCT: u32 = 0x00e0_28e0;
+    const RELOCATION_INFO_DESTRUCT: u32 = 0x00e0_28e0;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn install_copy_doubles(
+    fn install_copy_doubles(
         e: &mut Engine,
         events: &Events,
         bytes_per_copy: u32,
@@ -2877,7 +2894,7 @@ fn install_copy_doubles(
         copies
     }
 
-fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
+    fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
         let router = e.mem.alloc(0x20);
         let allocator_b = e.mem.alloc(8);
         let allocator_c = e.mem.alloc(8);
@@ -2909,7 +2926,7 @@ fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
         (allocator_b, allocator_c)
     }
 
-fn install_sink(e: &mut Engine, events: &Events) -> Ptr {
+    fn install_sink(e: &mut Engine, events: &Events) -> Ptr {
         let sink = e.mem.alloc(8);
         e.mem.set_u32(sink, SINK_TABLE);
         let mut table = vec![0u32; 6];
@@ -2921,7 +2938,7 @@ fn install_sink(e: &mut Engine, events: &Events) -> Ptr {
         Ptr::new(sink)
     }
 
-fn object_arrays(e: &mut Engine, count: u32) -> (Ptr, Ptr, Ptr) {
+    fn object_arrays(e: &mut Engine, count: u32) -> (Ptr, Ptr, Ptr) {
         let records = e.mem.alloc(0x10);
         let record_data = e.mem.alloc(8 * count + 8);
         let offsets = e.mem.alloc(0x10);
@@ -2944,15 +2961,15 @@ fn object_arrays(e: &mut Engine, count: u32) -> (Ptr, Ptr, Ptr) {
         (Ptr::new(records), Ptr::new(offsets), Ptr::new(indices))
     }
 
-const DOUBLES: u32 = 0x0064_0000;
+    const DOUBLES: u32 = 0x0064_0000;
 
-const ROUTER_TABLE_B: u32 = 0x0062_0000;
+    const ROUTER_TABLE_B: u32 = 0x0062_0000;
 
-const ROUTER_TABLE_C: u32 = 0x0062_1000;
+    const ROUTER_TABLE_C: u32 = 0x0062_1000;
 
-const SINK_TABLE: u32 = 0x0063_0000;
+    const SINK_TABLE: u32 = 0x0063_0000;
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -2963,8 +2980,8 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-#[test]
-fn copy_some_objects() {
+    #[test]
+    fn copy_some_objects() {
         Diff::new(entry!(0x00dc_12c0, hkversionutil_service::copy_some_objects(Ptr, Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00cc_0630, 0x00c8_5750, 0x00dc_1040, 0x00e0_28e0, 0x00cc_00e0, 0x00dc_1680, 0x00e0_4920, 0x00e0_3160, 0x00cb_1260, 0x00cb_1a90, 0x00a2_9680]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -2978,16 +2995,16 @@ args![indices, records, offsets, sink].to_vec()
     }
 }
 mod hkvisualdebugger_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkvisualdebugger_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::collections::VecDeque;
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkvisualdebugger_service;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::collections::VecDeque;
+    use std::rc::Rc;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
+    fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
         let this = e.mem.alloc(0x90);
         let data = e.mem.alloc(8 * clients.len() as u32 + 8);
         for (index, (id, client)) in clients.iter().enumerate() {
@@ -3001,7 +3018,7 @@ fn debugger_with(e: &mut Engine, clients: &[(u32, u32)]) -> u32 {
         this
     }
 
-fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
+    fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -3011,41 +3028,41 @@ fn log_calls_to(e: &mut Engine, addr: u32) -> Log {
         log
     }
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
+    const ARCHIVE_STREAM_WRITER: u32 = 0x00d6_0800;
 
-const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
+    const ARCHIVE_WRITE32U: u32 = 0x00d6_0960;
 
-const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
+    const ARCHIVE_WRITE_FLAG: u32 = 0x00d6_05d0;
 
-const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
+    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const CLIENT_CONSTRUCT: u32 = 0x00d6_0f30;
+    const CLIENT_CONSTRUCT: u32 = 0x00d6_0f30;
 
-const CLIENT_START: u32 = 0x00d6_0d80;
+    const CLIENT_START: u32 = 0x00d6_0d80;
 
-const ERROR_HANDLER: u32 = 0x0126_8360;
+    const ERROR_HANDLER: u32 = 0x0126_8360;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
+    const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
 
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const OSTREAM_INT: u32 = 0x00cc_0280;
+    const OSTREAM_INT: u32 = 0x00cc_0280;
 
-const OSTREAM_TEXT: u32 = 0x00cc_01c0;
+    const OSTREAM_TEXT: u32 = 0x00cc_01c0;
 
-const SEND_VERSION_INFORMATION: u32 = 0x00d6_1290;
+    const SEND_VERSION_INFORMATION: u32 = 0x00d6_1290;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-type Lives = Rc<RefCell<HashMap<u32, VecDeque<bool>>>>;
+    type Lives = Rc<RefCell<HashMap<u32, VecDeque<bool>>>>;
 
-fn install_client_factory(e: &mut Engine, events: &Events, lives: &Lives) -> Rc<RefCell<u32>> {
+    fn install_client_factory(e: &mut Engine, events: &Events, lives: &Lives) -> Rc<RefCell<u32>> {
         let mut table = vec![0u32; 5];
         table[2] = DOUBLES + 0x70;
         table[4] = DOUBLES + 0xa0;
@@ -3074,7 +3091,7 @@ fn install_client_factory(e: &mut Engine, events: &Events, lives: &Lives) -> Rc<
         made
     }
 
-fn install_embedded_table(e: &mut Engine, events: &Events, lives: &Lives) {
+    fn install_embedded_table(e: &mut Engine, events: &Events, lives: &Lives) {
         let mut table = vec![0u32; 7];
         table[2] = DOUBLES + 0x70;
         table[4] = DOUBLES + 0x80;
@@ -3106,7 +3123,7 @@ fn install_embedded_table(e: &mut Engine, events: &Events, lives: &Lives) {
         tag_calls(e, events, DOUBLES + 0xa0, "select", 0);
     }
 
-fn install_reserve(e: &mut Engine, events: &Events) {
+    fn install_reserve(e: &mut Engine, events: &Events) {
         let kept = events.clone();
         e.register_double(ARRAY_RESERVE, move |e, a| {
             kept.borrow_mut().push(("reserve", a.to_vec()));
@@ -3117,7 +3134,7 @@ fn install_reserve(e: &mut Engine, events: &Events) {
         });
     }
 
-fn install_world(e: &mut Engine, events: &Events) -> u32 {
+    fn install_world(e: &mut Engine, events: &Events) -> u32 {
         e.map(ERROR_HANDLER, 4);
         let handler = e.mem.alloc(8);
         e.mem.set_u32(ERROR_HANDLER, handler);
@@ -3188,21 +3205,21 @@ fn install_world(e: &mut Engine, events: &Events) -> u32 {
         handler
     }
 
-const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
+    const ALLOCATOR_OBJECT: u32 = 0x0062_0000;
 
-const ALLOCATOR_TABLE: u32 = 0x0062_1000;
+    const ALLOCATOR_TABLE: u32 = 0x0062_1000;
 
-const DOUBLES: u32 = 0x0067_0000;
+    const DOUBLES: u32 = 0x0067_0000;
 
-const EMBEDDED_TABLE: u32 = 0x0063_0000;
+    const EMBEDDED_TABLE: u32 = 0x0063_0000;
 
-const FINDER_TABLE: u32 = 0x006a_0000;
+    const FINDER_TABLE: u32 = 0x006a_0000;
 
-const HANDLER_TABLE: u32 = 0x0061_0000;
+    const HANDLER_TABLE: u32 = 0x0061_0000;
 
-const WRITER_TABLE: u32 = 0x0064_0000;
+    const WRITER_TABLE: u32 = 0x0064_0000;
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -3213,13 +3230,11 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-#[test]
-fn the_sweep_deletes_the_clients_whose_first_word_is_null() {
+    #[test]
+    fn the_sweep_deletes_the_clients_whose_first_word_is_null() {
         Diff::new(entry!(
             0x00cd_12b0,
-            hkvisualdebugger_service::the_sweep_deletes_the_clients_whose_first_word_is_null(
-                Ptr
-            )
+            hkvisualdebugger_service::the_sweep_deletes_the_clients_whose_first_word_is_null(Ptr)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
@@ -3234,13 +3249,20 @@ fn the_sweep_deletes_the_clients_whose_first_word_is_null() {
         .assert_same();
     }
 
-#[test]
-fn hk_visual_debugger_create_client() {
+    #[test]
+    fn hk_visual_debugger_create_client() {
         Diff::new(entry!(
             0x00cd_1440,
             hkvisualdebugger_service::hk_visual_debugger_create_client(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00d6_0f30, 0x00d6_0d80, 0x00cd_0e00, 0x00d6_1290])
+        .goes_by_address(&[
+            0x00c8_5750,
+            0x00c9_08c0,
+            0x00d6_0f30,
+            0x00d6_0d80,
+            0x00cd_0e00,
+            0x00d6_1290,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -3265,16 +3287,16 @@ fn hk_visual_debugger_create_client() {
     }
 }
 mod hkxattributegroup_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxattributegroup_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-const FIND_ATTRIBUTE_OBJECT_BY_NAME: u32 = 0x00e5_c540;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxattributegroup_service;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const FIND_ATTRIBUTE_OBJECT_BY_NAME: u32 = 0x00e5_c540;
 
-const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
+    const OSTREAM_CONSTRUCT: u32 = 0x00cb_1600;
 
-fn attribute_with_value(e: &mut Engine) -> (u32, u32) {
+    fn attribute_with_value(e: &mut Engine) -> (u32, u32) {
         let object = e.mem.alloc(16);
         let value = e.mem.alloc(64);
         for word in 0..16u32 {
@@ -3284,7 +3306,7 @@ fn attribute_with_value(e: &mut Engine) -> (u32, u32) {
         (object, value)
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -3297,10 +3319,10 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_attribute_group_get_quaternion_value() {
+    #[test]
+    fn hkx_attribute_group_get_quaternion_value() {
         Diff::new(entry!(0x00e5_cb40, hkxattributegroup_service::hkx_attribute_group_get_quaternion_value(Ptr, u32, u8, Ptr) -> u32)).goes_by_address(&[0x00e5_c670]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -3317,8 +3339,8 @@ args![this, 0x5000u32, 1u8, out].to_vec()
 }).run().assert_same();
     }
 
-#[test]
-fn hkx_attribute_group_get_matrix_value() {
+    #[test]
+    fn hkx_attribute_group_get_matrix_value() {
         Diff::new(entry!(0x00e5_cc00, hkxattributegroup_service::hkx_attribute_group_get_matrix_value(Ptr, u32, u8, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -3334,22 +3356,22 @@ args![this, 0x5000u32, 0u8, out].to_vec()
     }
 }
 mod hkxattributeholder_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxattributeholder_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-const ADD_REFERENCE: u32 = 0x00c9_0510;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxattributeholder_service;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
 
-const REF_PTR_COPY: u32 = 0x00d4_7750;
+    const REF_PTR_COPY: u32 = 0x00d4_7750;
 
-const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const STRING_CASECMP: u32 = 0x00cb_0fe0;
+    const STRING_CASECMP: u32 = 0x00cb_0fe0;
 
-type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+    type Events = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
 
-fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
+    fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
         let this = e.mem.alloc(0x10);
         let data = e.mem.alloc(8 * attributes.len() as u32 + 8);
         for (index, (name, value)) in attributes.iter().enumerate() {
@@ -3362,7 +3384,7 @@ fn group_with(e: &mut Engine, attributes: &[(&str, u32)]) -> u32 {
         this
     }
 
-fn install_casecmp(e: &mut Engine) {
+    fn install_casecmp(e: &mut Engine) {
         e.register(STRING_CASECMP, |e, a| {
             let left: Vec<u8> = e.mem.cstr(a[0]).to_ascii_lowercase();
             let right: Vec<u8> = e.mem.cstr(a[1]).to_ascii_lowercase();
@@ -3373,7 +3395,7 @@ fn install_casecmp(e: &mut Engine) {
         });
     }
 
-fn install_ref_copy(e: &mut Engine, events: &Events) {
+    fn install_ref_copy(e: &mut Engine, events: &Events) {
         let kept = events.clone();
         e.register_double(REF_PTR_COPY, move |e, a| {
             kept.borrow_mut().push(("copy", a.to_vec()));
@@ -3386,13 +3408,13 @@ fn install_ref_copy(e: &mut Engine, events: &Events) {
         });
     }
 
-fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
+    fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
         let at = e.mem.alloc(text.len() as u32 + 1);
         e.mem.set_cstr(at, text);
         at
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -3403,8 +3425,8 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-#[test]
-fn hkx_attribute_holder_find_attribute_variant_by_name() {
+    #[test]
+    fn hkx_attribute_holder_find_attribute_variant_by_name() {
         Diff::new(entry!(0x00e5_c4d0, hkxattributeholder_service::hkx_attribute_holder_find_attribute_variant_by_name(Ptr, Ptr, u32) -> Ptr)).goes_by_address(&[0x00e5_c490]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -3421,16 +3443,16 @@ args![this, out, name].to_vec()
     }
 }
 mod hkxenvironment_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxenvironment_service;
-use std::rc::Rc;
-use std::cell::RefCell;
-const STRING_CASECMP: u32 = 0x00cb_0fe0;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxenvironment_service;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const STRING_CASECMP: u32 = 0x00cb_0fe0;
 
-const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
+    const STRING_PTR_DESTRUCT: u32 = 0x00cb_0c00;
 
-fn environment(e: &mut Engine, names: &[&str]) -> (u32, u32) {
+    fn environment(e: &mut Engine, names: &[&str]) -> (u32, u32) {
         let this = e.mem.alloc(0x20);
         let data = e.mem.alloc(8 * 4);
         for (index, name) in names.iter().enumerate() {
@@ -3446,7 +3468,7 @@ fn environment(e: &mut Engine, names: &[&str]) -> (u32, u32) {
         (this, data)
     }
 
-fn install_casecmp(e: &mut Engine) {
+    fn install_casecmp(e: &mut Engine) {
         e.register(STRING_CASECMP, |e, a| {
             let left: Vec<u8> = e.mem.cstr(a[0]).to_ascii_lowercase();
             let right: Vec<u8> = e.mem.cstr(a[1]).to_ascii_lowercase();
@@ -3457,7 +3479,7 @@ fn install_casecmp(e: &mut Engine) {
         });
     }
 
-fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
+    fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         let log: Log = Rc::new(RefCell::new(Vec::new()));
         let kept = log.clone();
         e.register_double(addr, move |_, a| {
@@ -3470,16 +3492,16 @@ fn log_calls(e: &mut Engine, addr: u32, answer: u32) -> Log {
         log
     }
 
-fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
+    fn put_text(e: &mut Engine, text: &[u8]) -> u32 {
         let at = e.mem.alloc(text.len() as u32 + 1);
         e.mem.set_cstr(at, text);
         at
     }
 
-type Log = Rc<RefCell<Vec<Vec<u32>>>>;
+    type Log = Rc<RefCell<Vec<Vec<u32>>>>;
 
-#[test]
-fn hkx_environment_set_variable() {
+    #[test]
+    fn hkx_environment_set_variable() {
         Diff::new(entry!(0x00e3_f3b0, hkxenvironment_service::hkx_environment_set_variable(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00e3_f230, 0x00cb_0c00]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
@@ -3492,24 +3514,24 @@ args![this, name, 0u32].to_vec()
     }
 }
 mod hkxvertexbuffer_service {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxvertexbuffer_service;
-const ARRAY_GROW: u32 = 0x00c9_0940;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxvertexbuffer_service;
+    const ARRAY_GROW: u32 = 0x00c9_0940;
 
-const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
+    const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const MEM_COPY: u32 = 0x00cb_1260;
+    const MEM_COPY: u32 = 0x00cb_1260;
 
-const MEM_SET: u32 = 0x00cb_1280;
+    const MEM_SET: u32 = 0x00cb_1280;
 
-const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
+    const ARRAY_FREE_DOUBLE: u32 = 0x0900_0021;
 
-fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
+    fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         let new = e.mem.alloc(capacity * element_size);
         let size = e.mem.u32(array + 4);
         if size <= capacity {
@@ -3521,7 +3543,7 @@ fn relocate(e: &mut Engine, array: u32, capacity: u32, element_size: u32) {
         e.mem.set_u32(array + 8, capacity);
     }
 
-fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
+    fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
         let this = e.mem.alloc(0x10);
         let data = e.mem.alloc(0xc * elements.len().max(1) as u32);
         for (i, &(kind, usage)) in elements.iter().enumerate() {
@@ -3534,8 +3556,8 @@ fn wanted_description(e: &mut Engine, elements: &[(u16, u16)]) -> u32 {
         this
     }
 
-#[test]
-fn hkx_vertex_buffer_set_num_vertices() {
+    #[test]
+    fn hkx_vertex_buffer_set_num_vertices() {
         Diff::new(entry!(
             0x00e3_e3a0,
             hkxvertexbuffer_service::hkx_vertex_buffer_set_num_vertices(Ptr, i32, Ptr)
@@ -3586,26 +3608,26 @@ fn hkx_vertex_buffer_set_num_vertices() {
     }
 }
 mod hkversionutil_sweep {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkversionutil_sweep;
-use std::rc::Rc;
-use std::cell::RefCell;
-const LAYOUT_CONSTRUCT: u32 = 0x00dc_1670;
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkversionutil_sweep;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    const LAYOUT_CONSTRUCT: u32 = 0x00dc_1670;
 
-const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
+    const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
 
-const MAP_DESTRUCT: u32 = 0x00a2_9680;
+    const MAP_DESTRUCT: u32 = 0x00a2_9680;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
+    const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
-const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-const PREPARE_CLASSES: u32 = 0x00e0_4d90;
+    const PREPARE_CLASSES: u32 = 0x00e0_4d90;
 
-type Events = crate::Observations<(&'static str, Vec<u32>)>;
+    type Events = crate::Observations<(&'static str, Vec<u32>)>;
 
-fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
+    fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
         let router = e.mem.alloc(0x20);
         let allocator_b = e.mem.alloc(8);
         let allocator_c = e.mem.alloc(8);
@@ -3637,7 +3659,7 @@ fn install_router(e: &mut Engine, events: &Events) -> (u32, u32) {
         (allocator_b, allocator_c)
     }
 
-fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
+    fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answer: u32) {
         let kept = events.clone();
         e.register_double(addr, move |_, a| {
             kept.borrow_mut().push((tag, a.to_vec()));
@@ -3648,19 +3670,26 @@ fn tag_calls(e: &mut Engine, events: &Events, addr: u32, tag: &'static str, answ
         });
     }
 
-const DOUBLES: u32 = 0x0064_0000;
+    const DOUBLES: u32 = 0x0064_0000;
 
-const ROUTER_TABLE_B: u32 = 0x0062_0000;
+    const ROUTER_TABLE_B: u32 = 0x0062_0000;
 
-const ROUTER_TABLE_C: u32 = 0x0062_1000;
+    const ROUTER_TABLE_C: u32 = 0x0062_1000;
 
-#[test]
-fn the_map_starts_as_zero_zero_minus_one() {
+    #[test]
+    fn the_map_starts_as_zero_zero_minus_one() {
         Diff::new(entry!(
             0x00dc_1230,
             hkversionutil_sweep::the_map_starts_as_zero_zero_minus_one(Ptr, u32)
         ))
-        .goes_by_address(&[0x00e0_4d90, 0x00c8_5750, 0x00cb_1fe0, 0x00cb_1a90, 0x00dc_1670, 0x00a2_9680])
+        .goes_by_address(&[
+            0x00e0_4d90,
+            0x00c8_5750,
+            0x00cb_1fe0,
+            0x00cb_1a90,
+            0x00dc_1670,
+            0x00a2_9680,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -3686,11 +3715,11 @@ fn the_map_starts_as_zero_zero_minus_one() {
     }
 }
 mod hkversionutil_vertex_match {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkversionutil_vertex_match;
-#[test]
-fn packfile_object_copier_are_members_compatible() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkversionutil_vertex_match;
+    #[test]
+    fn packfile_object_copier_are_members_compatible() {
         Diff::new(entry!(0x00dc_1100, hkversionutil_vertex_match::packfile_object_copier_are_members_compatible(Ptr, Ptr, Ptr) -> u32))
 
             .allow_nan_payloads()
@@ -3716,12 +3745,12 @@ fn packfile_object_copier_are_members_compatible() {
     }
 }
 mod hkxvertexdescription_vertex_match {
-use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
-use engine_typed::havok::scene_attributes::hkxvertexdescription_vertex_match;
-use engine_typed::havok::HAVOK;
-#[test]
-fn hkx_vertex_description_operator_eq() {
+    use engine_core::prelude::*;
+    use engine_core::typed::diff::Diff;
+    use engine_typed::havok::scene_attributes::hkxvertexdescription_vertex_match;
+    use engine_typed::havok::HAVOK;
+    #[test]
+    fn hkx_vertex_description_operator_eq() {
         Diff::new(entry!(0x00e3_dee0, hkxvertexdescription_vertex_match::hkx_vertex_description_operator_eq(Ptr, Ptr) -> bool))
             .family(&HAVOK)
             .allow_nan_payloads()

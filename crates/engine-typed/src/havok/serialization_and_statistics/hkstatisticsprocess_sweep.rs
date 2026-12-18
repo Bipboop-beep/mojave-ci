@@ -1,17 +1,8 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
+use crate::havok::serialization_and_statistics::hkstatisticsprocess_dispatch::free_if_owned;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-fn free_if_owned(e: &mut Engine, allocator: u32, array: u32, flags: u32, bytes: u32) {
-    if flags & 0x8000_0000 == 0 {
-        let data = e.mem.u32(array);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00ddc870
 pub fn hk_monitor_stream_string_map_destructor(e: &mut Engine, this: Ptr) {

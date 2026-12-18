@@ -362,7 +362,17 @@ pub fn set_av_object(e: &mut Engine, this: Ptr, object: u32, key: u32) {
     if object != 0 {
         let havok = e.mem.u32(this.addr() + 8);
         if havok != 0 {
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(havok),crate::word_as(key),crate::word_as(object),crate::word_as(0u32)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_2be0,
+                crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(
+                    e,
+                    crate::word_as(havok),
+                    crate::word_as(key),
+                    crate::word_as(object),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }

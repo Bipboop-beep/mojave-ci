@@ -153,7 +153,7 @@ pub fn compute_member_size(e: &mut Engine, member: Ptr, rules: Ptr, kind: u32) -
         1..=0x12 | 0x18 | 0x1f | 0x20 => e.call(MEMBER_GET_SIZE_IN_BYTES, &args![member]).u32(),
         0x13 => {
             let sub_type = u32::from(e.mem.u8(member.addr() + 0xd));
-            compute_member_size(e, member, rules, sub_type)
+            e.call(0x00dc_1690, &args![member, rules, sub_type]).u32()
         }
         0x14 | 0x15 | 0x1d | 0x1e | 0x21 => {
             let pointer_size = i32::from(e.mem.u8(rules.addr()));
@@ -235,7 +235,9 @@ pub fn get_layout_alignment(
             }
             0x13 => {
                 let sub_type = u32::from(e.mem.u8(member.addr() + 0xd));
-                alignment = get_layout_alignment(e, member, sub_type, pointer_size);
+                alignment = e
+                    .call(0x00dc_1850, &args![member, sub_type, pointer_size])
+                    .i32();
             }
             0x14 | 0x15 | 0x16 | 0x1a..=0x1e | 0x21 => alignment = pointer_size,
             0x19 => {
@@ -247,8 +249,9 @@ pub fn get_layout_alignment(
                     loop {
                         let inner = e.call(CLASS_GET_MEMBER, &args![class, index]).u32();
                         let inner_type = type_byte(e, inner);
-                        let found =
-                            get_layout_alignment(e, Ptr::new(inner), inner_type, pointer_size);
+                        let found = e
+                            .call(0x00dc_1850, &args![inner, inner_type, pointer_size])
+                            .i32();
                         if found > largest {
                             largest = found;
                         }
@@ -317,7 +320,7 @@ pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, 
                 let slot = e.call(MAP_FIND_KEY, &args![map, struct_class]).i32();
                 if slot > e.mem.i32(map.addr() + 8) {
                     let struct_class = e.call(MEMBER_GET_STRUCT_CLASS, &args![member]).u32();
-                    retarget_class_inplace(e, Ptr::new(struct_class), rules, map, recurse);
+                    e.call(0x00dc_1960, &args![struct_class, rules, map, recurse]);
                 }
             }
         }
@@ -373,8 +376,12 @@ pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, 
                             offset = 1;
                         }
                         let kind = type_byte(e, member);
-                        let alignment =
-                            e.call(0x00dc_1850, &engine_core::args![Ptr::<()>::new(member), kind, pointer_size]).i32();
+                        let alignment = e
+                            .call(
+                                0x00dc_1850,
+                                &engine_core::args![Ptr::<()>::new(member), kind, pointer_size],
+                            )
+                            .i32();
                         if alignment > largest {
                             largest = alignment;
                         }
@@ -382,7 +389,12 @@ pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, 
                         if u32::from(e.mem.u16(member + 0x12)) != offset as u32 {
                             e.mem.set_u16(member + 0x12, offset as u16);
                         }
-                        let size = e.call(0x00dc_1690, &engine_core::args![Ptr::<()>::new(member), rules, kind]).u32();
+                        let size = e
+                            .call(
+                                0x00dc_1690,
+                                &engine_core::args![Ptr::<()>::new(member), rules, kind],
+                            )
+                            .u32();
                         offset = offset.wrapping_add(size as i32);
                         member_index += 1;
                         declared = e

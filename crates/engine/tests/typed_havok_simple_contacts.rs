@@ -3215,7 +3215,17 @@ mod hkpsimulation_service {
                 Ptr, u32, i32, u32, u32
             )
         ))
-        .goes_by_address(&[0x00d2_8680, 0x00d1_a330, 0x00cf_9c60, 0x00c9_1020, 0x00c9_1030, 0x00cf_a400, 0x00c9_1120, 0x00c9_1140, 0x00cf_1b10])
+        .goes_by_address(&[
+            0x00d2_8680,
+            0x00d1_a330,
+            0x00cf_9c60,
+            0x00c9_1020,
+            0x00c9_1030,
+            0x00cf_a400,
+            0x00c9_1120,
+            0x00c9_1140,
+            0x00cf_1b10,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

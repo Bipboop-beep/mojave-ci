@@ -1,38 +1,9 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::runtime_helpers::support_90_calc_size_for_spu_fills_the_entries_vector::child_enabled;
 use engine_core::prelude::*;
 const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_LIST: u32 = 0x010c_c398;
-
-fn child_enabled(e: &Engine, this: Ptr, index: u32) -> bool {
-    index > 0xff || {
-        let word = e.mem.u32(this.addr() + 0x50 + (index >> 5) * 4);
-        (1u32 << (index & 0x1f)) & word != 0
-    }
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
 
 // Typed from 00cf52c0
 pub fn cast_ray_with_collector_builds_the_body_record(

@@ -1,3 +1,7 @@
+use crate::havok::hkp3axissweep::maxps;
+use crate::havok::hkp3axissweep::minps;
+use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::load_vec;
+use crate::havok::multi_shape::hkpmultirayconvexagent_ray_contacts::store_vec;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,30 +10,6 @@ const BOX_MAXIMUM_START: u32 = 0x0104_e148;
 const BOX_MINIMUM_START: u32 = 0x0104_da48;
 
 type Vec4 = [f32; 4];
-
-fn load_vec(e: &Engine, at: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
-
-fn maxps(a: Vec4, b: Vec4) -> Vec4 {
-    [0, 1, 2, 3].map(|i| if a[i] > b[i] { a[i] } else { b[i] })
-}
-
-fn minps(a: Vec4, b: Vec4) -> Vec4 {
-    [0, 1, 2, 3].map(|i| if a[i] < b[i] { a[i] } else { b[i] })
-}
-
-fn store_vec(e: &mut Engine, at: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            at + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 // Typed from 00e3c800
 pub fn hkp_multi_ray_shape_get_aabb_impl(

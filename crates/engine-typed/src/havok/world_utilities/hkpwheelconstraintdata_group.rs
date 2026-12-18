@@ -1,14 +1,13 @@
-use engine_core::prelude::*;
+use crate::havok::animation_tracks::normalising_scale;
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
+use crate::havok::capsule_triangle_agent::copy_vec;
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
+use crate::havok::mesh_pools::mul_ps as mulps;
+use crate::havok::runtime_helpers::support_90_line_triangle_intersection_contact::cross;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-const MEMSET: u32 = 0x00ec_61c0;
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
-    subps(
-        mulps(shufps(a, a, 0xc9), shufps(b, b, 0xd2)),
-        mulps(shufps(a, a, 0xd2), shufps(b, b, 0xc9)),
-    )
-}
 
 fn normalise_constants(e: &Engine) -> [f32; 3] {
     [
@@ -18,14 +17,19 @@ fn normalise_constants(e: &Engine) -> [f32; 3] {
     ]
 }
 
-fn normalise_into(e: &mut Engine, constants: [f32; 3], source: u32, target: u32) {
+pub(in crate::havok) fn normalise_into(
+    e: &mut Engine,
+    constants: [f32; 3],
+    source: u32,
+    target: u32,
+) {
     let [zero, three, half] = constants;
     let v = load_vec(e, source);
     let scale = normalising_scale(sum_of_three(mulps(v, v)), zero, half, three);
     store_vec(e, target, mulps(splat(scale), v));
 }
 
-fn set_identity_basis(e: &mut Engine, base: u32) {
+pub(in crate::havok) fn set_identity_basis(e: &mut Engine, base: u32) {
     store_bits(e, base, [0; 4]);
     store_bits(e, base + 0x10, [0; 4]);
     store_bits(e, base + 0x20, [0; 4]);
@@ -34,7 +38,7 @@ fn set_identity_basis(e: &mut Engine, base: u32) {
     e.mem.set_u32(base + 0x28, 0x3f80_0000);
 }
 
-fn write_perpendicular(e: &mut Engine, source: u32, target: u32) {
+pub(in crate::havok) fn write_perpendicular(e: &mut Engine, source: u32, target: u32) {
     let x = magnitude(e, source, 0);
     let y = magnitude(e, source, 1);
     let z = magnitude(e, source, 2);
@@ -47,54 +51,15 @@ fn write_perpendicular(e: &mut Engine, source: u32, target: u32) {
     e.mem.set_u32(target + 4 * high, negated);
 }
 
-fn magnitude(e: &Engine, source: u32, lane: u32) -> f32 {
+pub(in crate::havok) fn magnitude(e: &Engine, source: u32, lane: u32) -> f32 {
     f32::from_bits(x87_quiet_bits(e.mem.u32(source + 4 * lane)) & 0x7fff_ffff)
-}
-
-fn mulps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
-
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn subps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
 fn sum_of_three(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
 type Vec4 = [f32; 4];
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
 
 const HALF_F32: u32 = 0x0101_6248;
 
@@ -105,7 +70,6 @@ const ZERO_F32: u32 = 0x0101_1d78;
 const ORTHONORMAL_EPSILON: u32 = 0x0101_7d00;
 
 const TRANSLATION_CONSTANT: u32 = 0x0126_7e30;
-
 
 // Typed from 00d4e960
 #[allow(clippy::too_many_arguments)]
@@ -202,23 +166,9 @@ pub fn stores_the_atom_types(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(start, 4);
     e.mem.set_u16(t + 0x120, 0xc);
     if start < end {
-        e.call(MEMSET, &args![start, 0u32, end.wrapping_sub(start)]);
+        engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(start), crate::word_as(0u32), crate::word_as(end.wrapping_sub(start))); words start, 0u32, end.wrapping_sub(start));
     }
     this
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
 }
 
 fn splat(value: f32) -> Vec4 {

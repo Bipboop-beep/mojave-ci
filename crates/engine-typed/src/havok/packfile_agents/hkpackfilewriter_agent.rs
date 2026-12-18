@@ -6,7 +6,6 @@ const NAME_HK_CLASS: u32 = 0x010d_66fc;
 
 const NAME_HK_CLASS_ENUM: u32 = 0x010d_6640;
 
-
 const TEXT_CONFLICTING: u32 = 0x010d_666c;
 
 const TEXT_PERHAPS: u32 = 0x010d_6698;
@@ -260,7 +259,16 @@ pub fn hkp_packfile_writer_section_tag_to_index(e: &mut Engine, this: Ptr, tag: 
         crate::havok::entity_simulation::hk_string_str_dup(e, tag)
     );
     let index = e.mem.u32(base + 0x68);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(base + 0x70),crate::word_as(copy),crate::word_as(index)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_74d0,
+        crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(
+            e,
+            crate::word_as(base + 0x70),
+            crate::word_as(copy),
+            crate::word_as(index)
+        )
+    );
     array_push(e, base + 0x64, 4, |e, slot| e.mem.set_u32(slot, copy));
     index
 }

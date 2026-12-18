@@ -1,7 +1,10 @@
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
+use crate::havok::bv_tree_agent3::zip_with;
+pub(super) use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::ragdoll::inverse_length;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 const ABS_MASK: u32 = 0x0101_7d10;
@@ -18,30 +21,6 @@ fn minps(dst: f32, src: f32) -> f32 {
     } else {
         src
     }
-}
-
-pub(super) fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes(elapsed.as_nanos().to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 fn contact_position(e: &mut Engine, a: u32, hit: &BoxHit) -> [f32; 3] {
@@ -148,26 +127,6 @@ struct BoxHit {
     normal: [f32; 3],
     distance: f32,
 }
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 // Typed from 00d3c440
 pub fn hkp_sphere_box_agent_static_get_penetrations(
@@ -291,17 +250,6 @@ pub fn sphere_box_closest(e: &mut Engine, _this: u32, a: u32, b: u32, input: u32
 // Typed from 00d3cc00
 pub fn static_sphere_box_closest(e: &mut Engine, a: u32, b: u32, input: u32, collector: u32) {
     collect_closest(e, a, b, input, collector);
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn sum3(v: Vec4) -> f32 {

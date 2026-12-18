@@ -1,12 +1,8 @@
-use engine_core::prelude::*;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const PROCESS_REGISTRY: u32 = 0x0126_9cd0;
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00d60e20
 pub fn removes_the_process_by_swapping_in_the_last(e: &mut Engine, this: u32, id: u32) -> u32 {
@@ -32,9 +28,7 @@ pub fn removes_the_process_by_swapping_in_the_last(e: &mut Engine, this: u32, id
         let last = e.mem.u32(data.wrapping_add(count.wrapping_mul(4)));
         e.mem.set_u32(data.wrapping_add(slot), last);
     }
-    e.call(0x00dd_95b0, &args![
-            this + 0x1c,
-            process]);
+    e.call(0x00dd_95b0, &args![this + 0x1c, process]);
     if process != 0 {
         e.vcall(process, 0, &args![1u32]);
     }
@@ -56,7 +50,7 @@ pub fn adds_a_new_process_and_registers_it(e: &mut Engine, this: u32, id: u32) -
         return 0;
     }
     let registry = e.mem.u32(PROCESS_REGISTRY);
-    let process = e.call(0x00dd_92f0, &args![ registry, id, this + 0x3c]).u32();
+    let process = e.call(0x00dd_92f0, &args![registry, id, this + 0x3c]).u32();
     if process == 0 {
         return 1;
     }
@@ -86,6 +80,6 @@ pub fn adds_a_new_process_and_registers_it(e: &mut Engine, this: u32, id: u32) -
         .set_u32(data.wrapping_add(size.wrapping_mul(4)), process);
     let size = e.mem.u32(array + 4);
     e.mem.set_u32(array + 4, size.wrapping_add(1));
-    e.call(0x00dd_9600, &args![ this + 0x1c, process]);
+    e.call(0x00dd_9600, &args![this + 0x1c, process]);
     0
 }

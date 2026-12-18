@@ -1,7 +1,14 @@
 use super::PrismaticCinfo;
 use engine_core::prelude::*;
 
-fn transfer(e: &mut Engine, stream: u32, input: bool, address: u32, size: u32, raw: bool) {
+pub(in crate::havok) fn transfer(
+    e: &mut Engine,
+    stream: u32,
+    input: bool,
+    address: u32,
+    size: u32,
+    raw: bool,
+) {
     let (io_pointer, slot) = if input { (0x24c, 8) } else { (0x250, 0xc) };
     let io = e.mem.u32(stream + io_pointer);
     let function = e.mem.u32(io + slot);

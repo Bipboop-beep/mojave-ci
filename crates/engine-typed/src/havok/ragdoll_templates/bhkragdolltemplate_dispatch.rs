@@ -1,3 +1,4 @@
+use crate::havok::ragdoll_motion::release_reference as release;
 use engine_core::prelude::*;
 const CINFO_ARRAY_FREE_SLOT: u32 = 0x010c_8d08;
 
@@ -22,25 +23,15 @@ const TYPE_ARRAY_FREE_SLOT: u32 = 0x010c_8d1c;
 
 const VTABLE_TYPE_ARRAY: u32 = 0x010c_8d14;
 
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object + 4]).u32() == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
-
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const FIXED_STRING_ASSIGN: u32 = 0x00a5_b690;
 
 const FIXED_STRING_DEFAULT: u32 = 0x0109_b220;
 
-const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-
 const VTABLE_TEMPLATE_DATA: u32 = 0x010c_8d3c;
 
-const OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
-
-fn free_array_buffer(e: &mut Engine, array: u32, buffer: u32) {
+pub(in crate::havok) fn free_array_buffer(e: &mut Engine, array: u32, buffer: u32) {
     e.vcall(array, 8, &args![buffer]);
     e.mem.set_u32(array + ARRAY_BUFFER, 0);
     e.mem.set_u32(array + 0xc, 0);
@@ -74,7 +65,7 @@ pub fn releases_the_non_null_pointers(e: &mut Engine, _this: Ptr, pointers: u32,
 // Typed from 00cba110
 pub fn constructs_a_template_data(e: &mut Engine, this: Ptr) -> Ptr {
     let me = this.addr();
-    e.call(OBJECT_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3a0, crate::nimain::object::construct(e, crate::word_as(this)); words this);
     e.mem.set_u32(me, VTABLE_TEMPLATE_DATA);
     let default_handle: u32 = e.global(FIXED_STRING_DEFAULT);
     e.mem.set_u32(me + 8, default_handle);
@@ -129,5 +120,5 @@ pub fn destroys_a_template_data(e: &mut Engine, this: Ptr) {
     if name != e.global::<u32>(FIXED_STRING_DEFAULT) {
         e.call(INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
     }
-    e.call(OBJECT_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d3d0, crate::nimain::object::destruct(e, crate::word_as(this)); words this);
 }

@@ -2019,7 +2019,13 @@ mod tests {
                 }
                 let changed = e.typed.registered_log.take();
                 if worked_out {
-                    e.typed_apply_with(&families, Some("wide_40"), &applied, changed.as_deref(), &[]);
+                    e.typed_apply_with(
+                        &families,
+                        Some("wide_40"),
+                        &applied,
+                        changed.as_deref(),
+                        &[],
+                    );
                 } else {
                     apply_families(&mut e, &families, Some("wide_40"));
                 }

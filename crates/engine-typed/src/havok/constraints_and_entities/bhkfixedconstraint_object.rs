@@ -1,23 +1,14 @@
-use engine_core::prelude::*;
+use crate::havok::actions::enter_scope;
 use crate::havok::FAMILY;
+use engine_core::prelude::*;
 use engine_core::typed_call;
 const DEFAULT_TRANSFORM: u32 = 0x0126_8370;
 
 const FIXED_CINFO_BLOCK_VTABLE: u32 = 0x010c_9f54;
 
-const FIXED_CONSTRUCT: u32 = 0x00cc_7dc0;
-
 const HOLDER_BASE_VTABLE: u32 = 0x0108_ffb4;
 
-const HOLDER_TEARDOWN: u32 = 0x00c8_9ac0;
-
-const WRAPPED_CONSTRUCT: u32 = 0x00cb_9a10;
-
-const WRAPPER_SET_SCALE: u32 = 0x00ca_9840;
-
 const WRAPPER_VTABLE: u32 = 0x010c_8288;
-
-const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
 
 // Typed from 00cc81c0
 pub fn bhk_fixed_constraint_fix_constraint(e: &mut Engine, object: Ptr, scale: f32) -> u32 {
@@ -78,37 +69,28 @@ pub fn bhk_fixed_constraint_fix_constraint(e: &mut Engine, object: Ptr, scale: f
             let copied_b = e.mem.u32(holder + 0x10);
             e.mem.set_u32(wrapper + 0xc, copied_a);
             e.mem.set_u32(wrapper + 0x10, copied_b);
-            e.call(WRAPPER_SET_SCALE, &args![wrapper, scale_bits]);
-            let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ca_9840, crate::dispatch::methods::set_offset_2(e, crate::word_as(wrapper), crate::word_as(scale_bits)); words wrapper, scale_bits);
+            let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32)); registers 0x10u32).u32();
             let made = if block != 0 {
-                e.call(WRAPPED_CONSTRUCT, &args![block, wrapper]).u32()
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9a10, crate::havok::components::bhkragdolltemplate_construct_2(e, crate::word_as(block), crate::word_as(wrapper)); registers block, wrapper).u32()
             } else {
                 0
             };
             e.mem.set_u32(wrapper, HOLDER_BASE_VTABLE);
-            e.call(HOLDER_TEARDOWN, &args![wrapper, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_9ac0, crate::havok::bhk_constraint::hk_constraint_cinfo_set_data(e, crate::word_as(wrapper), crate::word_as(0u32)); words wrapper, 0u32);
             made
         } else {
-            let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
+            let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(0x10u32)); registers 0x10u32).u32();
             if block != 0 {
-                e.call(FIXED_CONSTRUCT, &args![block, holder]).u32()
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_7dc0, crate::havok::constraints_and_entities::bhkfixedconstraint_link::constructor_builds_the_generic_part_then_attaches_the_holder(e, crate::word_as(block), crate::word_as(holder)); registers block, holder).u32()
             } else {
                 0
             }
         };
         e.mem.set_u32(holder, HOLDER_BASE_VTABLE);
-        e.call(HOLDER_TEARDOWN, &args![holder, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_9ac0, crate::havok::bhk_constraint::hk_constraint_cinfo_set_data(e, crate::word_as(holder), crate::word_as(0u32)); words holder, 0u32);
         made
     });
     e.mem.set_u32(word, saved);
     made
-}
-
-const SCOPE_WORD: u32 = 0x2b4;
-
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
-    let word = e.tls() + SCOPE_WORD;
-    let saved = e.mem.u32(word);
-    e.mem.set_u32(word, 0x10);
-    (word, saved)
 }

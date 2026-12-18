@@ -1,3 +1,5 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::simple_contacts::hkpsimulation_dispatch::store_step_info;
 use engine_core::prelude::*;
 
 const PROFILE_INTEGRATE: u32 = 0x010c_c568;
@@ -17,39 +19,6 @@ fn make_step_info(start: f32, end: f32) -> [u32; 4] {
         delta.to_bits(),
         inverse.to_bits(),
     ]
-}
-
-fn store_step_info(e: &mut Engine, at: u32, info: [u32; 4]) {
-    for (index, word) in info.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(index).expect("index fits in a game word"),
-            word,
-        );
-    }
-}
-
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
 }
 
 const PROFILE_END: u32 = 0x010c_41f8;

@@ -1,3 +1,4 @@
+use crate::havok::physics_context::hkpphysicssystem_callback::element;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -6,11 +7,6 @@ const BODIES: u32 = 0x08;
 const CONSTRAINTS: u32 = 0x14;
 
 const PHANTOMS: u32 = 0x2c;
-
-fn element(e: &Engine, array: u32, index: i32) -> u32 {
-    let data = e.mem.u32(array);
-    e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)))
-}
 
 // Typed from 00d05f60
 pub fn physics_system_transform(e: &mut Engine, this: Ptr, transform: Ptr) {

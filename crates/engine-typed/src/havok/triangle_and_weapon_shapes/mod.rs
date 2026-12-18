@@ -1,4 +1,5 @@
 //! Havok triangle and weapon shapes in FalloutNV.exe 1.4.0.525.
+use crate::havok::animation_and_bounds::quiet as quiet_bits;
 use engine_core::prelude::*;
 pub mod hknitristripsshape_dispatch;
 pub mod hknitristripsshape_link;
@@ -108,14 +109,6 @@ crate::image! {
         0x84 reserved_84: [u8; 4],
         0x88 m_entries: Ptr = u32,
         0x8c reserved_8c: [u8; 4],
-    }
-}
-
-fn quiet_bits(bits: u32) -> u32 {
-    if f32::from_bits(bits).is_nan() {
-        bits | 0x0040_0000
-    } else {
-        bits
     }
 }
 
