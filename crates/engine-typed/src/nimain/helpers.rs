@@ -453,3 +453,23 @@ pub(super) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
 pub(super) fn write_u32_stream(e: &mut Engine, stream: Ptr, source: u32, count_slot: u32) {
     stream_transfer(e, stream, true, source, 4, count_slot, 4);
 }
+
+/// Reads `bytes` from `stream` with one element-size slot on a fresh 4-byte stack frame.
+pub(super) fn stream_read(e: &mut Engine, stream: Ptr, buffer: u32, bytes: u32, element_size: u32) {
+    e.with_stack(4, |e, sizes| {
+        stream_io_one(e, stream, false, buffer, bytes, sizes.addr(), element_size);
+    });
+}
+
+/// Writes `bytes` to `stream` with one element-size slot on a fresh 4-byte stack frame.
+pub(super) fn stream_write(
+    e: &mut Engine,
+    stream: Ptr,
+    buffer: u32,
+    bytes: u32,
+    element_size: u32,
+) {
+    e.with_stack(4, |e, sizes| {
+        stream_io_one(e, stream, true, buffer, bytes, sizes.addr(), element_size);
+    });
+}

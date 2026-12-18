@@ -2,7 +2,7 @@
 //! creation, linking, equality, binary streaming, point-set reallocation, bone-bound
 //! computation, and teardown.
 
-use super::helpers::{copy_words, ni_new, ni_sized_delete, release_ref, stream_io_one};
+use super::helpers::{copy_words, ni_new, ni_sized_delete, release_ref, stream_read, stream_write};
 use super::{object, transform};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
@@ -53,18 +53,6 @@ const WARNING_WITH_FILE: u32 = 0x0109_e644;
 const WARNING: u32 = 0x0109_e60c;
 const WARNING_TITLE: u32 = 0x0109_e600;
 const MESSAGE_CALLBACK: u32 = 0x011a_c2ac;
-
-fn stream_read(e: &mut Engine, stream: Ptr, buffer: u32, bytes: u32, element_size: u32) {
-    e.with_stack(4, |e, sizes| {
-        stream_io_one(e, stream, false, buffer, bytes, sizes.addr(), element_size);
-    });
-}
-
-fn stream_write(e: &mut Engine, stream: Ptr, buffer: u32, bytes: u32, element_size: u32) {
-    e.with_stack(4, |e, sizes| {
-        stream_io_one(e, stream, true, buffer, bytes, sizes.addr(), element_size);
-    });
-}
 
 fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
     let bytes = count.checked_mul(size).unwrap_or(u32::MAX);

@@ -6,8 +6,8 @@
 use super::geometry_data;
 use super::helpers::{
     enter_spin_lock, low_u16, low_u8, ni_alloc, ni_free, ni_new, ni_sized_delete,
-    store_viewer_string_inline, stream_io_one, viewer_class_name, POOL_FREE_LIST, POOL_LOCK,
-    POOL_LOCK_COUNT, STRING_ARRAY_SET_SIZE,
+    store_viewer_string_inline, stream_read, stream_write, viewer_class_name, POOL_FREE_LIST,
+    POOL_LOCK, POOL_LOCK_COUNT, STRING_ARRAY_SET_SIZE,
 };
 use super::object;
 use crate::native::{directed_rounding, float_precision, Main24, Real};
@@ -114,18 +114,6 @@ fn u16_at(e: &Engine, address: u32) -> u32 {
 #[inline]
 fn set_u16(e: &Engine, set: u32, index: u32) -> u32 {
     u16_at(e, e.mem.u32(set).wrapping_add(index.wrapping_mul(2)))
-}
-
-fn stream_read(e: &mut Engine, stream: Ptr, buffer: u32, bytes: u32, element_size: u32) {
-    e.with_stack(4, |e, sizes| {
-        stream_io_one(e, stream, false, buffer, bytes, sizes.addr(), element_size);
-    });
-}
-
-fn stream_write(e: &mut Engine, stream: Ptr, buffer: u32, bytes: u32, element_size: u32) {
-    e.with_stack(4, |e, sizes| {
-        stream_io_one(e, stream, true, buffer, bytes, sizes.addr(), element_size);
-    });
 }
 
 fn same_bytes(e: &Engine, a: u32, b: u32, bytes: u32) -> bool {
