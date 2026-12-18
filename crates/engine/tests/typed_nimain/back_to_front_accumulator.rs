@@ -293,7 +293,7 @@ fn back_to_front_accumulator_pivot_quicksort_and_sort() {
         }
         let mut objs = Vec::new();
         for (i, pos) in [
-            Some([1.3333334f32, -2.7182817, 3.1415927]),
+            Some([1.3333334f32, -2.7182817, std::f32::consts::PI]),
             None,
             Some([-10.12345, 4.56789, 0.9876543]),
             Some([0.0001234, 1.0, 0.0001234]),

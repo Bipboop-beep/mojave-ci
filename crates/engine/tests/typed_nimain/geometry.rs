@@ -85,9 +85,16 @@ fn fill_apply_transform_inputs(e: &mut Engine) -> (u32, u32, u32, u32, u32) {
     let verts = e.mem.alloc(24);
     let norms = e.mem.alloc(24);
     let two_m24 = f32::from_bits(0x3380_0000);
-    for (i, v) in [1.0f32, two_m24, two_m24, -0.33, 3.14159, 1.41421]
-        .iter()
-        .enumerate()
+    for (i, v) in [
+        1.0f32,
+        two_m24,
+        two_m24,
+        -0.33,
+        f32::from_bits(0x4049_0fd0),
+        f32::from_bits(0x3fb5_04d5),
+    ]
+    .iter()
+    .enumerate()
     {
         e.mem.set_f32(verts + 4 * i as u32, *v);
     }
@@ -102,7 +109,15 @@ fn fill_apply_transform_inputs(e: &mut Engine) -> (u32, u32, u32, u32, u32) {
     e.mem.set_u32(this + 0xb8, data);
 
     let rot: [f32; 9] = [
-        0.8660254, -0.3535534, 0.3535534, 0.5, 0.6123724, -0.6123724, 0.0, 0.7071068, 0.7071068,
+        0.8660254,
+        -0.3535534,
+        0.3535534,
+        0.5,
+        0.6123724,
+        -0.6123724,
+        0.0,
+        f32::from_bits(0x3f35_04f4),
+        f32::from_bits(0x3f35_04f4),
     ];
     for (i, v) in rot.iter().enumerate() {
         e.mem.set_f32(this + 0x34 + 4 * i as u32, *v);

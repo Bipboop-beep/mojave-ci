@@ -73,7 +73,7 @@ mod material_property;
 mod material_resource;
 #[path = "typed_nimain/math.rs"]
 mod math;
-#[path = "typed_nimain/math_world.rs"]
+#[path = "typed_nimain/nimain_world.rs"]
 mod math_world;
 #[path = "typed_nimain/matrix3.rs"]
 mod matrix3;
@@ -115,3 +115,5 @@ mod point_light;
 mod property;
 #[path = "typed_nimain/quaternion.rs"]
 mod quaternion;
+#[path = "typed_nimain/math_world.rs"]
+mod shared_math;

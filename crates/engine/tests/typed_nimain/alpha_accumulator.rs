@@ -226,7 +226,10 @@ fn alpha_accumulator_registration_and_sort() {
             e.mem.set_u8(this + 0x32, u8::from(c.word(0) == 3));
             let mut objs = Vec::new();
             for (pos, iface_depth) in [
-                (Some([1.3333334f32, -2.7182817, 3.1415927, 0.5]), 4.25f32),
+                (
+                    Some([1.3333334f32, -2.7182817, std::f32::consts::PI, 0.5]),
+                    4.25f32,
+                ),
                 (None, -1.5),
                 (Some([-10.12345, 4.56789, 0.9876543, 1.25]), 0.75),
             ] {

@@ -96,9 +96,7 @@ fn write_stream_entry(
     entry: u32,
     flags: u8,
     kind: u32,
-    unit: u32,
-    total: u32,
-    stride: u32,
+    [unit, total, stride]: [u32; 3],
     block_idx: u32,
     block_off: u32,
 ) {
@@ -257,8 +255,8 @@ fn agd_stream_block_mutation_and_lifecycle() {
         let agd = e.mem.alloc(0x2c);
         attach_blocks(e, agd, &[0, b1]);
         let entries = e.mem.alloc(0x1c * 2);
-        write_stream_entry(e, entries, 1, 3, 12, 48, 12, 1, 4);
-        write_stream_entry(e, entries + 0x1c, 2, 4, 16, 64, 16, 0, 8);
+        write_stream_entry(e, entries, 1, 3, [12, 48, 12], 1, 4);
+        write_stream_entry(e, entries + 0x1c, 2, 4, [16, 64, 16], 0, 8);
         e.mem.set_u32(agd + 0x10, 2);
         e.mem.set_u32(agd + 0x14, entries);
         vec![agd, c.word(0), c.word(1)]
@@ -320,7 +318,7 @@ fn agd_stream_block_mutation_and_lifecycle() {
             5 => (3, 0, 64),
             _ => (3, 0, 8),
         };
-        write_stream_entry(e, entries, 1, kind, 12, 96, 12, bidx, boff);
+        write_stream_entry(e, entries, 1, kind, [12, 96, 12], bidx, boff);
         let out = e.mem.alloc(24);
         vec![
             agd,
@@ -447,7 +445,7 @@ fn agd_stream_block_mutation_and_lifecycle() {
         let agd = e.mem.alloc(0x2c);
         if c.word(0) == 1 {
             let old = e.mem.alloc(0x1c);
-            write_stream_entry(e, old, 3, 2, 8, 32, 8, 0, 0);
+            write_stream_entry(e, old, 3, 2, [8, 32, 8], 0, 0);
             e.mem.set_u32(agd + 0x10, 1);
             e.mem.set_u32(agd + 0x14, old);
         }
@@ -489,15 +487,13 @@ fn agd_equality_streaming_and_viewer_strings() {
         e.mem.set_u32(b + 0x10, if mode == 2 { 2 } else { 1 });
         let sa = e.mem.alloc(0x1c);
         let sb = e.mem.alloc(0x1c);
-        write_stream_entry(e, sa, 1, 3, 12, 48, 12, 0, 0);
+        write_stream_entry(e, sa, 1, 3, [12, 48, 12], 0, 0);
         write_stream_entry(
             e,
             sb,
             if mode == 4 { 2 } else { 1 },
             if mode == 3 { 4 } else { 3 },
-            12,
-            48,
-            12,
+            [12, 48, 12],
             0,
             0,
         );
@@ -557,7 +553,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         let entry = e.mem.alloc(0x1c);
-        write_stream_entry(e, entry, 3, 2, 8, 32, 8, 0, 4);
+        write_stream_entry(e, entry, 3, 2, [8, 32, 8], 0, 4);
         vec![entry, stream]
     })
     .run()
@@ -634,10 +630,10 @@ fn agd_equality_streaming_and_viewer_strings() {
         let block = make_block(e, bvt, 128, data, 1);
         let entries = e.mem.alloc(0x1c * 4);
         // Unsorted offsets with a gap to split into 2 parts, plus an entry belonging to another block.
-        write_stream_entry(e, entries, 1, 3, 4, 16, 8, 0, 48);
-        write_stream_entry(e, entries + 0x1c, 1, 3, 4, 16, 8, 1, 0);
-        write_stream_entry(e, entries + 0x38, 1, 3, 4, 16, 8, 0, 4);
-        write_stream_entry(e, entries + 0x54, 1, 3, 4, 16, 8, 0, 0);
+        write_stream_entry(e, entries, 1, 3, [4, 16, 8], 0, 48);
+        write_stream_entry(e, entries + 0x1c, 1, 3, [4, 16, 8], 1, 0);
+        write_stream_entry(e, entries + 0x38, 1, 3, [4, 16, 8], 0, 4);
+        write_stream_entry(e, entries + 0x54, 1, 3, [4, 16, 8], 0, 0);
         let count = if c.word(0) == 0 { 1 } else { 4 };
         vec![block, stream, 0, entries, count, 2]
     })
@@ -724,7 +720,7 @@ fn agd_equality_streaming_and_viewer_strings() {
             let b0 = make_block(e, bvt, 32, data, 1);
             attach_blocks(e, agd, &[b0, 0]);
             let entries = e.mem.alloc(0x1c);
-            write_stream_entry(e, entries, 1, 3, 4, 8, 4, 0, 0);
+            write_stream_entry(e, entries, 1, 3, [4, 8, 4], 0, 0);
             e.mem.set_u16(agd + 0x0c, 2);
             e.mem.set_u32(agd + 0x10, 1);
             e.mem.set_u32(agd + 0x14, entries);
@@ -752,7 +748,7 @@ fn agd_equality_streaming_and_viewer_strings() {
     .setup(|e, c| {
         all_viewer_doubles(e);
         let entry = e.mem.alloc(0x1c);
-        write_stream_entry(e, entry, c.word(1) as u8, c.word(0), 4, 16, 4, 0, 0);
+        write_stream_entry(e, entry, c.word(1) as u8, c.word(0), [4, 16, 4], 0, 0);
         let strings = make_viewer_strings(e, 2, 4);
         vec![entry, strings]
     })
@@ -793,7 +789,7 @@ fn agd_equality_streaming_and_viewer_strings() {
             let b0 = make_block(e, bvt, 64, 0x8000, 1);
             attach_blocks(e, agd, &[b0, 0]);
             let entries = e.mem.alloc(0x1c);
-            write_stream_entry(e, entries, 3, 4, 16, 32, 16, 0, 0);
+            write_stream_entry(e, entries, 3, 4, [16, 32, 16], 0, 0);
             e.mem.set_u16(agd + 0x0c, 2);
             e.mem.set_u32(agd + 0x10, 1);
             e.mem.set_u32(agd + 0x14, entries);
