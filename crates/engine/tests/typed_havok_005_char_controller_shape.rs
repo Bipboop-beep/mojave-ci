@@ -111,7 +111,7 @@ mod char_controller_shape {
             0x00cd_7d10,
             cs::fn_00cd7d10(Ptr, u32, u32) -> u32
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| vec![e.mem.alloc(0x14), 1, 2])
         .run()
@@ -124,7 +124,7 @@ mod char_controller_shape {
             0x00cd_7d20,
             cs::hk_char_controller_shape_get_aabb(Ptr, Ptr, f32, Ptr)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[
             Input::Word,
             Input::Word,
@@ -157,7 +157,7 @@ mod char_controller_shape {
             0x00cd_7f20,
             cs::bhk_char_controller_shape_get_r_t_t_i() -> u32
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .setup(|_, _| vec![])
         .run()
         .assert_same();
@@ -172,7 +172,7 @@ mod char_controller_shape {
                 Ptr<cs::HkConvexVerticesShapeCinfo>,
             )
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let thread = e.tls();
@@ -199,7 +199,7 @@ mod char_controller_shape {
                 Ptr<cs::HkConvexVerticesShapeCinfo>,
             ) -> Ptr
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let thread = e.tls();

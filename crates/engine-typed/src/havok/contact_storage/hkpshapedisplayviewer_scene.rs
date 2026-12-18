@@ -133,10 +133,7 @@ pub fn hkp_shape_display_viewer_synchronize_transforms(
 pub fn hkp_shape_display_viewer_constructor(e: &mut Engine, this: Ptr, processes: Ptr) -> Ptr {
     let at = this.addr();
     let processes = processes.addr();
-    e.call(
-        0x00dd_ccb0,
-        &args![Ptr::<()>::new(at), Ptr::<()>::new(processes)],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(Ptr::<()>::new(at)),crate::word_as(Ptr::<()>::new(processes))); registers Ptr::<()>::new(at), Ptr::<()>::new(processes))
     .ptr::<()>();
     e.mem.set_u32(at + 0x28, 0x0102_f13c);
     e.mem.set_u32(at + 0x2c, 0x010c_cf7c);
@@ -295,12 +292,12 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
                 let current = e.mem.u32(found);
                 if current != 0 && current == e.mem.u32(s + 0x68) {
                     e.call(REMOVE_REFERENCE, &args![current]);
-                    e.call(0x00cd_2a50, &args![ Ptr::<()>::new(body), Ptr::<()>::new(s + 0x28), KEY_1135]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(Ptr::<()>::new(body)),crate::word_as(Ptr::<()>::new(s + 0x28)),crate::word_as(KEY_1135)));
                 }
             } else {
                 e.mem.set_u8(s + 0x16, u8::from(first == 0));
                 if second != 0 {
-                    e.call(0x00cd_2a50, &args![ Ptr::<()>::new(body), Ptr::<()>::new(s + 0x68), 0x1131u32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(Ptr::<()>::new(body)),crate::word_as(Ptr::<()>::new(s + 0x68)),crate::word_as(0x1131u32)));
                 }
                 let allocator = router_allocator(e);
                 let object = e.vcall(allocator, 4, &args![0x60u32]).u32();

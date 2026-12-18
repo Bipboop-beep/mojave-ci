@@ -111,7 +111,6 @@ const INSTANCE_INTERNAL: u32 = 0x30;
 const INSTANCE_PRIORITY: u32 = 0x1c;
 const INTERNAL_ENTITY_A: u32 = 4;
 const INTERNAL_ENTITY_B: u32 = 8;
-const INVALIDATE_TIM: u32 = 0x00cc_0ea0;
 const ISLAND_AGENT_TRACK: u32 = 0x58;
 const ISLAND_ARRAY_38: u32 = 0x38;
 const ISLAND_BYTES_USED: u32 = 0x58;
@@ -179,7 +178,6 @@ const TOI_EVENT_SIZE: u32 = 0x70;
 const TOI_QUEUE_FULL_TEXT: u32 = 0x010c_cc70;
 const TOI_TIME_NOT_SET: u32 = 0x0104_da48;
 const TOI_TIME_SENTINEL: u32 = 0x0104_e138;
-const WARP_TIME: u32 = 0x00cc_0ed0;
 const WORLD_ACTIVE_ISLANDS: u32 = 0x28;
 const WORLD_BLOCK_EXECUTING_PENDING_OPERATIONS: u32 = 0x9c;
 const WORLD_BLOCK_PENDING: u32 = 0x9c;
@@ -191,7 +189,6 @@ const WORLD_COLLISION_DISPATCHER: u32 = 0x80;
 const WORLD_COLLISION_FILTER: u32 = 0x7c;
 const WORLD_COLLISION_INPUT: u32 = 0x78;
 const WORLD_CONSTRAINT_LISTENERS_SIZE: u32 = 0x144;
-const WORLD_CONSTRAINT_UTIL_REMOVE: u32 = 0x00d2_7820;
 const WORLD_CRITICAL_ALLOWED: u32 = 0x9d;
 const WORLD_CRITICAL_OPERATIONS_LOCK_COUNT: u32 = 0x94;
 const WORLD_CRITICAL_SECTION: u32 = 0xc0;
@@ -336,7 +333,7 @@ fn invalidate_bodies_and_clear(e: &mut Engine, bodies: u32, input: u32) {
     let mut k = 0;
     while e.mem.i32(bodies + 4) > k {
         let body = e.mem.u32(e.mem.u32(bodies) + 4 * k as u32);
-        e.call(INVALIDATE_TIM, &args![body, input]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0ea0, crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_invalidate_tim(e,crate::word_as(body),crate::word_as(input)));
         k += 1;
     }
     e.mem.set_u32(bodies + 4, 0);
@@ -975,7 +972,7 @@ pub fn remove_constraint_immediately(e: &mut Engine, world: Ptr, constraint: Ptr
             )
         );
     }
-    e.call(WORLD_CONSTRAINT_UTIL_REMOVE, &args![constraint_addr]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7820, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_remove_constraint(e,crate::word_as(constraint_addr)));
     if !locked {
         release_critical_lock(e, world_addr);
     }
@@ -1828,10 +1825,7 @@ pub fn internal_activate_island(e: &mut Engine, world: Ptr, island: Ptr, flag: u
     let island_time = x87_quiet_bits(e.mem.u32(island + ISLAND_TIME));
     let step_time = x87_quiet_bits(e.mem.u32(world + WORLD_STEP_TIME));
     let collision_input = e.mem.u32(world + WORLD_COLLISION_INPUT);
-    e.call(
-        WARP_TIME,
-        &args![island, island_time, step_time, collision_input],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0ed0, crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(e,crate::word_as(island),crate::word_as(island_time),crate::word_as(step_time),crate::word_as(collision_input)));
     let entities = e.mem.u32(island + ISLAND_ENTITIES);
     let first_entity = e.mem.u32(entities);
     e.call(ADD_REFERENCE, &args![first_entity]);
@@ -4020,7 +4014,7 @@ pub fn handle_simple_toi(
                 let event_time = x87_quiet(e.mem.f32(event + EVENT_TIME));
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1d50, crate::havok::strings_and_transforms::hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(e,crate::word_as(event_time),crate::word_as(body + CONTINUOUS_ENTITY_MOTION_STATE)));
                 let collision_input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
-                e.call(INVALIDATE_TIM, &args![body, collision_input]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0ea0, crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_invalidate_tim(e,crate::word_as(body),crate::word_as(collision_input)));
                 let mut i = e.get(this, HkpContinuousSimulation::event_count) - 1;
                 while i >= 0 {
                     let queued = e.get(this, HkpContinuousSimulation::event_data)
@@ -4787,7 +4781,7 @@ pub fn hk_ls_localized_solve_toi(
         let mut k = 0;
         while e.mem.i32(bodies + 4) > k {
             let body = e.mem.u32(e.mem.u32(bodies) + 4 * k as u32);
-            e.call(INVALIDATE_TIM, &args![body, input]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0ea0, crate::havok::world_utilities::hkpworldagentutil_sdk::hkp_world_agent_util_invalidate_tim(e,crate::word_as(body),crate::word_as(input)));
             k += 1;
         }
         release_array(e, constraints, 4);

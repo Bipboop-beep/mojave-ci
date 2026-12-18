@@ -2622,6 +2622,7 @@ mod hkpmultithreadedsimulation_scene {
             0x00d0_27c0,
             hkpmultithreadedsimulation_scene::mt_entity_entity_broad_phase_listener_remove_collision_pair(Ptr, u32)
         ))
+            .goes_by_address(&[0x00cc_10b0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

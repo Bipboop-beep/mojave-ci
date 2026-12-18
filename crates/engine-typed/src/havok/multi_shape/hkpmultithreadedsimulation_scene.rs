@@ -60,7 +60,6 @@ fn pair_is_deferred(e: &Engine, simulation: u32, first_object: u32, second_objec
 
 const SIM_IN_STEP: u32 = 0x68;
 
-const REMOVE_AGENT: u32 = 0x00cc_10b0;
 
 const SIM_REMOVE_PAIRS: u32 = 0x90;
 
@@ -254,10 +253,7 @@ pub fn mt_entity_entity_broad_phase_listener_add_collision_pair(
             .wrapping_add(0x1c30);
         let record = e.mem.u32(record_at);
         e.mem.set_u32(holder + 0x14, record);
-        e.call(
-            0x00cc_0f40,
-            &args![Ptr::<()>::new(a), Ptr::<()>::new(b), Ptr::<()>::new(holder)],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0f40, crate::havok::world_utilities::hkpworldagentutil_scene::hkp_world_agent_util_add_agent(e,crate::word_as(Ptr::<()>::new(a)),crate::word_as(Ptr::<()>::new(b)),crate::word_as(Ptr::<()>::new(holder))); registers Ptr::<()>::new(a), Ptr::<()>::new(b), Ptr::<()>::new(holder))
         .u32();
     }
 }
@@ -276,7 +272,7 @@ pub fn mt_entity_entity_broad_phase_listener_remove_collision_pair(
     }
     let agent = engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_dd70, crate::havok::collision_manifolds::hk_agent_nn_machine_find_agent(e,crate::word_as(a),crate::word_as(b)); registers a, b).u32();
     if agent != 0 {
-        e.call(REMOVE_AGENT, &args![agent]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_10b0, crate::havok::world_utilities::hkpworldagentutil_computation::hkp_world_agent_util_remove_agent(e,crate::word_as(agent)));
     }
 }
 

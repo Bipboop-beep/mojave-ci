@@ -19,8 +19,6 @@ const DEFAULT_PROPERTY_KEY: u32 = 0x011f_4280;
 const GET_PROPERTY: u32 = 0x00c6_d840;
 /// `hkpWorldObject::removeProperty` (`00cd2a50`, `this` = the Havok object, `(out, key)`) and
 /// `addProperty` (`00cd2be0`, `(key, value, 0)`), Xbox PDB names.
-const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
 /// The vtable `bhkSerializable` stores, its live-object counter and its destructor body
 /// (`00c877b0`), which `~bhkWorldObject` runs.
 const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
@@ -359,14 +357,14 @@ pub fn set_av_object(e: &mut Engine, this: Ptr, object: u32, key: u32) {
         let found = count > 0 && (0..count as u32).any(|i| e.mem.u32(table + 0x10 * i) == key);
         if found {
             e.with_stack(8, |e, out| {
-                e.call(REMOVE_PROPERTY, &args![havok, out, key]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(havok),crate::word_as(out),crate::word_as(key)));
             });
         }
     }
     if object != 0 {
         let havok = e.mem.u32(this.addr() + 8);
         if havok != 0 {
-            e.call(ADD_PROPERTY, &args![havok, key, object, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(havok),crate::word_as(key),crate::word_as(object),crate::word_as(0u32)));
         }
     }
 }

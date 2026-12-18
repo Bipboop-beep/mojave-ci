@@ -186,6 +186,7 @@ const COLLISION_CALLS: &[u32] = &[
     0x00cf_e820,
     0x00cf_eca0,
     0x00d0_6f80,
+    0x00d2_75a0,
     0x00d4_43e0,
     0x00d4_46f0,
     0x00d4_47f0,

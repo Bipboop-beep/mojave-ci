@@ -221,6 +221,7 @@ mod agents {
             0x00cb_3ee0,
             agents::remove_fixed_partner_agents(Ptr, Ptr, Ptr, u32)
         ))
+        .goes_by_address(&[0x00cc_0e20])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

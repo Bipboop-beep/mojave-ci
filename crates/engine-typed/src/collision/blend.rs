@@ -36,7 +36,6 @@ const ONES_VECTOR: u32 = 0x010e_c7f0;
 /// (`005611c0`), a record from a quaternion (`00cb2d90`), a transform from the record (`00624b10`),
 /// a vector to floats (`00458620`) and the body's update from the blend (`00c8de20`).
 const TRANSFORM_ROTATION_OUT: u32 = 0x0056_dff0;
-const QUATERNION_SET_SLERP: u32 = 0x00cb_2850;
 const QUATERNION_STEP: u32 = 0x0056_11c0;
 const RECORD_FROM_QUATERNION: u32 = 0x00cb_2d90;
 const TRANSFORM_FROM_RECORD: u32 = 0x0062_4b10;
@@ -320,15 +319,7 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
         let mixed = addps(havok_side, mulps(own, splat));
         set_lanes(e, blended_position, mixed);
         let blend_bits = e.mem.u32(this + 0x18);
-        e.call(
-            QUATERNION_SET_SLERP,
-            &args![
-                blended_quaternion,
-                havok_quaternion,
-                node_quaternion,
-                blend_bits
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2850, crate::havok::world_utilities::hkquaternion_vector::hk_quaternion_set_slerp(e,crate::word_as(blended_quaternion),crate::word_as(havok_quaternion),crate::word_as(node_quaternion),crate::word_as(blend_bits)));
         e.call(QUATERNION_STEP, &args![blended_quaternion]);
         let chosen = if flag { blended_position } else { scaled };
         for lane in 0..4u32 {

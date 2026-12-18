@@ -339,8 +339,6 @@ const VTABLE_ARRAY: u32 = 0x010c_53b4;
 const VTABLE_CINFO: u32 = 0x0108_ffb4;
 const VTABLE_STIFF_SPRING_CINFO: u32 = 0x010c_5398;
 const WORLD_DESTRUCTOR_VTABLE: u32 = 0x010c_40b4;
-const WORLD_OBJECT_ADD_PROPERTY: u32 = 0x00cd_2be0;
-const WORLD_OBJECT_REMOVE_PROPERTY: u32 = 0x00cd_2a50;
 const ZERO_VECTOR: u32 = 0x0126_7e30;
 
 fn add4(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
@@ -5517,10 +5515,7 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     let has_property = (0..property_count)
         .any(|i| e.mem.u32(properties.wrapping_add(16 * i as u32)) == PROXY_PROPERTY_KEY);
     if !has_property {
-        e.call(
-            WORLD_OBJECT_ADD_PROPERTY,
-            &args![phantom, PROXY_PROPERTY_KEY, me, 0u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(phantom),crate::word_as(PROXY_PROPERTY_KEY),crate::word_as(me),crate::word_as(0u32)));
     }
 }
 
@@ -5623,10 +5618,7 @@ pub fn destroy_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
     let phantom = e.mem.u32(me + 0x30);
     e.mem.set_u32(me + 0x9c, 0);
     e.with_stack(8, |e, removed| {
-        e.call(
-            WORLD_OBJECT_REMOVE_PROPERTY,
-            &args![phantom, removed, PROXY_PROPERTY_KEY],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(phantom),crate::word_as(removed),crate::word_as(PROXY_PROPERTY_KEY)));
     });
     e.call(REMOVE_REFERENCE, &args![phantom]);
     free_hk_array(e, me + 0x98, 4);

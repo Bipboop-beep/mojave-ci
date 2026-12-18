@@ -3795,21 +3795,13 @@ pub fn hkp_hinge_limits_data_is_valid(e: &mut Engine, this: Ptr, out: Ptr) -> Pt
     const FIELD_1: u32 = 1;
     let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
     let valid = e.with_stack(FRAME_BYTES, |e, results| {
-        let first = e
-            .call(
-                0x00cb_2e70,
-                &args![this.addr() + FIELD_20, results.addr(), tolerance],
-            )
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr() + FIELD_20),crate::word_as(results.addr()),crate::word_as(tolerance)); registers this.addr() + FIELD_20, results.addr(), tolerance)
             .u32();
         if e.mem.u8(first) == 0 {
             return false;
         }
         let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
-        let second = e
-            .call(
-                0x00cb_2e70,
-                &args![this.addr() + FIELD_50, results.addr() + FIELD_1, tolerance],
-            )
+        let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr() + FIELD_50),crate::word_as(results.addr() + FIELD_1),crate::word_as(tolerance)); registers this.addr() + FIELD_50, results.addr() + FIELD_1, tolerance)
             .u32();
         e.mem.u8(second) != 0
     });

@@ -5879,6 +5879,11 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // runs: the interface family goes by address while that runs.
     ("interface", 0x0070_52f0),
     // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
+    ("havok", 0x00c9_03a0),
+    ("havok", 0x00c9_03b0),
+    ("havok", 0x00c9_0510),
+    ("havok", 0x00c9_05b0),
+    ("havok", 0x00c9_0670),
     ("havok", 0x00c9_0740),
 ];
 

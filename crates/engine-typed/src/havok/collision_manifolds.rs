@@ -270,7 +270,6 @@ const TYPE_COUNT: u32 = 32;
 const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 const UNSET_DISTANCE: u32 = 0x0104_e148;
 const UNSET_PRIORITY: u8 = 100;
-const UPDATE_FATHER_OF_MOVED_ATOM: u32 = 0x00d2_75a0;
 const WARP_MISMATCH_TIME: u32 = 0x0101_2054;
 
 struct Placement {
@@ -1930,10 +1929,7 @@ pub fn hkp_simple_contact_constraint_data_free_contact_point(
             let current = e.mem.u32(data + 0x28);
             let atom_size = u32::from(e.mem.u16(current + 2));
             let constraint = e.mem.u32(data + 0x24);
-            e.call(
-                UPDATE_FATHER_OF_MOVED_ATOM,
-                &args![constraint, old_atom, current, atom_size],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_75a0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_update_father_of_moved_atom(e,crate::word_as(constraint),crate::word_as(old_atom),crate::word_as(current),crate::word_as(atom_size)));
             let current = e.mem.u32(data + 0x28);
             e.mem
                 .set_u32(data + 0x2c, u32::from(e.mem.u16(current + 2)));

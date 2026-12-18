@@ -2642,7 +2642,7 @@ pub fn hkp_world_operation_util_add_constraint_immediately(
     const WORLD_LOCK_COUNT: u32 = 0x94;
     let world_addr = world.addr();
     component_add_word(e, world_addr + WORLD_LOCK_COUNT, 1);
-    e.call(0x00d2_7ac0, &args![world_addr, constraint.addr()]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7ac0, crate::havok::world_utilities::hkpworldconstraintutil_agent::hkp_world_constraint_util_add_constraint(e,crate::word_as(world_addr),crate::word_as(constraint.addr())));
     if notify != 0 {
         typed_call!(
             super::FAMILY,
@@ -3095,7 +3095,7 @@ pub fn hkp_world_agent_util_remove_agent_and_its_toi_events(e: &mut Engine, agen
     let inner = e.mem.u32(holder + FIELD_18);
     let object = e.mem.u32(inner + FIELD_8);
     e.vcall(object, SLOT, &args![agent]);
-    e.call(0x00cc_10b0, &args![agent]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_10b0, crate::havok::world_utilities::hkpworldagentutil_computation::hkp_world_agent_util_remove_agent(e,crate::word_as(agent)));
 }
 
 // Typed from 00cc6030
@@ -4123,7 +4123,7 @@ pub fn update_add_agent(e: &mut Engine, this: Ptr, pair: Ptr) {
         )) << SHIFT;
         let value = e.mem.u32(offset.wrapping_add(table).wrapping_add(STEP_2));
         e.mem.set_u32(input + FIELD_14, value);
-        e.call(0x00cc_0f40, &args![first, second, input]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0f40, crate::havok::world_utilities::hkpworldagentutil_scene::hkp_world_agent_util_add_agent(e,crate::word_as(first),crate::word_as(second),crate::word_as(input)));
     }
 }
 
@@ -7461,7 +7461,7 @@ pub fn hk_relocation_info_destructor(e: &mut Engine, this: Ptr) {
     const ARGUMENT_5: u32 = 0xc;
     let map = e.mem.u32(this.addr() + FIELD_30);
     if map != 0 {
-        e.call(0x00e0_29d0, &args![Ptr::<()>::new(map)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_29d0, crate::havok::world_utilities::hkrelocationinfo_dispatch::hk_storage_string_map_clear(e,crate::word_as(Ptr::<()>::new(map))));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d8_77d0,

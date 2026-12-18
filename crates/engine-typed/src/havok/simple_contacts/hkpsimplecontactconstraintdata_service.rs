@@ -68,7 +68,7 @@ pub fn hkp_simple_contact_constraint_data_allocate_contact_point(
         if e.mem.u8(moved) != 0 {
             let size = e.mem.u16(new_atom + 2);
             let current = e.mem.u32(data + 0x28);
-            e.call(0x00d2_75a0, &args![ Ptr::<()>::new(constraint), old_atom, current, size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_75a0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_update_father_of_moved_atom(e,crate::word_as(Ptr::<()>::new(constraint)),crate::word_as(old_atom),crate::word_as(current),crate::word_as(size)));
             e.mem
                 .set_u32(data + 0x2c, u32::from(e.mem.u16(new_atom + 2)));
         }

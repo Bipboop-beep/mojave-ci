@@ -181,7 +181,7 @@ pub fn hkp_simulation_integrate_internal(e: &mut Engine, this: Ptr, step_info: P
                 return 1;
             }
             release_world_lock(e, world_of(e));
-            e.call(0x00d0_1bc0, &args![ Ptr::<()>::new(world_of(e))]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_1bc0, crate::havok::world_utilities::hkpworldmemoryutil_object::hkp_world_memory_util_check_memory_for_integration(e,crate::word_as(Ptr::<()>::new(world_of(e)))));
             add_to_word(e, world_of(e) + 0x94, 1);
         }
         add_to_word(e, world_of(e) + 0x94, 1);

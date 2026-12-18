@@ -1027,7 +1027,6 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
 }
 
 /// `hkpWorldObject::addProperty` (`00cd2be0`, `(key, value low, value high)`).
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
 
 // Typed from 00c6e050
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
@@ -1045,7 +1044,7 @@ pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     if hk != 0 {
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
         let high = (value >> 31) as u32;
-        e.call(ADD_PROPERTY, &args![hk, key, value as u32, high]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(hk),crate::word_as(key),crate::word_as(value as u32),crate::word_as(high)));
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
     }
 }

@@ -571,21 +571,13 @@ pub fn point_to_plane_is_valid(e: &mut Engine, this: Ptr, valid: u32) -> u32 {
     let ok = e.with_stack(FRAME_BYTES, |e, scratch| {
         let result = scratch.addr();
         let epsilon = engine_core::x87::x87_quiet(e.mem.f32(ORTHONORMAL_EPSILON));
-        let got = e
-            .call(
-                0x00cb_2e70,
-                &args![data + ROTATION, result + FIELD_2, epsilon.to_bits()],
-            )
+        let got = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(data + ROTATION),crate::word_as(result + FIELD_2),crate::word_as(epsilon.to_bits())); registers data + ROTATION, result + FIELD_2, epsilon.to_bits())
             .u32();
         if e.mem.u8(got) == 0 {
             return false;
         }
         let epsilon = engine_core::x87::x87_quiet(e.mem.f32(ORTHONORMAL_EPSILON));
-        let got = e
-            .call(
-                0x00cb_2e70,
-                &args![data + BASIS, result + FIELD_3, epsilon.to_bits()],
-            )
+        let got = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(data + BASIS),crate::word_as(result + FIELD_3),crate::word_as(epsilon.to_bits())); registers data + BASIS, result + FIELD_3, epsilon.to_bits())
             .u32();
         e.mem.u8(got) != 0
     });
@@ -3938,22 +3930,12 @@ pub fn hkp_rotational_constraint_data_is_valid(e: &mut Engine, this: Ptr, valid:
     let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
     let result = e.with_stack(FRAME_BYTES, |e, buffer| {
         let buffer = buffer.addr();
-        let first = e
-            .call(
-                0x00cb_2e70,
-                &args![this.addr().wrapping_add(STEP), buffer, tolerance],
-            )
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr().wrapping_add(STEP)),crate::word_as(buffer),crate::word_as(tolerance)); registers this.addr().wrapping_add(STEP), buffer, tolerance)
             .u32();
         if e.mem.u8(first) != 0 {
-            let second = e
-                .call(
-                    0x00cb_2e70,
-                    &args![
-                        this.addr().wrapping_add(STEP_2),
+            let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr().wrapping_add(STEP_2)),crate::word_as(buffer + FIELD_1),crate::word_as(tolerance)); registers this.addr().wrapping_add(STEP_2),
                         buffer + FIELD_1,
-                        tolerance
-                    ],
-                )
+                        tolerance)
                 .u32();
             return e.mem.u8(second) != 0;
         }

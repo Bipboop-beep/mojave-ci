@@ -250,11 +250,7 @@ pub fn hkp_save_contact_points_util_deserialize_collision_entry(
         if e.mem.u8(body_a + 0xe8) == 5 {
             island = island_b;
         } else if e.mem.u8(body_b + 0xe8) != 5 {
-            island = e
-                .call(
-                    0x00cc_0e20,
-                    &args![agent, Ptr::<()>::new(island), Ptr::<()>::new(island_b)],
-                )
+            island = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0e20, crate::havok::world_utilities::hkpworldagentutil_dispatch::hkp_world_agent_util_get_island_from_agent_entry(e,crate::word_as(agent),crate::word_as(Ptr::<()>::new(island)),crate::word_as(Ptr::<()>::new(island_b))); registers agent, Ptr::<()>::new(island), Ptr::<()>::new(island_b))
                 .ptr::<()>()
                 .addr();
         }

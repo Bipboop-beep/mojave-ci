@@ -68,7 +68,6 @@ struct PartSource {
     triangles: u32,
 }
 const ACTION_RTTI: u32 = 0x0126_8420;
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
 const ARRAY_CLEAR: u32 = 0x00ca_4b20;
 const ARRAY_SET_SIZE: u32 = 0x00ca_47f0;
 const ARRAY_VTABLE: u32 = 0x010c_7600;
@@ -144,7 +143,6 @@ const NI_TRI_STRIPS_RTTI: u32 = 0x011f_4a70;
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const LIQUID_ACTION_POOL: u32 = 0x011f_6238;
 const PROPERTY_ID: u32 = 0x0126_7b70;
-const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
 const RIGID_BODY_NAME_STATIC: u32 = 0x0126_81c0;
 const RTTI_CONVEX_LIST: u32 = 0x0126_86a0;
 const RTTI_CONVEX_LIST_OTHER: u32 = 0x0126_8264;
@@ -1768,10 +1766,7 @@ pub fn bhk_ni_collision_object_set_world_object(
         if havok_object != 0 {
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words current);
             e.with_stack(8, |e, removed| {
-                e.call(
-                    REMOVE_PROPERTY,
-                    &args![havok_object, removed, COLLISION_CLASS_RTTI],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(havok_object),crate::word_as(removed),crate::word_as(COLLISION_CLASS_RTTI)));
             });
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words current);
         }
@@ -1789,10 +1784,7 @@ pub fn bhk_ni_collision_object_set_world_object(
         let havok_object = e.mem.u32(attached.addr() + 8);
         if havok_object != 0 {
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words attached);
-            e.call(
-                ADD_PROPERTY,
-                &args![havok_object, COLLISION_CLASS_RTTI, this, 0u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(havok_object),crate::word_as(COLLISION_CLASS_RTTI),crate::word_as(this),crate::word_as(0u32)));
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words attached);
         }
     }

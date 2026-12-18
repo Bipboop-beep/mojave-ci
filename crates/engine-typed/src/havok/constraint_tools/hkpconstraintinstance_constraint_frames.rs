@@ -231,18 +231,7 @@ fn set_body_space_wheel(e: &mut Engine, data: u32, transform: Ptr) {
                 Ptr::new(slots[5])
             )
         );
-        e.call(
-            0x00d4_e960,
-            &args![
-                Ptr::<()>::new(data),
-                slots[0],
-                slots[1],
-                slots[2],
-                slots[3],
-                slots[4],
-                slots[5]
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_e960, crate::havok::world_utilities::hkpwheelconstraintdata_group::hkp_wheel_constraint_data_set_in_body_space(e,crate::word_as(Ptr::<()>::new(data)),crate::word_as(slots[0]),crate::word_as(slots[1]),crate::word_as(slots[2]),crate::word_as(slots[3]),crate::word_as(slots[4]),crate::word_as(slots[5])));
     });
 }
 

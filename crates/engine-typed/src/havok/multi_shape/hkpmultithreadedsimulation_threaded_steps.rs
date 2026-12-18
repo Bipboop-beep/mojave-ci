@@ -140,15 +140,9 @@ fn finish_pairs(e: &mut Engine, this: Ptr) {
                         .wrapping_add(0x1c30);
                     let creation = e.mem.u32(creation);
                     e.mem.set_u32(holder + 0x14, creation);
-                    let agent = e
-                        .call(
-                            0x00cc_0f40,
-                            &args![
-                                Ptr::<()>::new(collidable_a),
+                    let agent = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0f40, crate::havok::world_utilities::hkpworldagentutil_scene::hkp_world_agent_util_add_agent(e,crate::word_as(Ptr::<()>::new(collidable_a)),crate::word_as(Ptr::<()>::new(collidable_b)),crate::word_as(Ptr::<()>::new(holder))); registers Ptr::<()>::new(collidable_a),
                                 Ptr::<()>::new(collidable_b),
-                                Ptr::<()>::new(holder)
-                            ],
-                        )
+                                Ptr::<()>::new(holder))
                         .u32();
                     if agent != 0 {
                         run_new_agent(e, this, out, buffer, agent);
@@ -320,7 +314,7 @@ pub fn step_begin_st(e: &mut Engine, this: Ptr, queue: u32, delta_time: u32) -> 
             let world = e.mem.u32(me + SIM_WORLD);
             leave_world_scope(e, world);
             let world = e.mem.u32(me + SIM_WORLD);
-            e.call(0x00d0_1bc0, &args![Ptr::<()>::new(world)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_1bc0, crate::havok::world_utilities::hkpworldmemoryutil_object::hkp_world_memory_util_check_memory_for_integration(e,crate::word_as(Ptr::<()>::new(world))));
             let world = e.mem.u32(me + SIM_WORLD);
             add_to_word(e, world + 0x94, 1);
         }
@@ -648,7 +642,7 @@ pub fn finish_mt_step(e: &mut Engine, this: Ptr, queue: u32, pool: u32) -> u32 {
             != 0
         {
             let world = e.mem.u32(me + SIM_WORLD);
-            e.call(0x00d0_1df0, &args![Ptr::<()>::new(world)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_1df0, crate::havok::world_utilities::hkpworldmemoryutil_object::hkp_world_memory_util_try_to_recover_from_memory_errors(e,crate::word_as(Ptr::<()>::new(world))));
         }
     }
     e.mem.u32(me + 0x28)

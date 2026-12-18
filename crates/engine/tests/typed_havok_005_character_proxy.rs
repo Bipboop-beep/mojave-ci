@@ -135,7 +135,7 @@ mod character_proxy {
                 Ptr,
             ) -> Ptr<cp::AhkpCharacterProxy>
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x00ed_2808, 0x00ec_9f70])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
@@ -173,7 +173,7 @@ mod character_proxy {
             0x00ca_bff0,
             cp::bhk_character_proxy_load_binary(Ptr<cp::BhkCharacterProxy>, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             const LOAD: u32 = 0x00a5_d610;
@@ -206,7 +206,7 @@ mod character_proxy {
             0x00ca_c030,
             cp::bhk_character_proxy_link_object(Ptr<cp::BhkCharacterProxy>, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
@@ -231,7 +231,7 @@ mod character_proxy {
             0x00ca_c070,
             cp::bhk_character_proxy_register_streamables(Ptr<cp::BhkCharacterProxy>, u32) -> u32
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let (this, _, _, owner) = proxy_with_phantom(e);
@@ -257,7 +257,7 @@ mod character_proxy {
             0x00ca_c0b0,
             cp::bhk_character_proxy_save_binary(Ptr<cp::BhkCharacterProxy>, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let (this, _, _, _) = proxy_with_phantom(e);
@@ -284,7 +284,7 @@ mod character_proxy {
             )
                 -> Ptr<cp::AhkpCharacterProxy>
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             install_heap(e);
@@ -307,7 +307,7 @@ mod character_proxy {
             0x00ca_c150,
             cp::fn_00cac150(Ptr<cp::AhkpCharacterProxy>)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let this = e.mem.alloc(0xd0);
@@ -414,7 +414,7 @@ mod character_proxy {
             0x00ca_c410,
             cp::fn_00cac410(Ptr<cp::BhkCharacterProxy>)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let (this, _, _, owner) = proxy_with_phantom(e);
@@ -437,7 +437,7 @@ mod character_proxy {
             0x00ca_c4b0,
             cp::bhk_character_proxy_link(Ptr<cp::BhkCharacterProxy>, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, _| {
             let (this, hk, _, _) = proxy_with_phantom(e);
@@ -459,7 +459,7 @@ mod character_proxy {
             0x00ca_c520,
             cp::bhk_character_proxy_create_cinfo(Ptr<cp::BhkCharacterProxy>, Ptr) -> u32
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             install_heap(e);
@@ -501,7 +501,7 @@ mod character_proxy {
             0x00ca_c5e0,
             cp::bhk_character_proxy_kill_cinfo(Ptr<cp::BhkCharacterProxy>, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .setup(|e, c| {
             install_heap(e);
@@ -521,7 +521,7 @@ mod character_proxy {
             0x00ca_c680,
             cp::fn_00cac680(Ptr<cp::BhkCharacterProxy>) -> u32
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let this = object_with_slots(e, 0x0200_0000, 0x3e0, &[(0x98, 0x0900_0060)]);
@@ -544,7 +544,7 @@ mod character_proxy {
             0x00ca_c6b0,
             cp::bhk_character_proxy_get_viewer_strings(Ptr<cp::BhkCharacterProxy>, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x0045_8620, 0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {

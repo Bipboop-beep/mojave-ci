@@ -3087,18 +3087,10 @@ pub fn hkp_hinge_constraint_data_is_valid(e: &mut Engine, this: Ptr, result: Ptr
     let me = this.addr();
     let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
     e.with_stack(FRAME_BYTES, |e, flags| {
-        let first = e
-            .call(
-                0x00cb_2e70,
-                &args![me + FIELD_20, flags.addr() + FIELD_2, tolerance],
-            )
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(me + FIELD_20),crate::word_as(flags.addr() + FIELD_2),crate::word_as(tolerance)); registers me + FIELD_20, flags.addr() + FIELD_2, tolerance)
             .u32();
         if e.mem.u8(first) != 0 {
-            let second = e
-                .call(
-                    0x00cb_2e70,
-                    &args![me + FIELD_60, flags.addr() + FIELD_3, tolerance],
-                )
+            let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(me + FIELD_60),crate::word_as(flags.addr() + FIELD_3),crate::word_as(tolerance)); registers me + FIELD_60, flags.addr() + FIELD_3, tolerance)
                 .u32();
             if e.mem.u8(second) != 0 {
                 e.mem.set_u8(result.addr(), 1);

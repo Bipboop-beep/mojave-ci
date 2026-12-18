@@ -39,9 +39,8 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
 }
 
 fn find_or_make_modifier(e: &mut Engine, owner: u32, entity: u32, kind: u32) -> (u32, bool) {
-    let found = e.call(0x00d2_77c0, &args![
-            Ptr::<()>::new(owner),
-            kind]).u32();
+    let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_77c0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(kind)); registers Ptr::<()>::new(owner),
+            kind).u32();
     if found != 0 {
         return (found, false);
     }
@@ -64,10 +63,7 @@ fn find_or_make_modifier(e: &mut Engine, owner: u32, entity: u32, kind: u32) -> 
     } else {
         0
     };
-    e.call(0x00d2_7960, &args![
-            Ptr::<()>::new(owner),
-            Ptr::<()>::new(entity),
-            Ptr::<()>::new(modifier)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7960, crate::havok::world_utilities::hkpworldconstraintutil_service::hkp_world_constraint_util_add_modifier(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(Ptr::<()>::new(entity)),crate::word_as(Ptr::<()>::new(modifier))));
     (modifier, true)
 }
 

@@ -10186,6 +10186,7 @@ fn havok_create_and_add_constraint_instance() {
         hkpworld_e::create_and_add_constraint_instance(Ptr, u32, u32, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00d2_7f50])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         crate::members::reference_calls(e);
@@ -11316,6 +11317,7 @@ fn havok_hkpworld_add_constraint() {
     // entity in a real island).
     Diff::new(entry!(0x00c9_7d30, hkpworld_h::add_constraint(Ptr, u32) -> u32))
         .hk()
+        .goes_by_address(&[0x00d2_7f50])
         .local_at(HW_ENTITIES_SLOT, 1, 0x20)
         .inputs(&[
             Input::Of(&[0, 1]),

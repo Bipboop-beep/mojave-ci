@@ -1,6 +1,5 @@
 use engine_core::prelude::*;
 
-const AGENT_UTIL_GET_ISLAND_FROM_ENTRY: u32 = 0x00cc_0e20;
 
 const ENTITY_COLLIDABLE: u32 = 0x10;
 
@@ -55,11 +54,7 @@ pub fn remove_fixed_partner_agents(
             let agent = e.mem.u32(entry);
             let entity_island = e.mem.u32(entity_addr + ENTITY_ISLAND);
             let owner_island = e.mem.u32(owner + ENTITY_ISLAND);
-            let found = e
-                .call(
-                    AGENT_UTIL_GET_ISLAND_FROM_ENTRY,
-                    &args![agent, entity_island, owner_island],
-                )
+            let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0e20, crate::havok::world_utilities::hkpworldagentutil_dispatch::hkp_world_agent_util_get_island_from_agent_entry(e,crate::word_as(agent),crate::word_as(entity_island),crate::word_as(owner_island)); registers agent, entity_island, owner_island)
                 .u32();
             if found == e.mem.u32(entity_addr + ENTITY_ISLAND) {
                 let agent = e.mem.u32(entry);

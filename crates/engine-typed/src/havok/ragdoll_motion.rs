@@ -87,7 +87,6 @@ const CONTROLLER_BASE_VTABLE: u32 = 0x010c_4b60;
 const CONTROLLER_DERIVED_VTABLE: u32 = 0x010c_4ddc;
 const DATA_KIND_SLOT: u32 = 0x20;
 const DECAY_STEPS: u32 = 0x0126_7dcc;
-const DECOMPOSE_REST_AXIS: u32 = 0x00cb_2ca0;
 const DEFAULT_MAX_LINEAR_VELOCITY: u32 = 0x0101_3974;
 const DEFAULT_NAME: u32 = 0x011f_49e0;
 const DEFAULT_PENETRATION_DEPTH: u32 = 0x0103_0ff4;
@@ -189,7 +188,6 @@ const QUALITY_TYPE_NAME: u32 = 0x010c_61a0;
 const QUALITY_VELOCITY_LIMIT: u32 = 0x0126_77c0;
 const QUALITY_VELOCITY_SCALE: u32 = 0x011b_0c48;
 const QUATERNION_ABS_MASK: u32 = 0x0101_7d10;
-const QUATERNION_CHECK: u32 = 0x00cb_24c0;
 const QUATERNION_TOLERANCE: u32 = 0x0101_7d00;
 const RAY_UP_OFFSET: u32 = 0x010c_4dd0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -206,7 +204,6 @@ const SCORE_LIMIT: u32 = 0x011b_02e4;
 const SECOND_LOADER: u32 = 0x011b_0300;
 const SELECTOR_DEFAULT: u32 = 0x0126_7da8;
 const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
-const SET_SLERP: u32 = 0x00cb_2850;
 const SHAPE_QUERY_CONTEXT: u32 = 0x0126_8370;
 const SIGN_LANES: u32 = 0x010c_44d0;
 const SIGN_XYZ_LANES: u32 = 0x010c_4c00;
@@ -902,10 +899,7 @@ fn do_foot_ik_foot(
                     let frame = frame.addr();
                     store4(e, frame, solved[1]);
                     store4(e, frame + 0x10, axis);
-                    e.call(
-                        DECOMPOSE_REST_AXIS,
-                        &args![frame, frame + 0x10, frame + 0x20, frame + 0x40],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2ca0, crate::havok::world_utilities::hkquaternion_query::hk_quaternion_decompose_rest_axis(e,crate::word_as(frame),crate::word_as(frame + 0x10),crate::word_as(frame + 0x20),crate::word_as(frame + 0x40)));
                     let angle = x87_quiet_bits(e.mem.u32(frame + 0x40));
                     engine_core::typed_call!(
                         crate::havok::FAMILY,
@@ -1374,8 +1368,7 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
     let pose = e.mem.u32(block);
     let bone = i32::from(e.mem.u16(entry + 0xf4) as i16) as u32;
     let model = pose_bone_model_transform(e, pose, bone);
-    let ok = e
-        .call(QUATERNION_CHECK, &args![model + 0x10, check_byte])
+    let ok = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_24c0, crate::havok::world_utilities::hkquaternion_vector::accepts_unit_quaternions_only(e,crate::word_as(model + 0x10),crate::word_as(check_byte)); registers model + 0x10, check_byte)
         .u32();
     if e.mem.u8(ok) == 0 {
         let pose = e.mem.u32(block);
@@ -3092,7 +3085,7 @@ pub fn drive_to_pose(e: &mut Engine, controller: u32, pose: u32) {
                             Ptr::new(f + 0x44),
                             Ptr::new(f + 0x14)); inline);
                         store4(e, f + 0x24, [1.0, 0.0, 0.0, 0.0]);
-                        e.call(0x00cb_2ca0, &args![f + 0x34, f + 0x24, f + 0x64, f + 0xc]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2ca0, crate::havok::world_utilities::hkquaternion_query::hk_quaternion_decompose_rest_axis(e,crate::word_as(f + 0x34),crate::word_as(f + 0x24),crate::word_as(f + 0x64),crate::word_as(f + 0xc)));
                         copy_quiet(e, f + 0xc, data + 0xac);
                     }
                     7 => {
@@ -4165,7 +4158,7 @@ pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
                 let to = first_pose_block + rotation;
                 e.with_stack(0x10, |e, result| {
                     let result = result.addr();
-                    e.call(SET_SLERP, &args![result, from, to, weight]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2850, crate::havok::world_utilities::hkquaternion_vector::hk_quaternion_set_slerp(e,crate::word_as(result),crate::word_as(from),crate::word_as(to),crate::word_as(weight)));
                     copy_vec(e, result, to);
                 });
             }

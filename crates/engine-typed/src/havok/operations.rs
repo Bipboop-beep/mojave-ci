@@ -789,12 +789,12 @@ pub fn hkmap_query_m_hash_mod_2(e: &mut Engine, this: Ptr, key_low: u32, key_hig
 
 // Typed from 00cb26e0
 pub fn hk_quaternion_set(e: &mut Engine, this: Ptr, rotation: Ptr) {
-    e.call(0x00cb_2550, &args![rotation, this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2550, crate::havok::world_utilities::hkquaternion_link::quaternion_from_rotation(e,crate::word_as(rotation),crate::word_as(this)));
 }
 
 // Typed from 00cb2830
 pub fn hk_quaternion_set_and_normalize(e: &mut Engine, this: Ptr, rotation: Ptr) {
-    e.call(0x00cb_2550, &args![rotation, this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2550, crate::havok::world_utilities::hkquaternion_link::quaternion_from_rotation(e,crate::word_as(rotation),crate::word_as(this)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x0056_11c0,
