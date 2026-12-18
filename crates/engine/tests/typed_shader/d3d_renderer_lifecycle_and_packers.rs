@@ -44,8 +44,6 @@ const RENDERER_INIT: u32 = 0x00e7_2e60;
 const PURGE_SHADERS: u32 = 0x00e7_5380;
 const STREAM_UNREG: u32 = 0x00a6_3520;
 const STREAM_REG: u32 = 0x00a6_4900;
-const TEX_DATA_CLEANUP: u32 = 0x00e8_a9b0;
-const LIGHT_MGR_DESTRUCT: u32 = 0x00e8_b630;
 const PACKER_OUTER_TABLE: u32 = 0x0126_f550;
 
 fn setup_lifecycle(e: &mut Engine) {
@@ -78,8 +76,6 @@ fn setup_lifecycle(e: &mut Engine) {
         PURGE_SHADERS,
         STREAM_UNREG,
         STREAM_REG,
-        TEX_DATA_CLEANUP,
-        LIGHT_MGR_DESTRUCT,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
@@ -345,7 +341,7 @@ fn renderer_transform_draw_and_lifecycle() {
                 e.mem.set_u32(renderer + 0x8bc, obj);
                 e.mem.set_u32(renderer + 0x8c0, obj);
                 e.mem.set_u32(renderer + 0x8c4, obj);
-                e.mem.set_u32(renderer + 0x8c8, e.mem.alloc(0x10));
+                e.mem.set_u32(renderer + 0x8c8, e.mem.alloc(0x23c));
                 let item = e.mem.alloc(0x10);
                 e.mem.set_u32(renderer + 0x620, item);
                 let chain1 = e.mem.alloc(0x24);

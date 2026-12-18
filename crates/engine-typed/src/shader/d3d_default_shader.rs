@@ -11,7 +11,6 @@ const DEFAULT_NAME: u32 = 0x010e_ee94;
 const DEFAULT_SHADER_VTABLE: u32 = 0x010e_ecac;
 const DEFAULT_SHADER_SIZE: u32 = 0x5c;
 
-const RENDER_STATE_SETUP: u32 = 0x00e8_bb70;
 const PASS_LOAD: u32 = 0x00e8_04d0;
 
 const CURRENT_PASS: u32 = 0x0126_f74c;
@@ -184,7 +183,17 @@ pub fn default_shader_setup_rendering_pass(
     let second = e.mem.u32(d + 0x14);
     let renderer = e.mem.u32(t + 0x18);
     let target = e.mem.u32(renderer + 0x8c8);
-    e.call(RENDER_STATE_SETUP, &args![target, f, second, 0u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_bb70,
+        super::d3d_light_manager::light_manager_setup_lighting(
+            e,
+            Ptr::new(target),
+            f,
+            second,
+            0u32,
+        )
+    );
     let result = typed_call!(
         super::FAMILY,
         0x00e8_1170,

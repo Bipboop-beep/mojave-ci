@@ -60,8 +60,6 @@ const RENDERER_INITIALIZE: u32 = 0x00e7_2e60;
 const PURGE_ALL_D3D_SHADERS: u32 = 0x00e7_5380;
 const STREAM_UNREGISTER_LOADER: u32 = 0x00a6_3520;
 const STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
-const TEXTURE_DATA_CLEAN_UP: u32 = 0x00e8_a9b0;
-const LIGHT_MANAGER_DESTRUCTOR: u32 = 0x00e8_b630;
 
 const RENDERER_SIZE: u32 = 0xb80;
 const SYSTEM_DESC_SIZE: u32 = 0x14;
@@ -616,7 +614,11 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
     for offset in [0x8ccu32, 0x8dc, 0x8ec] {
         map_remove_all(e, base + offset);
     }
-    e.call(TEXTURE_DATA_CLEAN_UP, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_a9b0,
+        super::d3d_texture_data::clean_up_all_texture_data(e, base)
+    );
 
     let start = map_first(e, base + 0x890);
     e.with_stack(12, |e, slots| {
@@ -709,7 +711,11 @@ pub fn renderer_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x8c4, 0);
     let lights = e.mem.u32(base + 0x8c8);
     if lights != 0 {
-        e.call(LIGHT_MANAGER_DESTRUCTOR, &args![lights]);
+        typed_call!(
+            super::FAMILY,
+            0x00e8_b630,
+            super::d3d_light_manager::light_manager_destruct(e, Ptr::new(lights))
+        );
         ni_sized_delete(e, lights, LIGHT_MANAGER_SIZE);
     }
     e.mem.set_u32(base + 0x8c8, 0);

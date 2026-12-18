@@ -46,9 +46,6 @@ const DYNAMIC_SURF_FAILED: u32 = 0x010f_06b0;
 const TILED_DYNAMIC_FAILED: u32 = 0x010f_06f8;
 const BUFFER_DATA_FAILED_ARG: u32 = 0x0101_1584;
 
-const TEXTURE_DATA_CONSTRUCT: u32 = 0x00e8_a260;
-const TEXTURE_DATA_DESTRUCT: u32 = 0x00e8_a2b0;
-const PICK_FORMAT: u32 = 0x00e8_9ed0;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const MAKE_PASS: u32 = 0x00e8_04d0;
 
@@ -83,7 +80,7 @@ const SLOT_RENDERER_REMOVE_CUBE_MAP: u32 = 0x158;
 const SLOT_RENDERER_REMOVE_RENDERED: u32 = 0x15c;
 const SLOT_RENDERER_REMOVE_DYNAMIC: u32 = 0x160;
 
-fn report_fmt(e: &mut Engine, format: u32, arg: u32) {
+pub(super) fn report_fmt(e: &mut Engine, format: u32, arg: u32) {
     typed_call!(
         crate::crt::FAMILY,
         0x00a2_9680,
@@ -92,7 +89,7 @@ fn report_fmt(e: &mut Engine, format: u32, arg: u32) {
     );
 }
 
-fn error_text(e: &mut Engine, code: u32) -> u32 {
+pub(super) fn error_text(e: &mut Engine, code: u32) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00e8_9d50,
@@ -100,17 +97,50 @@ fn error_text(e: &mut Engine, code: u32) -> u32 {
     )
 }
 
-fn count_target_memory(e: &mut Engine, bytes: u32) {
-    let total = e.mem.u32(TARGET_BYTES_GLOBAL).wrapping_add(bytes);
-    e.mem.set_u32(TARGET_BYTES_GLOBAL, total);
+pub(super) fn count_page_padded_memory(
+    e: &mut Engine,
+    bytes_global: u32,
+    padding_global: u32,
+    bytes: u32,
+) {
+    let total = e.mem.u32(bytes_global).wrapping_add(bytes);
+    e.mem.set_u32(bytes_global, total);
     let page = bytes & TARGET_PAGE_MASK;
     let padding = if page == bytes {
         0
     } else {
         page.wrapping_sub(bytes).wrapping_add(TARGET_PAGE_SIZE)
     };
-    let total = e.mem.u32(TARGET_PADDING_GLOBAL).wrapping_add(padding);
-    e.mem.set_u32(TARGET_PADDING_GLOBAL, total);
+    let total = e.mem.u32(padding_global).wrapping_add(padding);
+    e.mem.set_u32(padding_global, total);
+}
+
+fn count_target_memory(e: &mut Engine, bytes: u32) {
+    count_page_padded_memory(e, TARGET_BYTES_GLOBAL, TARGET_PADDING_GLOBAL, bytes);
+}
+
+fn construct_texture_data(e: &mut Engine, this: u32, texture: u32, renderer: u32) {
+    let _: Ptr = typed_call!(
+        super::FAMILY,
+        0x00e8_a260,
+        super::d3d_texture_data::texture_data_construct(e, Ptr::new(this), texture, renderer)
+    );
+}
+
+fn destruct_texture_data(e: &mut Engine, this: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x00e8_a2b0,
+        super::d3d_texture_data::texture_data_destruct(e, Ptr::new(this))
+    );
+}
+
+fn pick_format(e: &mut Engine, request: u32, table: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00e8_9ed0,
+        super::d3d_texture_data::pick_pixel_format(e, Ptr::new(request), Ptr::new(table))
+    )
 }
 
 fn random_channel(e: &mut Engine) -> u8 {
@@ -130,7 +160,7 @@ pub fn rendered_texture_data_construct(
     renderer: u32,
     _unused_2: u32,
 ) -> Ptr {
-    e.call(TEXTURE_DATA_CONSTRUCT, &args![this, texture, renderer]);
+    construct_texture_data(e, this.addr(), texture, renderer);
     e.mem
         .set_u32(this.addr(), NI_DX9_RENDERED_TEXTURE_DATA_VTABLE);
     this
@@ -148,7 +178,7 @@ pub fn rendered_texture_data_destruct(e: &mut Engine, this: Ptr) {
         e.vcall(surface, SLOT_COM_RELEASE, &args![]);
         e.mem.set_u32(base.wrapping_add(0x6c), 0);
     }
-    e.call(TEXTURE_DATA_DESTRUCT, &args![base]);
+    destruct_texture_data(e, base);
 }
 
 // Typed from 00e8fdc0
@@ -184,12 +214,7 @@ pub fn rendered_texture_data_create_surf(
             e.mem.set_u32(preferences + 4 * word, value);
         }
         let renderer = e.mem.u32(base.wrapping_add(0x60));
-        let pixel_format = e
-            .call(
-                PICK_FORMAT,
-                &args![preferences, renderer.wrapping_add(0x758)],
-            )
-            .u32();
+        let pixel_format = pick_format(e, preferences, renderer.wrapping_add(0x758));
         for word in 0..PIXEL_FORMAT_WORDS {
             let value = e.mem.u32(pixel_format.wrapping_add(4 * word));
             e.mem.set_u32(base.wrapping_add(0x14 + 4 * word), value);
@@ -261,7 +286,7 @@ pub fn rendered_texture_data_create_surf(
 pub fn rendered_texture_data_create(e: &mut Engine, texture: u32, word: u32, kind: u32) -> u32 {
     let block = ni_new(e, RENDERED_TEXTURE_DATA_SIZE);
     let data = if block != 0 {
-        e.call(TEXTURE_DATA_CONSTRUCT, &args![block, texture, word]);
+        construct_texture_data(e, block, texture, word);
         e.mem.set_u32(block, NI_DX9_RENDERED_TEXTURE_DATA_VTABLE);
         block
     } else {
@@ -362,9 +387,7 @@ pub fn rendered_cube_map_data_create_surf(e: &mut Engine, this: Ptr, texture: u3
             e.mem.set_u32(request + 4 * word, value);
         }
         let renderer = e.mem.u32(base.wrapping_add(0x60));
-        let format = e
-            .call(PICK_FORMAT, &args![request, renderer.wrapping_add(0x808)])
-            .u32();
+        let format = pick_format(e, request, renderer.wrapping_add(0x808));
         let mut d3d_format = e.mem.u32(format.wrapping_add(0xc));
         if e.mem.u8(texture.wrapping_add(0x41)) != 0 {
             d3d_format = e.mem.u32(texture.wrapping_add(0x44));
@@ -485,7 +508,7 @@ pub fn dynamic_texture_data_deleting_destructor(e: &mut Engine, this: Ptr, flags
     let texture = e.mem.u32(base.wrapping_add(8));
     e.mem.set_u32(base, NI_DX9_DYNAMIC_TEXTURE_DATA_VTABLE);
     e.vcall(renderer, SLOT_RENDERER_REMOVE_DYNAMIC, &args![texture]);
-    e.call(TEXTURE_DATA_DESTRUCT, &args![base]);
+    destruct_texture_data(e, base);
     if flags & 1 != 0 {
         ni_sized_delete(e, base, DYNAMIC_TEXTURE_DATA_SIZE);
     }
@@ -516,9 +539,7 @@ pub fn dynamic_texture_data_create_surf(
             e.mem.set_u32(request + 4 * word, value);
         }
         let renderer = e.mem.u32(base.wrapping_add(0x60));
-        let format = e
-            .call(PICK_FORMAT, &args![request, renderer.wrapping_add(0x700)])
-            .u32();
+        let format = pick_format(e, request, renderer.wrapping_add(0x700));
         for word in 0..PIXEL_FORMAT_WORDS {
             let value = e.mem.u32(format.wrapping_add(4 * word));
             e.mem.set_u32(base.wrapping_add(0x14 + 4 * word), value);
@@ -583,7 +604,7 @@ pub fn dynamic_texture_data_create(e: &mut Engine, texture: u32) -> u32 {
     let renderer = e.mem.u32(RENDERER_SINGLETON);
     let block = ni_new(e, DYNAMIC_TEXTURE_DATA_SIZE);
     let data = if block != 0 {
-        e.call(TEXTURE_DATA_CONSTRUCT, &args![block, texture, renderer]);
+        construct_texture_data(e, block, texture, renderer);
         e.mem.set_u32(block, NI_DX9_DYNAMIC_TEXTURE_DATA_VTABLE);
         e.mem.set_u32(block.wrapping_add(0x6c), 0);
         e.mem.set_u8(block.wrapping_add(0x70), 0);

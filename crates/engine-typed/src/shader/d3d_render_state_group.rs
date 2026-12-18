@@ -11,7 +11,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const SET_REALLOC: u32 = 0x00a3_11e0;
-const LIGHT_MANAGER_APPLY: u32 = 0x00e8_bb70;
 
 const RENDERER_GLOBAL: u32 = 0x0126_f710;
 const RENDER_STATE_GLOBAL: u32 = 0x0126_f714;
@@ -610,7 +609,17 @@ pub fn d3d_shader_pre_process_pipeline(
         let object = e.mem.u32(renderer.wrapping_add(0x8c8));
         if object != 0 {
             let word = e.mem.u32(a4.wrapping_add(0x14));
-            e.call(LIGHT_MANAGER_APPLY, &args![object, a5, word, 0u32]);
+            typed_call!(
+                super::FAMILY,
+                0x00e8_bb70,
+                super::d3d_light_manager::light_manager_setup_lighting(
+                    e,
+                    Ptr::new(object),
+                    a5,
+                    word,
+                    0u32,
+                )
+            );
         }
     }
     let block = e.mem.u32(base.wrapping_add(0x2c));

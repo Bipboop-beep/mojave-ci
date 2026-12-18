@@ -21,9 +21,9 @@ const MEMCPY: u32 = 0x00ec_44d0;
 const MEMSET: u32 = 0x00ec_61c0;
 const RAND: u32 = 0x00ec_adb8;
 
-const TEXTURE_DATA_CONSTRUCT: u32 = 0x00e8_a260;
-const TEXTURE_DATA_DESTRUCT: u32 = 0x00e8_a2b0;
-const PICK_FORMAT: u32 = 0x00e8_9ed0;
+const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
+const NI_OBJECT_DESTRUCT: u32 = 0x00a5_d3d0;
+const PIXEL_FORMAT_DEFAULT: u32 = 0x00a7_cca0;
 const MAKE_TEX_BUF_DATA: u32 = 0x00e7_d250;
 const MAKE_CUBE_FACE: u32 = 0x00e7_d390;
 const NI_SHADER_CONSTRUCT: u32 = 0x00a8_f440;
@@ -79,7 +79,8 @@ fn setup_common(e: &mut Engine) {
         REPORT_EMPTY,
         MAP_SET,
         MAP_REMOVE_ALL,
-        TEXTURE_DATA_DESTRUCT,
+        NI_OBJECT_DESTRUCT,
+        PIXEL_FORMAT_DEFAULT,
         SET_NAME,
         SHADER_RENDER_BASE,
         SET_SAMPLER_STATE_LEAF,
@@ -91,6 +92,7 @@ fn setup_common(e: &mut Engine) {
         e.register(addr, |_, _| Ret::default());
     }
     e.register(NI_SHADER_CONSTRUCT, |_, a| a[0].into_ret());
+    e.register(NI_OBJECT_CONSTRUCT, |_, a| a[0].into_ret());
     super::setup_rsg_pools(e);
     e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
@@ -449,7 +451,9 @@ fn setup_texture_rig(e: &mut Engine, tex_hr: u32, cube_hr: u32) -> (u32, u32, u3
     let fmt = e.mem.alloc(0x44);
     e.mem.set_u32(fmt + 0xc, 0x15);
     e.mem.set_u8(fmt + 1, 32);
-    e.register_double(PICK_FORMAT, move |_, _| fmt.into_ret());
+    for table in [0x700u32, 0x758, 0x808] {
+        e.mem.set_u32(rend + table + 0x18, fmt);
+    }
     e.register(SLOT_BASE_TEX + 0x94, |_, _| 64u32.into_ret());
     e.register(SLOT_BASE_TEX + 0x98, |_, _| 32u32.into_ret());
     e.register(SLOT_BASE_TEX + 0xa4, |_, _| 0x4444u32.into_ret());
@@ -465,17 +469,12 @@ fn setup_texture_rig(e: &mut Engine, tex_hr: u32, cube_hr: u32) -> (u32, u32, u3
     });
     let tex = e.mem.alloc(0x80);
     e.mem.set_u32(tex, tex_vt);
-    for i in 0..3u32 {
-        e.mem.set_u32(tex + 0x18 + 4 * i, 0x10 + i);
-    }
+    e.mem.set_u32(tex + 0x18, 0);
+    e.mem.set_u32(tex + 0x1c, 0);
+    e.mem.set_u32(tex + 0x20, 1);
     for f in 0..6u32 {
         e.mem.set_u32(tex + 0x4c + 4 * f, 0x200 + f);
     }
-    e.register_double(TEXTURE_DATA_CONSTRUCT, move |e, a| {
-        e.mem.set_u32(a[0] + 8, a[1]);
-        e.mem.set_u32(a[0] + 0x60, a[2]);
-        Ret::default()
-    });
     (rend, dev, tex, fmt, created_tex)
 }
 

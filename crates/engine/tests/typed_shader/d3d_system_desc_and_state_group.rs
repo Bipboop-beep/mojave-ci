@@ -42,7 +42,6 @@ const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const POOL_ADD_UNIQUE: u32 = 0x00e7_ec00;
 const STAGE_RELEASE_DEL: u32 = 0x00e7_ecd0;
 const PASS_LOAD: u32 = 0x00e8_04d0;
-const LIGHT_MGR_APPLY: u32 = 0x00e8_bb70;
 const SCM_EXTRA_CONSTRUCT: u32 = 0x00ee_8910;
 const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
 const GET_SHADER_IMPL: u32 = 0x00cc_0760;
@@ -72,7 +71,6 @@ fn setup_sys(e: &mut Engine) -> u32 {
         DRAW_LIST_REMOVE,
         POOL_ADD_UNIQUE,
         STAGE_RELEASE_DEL,
-        LIGHT_MGR_APPLY,
         RENDERER_RELEASE_SHADER,
         GET_SHADER_IMPL,
     ] {
@@ -1344,10 +1342,18 @@ fn d3d_shader_pipeline_and_extra_data() {
         let state = e.mem.alloc(8);
         e.mem.set_u32(state, OBJ_VT);
         e.mem.set_u32(0x0126_f714, state);
+        let lights = e.mem.alloc(0x23c);
+        e.mem.set_u32(lights + 0x20, state);
         let renderer = e.mem.alloc(0x900);
-        e.mem.set_u32(renderer + 0x8c8, 0x5555);
+        e.mem.set_u32(renderer + 0x8c8, lights);
+        let obj = e.mem.alloc(0x10);
+        e.mem.set_u32(obj + 8, 1);
+        let arr = e.mem.alloc(4);
+        e.mem.set_u32(arr, obj);
+        let prop = e.mem.alloc(0x28);
+        e.mem.set_u32(prop + 0x20, arr);
         let a4 = e.mem.alloc(0x20);
-        e.mem.set_u32(a4 + 0x14, 0x77);
+        e.mem.set_u32(a4 + 0x14, prop);
         let this = e.mem.alloc(0x40);
         e.mem.set_u8(this + 0x10, u8::from(c.word(0) != 0));
         e.mem.set_u32(this + 0x18, renderer);

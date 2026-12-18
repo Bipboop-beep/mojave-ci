@@ -55,6 +55,8 @@ mod d3d_stage_pool_and_vb;
 mod d3d_static_fragment;
 #[path = "typed_shader/d3d_system_desc_and_state_group.rs"]
 mod d3d_system_desc_and_state_group;
+#[path = "typed_shader/d3d_texture_data_and_lights.rs"]
+mod d3d_texture_data_and_lights;
 #[path = "typed_shader/d3d_vb_blocks_and_helpers.rs"]
 mod d3d_vb_blocks_and_helpers;
 #[path = "typed_shader/d3d_xenon_misc.rs"]

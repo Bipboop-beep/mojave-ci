@@ -181,14 +181,21 @@ fn default_shader_lifecycle_and_pipeline() {
     .family(&SHADER)
     .setup(|e, _| {
         setup_base(e);
-        e.register(0x00e8_bb70, |_, _| Ret::default());
         e.register(OBJ_SLOT_BASE + 0x6c, |_, _| 0x99u32.into_ret());
         let states = e.mem.alloc(8);
         e.mem.set_u32(states, OBJ_VT);
+        let lights = e.mem.alloc(0x23c);
+        e.mem.set_u32(lights + 0x20, states);
         let renderer = e.mem.alloc(0x900);
-        e.mem.set_u32(renderer + 0x8c8, 0xbeef);
+        e.mem.set_u32(renderer + 0x8c8, lights);
+        let obj = e.mem.alloc(0x10);
+        e.mem.set_u32(obj + 8, 1);
+        let arr = e.mem.alloc(4);
+        e.mem.set_u32(arr, obj);
+        let prop = e.mem.alloc(0x28);
+        e.mem.set_u32(prop + 0x20, arr);
         let d = e.mem.alloc(0x20);
-        e.mem.set_u32(d + 0x14, 0x42);
+        e.mem.set_u32(d + 0x14, prop);
         let this = e.mem.alloc(0x60);
         e.mem.set_u32(this + 0x18, renderer);
         e.mem.set_u32(this + 0x1c, states);

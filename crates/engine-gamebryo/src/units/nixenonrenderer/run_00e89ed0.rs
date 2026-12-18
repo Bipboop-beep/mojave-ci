@@ -460,15 +460,12 @@ pub fn fn_00e8a300(e: &mut Engine, _unused_this: Ptr, format: Ptr, prefs: Ptr, t
         e.mem.set_u32(slots, 0x13);
         e.mem.set_u32(slots + 4, 5);
         e.mem.set_u8(slots + 8, 0);
-        let valid = fn_00e8a1f0(
-            e,
-            Ptr::new(format),
-            0,
-            Ptr::new(slots),
-            Ptr::new(slots + 4),
-            Ptr::new(slots + 8),
-            Ptr::new(slots + 12),
-        );
+        let valid = e
+            .call(
+                0x00e8_a1f0,
+                &args![format, 0u32, slots, slots + 4, slots + 8, slots + 12],
+            )
+            .bool();
         (valid, e.mem.u32(slots + 4), e.mem.u8(slots + 8))
     });
     if valid && (channel_word == 2 || channel_word == 1) {
@@ -758,13 +755,9 @@ pub fn fn_00e8abf0(e: &mut Engine, texture: Ptr, renderer: Ptr) -> Ptr {
         } else {
             let source_format = data.wrapping_add(8);
             if square_power_of_two(e, data.wrapping_add(0x54), data.wrapping_add(0x58)) {
-                chosen = fn_00e8a300(
-                    e,
-                    Ptr::new(object),
-                    Ptr::new(source_format),
-                    Ptr::new(prefs),
-                    Ptr::new(formats),
-                );
+                chosen = e
+                    .call(0x00e8_a300, &args![object, source_format, prefs, formats])
+                    .u32();
                 let kind = e.mem.u32(source_format.wrapping_add(4));
                 if chosen == 0 || kind == 2 || kind == 3 {
                     data = replace(e, 0x8000_0007);
@@ -777,13 +770,9 @@ pub fn fn_00e8abf0(e: &mut Engine, texture: Ptr, renderer: Ptr) -> Ptr {
         let source_format = cube.wrapping_add(0x14);
         let mut code = 0u32;
         if square_power_of_two(e, cube.wrapping_add(0x64), cube.wrapping_add(0x68)) {
-            chosen = fn_00e8a300(
-                e,
-                Ptr::new(object),
-                Ptr::new(source_format),
-                Ptr::new(prefs),
-                Ptr::new(formats),
-            );
+            chosen = e
+                .call(0x00e8_a300, &args![object, source_format, prefs, formats])
+                .u32();
             if chosen == 0 {
                 code = 0x8000_0007;
             }
@@ -854,7 +843,7 @@ pub fn fn_00e8abf0(e: &mut Engine, texture: Ptr, renderer: Ptr) -> Ptr {
             .u32(level_sizes.wrapping_add(level.wrapping_mul(4)))
             .wrapping_mul(e.mem.u32(cube.wrapping_add(0x7c)));
         e.mem.set_u32(object.wrapping_add(0x70), size);
-        if fn_00e8aa70(e, Ptr::new(object)) && e.mem.u32(object.wrapping_add(0x64)) != 0 {
+        if e.call(0x00e8_aa70, &args![object]).bool() && e.mem.u32(object.wrapping_add(0x64)) != 0 {
             let size = e.mem.u32(object.wrapping_add(0x70));
             count_texture_memory(e, size);
             for face in 0..6u32 {
@@ -906,12 +895,12 @@ pub fn fn_00e8abf0(e: &mut Engine, texture: Ptr, renderer: Ptr) -> Ptr {
         1
     };
     e.mem.set_u32(object.wrapping_add(0x68), levels);
-    if fn_00e8aa70(e, Ptr::new(object))
+    if e.call(0x00e8_aa70, &args![object]).bool()
         && e.mem.u32(object.wrapping_add(0x64)) != 0
         && e.mem.u32(converted.wrapping_add(0x6c)) == 6
     {
         for face in 0..6u32 {
-            fn_00e8aaf0(e, Ptr::new(object), converted, face);
+            e.call(0x00e8_aaf0, &args![object, converted, face]);
         }
         let mipmap = e.mem.u32(data.wrapping_add(0x4c));
         e.call(SET_MIPMAP_00E68760, &args![object, mipmap]);
@@ -1280,7 +1269,7 @@ pub fn fn_00e8b0c0(e: &mut Engine, this: Ptr) {
     if e.mem.u32(base.wrapping_add(0x64)) != 0 {
         let mut face = 0u32;
         while face < e.mem.u32(converted.wrapping_add(0x6c)) {
-            fn_00e8aaf0(e, this, converted, face);
+            e.call(0x00e8_aaf0, &args![this, converted, face]);
             face += 1;
         }
     }
@@ -1433,7 +1422,7 @@ pub fn fn_00e8b4b0(e: &mut Engine, this: Ptr, light: u32, index: u32) -> Ptr {
     e.mem.set_u32(base.wrapping_add(0x68), 0);
     e.mem.set_u8(base.wrapping_add(0x70), 0);
     e.mem.set_u8(base.wrapping_add(0x71), 0);
-    fn_00e8b250(e, this, light);
+    e.call(0x00e8_b250, &args![this, light]);
     this
 }
 
@@ -1634,13 +1623,13 @@ pub fn fn_00e8b740(e: &mut Engine, this: Ptr, state: u32) {
             }
             let mut entry = e.mem.u32(light.wrapping_add(0xec));
             let send = if entry == 0 {
-                let index = fn_00e8b1f0(e, this);
+                let index = e.call(0x00e8_b1f0, &args![this]).u32();
                 if index == 0xffff_ffff {
                     continue;
                 }
                 let block = e.call(ALLOCATE, &args![0x74u32]).u32();
                 entry = if block != 0 {
-                    fn_00e8b4b0(e, Ptr::new(block), light, index).addr()
+                    e.call(0x00e8_b4b0, &args![block, light, index]).u32()
                 } else {
                     0
                 };
@@ -1648,7 +1637,7 @@ pub fn fn_00e8b740(e: &mut Engine, this: Ptr, state: u32) {
                 e.mem.set_u32(light.wrapping_add(0xec), entry);
                 true
             } else {
-                fn_00e8b250(e, Ptr::new(entry), light)
+                e.call(0x00e8_b250, &args![entry, light]).bool()
             };
             if send {
                 let device = e.mem.u32(base.wrapping_add(0x1c));
@@ -1656,7 +1645,7 @@ pub fn fn_00e8b740(e: &mut Engine, this: Ptr, state: u32) {
                 e.vcall(device, 0xcc, &args![index, entry]);
             }
             if e.mem.u8(entry.wrapping_add(0x71)) == 0 {
-                fn_00e8b5f0(e, Ptr::new(list), Ptr::new(slot));
+                e.call(0x00e8_b5f0, &args![list, slot]);
             }
             e.mem.set_u8(entry.wrapping_add(0x70), 0);
             set += 1;
@@ -1782,7 +1771,7 @@ pub fn fn_00e8bb70(e: &mut Engine, this: Ptr, effects: u32, property: u32, secon
     {
         return;
     }
-    fn_00e8b740(e, this, effects);
+    e.call(0x00e8_b740, &args![this, effects]);
     let flag = e.mem.u8(base.wrapping_add(0x2d));
     e.mem.set_u32(base.wrapping_add(0x28), effects);
     e.mem.set_u8(base.wrapping_add(0x2c), flag);
