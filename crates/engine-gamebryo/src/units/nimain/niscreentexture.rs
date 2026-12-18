@@ -234,7 +234,7 @@ fn append_rect(e: &mut Engine, set: u32, rect: u32) {
     let allocated = e.mem.u32(set + 4);
     if e.mem.u32(set + 8) == allocated {
         let size = if allocated == 0 { 1 } else { allocated * 2 };
-        fn_00a95520(e, Ptr::new(set), size);
+        e.call(0x00a9_5520, &args![set, size]);
     }
     let used = e.mem.u32(set + 8);
     let to = e
@@ -418,13 +418,13 @@ pub fn ni_screen_texture_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn ni_screen_texture_create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
     let block = e.call(ALLOCATE, &args![0x20u32]).u32();
     if block == 0 {
-        fn_00a95760(e, this, Ptr::new(0), cloning_process);
+        e.call(0x00a9_5760, &args![this, 0u32, cloning_process]);
         return Ptr::new(0);
     }
     construct(e, block);
     e.mem.set_u16(block + 0x18, 0);
     e.mem.set_u32(block + 0x1c, 0);
-    fn_00a95760(e, this, Ptr::new(block), cloning_process);
+    e.call(0x00a9_5760, &args![this, block, cloning_process]);
     Ptr::new(block)
 }
 

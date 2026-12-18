@@ -257,13 +257,9 @@ pub fn ni_single_shader_material_create(e: &mut Engine, shader_name: Ptr, load: 
         }
         let handle = handle_for(e, shader_name);
         e.mem.set_u32(slot, handle);
-        let material = ni_single_shader_material_ni_single_shader_material(
-            e,
-            Ptr::new(block),
-            Ptr::new(slot),
-            shader_name,
-            load as u8,
-        );
+        let material = e
+            .call(0x00aa_06f0, &args![block, slot, shader_name, load as u8])
+            .ptr();
         let handle = e.mem.u32(slot);
         release_handle(e, handle);
         material

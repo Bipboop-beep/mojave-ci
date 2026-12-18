@@ -30,7 +30,7 @@ pub fn ni_single_shader_material_library_ni_single_shader_material_library(
     let name = e.call(GET_FIXED_STRING, &args![0x0109_f7d0u32]).u32();
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), name);
-        fn_00a8fe70(e, this, local);
+        e.call(0x00a8_fe70, &args![this, local]);
         let handle = e.mem.u32(local.addr());
         release_fixed_string(e, handle);
     });

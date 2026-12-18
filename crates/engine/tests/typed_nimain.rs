@@ -117,8 +117,28 @@ mod point_light;
 mod property;
 #[path = "typed_nimain/quaternion.rs"]
 mod quaternion;
+#[path = "typed_nimain/screen_texture.rs"]
+mod screen_texture;
+#[path = "typed_nimain/shade_property.rs"]
+mod shade_property;
+#[path = "typed_nimain/shader.rs"]
+mod shader;
+#[path = "typed_nimain/shader_constant_map.rs"]
+mod shader_constant_map;
+#[path = "typed_nimain/shader_factory.rs"]
+mod shader_factory;
+#[path = "typed_nimain/single_shader_material.rs"]
+mod single_shader_material;
+#[path = "typed_nimain/single_shader_material_library.rs"]
+mod single_shader_material_library;
+#[path = "typed_nimain/skin_data.rs"]
+mod skin_data;
+#[path = "typed_nimain/skin_instance.rs"]
+mod skin_instance;
 #[path = "typed_nimain/skin_partition.rs"]
 mod skin_partition;
+#[path = "typed_nimain/sort_adjust_node.rs"]
+mod sort_adjust_node;
 #[path = "typed_nimain/switch_node.rs"]
 mod switch_node;
 #[path = "typed_nimain/switch_string_extra_data.rs"]
