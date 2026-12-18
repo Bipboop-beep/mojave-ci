@@ -28,6 +28,9 @@ mod texture_palette;
 // `Ni2DBuffer`'s members.
 #[path = "typed_render/buffer_2d.rs"]
 mod buffer_2d;
+// DX9 2D / depth-stencil buffer data and texture stage helpers (`gamebryo-059`).
+#[path = "typed_render/dx9_buffer_data.rs"]
+mod dx9_buffer_data;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;
