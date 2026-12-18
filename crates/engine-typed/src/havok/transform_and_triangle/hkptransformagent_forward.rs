@@ -1,5 +1,5 @@
 use crate::havok::collision_builders::hkpbvagent_agent::create_function;
-use crate::havok::transform_and_triangle::hkptransformagent_agent::set_cd_body;
+use crate::havok::collision_builders::hkpbvagent_agent::set_cd_body;
 use crate::havok::transform_and_triangle::hkptransformagent_agent::static_call;
 use crate::havok::transform_and_triangle::hkptransformagent_agent::with_child_body;
 use crate::havok::FAMILY;

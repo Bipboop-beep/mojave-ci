@@ -1,4 +1,4 @@
-use crate::havok::ragdoll_templates::bhkragdolltemplate_link::transfer;
+use crate::havok::blend::transfer;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;

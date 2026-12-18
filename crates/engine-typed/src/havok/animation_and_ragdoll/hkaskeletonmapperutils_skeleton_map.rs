@@ -6,7 +6,6 @@ use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
-use crate::havok::contacts::shufps;
 use crate::havok::convex_vertices_shape::init_empty_array as clear_chain;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;

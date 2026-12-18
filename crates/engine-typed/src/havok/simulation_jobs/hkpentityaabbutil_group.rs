@@ -2,6 +2,7 @@ use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::hkp3axissweep::maxps as max4;
 use crate::havok::hkp3axissweep::minps as min4;
+use crate::havok::wind_listener::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -233,17 +234,6 @@ fn recalc_single(
         low_words,
         high_words,
     );
-}
-
-pub(in crate::havok) fn with_aligned_frame<R>(
-    e: &mut Engine,
-    below: u32,
-    f: impl FnOnce(&mut Engine, u32) -> R,
-) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
 }
 
 const CONTAINER_CHILD_SHAPE: u32 = 0x14;

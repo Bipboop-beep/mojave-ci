@@ -1,4 +1,5 @@
 use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbvagent_agent::set_cd_body;
 use crate::havok::collision_builders::hkpbvagent_agent::static_function;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -6,20 +7,6 @@ use engine_core::typed_call;
 const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_TRANSFORM: u32 = 0x010c_f2b8;
-
-pub(in crate::havok) fn set_cd_body(
-    e: &mut Engine,
-    body: u32,
-    shape: u32,
-    key: u32,
-    motion: u32,
-    parent: u32,
-) {
-    e.mem.set_u32(body, shape);
-    e.mem.set_u32(body + 4, key);
-    e.mem.set_u32(body + 8, motion);
-    e.mem.set_u32(body + 0xc, parent);
-}
 
 pub(in crate::havok) fn static_call(
     e: &mut Engine,

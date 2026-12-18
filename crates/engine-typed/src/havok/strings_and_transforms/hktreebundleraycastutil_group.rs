@@ -4,7 +4,7 @@ use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router a
 use crate::havok::ragdoll::copy_vec;
 use crate::havok::sdk::mul4 as mul;
 use crate::havok::sdk::sub4 as sub;
-use crate::havok::simulation_jobs::hkpentityaabbutil_group::with_aligned_frame;
+use crate::havok::wind_listener::with_aligned_frame;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;

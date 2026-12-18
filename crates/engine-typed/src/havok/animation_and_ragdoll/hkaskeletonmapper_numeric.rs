@@ -6,7 +6,6 @@ use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::caching_shape_phantom::profile_record;
 use crate::havok::capsule_triangle_agent::copy_vec;
-use crate::havok::contacts::shufps;
 use crate::havok::proxy_integration::hkpcharacterproxy_movement::memory_router as router;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;

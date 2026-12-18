@@ -1,3 +1,4 @@
+use crate::havok::blend::transfer;
 use crate::havok::ragdoll_motion::release_reference as release;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -54,25 +55,6 @@ fn rescale_and_construct(
 }
 
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-
-pub(in crate::havok) fn transfer(
-    e: &mut Engine,
-    stream: u32,
-    file_slot: u32,
-    function: u32,
-    buffer: u32,
-    size: u32,
-) {
-    let file = e.mem.u32(stream + file_slot);
-    let routine = e.mem.u32(file + function);
-    let count = e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), size);
-        e.call(routine, &args![file, buffer, size, slot, 1u32])
-            .u32()
-    });
-    let position = e.mem.u32(file + 4);
-    e.mem.set_u32(file + 4, position.wrapping_add(count));
-}
 
 // Typed from 00cba6f0
 pub fn rebuilds_the_body_and_the_constraints_from_the_template(

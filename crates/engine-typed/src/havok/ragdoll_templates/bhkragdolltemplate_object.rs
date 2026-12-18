@@ -1,6 +1,6 @@
+use crate::havok::blend::transfer;
 use crate::havok::ragdoll_motion::release_reference as release;
 use crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::free_array_buffer;
-use crate::havok::ragdoll_templates::bhkragdolltemplate_link::transfer;
 use engine_core::prelude::*;
 
 const VTABLE_BALL_AND_SOCKET_CINFO: u32 = 0x010c_8cc8;

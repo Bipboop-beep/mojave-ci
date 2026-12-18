@@ -1,7 +1,4 @@
-use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
-use crate::havok::bv_tree_agent3::zip_with;
-use crate::havok::capsule_capsule_agent::transform_point;
 use crate::havok::island_solver::hkpspherecapsuleagent_request::contact;
 use engine_core::prelude::*;
 
