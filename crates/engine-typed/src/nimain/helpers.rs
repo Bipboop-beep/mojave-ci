@@ -24,7 +24,7 @@ pub(super) const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 pub(super) const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 
 /// `NiSprintf` and `NiTArray::SetSize`.
-pub(super) const NI_SPRINTF: u32 = 0x00a3_05b0;
+pub(crate) const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(super) const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// Low 8 bits of a 32-bit guest word without a narrowing cast.
@@ -35,7 +35,7 @@ pub(super) fn low_u8(word: u32) -> u8 {
 
 /// Low 16 bits of a 32-bit guest word without a narrowing cast.
 #[inline]
-pub(super) fn low_u16(word: u32) -> u16 {
+pub(crate) fn low_u16(word: u32) -> u16 {
     let [b0, b1, _, _] = word.to_le_bytes();
     u16::from_le_bytes([b0, b1])
 }
@@ -70,7 +70,7 @@ pub(super) fn name_release(e: &mut Engine, handle: u32) {
 }
 
 /// Releases the non-null object at `object` (`InterlockedDecrement` at +4, `DeleteThis` at zero).
-pub(super) fn release_ref(e: &mut Engine, object: u32) {
+pub(crate) fn release_ref(e: &mut Engine, object: u32) {
     release(e, object);
 }
 
@@ -128,7 +128,7 @@ pub(super) fn leave_spin_lock(e: &mut Engine, lock: u32, count_addr: u32) {
 }
 
 /// Allocates `bytes` through the Ni allocator (`00aa1070`).
-pub(super) fn ni_alloc(e: &mut Engine, bytes: u32) -> u32 {
+pub(crate) fn ni_alloc(e: &mut Engine, bytes: u32) -> u32 {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_1070,
@@ -138,7 +138,7 @@ pub(super) fn ni_alloc(e: &mut Engine, bytes: u32) -> u32 {
 }
 
 /// Frees `block` through the Ni allocator (`00aa10f0`).
-pub(super) fn ni_free(e: &mut Engine, block: u32) {
+pub(crate) fn ni_free(e: &mut Engine, block: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
@@ -165,7 +165,7 @@ pub(super) fn ni_sized_delete(e: &mut Engine, block: u32, size: u32) {
 }
 
 /// Appends one viewer-string pointer `text` to the `NiTArray<char *>` at `strings`.
-pub(super) fn append_viewer_text(e: &mut Engine, strings: Ptr, text: u32) {
+pub(crate) fn append_viewer_text(e: &mut Engine, strings: Ptr, text: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), text);
         append_viewer_string(e, strings, slot.addr());
@@ -345,7 +345,7 @@ pub(super) fn store_viewer_string_inline(e: &mut Engine, strings: u32, text: u32
 }
 
 /// Allocates `strlen(name) + extra_bytes` bytes and formats `format` with `name` via `NiSprintf`.
-pub(super) fn format_viewer_string(
+pub(crate) fn format_viewer_string(
     e: &mut Engine,
     name: Ptr,
     extra_bytes: u32,
@@ -416,7 +416,7 @@ pub(super) fn stream_io_one(
 }
 
 /// Transfers `size` bytes of `buffer` through `stream`'s input/output channel using a 4-byte stack size slot.
-pub(super) fn stream_io_stack(e: &mut Engine, stream: Ptr, write: bool, buffer: u32, size: u32) {
+pub(crate) fn stream_io_stack(e: &mut Engine, stream: Ptr, write: bool, buffer: u32, size: u32) {
     e.with_stack(4, |e, slot| {
         stream_io_one(e, stream, write, buffer, size, slot.addr(), size);
     });

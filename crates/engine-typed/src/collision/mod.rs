@@ -35,7 +35,16 @@ use engine_core::{entry, AbiFn};
 
 pub mod blend;
 pub mod body;
+pub mod half_space_bv;
+pub mod intersector_base;
 pub mod islands;
+pub mod obb_box;
+pub mod obb_leaf;
+pub mod obb_node;
+pub mod pick_results;
+pub mod primitives;
+mod query_helpers;
+pub mod sphere_bv;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(21);
@@ -56,7 +65,7 @@ pub static COLLISION: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut entries = vec![
         entry!(0x00c8_17d0, blend::update_world_data(Ptr, u32)),
         entry!(0x00c8_1e30, blend::hk_to_ni(Ptr)),
         entry!(0x00c6_5b00, body::ni_to_hk(Ptr)),
@@ -64,5 +73,14 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0056_0d80, body::linear_velocity(Ptr) -> Ptr),
         entry!(0x0056_0dc0, body::linear_velocity_of(Ptr) -> Ptr),
         entry!(0x0062_c430, islands::consolidate_sim_islands(Ptr)),
-    ]
+    ];
+    entries.extend(primitives::funcs());
+    entries.extend(intersector_base::funcs());
+    entries.extend(pick_results::funcs());
+    entries.extend(sphere_bv::funcs());
+    entries.extend(half_space_bv::funcs());
+    entries.extend(obb_box::funcs());
+    entries.extend(obb_node::funcs());
+    entries.extend(obb_leaf::funcs());
+    entries
 }
