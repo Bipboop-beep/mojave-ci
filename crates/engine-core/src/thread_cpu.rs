@@ -327,9 +327,8 @@ mod tests {
         }
     }
 
-    /// A thread's own clock against the wall, where the system tells it: a busy stretch is (nearly) all on the
-    /// processor and never more, a sleeping one nearly none, so the two clocks are in one unit (a loaded machine may
-    /// take some of a busy stretch away: the best of five tries counts).
+    /// The two clocks use the same unit: while scheduled, a busy thread advances both at the same
+    /// rate. While asleep it advances only the wall clock.
     #[test]
     fn a_thread_s_own_clock_tells_working_from_sleeping() {
         if own_clock().is_none() {
@@ -347,7 +346,7 @@ mod tests {
             let t = std::time::Instant::now();
             if work {
                 let mut x = 0u64;
-                while t.elapsed() < std::time::Duration::from_millis(40) {
+                while t.elapsed() < std::time::Duration::from_millis(1) {
                     x = std::hint::black_box(x.wrapping_add(1));
                 }
             } else {
@@ -356,7 +355,9 @@ mod tests {
             let (cpu1, wall1) = own_clock().expect("still told");
             (cpu1 - cpu0) as f64 / (wall1 - wall0) as f64
         };
-        let busy: Vec<f64> = (0..5).map(|_| share(true)).collect();
+        // Sample within a time slice. Two busy threads sharing a core can each get half of
+        // every 40 ms window, even when both clocks are accurate.
+        let busy: Vec<f64> = (0..40).map(|_| share(true)).collect();
         assert!(
             busy.iter().any(|s| (0.6..=1.05).contains(s)),
             "busy shares {busy:?}"
