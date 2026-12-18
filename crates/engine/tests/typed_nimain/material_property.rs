@@ -16,9 +16,6 @@ const PROPERTY_COPY_MEMBERS: u32 = 0x00a5_d7a0;
 const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-const COLOR_VIEWER_STRING: u32 = 0x00a6_96c0;
 const COLOR_DIFFERS: u32 = 0x0043_9090;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -232,9 +229,10 @@ fn material_property_stream_equality_and_viewer_strings() {
         e.register(STREAM_READ_MULTI, |_, _| Ret::default());
         e.register(STREAM_READ_LINK, |_, _| Ret::default());
         e.register(STREAM_GET_GROUP, |_, _| 0u32.into_ret());
-        e.register(COLOR_LOAD_BINARY, |_, _| Ret::default());
         e.register(FAKE_READ, |e, a| {
-            e.mem.set_u32(a[1], 0x3f80_0000);
+            for off in (0..a[2]).step_by(4) {
+                e.mem.set_u32(a[1] + off, 0x3f80_0000);
+            }
             a[2].into_ret()
         });
         let vt = e.mem.alloc(0x90);
@@ -264,7 +262,6 @@ fn material_property_stream_equality_and_viewer_strings() {
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         e.register(BASE_SAVE_BINARY, |_, _| Ret::default());
-        e.register(COLOR_SAVE_BINARY, |_, _| Ret::default());
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         let this = e.mem.alloc(0x4c);
         e.mem.set_f32(this + 0x38, 12.0);
@@ -326,10 +323,10 @@ fn material_property_stream_equality_and_viewer_strings() {
         object_world(e);
         e.mem.set_u32(MATERIAL_PROPERTY_RTTI, 0x5151_0003);
         object_viewer_doubles(e);
-        e.register(COLOR_VIEWER_STRING, |_, a| (a[0] ^ a[1]).into_ret());
         let this = e.mem.alloc(0x4c);
+        let ext = e.mem.alloc(0x0c);
         e.mem
-            .set_u32(this + 0x34, if c.word(0) == 0 { 0 } else { 0x7777_0000 });
+            .set_u32(this + 0x34, if c.word(0) == 0 { 0 } else { ext });
         e.mem.set_u32(this + 0x38, 0x7f80_0001);
         e.mem.set_f32(this + 0x3c, 0.5);
         e.mem.set_f32(this + 0x40, 2.0);

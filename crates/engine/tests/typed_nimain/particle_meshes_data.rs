@@ -36,12 +36,9 @@ const SIZED_DELETE: u32 = 0x00aa_1460;
 const GEOMETRY_DATA_LOAD: u32 = 0x00a6_7ea0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const READ_FLOATS: u32 = 0x00a4_1770;
-const COLOR_A_LOAD: u32 = 0x00a6_9800;
-const COLOR_LOAD: u32 = 0x00a5_9be0;
 const MEMSET: u32 = 0x00ec_61c0;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const GEOMETRY_DATA_SAVE: u32 = 0x00a6_8520;
-const COLOR_A_SAVE: u32 = 0x00a6_98a0;
 
 /// The vtable slots of the mesh node this file uses, and the target registered for each.
 const SLOTS: &[(u32, u32)] = &[
@@ -114,8 +111,6 @@ fn particle_meshes_data_load_binary() {
         e.register(GEOMETRY_DATA_LOAD, |_, _| Ret::default());
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
         e.register(READ_FLOATS, |_, _| Ret::default());
-        e.register(COLOR_A_LOAD, |_, _| Ret::default());
-        e.register(COLOR_LOAD, |_, _| Ret::default());
         e.register(MEMSET, |_, _| Ret::default());
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
         e.register(READ_LINK_ID, |_, _| Ret::default());
@@ -125,7 +120,9 @@ fn particle_meshes_data_load_binary() {
         e.mem.set_u32(stream + 0x24c, input);
         e.mem.set_u32(input + 8, 0x00ff_2a00);
         e.register(0x00ff_2a00, |e, a| {
-            e.mem.write(a[1], &[0u8; 8][..a[2] as usize]);
+            for i in 0..a[2] {
+                e.mem.set_u8(a[1] + i, 0);
+            }
             a[2].into_ret()
         });
         vec![this, stream]
@@ -145,7 +142,6 @@ fn particle_meshes_data_save_binary() {
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(GEOMETRY_DATA_SAVE, |_, _| Ret::default());
-        e.register(COLOR_A_SAVE, |_, _| Ret::default());
         let (this, _) = data(e, 0, 0);
         let stream = e.mem.alloc(0x260);
         let output = e.mem.alloc(0x10);

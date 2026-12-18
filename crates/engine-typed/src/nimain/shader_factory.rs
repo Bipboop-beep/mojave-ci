@@ -1,6 +1,7 @@
 //! `NiShaderFactory` and `NiGlobalConstantEntry` (`gamebryo-033`, 11 functions):
 //! singleton access, global constant registration/release, error reporting, and teardown.
 
+use super::default_av_object_palette;
 use super::helpers::{
     add_ref, empty_fixed_string, name_add_ref, name_release, ni_free, ni_new, ni_sized_delete,
     release_ref, INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT, NI_REF_OBJECT_VTABLE,
@@ -16,7 +17,6 @@ const NI_SHADER_FACTORY_SIZE: u32 = 0x24;
 
 const CONSTANT_MAP_VTABLE: u32 = 0x010a_2154;
 const CONSTANT_MAP_BASE_VTABLE: u32 = 0x010a_2138;
-const MAP_GET_NEXT: u32 = 0x00a8_f770;
 const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
 
 const GLOBAL_CONSTANT_ENTRY_VTABLE: u32 = 0x010a_2148;
@@ -349,7 +349,17 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
                 let empty = empty_fixed_string(e);
                 e.mem.set_u32(key, empty);
                 e.mem.set_u32(value, 0);
-                e.call(MAP_GET_NEXT, &args![map, position, key, value]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a8_f770,
+                    default_av_object_palette::map_get_next(
+                        e,
+                        Ptr::new(map),
+                        Ptr::new(position),
+                        Ptr::new(key),
+                        Ptr::new(value)
+                    )
+                );
                 if e.mem.u32(value) != 0 {
                     typed_call!(
                         super::FAMILY,

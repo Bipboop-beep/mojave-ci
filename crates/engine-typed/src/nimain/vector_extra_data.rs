@@ -1,6 +1,7 @@
 //! `NiVectorExtraData`: RTTI, equality, deleting destructor, cloning, binary streaming and
 //! viewer strings.
 
+use super::color;
 use super::extra_data;
 use super::helpers::{
     append_slot_viewer_text, ni_alloc, ni_new, ni_sized_delete, stream_io_one, viewer_class_name,
@@ -22,8 +23,7 @@ const COMPONENT_W_OFFSET: u32 = 0x18;
 const STREAM_VERSION_OFFSET: u32 = 0xd8;
 const VERSION_FOUR_COMPONENTS: u32 = 0x0500_000e;
 
-/// Callee not yet native (`NiColor::LoadBinary`) and viewer-string format / buffer size.
-const THREE_FLOATS_LOAD_BINARY: u32 = 0x00a5_9be0;
+/// Viewer-string format and buffer size.
 const FORMAT_VECTOR: u32 = 0x0109_fc28;
 const VECTOR_VIEWER_SIZE: u32 = 0x37;
 
@@ -98,7 +98,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr() + STREAM_VERSION_OFFSET) < VERSION_FOUR_COMPONENTS {
         e.with_stack(0x0c, |e, point| {
             let point = point.addr();
-            e.call(THREE_FLOATS_LOAD_BINARY, &args![point, stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a5_9be0,
+                color::color_load_binary(e, Ptr::new(point), stream)
+            );
             for i in 0..3u32 {
                 let value = x87_quiet_bits(e.mem.u32(point + i * 4));
                 e.mem.set_u32(base + VECTOR_OFFSET + i * 4, value);

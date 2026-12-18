@@ -2,7 +2,8 @@
 
 use super::math_world::{
     all_viewer_doubles, constants, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
-    object_world, register_stream_doubles, with_cw, ROUNDING_BY_THREAD, WORKER_THREAD,
+    object_world, register_stream_doubles, with_cw, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
+    WORKER_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -23,7 +24,6 @@ const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const PLANE_DIFFERS: u32 = 0x00a9_26b0;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
-const BASE_REG_STREAMABLES: u32 = 0x00a6_ff10;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
@@ -355,8 +355,10 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
+        object_world(e);
         let mode = c.word(0);
-        e.register_double(BASE_REG_STREAMABLES, move |_, _| {
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        e.register_double(FAKE_STREAM_REG_OBJ, move |_, _| {
             u32::from(mode != 0).into_ret()
         });
         let vt = e.mem.alloc(0x60);
@@ -368,7 +370,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
             e.mem.set_u32(tex, vt);
             e.mem.set_u32(this + 0x124, tex);
         }
-        vec![this, e.mem.alloc(0x20)]
+        vec![this, stream]
     })
     .run()
     .assert_same();

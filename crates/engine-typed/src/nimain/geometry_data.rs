@@ -3,6 +3,7 @@
 //! streaming helpers and viewer strings).
 
 use super::additional_geometry_data;
+use super::bound;
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, assign_ref_counted, ni_alloc, ni_sized_delete,
     stream_io_one,
@@ -54,7 +55,6 @@ const SLOT_GET_VB_READY: u32 = 0x8c;
 
 /// Callees not yet native.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const BOUND_GET_VIEWER_STRING: u32 = 0x00a7_fb20;
 
 /// Viewer-string field labels.
 const LABEL_VERTICES: u32 = 0x0109_c14c;
@@ -988,12 +988,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let method = u32::from(e.mem.u16(base + FIELD_DATA_FLAGS)) & NBT_METHOD_MASK;
     let text = super::helpers::viewer_i32_word(e, LABEL_NBT, method);
     append_viewer_text(e, strings, text);
-    let text = e
-        .call(
-            BOUND_GET_VIEWER_STRING,
-            &args![base + FIELD_BOUND, LABEL_BOUND],
-        )
-        .u32();
+    let text = typed_call!(
+        super::FAMILY,
+        0x00a7_fb20,
+        bound::get_viewer_string(e, Ptr::new(base + FIELD_BOUND), Ptr::new(LABEL_BOUND))
+    )
+    .addr();
     append_viewer_text(e, strings, text);
     let colors = e.mem.u32(base + FIELD_COLORS);
     let text = super::helpers::viewer_ptr(e, LABEL_COLOR_PTR, colors);

@@ -7,7 +7,7 @@ use super::helpers::{
     viewer_class_name,
 };
 use super::quaternion::{dbl, fst, ld, spill};
-use super::{dynamic_effect, matrix3, plane, point3};
+use super::{camera, color, dynamic_effect, matrix3, plane, point3};
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -68,12 +68,9 @@ const VERSION_ONE_OLD_WORD: u32 = 0x0401_0010;
 
 /// Overridable / unconverted callees.
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
-const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_ff10;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const MATRIX_TIMES_FLOAT: u32 = 0x00a8_5520;
-const POINT_LOAD_BINARY: u32 = 0x00a5_9be0;
-const POINT_SAVE_BINARY: u32 = 0x00a6_9780;
 const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
 const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
 const TEXTURING_CLAMP_STRING: u32 = 0x00a6_9b90;
@@ -375,7 +372,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00a92a30
 /// `NiTextureEffect::RegisterStreamables`: registers base, then the texture via slot `+0x54` when present.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    if e.call(BASE_REGISTER_STREAMABLES, &args![this, stream]).u8() == 0 {
+    if !typed_call!(
+        super::FAMILY,
+        0x00a6_ff10,
+        camera::register_streamables(e, this, stream)
+    ) {
         return false;
     }
     let texture = e.mem.u32(this.addr().wrapping_add(FIELD_TEXTURE));
@@ -605,9 +606,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_9a30,
         matrix3::load_binary(e, Ptr::new(base.wrapping_add(FIELD_MODEL_PROJ_MAT)), stream)
     );
-    e.call(
-        POINT_LOAD_BINARY,
-        &args![base.wrapping_add(FIELD_MODEL_PROJ_TRANS), stream],
+    typed_call!(
+        super::FAMILY,
+        0x00a5_9be0,
+        color::color_load_binary(
+            e,
+            Ptr::new(base.wrapping_add(FIELD_MODEL_PROJ_TRANS)),
+            stream
+        )
     );
     e.with_stack(12, |e, frame| {
         let a = frame.addr();
@@ -656,9 +662,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_9a90,
         matrix3::save_binary(e, Ptr::new(base.wrapping_add(FIELD_MODEL_PROJ_MAT)), stream)
     );
-    e.call(
-        POINT_SAVE_BINARY,
-        &args![base.wrapping_add(FIELD_MODEL_PROJ_TRANS), stream],
+    typed_call!(
+        super::FAMILY,
+        0x00a6_9780,
+        color::color_save_binary(
+            e,
+            Ptr::new(base.wrapping_add(FIELD_MODEL_PROJ_TRANS)),
+            stream
+        )
     );
     e.with_stack(8, |e, frame| {
         let local = frame.addr();

@@ -141,7 +141,6 @@ pub(super) fn all_viewer_doubles(e: &mut Engine) {
         e.mem.set_u16(a[0] + 0xa, idx.wrapping_add(1));
         u32::from(idx).into_ret()
     });
-    e.register(0x00a7_fb20, |_, a| (0x6b00_0000 ^ a[0] ^ a[1]).into_ret());
 }
 
 /// Allocates a minimal `NiTPrimitiveArray<char*>` header suitable for `GetViewerStrings`.
@@ -170,8 +169,6 @@ pub(super) fn register_stream_doubles(e: &mut Engine) {
     e.register(0x00a6_41f0, |_, _| Ret::default());
     e.register(0x00a6_45b0, |_, _| Ret::default());
     e.register(0x00a6_4670, |_, _| Ret::default());
-    e.register(0x00a5_9be0, |_, _| Ret::default());
-    e.register(0x00a6_9780, |_, _| Ret::default());
 }
 
 /// Allocates a working 4-bucket `NiTPointerMap` with all required vtable slots (`+4/+8/+c/+14`).

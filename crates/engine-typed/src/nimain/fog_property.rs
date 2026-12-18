@@ -5,7 +5,7 @@ use super::helpers::{
     append_slot_bool_viewer, append_slot_viewer_text, assign_ref_counted, format_viewer_string,
     ni_new, release_ref, stream_io_one,
 };
-use super::{object, object_net, property};
+use super::{color, object, object_net, property};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -42,11 +42,6 @@ const TEXT_ENABLE: u32 = 0x0104_153c;
 const TEXT_DEPTH: u32 = 0x010a_0eb4;
 const TEXT_FUNCTION: u32 = 0x010a_0ea8;
 const TEXT_COLOR: u32 = 0x010a_0ea0;
-
-/// `NiColor` callees not yet native.
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-const COLOR_GET_VIEWER_STRING: u32 = 0x00a6_96c0;
 
 /// Initializes an `NiFogProperty` in place: `NiObjectNET` base, vtable, default flags,
 /// depth 1.0 and default color from `FOG_DEFAULT_COLOR`.
@@ -214,7 +209,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         }
         stream_io_one(e, stream, false, base + FIELD_DEPTH, 4, size_slot.addr(), 4);
     });
-    e.call(COLOR_LOAD_BINARY, &args![base + FIELD_COLOR, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a5_9be0,
+        color::color_load_binary(e, Ptr::new(base + FIELD_COLOR), stream)
+    );
 }
 
 // Typed from 00a9a230
@@ -229,7 +228,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         stream_io_one(e, stream, true, base + FIELD_FLAGS, 2, size_slot.addr(), 2);
         stream_io_one(e, stream, true, base + FIELD_DEPTH, 4, size_slot.addr(), 4);
     });
-    e.call(COLOR_SAVE_BINARY, &args![base + FIELD_COLOR, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_9780,
+        color::color_save_binary(e, Ptr::new(base + FIELD_COLOR), stream)
+    );
 }
 
 // Typed from 00a9a2a0
@@ -257,12 +260,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         )
         .addr();
         append_slot_viewer_text(e, strings, slot.addr(), text);
-        let text = e
-            .call(
-                COLOR_GET_VIEWER_STRING,
-                &args![base + FIELD_COLOR, TEXT_COLOR],
-            )
-            .u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_96c0,
+            color::color_get_viewer_string(e, Ptr::new(base + FIELD_COLOR), Ptr::new(TEXT_COLOR))
+        )
+        .addr();
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
 }

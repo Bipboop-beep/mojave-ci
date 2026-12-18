@@ -1,8 +1,8 @@
 //! `NiMainSDM`: module start-up initializer and constructor (`00a89cc0`, `00a8a5f0`).
 
 use super::{
-    alpha_property, fog_property, image_converter, material_property, shader_constant_map,
-    texture_effect,
+    alpha_property, culling_property, fog_property, image_converter, material_property,
+    old_screen_space, shader_constant_map, texture_effect,
 };
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -18,9 +18,8 @@ const COPIED_POINT: u32 = 0x011f_4288;
 /// Unconverted start-up step callees and `NiStream::RegisterLoader`.
 const REGISTER_LOADER: u32 = 0x00a6_4900;
 const EARLY_STEPS: [u32; 2] = [0x00a5_b630, 0x00a8_13c0];
-const LATE_FIRST_STEPS: [u32; 4] = [0x00a9_ba80, 0x00a6_f450, 0x00a6_b410, 0x00a8_f5b0];
+const LATE_FIRST_STEPS: [u32; 3] = [0x00a9_ba80, 0x00a6_f450, 0x00a6_b410];
 const STEP_IMAGE_AFTER_CONVERTER: u32 = 0x00a6_60a0;
-const STEP_POST_LOADERS_FIRST: u32 = 0x00a9_1290;
 
 /// The 76 `NiStream::RegisterLoader` `(class_name, creator)` pairs in exact registration order.
 const LOADERS: [(u32, u32); 76] = [
@@ -137,6 +136,7 @@ pub fn init(e: &mut Engine) {
     for address in LATE_FIRST_STEPS {
         e.call(address, &args![]);
     }
+    typed_call!(super::FAMILY, 0x00a8_f5b0, culling_property::sdm_init(e));
     let first = e.mem.u32(SHARED_POINT);
     let second = e.mem.u32(SHARED_POINT + 4);
     let third = e.mem.u32(SHARED_POINT + 8);
@@ -149,7 +149,7 @@ pub fn init(e: &mut Engine) {
     for (name, creator) in LOADERS {
         e.call(REGISTER_LOADER, &args![name, creator]);
     }
-    e.call(STEP_POST_LOADERS_FIRST, &args![]);
+    typed_call!(super::FAMILY, 0x00a9_1290, old_screen_space::sdm_init(e));
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a6_2110,

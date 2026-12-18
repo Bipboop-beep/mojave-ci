@@ -19,7 +19,6 @@ const ENTRY_SET_DATA: u32 = 0x00aa_1010;
 const MAP_SET_AT: u32 = 0x00a6_e980;
 const MAP_REMOVE_ALL: u32 = 0x00aa_01f0;
 const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
-const MAP_GET_NEXT: u32 = 0x00a8_f770;
 const VSPRINTF_S: u32 = 0x00ec_6bb5;
 
 const FAKE_UNREG_SHADERS: u32 = 0x00ff_6300;
@@ -261,6 +260,10 @@ fn register_release_and_destruct_shader_factory() {
             let f = e.mem.alloc(0x24);
             e.mem.set_u32(f, vt);
             let buckets = e.mem.alloc(16);
+            let map_vt = e.mem.alloc(0x10);
+            e.register(0x00ff_6330, |_, a| (a[1] % 4).into_ret());
+            e.mem.set_u32(map_vt + 4, 0x00ff_6330);
+            e.mem.set_u32(f + 8, map_vt);
             e.mem.set_u32(f + 0x0c, 4);
             e.mem.set_u32(f + 0x10, buckets);
             if c.word(0) == 1 {
@@ -274,12 +277,6 @@ fn register_release_and_destruct_shader_factory() {
                 e.mem.set_u32(item + 4, named);
                 e.mem.set_u32(item + 8, entry);
                 e.mem.set_u32(buckets + (named % 4) * 4, item);
-                e.register(MAP_GET_NEXT, move |e, a| {
-                    e.mem.set_u32(a[1], 0);
-                    e.mem.set_u32(a[2], named);
-                    e.mem.set_u32(a[3], entry);
-                    Ret::default()
-                });
             }
             vec![f]
         })

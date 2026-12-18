@@ -30,7 +30,6 @@ const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
 const STREAM_GET_GROUP: u32 = 0x00a6_34e0;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-const BOUND_VIEWER_STRING: u32 = 0x00a7_fb20;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_RENDER_PURGE: u32 = 0x00ff_2308;
@@ -565,7 +564,6 @@ fn av_object_streaming_and_viewer_strings() {
         e.mem.set_u32(0x011f_4280, 0x5151_4280);
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
-        e.register(BOUND_VIEWER_STRING, |_, a| (0x6b00_0000 ^ a[0]).into_ret());
         let this = e.mem.alloc(0x9c);
         if c.word(0) != 0 {
             e.mem.set_u32(this + 0x30, 0x0000_3801 | 0x0000_000e);

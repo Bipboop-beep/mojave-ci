@@ -11,9 +11,6 @@ const RTTI: u32 = 0x011f_5ef0;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
 const GEOMETRY_DATA_SAVE: u32 = 0x00a6_8520;
-const COLOR_A_SAVE: u32 = 0x00a6_98a0;
-const COLOR_A_LOAD: u32 = 0x00a6_9800;
-const COLOR_LOAD: u32 = 0x00a5_9be0;
 const DESTRUCTOR_BODY: u32 = 0x00a9_6800;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
@@ -214,7 +211,6 @@ fn particles_data_save_binary() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.register(GEOMETRY_DATA_SAVE, |_, _| Ret::default());
-        e.register(COLOR_A_SAVE, |_, _| Ret::default());
         let stream = stream_world(e);
         let this = e.mem.alloc(0x70);
         for field in [0x4cu32, 0x54, 0x58, 0x5c, 0x60, 0x64] {
@@ -264,8 +260,6 @@ fn particles_data_load_binary() {
             }
             Ret::default()
         });
-        e.register(COLOR_A_LOAD, |_, _| Ret::default());
-        e.register(COLOR_LOAD, |_, _| Ret::default());
         e.register(MEMSET, |e, a| {
             for i in 0..a[2] {
                 e.mem.set_u8(a[0] + i, 0);

@@ -22,7 +22,6 @@ const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const BOUND_VIEWER_STRING: u32 = 0x00a7_fb20;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
 const CHILD_ARRAY_SET_AT: u32 = 0x004b_0310;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -423,7 +422,6 @@ fn node_link_viewer_insert_and_create_clone() {
             all_viewer_doubles(e);
             e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
             e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
-            e.register(BOUND_VIEWER_STRING, |_, a| (0x6b00_0000 ^ a[0]).into_ret());
             let this = e.mem.alloc(0xac);
             if c.word(0) != 0 {
                 let bound = e.mem.alloc(0x10);

@@ -1,6 +1,8 @@
 //! `NiAVObject` (the remaining streaming, equality, property removal, viewer strings,
 //! cloning, deleting destructor and renderer purge functions) and `NiTMapBase::GetAt`.
 
+use super::bound;
+use super::color;
 use super::helpers::{
     add_ref, append_slot_bool_viewer, append_slot_viewer_text, cstr_equal, ni_alloc, ni_free,
     ni_sized_delete, release_ref, store_viewer_string_inline, stream_io_one,
@@ -40,14 +42,11 @@ const STREAM_AV_OBJECT_FLAGS: u32 = 0x284;
 const STREAM_COMPARED_NAME: u32 = 0x3bc;
 
 /// Callees not yet native.
-const POINT_LOAD_BINARY: u32 = 0x00a5_9be0;
-const POINT_SAVE_BINARY: u32 = 0x00a6_9780;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
-const BOUND_VIEWER_STRING: u32 = 0x00a7_fb20;
 
 /// Viewer-string labels.
 const TEXT_APP_CULLED: u32 = 0x0109_b204;
@@ -304,9 +303,10 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
             let high = e.mem.u32(flags_addr) & 0xffff_ff00;
             e.mem.set_u32(flags_addr, high.wrapping_add(high) | low);
         }
-        e.call(
-            POINT_LOAD_BINARY,
-            &args![this.addr() + LOCAL_TRANSLATE, stream],
+        typed_call!(
+            super::FAMILY,
+            0x00a5_9be0,
+            color::color_load_binary(e, Ptr::new(this.addr() + LOCAL_TRANSLATE), stream)
         );
         typed_call!(
             super::FAMILY,
@@ -326,7 +326,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
             e.mem.set_u32(mode, (value >> 1) & 7);
             e.mem
                 .set_u32(flags_addr, ((value >> 3) & 0xfffe) | (value & 1));
-            e.call(POINT_LOAD_BINARY, &args![velocity, stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a5_9be0,
+                color::color_load_binary(e, Ptr::new(velocity), stream)
+            );
             e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
             if nif_version(e, stream) < 0x0401_0000 {
                 stream_io_one(e, stream, false, bound_word, 4, size_slot, 4);
@@ -478,9 +482,10 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
             object_net::save_binary(e, this.cast(), stream)
         );
         stream_io_one(e, stream, true, this.addr() + FLAGS_OFFSET, 4, local, 4);
-        e.call(
-            POINT_SAVE_BINARY,
-            &args![this.addr() + LOCAL_TRANSLATE, stream],
+        typed_call!(
+            super::FAMILY,
+            0x00a6_9780,
+            color::color_save_binary(e, Ptr::new(this.addr() + LOCAL_TRANSLATE), stream)
         );
         typed_call!(
             super::FAMILY,
@@ -684,9 +689,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiAVObject>, strings: Ptr<Ni
         if bound == 0 {
             bound = NULL_BOUND;
         }
-        let text = e
-            .call(BOUND_VIEWER_STRING, &args![bound, TEXT_WORLD_BOUND])
-            .u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a7_fb20,
+            bound::get_viewer_string(e, Ptr::new(bound), Ptr::new(TEXT_WORLD_BOUND))
+        )
+        .addr();
         append_slot_viewer_text(e, strings_ptr, slot, text);
 
         for (bit, label) in [

@@ -6,6 +6,7 @@ use super::helpers::{
     stream_io, stream_io_one,
 };
 use super::object;
+use super::old_screen_space;
 use super::palette::{memory_allocate, memory_deallocate};
 use crate::geometry::low_half;
 use engine_core::ptr::Ptr;
@@ -63,7 +64,6 @@ const BLOCK_ARRAY_VTABLE: u32 = 0x0102_e474;
 const BLOCK_ARRAY_BASE_VTABLE: u32 = 0x0102_e46c;
 
 /// Callees not yet native.
-const BLOCK_ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const BLOCK_IS_EQUAL: u32 = 0x00a7_2440;
 const STREAM_ELEMENT_SIZES: u32 = 0x00a7_2330;
 const STREAM_CONSTRUCT: u32 = 0x0063_9940;
@@ -655,9 +655,14 @@ pub fn set_data_block(
     }
     if index >= u32::from(e.mem.u16(base + BLOCKS_MAX_SIZE)) {
         let grow_by = u32::from(e.mem.u16(base + BLOCKS_GROW_BY));
-        e.call(
-            BLOCK_ARRAY_SET_SIZE,
-            &args![base + BLOCKS, grow_by.wrapping_add(index)],
+        typed_call!(
+            super::FAMILY,
+            0x00a9_0180,
+            old_screen_space::element_array_set_size(
+                e,
+                Ptr::new(base + BLOCKS),
+                grow_by.wrapping_add(index)
+            )
         );
     }
     e.with_stack(4, |e, element| {
@@ -674,7 +679,11 @@ pub fn set_data_block(
 
 // Typed from 00a72ca0
 pub fn set_data_block_count(e: &mut Engine, this: Ptr, count: u32) {
-    e.call(BLOCK_ARRAY_SET_SIZE, &args![this.addr() + BLOCKS, count]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_0180,
+        old_screen_space::element_array_set_size(e, Ptr::new(this.addr() + BLOCKS), count)
+    );
 }
 
 // Typed from 00a72cb0
@@ -909,7 +918,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(block_count, 0);
         stream_io_one(e, stream_ptr, false, block_count, 4, sizes, 4);
         let blocks = e.mem.u32(block_count);
-        e.call(BLOCK_ARRAY_SET_SIZE, &args![base + BLOCKS, blocks]);
+        typed_call!(
+            super::FAMILY,
+            0x00a9_0180,
+            old_screen_space::element_array_set_size(e, Ptr::new(base + BLOCKS), blocks)
+        );
         let mut i = 0u32;
         while i < e.mem.u32(block_count) {
             stream_io_one(e, stream_ptr, false, flag_word + 3, 1, sizes, 1);

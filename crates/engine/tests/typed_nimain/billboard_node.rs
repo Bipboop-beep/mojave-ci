@@ -20,7 +20,6 @@ const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const BOUND_VIEWER_STRING: u32 = 0x00a7_fb20;
 const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -201,7 +200,6 @@ fn billboard_node_streaming_and_viewer_strings() {
             e.mem.set_u32(a[0], a[2]);
             0u32.into_ret()
         });
-        e.register(BOUND_VIEWER_STRING, |_, a| (0x6b00_0000 ^ a[0]).into_ret());
         let name = e.mem.alloc(16);
         for (i, &b) in b"m_eMode\0".iter().enumerate() {
             e.mem.set_u8(name + i as u32, b);
@@ -231,7 +229,6 @@ fn billboard_node_streaming_and_viewer_strings() {
             e.mem.set_u32(a[0], a[2]);
             0u32.into_ret()
         });
-        e.register(BOUND_VIEWER_STRING, |_, a| (0x6b00_0000 ^ a[0]).into_ret());
         let this = e.mem.alloc(0xb4);
         e.mem.set_u16(this + 0xac, c.word(0) as u16);
         let strings = make_viewer_strings(e, 4, 4);

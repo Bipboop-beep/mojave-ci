@@ -1,6 +1,7 @@
 //! `NiScreenTexture` (`gamebryo-033`, 12 functions):
 //! rect-set management, lifecycle, cloning, equality, linking, and binary streaming.
 
+use super::color;
 use super::helpers::{
     add_ref, assign_ref_counted, copy_words, ni_alloc, ni_free, ni_new, ni_sized_delete,
     release_ref, stream_io_one,
@@ -30,8 +31,6 @@ const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
 
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const COLOR_LOAD_BINARY: u32 = 0x00a6_9800;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_98a0;
 
 fn append_rect(e: &mut Engine, set: u32, rect: u32) {
     let allocated = e.mem.u32(set + 4);
@@ -265,7 +264,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             for field in 0..6u32 {
                 stream_io_one(e, stream, false, rect + field * 2, 2, byte_count, 2);
             }
-            e.call(COLOR_LOAD_BINARY, &args![rect + 0x0c, stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_9800,
+                color::color_a_load_binary(e, Ptr::new(rect + 0x0c), stream)
+            );
             append_rect(e, set, rect);
             i += 1;
         }
@@ -283,7 +286,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.with_stack(0x24, |e, frame| {
         let count_local = frame.addr();
         let byte_count = count_local + 0x0c;
-        let color = count_local + 0x10;
+        let color_slot = count_local + 0x10;
         let argument = count_local + 0x20;
         let used = e.mem.u32(this.addr() + FIELD_RECTS_USED);
         e.mem.set_u32(count_local, used);
@@ -295,8 +298,12 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             for field in 0..6u32 {
                 stream_io_one(e, stream, true, rect + field * 2, 2, byte_count, 2);
             }
-            copy_words(e, color, rect + 0x0c, 4);
-            e.call(COLOR_SAVE_BINARY, &args![color, stream]);
+            copy_words(e, color_slot, rect + 0x0c, 4);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_98a0,
+                color::color_a_save_binary(e, Ptr::new(color_slot), stream)
+            );
             offset = offset.wrapping_add(SCREEN_RECT_SIZE);
             i += 1;
         }

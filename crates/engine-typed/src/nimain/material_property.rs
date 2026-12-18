@@ -1,6 +1,7 @@
 //! `NiMaterialProperty`: constructor, factory, default singleton startup/shutdown,
 //! deleting destructor, cloning, binary load/save, equality and viewer strings.
 
+use super::color;
 use super::helpers::{
     ni_new, ni_sized_delete, read_u32_stream, release_ref, viewer_class_name, viewer_f32_bits,
     write_u32_stream, INTERLOCKED_INCREMENT,
@@ -27,11 +28,6 @@ const MATERIAL_LISTENER_SLOT: u32 = 0xf4;
 /// `NiStream` Bethesda version offset and legacy color threshold.
 const STREAM_BETHESDA_VERSION: u32 = 0x4;
 const LEGACY_MATERIAL_VERSION: u32 = 0x1a;
-
-/// Callees not yet native.
-const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-const COLOR_VIEWER_STRING: u32 = 0x00a6_96c0;
 
 /// Viewer-string labels.
 const TEXT_SPECULAR: u32 = 0x0109_d794;
@@ -166,11 +162,27 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             for word in 0..3 {
                 e.mem.set_u32(dropped + 4 * word, 0.0f32.to_bits());
             }
-            e.call(COLOR_LOAD_BINARY, &args![dropped, stream]);
-            e.call(COLOR_LOAD_BINARY, &args![dropped, stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a5_9be0,
+                color::color_load_binary(e, Ptr::new(dropped), stream)
+            );
+            typed_call!(
+                super::FAMILY,
+                0x00a5_9be0,
+                color::color_load_binary(e, Ptr::new(dropped), stream)
+            );
         }
-        e.call(COLOR_LOAD_BINARY, &args![this.addr() + 0x1c, stream]);
-        e.call(COLOR_LOAD_BINARY, &args![this.addr() + 0x28, stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a5_9be0,
+            color::color_load_binary(e, Ptr::new(this.addr() + 0x1c), stream)
+        );
+        typed_call!(
+            super::FAMILY,
+            0x00a5_9be0,
+            color::color_load_binary(e, Ptr::new(this.addr() + 0x28), stream)
+        );
         read_u32_stream(e, stream, this.addr() + 0x38, count);
         read_u32_stream(e, stream, this.addr() + 0x3c, count);
         if !old {
@@ -196,8 +208,16 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_d7b0,
         crate::animation::forwarding::ni_sequence_stream_helper_save_binary(e, this, stream)
     );
-    e.call(COLOR_SAVE_BINARY, &args![this.addr() + 0x1c, stream]);
-    e.call(COLOR_SAVE_BINARY, &args![this.addr() + 0x28, stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_9780,
+        color::color_save_binary(e, Ptr::new(this.addr() + 0x1c), stream)
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_9780,
+        color::color_save_binary(e, Ptr::new(this.addr() + 0x28), stream)
+    );
     e.with_stack(4, |e, count| {
         for offset in [0x38u32, 0x3c, 0x40] {
             write_u32_stream(e, stream, this.addr() + offset, count.addr());
@@ -252,17 +272,25 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let name = e.mem.u32(NI_MATERIAL_PROPERTY_RTTI);
         let text = viewer_class_name(e, Ptr::new(name));
         add(e, text);
-        let text = e
-            .call(COLOR_VIEWER_STRING, &args![base + 0x1c, TEXT_SPECULAR])
-            .u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_96c0,
+            color::color_get_viewer_string(e, Ptr::new(base + 0x1c), Ptr::new(TEXT_SPECULAR))
+        )
+        .addr();
         add(e, text);
         let external = e.mem.u32(base + 0x34);
-        let (color, label) = if external != 0 {
+        let (slot_color, label) = if external != 0 {
             (external, TEXT_EXTERNAL_EMIT)
         } else {
             (base + 0x28, TEXT_EMIT)
         };
-        let text = e.call(COLOR_VIEWER_STRING, &args![color, label]).u32();
+        let text = typed_call!(
+            super::FAMILY,
+            0x00a6_96c0,
+            color::color_get_viewer_string(e, Ptr::new(slot_color), Ptr::new(label))
+        )
+        .addr();
         add(e, text);
         for (offset, label) in [
             (0x38u32, TEXT_SHINE),

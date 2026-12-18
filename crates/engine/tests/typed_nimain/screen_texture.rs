@@ -12,8 +12,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const COLOR_COMPARE: u32 = 0x004a_4c90;
-const COLOR_LOAD_BINARY: u32 = 0x00a6_9800;
-const COLOR_SAVE_BINARY: u32 = 0x00a6_98a0;
 const INT_MAP_SET_AT: u32 = 0x00b5_7ea0;
 
 const FAKE_READ: u32 = 0x00ff_6400;
@@ -34,8 +32,6 @@ fn setup_screen_world(e: &mut Engine) {
     e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
     e.register(NI_FREE, |_, _| Ret::default());
     e.register(NOTHING_STUB, |_, _| Ret::default());
-    e.register(COLOR_LOAD_BINARY, |_, _| Ret::default());
-    e.register(COLOR_SAVE_BINARY, |_, _| Ret::default());
     e.register(INT_MAP_SET_AT, |_, _| Ret::default());
     e.register(FAKE_PURGE, |_, _| Ret::default());
     e.register(FAKE_DELETE_THIS, |_, _| Ret::default());

@@ -2,6 +2,7 @@
 //! equality, cloning, destructors and viewer strings (`00a99110`..`00a99760`).
 
 use super::billboard_node;
+use super::color;
 use super::helpers::{
     add_ref, append_slot_viewer_text, assign_ref_counted, ni_free, ni_new, ni_sized_delete,
     read_u32_stream, release_ref, viewer_class_name,
@@ -54,7 +55,6 @@ const SLOT_CHILD_UPDATE: u32 = 0xa4;
 /// Callees not yet native.
 const RANGE_DATA_CONSTRUCT: u32 = 0x00a9_7700;
 const RANGE_DATA_SET_NUM_RANGES: u32 = 0x00a9_78a0;
-const POINT3_LOAD_BINARY: u32 = 0x00a5_9be0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -308,7 +308,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.with_stack(0x20, |e, frame| {
         let f = frame.addr();
         let (component, count, near, far, center) = (f, f + 4, f + 8, f + 0x0c, f + 0x10);
-        e.call(POINT3_LOAD_BINARY, &args![center, stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a5_9be0,
+            color::color_load_binary(e, Ptr::new(center), stream)
+        );
         for word in 0..3 {
             let value = e.mem.u32(center + 4 * word);
             e.mem

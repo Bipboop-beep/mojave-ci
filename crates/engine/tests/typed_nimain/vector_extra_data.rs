@@ -9,7 +9,6 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{vector_extra_data, NIMAIN};
 
-const THREE_FLOATS_LOAD: u32 = 0x00a5_9be0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -120,18 +119,18 @@ fn vector_extra_data_streaming_and_viewer_strings() {
         e.register(0x00ff_332c, |_, _| Ret::default());
         let vt = e.mem.alloc(0x90);
         e.mem.set_u32(vt + 0x84, 0x00ff_332c);
-        e.register(THREE_FLOATS_LOAD, |e, a| {
-            e.mem.set_u32(a[0], 0x3f80_0000);
-            e.mem.set_u32(a[0] + 4, 0x7f80_0001);
-            e.mem.set_u32(a[0] + 8, 0xc040_0000);
-            Ret::default()
-        });
         let seq = std::rc::Rc::new(std::cell::Cell::new(0u32));
         let s = seq.clone();
         e.register_double(FAKE_READ, move |e, a| {
             let n = s.get();
             s.set(n + 1);
-            e.mem.set_u32(a[1], 0x3f80_0000 + (n << 20));
+            if a[2] == 12 {
+                e.mem.set_u32(a[1], 0x3f80_0000);
+                e.mem.set_u32(a[1] + 4, 0x7f80_0001);
+                e.mem.set_u32(a[1] + 8, 0xc040_0000);
+            } else {
+                e.mem.set_u32(a[1], 0x3f80_0000 + (n << 20));
+            }
             a[2].into_ret()
         });
         let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);

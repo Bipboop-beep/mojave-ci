@@ -9,7 +9,6 @@ use engine_typed::nimain::{material, NIMAIN};
 const MATERIAL_MAP: u32 = 0x011f_5e34;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const REF_OBJECT_COUNT: u32 = 0x011f_4400;
-const MAP_GET_NEXT: u32 = 0x00a8_f770;
 const MAP_REMOVE_ALL: u32 = 0x00aa_01f0;
 const MAP_SET_AT: u32 = 0x00a6_e980;
 const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
@@ -17,6 +16,7 @@ const FREE_BLOCK: u32 = 0x00aa_10f0;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const FAKE_NOTIFY: u32 = 0x00ff_2950;
+const FAKE_MAP_HASH: u32 = 0x00ff_2954;
 
 #[test]
 fn material_rtti_and_unload_all() {
@@ -41,9 +41,15 @@ fn material_rtti_and_unload_all() {
             e.mem.set_u32(live_str - 8, 5);
             e.mem.set_u32(EMPTY_FIXED_STRING, empty_str);
 
+            let map_vt = e.mem.alloc(0x10);
+            e.register(FAKE_MAP_HASH, move |_, a| {
+                if a[1] == empty_str { 1u32 } else { 2u32 }.into_ret()
+            });
+            e.mem.set_u32(map_vt + 4, FAKE_MAP_HASH);
             let map = e.mem.alloc(0x10);
             let buckets = e.mem.alloc(0x10);
             e.mem.set_u32(MATERIAL_MAP, map);
+            e.mem.set_u32(map, map_vt);
             e.mem.set_u32(map + 4, if c.word(0) == 0 { 0 } else { 3 });
             e.mem.set_u32(map + 8, buckets);
 
@@ -55,32 +61,21 @@ fn material_rtti_and_unload_all() {
             e.mem.set_u32(mat1, vt);
             e.mem.set_u32(mat2, vt);
             if c.word(0) == 2 {
-                e.mem.set_u32(buckets + 4, 0x1001);
+                let item1 = e.mem.alloc(0x0c);
+                let item2 = e.mem.alloc(0x0c);
+                let item3 = e.mem.alloc(0x0c);
+                e.mem.set_u32(item1, item2);
+                e.mem.set_u32(item1 + 4, empty_str);
+                e.mem.set_u32(item1 + 8, mat1);
+                e.mem.set_u32(item2, 0);
+                e.mem.set_u32(item2 + 4, empty_str);
+                e.mem.set_u32(item2 + 8, 0);
+                e.mem.set_u32(item3, 0);
+                e.mem.set_u32(item3 + 4, live_str);
+                e.mem.set_u32(item3 + 8, mat2);
+                e.mem.set_u32(buckets + 4, item1);
+                e.mem.set_u32(buckets + 8, item3);
             }
-            let step = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let s = step.clone();
-            e.register_double(MAP_GET_NEXT, move |e, a| {
-                let n = s.get();
-                s.set(n + 1);
-                match n {
-                    0 => {
-                        e.mem.set_u32(a[1], 0x1002);
-                        e.mem.set_u32(a[2], empty_str);
-                        e.mem.set_u32(a[3], mat1);
-                    }
-                    1 => {
-                        e.mem.set_u32(a[1], 0x1003);
-                        e.mem.set_u32(a[2], live_str);
-                        e.mem.set_u32(a[3], 0);
-                    }
-                    _ => {
-                        e.mem.set_u32(a[1], 0);
-                        e.mem.set_u32(a[2], live_str);
-                        e.mem.set_u32(a[3], mat2);
-                    }
-                }
-                Ret::default()
-            });
             vec![]
         })
         .run()

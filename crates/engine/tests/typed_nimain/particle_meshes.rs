@@ -495,7 +495,6 @@ fn particle_meshes_get_viewer_strings() {
         all_viewer_doubles(e);
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         e.register(0x00a3_05b0, |_, _| Ret::default());
-        e.register(0x00a7_fb20, |_, _| 0x7777_0002u32.into_ret());
         e.mem.set_u32(MESH_RTTI, 0x5151_0abc);
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());

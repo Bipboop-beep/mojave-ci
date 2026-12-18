@@ -1,6 +1,7 @@
 //! `NiMaterial`: RTTI, global material map walk, constructor, deleting destructor, and the
 //! material map's scalar deleting destructors.
 
+use super::default_av_object_palette;
 use super::helpers::{
     empty_fixed_string, name_add_ref, name_release, ni_free, ni_sized_delete,
     INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT, NI_REF_OBJECT_VTABLE, REF_OBJECT_COUNT,
@@ -19,8 +20,7 @@ const NI_MATERIAL_SIZE: u32 = 0xc;
 const MATERIAL_NAME_OFFSET: u32 = 0x8;
 const MATERIAL_NOTIFY_SLOT: u32 = 0x50;
 
-/// Map helpers not yet native: `GetNext` (`00a8f770`) and `RemoveAt` (`00aa0250`).
-const MAP_GET_NEXT: u32 = 0x00a8_f770;
+/// Map helper not yet native: `RemoveAt` (`00aa0250`).
 const MAP_REMOVE_KEY: u32 = 0x00aa_0250;
 
 // Typed from 00a8f860
@@ -60,7 +60,17 @@ pub fn unload_all_materials(e: &mut Engine) {
         }
         let mut map = map;
         loop {
-            e.call(MAP_GET_NEXT, &args![map, iterator, key, value]);
+            typed_call!(
+                super::FAMILY,
+                0x00a8_f770,
+                default_av_object_palette::map_get_next(
+                    e,
+                    Ptr::new(map),
+                    Ptr::new(iterator),
+                    Ptr::new(key),
+                    Ptr::new(value)
+                )
+            );
             let object = e.mem.u32(value);
             if object != 0 {
                 e.vcall(object, MATERIAL_NOTIFY_SLOT, &args![]);

@@ -1,6 +1,7 @@
 //! `NiTransform`: inequality comparison and binary stream load (`00a86c30`, `00a86c80`;
 //! `MakeIdentity` lives in `dispatch::math`).
 
+use super::color;
 use super::helpers::stream_io_stack;
 use super::matrix3;
 use engine_core::ptr::Ptr;
@@ -10,9 +11,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const FIELD_TRANSLATE: u32 = 0x24;
 const FIELD_SCALE: u32 = 0x30;
 const FLOAT_BYTES: u32 = 4;
-
-/// Unconverted `NiPoint3::LoadBinary` (`thiscall(point, stream)`).
-const POINT_LOAD_BINARY: u32 = 0x00a5_9be0;
 
 // Typed from 00a86c30
 /// `NiTransform::operator!=`: compares rotation, translation and scale (NaN scales count as unequal).
@@ -52,9 +50,10 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_9a30,
         matrix3::load_binary(e, this, stream)
     );
-    e.call(
-        POINT_LOAD_BINARY,
-        &args![base.wrapping_add(FIELD_TRANSLATE), stream],
+    typed_call!(
+        super::FAMILY,
+        0x00a5_9be0,
+        color::color_load_binary(e, Ptr::new(base.wrapping_add(FIELD_TRANSLATE)), stream)
     );
     stream_io_stack(
         e,
