@@ -74,6 +74,7 @@ pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
 pub mod effects;
 pub mod geometry;
+pub mod image_space;
 pub mod layout;
 pub mod lighting;
 pub mod loaders;
@@ -1047,6 +1048,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_vb_blocks::funcs());
     all.extend(d3d_vertex_packers::funcs());
     all.extend(d3d_xenon_decl::funcs());
+    all.extend(image_space::funcs());
     all.extend(passes_2x::funcs());
     all
 }

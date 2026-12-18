@@ -80,6 +80,8 @@ mod dx9_renderer;
 mod dx9_renderer_ops;
 #[path = "typed_shader/effects.rs"]
 mod effects;
+#[path = "typed_shader/image_space.rs"]
+mod image_space;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
 #[path = "typed_shader/misc.rs"]

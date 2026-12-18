@@ -22,7 +22,7 @@ fn pages(e: &mut Engine) {
 
 /// The callees' doubles, shared by every test: the interlocked imports, `memset`, `MakePath`,
 /// the formatter, the two compiles and the two profiles.
-fn stand_ins(e: &mut Engine) {
+pub(super) fn stand_ins(e: &mut Engine) {
     e.register(0x00fd_f1c0, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -68,7 +68,7 @@ fn stand_ins(e: &mut Engine) {
 }
 
 /// A counted object with the stand-in vtable.
-fn counted(e: &mut Engine, count: u32) -> u32 {
+pub(super) fn counted(e: &mut Engine, count: u32) -> u32 {
     let object = e.mem.alloc(0x10);
     set(e, object, OBJECT_VTABLE);
     set(e, object + 4, count);
