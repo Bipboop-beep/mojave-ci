@@ -239,7 +239,7 @@ esac
 sha=$(sha256 "$stage/app/nv-viewer" | cut -d ' ' -f 1)
 launcher_sha=$(sha256 "$stage/nv-rs" | cut -d ' ' -f 1)
 # The source link in every mode: any archive that gets out names its source.
-source="Source: https://github.com/slaterain/nv-rs/tree/$commit"
+source="Source: https://github.com/phase-1ne/nv-rs/tree/$commit"
 # Without the game (every GitHub build): said as it is, with what happens before publishing.
 [ -n "$game" ] || note "Checked against the game: not where it was built (no game there). A package the project publishes is checked first against the game's own FalloutNV.exe (package-check --game --max-run 4096: no data of the game's program in this program), and that check's date and result are published beside the archive (its name with .CHECKED.txt for .tar.gz)."
 [ "$game_later" = 0 ] || note "A release package: it is published only with that CHECKED.txt beside it."

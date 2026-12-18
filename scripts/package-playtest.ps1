@@ -137,7 +137,7 @@ try {
         [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding($false)))
     }
     $sha = (Get-FileHash -LiteralPath (Join-Path $stage 'app/FalloutNV.exe') -Algorithm SHA256).Hash
-    $source = if ($TestBuild) { 'test build, not for release' } else { "Source: https://github.com/slaterain/nv-rs/tree/$commit" }
+    $source = if ($TestBuild) { 'test build, not for release' } else { "Source: https://github.com/phase-1ne/nv-rs/tree/$commit" }
     @("nv-rs Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Platform: Windows x64, Cargo profile $CargoProfile", $source) |
         Set-Content -LiteralPath (Join-Path $stage 'BUILD.txt') -Encoding ascii
 

@@ -85,7 +85,7 @@ function Package([string]$case, [byte[]]$program, [string]$commit, [string]$buil
     $build = @("nv-rs linux-x86_64 preview test", "Source commit: $commit", "app/nv-viewer SHA256: $programSum",
         "nv-rs SHA256: $(Sha $nvrs)",
         "Platform: linux-x86_64 (x86_64-unknown-linux-gnu), Cargo profile release", $built,
-        "Source: https://github.com/slaterain/nv-rs/tree/$commit")
+        "Source: https://github.com/phase-1ne/nv-rs/tree/$commit")
     [System.IO.File]::WriteAllText((Join-Path $package 'BUILD.txt'), (($build -join "`n") + "`n"))
     $archive = Join-Path $dir "$name.tar.gz"
     $ErrorActionPreference = 'Continue'
