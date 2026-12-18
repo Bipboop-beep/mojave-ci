@@ -7618,10 +7618,14 @@ pub fn wheel_collide_callback(
 
 // Typed from 00e392f0
 pub fn hkp_vehicle_instance_apply_action(e: &mut Engine, this: Ptr, step_info: u32) {
-    const HKP_VEHICLE_INSTANCE_APPLY_ACTION_TARGET: u32 = 0x00e3_9190;
-    e.call(
-        HKP_VEHICLE_INSTANCE_APPLY_ACTION_TARGET,
-        &args![this, step_info],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_9190,
+        crate::havok::vehicle_instance::hkpvehicleinstance_group::hkp_vehicle_instance_step_vehicle(
+            e,
+            crate::word_as(this),
+            crate::word_as(step_info)
+        )
     );
 }
 

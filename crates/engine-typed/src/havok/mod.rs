@@ -243,6 +243,7 @@ pub mod transform_shape;
 pub mod triangle_shape;
 pub mod unary_action;
 pub mod vector_geometry;
+pub mod vehicle_instance;
 pub mod vehicle_meshes;
 pub mod velocity_constraint_motor;
 pub mod viewers;
@@ -1657,6 +1658,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(vehicle_instance::funcs());
     all.extend(transform_and_triangle::funcs());
     all.extend(springs_and_storage::funcs());
     all.extend(island_solver::funcs());

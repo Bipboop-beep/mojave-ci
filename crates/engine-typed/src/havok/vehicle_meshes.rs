@@ -2061,7 +2061,15 @@ pub fn hkp_vehicle_instance_clone(e: &mut Engine, this: Ptr, holder: u32, argume
         .call(0x00e3_8b20, &engine_core::args![block, body])
         .ptr::<()>()
         .addr();
-    e.call(0x00e3_9480, &args![c, t]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_9480,
+        crate::havok::vehicle_instance::hkpvehicleinstance_group::copies_the_instance_state(
+            e,
+            crate::word_as(c),
+            crate::word_as(t)
+        )
+    );
     e.mem.set_u32(c + FIELD_8, 0);
     e.mem.set_u32(c + FIELD_C, 0);
     e.mem.set_u32(c + FIELD_18, body);
