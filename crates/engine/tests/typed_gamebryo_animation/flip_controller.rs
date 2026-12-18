@@ -354,6 +354,7 @@ fn animation_flip_register_streamables() {
         flip_controller::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x00a5_7780])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -801,7 +802,7 @@ fn animation_flip_link_object() {
         flip_controller::link_object(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .goes_by_address(&[0x0060_bef0, 0x0060_c120])
+    .goes_by_address(&[0x0060_bef0, 0x0060_c120, 0x00a5_7630])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);

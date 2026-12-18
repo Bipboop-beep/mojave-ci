@@ -25,6 +25,8 @@ const EXTERNAL: &[u32] = &[
     0x0096_a610,
     0x00a5_bdd0,
     0x00a5_9c60,
+    0x00a5_d3d0,
+    0x00a5_d430,
     0x00a8_9af0,
     0x0096_ae90,
 ];
@@ -94,7 +96,13 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         e.mem.set_u32(slot, obj);
         e.mem.set_u32(em + 0x54, obj);
     }
-    for page in [0x0120_4000, 0x011f_4000, 0x0102_9000, 0x0101_2000] {
+    for page in [
+        0x0120_4000,
+        0x011f_4000,
+        0x0109_b000,
+        0x0102_9000,
+        0x0101_2000,
+    ] {
         e.map(page, 4096);
     }
     e.mem.set_f64(0x0102_9790, 32767.0);
@@ -105,13 +113,13 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         0x00c2_f4f0,
         0x00c3_1af0,
         0x00c3_1b10,
-        0x00c3_1750,
+        0x00a5_d3d0,
+        0x00a5_d430,
         0x00a8_9af0,
         0x00c2_23b0,
         0x00a6_45b0,
         0x00c2_d6d0,
         0x00a6_3430,
-        0x00c3_17e0,
         0x00c2_2530,
         0x00c2_2780,
         0x00aa_10f0,
@@ -940,8 +948,20 @@ fn process_clone_returns_on_emitter_lookup_miss() {
         .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0]), Input::Of(&[0])])
         .setup(|e, c| {
-            let World { em, ctx, .. } = setup(e, c);
-            e.register(0x00a5_3c30, |_, _| false.into_ret());
+            let World { em, ctx, dst, .. } = setup(e, c);
+            // `modifier_base::process_clone` writes `clone + 0x10` unconditionally after its
+            // first lookup, so return `dst` on that first call and miss on `array_emitter`'s.
+            let mut calls = 0u32;
+            e.register_double(0x00a5_3c30, move |e, a| {
+                let n = calls;
+                calls += 1;
+                if n == 0 {
+                    e.mem.set_u32(a[2], dst);
+                    true.into_ret()
+                } else {
+                    false.into_ret()
+                }
+            });
             vec![em, ctx]
         })
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])

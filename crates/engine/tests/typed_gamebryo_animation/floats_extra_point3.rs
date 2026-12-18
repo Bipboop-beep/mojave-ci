@@ -343,6 +343,7 @@ fn load_binary_reads_the_index() {
         floats_extra_point3::load_binary(Ptr<_>, Ptr<_>)
     ))
     .local_at(0x00ee_a200, 3, 4)
+    .goes_by_address(&[0x00a5_71a0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         exe_data(e);

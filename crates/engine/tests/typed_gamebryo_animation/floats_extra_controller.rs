@@ -124,6 +124,7 @@ fn copy_members_assigns_the_counted_name() {
         floats_extra_controller::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a3_8ef0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -257,7 +258,7 @@ fn create_clone_builds_copies_and_takes_the_index() {
         e.mem.set_u32(this.wrapping_add(EXTRA_DATA_NAME), name);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
     .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
@@ -437,6 +438,7 @@ fn load_binary_reads_the_index_and_an_old_link() {
         floats_extra_controller::load_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a5_71a0])
     .inputs(&[
         Input::Of(&[0x0a01_0068, 0x0a01_0067, 0]),
         Input::Of(&[0, 1, 4, 0xffff_ffff]),
@@ -476,6 +478,7 @@ fn save_binary_writes_the_index() {
         floats_extra_controller::save_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a5_7130])
     .inputs(&[Input::Of(&[0, 1, 4, 0xffff_ffff]), Input::Of(&[0, 0x100])])
     .setup(|e, case| {
         world(e);

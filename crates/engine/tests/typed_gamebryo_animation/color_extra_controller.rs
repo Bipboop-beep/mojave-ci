@@ -336,7 +336,7 @@ fn create_clone_builds_and_copies() {
         0x00a4_fb80,
         color_extra_controller::create_clone(Ptr, Ptr) -> Ptr
     ))
-    .goes_by_address(&[0x00a5_72a0, 0x00c3_12f0])
+    .goes_by_address(&[0x00a3_8ef0, 0x00a5_72a0, 0x00c3_12f0])
     .inputs(&[Input::Flag, Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -383,7 +383,7 @@ fn link_object_of_an_old_file_wraps_the_colour_data() {
         0x00a4_fc00,
         color_extra_controller::link_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_bd10])
+    .goes_by_address(&[0x00a3_bd10, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,

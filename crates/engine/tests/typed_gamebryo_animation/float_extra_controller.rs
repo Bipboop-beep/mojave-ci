@@ -162,7 +162,7 @@ fn create_clone_builds_and_copies() {
         e.mem.set_u32(this.wrapping_add(0x38), name);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
     .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();

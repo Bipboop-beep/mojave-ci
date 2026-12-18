@@ -530,7 +530,7 @@ fn create_clone_copies_the_members() {
         let this = e.mem.alloc(0x38);
         vec![this, case.word(1)]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a3_8ef0, 0x00aa_13e0])
     .run()
     .assert_same();
 }

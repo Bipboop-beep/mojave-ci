@@ -264,7 +264,7 @@ fn link_object_makes_the_interpolator_of_old_files() {
         0x00a4_b4b0,
         material_color_controller::link_object(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a4_95f0])
+    .goes_by_address(&[0x00a4_95f0, 0x00a5_7630])
     .inputs(&[
         Input::Flag,
         Input::Flag,
