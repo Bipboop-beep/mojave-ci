@@ -1120,7 +1120,7 @@ const NI_FREE_SIZED: u32 = 0x00aa_1460;
 /// `thiscall` with the flags: the destructor (`00e88b00`), then with bit 0 the 0x1100 bytes go
 /// back (`00aa1460`). Answers `this`.
 pub fn fn_00e88bf0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e88b00(e, this);
+    e.call(0x00e8_8b00, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED, &args![this, 0x1100u32]);
     }

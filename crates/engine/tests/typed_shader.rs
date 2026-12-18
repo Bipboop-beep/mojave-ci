@@ -35,6 +35,8 @@ mod creators;
 mod d3d_creators_buffers;
 #[path = "typed_shader/d3d_pass_cache.rs"]
 mod d3d_pass_cache;
+#[path = "typed_shader/d3d_render_state.rs"]
+mod d3d_render_state;
 #[path = "typed_shader/d3d_shader_decl_interface.rs"]
 mod d3d_shader_decl_interface;
 #[path = "typed_shader/d3d_shader_factory.rs"]

@@ -49,6 +49,7 @@ pub mod d3d_hlsl_shaders;
 pub mod d3d_pass;
 pub mod d3d_program_cache;
 pub mod d3d_program_creators;
+pub mod d3d_render_state;
 pub mod d3d_renderer_helpers;
 pub mod d3d_renderer_misc;
 pub mod d3d_shader;
@@ -579,6 +580,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_pass::funcs());
     all.extend(d3d_program_cache::funcs());
     all.extend(d3d_program_creators::funcs());
+    all.extend(d3d_render_state::funcs());
     all.extend(d3d_renderer_helpers::funcs());
     all.extend(d3d_renderer_misc::funcs());
     all.extend(d3d_shader::funcs());
