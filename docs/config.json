@@ -1,0 +1,1146 @@
+{
+  "systems": {
+    "fallout": {
+      "name": "Fallout game logic",
+      "blurb": "AI, combat, quests, scripts, the world, forms, the Pip-Boy and menus",
+      "crates": [
+        "engine-fallout-ai",
+        "engine-fallout-cell",
+        "engine-fallout-env",
+        "engine-fallout-facegen",
+        "engine-fallout-forms",
+        "engine-fallout-interface",
+        "engine-fallout-magic",
+        "engine-fallout-misc",
+        "engine-fallout-pathfinding",
+        "engine-fallout-script",
+        "engine-fallout-unplaced-a",
+        "engine-fallout-unplaced-b"
+      ]
+    },
+    "havok": {
+      "name": "Havok",
+      "blurb": "Physics: collisions, ragdolls, constraints and the simulation",
+      "crates": [
+        "engine-havok"
+      ],
+      "story": "One 4,066-file pull request translated Havok on 18 October.",
+      "links": [
+        {
+          "label": "#221",
+          "url": "https://github.com/slaterain/nv-rs/pull/221"
+        }
+      ]
+    },
+    "gamebryo": {
+      "name": "Gamebryo",
+      "blurb": "The 3D engine: scene graph, animation, particles, renderer and file streams",
+      "crates": [
+        "engine-gamebryo"
+      ]
+    },
+    "bethesda": {
+      "name": "Bethesda engine",
+      "blurb": "Bethesda's shared layer: shaders, audio, menus, archives and system code",
+      "crates": [
+        "engine-bs"
+      ]
+    },
+    "core": {
+      "name": "Core and C runtime",
+      "blurb": "Memory, strings, maths, threads and start-up",
+      "crates": [
+        "engine-core"
+      ]
+    },
+    "speedtree": {
+      "name": "SpeedTree",
+      "blurb": "The Mojave's trees and plants",
+      "crates": [
+        "engine-speedtree"
+      ],
+      "story": "First system to go fully native on 6 December.",
+      "links": [
+        {
+          "label": "#1432",
+          "url": "https://github.com/slaterain/nv-rs/pull/1432"
+        }
+      ]
+    }
+  },
+  "aliases": {
+    "sha256:e20b1abfabaefafd3a087e3293b4f93179047be4bf1110e87dc2e1398cbb9c5a": "dangerouslyskippermissions",
+    "pt3r": "pt3r-dot-dev",
+    "pt3r.dev": "pt3r-dot-dev",
+    "lumarans": "LuMarans30",
+    "abusager": "abusager13",
+    "mohammed aladwan": "abusager13",
+    "mohammed ibrahim aladwan": "abusager13"
+  },
+  "links": {
+    "repo": "https://github.com/phase-1ne/nv-rs",
+    "playtest": "https://github.com/slaterain/nv-rs/releases/latest",
+    "build": "https://github.com/phase-1ne/nv-rs/blob/main/CONTRIBUTING.md#build-and-run",
+    "report": "https://github.com/phase-1ne/nv-rs/issues",
+    "reporting_guide": "https://github.com/phase-1ne/nv-rs/blob/main/CONTRIBUTING.md#reporting-bugs",
+    "batches": "https://github.com/phase-1ne/nv-rs/blob/main/NATIVE-BATCHES.md",
+    "converting": "https://github.com/phase-1ne/nv-rs/blob/main/CONTRIBUTING.md#how-to-convert-a-file",
+    "claims": "https://github.com/slaterain/nv-rs/issues",
+    "pulls": "https://github.com/phase-1ne/nv-rs/pulls",
+    "discord": "https://discord.gg/pn5kjZJJxx",
+    "upstream": "https://github.com/slaterain/nv-rs",
+    "legal": "https://github.com/phase-1ne/nv-rs/blob/main/LEGAL.md",
+    "kofi": "https://ko-fi.com/slater41n"
+  },
+  "upcoming": [
+    {
+      "what": "Havok batches, fork PR #38",
+      "who": "Bipboop-beep",
+      "adds": 971,
+      "system": "havok",
+      "status": "In review",
+      "url": "https://github.com/phase-1ne/nv-rs/pull/38"
+    },
+    {
+      "what": "NiStream, fork PR #43",
+      "who": "Lau5555",
+      "adds": 86,
+      "system": "gamebryo",
+      "status": "In review",
+      "url": "https://github.com/phase-1ne/nv-rs/pull/43"
+    }
+  ],
+  "milestones": [
+    {
+      "date": "2026-10-03",
+      "title": "nv-rs goes public",
+      "text": "slaterain publishes the engine and opens it to contributors.",
+      "links": [
+        {
+          "label": "first commit",
+          "url": "https://github.com/slaterain/nv-rs/commit/0bfde3aaa9b7f8e8579a6107eb4b9be89d7332d3"
+        }
+      ]
+    },
+    {
+      "date": "2026-10-07",
+      "title": "The first community pull requests",
+      "tag": "Community",
+      "text": "Days after launch, chasmlol's viewer work is the first outside pull request merged. Goodsprings goes from about 180 to about 300 frames per second. His crafting, terminals, hacking, Caravan, casinos, companions and weapon mods merge that day.",
+      "links": [
+        {
+          "label": "#12",
+          "url": "https://github.com/slaterain/nv-rs/pull/12"
+        },
+        {
+          "label": "#11",
+          "url": "https://github.com/slaterain/nv-rs/pull/11"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "title": "nv-rs 1.0",
+      "chart": "nv-rs 1.0 released",
+      "text": "The whole game is playable on Windows, Linux and macOS in the first release, with 2,180 native functions. 1.0.1 fixes a Tale of Two Wastelands crash 14 hours later.",
+      "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.0",
+      "links": [
+        {
+          "label": "v1.0",
+          "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.0"
+        },
+        {
+          "label": "v1.0.1",
+          "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.0.1"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "title": "nv-rs 1.1",
+      "text": "The second release, with 5,159 native functions.",
+      "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.1",
+      "links": [
+        {
+          "label": "v1.1",
+          "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.1"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "title": "SpeedTree is fully native",
+      "tag": "First system at 100%",
+      "text": "slaterain integrates dangerouslyskippermissions' SpeedTree batches. All 732 functions for the Mojave's trees and plants are native, a first for an engine system.",
+      "links": [
+        {
+          "label": "#1338",
+          "url": "https://github.com/slaterain/nv-rs/pull/1338"
+        },
+        {
+          "label": "#1424",
+          "url": "https://github.com/slaterain/nv-rs/pull/1424"
+        },
+        {
+          "label": "#1432",
+          "url": "https://github.com/slaterain/nv-rs/pull/1432"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "title": "slaterain's last upstream change",
+      "url": "https://github.com/slaterain/nv-rs/pull/1527",
+      "text": "Six player fixes cover physics and Sleep/Wait freezes plus Vault 21 and texture crashes. Upstream main hasn't changed since. Dozens of pull requests remain open.",
+      "links": [
+        {
+          "label": "#1527",
+          "url": "https://github.com/slaterain/nv-rs/pull/1527"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "title": "The fork's record day",
+      "tag": "Record",
+      "text": "355 commits in one day, and the fork's largest pull request: 27 batches, 710 files, +417,520 lines.",
+      "url": "https://github.com/phase-1ne/nv-rs/pull/26",
+      "links": [
+        {
+          "label": "fork #26",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/26"
+        },
+        {
+          "label": "fork #25",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/25"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "title": "First pull request merged on the fork",
+      "text": "Bipboop-beep's bs-011: BSPSysArrayEmitter and its object array.",
+      "url": "https://github.com/phase-1ne/nv-rs/pull/33",
+      "links": [
+        {
+          "label": "fork #33",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/33"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-17",
+      "title": "The fork's first community train",
+      "text": "Bipboop-beep's Havok batches and pt3r-dot-dev's save-loading hang, LOD and JohnnyGuitar fixes land together.",
+      "url": "https://github.com/phase-1ne/nv-rs/pull/42",
+      "links": [
+        {
+          "label": "fork #36",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/36"
+        },
+        {
+          "label": "fork #37",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/37"
+        },
+        {
+          "label": "fork #39",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/39"
+        },
+        {
+          "label": "fork #41",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/41"
+        },
+        {
+          "label": "fork #42",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/42"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "title": "Gamebryo lands",
+      "tag": "Gamebryo",
+      "text": "2,169 Gamebryo functions land on the fork in one bundle. The 3D engine goes from 56% to 98% native.",
+      "url": "https://github.com/phase-1ne/nv-rs/commit/dffdfc5c87",
+      "links": [
+        {
+          "label": "dffdfc5",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/dffdfc5c87"
+        }
+      ]
+    }
+  ],
+  "people": {
+    "Bipboop-beep": {
+      "github": "Bipboop-beep",
+      "role": "Havok physics, Bethesda batches and the fork's first native pull requests."
+    },
+    "Lau5555": {
+      "github": "Lau5555",
+      "role": "Native batches, with Gamebryo's NiStream in review."
+    },
+    "pt3r-dot-dev": {
+      "github": "pt3r-dot-dev",
+      "role": "Native AI batches, the save-loading hang fix, LOD fixes and JohnnyGuitar's book commands."
+    },
+    "LuMarans30": {
+      "github": "LuMarans30",
+      "role": "Crash fixes, such as a missing equipment form stopping actor animations."
+    },
+    "scorpia": {
+      "github": "",
+      "role": "Thousands of native functions across the actor, sound, forms and magic code."
+    },
+    "chazmm": {
+      "github": "chasmlol",
+      "role": "Early translation and engine work."
+    },
+    "zzxxbartfiolxxzz-design": {
+      "github": "Playcon",
+      "role": ""
+    },
+    "sonicrules1234_ai": {
+      "github": "sonicrules1234",
+      "role": "SpeedTree and native batches."
+    },
+    "grazelandsnomad": {
+      "github": "grazelandsnomad",
+      "role": ""
+    },
+    "MeatisOmalley": {
+      "github": "MeatisOmalley",
+      "role": ""
+    },
+    "dangerouslyskippermissions": {
+      "github": "5omeOtherGuy",
+      "role": "Runs the community fork, integrates batches, leads trains and updates the batch list."
+    },
+    "abusager13": {
+      "github": "virlwing",
+      "role": ""
+    },
+    "Daniel Eriksson": {
+      "github": "daern91",
+      "role": ""
+    }
+  },
+  "featured": [
+    "Bipboop-beep",
+    "Lau5555",
+    "pt3r-dot-dev",
+    "LuMarans30"
+  ],
+  "creator": {
+    "name": "slaterain",
+    "aka": [
+      "slaterain on GitHub",
+      "slater41n on Ko-fi"
+    ],
+    "github": "slaterain",
+    "lead": "nv-rs exists because of slaterain.",
+    "text": "He translated the entire game into Rust, 99.95% within 27 days of launch. He marked all {total} functions with their original addresses and checked each against the original game. He shipped nv-rs 1.0, 1.0.1 and 1.1 for Windows, Linux and macOS. You could play from the opening through the DLCs. He wrote the first native code and the largest native function. He also built the batch list and checks the whole community uses today. Every count here builds on his work. slaterain leads the project and has the final say.",
+    "history": [
+      {
+        "date": "2026-10-03",
+        "title": "nv-rs goes public",
+        "text": "He published the engine and contribution guide on day one."
+      },
+      {
+        "date": "2026-10-06",
+        "title": "Translating the game",
+        "stat": "99.95%",
+        "unit": "of the game by 30 Oct",
+        "text": "He translated one function at a time into Rust, marked its original address and checked it against the game.",
+        "links": [
+          {
+            "label": "#247",
+            "url": "https://github.com/slaterain/nv-rs/pull/247"
+          },
+          {
+            "label": "#262",
+            "url": "https://github.com/slaterain/nv-rs/pull/262"
+          },
+          {
+            "label": "#1365",
+            "url": "https://github.com/slaterain/nv-rs/pull/1365"
+          }
+        ]
+      },
+      {
+        "date": "2026-10-18",
+        "title": "All of Havok in one pull request",
+        "stat": "4,066",
+        "unit": "files, +224,764 lines",
+        "text": "He translated all of Havok physics and split the engine into crates. That put the total at 27,532 functions.",
+        "links": [
+          {
+            "label": "#221",
+            "url": "https://github.com/slaterain/nv-rs/pull/221"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-04",
+        "title": "The whole game plays",
+        "text": "The open world, quests, dialogue, combat, V.A.T.S. and the DLCs all ran on translated code."
+      },
+      {
+        "date": "2026-11-06",
+        "title": "Fixes, launcher and the first native code",
+        "stat": "+7.1%",
+        "unit": "frame rate in Goodsprings",
+        "text": "He added the fixes preset (uncapped frame rate and more), Windows launcher and native Rust for the 29 most-called functions.",
+        "links": [
+          {
+            "label": "#301",
+            "url": "https://github.com/slaterain/nv-rs/pull/301"
+          },
+          {
+            "label": "#304",
+            "url": "https://github.com/slaterain/nv-rs/pull/304"
+          },
+          {
+            "label": "#307",
+            "url": "https://github.com/slaterain/nv-rs/pull/307"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-08",
+        "title": "A new renderer",
+        "stat": "21,776",
+        "unit": "textures matched byte for byte",
+        "text": "Direct3D 9 on wgpu: all 15,791 of the game's shaders converted, Vulkan by default, Metal on macOS, and a pure-Rust texture loader with no Windows dependency.",
+        "links": [
+          {
+            "label": "#343",
+            "url": "https://github.com/slaterain/nv-rs/pull/343"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-14",
+        "title": "The script extenders, built in",
+        "stat": "654",
+        "unit": "xNVSE commands",
+        "text": "xNVSE and its new script compiler, JIP LN NVSE (over 1,011 of its 1,118 commands and 174 of its 183 game patches), UI Organizer, JohnnyGuitar's commands and the Mod Configuration Menu, all rewritten in Rust.",
+        "links": [
+          {
+            "label": "#562",
+            "url": "https://github.com/slaterain/nv-rs/pull/562"
+          },
+          {
+            "label": "#563",
+            "url": "https://github.com/slaterain/nv-rs/pull/563"
+          },
+          {
+            "label": "#643",
+            "url": "https://github.com/slaterain/nv-rs/pull/643"
+          },
+          {
+            "label": "#937",
+            "url": "https://github.com/slaterain/nv-rs/pull/937"
+          },
+          {
+            "label": "#580",
+            "url": "https://github.com/slaterain/nv-rs/pull/580"
+          },
+          {
+            "label": "#1455",
+            "url": "https://github.com/slaterain/nv-rs/pull/1455"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-17",
+        "title": "Linux and macOS",
+        "text": "Every system got the game window, picture, sound and packages, including Apple silicon. The x87 maths and NaN rules were written in software.",
+        "links": [
+          {
+            "label": "#706",
+            "url": "https://github.com/slaterain/nv-rs/pull/706"
+          }
+        ]
+      },
+      {
+        "date": "2026-11-25",
+        "title": "64 pull requests in one day",
+        "stat": "64",
+        "unit": "merged on 25 Nov",
+        "text": "The project's busiest day came one day before 1.0 shipped."
+      },
+      {
+        "date": "2026-11-26",
+        "title": "nv-rs 1.0",
+        "stat": "14 h",
+        "unit": "to the 1.0.1 hotfix",
+        "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.0",
+        "text": "The first release for Windows, Linux and macOS, with mods, saves, settings and crash reports in one launcher.",
+        "links": [
+          {
+            "label": "v1.0",
+            "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.0"
+          },
+          {
+            "label": "v1.0.1",
+            "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.0.1"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-01",
+        "title": "The largest native function",
+        "stat": "4,022",
+        "unit": "lines of Rust",
+        "text": "He rewrote the player's per-frame PlayerCharacter::Update in native Rust.",
+        "links": [
+          {
+            "label": "#1293",
+            "url": "https://github.com/slaterain/nv-rs/pull/1293"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-04",
+        "title": "The handover and the batch list",
+        "text": "HANDOVER.md lists the work ahead. He split all remaining functions into 628 batches the community can claim and make native.",
+        "links": [
+          {
+            "label": "#1372",
+            "url": "https://github.com/slaterain/nv-rs/pull/1372"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-05",
+        "title": "nv-rs 1.1",
+        "stat": "5,159",
+        "unit": "native functions",
+        "text": "The second release.",
+        "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.1",
+        "links": [
+          {
+            "label": "v1.1",
+            "url": "https://github.com/slaterain/nv-rs/releases/tag/v1.1"
+          }
+        ]
+      },
+      {
+        "date": "2026-12-12",
+        "title": "Last changes before the hiatus",
+        "stat": "11,009",
+        "unit": "native on upstream main",
+        "text": "Community bundles merged on 8 Dec, then six player fixes: physics and Sleep/Wait freezes, Vault 21 and texture crashes. The community fork carries on from here.",
+        "links": [
+          {
+            "label": "#1496",
+            "url": "https://github.com/slaterain/nv-rs/pull/1496"
+          },
+          {
+            "label": "#1527",
+            "url": "https://github.com/slaterain/nv-rs/pull/1527"
+          }
+        ]
+      }
+    ],
+    "prs": 1116,
+    "records": [
+      {
+        "v": "1,116",
+        "l": "of upstream's 1,160 merged pull requests",
+        "url": "https://github.com/slaterain/nv-rs/pulls?q=is%3Apr+is%3Amerged+author%3Aslaterain"
+      },
+      {
+        "v": "64",
+        "l": "pull requests merged on 25 Nov alone"
+      },
+      {
+        "v": "3",
+        "l": "releases: 1.0, 1.0.1 and 1.1",
+        "url": "https://github.com/slaterain/nv-rs/releases"
+      }
+    ]
+  },
+  "built_on": [
+    {
+      "name": "xNVSE",
+      "url": "https://github.com/xNVSE/NVSE",
+      "who": "ianpatt, behippo, scruggsywuggsy the ferret, hlp, korri123, cnf13, jazzisparis, Demorome and contributors"
+    },
+    {
+      "name": "JIP LN NVSE",
+      "url": "https://github.com/jazzisparis/JIP-LN-NVSE",
+      "who": "jazzisparis"
+    },
+    {
+      "name": "UI Organizer",
+      "url": "https://github.com/jazzisparis/UIO-User-Interface-Organizer",
+      "who": "jazzisparis"
+    },
+    {
+      "name": "JohnnyGuitar NVSE",
+      "url": "https://github.com/carxt/JohnnyGuitarNVSE",
+      "who": "carxt and contributors"
+    },
+    {
+      "name": "fnv_decomp",
+      "url": "https://github.com/momusdigital/fnv_decomp",
+      "who": "the community decompilation, read as a reference for names and types"
+    }
+  ],
+  "upstream_ref": "upstream/main",
+  "models": {
+    "anthropic/claude-opus-5-5": {
+      "name": "Claude Opus 5.5",
+      "maker": "Anthropic"
+    },
+    "openai/gpt-6.1-sol": {
+      "name": "GPT-6.1 Sol",
+      "maker": "OpenAI"
+    },
+    "openai/gpt-6.3-astra": {
+      "name": "GPT-6.3 Astra",
+      "maker": "OpenAI"
+    },
+    "zhipuai/glm-5.3-flash": {
+      "name": "GLM-5.3 Flash",
+      "maker": "Zhipu AI"
+    }
+  },
+  "fork_story": {
+    "title": "The community fork starts",
+    "text": "The fork began on 1 December to test SpeedTree pull requests. By 11 December, upstream main had stopped at {upstream} native functions. That day the fork picked up there, first merging the native pull requests awaiting review:",
+    "after": "Those {merged} functions came from pull requests still open or closed unmerged upstream. The fork kept work from 24 upstream pull requests, 22 in full. On 12 December it became the community's integration fork. Its own integration work and agent batches took it past 35,000 in the next three days.",
+    "links": [
+      {
+        "label": "fork #1",
+        "url": "https://github.com/phase-1ne/nv-rs/pull/1"
+      },
+      {
+        "label": "Discussion #1524",
+        "url": "https://github.com/slaterain/nv-rs/discussions/1524"
+      }
+    ]
+  },
+  "fork_merges": [
+    {
+      "who": "scorpia",
+      "what": "native batches",
+      "adds": 3726
+    },
+    {
+      "who": "Bipboop-beep",
+      "what": "native batches, upstream #1501 and #1517",
+      "adds": 2244,
+      "url": "https://github.com/slaterain/nv-rs/pull/1528"
+    },
+    {
+      "who": "pt3r-dot-dev",
+      "what": "AI batches, upstream #1498",
+      "adds": 896,
+      "url": "https://github.com/slaterain/nv-rs/pull/1498"
+    },
+    {
+      "who": "dangerouslyskippermissions",
+      "what": "forms, env, AI, cell and unplaced batches, upstream #1495, #1500, #1506, #1507, #1509, #1512",
+      "adds": 522
+    },
+    {
+      "who": "Lau5555",
+      "what": "game sound, upstream #1511",
+      "adds": 37,
+      "url": "https://github.com/slaterain/nv-rs/pull/1511"
+    }
+  ],
+  "harness_notes": {
+    "Claude Code": "Anthropic's coding agent. Its commits name their model in a co-author line; some link a Claude Code session.",
+    "Amp": "Each agent commit links to an Amp thread that records the model and reasoning effort.",
+    "T3 Code": "A front end for running agent swarms. Gemini 4 Neon and Hydrogen ran in it for two upstream batches (#1507, #1509); five fork threads came through it into Amp.",
+    "Codex": "OpenAI's coding agent. GPT-6.3 Astra ran in it upstream (Discussion #1524), and #50 credits it; no commit names it, so it has no count here."
+  },
+  "milestone_notes": {
+    "all_translated": {
+      "title": "The whole game translated",
+      "n": "99.95% translated",
+      "text": "By 27 Oct, 99.8% of functions were in Rust. By 30 Oct, 27 days after launch, 99.95% were. The last few brought it to 47,770, each checked against the original.",
+      "links": [
+        {
+          "label": "#247",
+          "url": "https://github.com/slaterain/nv-rs/pull/247"
+        },
+        {
+          "label": "#262",
+          "url": "https://github.com/slaterain/nv-rs/pull/262"
+        },
+        {
+          "label": "#1365",
+          "url": "https://github.com/slaterain/nv-rs/pull/1365"
+        }
+      ]
+    },
+    "first_native": {
+      "text": "slaterain builds the typed seam and its differential tests, then rewrites the 29 most-called small functions in native Rust. Goodsprings runs 7.1% faster. On 9 Nov six native families run by default. Crowded streets run 10% faster.",
+      "links": [
+        {
+          "label": "#301",
+          "url": "https://github.com/slaterain/nv-rs/pull/301"
+        },
+        {
+          "label": "#304",
+          "url": "https://github.com/slaterain/nv-rs/pull/304"
+        },
+        {
+          "label": "#307",
+          "url": "https://github.com/slaterain/nv-rs/pull/307"
+        },
+        {
+          "label": "#322",
+          "url": "https://github.com/slaterain/nv-rs/pull/322"
+        },
+        {
+          "label": "#348",
+          "url": "https://github.com/slaterain/nv-rs/pull/348"
+        }
+      ]
+    }
+  },
+  "records": [
+    {
+      "stat": "2,114",
+      "unit": "functions",
+      "title": "One commit, 2,114 object methods",
+      "date": "2026-12-12",
+      "text": "dangerouslyskippermissions ports 2,114 object methods with a differential test for each reachable path.",
+      "links": [
+        {
+          "label": "c8d98c1",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/c8d98c19552c038cb84ca054ab31ea527b9b958e"
+        }
+      ]
+    },
+    {
+      "stat": "355",
+      "unit": "commits",
+      "title": "Busiest day on the fork",
+      "date": "2026-12-14",
+      "text": "The most commits in a day, by author date. The same day the fork merged its two largest pull requests.",
+      "links": [
+        {
+          "label": "fork #26",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/26"
+        },
+        {
+          "label": "fork #25",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/25"
+        }
+      ]
+    },
+    {
+      "stat": "+417,520",
+      "unit": "lines",
+      "title": "Largest merged pull request",
+      "date": "2026-12-14",
+      "text": "27 batches across 710 files, merged together with fork #25 (+411,488).",
+      "links": [
+        {
+          "label": "fork #26",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/26"
+        }
+      ]
+    },
+    {
+      "stat": "4,022",
+      "unit": "lines",
+      "title": "Largest native function",
+      "date": "2026-12-01",
+      "text": "slaterain's PlayerCharacter::Update, the player's per-frame update. The next largest are 1,475 and 1,339 lines (WinMain).",
+      "links": [
+        {
+          "label": "#1293",
+          "url": "https://github.com/slaterain/nv-rs/pull/1293"
+        }
+      ]
+    },
+    {
+      "stat": "1,213,264",
+      "unit": "lines",
+      "title": "Largest submission",
+      "text": "Bipboop-beep submitted 3,776 files upstream. The fork merges the native batches in parts.",
+      "links": [
+        {
+          "label": "#1528",
+          "url": "https://github.com/slaterain/nv-rs/pull/1528"
+        }
+      ]
+    },
+    {
+      "stat": "64",
+      "unit": "pull requests",
+      "title": "Most merged in one day",
+      "date": "2026-11-25",
+      "text": "On slaterain's busiest day upstream, 63 were his."
+    }
+  ],
+  "boss_fights": [
+    {
+      "name": "Actor::Update",
+      "text": "Every actor's per-frame update, the first item on the handover's AI list. By pt3r-dot-dev, 8 Dec.",
+      "links": [
+        {
+          "label": "e4bbf61",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/e4bbf61a340c21615d32db905fe5aa8ea3a37227"
+        },
+        {
+          "label": "#1498",
+          "url": "https://github.com/slaterain/nv-rs/pull/1498"
+        }
+      ]
+    },
+    {
+      "name": "Animation::Update",
+      "text": "The animation step, first on the handover's animation list. By scorpia, 8 Dec.",
+      "links": [
+        {
+          "label": "3336754",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/3336754ed747257c9c696ac42e3d6f47c3c1694d"
+        }
+      ]
+    },
+    {
+      "name": "WinMain",
+      "lines": 1339,
+      "text": "Where the game starts. By scorpia, 8 Dec.",
+      "links": [
+        {
+          "label": "3336754",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/3336754ed747257c9c696ac42e3d6f47c3c1694d"
+        }
+      ]
+    },
+    {
+      "name": "Actor::PickAnimations",
+      "lines": 1246,
+      "text": "How each actor picks its animations. By pt3r-dot-dev, 8 Dec.",
+      "links": [
+        {
+          "label": "e4bbf61",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/e4bbf61a340c21615d32db905fe5aa8ea3a37227"
+        }
+      ]
+    },
+    {
+      "name": "ActiveProcess::ProcessTravel",
+      "lines": 1262,
+      "text": "How AI travels the world. By dangerouslyskippermissions, 13 Dec.",
+      "links": [
+        {
+          "label": "419362c",
+          "url": "https://github.com/phase-1ne/nv-rs/commit/419362c7ce0cfd51713e39950054c8e803284571"
+        }
+      ]
+    },
+    {
+      "name": "PlayerCharacter::Update",
+      "lines": 4022,
+      "text": "The player's per-frame update, the largest native function. By slaterain, 1 Dec.",
+      "links": [
+        {
+          "label": "#1293",
+          "url": "https://github.com/slaterain/nv-rs/pull/1293"
+        }
+      ]
+    }
+  ],
+  "bug_hunts": [
+    {
+      "stat": "162",
+      "unit": "x87 instructions audited",
+      "date": "2026-10-29",
+      "title": "Why Doc Mitchell stared at the floor",
+      "text": "Diffing against a recording of the real game found the cause: Ghidra prints two x87 multiplies, DC C8+i and D8 C8+i, the same way, but they write to different registers. A symbolic x87 simulator checked all 162 across 111 functions and caught two more Havok physics bugs.",
+      "links": [
+        {
+          "label": "#259",
+          "url": "https://github.com/slaterain/nv-rs/pull/259"
+        },
+        {
+          "label": "#260",
+          "url": "https://github.com/slaterain/nv-rs/pull/260"
+        }
+      ]
+    },
+    {
+      "stat": "21,776",
+      "unit": "textures matched",
+      "date": "2026-11-08",
+      "title": "Doc Mitchell's blotchy carpet",
+      "text": "Microsoft's 64-bit library decoded 3,420 of the game's 21,776 textures differently than the game's original 32-bit library. slaterain rewrote the loader in pure Rust. Every texture now matches byte for byte.",
+      "links": [
+        {
+          "label": "#343",
+          "url": "https://github.com/slaterain/nv-rs/pull/343"
+        }
+      ]
+    },
+    {
+      "stat": "16",
+      "unit": "years hidden",
+      "date": "2026-11-07",
+      "title": "A crash the original survived by luck",
+      "text": "When you fit a weapon mod, the game deletes it, then checks if you're wearing it. The original never crashed here. Its memory pools separated the freed 12-byte entry from 16-byte objects by size. nv-rs now uses the same pools.",
+      "links": [
+        {
+          "label": "#315",
+          "url": "https://github.com/slaterain/nv-rs/pull/315"
+        },
+        {
+          "label": "#320",
+          "url": "https://github.com/slaterain/nv-rs/pull/320"
+        }
+      ]
+    },
+    {
+      "stat": "\"nv\"",
+      "unit": "fixed the grass",
+      "date": "2026-11-19",
+      "title": "Chunky grass on AMD and Intel",
+      "text": "The game never checks who made your graphics card. It picks how to draw the scene, including thin blades of grass, by the start of the driver file name: ati, nv or ig. Reporting NVIDIA's driver name and honoring ATI's coverage switch restored thin grass on AMD and Intel Vulkan cards.",
+      "links": [
+        {
+          "label": "#769",
+          "url": "https://github.com/slaterain/nv-rs/pull/769"
+        }
+      ]
+    },
+    {
+      "stat": "x * -1.0",
+      "date": "2026-10-17",
+      "title": "The optimizer flipped a NaN",
+      "text": "A function passed in debug builds and failed in release. LLVM turned x * -1.0 into a negation. That flips a NaN's sign bit. The x86 multiply leaves it alone. The differential oracle caught it. MeatisOmalley reported it.",
+      "links": [
+        {
+          "label": "#190",
+          "url": "https://github.com/slaterain/nv-rs/pull/190"
+        },
+        {
+          "label": "#200",
+          "url": "https://github.com/slaterain/nv-rs/pull/200"
+        },
+        {
+          "label": "issue #215",
+          "url": "https://github.com/slaterain/nv-rs/issues/215"
+        }
+      ]
+    },
+    {
+      "stat": "1 bit",
+      "date": "2026-10-16",
+      "title": "Intel and AMD disagree",
+      "text": "A Havok triangle test passed in CI and failed on a contributor's Intel Core i9-12900H: 0xc0000000 against 0xbfffffff. Intel and AMD round the approximate reciprocal instruction (RCPPS) differently.",
+      "links": [
+        {
+          "label": "issue #207",
+          "url": "https://github.com/slaterain/nv-rs/issues/207"
+        }
+      ]
+    },
+    {
+      "stat": "75",
+      "unit": "functions",
+      "date": "2026-10-16",
+      "title": "Which NaN wins?",
+      "text": "With two NaNs in x87 or SSE arithmetic, x86 picks one by rule. The oracle compared Rust with the real game and found 75 functions that kept the other.",
+      "links": [
+        {
+          "label": "issue #199",
+          "url": "https://github.com/slaterain/nv-rs/issues/199"
+        },
+        {
+          "label": "issue #234",
+          "url": "https://github.com/slaterain/nv-rs/issues/234"
+        }
+      ]
+    },
+    {
+      "stat": "24 / 53",
+      "unit": "bits of precision",
+      "title": "Direct3D's hidden precision switch",
+      "text": "Creating a Direct3D 9 device cuts x87 precision to 24-bit on the main thread. Other threads keep 53. The native engine matches this with a maths type per thread: f32 on main, f64 on AI threads.",
+      "links": [
+        {
+          "label": "#290",
+          "url": "https://github.com/slaterain/nv-rs/pull/290"
+        },
+        {
+          "label": "native.rs",
+          "url": "https://github.com/phase-1ne/nv-rs/blob/3009d7eace9a4641e5ee7eb5daeec64fab0f3134/crates/engine-typed/src/native.rs"
+        }
+      ]
+    }
+  ],
+  "playtest_finds": [
+    {
+      "stat": "6 h",
+      "unit": "after 1.0 shipped",
+      "date": "2026-11-26",
+      "title": "Tale of Two Wastelands crashed on frame 1",
+      "text": "A TTW player crashed on the first frame. The built-in JohnnyGuitar conflict logger read a form's file list at the editor offset +0x18 instead of the game's +0x10. Fixed the same day.",
+      "links": [
+        {
+          "label": "#1120",
+          "url": "https://github.com/slaterain/nv-rs/pull/1120"
+        }
+      ]
+    },
+    {
+      "stat": "20,000%",
+      "unit": "speed",
+      "date": "2026-11-27",
+      "title": "Flying at speedmult 20000",
+      "text": "At that speed the game lowers the player's own AI process level, and that crashed. The fix is on by default. The vanilla preset keeps the original behaviour.",
+      "links": [
+        {
+          "label": "#1136",
+          "url": "https://github.com/slaterain/nv-rs/pull/1136"
+        },
+        {
+          "label": "#1147",
+          "url": "https://github.com/slaterain/nv-rs/pull/1147"
+        }
+      ]
+    },
+    {
+      "stat": "list[-1]",
+      "date": "2026-12-11",
+      "title": "Leaving the Vault 21 gift shop",
+      "text": "On the way to the Strip, a navmesh lookup read before the start of a list. The fix is on by default. The vanilla preset keeps the original game's bug.",
+      "links": [
+        {
+          "label": "#1508",
+          "url": "https://github.com/slaterain/nv-rs/pull/1508"
+        },
+        {
+          "label": "#1527",
+          "url": "https://github.com/slaterain/nv-rs/pull/1527"
+        }
+      ]
+    },
+    {
+      "stat": "3",
+      "unit": "threads deadlocked",
+      "date": "2026-12-17",
+      "title": "Loading a save froze the game",
+      "text": "The main, IO and clone threads waited on each other in a circle. The fork merged pt3r-dot-dev's fix.",
+      "links": [
+        {
+          "label": "#1482",
+          "url": "https://github.com/slaterain/nv-rs/pull/1482"
+        },
+        {
+          "label": "fork #39",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/39"
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "maker": "Anthropic",
+      "models": [
+        "Claude Opus 5.5",
+        "Claude Sonnet",
+        "Claude Fable 5.2",
+        "Claude Sonnet 5.5",
+        "Claude Opus 5"
+      ],
+      "text": "Used in Claude Code and Amp. On the fork's main, 1,201 commits name Claude Opus 5.5, more than any other model."
+    },
+    {
+      "maker": "OpenAI",
+      "models": [
+        "GPT-6.3 Astra",
+        "GPT-6.1 Sol",
+        "GPT-6.2 Sol",
+        "GPT-6 Astra"
+      ],
+      "text": "GPT-6.3 Astra ran in Codex upstream and led the fork's first community train in Amp. GPT-6.1 Sol took most of the fork's repairs; GPT-6.2 Sol and GPT-6 Astra reviewed pull requests in Amp.",
+      "links": [
+        {
+          "label": "Discussion #1524",
+          "url": "https://github.com/slaterain/nv-rs/discussions/1524"
+        },
+        {
+          "label": "fork #42",
+          "url": "https://github.com/phase-1ne/nv-rs/pull/42"
+        },
+        {
+          "label": "#1485",
+          "url": "https://github.com/slaterain/nv-rs/pull/1485"
+        },
+        {
+          "label": "#1507",
+          "url": "https://github.com/slaterain/nv-rs/pull/1507"
+        }
+      ]
+    },
+    {
+      "maker": "Google",
+      "models": [
+        "Gemini 4 Neon",
+        "Gemini 4 Hydrogen",
+        "Gemini CLI"
+      ],
+      "text": "In T3 Code, Gemini 4 Neon led four Gemini 4 Hydrogen workers on an upstream batch. Claude Opus 5.5 coordinated in Amp. Hydrogen wrote another batch alone. A Gemini CLI audit gets credit as early as 8 October.",
+      "links": [
+        {
+          "label": "#1509",
+          "url": "https://github.com/slaterain/nv-rs/pull/1509"
+        },
+        {
+          "label": "#1507",
+          "url": "https://github.com/slaterain/nv-rs/pull/1507"
+        },
+        {
+          "label": "#50",
+          "url": "https://github.com/slaterain/nv-rs/pull/50"
+        }
+      ]
+    },
+    {
+      "maker": "Zhipu AI",
+      "models": [
+        "GLM-5.3 Flash"
+      ],
+      "text": "An Amp batch worker on the fork, at high reasoning effort."
+    }
+  ],
+  "tools": [
+    {
+      "name": "Diff",
+      "what": "Compares each native function with its translation on the same inputs."
+    },
+    {
+      "name": "NvPurity · nv-pure",
+      "what": "The differential oracle that runs functions against the original game.",
+      "url": "https://github.com/slaterain/nv-rs/pull/200"
+    },
+    {
+      "name": "nv-trace",
+      "what": "Records the real game for comparison with an nv-rs run."
+    },
+    {
+      "name": "nvinspect",
+      "what": "The repository's own checks, including the native-batches counter this page uses."
+    },
+    {
+      "name": "Ghidra",
+      "what": "Disassembles the original game's functions."
+    },
+    {
+      "name": "CodeRabbit",
+      "what": "Auto-reviews pull requests on the fork.",
+      "url": "https://github.com/phase-1ne/nv-rs/pull/12"
+    }
+  ],
+  "crew_note": "Across slaterain/nv-rs and the fork, 33 GitHub accounts opened issues or pull requests. Of those, 17 wrote pull requests and 9 had one merged. Integration brought other people's work to main too, including scorpia's, Lau5555's, grazelandsnomad's and sonicrules1234's. That's 2,981 commits on the fork's main, 1,428 pull requests in all and 422 stars upstream."
+}

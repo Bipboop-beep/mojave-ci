@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nv-rs progress: Fallout: New Vegas, rebuilt in native Rust</title>
+<meta name="description" content="How far the community rebuild of Fallout: New Vegas in native Rust has come, function by function.">
+<meta property="og:title" content="nv-rs: New Vegas, rebuilt in native Rust">
+<meta property="og:description" content="Every function of the game translated into Rust, and most of them already native. See the climb, then come playtest.">
+<meta property="og:image" content="logo.png">
+<meta name="theme-color" content="#0b0910">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#top"><img src="logo.png" alt="" width="32" height="32"><span>nv-rs</span></a>
+  <nav>
+    <a href="#top">Progress</a>
+    <a href="#milestones">Milestones</a>
+    <a href="#credits">Credits</a>
+    <a class="nav-cta" href="#help">Playtest</a>
+    <a href="#deeper">Dig deeper</a>
+    <a class="gh" data-link="repo" href="#">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="sun" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <a class="wanted" href="#help"><span class="beacon"></span>Playtesters wanted. Try any save →</a>
+      <p class="eyebrow">Fallout: New Vegas · rebuilt in native Rust</p>
+      <h1><span class="big" id="hero-native">0</span>
+        <span class="unit">game functions rewritten as native Rust <span id="hero-weeks">in six weeks</span></span></h1>
+
+      <div class="chart-card hero-chart">
+        <div class="legend">
+          <span class="lg lg-tr">Translated into Rust</span>
+          <span class="lg lg-n">Native Rust</span>
+          <span class="lg lg-next">Up next</span>
+        </div>
+        <div class="chart" id="climb-chart"></div>
+        <div class="tip" id="climb-tip" hidden></div>
+      </div>
+
+      <div class="meter" aria-label="Native progress">
+        <div class="meter-track">
+          <div class="meter-next" id="meter-next"></div>
+          <div class="meter-fill" id="meter-fill"></div>
+          <div class="meter-glow" id="meter-glow"></div>
+        </div>
+        <div class="meter-labels">
+          <span><b id="hero-pct">0%</b> of <span id="hero-total">47,770</span> native today</span>
+          <span class="next-label" id="hero-next"></span>
+        </div>
+      </div>
+
+      <div class="chips" id="hero-chips"></div>
+
+      <div class="hero-cta">
+        <a class="btn primary big" href="#help">Help us playtest</a>
+        <a class="btn" href="#milestones">How we got here ↓</a>
+      </div>
+    </div>
+    <svg class="mesas" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+      <path class="m3" d="M0 140 L120 128 L180 96 L260 96 L300 120 L420 118 L470 84 L600 84 L640 112 L780 108 L860 70 L980 70 L1010 104 L1160 100 L1220 78 L1330 78 L1370 110 L1440 106 L1440 200 L0 200Z"/>
+      <path class="m2" d="M0 160 L90 150 L140 122 L230 122 L280 150 L520 146 L560 118 L700 118 L730 146 L940 150 L1000 126 L1080 126 L1120 152 L1440 146 L1440 200 L0 200Z"/>
+      <path class="m1" d="M0 182 L300 172 L520 180 L760 170 L1020 180 L1260 172 L1440 178 L1440 200 L0 200Z"/>
+    </svg>
+  </section>
+
+  <section id="help" class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow wanted-eyebrow"><span class="beacon"></span>Playtesters wanted</p>
+      <h2>We need you to play it.</h2>
+      <p class="sub big-sub">We need playtesters most right now. <b id="help-week">Thousands of</b> functions became native Rust
+        in the last seven days. Some bugs only show up when you play.
+        Try any save or quest on any machine. You'll need your own copy of Fallout: New Vegas (1.4.0.525).</p>
+    </div>
+    <div class="help-grid">
+      <article class="help-card playtest">
+        <div class="help-icon" aria-hidden="true">▶</div>
+        <h3>Playtest in four steps</h3>
+        <ol class="steps">
+          <li><b>Get a build.</b> Download the latest package, or build the fork from source.</li>
+          <li><b>Play.</b> Any save, any quest, anywhere in the Mojave.</li>
+          <li><b>Press F12</b> if something looks wrong. It saves a screenshot and log in a report.</li>
+          <li><b>Tell us</b> what you did. Post the report in an issue or on Discord.</li>
+        </ol>
+        <div class="row">
+          <a class="btn primary" data-link="playtest" href="#">Download a build</a>
+          <a class="btn" data-link="build" href="#">Build from source</a>
+          <a class="btn ghost" data-link="report" href="#">Report a bug</a>
+        </div>
+      </article>
+      <article class="help-card code">
+        <div class="help-icon" aria-hidden="true">{ }</div>
+        <h3>Make a batch native</h3>
+        <p>Claim a batch of 30 to 100 functions from one system. Convert it and open a pull request on the fork.
+          The checks show if it matches the original.</p>
+        <p class="small">Good first picks:</p>
+        <div class="picks" id="picks"></div>
+        <div class="row">
+          <a class="btn primary" data-link="batches" href="#">Choose a batch</a>
+          <a class="btn" data-link="converting" href="#">How to convert</a>
+        </div>
+      </article>
+      <article class="help-card talk">
+        <div class="help-icon" aria-hidden="true">#</div>
+        <h3>Join the crew</h3>
+        <p>Ask questions, share playtest notes or claim a batch on Discord.</p>
+        <div class="row">
+          <a class="btn primary discord" data-link="discord" href="#">Open Discord</a>
+          <a class="btn kofi-ghost" data-link="kofi" href="#">Support slaterain on Ko-fi</a>
+        </div>
+      </article>
+    </div>
+    <div class="finds-wrap reveal">
+      <h3 class="sub-head">Bugs only a running game caught</h3>
+      <p class="panel-note">Tests compare each function with the original. Some bugs only show up when the game runs. These four did. Your save could turn up another.</p>
+      <div class="stories" id="finds"></div>
+    </div>
+  </section>
+
+  <section id="climb" class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow">By the numbers</p>
+      <h2>First the translation, now native Rust</h2>
+      <p class="sub">In October, slaterain translated the game into Rust, function by function, and marked each with its original address.
+        Since November, we've been rewriting them in native Rust and checking each against the original.</p>
+    </div>
+    <div class="stats" id="climb-stats"></div>
+  </section>
+
+  <section id="milestones" class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow">Milestones</p>
+      <h2>How we got here</h2>
+    </div>
+    <ol class="timeline" id="timeline"></ol>
+  </section>
+
+  <section id="credits" class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow">Credits</p>
+      <h2>The people who built it</h2>
+    </div>
+    <article class="creator reveal" id="creator">
+      <div class="creator-avatar"><img id="creator-img" alt="" width="132" height="132"></div>
+      <div class="creator-body">
+        <p class="creator-lead" id="creator-lead"></p>
+        <h3 id="creator-name"></h3>
+        <p class="creator-aka" id="creator-aka"></p>
+        <p class="creator-text" id="creator-text"></p>
+        <div class="creator-stats" id="creator-stats"></div>
+        <div class="row">
+          <a class="btn primary kofi" data-link="kofi" href="#">Support slaterain on Ko-fi</a>
+          <a class="btn" data-link="upstream" href="#">slaterain/nv-rs on GitHub</a>
+        </div>
+      </div>
+    </article>
+    <div class="road reveal" id="slaterain">
+      <p class="eyebrow">slaterain's timeline</p>
+      <h3 class="road-title">What slaterain built before the hiatus</h3>
+      <p class="sub" id="road-sub"></p>
+      <div class="chart-card road-chart"><div class="chart tiny" id="road-chart"></div><div class="tip" id="road-tip" hidden></div></div>
+      <ol class="road-list" id="road-list"></ol>
+      <div class="road-thanks">
+        <p>Thanks, slaterain. Enjoying nv-rs? Buy him a coffee.</p>
+        <a class="btn primary kofi" data-link="kofi" href="#">Support slaterain on Ko-fi</a>
+      </div>
+    </div>
+
+    <h3 class="sub-head reveal">The crew</h3>
+    <p class="panel-note reveal" id="crew-note"></p>
+    <p class="panel-note reveal">Everyone here has an engine commit. Each author and co-author gets credit for every function that commit translated or made native.</p>
+    <div class="people" id="people"></div>
+    <h3 class="sub-head reveal">Built on the work of</h3>
+    <div class="built-on reveal" id="built-on"></div>
+  </section>
+
+  <section id="deeper" class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow">Dig deeper</p>
+      <h2>Inside the rebuild</h2>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="systems">Systems</button>
+      <button role="tab" aria-selected="false" data-tab="agents">Agents and models</button>
+      <button role="tab" aria-selected="false" data-tab="badges">Achievements</button>
+      <button role="tab" aria-selected="false" data-tab="hunts">Bug hunts</button>
+      <button role="tab" aria-selected="false" data-tab="landings">Records</button>
+      <button role="tab" aria-selected="false" data-tab="left">What's left</button>
+    </div>
+    <div class="panel" data-panel="systems">
+      <p class="panel-note" id="systems-note"></p>
+      <div class="chart-card"><div class="legend sys-legend" id="stack-legend"></div><div class="chart small" id="stack-chart"></div></div>
+      <div class="systems" id="systems"></div>
+    </div>
+    <div class="panel" data-panel="agents" hidden>
+      <p class="panel-note" id="agents-note"></p>
+      <div class="agent-totals" id="agent-totals"></div>
+      <h3 class="sub-head">Harnesses</h3>
+      <div class="harnesses" id="harnesses"></div>
+      <h3 class="sub-head">Four labs</h3>
+      <div class="labs" id="labs"></div>
+      <h3 class="sub-head">Does the code match the game?</h3>
+      <p class="panel-note">These tools check the agents' code against the original game.</p>
+      <div class="tools" id="tools"></div>
+      <h3 class="sub-head">Models</h3>
+      <p class="panel-note">Each model gets credit for every engine commit that names it and the native functions that commit added.</p>
+      <div class="models" id="models"></div>
+      <h3 class="sub-head">Reasoning levels</h3>
+      <p class="panel-note" id="effort-note"></p>
+      <div class="efforts" id="efforts"></div>
+      <h3 class="sub-head">How the fork split the work</h3>
+      <p class="panel-note">On 13 and 14 December, a lead thread gave each batch its own worker. Fresh threads handled fixes. One thread prepared each train for main. Counts include only Amp threads that committed.</p>
+      <div class="pipeline" id="pipeline"></div>
+      <h3 class="sub-head">Who committed, week by week</h3>
+      <div class="chart-card"><div class="legend" id="weekly-legend"></div><div class="chart small" id="weekly-chart"></div><div class="tip" id="weekly-tip" hidden></div></div>
+    </div>
+    <div class="panel" data-panel="badges" hidden>
+      <p class="panel-note">Earn badges when your work lands. Each refresh checks Git history. Hover over a badge or tap it to see how to earn it.</p>
+      <div class="badge-wall" id="badge-wall"></div>
+    </div>
+    <div class="panel" data-panel="hunts" hidden>
+      <p class="panel-note">Why did Doc Mitchell stare at the floor? Here's what it took to match a 2010 game bit for bit.</p>
+      <div class="stories" id="hunts"></div>
+    </div>
+    <div class="panel" data-panel="left" hidden>
+      <h3 class="sub-head first">Boss fights already won</h3>
+      <p class="panel-note">The two functions slaterain's handover named first, the game's own entry point and the largest functions of a frame. Each one is native now.</p>
+      <div class="bosses" id="bosses"></div>
+      <h3 class="sub-head">What's left by folder</h3>
+      <p class="panel-note" id="left-note"></p>
+      <div class="left" id="left"></div>
+    </div>
+    <div class="panel" data-panel="landings" hidden>
+      <div class="stories records" id="records"></div>
+      <h3 class="sub-head">Biggest changes</h3>
+      <p class="panel-note">The changes on main that made the most functions native.</p>
+      <ol class="landings" id="landings"></ol>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><a data-link="upstream" href="#">slaterain</a> started nv-rs and leads the project. The community credited above builds it with him.</p>
+  <p id="foot-data"></p>
+  <p>nv-rs is a community project, not affiliated with or endorsed by Bethesda Softworks, ZeniMax Media, Obsidian Entertainment or Microsoft.
+    It contains no game files. You need your own copy of Fallout: New Vegas. <a data-link="legal" href="#">Legal</a> ·
+    <a data-link="upstream" href="#">slaterain/nv-rs</a></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
