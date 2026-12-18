@@ -58,7 +58,6 @@ const NOT_FOUND_TEXT: u32 = 0x010f_0b54;
 const SHADER_INTERFACE_RTTI: u32 = 0x0126_f75c;
 
 const MAP_LOOKUP: u32 = 0x00a5_3c30;
-const LIBRARY_MAP_STEP: u32 = 0x00e6_e630;
 const SHADER_MAP_STEP: u32 = 0x00b5_7f20;
 const SHADER_GET_IMPL: u32 = 0x00cc_0760;
 const REGISTER_D3D_SHADER: u32 = 0x00e7_52b0;
@@ -196,7 +195,17 @@ fn next_library(e: &mut Engine, map: u32, iterator: u32) -> u32 {
         let value = frame.addr();
         let key = value + 4;
         e.mem.set_u32(value, 0);
-        e.call(LIBRARY_MAP_STEP, &args![map, iterator, key, value]);
+        typed_call!(
+            super::FAMILY,
+            0x00e6_e630,
+            super::d3d_renderer_misc::pointer_map_get_next_ref(
+                e,
+                Ptr::new(map),
+                Ptr::new(iterator),
+                Ptr::new(key),
+                Ptr::new(value),
+            )
+        );
         let library = e.mem.u32(value);
         release_if_non_null(e, library);
         library

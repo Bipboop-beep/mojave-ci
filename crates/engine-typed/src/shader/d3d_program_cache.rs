@@ -22,7 +22,6 @@ const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 const STRING_ARRAY_NEW: u32 = 0x00a6_3ae0;
 const STRING_ARRAY_FREE: u32 = 0x00a6_44a0;
 const FIND_LAST_CHAR: u32 = 0x00ec_6e30;
-const CREATE_DIRECTORY: u32 = 0x00aa_1bb0;
 const FACTORY_INSTANCE: u32 = 0x00e9_2eb0;
 const INSERT_VERTEX_SHADER: u32 = 0x00e9_37f0;
 const INSERT_PIXEL_SHADER: u32 = 0x00e9_3820;
@@ -199,7 +198,13 @@ pub fn save_debug_hlsl_file(e: &mut Engine, this: Ptr, name: u32, text: u32) -> 
             0x00aa_1ab0,
             crate::nimain::gpu_program_cache::validate_directory(e, Ptr::new(directory))
         );
-        if !valid && !e.call(CREATE_DIRECTORY, &args![directory]).bool() {
+        if !valid
+            && !typed_call!(
+                super::FAMILY,
+                0x00aa_1bb0,
+                super::d3d_renderer_misc::create_directory_recursive(e, directory)
+            )
+        {
             return false;
         }
         let file = typed_call!(

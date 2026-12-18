@@ -57,7 +57,7 @@ const FIELD_CHIPS: u32 = 0x28;
 const FIELD_IB_SIZE: u32 = 0x30;
 const FIELD_IB: u32 = 0x34;
 
-fn map_first(e: &Engine, map: u32) -> u32 {
+pub(super) fn map_first(e: &Engine, map: u32) -> u32 {
     let count = e.mem.u32(map.wrapping_add(4));
     let buckets = e.mem.u32(map.wrapping_add(8));
     for index in 0..count {
@@ -69,7 +69,7 @@ fn map_first(e: &Engine, map: u32) -> u32 {
     0
 }
 
-fn map_next(e: &mut Engine, map: u32, node: u32) -> u32 {
+pub(super) fn map_next(e: &mut Engine, map: u32, node: u32) -> u32 {
     let next = e.mem.u32(node);
     if next != 0 {
         return next;
@@ -131,7 +131,7 @@ fn take_from_array(e: &mut Engine, data: u32, size: u32, count: u32, index: u32)
     Some(record)
 }
 
-fn new_buffer_data(e: &mut Engine) -> u32 {
+pub(super) fn new_buffer_data(e: &mut Engine) -> u32 {
     let block = e
         .call(
             MEMORY_MANAGER_ALLOCATE,
@@ -173,7 +173,7 @@ fn remove_buffer_data_at(e: &mut Engine, this: Ptr, object: u32, slot: u32) {
     e.mem.set_u32(object.wrapping_add(slot), 0);
 }
 
-fn construct_map(e: &mut Engine, map: u32, base_table: u32, table: u32) {
+pub(super) fn construct_map(e: &mut Engine, map: u32, base_table: u32, table: u32) {
     e.mem.set_u32(map, base_table);
     e.mem.set_u32(map.wrapping_add(4), MAP_BUCKET_COUNT);
     e.mem.set_u32(map.wrapping_add(0xc), 0);
@@ -188,7 +188,7 @@ fn construct_map(e: &mut Engine, map: u32, base_table: u32, table: u32) {
     e.mem.set_u32(map, table);
 }
 
-fn destruct_map(e: &mut Engine, map: u32, table: u32, base_table: u32) {
+pub(super) fn destruct_map(e: &mut Engine, map: u32, table: u32, base_table: u32) {
     let ptr = Ptr::new(map);
     map_level_down(e, ptr, table);
     map_level_down(e, ptr, base_table);
@@ -538,18 +538,16 @@ pub fn chip_map_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     delete_map(e, this, flags, &[CHIP_MAP_VTABLE, CHIP_MAP_BASE_VTABLE])
 }
 
-// Typed from 00e953c0
-pub fn dynamic_group_add_object(
+pub(super) fn group_add_geometry_or_partition(
     e: &mut Engine,
     this: Ptr,
     data: u32,
-    _unused_2: u32,
     partition: u32,
-) {
+) -> bool {
     let buffer_data;
     if partition != 0 {
         if e.mem.u32(partition.wrapping_add(0x28)) != 0 {
-            return;
+            return false;
         }
         buffer_data = new_buffer_data(e);
         let kind = if e.mem.u16(partition.wrapping_add(0x22)) != 0 {
@@ -561,7 +559,7 @@ pub fn dynamic_group_add_object(
         e.mem.set_u32(partition.wrapping_add(0x28), buffer_data);
     } else {
         if e.mem.u32(data.wrapping_add(0x34)) != 0 {
-            return;
+            return false;
         }
         buffer_data = new_buffer_data(e);
         let mut rtti = e.vcall(data, SLOT_GET_RTTI, &args![]).u32();
@@ -609,11 +607,24 @@ pub fn dynamic_group_add_object(
         0x00e9_8730,
         group_add_object(e, this, Ptr::new(buffer_data))
     );
-    typed_call!(
-        crate::particles::FAMILY,
-        0x00a6_7090,
-        crate::particles::data::mark_as_changed(e, Ptr::new(data), 0xffff)
-    );
+    true
+}
+
+// Typed from 00e953c0
+pub fn dynamic_group_add_object(
+    e: &mut Engine,
+    this: Ptr,
+    data: u32,
+    _unused_2: u32,
+    partition: u32,
+) {
+    if group_add_geometry_or_partition(e, this, data, partition) {
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00a6_7090,
+            crate::particles::data::mark_as_changed(e, Ptr::new(data), 0xffff)
+        );
+    }
 }
 
 // Typed from 00e95500

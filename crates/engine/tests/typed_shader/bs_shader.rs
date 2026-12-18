@@ -95,20 +95,32 @@ fn bs_shader_create() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00bb_0660, shader::bs_shader::make_shader_1e() -> Ptr<_>))
         .common()
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             pages(e);
-            set(e, 0x011f_9508, 0x1234);
-            e.register(0x00e7_6700, |_, _| ret(DECLARATION));
-            let block = if case.word(0) != 0 { SHADER } else { 0 };
-            e.register_double(0x00aa_13e0, move |_, _| ret(block));
-            e.register(0x00be_2200, |_, _| Ret::default());
-            for slot in [0x8c, 0x94, 0xb4, 0x4c, 0x13c, 0x148, 0x11c, 0xc0] {
+            for slot in [0x04, 0x8c, 0x94, 0xb4, 0x4c, 0x13c, 0x148, 0x11c, 0xc0] {
                 e.register(super::VT_FN + slot, |_, _| Ret::default());
             }
             let vt = vtable(e, &[]);
-            set(e, DECLARATION, vt);
+            let device = e.mem.alloc(8);
+            set(e, device, vt);
+            let renderer = e.mem.alloc(0x8c0);
+            set(e, renderer + 0x288, device);
+            set(e, renderer + 0x6e8, 4);
+            set(e, 0x011f_9508, renderer);
+            let block = if case.word(0) != 0 { SHADER } else { 0 };
+            e.register_double(0x00aa_13e0, move |_, a| {
+                ret(if a[0] == 0x38 { DECLARATION } else { block })
+            });
+            e.register(0x00aa_1420, |e, a| ret(e.mem.alloc(a[0].max(4))));
+            e.register(0x0040_1050, |_, _| Ret::default());
+            e.register(0x00ee_88b0, |_, a| ret(a[0]));
+            e.register(0x00be_2200, |_, _| Ret::default());
+            e.map(0x010e_e000, 0x1000);
+            for slot in [0x8c, 0x94, 0xb4] {
+                set(e, 0x010e_e70c + slot, super::VT_FN + slot);
+            }
             // The constructor puts the shader's own vtable at the block (and a null block is
             // used as it is): both vtables reach the same stand-ins.
             e.map(0x010b_8000, 0x1000);

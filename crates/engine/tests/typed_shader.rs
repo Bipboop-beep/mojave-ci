@@ -41,6 +41,10 @@ mod d3d_shader_decl_interface;
 mod d3d_shader_factory;
 #[path = "typed_shader/d3d_shaders_core.rs"]
 mod d3d_shaders_core;
+#[path = "typed_shader/d3d_static_fragment.rs"]
+mod d3d_static_fragment;
+#[path = "typed_shader/d3d_xenon_misc.rs"]
+mod d3d_xenon_misc;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
 #[path = "typed_shader/effects.rs"]
@@ -3310,7 +3314,6 @@ fn render_stand_ins(e: &mut Engine) {
         0x00a5_9d30,
         0x005b_f7b0,
         0x004b_3ab0,
-        0x00e6_d760,
         0x00e6_d780,
         0x00e8_bf90,
         0x00e8_c1e0,

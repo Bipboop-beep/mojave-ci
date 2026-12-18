@@ -8,10 +8,8 @@ use engine_core::abi::Unread;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// The renderer (`011f9508`), `NiXenonShaderDeclaration::Create` (`00e76700`, renderer, entry count,
-/// stream count), the Ni allocation (`00aa13e0`) and shader 0x18's constructor (`00ba53f0`).
+/// The renderer (`011f9508`) and shader 0x18's constructor (`00ba53f0`).
 const RENDERER: u32 = 0x011f_9508;
-const DECLARATION_CREATE: u32 = 0x00e7_6700;
 const SHADER_CONSTRUCT: u32 = 0x00ba_53f0;
 
 // Typed from 00ba8a00
@@ -82,9 +80,12 @@ pub fn copy_to(e: &mut Engine, this: Ptr, dest: u32) {
 /// answers the shader.
 pub fn make_shader_18(e: &mut Engine) -> Ptr {
     let renderer = e.mem.u32(RENDERER);
-    let declaration = e
-        .call(DECLARATION_CREATE, &args![renderer, 5u32, 1u32])
-        .u32();
+    let declaration = engine_core::typed_call!(
+        super::FAMILY,
+        0x00e7_6700,
+        super::d3d_xenon_decl::xenon_shader_declaration_create(e, Ptr::new(renderer), 5u32, 1u32)
+    )
+    .addr();
     for entry in [
         [0u32, 0, 0, 2, 0],
         [1, 3, 3, 2, 0],

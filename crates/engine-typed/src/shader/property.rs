@@ -403,9 +403,8 @@ const CAM_UP: u32 = 0x010b_8fcc;
 const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 const EYE_POS_GLOBAL: u32 = 0x0120_05e4;
 const CAM_UP_GLOBAL: u32 = 0x0120_05f0;
-/// The empty constant name (`01011584`), the constant map constructor (`00b7e330`).
+/// The empty constant name (`01011584`).
 const EMPTY_NAME: u32 = 0x0101_1584;
-const CONSTANT_MAP_CONSTRUCT: u32 = 0x00b7_e330;
 
 /// One `0x10000006` entry: one register of 0xc bytes at `data`.
 fn point_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
@@ -434,8 +433,17 @@ fn make_constant_map(e: &mut Engine, this: u32, slot: u32, kind: u32) {
     );
     let map = if block != 0 {
         let renderer = e.mem.u32(this + 0x18);
-        e.call(CONSTANT_MAP_CONSTRUCT, &args![block, renderer, kind])
-            .u32()
+        typed_call!(
+            super::FAMILY,
+            0x00b7_e330,
+            super::d3d_fragment_shader::constant_map_construct(
+                e,
+                Ptr::new(block),
+                Ptr::new(renderer),
+                kind,
+            )
+        )
+        .addr()
     } else {
         0
     };

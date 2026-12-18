@@ -765,7 +765,9 @@ fn d3d_program_cache_containers_and_io() {
                 .into_ret()
         });
         e.register_double(0x00aa_1ab0, move |_, _| u32::from(mode >= 2).into_ret());
-        e.register(0x00aa_1bb0, |_, _| 0u32.into_ret());
+        e.map(0x011a_c000, 0x1000);
+        e.mem.set_u32(0x011a_c230, OBJ_SLOT_BASE + 0x24);
+        e.mem.set_u32(0x011a_c22c, OBJ_SLOT_BASE + 0x24);
         let file = e.mem.alloc(0x10);
         e.mem.set_u32(file, OBJ_VT);
         e.mem.set_u32(file + 0xc, OBJ_SLOT_BASE + 0x20);

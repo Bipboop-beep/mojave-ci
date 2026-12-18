@@ -605,18 +605,26 @@ fn geometry_group_manager_all_eleven() {
         d3d_geometry_group::create_group(Ptr, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00aa_1070, 0x00ec_61c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
-        let group = e.mem.alloc(0x10);
+        let group = e.mem.alloc(0x20);
         let mode = c.word(1);
         let ret_group = if mode == 0 { 0 } else { group };
-        for maker in [0x00e9_4c00, 0x00e9_4d70] {
-            e.register_double(maker, move |_, _| ret_group.into_ret());
-        }
+        e.register_double(0x00e9_4d70, move |_, _| ret_group.into_ret());
         e.mem.set_u32(0x0126_fa38, ret_group);
-        e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
+        e.register_double(0x00aa_13e0, move |_, a| {
+            (if a[0] == 0x1c { ret_group } else { 0 }).into_ret()
+        });
+        e.register(0x00e9_86f0, |_, a| a[0].into_ret());
+        e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
+        e.register(0x00ec_61c0, |e, a| {
+            for i in 0..a[2] {
+                e.mem.set_u8(a[0] + i, a[1].to_le_bytes()[0]);
+            }
+            a[0].into_ret()
+        });
         e.register(0x00a3_11e0, |e, a| {
             let new_arr = e.mem.alloc(4 * a[1].max(1));
             e.mem.set_u32(a[0], new_arr);

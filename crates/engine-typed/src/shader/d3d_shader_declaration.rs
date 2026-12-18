@@ -51,16 +51,16 @@ const EXT_DIR_LEN: u32 = 0x104;
 const EXT_NAME_LEN: u32 = 0x100;
 const EXT_SUFFIX_LEN: u32 = 0x100;
 
-fn array_bytes(count: u32, size: u32) -> u32 {
+pub(super) fn array_bytes(count: u32, size: u32) -> u32 {
     let product = u64::from(count) * u64::from(size);
     u32::try_from(product).unwrap_or(u32::MAX)
 }
 
-fn bits_to_i32(word: u32) -> i32 {
+pub(super) fn bits_to_i32(word: u32) -> i32 {
     i32::from_le_bytes(word.to_le_bytes())
 }
 
-fn i32_to_bits(value: i32) -> u32 {
+pub(super) fn i32_to_bits(value: i32) -> u32 {
     u32::from_le_bytes(value.to_le_bytes())
 }
 
@@ -170,7 +170,7 @@ fn clamped(e: &Engine, value: f64) -> u32 {
     }
 }
 
-fn packer_array_delete_with(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> Ptr {
+pub(super) fn packer_array_delete_with(e: &mut Engine, this: Ptr, flags: u32, vtable: u32) -> Ptr {
     let base = this.addr();
     let data = e.mem.u32(base.wrapping_add(4));
     e.mem.set_u32(base, vtable);

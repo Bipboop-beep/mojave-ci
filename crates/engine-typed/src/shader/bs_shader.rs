@@ -26,9 +26,7 @@ const PASS: u32 = 0x0120_05e0;
 /// The interlocked imports.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-/// `NiXenonShaderDeclaration::Create` (`00e76700`), the Ni allocation (`00aa13e0`) and the
-/// renderer (`011f9508`).
-const DECLARATION_CREATE: u32 = 0x00e7_6700;
+/// The renderer (`011f9508`).
 const RENDERER: u32 = 0x011f_9508;
 /// The four globals `set_global_floats` writes.
 const FLOAT_STORE_FIRST: u32 = 0x0120_0658;
@@ -115,9 +113,12 @@ pub fn shader_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// slots +0x4c, +0x13c, +0x148, +0x11c and +0xc0 with the declaration, and answers the shader.
 pub fn make_shader_1e(e: &mut Engine) -> Ptr {
     let renderer = e.mem.u32(RENDERER);
-    let declaration = e
-        .call(DECLARATION_CREATE, &args![renderer, 3u32, 2u32])
-        .u32();
+    let declaration = typed_call!(
+        FAMILY,
+        0x00e7_6700,
+        super::d3d_xenon_decl::xenon_shader_declaration_create(e, Ptr::new(renderer), 3u32, 2u32)
+    )
+    .addr();
     for entry in [[0u32, 0, 0, 2, 0], [1, 7, 5, 1, 0]] {
         e.vcall(declaration, 0x8c, &entry);
     }

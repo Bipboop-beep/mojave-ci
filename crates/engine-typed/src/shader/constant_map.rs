@@ -62,9 +62,7 @@ const VECTOR_RESULT_SCRATCH: u32 = 0x0126_f900;
 
 /// Unconverted callees remaining on `e.call`.
 const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
-const NEW_POINTER_ARRAY: u32 = 0x00b7_9a60;
 const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
-const ARRAY_REMOVE_ALL: u32 = 0x00b7_99c0;
 const D3D_FROM_NI: u32 = 0x00b7_99a0;
 
 const KIND_MASK: u32 = 0xf000_0000;
@@ -2983,9 +2981,12 @@ pub fn array_set_size(e: &mut Engine, this: Ptr, capacity: u32) {
     if capacity == 0 {
         e.mem.set_u32(array + 4, 0);
     } else {
-        let elements = e
-            .call(NEW_POINTER_ARRAY, &args![u32::from(capacity16)])
-            .u32();
+        let elements = typed_call!(
+            super::FAMILY,
+            0x00b7_9a60,
+            super::d3d_renderer_misc::new_pointer_array(e, u32::from(capacity16))
+        )
+        .addr();
         e.mem.set_u32(array + 4, elements);
         let mut index: u16 = 0;
         if index < e.mem.u16(array + 0x0a) {
@@ -3057,7 +3058,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(ARRAY_REMOVE_ALL, &args![base + 0x0c]);
+    typed_call!(
+        super::FAMILY,
+        0x00b7_99c0,
+        super::d3d_renderer_misc::pointer_array_remove_all(e, Ptr::new(base + 0x0c))
+    );
     let mut index = 0u32;
     if e.mem.u16(base + 0x24) != 0 {
         loop {
@@ -3083,7 +3088,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
             }
         }
     }
-    e.call(ARRAY_REMOVE_ALL, &args![base + 0x1c]);
+    typed_call!(
+        super::FAMILY,
+        0x00b7_99c0,
+        super::d3d_renderer_misc::pointer_array_remove_all(e, Ptr::new(base + 0x1c))
+    );
     let device = e.mem.u32(base + 0x38);
     e.mem.set_u32(base + 0x3c, 0);
     if device != 0 {

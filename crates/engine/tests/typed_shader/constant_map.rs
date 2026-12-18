@@ -69,9 +69,9 @@ const NI_STRICMP: u32 = 0x00aa_1360;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const D3D_FROM_NI: u32 = 0x00b7_99a0;
-const ARRAY_REMOVE_ALL: u32 = 0x00b7_99c0;
-const NEW_POINTER_ARRAY: u32 = 0x00b7_9a60;
 const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
+const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
+const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const UPDATE_MATRIX: u32 = 0x00bc_5c20;
 const MEMCPY: u32 = 0x00ec_44d0;
 const MEMSET: u32 = 0x00ec_61c0;
@@ -162,11 +162,9 @@ fn setup_world(e: &mut Engine) -> u32 {
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());
     e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(NI_FREE, |_, _| Ret::default());
-    e.register(NEW_POINTER_ARRAY, |e, a| {
-        e.mem.alloc((a[0] * 4).max(4)).into_ret()
-    });
+    e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
+    e.register(VECTOR_CONSTRUCT, |_, _| Ret::default());
     e.register(DELETE_POINTER_ARRAY, |_, _| Ret::default());
-    e.register(ARRAY_REMOVE_ALL, |_, _| Ret::default());
     e.register(MEMCPY, |e, a| {
         let bytes = e.mem.bytes(a[1], a[2]);
         e.mem.write(a[0], &bytes);

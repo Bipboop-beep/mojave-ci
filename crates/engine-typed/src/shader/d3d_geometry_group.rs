@@ -8,7 +8,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const MANAGER_VTABLE: u32 = 0x010e_f718;
 const MANAGER_SIZE: u32 = 0x1c;
 const SHARED_GROUP_CLEANUP: u32 = 0x00e9_4290;
-const MAKE_STATIC_GROUP: u32 = 0x00e9_4c00;
 const MAKE_UNSHARED_GROUP: u32 = 0x00e9_4d70;
 const SET_REALLOC: u32 = 0x00a3_11e0;
 
@@ -191,7 +190,11 @@ pub fn create_manager(e: &mut Engine, device: u32, second: u32) -> u32 {
 pub fn create_group(e: &mut Engine, this: Ptr, group_type: u32) -> u32 {
     let base = this.addr();
     let group = match group_type {
-        0 => e.call(MAKE_STATIC_GROUP, &args![]).u32(),
+        0 => typed_call!(
+            super::FAMILY,
+            0x00e9_4c00,
+            super::d3d_static_geometry::static_group_create(e)
+        ),
         1 => e.call(MAKE_UNSHARED_GROUP, &args![]).u32(),
         2 => typed_call!(
             super::FAMILY,

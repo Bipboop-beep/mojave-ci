@@ -842,18 +842,17 @@ fn retrieve_release_restore_and_library_ops() {
     .setup(|e, c| {
         setup_factory_world(e);
         let lib = make_counted(e, 2);
-        e.register_double(0x00e6_e630, move |e, a| {
-            e.mem.set_u32(a[1], 0);
-            e.mem.set_u32(a[3], lib);
-            Ret::default()
-        });
         let this = e.mem.alloc(0x40);
         if c.word(0) != 0 {
             let buckets = e.mem.alloc(8);
             if c.word(0) == 2 {
-                e.mem.set_u32(buckets, e.mem.alloc(0xc));
+                let item = e.mem.alloc(0xc);
+                e.mem.set_u32(item + 4, 1);
+                e.mem.set_u32(item + 8, lib);
+                e.mem.set_u32(buckets, item);
             }
             let map = e.mem.alloc(0x14);
+            e.mem.set_u32(map, OBJ_VT);
             e.mem.set_u32(map + 4, 2);
             e.mem.set_u32(map + 8, buckets);
             e.mem.set_u32(this + 0x30, map);
@@ -872,15 +871,19 @@ fn retrieve_release_restore_and_library_ops() {
     .setup(|e, c| {
         setup_factory_world(e);
         let lib = make_counted(e, 2);
-        e.register_double(0x00e6_e630, move |e, a| {
-            e.mem.set_u32(a[1], 0);
-            e.mem.set_u32(a[3], lib);
-            Ret::default()
-        });
         let this = e.mem.alloc(0x40);
         if c.word(0) != 0 {
-            e.mem.set_u32(this + 0x2c, 0x8000);
-            e.mem.set_u32(this + 0x30, 0x9000);
+            let buckets = e.mem.alloc(8);
+            let item = e.mem.alloc(0xc);
+            e.mem.set_u32(item + 4, 1);
+            e.mem.set_u32(item + 8, lib);
+            e.mem.set_u32(buckets, item);
+            let map = e.mem.alloc(0x14);
+            e.mem.set_u32(map, OBJ_VT);
+            e.mem.set_u32(map + 4, 2);
+            e.mem.set_u32(map + 8, buckets);
+            e.mem.set_u32(this + 0x2c, item);
+            e.mem.set_u32(this + 0x30, map);
         }
         vec![this]
     })
@@ -900,16 +903,15 @@ fn retrieve_release_restore_and_library_ops() {
         e.register(0x00e9_1fd0, |_, _| 1u32.into_ret());
         e.register(0x00b6_01a0, |_, _| Ret::default());
         let lib = make_counted(e, 2);
-        e.register_double(0x00e6_e630, move |e, a| {
-            e.mem.set_u32(a[1], 0);
-            e.mem.set_u32(a[3], lib);
-            Ret::default()
-        });
         let this = e.mem.alloc(0x40);
         if c.word(0) != 0 {
             let buckets = e.mem.alloc(8);
-            e.mem.set_u32(buckets, e.mem.alloc(0xc));
+            let item = e.mem.alloc(0xc);
+            e.mem.set_u32(item + 4, 1);
+            e.mem.set_u32(item + 8, lib);
+            e.mem.set_u32(buckets, item);
             let map = e.mem.alloc(0x14);
+            e.mem.set_u32(map, OBJ_VT);
             e.mem.set_u32(map + 4, 2);
             e.mem.set_u32(map + 8, buckets);
             e.mem.set_u32(this + 0x30, map);
