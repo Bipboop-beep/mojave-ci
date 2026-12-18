@@ -7,7 +7,6 @@ const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
 
 const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 
-const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
 
 const TEXT_FILE: u32 = 0x010c_784c;
 
@@ -62,7 +61,7 @@ pub fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word(
         });
         remaining
     } else {
-        e.call(SERIALIZABLE_LOAD_CINFO, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7710, crate::havok::rigid_body_serialization::bhkserializable_dispatch::bhk_serializable_load_c_info(e,crate::word_as(this),crate::word_as(stream)));
         if e.mem.u8(stream + 0x1e5) != 1 {
             let word = e.mem.u32(info + 0xc);
             e.mem.set_u32(info + 0xc, word.swap_bytes());

@@ -1,6 +1,6 @@
 //! Scalar deleting destructors.
 use crate::draw_f::memory::{release_after_destruction, Storage};
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{entry, AbiFn, Engine, Ptr};
 
 // Typed from 00c6c410
 pub fn bhk_ni_collision_object_scalar_deleting_destructor(
@@ -85,7 +85,7 @@ pub fn bs_simple_array_constrained_system_scalar_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    e.call(0x00ca_0d40, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0d40, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_dispatch::the_array_destructor_frees_the_buffer_through_the_static_slot(e,crate::word_as(this)));
     release_after_destruction(e, this, u32::from(flags), Storage::Manager)
 }
 

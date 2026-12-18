@@ -20,7 +20,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 /// `hkReferencedObject::addReference` (`00c90510`) and `removeReference` (`00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
 /// `LinkObject`, `00a64670` reads the link ids.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -324,7 +323,7 @@ pub fn bhk_constraint_copy_members(e: &mut Engine, this: Ptr, source: u32, proce
             e.set(cinfo, HkConstraintCinfo::pEntityB, Ptr::new(stored));
         }
     }
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, source, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(source),crate::word_as(process)));
 }
 
 // Typed from 00c89810

@@ -202,7 +202,6 @@ const SCALE_FACTOR: u32 = 0x0126_7c20;
 const SCORE_LIMIT: u32 = 0x011b_02e4;
 const SECOND_LOADER: u32 = 0x011b_0300;
 const SELECTOR_DEFAULT: u32 = 0x0126_7da8;
-const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
 const SHAPE_QUERY_CONTEXT: u32 = 0x0126_8370;
 const SIGN_LANES: u32 = 0x010c_44d0;
 const SIGN_XYZ_LANES: u32 = 0x010c_4c00;
@@ -6059,7 +6058,7 @@ pub fn load_cinfo(e: &mut Engine, this: Ptr<BhkRigidBody>, stream: u32) -> u32 {
         })
         .u32();
     if e.mem.u32(stream + 4) >= 0x23 {
-        e.call(SERIALIZABLE_LOAD_CINFO, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7710, crate::havok::rigid_body_serialization::bhkserializable_dispatch::bhk_serializable_load_c_info(e,crate::word_as(this),crate::word_as(stream)));
         return size;
     }
     e.with_stack(0x1e0, |e, area| {

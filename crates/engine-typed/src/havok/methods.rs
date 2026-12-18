@@ -695,7 +695,7 @@ pub fn bhk_shape_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 pub fn bhk_shape_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, process: Ptr) {
     const FIELD_10: u32 = 0x10;
     const MATERIAL_MASK: u32 = 0x1f;
-    e.call(0x00c8_7600, &args![this, clone, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(process)));
     let material = (e.mem.u32(this.addr() + FIELD_10)) & MATERIAL_MASK;
     e.mem.set_u32(clone.addr() + FIELD_10, material);
 }

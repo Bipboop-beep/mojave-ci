@@ -659,7 +659,7 @@ pub fn fn_00ca0f00(e: &mut Engine, this: Ptr, node: u32, list: u32) {
             loop {
                 let children = e.mem.u32(as_node + 0xa0);
                 let child = e.mem.u32(children + 4 * index);
-                fn_00ca0f00(e, this, child, list);
+                e.call(0x00ca_0f00, &args![this, child, list]);
                 index += 1;
                 if index >= u32::from(e.mem.u16(as_node + 0xa6)) {
                     break;
@@ -1240,7 +1240,7 @@ pub fn fn_00ca1f00(e: &mut Engine, this: Ptr, node: u32, list_a: u32, list_b: u3
             if holder != 0 {
                 let body = dynamic_cast(e, holder, NODE_BODY_TYPE);
                 if body != 0 && e.vcall(body, 0x94, &args![]).u32() != 0 {
-                    fn_00ca11e0(e, this, body, list_a, list_b);
+                    e.call(0x00ca_11e0, &args![this, body, list_a, list_b]);
                 }
             }
         }
@@ -1250,7 +1250,7 @@ pub fn fn_00ca1f00(e: &mut Engine, this: Ptr, node: u32, list_a: u32, list_b: u3
         let mut index = 0;
         loop {
             let child = e.mem.u32(e.mem.u32(as_node + 0xa0) + 4 * index);
-            fn_00ca1f00(e, this, child, list_a, list_b);
+            e.call(0x00ca_1f00, &args![this, child, list_a, list_b]);
             index += 1;
             if index >= u32::from(e.mem.u16(as_node + 0xa6)) {
                 break;
@@ -1350,7 +1350,7 @@ pub fn bhk_ragdoll_penetration_util_clear(e: &mut Engine, this: Ptr<BhkRagdollPe
 /// finally installs the `hkaRagdollRaycastInterface` vtable.
 pub fn fn_00ca2140(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>) {
     e.set(this, BhkRagdollPenetrationUtil::vtable, UTIL_VTABLE);
-    bhk_ragdoll_penetration_util_clear(e, this);
+    e.call(0x00ca_20e0, &args![this]);
     let array = this.addr() + 4;
     let buffer = e.get(this, BhkRagdollPenetrationUtil::pActiveSystems);
     e.mem.set_u32(array, SYSTEM_ARRAY_VTABLE);

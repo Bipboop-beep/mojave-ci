@@ -25,8 +25,6 @@ use super::FAMILY;
 /// is the single stack argument.
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 /// `NiStream` helpers: `00a645b0` (called on the stream first by `LoadBinary`) and
 /// `NiStream::GetObjectFromLinkID` (`00a63430`).
 const STREAM_BEFORE_LOAD: u32 = 0x00a6_45b0;
@@ -249,7 +247,7 @@ pub fn bhk_character_proxy_save_binary(e: &mut Engine, this: Ptr<BhkCharacterPro
         }
     }
     e.vcall(stream, 0x30, &args![owner]);
-    e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
 }
 
 // Typed from 00cac120
@@ -331,7 +329,7 @@ pub fn bhk_character_proxy_create_clone(
         )
         .addr();
     }
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(cloning)));
     typed_call!(
         crate::dispatch::FAMILY,
         0x00c8_7700,

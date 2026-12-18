@@ -11,7 +11,6 @@ const VTABLE_CONSTRAINT: u32 = 0x0108_febc;
 
 const VTABLE_LIMITED_HINGE: u32 = 0x010c_5ce4;
 
-const APPLY_SCALE: u32 = 0x00cb_d9e0;
 
 const CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
 
@@ -136,7 +135,7 @@ pub fn clone_data_copies_the_blocks_and_the_floats(
     copy_float(e, data + 0xc8, target + 0xc8);
     let scale = x87_quiet_bits(e.mem.u32(info + 0x10));
     if f32::from_bits(scale) != 1.0 {
-        e.call(APPLY_SCALE, &args![scale, target]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_d9e0, crate::havok::rigid_body_serialization::bhkragdollconstraint_dispatch::hk_hinge_constraint_cinfo_apply_scale(e,crate::word_as(scale),crate::word_as(target)));
     }
     let motor = e.mem.u32(data + 0xb0);
     if motor != 0 {

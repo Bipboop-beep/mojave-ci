@@ -337,7 +337,7 @@ fn actor_step(e: &mut Engine, actor: u32, delta: f32) {
         });
     }
     let ragdoll = e.mem.u32(actor + 0xb0);
-    e.call(0x00ca_1410, &args![ragdoll]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_1410, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::bhk_ragdoll_penetration_util_update(e,crate::word_as(ragdoll)));
     if !e.vcall(actor, SLOT_0X22C, &args![0u32]).bool() {
         typed_call!(
             collision::FAMILY,

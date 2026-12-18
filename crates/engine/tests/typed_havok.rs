@@ -17459,6 +17459,7 @@ fn havok_world_m_get_viewer_strings() {
             vec![this, strings]
         })
         .goes_by_address(&[
+            0x0040_6d00,
             0x00a7_d330,
             0x00a7_d370,
             0x00a7_d510,

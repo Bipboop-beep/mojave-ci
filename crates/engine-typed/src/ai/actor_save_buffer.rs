@@ -736,7 +736,7 @@ pub fn finish_init_load(e: &mut Engine, this: Ptr, buffer: u32) {
     }
     let controller = word(e, this, RAGDOLL_CONTROLLER);
     if controller != 0 {
-        e.call(0x00ca_0cd0, &args![controller]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0cd0, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_object::restarting_detection_marks_every_system_and_resets_the_timer(e,crate::word_as(controller)));
     }
 }
 

@@ -10733,7 +10733,6 @@ const COMBATANT_COUNT_SETTING: u32 = 0x011d_f780;
 const DROP_WEAPON_CHANCE_SETTING: u32 = 0x011d_055c;
 /// Random number (`00487f50`).
 /// `bhkRagdollPenetrationUtil::Clear` (Xbox PDB).
-const BHK_RAGDOLL_PENETRATION_UTIL_CLEAR: u32 = 0x00ca_20e0;
 /// `00ca2ad0`: thiscall on the penetration utility, taking the collision
 /// object and a value.
 const PENETRATION_UTIL_WORKER: u32 = 0x00ca_2ad0;
@@ -11989,7 +11988,7 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
         // The common tail.
         let penetration = e.mem.u32(this.addr() + 0xb0);
         if penetration != 0 {
-            e.call(BHK_RAGDOLL_PENETRATION_UTIL_CLEAR, &args![penetration]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_20e0, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::bhk_ragdoll_penetration_util_clear(e,crate::word_as(penetration)));
             let output = ebp - 0x348;
             let object = typed_call!(
                 FAMILY,

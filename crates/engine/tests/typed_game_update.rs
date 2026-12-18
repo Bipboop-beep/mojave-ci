@@ -3820,6 +3820,7 @@ fn game_update_player_update() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();
@@ -4189,6 +4190,7 @@ fn game_update_player_update_aims() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();
@@ -4471,6 +4473,7 @@ fn game_update_player_update_activation() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();
@@ -4665,6 +4668,7 @@ fn game_update_player_update_waits() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();
@@ -4873,6 +4877,7 @@ fn game_update_player_update_extenders() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();
@@ -4966,6 +4971,7 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();
@@ -5092,6 +5098,7 @@ fn game_update_player_update_through_its_slot() {
             0x0095_0340,
             0x00a7_05f0,
             0x00a7_1080,
+            0x00ca_1410,
         ])
         .run()
         .assert_same();

@@ -732,7 +732,7 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
         // Actor +0xb0: bhkRagdollPenetrationUtil::Clear's owner
         let ragdoll = e.mem.u32(actor + 0xb0);
         if ragdoll != 0 {
-            e.call(0x00ca_20e0, &args![ragdoll]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_20e0, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::bhk_ragdoll_penetration_util_clear(e,crate::word_as(ragdoll)));
         }
     }
     if owner_has_flag || e.vcall(me, 0x224, &args![]).bool() || e.vcall(me, 0xfc, &args![]).bool() {

@@ -874,7 +874,7 @@ pub fn bhk_serializable_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
     let thread = e.tls();
     let saved = e.mem.u32(thread + SCOPE_WORD);
     e.mem.set_u32(thread + SCOPE_WORD, VALUE);
-    e.call(0x00c8_7de0, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7de0, crate::havok::rigid_body_serialization::bhkrefobject_sdk::bhk_ref_object_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
     let name = e.mem.u32(CLASS_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
@@ -2168,7 +2168,7 @@ pub fn hk_malleable_constraint_cinfo_apply_scale(e: &mut Engine, scale: f32, inf
             );
         }
         1 | CASE | CASE_2 => {
-            e.call(0x00cb_d9e0, &args![bits, data]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_d9e0, crate::havok::rigid_body_serialization::bhkragdollconstraint_dispatch::hk_hinge_constraint_cinfo_apply_scale(e,crate::word_as(bits),crate::word_as(data)));
         }
         _ => {}
     };
@@ -2472,7 +2472,6 @@ pub fn bhk_rigid_body_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
 // Typed from 00cb3a40
 pub fn bhk_rigid_body_t_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     const SLOT: u32 = 0xfc;
-    const RIGID_BODY_T_SIZE: u32 = 0x50;
     let (word, saved) = super::actions::enter_scope(e);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -2480,15 +2479,8 @@ pub fn bhk_rigid_body_t_create_clone(e: &mut Engine, this: Ptr, process: u32) ->
         crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
     );
     e.vcall(this.addr(), SLOT, &args![0u32]);
-    // 00cb3aae..00cb3acf inline 00cb39d0: the aligned allocation, then the constructor.
-    let block = super::cylinder_shape::aligned_allocate(e, RIGID_BODY_T_SIZE);
-    let clone = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cb_3860,
-        crate::havok::components::bhkrigidbodyt_construct(e, crate::word_as(block))
-    );
-    e.inline_helper()
-        .call(0x00cb_30d0, &args![this, clone.addr(), process]);
+    let clone = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_39d0, crate::havok::rigid_body_serialization::bhkrigidbodyt_service::allocates_an_aligned_block_and_constructs_it(e));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_30d0, crate::havok::rigid_body_serialization::bhkrigidbodyt_dispatch::bhk_rigid_body_t_copy_members(e, this, clone.addr(), process));
     e.vcall(this.addr(), SLOT, &args![1u32]);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

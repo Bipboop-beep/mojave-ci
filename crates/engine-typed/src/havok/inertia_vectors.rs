@@ -1543,7 +1543,7 @@ pub fn hk_hinge_constraint_cinfo_clone_data(
     }
     let scale_bits = engine_core::x87::x87_quiet_bits(e.mem.u32(context + FIELD_10));
     if f32::from_bits(scale_bits) != 1.0f32 {
-        e.call(0x00cb_d9e0, &args![scale_bits, data]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_d9e0, crate::havok::rigid_body_serialization::bhkragdollconstraint_dispatch::hk_hinge_constraint_cinfo_apply_scale(e,crate::word_as(scale_bits),crate::word_as(data)));
     }
     let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a1b0, crate::havok::bhk_constraint::hk_constraint_cinfo_clone_data(e, crate::word_as(this), crate::word_as(data), crate::word_as(context)); registers this, data, context).u32();
     e.mem.set_u32(word, saved);

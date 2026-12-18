@@ -23,8 +23,6 @@ const GET_PROPERTY: u32 = 0x00c6_d840;
 /// (`00c877b0`), which `~bhkWorldObject` runs.
 const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
 /// `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream, no further argument) as
 /// `LinkObject` calls it, and the dynamic-cast test `00653290` (`this` = an object, `(rtti)`,
@@ -210,7 +208,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, context: u32) {
         e.mem.set_u32(cinfo + 4, value);
     }
     e.mem.set_u16(cinfo + 2, 0);
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, context]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(context)));
     leave_scope(e, saved);
 }
 
@@ -551,7 +549,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             0
         };
         e.vcall(stream.addr(), 0x30, &args![value]);
-        e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
         e.vcall(this.addr(), 0xa4, &args![created]);
     });
     leave_scope(e, saved);

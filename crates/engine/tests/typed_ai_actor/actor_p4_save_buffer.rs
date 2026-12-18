@@ -562,6 +562,7 @@ fn actor_p4_save_buffer_finish_load_steps() {
         set_answer(e, T_GROUP_LOADED, 1);
         vec![w.actor, w.buffer]
     })
+    .goes_by_address(&[0x00ca_0cd0])
     .run()
     .assert_same();
     Diff::new(entry!(

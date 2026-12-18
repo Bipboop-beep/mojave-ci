@@ -195,8 +195,6 @@ pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 
 // ---- bhkBinaryAction ----
 
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `NiStream` (the nistream unit): `00a645b0` reads a link id (`this` = the stream, no stack
 /// word) and `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream) reads one and
 /// answers the object.
@@ -312,7 +310,7 @@ pub fn bhk_binary_action_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, pro
             e.mem.set_u32(cinfo + 8, body);
         }
     });
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(process)));
 }
 
 // Typed from 00c8a910
@@ -428,7 +426,7 @@ pub fn bhk_binary_action_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let owner = entity_owner(e, entity);
         e.vcall(stream.addr(), 0x30, &args![owner]);
     }
-    e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
 }
 
 // Typed from 00c8ab30
