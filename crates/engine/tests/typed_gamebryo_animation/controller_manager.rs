@@ -722,6 +722,7 @@ fn controller_manager_save_binary_writes_the_flag_the_count_and_the_links() {
     })
     .local_at(WRITE, 1, 8)
     .local_at(WRITE, 3, 4)
+    .goes_by_address(&[0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -753,6 +754,7 @@ fn controller_manager_load_binary_reads_the_flag_and_the_palette() {
     })
     .local_at(READ, 1, 8)
     .local_at(READ, 3, 4)
+    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }
@@ -796,6 +798,7 @@ fn controller_manager_destructor_takes_the_manager_apart() {
     .goes_by_address(&[0x00a2_e620, 0x00a2_e460])
     .translation_calls_plainly(&[0x00a2_e620, 0x00a2_e460])
     .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -971,6 +974,7 @@ fn controller_manager_construct_sets_up_the_fields_and_listener() {
         vec![this]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -1002,6 +1006,7 @@ fn controller_manager_scalar_deleting_destructor_runs_the_body_and_deletes() {
     .translation_calls_plainly(&[0x00a2_e620, 0x00a2_e460])
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -1043,6 +1048,7 @@ fn controller_manager_construct_with_target_sets_the_target_and_makes_a_palette(
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x00a6_d220, 0x00a6_d450])
     .run()
     .assert_same();
 }
@@ -1221,6 +1227,7 @@ fn controller_manager_copy_members_copies_the_flag_sequences_and_palette() {
     .goes_by_address(&[0x00a2_f0c0, 0x00a2_ec90, 0x00a2_e680, 0x00a4_7770])
     .translation_calls_plainly(&[0x00a2_f0c0, 0x00a2_ec90, 0x00a2_e680, 0x00a4_7770])
     .goes_by_address(&[0x00a6_42a0])
+    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
 }
@@ -1294,6 +1301,7 @@ fn controller_manager_process_clone_shares_or_clones_the_temp_sequences() {
         vec![this, process]
     })
     .local_at(0x00a5_3c30, 2, 4)
+    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -1333,6 +1341,7 @@ fn controller_manager_register_streamables_registers_sequences_and_palette() {
     .translation_calls_plainly(&[0x00a2_ed80])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -1362,6 +1371,7 @@ fn controller_manager_create_makes_a_manager_or_null() {
     .translation_calls_plainly(&[0x00a2_eed0])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -1390,6 +1400,7 @@ fn controller_manager_link_object_adopts_each_sequence() {
     .goes_by_address(&[0x00a2_ec90, 0x00a2_e680, 0x00a4_7770])
     .translation_calls_plainly(&[0x00a2_ec90, 0x00a2_e680, 0x00a4_7770])
     .goes_by_address(&[0x00a6_42a0])
+    .goes_by_address(&[0x00a6_d500])
     .run()
     .assert_same();
 }
@@ -1441,6 +1452,7 @@ fn controller_manager_create_clone_makes_and_copies_a_manager() {
     ])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -1519,6 +1531,7 @@ fn controller_manager_is_equal_compares_the_map_and_the_sequences() {
     .local_at(0x00b5_7f20, 2, 4)
     .local_at(0x00b5_7f20, 3, 4)
     .local_at(0x0085_3130, 2, 4)
+    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }

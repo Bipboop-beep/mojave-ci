@@ -258,6 +258,7 @@ fn lights_cull_lit() {
             linked(e, l + 0x12c, &[root]);
             vec![l]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -298,6 +299,7 @@ fn lights_set_up_fence() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x00a5_b950])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -331,6 +333,7 @@ fn lights_remove_behind_fence() {
             e.mem.set_u32(l + 0x138, fence);
             vec![l]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -385,6 +388,7 @@ fn lights_remove_pos() {
         let out = block(e, 4, &[0x0bad_0000]);
         vec![list, out, position]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -421,6 +425,7 @@ fn lights_remove() {
         let out = block(e, 4, &[0x0bad_0000]);
         vec![list, out, element]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -442,6 +447,7 @@ fn lights_first_light() {
         let iterator = block(e, 4, &[0x0bad_0000]);
         vec![property, iterator]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -478,6 +484,7 @@ fn lights_set_fade_target() {
         words(e, l + 0xd8, &[current, bits(case, 5)]);
         vec![l, target, case.word(1)]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -532,6 +539,7 @@ fn lights_destruct() {
             e.set_global(0x011f_4400, 9u32);
             vec![dying_light(e, case)]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -554,6 +562,7 @@ fn lights_delete() {
             vec![l, case.word(2)]
         })
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -575,6 +584,7 @@ fn lights_array_destruct() {
             array(e, a, &elements);
             vec![a]
         })
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -595,6 +605,7 @@ fn lights_array_delete() {
         array(e, a, &elements);
         vec![a, case.word(1)]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -784,6 +795,7 @@ fn lights_update_light() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x00a5_b950])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -892,6 +904,7 @@ fn shader_take_map() {
         );
         vec![m]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -921,6 +934,7 @@ fn shader_give_back_map() {
         };
         vec![m, map]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }

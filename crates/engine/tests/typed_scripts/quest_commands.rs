@@ -8040,6 +8040,7 @@ fn execute_script_show_special_book_menu() {
         2 => prepare_show_special_book_menu_picks_the_variant_by_the_parse(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -8232,6 +8233,7 @@ fn execute_script_show_caravan_menu() {
             5 => prepare_show_caravan_menu_opens_on_the_menu_target(e, 5),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -9237,6 +9239,7 @@ fn execute_script_play_magic_effect() {
             10 => prepare_play_magic_effect_destroys_a_model_hit_effect_that_fails(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

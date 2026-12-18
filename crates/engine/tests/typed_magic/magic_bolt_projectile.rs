@@ -384,6 +384,7 @@ fn segment_deleting_destructor_frees_when_asked() {
             e.register(DEALLOCATE, ok);
             vec![e.mem.alloc(0x20), case.word(0)]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -396,6 +397,7 @@ fn segment_destructor_destroys_its_pointers() {
             e.register(POINTER_DESTRUCT, ok);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -478,7 +480,7 @@ fn constructor_builds_the_bolt() {
         0x0055_9450,
     ])
     .goes_by_address(&[0x0054_8230, 0x0055_32a0])
-    .run()
+    .goes_by_address(&[0x00a6_d2d0]).run()
     .assert_same();
 }
 
@@ -567,6 +569,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     })
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x00a5_9660, 0x00a5_bc40])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -626,6 +629,7 @@ fn segment_update_follows_its_nodes() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x00a5_9780])
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -680,6 +684,7 @@ fn post_process_needs_magic_node_controller_and_node() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -798,6 +803,7 @@ fn update_flies_and_finishes() {
             }
             vec![this, time.to_bits()]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -890,6 +896,7 @@ fn hit_targets_and_makes_the_effect() {
             u32::from(flag),
         ]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -1000,6 +1007,7 @@ fn chaining_makes_a_segment_in_front() {
             e.register_double(target_vtable + 4, move |_, _| ret(reference));
             vec![this, target, if has_item { item } else { 0 }]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1130,6 +1138,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         })
         .goes_by_address(&[0x00c6_a350])
         .goes_by_address(&[0x0054_71e0])
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1207,6 +1216,7 @@ fn save_writes_the_segment_ids() {
             }
             vec![this, 0x77]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1258,6 +1268,7 @@ fn load_reads_the_record_and_the_ids() {
             e.register(vtable + 0x1c4, ok);
             vec![this, 0x77, 3]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -1333,6 +1344,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
         vec![this, 0x77, 3]
     })
     .goes_by_address(&[0x0054_8230])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -1378,6 +1390,7 @@ fn collide_finds_targets_with_the_remaining_strength() {
         e.register(SOUND_HANDLE_DESTRUCT, ok);
         vec![this, 0, 0, 0, 0, 0x8800, u32::from(flag)]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

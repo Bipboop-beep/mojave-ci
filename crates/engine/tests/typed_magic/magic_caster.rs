@@ -128,6 +128,7 @@ fn cast_ability_only_for_kind_four() {
         let spell = spell_of_kind(e, case.word(0));
         vec![caster, spell, case.word(1)]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -207,6 +208,7 @@ fn cast_addiction_and_radiation_set_the_spell() {
         let spell = spell_of_kind(e, case.word(0));
         vec![caster, spell, case.word(1)]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -228,6 +230,7 @@ fn cast_radiation_sets_the_spell() {
             case.word(1),
         ]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -252,6 +255,7 @@ fn cast_spell_immediate_sets_the_target_and_spell() {
             case.word(3),
         ]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -269,6 +273,7 @@ fn transfer_disease_only_for_kind_one_and_a_target() {
         let spell = spell_of_kind(e, case.word(0));
         vec![caster, spell, if case.word(1) != 0 { 0x7777 } else { 0 }, 1]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -290,6 +295,7 @@ fn cast_worn_enchantment_sets_the_spell() {
             1,
         ]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -305,6 +311,7 @@ fn start_cast_releases_with_no_source() {
         let caster = idle_caster(e);
         vec![caster]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -671,6 +678,7 @@ fn release_cast_handles_a_failed_check() {
         e.register_double(0x00ec_43fb, |_, _| ret(0));
         vec![this, 0]
     })
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

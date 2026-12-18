@@ -253,6 +253,7 @@ fn bone_lod_register_streamables() {
         });
         vec![this, 0x700]
     })
+    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -281,6 +282,7 @@ fn bone_lod_link_object() {
             e.mem.set_u32(instance + 4, 1);
             vec![this, 0x700]
         })
+        .goes_by_address(&[0x00a6_d500])
         .run()
         .assert_same();
 }
@@ -334,6 +336,7 @@ fn bone_lod_is_equal() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -448,6 +451,7 @@ fn bone_lod_process_clone() {
             vec![this, cloning]
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
+        .goes_by_address(&[0x00a6_d0c0, 0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -466,6 +470,7 @@ fn bone_lod_save_binary() {
             let this = controller(e, 3, 1, &[bones, 0], &[0, skins], &[0x71]);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_d730])
         .run()
         .assert_same();
 }
@@ -497,6 +502,7 @@ fn bone_lod_load_binary() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d5e0])
         .run()
         .assert_same();
 }
@@ -512,6 +518,7 @@ fn bone_lod_construct() {
             e.mem.write(block, &[0xcd; 0x68]);
             vec![block]
         })
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -611,6 +618,7 @@ fn bone_lod_create_clone() {
         vec![this, 0x900]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -635,6 +643,7 @@ fn bone_lod_create() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -665,6 +674,7 @@ fn bone_lod_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d510])
     .run()
     .assert_same();
 }
@@ -691,6 +701,7 @@ fn bone_lod_scalar_deleting_destructor() {
     })
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }

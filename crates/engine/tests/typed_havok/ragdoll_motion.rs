@@ -6905,6 +6905,7 @@ fn motion_get_viewer_strings() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_describes_the_body_and_its_actions(e))
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

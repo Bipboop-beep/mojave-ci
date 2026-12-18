@@ -9019,6 +9019,7 @@ fn scene_bgs_primitive_sphere_build() {
     })
     .goes_by_address(&[0x0044_1130])
     .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }

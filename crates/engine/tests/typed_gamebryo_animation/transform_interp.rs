@@ -875,6 +875,7 @@ fn transform_interp_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

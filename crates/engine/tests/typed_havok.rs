@@ -16958,6 +16958,7 @@ fn havok_wind_listener_update() {
             let listener = wind_scene(e, c, c.word(4) % 4);
             vec![listener, bits(c, 1)]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -17067,6 +17068,7 @@ fn havok_motor_get_viewer_strings() {
         e.mem.set_u16(list + 0xe, 2);
         vec![0x7777_0000, list]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -17189,6 +17191,7 @@ fn havok_water_phantom_cast_ray_with_collector() {
         e.mem.set_u32(tls + 0x2b4, 0x33);
         vec![0x7777_0000, c.word(0) * 2, other, collector]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -17373,6 +17376,13 @@ fn havok_world_m_get_viewer_strings() {
             e.mem.set_u16(strings + 0xe, 2);
             vec![this, strings]
         })
+        .goes_by_address(&[
+            0x00a7_d330,
+            0x00a7_d370,
+            0x00a7_d510,
+            0x00a7_d5a0,
+            0x00a7_d5e0,
+        ])
         .run()
         .assert_same();
 }
@@ -17687,6 +17697,7 @@ fn havok_wheel_constraint_save_binary() {
             let (stream, holder) = wheel_stream(e, 0x250, 0xc, WHEEL_WRITE);
             vec![holder, stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -17978,6 +17989,7 @@ fn havok_unary_action_get_viewer_strings() {
         e.mem.set_u16(list + 0xe, 2);
         vec![this, list]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -20717,6 +20729,7 @@ fn havok_triangle_shape_get_viewer_strings() {
         e.mem.set_u16(list + 0xe, 4);
         vec![this, list]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -21233,6 +21246,7 @@ fn havok_hf_get_viewer_strings() {
         e.mem.set_u16(list + 0xe, 4);
         vec![this, list]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -21829,6 +21843,7 @@ fn havok_world_object_get_viewer_strings() {
         }
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d510, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -22401,6 +22416,7 @@ fn havok_transform_shape_get_viewer_strings() {
         e.mem.set_u16(list + 0xe, 2);
         vec![this, list]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

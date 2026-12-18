@@ -1173,6 +1173,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
         };
         vec![this, pos, flag]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1214,7 +1215,7 @@ fn fn_00452ed0_tests_all_cells_loaded() {
         }
         vec![this]
     })
-    .run()
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480]).run()
     .assert_same();
 }
 
@@ -1254,6 +1255,7 @@ fn fn_00452ff0_loads_the_grid_array() {
             vec![this]
         })
         .goes_by_address(&[0x00c6_b540])
+        .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1311,6 +1313,7 @@ fn fn_00453550_updates_the_world() {
             vec![this, case.f32(0).to_bits()]
         })
         .goes_by_address(&[0x00c7_4550])
+        .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1355,6 +1358,7 @@ fn tes_update_cell_main_thread_updates_the_sky_and_temp_nodes() {
         e.register(0x0070_50d0, answer_control);
         vec![this]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1400,6 +1404,7 @@ fn tes_get_current_cell_finds_the_centre_cell() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1431,6 +1436,7 @@ fn fn_004570d0_asks_the_loaded_cells() {
         e.register(0x004b_2800, nothing);
         vec![this, case.word(0), 1, 2, 0.5f32.to_bits()]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1458,6 +1464,7 @@ fn fn_004571c0_picks_and_asks_the_loaded_cells() {
         silence(e, &[0x0070_5fc0, 0x00e9_8e20]);
         vec![this, case.word(0), 1, 2, 0.5f32.to_bits(), case.word(1)]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1484,6 +1491,7 @@ fn fn_004572e0_reads_the_land_height() {
         e.mem.set_f32(0x0101_7824, -1.0e30);
         vec![this, pos, out]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1508,6 +1516,7 @@ fn fn_004573f0_reads_a_land_point() {
         let out = e.mem.alloc(12);
         vec![this, pos, out, 7]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1533,6 +1542,7 @@ fn fn_00457520_asks_the_land_with_one_output() {
         let out = e.mem.alloc(16);
         vec![this, pos, out]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1557,6 +1567,7 @@ fn fn_00457620_asks_the_land() {
         let pos = position(e, 1.5, -2.5);
         vec![this, pos]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1581,6 +1592,7 @@ fn fn_00457720_caches_the_land_query() {
         let pos = position(e, 1.5, -2.5);
         vec![this, pos]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1604,6 +1616,7 @@ fn fn_00457880_reads_the_cached_query_byte() {
         let pos = position(e, 1.5, -2.5);
         vec![this, pos]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1916,6 +1929,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     })
     .goes_by_address(&[0x00c6_a640])
     .goes_by_address(&[0x0058_eeb0])
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2040,6 +2054,7 @@ fn fn_00454450_leaves_the_interior() {
         .goes_by_address(&[0x00c6_b540])
         .goes_by_address(&[0x00c6_a640])
         .goes_by_address(&[0x0045_0ff0, 0x0058_eeb0])
+        .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -2070,6 +2085,7 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         e.mem.set_u8(this + 0x51, 0);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -2188,6 +2204,7 @@ fn fn_00455490_runs_the_script_pass_once() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
     .run()
     .assert_same();
 }

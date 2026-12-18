@@ -176,6 +176,7 @@ mod convex_shape {
                 .set_u8(stream + 0x1e5, if c.word(0) == 0 { 1 } else { 0 });
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -204,6 +205,7 @@ mod convex_shape {
             });
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -249,6 +251,7 @@ mod convex_shape {
             e.mem.set_u16(list + 0xe, 2);
             vec![this, list]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -351,6 +354,7 @@ mod convex_sweep_shape {
             e.mem.set_u8(stream + 0x1e5, 0);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -991,6 +995,7 @@ mod cylinder_shape {
             vec![this, strings]
         })
         .goes_by_address(&[0x004a_3970])
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -1765,6 +1770,7 @@ mod convex_list_shape {
             e.mem.set_u16(list + 0xe, 2);
             vec![this, list]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -2370,6 +2376,7 @@ mod convex_transform_shape {
             e.mem.set_u16(list + 0xe, 1);
             vec![this, list]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }
@@ -2872,6 +2879,7 @@ mod convex_vertices_shape {
             e.mem.set_u16(list + 0xe, 2);
             vec![e.mem.alloc(0x100), list]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
     }

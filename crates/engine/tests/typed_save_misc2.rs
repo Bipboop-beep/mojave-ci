@@ -334,6 +334,7 @@ fn memory_00878250_frees_released_objects() {
         e.set_global(0x011d_ea10, 0x2222u32);
         vec![c.word(0)]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }

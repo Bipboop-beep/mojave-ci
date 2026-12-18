@@ -2197,6 +2197,7 @@ fn fn_005348c0_copies_another_land() {
             };
             vec![this, form]
         })
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
 }
@@ -2335,6 +2336,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
     })
     .goes_by_address(&[0x00aa_1070])
     .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -2541,6 +2543,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x0040_4ee0,
         ])
         .goes_by_address(&[0x00a5_b950, 0x00a5_bc40])
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
 }
@@ -2701,6 +2704,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
         }
         vec![this, 0]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -2942,6 +2946,7 @@ fn tes_object_land_save_writes_the_record() {
             e.set_global(0x011c_9f04, default_texture);
             vec![this]
         })
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
 }

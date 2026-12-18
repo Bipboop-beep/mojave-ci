@@ -556,6 +556,7 @@ fn contact() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x004b_29b0])
+        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }

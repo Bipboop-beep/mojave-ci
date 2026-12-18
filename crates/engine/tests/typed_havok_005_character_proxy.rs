@@ -196,6 +196,7 @@ mod character_proxy {
             vec![proxy, 0x5000]
         })
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -245,6 +246,7 @@ mod character_proxy {
             e.register(NI_OBJECT_REGISTER_STREAMABLES, |_, _| answer(7));
             vec![this, 0x5000]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -267,6 +269,7 @@ mod character_proxy {
             e.register(SERIALIZABLE_SAVE_BINARY, nothing);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -293,6 +296,7 @@ mod character_proxy {
             e.register(0x00cd_2a50, nothing);
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -329,6 +333,7 @@ mod character_proxy {
             e.mem.set_u32(word, 0x55);
             vec![this]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -357,6 +362,7 @@ mod character_proxy {
             e.register(SERIALIZABLE_COPY_MEMBERS, nothing);
             vec![e.mem.alloc(0x3e0), 0x2222]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -393,6 +399,7 @@ mod character_proxy {
             e.mem.set_u32(word, 0x66);
             vec![proxy, 0x9000]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -415,6 +422,7 @@ mod character_proxy {
             e.register_double(INTERLOCKED_DECREMENT, move |_, _| answer(remaining));
             vec![this]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -436,6 +444,7 @@ mod character_proxy {
             e.mem.set_u32(hk + 0xc0, 0xdead);
             vec![this, 1]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -520,6 +529,7 @@ mod character_proxy {
             e.register_double(0x0900_0061, |_, a| answer(a[0] + 2));
             vec![this]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -564,6 +574,7 @@ mod character_proxy {
             e.register(STRINGS_GROW, nothing);
             vec![proxy, strings]
         })
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
     }

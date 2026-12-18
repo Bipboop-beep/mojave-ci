@@ -1246,6 +1246,7 @@ fn clear_texture_slots() {
             let vtable = object_vtable(e);
             vec![texture(e, vtable, 1, case.word(0), false)]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -1269,6 +1270,7 @@ fn render_into() {
             };
             vec![t, case.word(1)]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }

@@ -827,6 +827,7 @@ fn node_viewer_strings() {
         .local_at(SET_STRING, 2, 4)
         .goes_by_address(&[SET_STRING])
         .goes_by_address(&[0x00a5_ea70])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }

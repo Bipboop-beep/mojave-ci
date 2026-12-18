@@ -4029,6 +4029,7 @@ fn animation_object_setup_null() {
         let word = case.word(0);
         vec![block(e, 0x13c, &[]), word & 1, word & 2, word & 4, 0]
     })
+    .goes_by_address(&[0x00a6_d220, 0x00a6_d450])
     .run()
     .assert_same();
 }

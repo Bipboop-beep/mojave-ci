@@ -443,6 +443,7 @@ fn dismember_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 1 + seed as u16);
         vec![instance(e, case.word(0), seed), strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d510])
     .run()
     .assert_same();
     assert!(FORMATS.load(Ordering::Relaxed) > 0);

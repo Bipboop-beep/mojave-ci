@@ -987,6 +987,7 @@ fn path_interp_get_viewer_strings() {
         e.map(0x0300_0000, 0x1000);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

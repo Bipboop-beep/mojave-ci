@@ -1705,7 +1705,7 @@ fn teswater_query_allocation_scope_construct_paths() {
         ],
         false,
     )
-    .run()
+    .goes_by_address(&[0x00a7_4480]).run()
     .assert_same();
 }
 

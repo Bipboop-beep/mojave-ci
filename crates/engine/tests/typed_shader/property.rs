@@ -350,6 +350,13 @@ fn property_viewer_strings_1160() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a7_db60])
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d370,
+        0x00a7_d4d0,
+        0x00a7_d5a0,
+        0x00a7_d5e0,
+    ])
     .run()
     .assert_same();
 }

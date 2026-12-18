@@ -495,6 +495,7 @@ fn bhk_serializable_get_viewer_strings_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -1520,6 +1521,7 @@ fn bhk_sp_collision_object_add_viewer_strings_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -1598,7 +1600,7 @@ fn bhk_multi_sphere_shape_create_cinfo_paths() {
 
 #[test]
 fn bhk_force_controller_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x00cb_9260, world_shapes::bhk_force_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&HAVOK).with_paths(&[&[Arguments(&[Zero, Bits(1)]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[Zero, Zero]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[At(0), Bits(1)]), Region(0,4), Prefix(0,1), Answer(0x00a6_d290, &[Sample(2)]), Answer(0x00aa_4060, &[Sample(4)])]], false).run().assert_same();
+    Diff::new(entry!(0x00cb_9260, world_shapes::bhk_force_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&HAVOK).with_paths(&[&[Arguments(&[Zero, Bits(1)]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[Zero, Zero]), Answer(0x00a6_d290, &[Sample(2)])], &[Arguments(&[At(0), Bits(1)]), Region(0,4), Prefix(0,1), Answer(0x00a6_d290, &[Sample(2)]), Answer(0x00aa_4060, &[Sample(4)])]], false).goes_by_address(&[0x00a6_d290]).run().assert_same();
 }
 
 #[test]

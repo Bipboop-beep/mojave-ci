@@ -258,6 +258,7 @@ fn create_clone_builds_copies_and_takes_the_index() {
         vec![this, case.word(1)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -291,6 +292,7 @@ fn create_object_builds_an_empty_controller_or_answers_null() {
         vec![]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -318,6 +320,7 @@ fn scalar_deleting_destructor_releases_the_id_and_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -541,6 +544,7 @@ fn get_viewer_strings_adds_the_name_and_the_index() {
             .set_u16(strings.wrapping_add(0xe), case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d4d0])
     .run()
     .assert_same();
 }

@@ -4502,6 +4502,7 @@ fn effects_bstempeffectsimpledecal_create_tri_shape() {
         1 => prepare_create_tri_shape_constructs_from_the_data(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -4533,6 +4534,7 @@ fn effects_bstempeffectsimpledecal_initialize() {
         1 => prepare_initialize_runs_the_base_initialize_after_processing(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -4681,6 +4683,7 @@ fn effects_bstempeffectsimpledecal_create_tri_data() {
         1 => prepare_create_tri_data_passes_the_final_arrays(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -4864,7 +4867,7 @@ fn effects_create_particle() {
 1=>prepare_make_needs_a_cell_and_adds_the_effect(e, 1),
 _=>unreachable!(),
 })
-       .run().assert_same();
+       .goes_by_address(&[0x00a6_d2d0]).run().assert_same();
 }
 
 #[test]
@@ -5271,6 +5274,7 @@ fn effects_bs_temp_effect_particle_init() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_d2c0])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5323,6 +5327,7 @@ fn effects_bstempeffectsimpledecal_process_geometry() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_82f0])
+    .goes_by_address(&[0x00a7_4480, 0x00a7_b630])
     .run()
     .assert_same();
 }
@@ -5379,6 +5384,7 @@ fn effects_magic_shader_hit_effect_init() {
     })
     .goes_by_address(&[0x0044_7080, 0x0044_72a0, 0x009b_7990])
     .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

@@ -577,6 +577,7 @@ fn get_viewer_strings_appends_the_class_name_and_handle() {
         e.mem.set_u16(strings + 0xe, c.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
     .run()
     .assert_same();
 }

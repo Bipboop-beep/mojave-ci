@@ -879,6 +879,7 @@ fn look_at_get_viewer_strings() {
                 .set_u16(strings + 0xe, u16::try_from(case.word(2)).unwrap());
             vec![this, strings]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
         .run()
         .assert_same();
 }

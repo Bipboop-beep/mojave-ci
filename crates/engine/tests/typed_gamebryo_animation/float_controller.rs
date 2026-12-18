@@ -60,6 +60,7 @@ fn load_binary_reads_the_data_link() {
             let stream = e.mem.alloc(0x10);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_d290, 0x00a6_d5e0])
         .run()
         .assert_same();
 }
@@ -81,6 +82,7 @@ fn destructor_releases_the_data() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -135,6 +137,7 @@ fn process_clone_passes_on_to_the_data() {
         let cloning = e.mem.alloc(0x10);
         vec![this, cloning]
     })
+    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -166,6 +169,7 @@ fn link_object_assigns_the_linked_data() {
             let stream = e.mem.alloc(0x10);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_d500])
         .run()
         .assert_same();
 }
@@ -189,6 +193,7 @@ fn register_streamables_registers_the_data_after_the_base() {
         let stream = e.mem.alloc(0x10);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -210,6 +215,7 @@ fn save_binary_links_the_data() {
             let stream = object(e, 0x40, 1);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_d730])
         .run()
         .assert_same();
 }
@@ -235,6 +241,7 @@ fn is_equal_asks_the_data() {
         e.mem.set_u32(other + 0x38, 0x6100);
         vec![this, other]
     })
+    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -271,6 +278,7 @@ fn copy_members_clones_the_data_into_the_destination() {
         }
         vec![this, destination, 0x9000]
     })
+    .goes_by_address(&[0x00a6_cfe0])
     .run()
     .assert_same();
 }
@@ -306,6 +314,7 @@ fn get_viewer_strings_appends_the_class_name_growing_a_full_array() {
         e.mem.set_u16(strings + 0xe, case.word(1) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
     .run()
     .assert_same();
 }

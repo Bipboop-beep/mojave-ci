@@ -1846,6 +1846,21 @@ fn particles_skinned_refresh() {
         vec![this, g]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+        0x00a7_d370,
+        0x00a7_d490,
+        0x00a7_d550,
+    ])
     .run()
     .assert_same();
 }

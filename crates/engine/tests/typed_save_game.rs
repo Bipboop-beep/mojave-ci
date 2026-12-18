@@ -1943,6 +1943,7 @@ fn game_00847df0() {
             vec![this, OPS + 0x900, c.word(0)]
         })
         .goes_by_address(&[0x0084_b5c0])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }

@@ -263,6 +263,7 @@ fn animation_flip_is_equal() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -490,6 +491,7 @@ fn animation_flip_save_binary() {
         e.mem.set_u32(stream + 0x250, binary);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d290, 0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -523,6 +525,7 @@ fn animation_flip_destructor() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
 }
@@ -630,6 +633,7 @@ fn animation_flip_load_binary() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }
@@ -694,6 +698,7 @@ fn animation_flip_scalar_deleting_destructor() {
     })
     .goes_by_address(&[0x00aa_1460])
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }

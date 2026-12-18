@@ -360,6 +360,7 @@ fn packed_get_viewer_strings() {
         vec![object(e, case.word(0)), strings]
     })
     .goes_by_address(&[0x00a7_3e40])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
     .run()
     .assert_same();
 }

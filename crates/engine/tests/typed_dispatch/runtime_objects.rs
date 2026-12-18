@@ -653,7 +653,7 @@ fn reverse_code_bits_paths() {
 
 #[test]
 fn get_viewer_strings_update_base_get_viewer_strings_paths() {
-    Diff::new(entry!(0x00ba_8780, runtime_objects::get_viewer_strings_update_base_get_viewer_strings(Ptr, Ptr) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x200)), Set16(Member(1,0xe),Zero), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x4200)), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).run().assert_same();
+    Diff::new(entry!(0x00ba_8780, runtime_objects::get_viewer_strings_update_base_get_viewer_strings(Ptr, Ptr) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1,0x10), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x200)), Set16(Member(1,0xe),Zero), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ad30, &[Sample(8)]), Answer(0x0096_ae90, &[Sample(9)])], &[Arguments(&[Sample(0), At(1)]), Region(1,0xc), Set32(Global(0x0120_043c),Sample(3)), Set16(Member(1,0xa),Bits(0x200)), Set16(Member(1,8),Bits(0x4200)), Answer(0x00b6_90d0, &[Sample(2)]), Answer(0x00a7_d330, &[Sample(4)]), Answer(0x0096_ae90, &[Sample(9)])]], false).goes_by_address(&[0x00a7_d330]).run().assert_same();
 }
 
 #[test]
@@ -4040,6 +4040,7 @@ fn bs_attach_points_get_viewer_strings_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

@@ -283,6 +283,7 @@ fn get_viewer_strings_appends_the_class_name() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![0x500, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -316,6 +317,7 @@ fn scalar_deleting_destructor_releases_and_deletes() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }

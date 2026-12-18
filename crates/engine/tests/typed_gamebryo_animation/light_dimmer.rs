@@ -191,6 +191,7 @@ fn scalar_deleting_destructor_releases_and_deletes_on_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -303,6 +304,7 @@ fn get_viewer_strings_appends_the_class_name() {
         });
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

@@ -8106,7 +8106,7 @@ fn records_make_triangle() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_make_triangle_takes_its_vertices_by_value(e))
-       .run().assert_same();
+       .goes_by_address(&[0x00a7_4410]).run().assert_same();
 }
 
 #[test]
@@ -8227,7 +8227,7 @@ fn records_make_quad_box() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_make_quad_box_copies_the_eight_corners(e))
-       .run().assert_same();
+       .goes_by_address(&[0x00a7_4410]).run().assert_same();
 }
 
 #[test]
@@ -8710,6 +8710,7 @@ fn records_make_tri_point() {
             2 => prepare_a_failed_shape_allocation_gives_a_null_shape(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a7_4410])
         .run()
         .assert_same();
 }

@@ -992,6 +992,7 @@ fn add_los_debug_geomtry() {
         let hit_color = if mode == 2 { custom_hit_color } else { 0 };
         args![from, to, hit, fraction, color, hit_color].to_vec()
     })
+    .goes_by_address(&[0x00a7_4410])
     .run();
     report.assert_same();
 }

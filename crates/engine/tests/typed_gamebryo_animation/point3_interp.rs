@@ -614,6 +614,7 @@ fn point3_interp_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, step);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d5a0])
     .run()
     .assert_same();
 }

@@ -47,6 +47,7 @@ fn roll_controller_scalar_deleting_destructor() {
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -142,6 +143,7 @@ fn roll_controller_create_clone() {
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -163,6 +165,7 @@ fn roll_controller_create() {
         })
         .control_words(&[MAIN_THREAD, OTHER_THREADS])
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -199,6 +202,7 @@ fn roll_controller_get_viewer_strings() {
         vec![this, strings]
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
     .run()
     .assert_same();
 }

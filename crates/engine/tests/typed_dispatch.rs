@@ -5110,6 +5110,7 @@ fn misc_018_get_viewer_strings() {
         });
         vec![e.mem.alloc(0x110), e.mem.alloc(0x10)]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510])
     .run()
     .assert_same();
 }

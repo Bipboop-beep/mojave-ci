@@ -2036,6 +2036,7 @@ fn exteriorcellloader_update_offset_paths() {
         ],
         true,
     )
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }

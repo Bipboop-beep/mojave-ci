@@ -660,6 +660,7 @@ fn setup_first_and_next_shadow_light() {
         let l = lights(e, case.word(0), case.word(1));
         vec![scene_node(e, &l, 9, 9)]
     })
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b5_b010, lists::next_shadow_light(Ptr<_>) -> u32))
@@ -683,6 +684,7 @@ fn setup_first_and_next_shadow_light() {
             e.mem.set_u32(node + 0xcc, item);
             vec![node]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -698,6 +700,7 @@ fn setup_drop_shadow_maps() {
             let l = lights(e, case.word(0), case.word(1));
             vec![scene_node(e, &l, 1, 0)]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_c3c0, lists::drop_shadow_maps(Ptr<_>)))
@@ -708,6 +711,7 @@ fn setup_drop_shadow_maps() {
             let l = lights(e, case.word(0), case.word(1));
             vec![scene_node(e, &l, 1, 0)]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -759,6 +763,7 @@ fn setup_shadow_light_of() {
         vec![node, object]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -809,6 +814,7 @@ fn setup_sort_shadow_lights() {
             };
             vec![node, given]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -843,6 +849,7 @@ fn setup_sort_share_at_the_low_limit() {
             // The active fence on the last light, so a light moved after it changes the order.
             vec![scene_node(e, &l, 3, 0), 0]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -952,6 +959,7 @@ fn setup_prepare() {
         .max_cases(600)
         .setup(prepare_world)
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1005,6 +1013,7 @@ fn setup_frame_target() {
         let screen = if case.word(2) == 1 { object(e) } else { 0 };
         vec![object(e), renderer, screen, case.word(1), case.word(3)]
     })
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -1196,6 +1205,7 @@ fn setup_world_frame() {
         .max_cases(500)
         .setup(world_world)
         .goes_by_address(&[0x0054_68f0])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1227,6 +1237,7 @@ fn setup_world_parts() {
         .goes_by_address(&[0x0071_4960])
         .inputs(&inputs)
         .setup(first_only)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2b00, world::camera_setup(Ptr<_>) -> u32))
@@ -1236,6 +1247,7 @@ fn setup_world_parts() {
         .goes_by_address(&[0x008d_6f50])
         .inputs(&inputs)
         .setup(first_only)
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_27d0, world::water_stages(Ptr<_>)))
@@ -1246,6 +1258,7 @@ fn setup_world_parts() {
         .inputs(&inputs)
         .setup(first_only)
         .goes_by_address(&[0x0054_68f0])
+        .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();
 }
@@ -1463,6 +1476,7 @@ fn setup_world_pass() {
         let object = if case.word(0) != 0 { object(e) } else { 0 };
         vec![main, object, 0x5a5a, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x00a7_4480])
     .run()
     .assert_same();
 }
@@ -1519,6 +1533,7 @@ fn setup_camera_motion() {
             words_at(e, camera + 0x8c, &[f[0], f[1], f[2]]);
             vec![camera]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -1542,18 +1557,21 @@ fn setup_pass_getters() {
         .common()
         .inputs(&words)
         .setup(at(2))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4480, pass::word_fc(Ptr<_>) -> u32))
         .common()
         .inputs(&words)
         .setup(at(1))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4650, pass::byte_1dc(Ptr<_>) -> u8))
         .common()
         .inputs(&words)
         .setup(at(1))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1563,6 +1581,7 @@ fn setup_pass_getters() {
     .common()
     .inputs(&words)
     .setup(at(1))
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     // The held objects: none or one, for each of the three globals; the word to clear.
@@ -1587,30 +1606,35 @@ fn setup_pass_getters() {
         .common()
         .inputs(&patterns)
         .setup(held)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_46a0, pass::held_7810() -> u32))
         .common()
         .inputs(&patterns)
         .setup(held)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_46b0, pass::held_781c() -> u32))
         .common()
         .inputs(&patterns)
         .setup(held)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_46c0, pass::clear_f0f0()))
         .common()
         .inputs(&patterns)
         .setup(held)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1260, pass::held_7810_set() -> bool))
         .common()
         .inputs(&patterns)
         .setup(held)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     // The water group's level against the double zero (NaN, zeros of both signs, denormals).
@@ -1623,6 +1647,7 @@ fn setup_pass_getters() {
             e.mem.set_u32(group + 0x70, case.f32(0).to_bits());
             vec![group]
         })
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     // The pass bytes.
@@ -1635,12 +1660,14 @@ fn setup_pass_getters() {
         .common()
         .inputs(&bytes)
         .setup(none)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2df0, pass::set_fc5(u8)))
         .common()
         .inputs(&bytes)
         .setup(none)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -1726,6 +1753,7 @@ fn setup_overlay_passes() {
         .goes_by_address(&[0x004e_bbc0])
         .inputs(&inputs)
         .setup(main_and(2))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1735,18 +1763,21 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_49b0, overlay::overlay_target(Ptr<_>) -> u8))
         .common()
         .inputs(&inputs)
         .setup(main_and(1))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4ac0, overlay::overlay_draws(Ptr<_>, u32)))
         .common()
         .inputs(&inputs)
         .setup(main_and(2))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1757,6 +1788,7 @@ fn setup_overlay_passes() {
     .goes_by_address(&[0x004e_9510])
     .inputs(&inputs)
     .setup(main_and(4))
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_5e40, overlay::water_pass(Ptr<_>, u32, u32)))
@@ -1764,6 +1796,7 @@ fn setup_overlay_passes() {
         .goes_by_address(&[0x004a_d0c0, 0x004a_d1d0])
         .inputs(&inputs)
         .setup(main_and(3))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1773,6 +1806,7 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1782,12 +1816,14 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
+    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_6a20, overlay::interface_end(Ptr<_>, u32)))
         .common()
         .inputs(&inputs)
         .setup(main_and(2))
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     // The getters on an object with words at +0x118 and +0x674 and an image-space texture at +0x7c.
@@ -1804,24 +1840,28 @@ fn setup_overlay_passes() {
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4900, overlay::fov(Ptr<_>) -> f32))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4aa0, overlay::byte_118(Ptr<_>) -> u8))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6a00, overlay::return_texture(Ptr<_>)))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
+        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
         .run()
         .assert_same();
 }

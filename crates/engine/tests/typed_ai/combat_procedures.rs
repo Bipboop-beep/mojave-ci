@@ -2801,6 +2801,7 @@ fn continuous_beam_projectile_initialize_paths() {
         ],
         true,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

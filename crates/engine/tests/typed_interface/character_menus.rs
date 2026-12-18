@@ -4749,6 +4749,7 @@ fn character_render_slot_machine() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 1))
+        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -4765,6 +4766,7 @@ fn character_render_book_scene() {
             2 => prepare_render_needs_the_menu_and_the_camera(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -4780,6 +4782,7 @@ fn character_render_surgery_skin() {
             1 => prepare_skin_shading_render_placement_and_switch(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -5189,6 +5192,7 @@ fn character_surgery_menu_update_animations() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_animations_start_and_advance(e))
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5594,6 +5598,7 @@ fn character_create_slot_camera() {
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 0))
         .goes_by_address(&[0x00a5_b950])
+        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -5670,6 +5675,7 @@ fn character_special_book_menu_init_book() {
     .max_calls(4096)
     .setup(|e, _| prepare_init_book_builds_every_page(e))
     .goes_by_address(&[0x004b_7660, 0x0044_7080])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5701,6 +5707,7 @@ fn character_slot_machine_menu_prepare_3d_elements() {
     .max_calls(4096)
     .setup(|e, _| prepare_prepare_3d_elements_builds_the_model(e))
     .goes_by_address(&[0x0052_4ac0])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -5930,6 +5937,7 @@ fn character_slot_machine_menu_create() {
         2 => prepare_create_refuses_or_builds_the_menu(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20])
     .run()
     .assert_same();
 }

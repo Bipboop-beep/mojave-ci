@@ -3354,6 +3354,7 @@ fn idle_frame_update() {
             })
             .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
             .goes_by_address(&[0x0099_1500])
+            .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
             .run()
             .assert_same();
     }
@@ -3502,6 +3503,7 @@ fn idle_render_half() {
                 e.register_double(0x00a2_4180, move |_: &mut Engine, _: &[u32]| ret(case));
                 vec![e.mem.alloc(0x100)]
             })
+            .goes_by_address(&[0x00a7_4410, 0x00a7_4480, 0x00bc_5c20])
             .run()
             .assert_same();
     }
@@ -4387,6 +4389,7 @@ fn main_p2_draw() {
             e.mem.set_u32(CONFIG, 0x1122_3344);
             vec![e.mem.alloc(0x100), c.word(1), 0, 0]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
     // 008706b0 with the menu background: the frame 008707c0.
@@ -4446,6 +4449,7 @@ fn main_p2_draw() {
             e.mem.set_u32(0x011c_3ea4, 1);
             vec![e.mem.alloc(0x100), 0, 1, 0]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
     // 008707c0: the menu-background sequence, without and with the pipboy up.
@@ -4501,6 +4505,7 @@ fn main_p2_draw() {
                 e.register_double(0x0070_5a00, move |_: &mut Engine, _: &[u32]| ret(pipboy));
                 vec![e.mem.alloc(0x100), c.word(1), c.word(2)]
             })
+            .goes_by_address(&[0x00bc_5c20])
             .run()
             .assert_same();
     }
@@ -4557,6 +4562,7 @@ fn main_p2_draw() {
                 p2_world(e);
                 vec![e.mem.alloc(0x100), c.word(1), skip]
             })
+            .goes_by_address(&[0x00bc_5c20])
             .run()
             .assert_same();
     }
@@ -4583,6 +4589,7 @@ fn main_p2_draw() {
             p2_world(e);
             vec![e.mem.alloc(0x100), c.word(1)]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -4635,6 +4642,7 @@ fn main_p2_world_pass() {
         p2_world(e);
         vec![e.mem.alloc(0x100)]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     // With a player node flagged, so the enter test is true and the block is skipped.
@@ -4669,6 +4677,7 @@ fn main_p2_world_pass() {
         e.register(0x005b_b4d0, |_: &mut Engine, _: &[u32]| ret(1));
         vec![e.mem.alloc(0x100)]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4693,6 +4702,7 @@ fn main_p2_world_pass() {
         e.mem.set_u32(CONFIG, 0x1234);
         vec![e.mem.alloc(0x10), c.word(1), c.word(2), c.word(3), 0x55]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4743,6 +4753,7 @@ fn main_p2_world_pass() {
         let menu = e.mem.alloc(0x40);
         vec![this, CONFIG, menu, 0, 0]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_5bf0, main_p2::fn_00875bf0(Ptr)))
@@ -4779,6 +4790,7 @@ fn main_p2_world_pass() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -4814,6 +4826,7 @@ fn main_p2_world_pass() {
         let this = e.mem.alloc(0x100);
         vec![this, c.word(1), CONFIG, 0, 0]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_61e0, main_p2::fn_008761e0(Ptr, u32, u32)))
@@ -4861,6 +4874,7 @@ fn main_p2_world_pass() {
             e.register(0x004a_0d10, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![this, c.word(1), 0]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }

@@ -180,6 +180,7 @@ fn get_viewer_strings_lists_the_set_parts() {
     })
     .local_at(0x0096_ae90, 2, 4)
     .control_words(&[OTHER_THREADS, MAIN_THREAD])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }

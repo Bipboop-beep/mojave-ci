@@ -128,6 +128,7 @@ fn process_clone_passes_the_process_along() {
         }
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -160,6 +161,7 @@ fn load_binary_resolves_the_link_for_new_files() {
         );
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }
@@ -276,6 +278,7 @@ fn register_streamables_follows_the_base() {
         }
         vec![this, case.word(2)]
     })
+    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -297,6 +300,7 @@ fn save_binary_saves_the_interpolator_link() {
         let stream = object(e, 0x300);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -326,6 +330,7 @@ fn is_equal_compares_the_interpolators() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a6_cc80])
     .run()
     .assert_same();
 }
@@ -379,6 +384,7 @@ fn get_viewer_strings_appends_the_class_name() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
     .run()
     .assert_same();
 }

@@ -470,6 +470,7 @@ fn viewer_strings_append_the_name_and_the_handle() {
         vec![this, strings]
     })
     .goes_by_address(&[0x00a5_d6e0])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550])
     .run()
     .assert_same();
 }

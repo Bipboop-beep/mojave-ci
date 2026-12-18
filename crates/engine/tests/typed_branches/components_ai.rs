@@ -1120,6 +1120,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(
@@ -1177,6 +1178,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1201,6 +1203,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1225,6 +1228,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1322,6 +1326,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1346,6 +1351,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1370,6 +1376,7 @@ fn slots_from_00992480() {
         ],
         false,
     )
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

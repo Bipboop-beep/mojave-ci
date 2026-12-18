@@ -90,6 +90,7 @@ fn bspline_comp_point3_is_equal() {
         e.mem.set_u32(other + COMP_HALF_RANGE, theirs[1]);
         vec![this, other]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -147,6 +148,7 @@ fn bspline_comp_point3_update() {
         e.mem.set_u32(this + COMP_HALF_RANGE, case.f32(6).to_bits());
         vec![this, time.to_bits(), 0x1234, point]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -178,6 +180,7 @@ fn bspline_comp_point3_create_clone() {
         vec![this, case.word(3)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -197,6 +200,7 @@ fn bspline_comp_point3_create_object() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a7_d330])
         .run()
         .assert_same();
 }
@@ -234,6 +238,7 @@ fn bspline_comp_point3_load_binary() {
         });
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -270,6 +275,7 @@ fn bspline_comp_point3_save_binary() {
         });
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -296,6 +302,7 @@ fn bspline_comp_point3_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }

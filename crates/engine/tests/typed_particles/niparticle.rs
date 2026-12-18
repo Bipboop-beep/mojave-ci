@@ -123,6 +123,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![e.mem.alloc(0x38), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -135,6 +146,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -147,6 +169,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -159,6 +192,17 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         reset_stand_ins(e);
         vec![e.mem.alloc(0x38), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -184,6 +228,17 @@ fn reset_on_loop_deleting_destructor_deletes_with_bit_0() {
         reset_stand_ins(e);
         vec![e.mem.alloc(0x38), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -202,6 +257,17 @@ fn reset_on_loop_create_clone_starts_with_no_last_time() {
         e.mem.set_u32(0x0101_5f5c, 0xff7f_ffff);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -245,6 +311,17 @@ fn reset_on_loop_update_flags_the_target_when_the_time_loops() {
             e.mem.set_u32(time, case.word(1));
             vec![this, time]
         })
+        .goes_by_address(&[
+            0x00a6_cc80,
+            0x00a6_cfe0,
+            0x00a6_d0f0,
+            0x00a6_d220,
+            0x00a6_d290,
+            0x00a6_d5e0,
+            0x00a6_d730,
+            0x00a6_d830,
+            0x00a7_d330,
+        ])
         .run()
         .assert_same();
 }
@@ -304,6 +381,17 @@ fn reset_on_loop_viewer_strings_append_the_class_name() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![case.word(0), strings]
     })
+    .goes_by_address(&[
+        0x00a6_cc80,
+        0x00a6_cfe0,
+        0x00a6_d0f0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d5e0,
+        0x00a6_d730,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -377,6 +465,14 @@ fn update_ctlr_deleting_destructor_deletes_with_bit_0() {
         update_ctlr_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cfe0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -393,6 +489,14 @@ fn update_ctlr_create_clone_clears_the_key_times() {
         update_ctlr_stand_ins(e);
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[
+        0x00a6_cfe0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -433,6 +537,14 @@ fn update_ctlr_set_target_moves_the_controller_to_the_end() {
             }
             vec![this, target]
         })
+        .goes_by_address(&[
+            0x00a6_cfe0,
+            0x00a6_d220,
+            0x00a6_d290,
+            0x00a6_d450,
+            0x00a6_d830,
+            0x00a7_d330,
+        ])
         .run()
         .assert_same();
 }
@@ -454,6 +566,14 @@ fn update_ctlr_viewer_strings_append_the_class_name() {
         e.mem.set_u16(strings + 0xe, 2);
         vec![case.word(0), strings]
     })
+    .goes_by_address(&[
+        0x00a6_cfe0,
+        0x00a6_d220,
+        0x00a6_d290,
+        0x00a6_d450,
+        0x00a6_d830,
+        0x00a7_d330,
+    ])
     .run()
     .assert_same();
 }
@@ -1230,6 +1350,7 @@ fn rotation_viewer_strings_append_every_field() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1467,6 +1588,7 @@ fn spawn_viewer_strings_append_every_field() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d490, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -1491,6 +1613,7 @@ fn update_ctlr_factory_constructs_or_answers_null() {
             e.register(0x00a6_d220, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -1829,6 +1952,7 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
     .run()
     .assert_same();
 }
@@ -2117,6 +2241,7 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![e.mem.alloc(0x3c), strings]
     })
+    .goes_by_address(&[0x00a7_d330])
     .run()
     .assert_same();
 }
@@ -2275,6 +2400,7 @@ fn collider_resolve_finds_the_hit_from_outside_and_inside() {
         e.mem.set_u32(earliest, case.word(2));
         vec![this, 0u32, earliest, data, 0xabcd_0000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2303,6 +2429,7 @@ fn collider_update_reflects_and_bounces_the_velocity() {
         e.mem.set_u32(this + 8, case.word(3));
         vec![this, 0x7f80_0001u32, data, 0x0001_0000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2345,6 +2472,7 @@ fn collider_set_resolve_constants_rebuilds_a_changed_transform() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2362,6 +2490,7 @@ fn collider_load_binary_reads_the_radius_by_version() {
             let stream = test_stream(e, case.word(0), &2.5f32.to_le_bytes());
             vec![e.mem.alloc(0xb0), stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2394,6 +2523,7 @@ fn collider_save_binary_writes_the_link_and_the_radius() {
             e.mem.set_u32(stream + 0x250, output);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2426,6 +2556,7 @@ fn collider_constructor_sets_the_defaults() {
             case.word(0),
         ]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2454,6 +2585,7 @@ fn collider_deleting_destructor_releases_the_next() {
         vec![this, case.word(2)]
     })
     .goes_by_address(&[0x00a5_d3d0])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2484,6 +2616,7 @@ fn collider_create_clone_and_factory_construct_defaults() {
         e.mem.set_u32(this + 0x30, 4.0f32.to_bits());
         vec![this, 0x7000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c2_82a0, collider::factory() -> Ptr<_>))
@@ -2502,6 +2635,7 @@ fn collider_create_clone_and_factory_construct_defaults() {
             });
             vec![]
         })
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
         .run()
         .assert_same();
 }
@@ -2530,6 +2664,7 @@ fn collider_viewer_strings_name_the_object_or_none() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2632,6 +2767,7 @@ fn volume_load_binary_reads_the_emitter_then_a_link() {
         volume_stand_ins(e);
         vec![e.mem.alloc(0x58), 0x7000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2648,6 +2784,7 @@ fn volume_link_object_takes_the_linked_emitter_object() {
         volume_stand_ins(e);
         vec![e.mem.alloc(0x58), 0x7000u32]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2678,6 +2815,7 @@ fn volume_process_clone_maps_or_keeps_the_emitter_object() {
         e.mem.set_u32(process, map);
         vec![this, process]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2701,6 +2839,7 @@ fn volume_save_binary_writes_the_emitter_object_link() {
         e.mem.set_u32(this + 0x54, 0x4444);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2725,6 +2864,7 @@ fn volume_is_equal_needs_both_or_neither_emitter_object() {
         }
         vec![this, other]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2780,6 +2920,7 @@ fn volume_constructor_passes_the_order_and_keeps_the_emitter_object() {
         words.extend([case.word(3), case.word(3), case.word(3), case.word(3)]);
         words
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2806,6 +2947,7 @@ fn volume_viewer_strings_name_the_emitter_object_when_set() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2902,6 +3044,7 @@ fn sphere_load_binary_reads_the_radius() {
         let stream = test_stream(e, 0x1400_0002, &2.5f32.to_le_bytes());
         vec![e.mem.alloc(0x5c), stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2933,6 +3076,7 @@ fn sphere_is_equal_needs_the_base_and_equal_radii() {
         e.mem.set_u32(other + 0x58, case.word(2));
         vec![this, other]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2961,6 +3105,7 @@ fn sphere_save_binary_writes_the_radius_after_the_base() {
         e.mem.set_u32(stream + 0x250, output);
         vec![e.mem.alloc(0x5c), stream]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }
@@ -2983,6 +3128,7 @@ fn sphere_viewer_strings_append_the_name_and_the_radius() {
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
     .assert_same();
 }

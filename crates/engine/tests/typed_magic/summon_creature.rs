@@ -395,6 +395,7 @@ fn start_places_the_summon_effect() {
             e.register(0x0068_9920, |_, _| Ret::default());
             vec![this]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }

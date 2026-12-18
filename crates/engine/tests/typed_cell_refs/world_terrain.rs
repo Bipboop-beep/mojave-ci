@@ -5830,6 +5830,7 @@ fn terrain_update_mesh() {
         5 => prepare_update_mesh_without_meshes_allocates_the_data_instead(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -5994,6 +5995,7 @@ fn terrain_find_neighbours() {
         3 => prepare_neighbours_without_arrays_are_loaded_on_request(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -6016,6 +6018,7 @@ fn terrain_compute_border_normals() {
         3 => prepare_border_normals_respect_the_bounds_and_report_a_complete_ring(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -6263,6 +6266,7 @@ fn terrain_update_neighbour_normals() {
         3 => prepare_border_normals_round_to_signed_bytes(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }

@@ -49,6 +49,7 @@ fn look_at_controller_link_object() {
         e.mem.set_u32(this + 0x38, 0x1111_1111);
         vec![this, 0x6000]
     })
+    .goes_by_address(&[0x00a6_d500])
     .run()
     .assert_same();
 }
@@ -72,6 +73,7 @@ fn look_at_controller_register_streamables() {
         }
         vec![this, 0x6000]
     })
+    .goes_by_address(&[0x00a6_d0f0])
     .run()
     .assert_same();
 }
@@ -102,6 +104,7 @@ fn look_at_controller_is_equal() {
             }
             vec![this, other]
         })
+        .goes_by_address(&[0x00a6_cc80])
         .run()
         .assert_same();
 }
@@ -280,6 +283,7 @@ fn look_at_controller_process_clone() {
         e.mem.set_u32(cloning, 0x8000);
         vec![this, cloning]
     })
+    .goes_by_address(&[0x00a6_d0c0])
     .run()
     .assert_same();
 }
@@ -298,6 +302,7 @@ fn look_at_controller_scalar_deleting_destructor() {
         vec![0x5000, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
 }
@@ -342,6 +347,7 @@ fn look_at_controller_create_clone() {
         vec![this, 0x9000]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_cfe0, 0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -372,6 +378,7 @@ fn look_at_controller_create_object() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
 }
@@ -411,6 +418,7 @@ fn look_at_controller_load_binary() {
         e.mem.set_u16(this + 0x34, 0xaaaa);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d5e0])
     .run()
     .assert_same();
 }
@@ -436,6 +444,7 @@ fn look_at_controller_save_binary() {
         e.mem.set_u32(this + 0x38, case.word(0));
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_d730])
     .run()
     .assert_same();
 }
@@ -465,6 +474,7 @@ fn look_at_controller_get_viewer_strings() {
             .set_u16(strings + 0x0e, u16::try_from(case.word(2)).unwrap());
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330])
     .run()
     .assert_same();
 }

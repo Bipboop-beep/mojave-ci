@@ -1199,6 +1199,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             })
             .max_cases(4)
             .goes_by_address(&[0x0047_72f0])
+            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
@@ -1229,6 +1230,7 @@ fn the_three_sequences_call_their_steps_in_order() {
                 vec![]
             })
             .max_cases(4)
+            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
@@ -1253,6 +1255,7 @@ fn the_three_sequences_call_their_steps_in_order() {
                 vec![]
             })
             .max_cases(4)
+            .goes_by_address(&[0x00a7_4410])
             .run()
             .assert_same();
     }
@@ -1341,6 +1344,7 @@ fn process_list_add_and_distance_controller() {
             e.register(0x0047_02f0, |_, _| Ret::default());
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x00a6_d220])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1356,6 +1360,7 @@ fn process_list_add_and_distance_controller() {
         e.mem.set_u32(this + 0x38, 9);
         vec![this + case.word(0)]
     })
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -1581,6 +1586,7 @@ fn contact_hit_checks_the_owner_and_dispatches() {
     .max_cases(16)
     .goes_by_address(&[0x004a_3970])
     .goes_by_address(&[0x0052_5340])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }
@@ -1628,6 +1634,7 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
         .max_cases(16)
         .goes_by_address(&[0x004a_3970])
         .goes_by_address(&[0x0052_5340])
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
@@ -3377,6 +3384,7 @@ fn hit_ground_record_records_and_casts() {
     })
     .max_cases(16)
     .goes_by_address(&[0x0052_5340])
+    .goes_by_address(&[0x00a6_d2d0])
     .run()
     .assert_same();
 }

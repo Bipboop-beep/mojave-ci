@@ -5712,6 +5712,7 @@ fn world_draw_first() {
         vec![camera, d.w.acc, 1]
     })
     .goes_by_address(&[0x0043_9f50])
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -5730,6 +5731,7 @@ fn world_draw_second() {
         set(e, d.w.acc + 0x19c, 3);
         vec![d.w.camera, d.w.acc, 1]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
 }
@@ -5760,6 +5762,7 @@ fn scene_draw() {
             vec![camera, d.w.acc]
         })
         .goes_by_address(&[0x0043_9f50])
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -5786,6 +5789,7 @@ fn accumulator_draw() {
             set(e, d.w.acc + 8, 0);
             vec![d.w.acc]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -5969,6 +5973,7 @@ fn clear_active_lists() {
             set(e, d.w.acc + 0x18c, c.word(0));
             vec![d.w.acc]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6001,6 +6006,7 @@ fn first_half() {
             set(e, 0x011a_9608, 0x77);
             vec![d.w.acc]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -6080,6 +6086,7 @@ fn draw_alpha_group() {
             alpha_state(e, &d, c.word(0), c.word(2), c.word(3), c.word(5));
             vec![d.w.acc, c.word(0)]
         })
+        .goes_by_address(&[0x00bc_5c20])
         .run()
         .assert_same();
 }
@@ -18078,6 +18085,7 @@ fn set_defined_constant() {
             map, program, entry, 0, fourth, fifth, 0, properties, 0, 0, 0, 0,
         ]
     })
+    .goes_by_address(&[0x00bc_5c20])
     .run()
     .assert_same();
 }

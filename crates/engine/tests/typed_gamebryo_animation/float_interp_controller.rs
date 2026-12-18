@@ -95,6 +95,7 @@ fn animation_float_interp_controller_create_pose_interpolator() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d370])
     .run()
     .assert_same();
 }
@@ -119,6 +120,7 @@ fn animation_float_interp_controller_synchronize_pose_interpolator() {
         let interpolator = e.mem.alloc(0x18);
         vec![this, interpolator, 0]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d370])
     .run()
     .assert_same();
 }
@@ -145,6 +147,7 @@ fn animation_float_interp_controller_get_viewer_strings() {
         e.mem.set_u16(strings + 0xe, case.word(2) as u16);
         vec![this, strings]
     })
+    .goes_by_address(&[0x00a6_d830, 0x00a7_d330, 0x00a7_d370])
     .run()
     .assert_same();
 }

@@ -321,6 +321,7 @@ fn actor_p2_frame_loaded_animations() {
         set(e, 32, (s >> 12) & 1);
         vec![w.actor]
     })
+    .goes_by_address(&[0x00a6_d220, 0x00a6_d450])
     .run()
     .assert_same();
 }

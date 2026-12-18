@@ -8607,6 +8607,7 @@ fn grid_cell_array_destructor_chain() {
         grid_cell_world(e);
         vec![filled_grid(e, case.word(0) % 4), case.word(1)]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8631,6 +8632,7 @@ fn grid_cell_array_destructor_chain() {
         e.mem.set_u32(grid + 0x24, texture);
         vec![grid]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -8663,6 +8665,7 @@ fn grid_cell_array_slot_stores() {
         };
         vec![grid, case.word(1), case.word(2), holder]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8684,6 +8687,7 @@ fn grid_cell_array_slot_stores() {
         let cell = if case.word(3) != 0 { 0x1234 } else { 0 };
         vec![grid, case.word(1), case.word(2), cell]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -8712,6 +8716,7 @@ fn grid_cell_array_get_attached_tests_filled_slots() {
             case.word(2),
         ]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -8730,6 +8735,7 @@ fn grid_cell_array_init_and_kill_all() {
         vec![grid_cell_array(e, 2, &[0, 0, 0, 0])]
     })
     .goes_by_address(&[0x0054_1b80])
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8747,6 +8753,7 @@ fn grid_cell_array_init_and_kill_all() {
         vec![grid_cell_array(e, 2, &[0, 0, 0, 0])]
     })
     .goes_by_address(&[0x0054_1c00])
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -8770,6 +8777,7 @@ fn grid_cell_array_set_center_stores_the_world_centre() {
         e.mem.set_i32(g + 8, 2);
         vec![g, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -8789,6 +8797,7 @@ fn grid_cell_array_clear_move_and_swap() {
         e.mem.set_u8(g + 0x20, 1);
         vec![g, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8810,6 +8819,7 @@ fn grid_cell_array_clear_move_and_swap() {
         let g = filled_grid(e, case.word(0));
         vec![g, case.word(1), case.word(2), case.word(3), case.word(4)]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8831,6 +8841,7 @@ fn grid_cell_array_clear_move_and_swap() {
         let g = filled_grid(e, case.word(0));
         vec![g, case.word(1), case.word(2), case.word(3), case.word(4)]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }
@@ -8848,6 +8859,7 @@ fn grid_cell_array_walks() {
             vec![g]
         })
         .goes_by_address(&[0x0054_6fb0])
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_a8d0, grid_cell_array::fn_004ba8d0(u32)))
@@ -8859,6 +8871,7 @@ fn grid_cell_array_walks() {
         })
         .goes_by_address(&[0x0054_6fb0])
         .goes_by_address(&[0x0054_00e0])
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -8874,6 +8887,7 @@ fn grid_cell_array_walks() {
         vec![g, 0x0800_0000, case.word(1), case.word(2)]
     })
     .goes_by_address(&[0x0055_2970])
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
     Diff::new(entry!(0x004b_aca0, grid_cell_array::fn_004baca0(u32, u8)))
@@ -8885,6 +8899,7 @@ fn grid_cell_array_walks() {
         })
         .goes_by_address(&[0x0054_6fb0])
         .goes_by_address(&[0x0053_fa40])
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_ad40, grid_cell_array::fn_004bad40(u32)))
@@ -8903,6 +8918,7 @@ fn grid_cell_array_walks() {
             e.mem.set_u8(singleton + 0x16, case.word(1) as u8);
             vec![filled_grid(e, case.word(0))]
         })
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_ae00, grid_cell_array::fn_004bae00(u32) -> u8))
@@ -8914,6 +8930,7 @@ fn grid_cell_array_walks() {
             e.mem.set_u16(object + 0x16, case.word(0) as u16);
             vec![object]
         })
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_ae20, grid_cell_array::fn_004bae20(u32, u8)))
@@ -8929,6 +8946,7 @@ fn grid_cell_array_walks() {
             vec![filled_grid(e, case.word(0)), case.word(1)]
         })
         .goes_by_address(&[0x0055_49d0])
+        .goes_by_address(&[0x00a7_1c40])
         .run()
         .assert_same();
 }
@@ -8957,6 +8975,7 @@ fn grid_cell_array_clear_canopy_shadow_mask_texture() {
         e.mem.set_u32(g + 0x24, texture);
         vec![g]
     })
+    .goes_by_address(&[0x00a7_1c40])
     .run()
     .assert_same();
 }

@@ -326,6 +326,7 @@ fn grenade_set_flags() {
             e.register_double(THIRD, move |_, _| ret(third));
             vec![0x4000]
         })
+        .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
 }
