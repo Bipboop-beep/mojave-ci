@@ -41,6 +41,7 @@ pub mod culling_property;
 pub mod dds_reader;
 pub mod default_av_object_palette;
 pub mod depth_stencil_buffer;
+pub mod dev_image_converter;
 pub mod directional_light;
 pub mod dither_property;
 pub mod dynamic_effect;
@@ -160,6 +161,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(dds_reader::funcs());
     all.extend(default_av_object_palette::funcs());
     all.extend(depth_stencil_buffer::funcs());
+    all.extend(dev_image_converter::funcs());
     all.extend(directional_light::funcs());
     all.extend(dither_property::funcs());
     all.extend(dynamic_effect::funcs());

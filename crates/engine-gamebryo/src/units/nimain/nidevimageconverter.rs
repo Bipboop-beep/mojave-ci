@@ -324,7 +324,7 @@ pub fn ni_dev_image_converter_can_convert_pixel_data(
     let kind = e.mem.u32(destination + 4);
     let depth = u32::from(e.mem.u8(destination + 1));
     let (mask_0, mask_1) = e.with_stack(PIXEL_BITS_SIZE, |e, bits| {
-        ni_dev_image_converter_pixel_bits(e, bits, Ptr::new(destination));
+        e.call(0x00a7_79b0, &args![bits, destination]);
         (e.mem.u32(bits.addr()), e.mem.u32(bits.addr() + 4))
     });
     if format_is(e, source, destination) {
@@ -544,12 +544,9 @@ pub fn ni_dev_image_converter_convert_pixel_data(
                 let square = e.call(IS_POWER_OF_TWO_00A77920, &args![height]).u32() as u8 != 0;
                 let kind = e.mem.u32(format + 4);
                 if square && (kind == 0 || kind == 1 || kind == 8 || kind == 9) {
-                    let data = ni_dev_image_converter_generate_mipmap_levels(
-                        e,
-                        this,
-                        current,
-                        destination,
-                    );
+                    let data = e
+                        .call(0x00a7_8090, &args![this, current, destination])
+                        .u32();
                     e.call(NI_POINTER_ASSIGN, &args![mipmapped, data]);
                     let made = e.mem.u32(mipmapped);
                     if made != 0 {
@@ -1028,8 +1025,8 @@ pub fn ni_dev_image_converter_convert_pixel_data_format(
         let depth = u32::from(e.mem.u8(destination + 9));
         let kind = e.mem.u32(destination + 0xc);
         let source_depth = u32::from(e.mem.u8(source + 9));
-        ni_dev_image_converter_pixel_bits(e, Ptr::new(destination_bits), Ptr::new(destination + 8));
-        ni_dev_image_converter_pixel_bits(e, Ptr::new(source_bits), Ptr::new(source + 8));
+        e.call(0x00a7_79b0, &args![destination_bits, destination + 8]);
+        e.call(0x00a7_79b0, &args![source_bits, source + 8]);
         if (4..=6).contains(&kind) {
             return false;
         }
@@ -1327,16 +1324,18 @@ pub fn fn_00a76e90(
     source: u32,
     source_bits: u32,
 ) {
-    fn_00a76d70(
-        e,
-        width,
-        height,
-        size,
-        destination,
-        palette,
-        destination_bits,
-        source,
-        source_bits,
+    e.call(
+        0x00a7_6d70,
+        &args![
+            width,
+            height,
+            size,
+            destination,
+            palette,
+            destination_bits,
+            source,
+            source_bits
+        ],
     );
 }
 
@@ -2561,12 +2560,12 @@ fn by_request_word(e: &Engine, request: u32) -> u32 {
 /// word is 3, otherwise whether it has bits of component 3 ([`fn_00a77980`]); a compressed
 /// format ([`fn_00a77960`]) always has.
 fn has_alpha_by_calls(e: &mut Engine, format: u32) -> bool {
-    let mut alpha = if fn_00a77940(e, Ptr::new(format)) as u8 != 0 {
+    let mut alpha = if e.call(0x00a7_7940, &args![format]).u8() != 0 {
         e.mem.u32(format + 4) == 3
     } else {
-        fn_00a77980(e, Ptr::new(format), 3) != 0
+        e.call(0x00a7_7980, &args![format, 3u32]).u8() != 0
     };
-    if fn_00a77960(e, Ptr::new(format)) as u8 != 0 {
+    if e.call(0x00a7_7960, &args![format]).u8() != 0 {
         alpha = true;
     }
     alpha
@@ -2632,8 +2631,8 @@ pub fn ni_dev_image_converter_find_closest_pixel_format_dx9(
         3 => by_format_word(e, request, format),
         4 => FORMAT_011AA450,
         6 => {
-            if fn_00a77960(e, Ptr::new(format)) as u8 != 0
-                || fn_00a77940(e, Ptr::new(format)) as u8 != 0
+            if e.call(0x00a7_7960, &args![format]).u8() != 0
+                || e.call(0x00a7_7940, &args![format]).u8() != 0
             {
                 return by_format_word(e, request, format);
             }
@@ -2696,8 +2695,8 @@ pub fn ni_dev_image_converter_find_closest_pixel_format_xenon(
         3 => by_word(e.mem.u32(format + 4)),
         4 => FORMAT_011AA450,
         6 => {
-            if fn_00a77940(e, Ptr::new(format)) as u8 != 0
-                || fn_00a77960(e, Ptr::new(format)) as u8 != 0
+            if e.call(0x00a7_7940, &args![format]).u8() != 0
+                || e.call(0x00a7_7960, &args![format]).u8() != 0
             {
                 return by_word(e.mem.u32(format + 4));
             }
@@ -2741,8 +2740,8 @@ pub fn ni_dev_image_converter_find_closest_pixel_format_ps3(
         0 | 5 => by_request_word(e, request),
         3 => by_format_word(e, request, format),
         6 => {
-            if fn_00a77960(e, Ptr::new(format)) as u8 != 0
-                || fn_00a77940(e, Ptr::new(format)) as u8 != 0
+            if e.call(0x00a7_7960, &args![format]).u8() != 0
+                || e.call(0x00a7_7940, &args![format]).u8() != 0
             {
                 return by_format_word(e, request, format);
             }
@@ -3029,7 +3028,7 @@ pub fn ni_dev_image_converter_generate_mipmap_pyramid_from_files(
                 .wrapping_add(e.mem.u32(image_offsets));
             let to = level_pixels(e, data, level);
             e.call(MEMCPY_00EC44D0, &args![to, from, size]);
-            if level == 0 && fn_00a77940(e, Ptr::new(format)) as u8 != 0 {
+            if level == 0 && e.call(0x00a7_7940, &args![format]).u8() != 0 {
                 let palette = e.mem.u32(image + DATA_PALETTE);
                 e.call(DATA_SET_PALETTE, &args![data, palette]);
             }

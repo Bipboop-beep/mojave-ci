@@ -45,6 +45,8 @@ mod dds_reader;
 mod default_av_object_palette;
 #[path = "typed_nimain/depth_stencil_buffer.rs"]
 mod depth_stencil_buffer;
+#[path = "typed_nimain/dev_image_converter.rs"]
+mod dev_image_converter;
 #[path = "typed_nimain/directional_light.rs"]
 mod directional_light;
 #[path = "typed_nimain/dither_property.rs"]
