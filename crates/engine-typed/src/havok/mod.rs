@@ -238,6 +238,7 @@ pub mod solver;
 pub mod spline_fitting;
 pub mod springs_and_storage;
 pub mod symmetric_agents;
+pub mod transform_and_triangle;
 pub mod transform_shape;
 pub mod triangle_shape;
 pub mod unary_action;
@@ -1656,6 +1657,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(transform_and_triangle::funcs());
     all.extend(springs_and_storage::funcs());
     all.extend(island_solver::funcs());
     all.extend(resource_lookup::funcs());

@@ -283,7 +283,6 @@ const INERTIA_HULL_BUILD: u32 = 0x00d7_7200;
 const INERTIA_IDENTITY_TRANSFORM: ([Vec4; 3], Vec4) = (IDENTITY_ROWS, [0.0; 4]);
 const INERTIA_THIRD: u32 = 0x0109_9ee0;
 const INVALID_TRIANGLES_TEXT: u32 = 0x010e_b0a4;
-const IS_DEGENERATE: u32 = 0x00ce_b8d0;
 const JACOBI_THRESHOLD: u32 = 0x010c_b428;
 const JITTER_SCALE: u32 = 0x0101_3ea4;
 const LANE_MASK: u32 = 0x010c_4c10;
@@ -1620,17 +1619,11 @@ fn init_triangles_subpart(e: &mut Engine, at: u32) {
 
 fn is_degenerate(e: &mut Engine, triangle: u32, result: u32) -> bool {
     let tolerance = x87_quiet_bits(e.mem.u32(DEGENERACY_TOLERANCE));
-    let flag = e
-        .call(
-            IS_DEGENERATE,
-            &args![
-                result,
+    let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_b8d0, crate::havok::transform_and_triangle::hkptriangleutil_scene::hkp_triangle_util_is_degenerate(e,crate::word_as(result),crate::word_as(triangle + 0x20),crate::word_as(triangle + 0x30),crate::word_as(triangle + 0x40),crate::word_as(tolerance)); registers result,
                 triangle + 0x20,
                 triangle + 0x30,
                 triangle + 0x40,
-                tolerance
-            ],
-        )
+                tolerance)
         .u32();
     e.mem.u8(flag) != 0
 }

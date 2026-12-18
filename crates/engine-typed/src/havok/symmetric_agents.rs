@@ -816,8 +816,7 @@ pub fn transform_static_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_2f40, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_2f40,crate::havok::transform_and_triangle::hkptransformagent_forward::static_queries_pick_the_table_word_by_the_types_1(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -830,8 +829,7 @@ pub fn transform_static_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_2e50, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_2e50,crate::havok::transform_and_triangle::hkptransformagent_forward::static_queries_pick_the_table_word_by_the_types_2(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -850,8 +848,7 @@ pub fn transform_static_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            e.inline_helper()
-                .call(0x00d4_2d60, &args![body_b, body_a, copy, first, second]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x00d4_2d60,crate::havok::transform_and_triangle::hkptransformagent_agent::static_linear_cast_passes_both_collectors(e,crate::word_as(body_b),crate::word_as(body_a),crate::word_as(copy),crate::word_as(first),crate::word_as(second)));
         },
     );
 }
@@ -866,8 +863,7 @@ pub fn transform_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_2ed0, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_2ed0,crate::havok::transform_and_triangle::hkptransformagent_forward::hkp_transform_agent_get_penetrations(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -881,8 +877,7 @@ pub fn transform_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d4_2de0, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_2de0,crate::havok::transform_and_triangle::hkptransformagent_forward::hkp_transform_agent_get_closest_points(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -896,8 +891,7 @@ pub fn transform_process_collision(
     output: Ptr,
 ) {
     symmetric_process_collision(e, output.addr(), |e| {
-        e.inline_helper()
-            .call(0x00d4_2b50, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d4_2b50,crate::havok::transform_and_triangle::hkptransformagent_agent::hkp_transform_agent_process_collision(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(output)));
     });
 }
 

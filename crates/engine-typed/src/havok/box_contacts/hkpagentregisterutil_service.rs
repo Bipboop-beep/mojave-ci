@@ -27,7 +27,7 @@ pub fn hkp_agent_register_util_register_all_agents(e: &mut Engine, dispatcher: u
         crate::havok::fields::write_u8_at_1e23(e, Ptr::new(dispatcher), 1u8)
     );
     typed_call!(FAMILY,0x00cb_fc60, crate::havok::box_contacts::hkpagentregisterutil_dispatch::second_group_sets_the_flag_around_two_registrations(e, dispatcher));
-    e.call(0x00d4_3120, &args![dispatcher]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_3120, crate::havok::transform_and_triangle::hkptransformagent_scene::registration_hands_the_dispatcher_both_entries(e,crate::word_as(dispatcher)));
     typed_call!(
         FAMILY,
         0x00d4_2960,

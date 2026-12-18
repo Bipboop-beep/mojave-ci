@@ -210,7 +210,6 @@ const MINUS_TWO_DOUBLE: u32 = 0x0106_d4c8;
 const MINUS_TWO_FIFTHS_FLOAT: u32 = 0x0104_fd30;
 const MONITOR_SLOT: u32 = 0x0126_835c;
 const MOTION: u32 = 0x30;
-const MOTION_STATE_COPY: u32 = 0x00d4_31b0;
 const NO_BEST_TIME: u32 = 0x0104_da48;
 const ONE_TWENTY_EIGHT: u32 = 0x0102_e430;
 const OPTIMIZE_CAPACITY: u32 = 0x00d9_2740;
@@ -351,7 +350,7 @@ fn agent_function(
 
 fn build_locals(e: &mut Engine, frame: u32, body_a: u32) {
     let motion = e.mem.u32(body_a + 8);
-    e.call(MOTION_STATE_COPY, &args![frame + MOTION, motion]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(frame + MOTION),crate::word_as(motion)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cd_8160,

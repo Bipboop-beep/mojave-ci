@@ -139,7 +139,7 @@ pub fn hkp_phantom_update_broad_phase(e: &mut Engine, this: Ptr, aabb: Ptr) {
             &args![handles, aabb, 1u32, first, second],
         );
         if e.mem.u32(first + 4) != 0 || e.mem.u32(second + 4) != 0 {
-            e.call(0x00cf_7130, &args![ Ptr::<()>::new(first), Ptr::<()>::new(second)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(Ptr::<()>::new(first)),crate::word_as(Ptr::<()>::new(second))));
             let world_now = e.mem.u32(me + 8);
             let dispatcher = e.mem.u32(world_now + 0x64);
             let removed_data = e.mem.u32(second);

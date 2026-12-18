@@ -3406,6 +3406,7 @@ fn collision_hkp_multi_sphere_agent_linear_cast() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_linear_cast_uses_the_first_entrys_agent_for_every_sphere(e))
     .run()
     .assert_same();
@@ -3421,6 +3422,7 @@ fn collision_hkp_multi_sphere_agent_get_closest_points() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_get_closest_points_sets_only_the_translation(e))
     .run()
     .assert_same();
@@ -3436,6 +3438,7 @@ fn collision_hkp_multi_sphere_agent_process_collision() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_process_collision_places_each_sphere_and_calls_its_agent(e))
     .run()
     .assert_same();
@@ -3495,6 +3498,7 @@ fn collision_hkp_multi_sphere_agent_get_penetrations() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_get_penetrations_stops_when_the_collector_says_so(e, 0),
         1 => prepare_get_penetrations_stops_when_the_collector_says_so(e, 1),
@@ -3514,6 +3518,7 @@ fn collision_sphere_closest_points() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_closest_points_goes_through_the_dispatcher_table(e))
     .run()
     .assert_same();
@@ -3529,6 +3534,7 @@ fn collision_sphere_linear_cast() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_linear_cast_passes_the_early_out_word(e))
     .run()
     .assert_same();
@@ -3586,6 +3592,7 @@ fn collision_sphere_penetrations() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_get_penetrations_stops_when_the_collector_says_so(e))
     .run()
     .assert_same();

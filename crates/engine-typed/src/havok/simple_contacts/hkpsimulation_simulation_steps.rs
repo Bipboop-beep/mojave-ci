@@ -322,7 +322,7 @@ pub fn hkp_simulation_collide_entities_broad_phase_discrete(
         let total = e.mem.i32(added + 4).wrapping_add(e.mem.i32(removed + 4));
         if total > 0 {
             profile_record(e, PROFILE_REMOVE_DUPLICATES);
-            e.call(0x00cf_7130, &args![ Ptr::<()>::new(added), Ptr::<()>::new(removed)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(Ptr::<()>::new(added)),crate::word_as(Ptr::<()>::new(removed))));
             profile_record(e, PROFILE_REMOVE_AGENTS);
             let dispatcher = e.mem.u32(world + 0x64);
             let (pairs, size) = (e.mem.u32(removed), e.mem.u32(removed + 4));

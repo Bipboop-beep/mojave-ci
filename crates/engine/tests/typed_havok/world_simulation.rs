@@ -4174,6 +4174,7 @@ fn simulation_update_entity_bp() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .goes_by_address(&[0x00d1_a330])
+    .goes_by_address(&[0x00cf_7130])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_update_entity_bp_exchanges_the_pairs(e, 0),
         1 => prepare_update_entity_bp_exchanges_the_pairs(e, 1),
@@ -4485,6 +4486,7 @@ fn simulation_collide_entities_broad_phase_continuous_find_pairs() {
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .goes_by_address(&[0x00d1_a330])
+    .goes_by_address(&[0x00cf_7130])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_c030_gathers_boxes_and_handles_for_the_broad_phase_and_removes_duplicates(e),
         1 => prepare_c030_does_nothing_for_no_bodies(e),
@@ -5054,6 +5056,7 @@ fn simulation_collide_entities_broad_phase_continuous() {
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
+    .goes_by_address(&[0x00cf_7130])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_d3f0_updates_the_agents_for_the_pairs_the_broad_phase_found(e, 0),
         1 => prepare_d3f0_updates_the_agents_for_the_pairs_the_broad_phase_found(e, 1),

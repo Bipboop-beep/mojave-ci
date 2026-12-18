@@ -1035,7 +1035,7 @@ pub fn hkp_transform_shape_hkp_transform_shape(
     e.mem.set_u32(this.addr() + FIELD_10, CONTAINER_VTABLE);
     e.mem.set_u32(this.addr() + FIELD_14, child.addr());
     e.call(0x00c9_0510, &args![child]);
-    e.call(0x00cf_5950, &args![this, transform]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_5950, crate::havok::transform_and_triangle::hkptransformshape_dispatch::set_transform_copies_the_matrix_and_sets_the_quaternion(e,crate::word_as(this),crate::word_as(transform)));
     this
 }
 
@@ -2373,7 +2373,7 @@ pub fn hkp_symmetric_agent_linear_cast_transform_agent_update_shape_collection_f
     third: u32,
     fourth: u32,
 ) {
-    e.call(0x00d4_2fc0, &args![this, body_b, body_a, third, fourth]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_2fc0, crate::havok::transform_and_triangle::hkptransformagent_agent::hkp_transform_agent_update_shape_collection_filter(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(third),crate::word_as(fourth)));
 }
 
 // Typed from 00d46180

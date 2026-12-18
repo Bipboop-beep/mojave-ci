@@ -132,10 +132,7 @@ pub fn hkp_multi_sphere_agent_construct(
             )
         );
         let motion = e.mem.u32(body_a + 8);
-        e.call(
-            0x00d4_31b0,
-            &args![Ptr::<()>::new(frame + MOTION), Ptr::<()>::new(motion)],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(frame + MOTION)),crate::word_as(Ptr::<()>::new(motion))); registers Ptr::<()>::new(frame + MOTION), Ptr::<()>::new(motion))
         .ptr::<()>();
         e.mem.set_u32(frame + CD_PARENT, body_a);
         e.mem.set_u32(frame + CD_MOTION, frame + MOTION);

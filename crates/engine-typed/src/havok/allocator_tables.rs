@@ -327,13 +327,12 @@ pub fn collapse_shape_with_new_shared_data(
     e.with_stack(FRAME_BYTES, |e, shared| {
         let shared = shared.addr();
         component_set_empty_array(e, shared);
-        e.call(0x00d7_38f0, &args![shared, shape]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_38f0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::shared_shapes_add_shape(e,crate::word_as(shared),crate::word_as(shape)));
         e.call(0x00d7_4a20, &args![shared]);
-        let collapsed = e
-            .call(0x00d7_39f0, &args![shape, policy, shared, counters])
+        let collapsed = engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_39f0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::collapse_transform_shape(e,crate::word_as(shape),crate::word_as(policy),crate::word_as(shared),crate::word_as(counters)); registers shape, policy, shared, counters)
             .u32();
         e.mem.set_u32(out, collapsed);
-        e.call(0x00d7_4aa0, &args![shared]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_4aa0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::shared_shapes_clear(e,crate::word_as(shared)));
     });
     0
 }

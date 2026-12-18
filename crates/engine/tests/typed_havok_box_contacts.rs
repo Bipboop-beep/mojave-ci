@@ -2457,6 +2457,7 @@ mod hkpagentregisterutil_service {
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
         .goes_by_address(&[0x00d4_5f80])
+        .goes_by_address(&[0x00d4_3120])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for address in CALLEES {

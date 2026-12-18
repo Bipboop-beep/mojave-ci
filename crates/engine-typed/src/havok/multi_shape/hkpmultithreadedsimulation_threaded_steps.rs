@@ -79,13 +79,7 @@ const STOP_FLAG: u32 = 0x0126_9200;
 fn finish_pairs(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     profile_start_record(e, 0x010c_cd40, 0x010c_cd30);
-    e.call(
-        0x00cf_7130,
-        &args![
-            Ptr::<()>::new(me + SIM_ADD_PAIRS),
-            Ptr::<()>::new(me + SIM_REMOVE_PAIRS)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(Ptr::<()>::new(me + SIM_ADD_PAIRS)),crate::word_as(Ptr::<()>::new(me + SIM_REMOVE_PAIRS))));
     profile_record(e, 0x010c_cd24);
     typed_call!(
         FAMILY,

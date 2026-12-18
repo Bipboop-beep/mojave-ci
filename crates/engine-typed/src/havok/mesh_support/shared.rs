@@ -207,16 +207,11 @@ pub(super) fn first_triangle_that_is_not_degenerate(
         let (first, second, third) = (corner(e, 0), corner(e, 4), corner(e, 8));
         let tolerance = x87_quiet_bits(e.mem.u32(DEGENERATE_TOLERANCE));
         let flag = e.with_stack(4, |e, temporary| {
-            e.call(
-                0x00ce_b8d0,
-                &args![
-                    Ptr::<()>::new(temporary.addr() + flag_offset),
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_b8d0, crate::havok::transform_and_triangle::hkptriangleutil_scene::hkp_triangle_util_is_degenerate(e,crate::word_as(Ptr::<()>::new(temporary.addr() + flag_offset)),crate::word_as(Ptr::<()>::new(first)),crate::word_as(Ptr::<()>::new(second)),crate::word_as(Ptr::<()>::new(third)),crate::word_as(f32::from_bits(tolerance))); registers Ptr::<()>::new(temporary.addr() + flag_offset),
                     Ptr::<()>::new(first),
                     Ptr::<()>::new(second),
                     Ptr::<()>::new(third),
-                    f32::from_bits(tolerance)
-                ],
-            )
+                    f32::from_bits(tolerance))
             .ptr::<()>()
             .addr()
         });

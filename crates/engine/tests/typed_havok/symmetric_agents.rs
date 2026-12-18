@@ -858,7 +858,7 @@ fn flips_transform_static_penetrations() {
         0x00d4_32f0,
         symmetric_agents::transform_static_penetrations(Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_2f40])
+    .goes_by_address(&[0x00d4_2f40])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Transform, false, None))
@@ -872,7 +872,7 @@ fn flips_transform_static_closest_points() {
         0x00d4_3330,
         symmetric_agents::transform_static_closest_points(Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_2e50])
+    .goes_by_address(&[0x00d4_2e50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Transform, false, None))
@@ -886,7 +886,7 @@ fn flips_transform_static_linear_cast() {
         0x00d4_3370,
         symmetric_agents::transform_static_linear_cast(Ptr, Ptr, Ptr, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_2d60])
+    .goes_by_address(&[0x00d4_2d60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Cast, Shape::Transform, false, None))
@@ -900,7 +900,7 @@ fn flips_transform_penetrations() {
         0x00d4_3460,
         symmetric_agents::transform_penetrations(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_2ed0])
+    .goes_by_address(&[0x00d4_2ed0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Penetrations, Shape::Transform, true, None))
@@ -914,7 +914,7 @@ fn flips_transform_closest_points() {
         0x00d4_34a0,
         symmetric_agents::transform_closest_points(Ptr, Ptr, Ptr, Ptr, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_2de0])
+    .goes_by_address(&[0x00d4_2de0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Points, Shape::Transform, true, None))
@@ -928,7 +928,7 @@ fn flips_transform_process_collision() {
         0x00d4_34e0,
         symmetric_agents::transform_process_collision(Ptr, Ptr, Ptr, Ptr, Ptr)
     ))
-    .translation_calls_plainly(&[0x00d4_2b50])
+    .goes_by_address(&[0x00d4_2b50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Process, Shape::Transform, true, None))

@@ -58,7 +58,6 @@ const CONTINUOUS_WORLD_COLLISION_FILTER: u32 = 0x7c;
 const CONTINUOUS_WORLD_COLLISION_INPUT: u32 = 0x78;
 const CONTINUOUS_WORLD_SIMULATION: u32 = 8;
 const DIRTY_ISLAND_LESS: u32 = 0x00cb_3f90;
-const DISPATCHER_REMOVE_DUPLICATES: u32 = 0x00cf_7130;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const ENTITIES_CHECK: u32 = 0x00d2_8560;
 const ENTITY_ACTIONS: u32 = 0x208;
@@ -173,7 +172,6 @@ const PROFILE_TT_RECOLLIDE_PSI: u32 = 0x010c_cd50;
 const PROFILE_TT_SIMPLE_TOI: u32 = 0x010c_d4e4;
 const PROFILE_TT_WAIT_FOR_EXPORT: u32 = 0x010c_d3d8;
 const REMOVE_REFERENCES: u32 = 0x00c9_0740;
-const REMOVE_DUPLICATES: u32 = 0x00cf_7130;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SIMULATION_VTABLE: u32 = 0x010c_d45c;
 const SIM_ENTITIES_MAP: u32 = 0x3c;
@@ -842,7 +840,7 @@ fn update_entity_bp_in_frame(e: &mut Engine, world_addr: u32, entity_addr: u32, 
         );
         let total = e.mem.i32(removed + 4).wrapping_add(e.mem.i32(added + 4));
         if total > 0 {
-            e.call(DISPATCHER_REMOVE_DUPLICATES, &args![added, removed]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(added),crate::word_as(removed)));
             let dispatcher = e.mem.u32(world_addr + WORLD_DISPATCHER);
             let removed_data = e.mem.u32(removed);
             let removed_size = e.mem.u32(removed + 4);
@@ -2880,7 +2878,7 @@ pub fn collide_entities_broad_phase_continuous_find_pairs(
     stack_release(e, aabbs);
     if e.mem.i32(added + 4).wrapping_add(e.mem.i32(removed + 4)) > 0 {
         profile_record(e, PROFILE_ST_REMOVE_DUP);
-        e.call(REMOVE_DUPLICATES, &args![added, removed]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(added),crate::word_as(removed)));
     }
     profile_record(e, PROFILE_LT);
 }
@@ -3571,7 +3569,7 @@ pub fn collide_entities_broad_phase_continuous(
         stack_release(e, aabbs);
         if e.mem.i32(removed + 4).wrapping_add(e.mem.i32(added + 4)) > 0 {
             profile_record(e, PROFILE_ST_REMOVE_DUP);
-            e.call(REMOVE_DUPLICATES, &args![added, removed]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(added),crate::word_as(removed)));
         }
         if export_flag != 0 {
             profile_record(e, PROFILE_TT_WAIT_FOR_EXPORT);

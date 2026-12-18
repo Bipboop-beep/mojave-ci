@@ -75,7 +75,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const ARRAY_GROW: u32 = 0x00c9_0940;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
-const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 const UPDATE_COLLISION_FILTER_ON_PHANTOM: u32 = 0x00c9_44a0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const REMOVE_ALL: u32 = 0x00c9_3580;
@@ -624,7 +623,7 @@ pub fn update_collision_filter_on_entity(
                 e.mem.set_u32(element.wrapping_add(4), second_handle);
                 entry_index += 1;
             }
-            e.call(REMOVE_DUPLICATE_PAIRS, &args![second, pairs]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(second),crate::word_as(pairs)));
             array_release(e, second, 8, 0x10);
         }
         profile_record(e, PROFILE_CHECK_AGENTS);

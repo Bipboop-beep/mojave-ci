@@ -6318,7 +6318,8 @@ fn mesh_get_num_child_shapes_in_triangles_subpart() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
-       .setup(|e,_| prepare_get_num_child_shapes_in_triangles_subpart_skips_degenerate_children(e))
+       .goes_by_address(&[0x00ce_b8d0])
+.setup(|e,_| prepare_get_num_child_shapes_in_triangles_subpart_skips_degenerate_children(e))
        .run().assert_same();
 }
 
@@ -6345,6 +6346,7 @@ fn mesh_first_child_key() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
+        .goes_by_address(&[0x00ce_b8d0])
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_first_key_is_the_first_child_unless_it_is_degenerate(e, 0),
             1 => prepare_first_key_is_the_first_child_unless_it_is_degenerate(e, 1),
@@ -6810,6 +6812,7 @@ fn mesh_next_child_key() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
+        .goes_by_address(&[0x00ce_b8d0])
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_next_key_walks_children_subparts_then_convex_shapes(e, 0),
             1 => prepare_next_key_walks_children_subparts_then_convex_shapes(e, 1),

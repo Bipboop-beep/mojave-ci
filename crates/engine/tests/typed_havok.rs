@@ -12313,8 +12313,6 @@ const WORLD_K_QUEUE_ENQUEUE: u32 = 0x00cf_7690;
 
 const WORLD_K_SORT_CONSTRAINT_SLAVES: u32 = 0x00c9_c860;
 
-const WORLD_K_REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
-
 const WORLD_K_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 
 const WORLD_K_REMOVE_ALL: u32 = 0x00c9_3580;
@@ -12480,7 +12478,6 @@ fn world_k_filter_entity(
     e.mem.set_u32(KNOBS + 0x24, entries);
     filter_removal(e, island, Some(entries));
     e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
-    e.register(WORLD_K_REMOVE_DUPLICATE_PAIRS, words_slot);
     entity
 }
 
@@ -12507,6 +12504,7 @@ fn havok_world_update_collision_filter_on_entity() {
         Input::Of(&[0, 1]),
     ])
     .goes_by_address(&[0x00d0_8210])
+    .goes_by_address(&[0x00cf_7130])
     .setup(|e, c| {
         let w = world_k_filter_world(e, c.word(0) as i32);
         let entity =
