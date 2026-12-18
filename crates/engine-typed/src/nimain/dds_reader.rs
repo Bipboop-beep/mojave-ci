@@ -37,7 +37,6 @@ const FORMAT_RGB24: u32 = 0x011a_a2e8;
 
 const STREAM_READ_WORD: u32 = 0x00a5_75b0;
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
-const FORMAT_EQUALS: u32 = 0x00a7_6540;
 const FORMAT_DIFFERS: u32 = 0x00a7_65c0;
 
 const SLOT_READ_HEADER: u32 = 0x0c;
@@ -498,9 +497,25 @@ pub fn read_16_bit(e: &mut Engine, words: &[u32]) {
                 let remaining = total.wrapping_sub(done);
                 let chunk = remaining.min(READ16_CHUNK_MAX);
                 read_binary_stream(e, w.stream, buffer.addr(), chunk, count, 1);
-                let components = if e.call(FORMAT_EQUALS, &args![wanted, FORMAT_RGBA32]).bool() {
+                let components = if typed_call!(
+                    crate::shader::FAMILY,
+                    0x00a7_6540,
+                    crate::shader::d3d_renderer_misc::pixel_format_eq(
+                        e,
+                        Ptr::new(wanted),
+                        Ptr::new(FORMAT_RGBA32)
+                    )
+                ) {
                     4
-                } else if e.call(FORMAT_EQUALS, &args![wanted, FORMAT_RGB24]).bool() {
+                } else if typed_call!(
+                    crate::shader::FAMILY,
+                    0x00a7_6540,
+                    crate::shader::d3d_renderer_misc::pixel_format_eq(
+                        e,
+                        Ptr::new(wanted),
+                        Ptr::new(FORMAT_RGB24)
+                    )
+                ) {
                     3
                 } else {
                     return;
@@ -558,7 +573,15 @@ pub fn read_file(e: &mut Engine, this: Ptr, stream: u32, given: u32) -> u32 {
         let reuse = given != 0
             && e.mem.u32(e.mem.u32(given + 0x54)) == e.mem.u32(base + FIELD_WIDTH)
             && e.mem.u32(e.mem.u32(given + 0x58)) == e.mem.u32(base + FIELD_HEIGHT)
-            && e.call(FORMAT_EQUALS, &args![given + 8, format]).bool()
+            && typed_call!(
+                crate::shader::FAMILY,
+                0x00a7_6540,
+                crate::shader::d3d_renderer_misc::pixel_format_eq(
+                    e,
+                    Ptr::new(given + 8),
+                    Ptr::new(format)
+                )
+            )
             && e.mem.u32(given + 0x60) == e.mem.u32(base + FIELD_LEVELS)
             && e.mem.u32(given + 0x6c) == faces;
         let data = if reuse {
@@ -590,9 +613,15 @@ pub fn read_file(e: &mut Engine, this: Ptr, stream: u32, given: u32) -> u32 {
         let levels = e.mem.u32(data + 0x60);
         e.mem.set_u32(b + 0x0c, levels);
         let count_word = b + 0x6c;
-        if e.call(FORMAT_EQUALS, &args![format, base + FIELD_FORMAT])
-            .bool()
-        {
+        if typed_call!(
+            crate::shader::FAMILY,
+            0x00a7_6540,
+            crate::shader::d3d_renderer_misc::pixel_format_eq(
+                e,
+                Ptr::new(format),
+                Ptr::new(base + FIELD_FORMAT)
+            )
+        ) {
             let mut counter = u32::MAX;
             if e.mem.u32(b + 8) != 0 {
                 loop {

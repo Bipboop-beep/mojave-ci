@@ -665,7 +665,6 @@ pub(super) fn init_texture_base(e: &mut Engine, this: Ptr) {
 /// `NiRenderedCubeMap` after releasing any subclass buffer fields.
 pub(super) fn destruct_texture_base(e: &mut Engine, this: Ptr) {
     const TEXTURE_VTABLE: u32 = 0x0109_b944;
-    const TEXTURE_DESTRUCTOR: u32 = 0x00a5_f800;
     const FIELD_RENDERER_DATA: u32 = 0x24;
     const FIELD_BUFFER: u32 = 0x30;
     let at = this.addr();
@@ -678,7 +677,11 @@ pub(super) fn destruct_texture_base(e: &mut Engine, this: Ptr) {
     if renderer_data != 0 {
         e.vcall(renderer_data, 0, &args![1u32]);
     }
-    e.call(TEXTURE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00a5_f800,
+        crate::shader::d3d_xenon_decl::texture_destructor(e, this)
+    );
     typed_call!(
         super::FAMILY,
         0x00a5_c240,

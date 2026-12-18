@@ -297,6 +297,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::can_convert_pixel_data(Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[FORMAT_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -384,7 +385,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::convert_pixel_data(Ptr, Ptr, Ptr, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMCPY])
+    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMCPY, FORMAT_EQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {

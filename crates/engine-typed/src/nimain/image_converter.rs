@@ -43,7 +43,6 @@ const SLOT_READER_READ_HEADER: u32 = 0x0c;
 
 /// Callees not yet native.
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const FORMAT_EQUAL: u32 = 0x00a7_6540;
 const FORMAT_DIFFERENT: u32 = 0x00a7_65c0;
 
 /// Shared destructor body (inlined into both `00a76680` and `00a76bb0` in the exe).
@@ -202,7 +201,11 @@ pub fn read_image_file(
 
 // Typed from 00a76890
 pub fn can_convert_pixel_data(e: &mut Engine, _this: Ptr, source: Ptr, destination: Ptr) -> bool {
-    e.call(FORMAT_EQUAL, &args![source, destination]).bool()
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00a7_6540,
+        crate::shader::d3d_renderer_misc::pixel_format_eq(e, source, destination)
+    )
 }
 
 // Typed from 00a768b0
@@ -373,11 +376,16 @@ pub fn convert_pixel_data(
     }
     let reuse = dst != 0
         && (dst == src
-            || (e
-                .call(FORMAT_EQUAL, &args![dst + PIXEL_DATA_FORMAT, format])
-                .bool()
-                && e.mem.u32(e.mem.u32(dst + PIXEL_DATA_WIDTHS))
-                    == e.mem.u32(e.mem.u32(src + PIXEL_DATA_WIDTHS))
+            || (typed_call!(
+                crate::shader::FAMILY,
+                0x00a7_6540,
+                crate::shader::d3d_renderer_misc::pixel_format_eq(
+                    e,
+                    Ptr::new(dst + PIXEL_DATA_FORMAT),
+                    Ptr::new(format)
+                )
+            ) && e.mem.u32(e.mem.u32(dst + PIXEL_DATA_WIDTHS))
+                == e.mem.u32(e.mem.u32(src + PIXEL_DATA_WIDTHS))
                 && e.mem.u32(e.mem.u32(dst + PIXEL_DATA_HEIGHTS))
                     == e.mem.u32(e.mem.u32(src + PIXEL_DATA_HEIGHTS))
                 && e.mem.u32(dst + PIXEL_DATA_LEVELS) <= e.mem.u32(src + PIXEL_DATA_LEVELS)));

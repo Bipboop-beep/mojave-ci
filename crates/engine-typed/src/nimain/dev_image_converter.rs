@@ -42,7 +42,6 @@ const NODE_POOL_FREE: u32 = 0x011c_5f58;
 
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
 const FORMAT_COMPONENT_SHIFT: u32 = 0x00a6_2230;
-const FORMAT_EQUALS: u32 = 0x00a7_6540;
 const FORMAT_COMPARE_COMPAT: u32 = 0x00a7_65c0;
 const NI_POINTER_RELEASE: u32 = 0x00b6_6f20;
 
@@ -91,7 +90,11 @@ fn component_bits(e: &Engine, format: u32, component: u32) -> u8 {
 }
 
 fn format_is(e: &mut Engine, format: u32, other: u32) -> bool {
-    e.call(FORMAT_EQUALS, &args![format, other]).bool()
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00a7_6540,
+        crate::shader::d3d_renderer_misc::pixel_format_eq(e, Ptr::new(format), Ptr::new(other))
+    )
 }
 
 fn bits_mask(e: &Engine, bits: u32, index: u32) -> u32 {

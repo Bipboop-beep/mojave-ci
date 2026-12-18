@@ -732,7 +732,6 @@ fn pass_stand_ins(e: &mut Engine) {
         0x00ba_9820,
         0x00bd_f6c0,
         0x00b7_0390,
-        0x00e6_d760,
         0x00e6_d780,
         0x00e8_bf90,
         0x00e8_f200,
@@ -1027,6 +1026,11 @@ fn prepare_streams() {
             1 => {
                 let declaration = obj(e, 0x30, vt);
                 set(e, declaration + 0x2c, 0x77);
+                let table_decl = obj(e, 0x10, vt);
+                if !e.mem.is_mapped(0x0126_f000) {
+                    e.map(0x0126_f000, 0x1000);
+                }
+                set(e, 0x0126_f108 + 0x77 * 4, table_decl);
                 set(e, data + 0x30, declaration);
             }
             2 => {

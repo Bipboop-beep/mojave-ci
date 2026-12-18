@@ -52,7 +52,6 @@ const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 
 /// Unconverted callees remaining on `e.call`.
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const CREATE_DIRECTORY: u32 = 0x00aa_1bb0;
 const NEW_STRING_ARRAY: u32 = 0x00a6_3ae0;
 const FREE_STRING_ARRAY: u32 = 0x00a6_44a0;
 const LOAD_FLAG_BYTE: u32 = 0x00a5_7580;
@@ -103,7 +102,11 @@ fn working_directory_ready(e: &mut Engine, this: u32) -> bool {
         return true;
     }
     let directory = e.mem.u32(this + FIELD_WORKING_DIR);
-    e.call(CREATE_DIRECTORY, &args![directory]).bool()
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00aa_1bb0,
+        crate::shader::d3d_renderer_misc::create_directory_recursive(e, directory)
+    )
 }
 
 fn destroy_map_base(e: &mut Engine, map: Ptr, flags: u32) -> Ptr {

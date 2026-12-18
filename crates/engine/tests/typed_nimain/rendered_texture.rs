@@ -103,7 +103,7 @@ fn rendered_texture_rtti_construct_dimensions_and_destructor() {
         rendered_texture::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_SIZED_DELETE])
+    .goes_by_address(&[TEXTURE_DESTRUCTOR, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag, Input::Flag])
     .setup(|e, c| {

@@ -62,7 +62,6 @@ const D3D_FORMAT_OF_PIXEL_FORMAT: u32 = 0x00e7_bd20;
 const CONVERT_D3D_FORMAT: u32 = 0x00e7_c500;
 const POOL_ALLOC_STAGE_STATE: u32 = 0x00e8_9630;
 const POOL_RELEASE_STAGE_STATE: u32 = 0x00e8_9670;
-const XENON_ERROR_STRING: u32 = 0x00e8_9d50;
 
 const SLOT_DELETING_DESTRUCTOR: u32 = 0x00;
 const SLOT_COM_ADD_REF: u32 = 0x04;
@@ -384,7 +383,14 @@ pub fn recreate_additional_depth_stencil_body(e: &mut Engine, this: Ptr, device:
             });
         }
     }
-    let name = e.call(XENON_ERROR_STRING, &args![result]).u32();
+    let name = typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_9d50,
+        crate::shader::d3d_fragment_shader::xenon_error_string(
+            e,
+            u32::from_le_bytes(result.to_le_bytes())
+        )
+    );
     report_dx9_message(e, MSG_RECREATE_DEPTH_FAILED, name);
     false
 }
@@ -491,7 +497,14 @@ pub fn texture_buffer_data_create(
         engine_core::native_draw::surface_level(e, texture, 0, data.wrapping_add(0x14)).i32();
     e.mem.set_u32(data.wrapping_add(0x18), word);
     if result < 0 {
-        let name = e.call(XENON_ERROR_STRING, &args![result]).u32();
+        let name = typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_9d50,
+            crate::shader::d3d_fragment_shader::xenon_error_string(
+                e,
+                u32::from_le_bytes(result.to_le_bytes())
+            )
+        );
         report_dx9_message(e, MSG_TEXTURE_GET_SURFACE_FAILED, name);
         e.vcall(data, SLOT_DELETING_DESTRUCTOR, &args![1u32]);
         return 0;
@@ -535,7 +548,14 @@ pub fn texture_buffer_data_create_cube_face(
         )
         .i32();
     if result < 0 {
-        let name = e.call(XENON_ERROR_STRING, &args![result]).u32();
+        let name = typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_9d50,
+            crate::shader::d3d_fragment_shader::xenon_error_string(
+                e,
+                u32::from_le_bytes(result.to_le_bytes())
+            )
+        );
         report_dx9_message(e, MSG_TEXTURE_GET_SURFACE_FAILED, name);
         e.mem.set_u32(data.wrapping_add(0x14), 0);
         e.vcall(data, SLOT_DELETING_DESTRUCTOR, &args![1u32]);
@@ -785,7 +805,14 @@ pub fn additional_depth_stencil_create(
         )
         .i32();
     if result < 0 {
-        let name = e.call(XENON_ERROR_STRING, &args![result]).u32();
+        let name = typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_9d50,
+            crate::shader::d3d_fragment_shader::xenon_error_string(
+                e,
+                u32::from_le_bytes(result.to_le_bytes())
+            )
+        );
         report_dx9_message(e, MSG_CREATE_DEPTH_FAILED, name);
         return 0;
     }
@@ -825,7 +852,14 @@ pub fn additional_depth_stencil_create(
         )
         .i32();
     if result < 0 {
-        let name = e.call(XENON_ERROR_STRING, &args![result]).u32();
+        let name = typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_9d50,
+            crate::shader::d3d_fragment_shader::xenon_error_string(
+                e,
+                u32::from_le_bytes(result.to_le_bytes())
+            )
+        );
         report_dx9_message(e, MSG_CREATE_DEPTH_FAILED, name);
         e.vcall(data, SLOT_DELETING_DESTRUCTOR, &args![1u32]);
         return 0;

@@ -29,7 +29,6 @@ const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const PIXEL_FORMAT_EQUALS: u32 = 0x00a7_6540;
 const TRUE_COLOUR_FORMAT: u32 = 0x011a_a2e8;
 const PIXEL_FORMAT_WORDS: u32 = 0x11;
 const MAPPED_16BIT_FORMAT: u32 = 0x011a_a180;
@@ -183,7 +182,15 @@ fn pixel_data_for(e: &mut Engine, reuse: Ptr, width: u32, height: u32, format: u
         let data = reuse.addr();
         e.mem.u32(e.mem.u32(data + 0x54)) == width
             && e.mem.u32(e.mem.u32(data + 0x58)) == height
-            && e.call(PIXEL_FORMAT_EQUALS, &args![data + 8, format]).u8() != 0
+            && typed_call!(
+                crate::shader::FAMILY,
+                0x00a7_6540,
+                crate::shader::d3d_renderer_misc::pixel_format_eq(
+                    e,
+                    Ptr::new(data + 8),
+                    Ptr::new(format)
+                )
+            )
     };
     if reused {
         return reuse.addr();
@@ -1110,13 +1117,15 @@ pub fn bmp_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
         let width = e.mem.u32(this + BMP_WIDTH);
         let height = e.mem.u32(this + BMP_HEIGHT);
         let data = pixel_data_for(e, reuse, width, height, this + BMP_PIXEL_FORMAT);
-        let palettized = e
-            .call(
-                PIXEL_FORMAT_EQUALS,
-                &args![this + BMP_PIXEL_FORMAT, MAPPED_8BIT_FORMAT],
+        let palettized = typed_call!(
+            crate::shader::FAMILY,
+            0x00a7_6540,
+            crate::shader::d3d_renderer_misc::pixel_format_eq(
+                e,
+                Ptr::new(this + BMP_PIXEL_FORMAT),
+                Ptr::new(MAPPED_8BIT_FORMAT)
             )
-            .u8()
-            != 0;
+        );
         if palettized {
             let size = e.mem.u32(this + BMP_COLOURS).wrapping_mul(4);
             stream_read(e, stream_address, palette_buffer, size, frame + 0xc, 1);
@@ -1270,19 +1279,23 @@ pub fn bmp_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
             let start = first_row(e, data);
             stream_read(e, stream_address, start, total, frame + 4, 1);
         }
-        let swap = e
-            .call(
-                PIXEL_FORMAT_EQUALS,
-                &args![this + BMP_PIXEL_FORMAT, TRUE_COLOUR_FORMAT],
+        let swap = typed_call!(
+            crate::shader::FAMILY,
+            0x00a7_6540,
+            crate::shader::d3d_renderer_misc::pixel_format_eq(
+                e,
+                Ptr::new(this + BMP_PIXEL_FORMAT),
+                Ptr::new(TRUE_COLOUR_FORMAT)
             )
-            .u8()
-            != 0
-            || e.call(
-                PIXEL_FORMAT_EQUALS,
-                &args![this + BMP_PIXEL_FORMAT, TRUE_COLOUR_32BIT_FORMAT],
+        ) || typed_call!(
+            crate::shader::FAMILY,
+            0x00a7_6540,
+            crate::shader::d3d_renderer_misc::pixel_format_eq(
+                e,
+                Ptr::new(this + BMP_PIXEL_FORMAT),
+                Ptr::new(TRUE_COLOUR_32BIT_FORMAT)
             )
-            .u8()
-                != 0;
+        );
         if swap {
             let pixels = e
                 .mem

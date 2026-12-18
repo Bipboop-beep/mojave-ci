@@ -248,7 +248,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         dds_reader::read_file(Ptr, u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, 0x00aa_1070, 0x00ec_44d0])
+    .goes_by_address(&[NI_NEW, 0x00aa_1070, 0x00ec_44d0, FORMAT_EQUALS])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_dds_world(e);
@@ -347,6 +347,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
 
     Diff::new((0x00a8_cc40, dds_reader::read_16_bit_entry as AbiFn))
         .family(&NIMAIN)
+        .goes_by_address(&[FORMAT_EQUALS])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_dds_world(e);

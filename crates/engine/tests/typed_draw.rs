@@ -147,7 +147,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00e8_c1e0, answer_at::<0x64c>);
     e.register(0x0043_b300, answer_at::<0x650>);
     e.register(0x00a7_b850, answer_at::<0x654>);
-    e.register(0x00e6_d760, answer_at::<0x658>);
     // The map's `GetAt` (00a53c30): found as the table says, the value written through its third word.
     e.register(0x00a5_3c30, |e, a| {
         mark(e, a);

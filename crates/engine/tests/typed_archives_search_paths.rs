@@ -273,7 +273,7 @@ fn list_construct() {
         search_paths::search_list_construct(Ptr, u32, u32, u8) -> Ptr
     ))
     .family(&archives::ARCHIVES)
-    .goes_by_address(&[0x00aa_1a70, 0x00af_e9f0])
+    .goes_by_address(&[0x00aa_1a70, 0x00aa_1b90, 0x00af_e9f0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0x101, 0xff00, 0x7f, 0])])
     .setup(|e, case| {
         stand_ins(e, case.word(1));

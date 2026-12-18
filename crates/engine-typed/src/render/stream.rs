@@ -23,7 +23,6 @@ pub fn note_head_check() {
 }
 
 /// `00e6d760` (`thiscall` on the renderer, a declaration word): the vertex declaration.
-const DECLARATION: u32 = 0x00e6_d760;
 /// The stream limit (`011bf558`).
 const STREAM_LIMIT: u32 = 0x011b_f558;
 /// The RTTI records the packer tells the data's kind by: the triangle list data (walked up the data's
@@ -128,7 +127,15 @@ pub fn prepare_streams(
             if shader_declaration != 0 && crate::draw::shapes::asks(e, shader_declaration, 0x8c) {
                 let word = e.mem.u32(shader_declaration.wrapping_add(0x2c));
                 let renderer = e.mem.u32(base.wrapping_add(0x18));
-                declaration = Some(e.call(DECLARATION, &args![renderer, word]).u32());
+                declaration = Some(typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e6_d760,
+                    crate::shader::d3d_renderer_misc::renderer_get_built_declaration(
+                        e,
+                        Ptr::new(renderer),
+                        word
+                    )
+                ));
             }
         }
         if declaration.is_none() {

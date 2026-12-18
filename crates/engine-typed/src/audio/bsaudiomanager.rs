@@ -174,7 +174,6 @@ const LISTENER_SLOT_AFTER_UPDATE: u32 = 0x10;
 
 /// The pointer-list steps.
 const LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
-const LIST_ADD_NODE_TAIL: u32 = 0x00a1_1db0;
 
 /// The sound's virtual slots (`BSGameSound`, Xbox PDB vtable offsets).
 const SOUND_SLOT_DESTRUCTOR: u32 = 0x00;
@@ -2671,7 +2670,15 @@ fn replay_queued_messages(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32)
             )
             .addr();
             e.mem.set_u32(node + 8, message);
-            e.call(LIST_ADD_NODE_TAIL, &args![list, node]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00a1_1db0,
+                crate::shader::d3d_renderer_misc::pointer_list_add_node_tail(
+                    e,
+                    Ptr::new(list),
+                    Ptr::new(node),
+                )
+            );
         }
         let mut node = e.mem.u32(list);
         while node != 0 {

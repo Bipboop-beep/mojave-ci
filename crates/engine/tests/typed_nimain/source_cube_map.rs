@@ -630,7 +630,7 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         source_cube_map::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
+    .goes_by_address(&[NI_TEXTURE_DESTRUCTOR, NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {

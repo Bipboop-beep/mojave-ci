@@ -414,7 +414,7 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::destruct(Ptr<NiSourceTexture>)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE])
+    .goes_by_address(&[NI_TEXTURE_DESTRUCTOR, NI_FREE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -444,7 +444,7 @@ fn source_texture_construct_destruct_create_and_filename() {
         source_texture::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_FREE, NI_SIZED_DELETE])
+    .goes_by_address(&[NI_TEXTURE_DESTRUCTOR, NI_FREE, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {

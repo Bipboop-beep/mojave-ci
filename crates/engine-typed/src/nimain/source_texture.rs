@@ -77,7 +77,6 @@ const SLOT_LOAD_PIXELS: u32 = 0xac;
 const SLOT_RENDERER_CREATE_SOURCE_TEXTURE_DATA: u32 = 0x13c;
 
 /// Non-native `NiTexture`, `NiFixedString` and `NiStream` callees.
-const NI_TEXTURE_DESTRUCTOR: u32 = 0x00a5_f800;
 const FIXED_STRING_FROM: u32 = 0x00a5_b690;
 const STREAM_SET_TEXTURE: u32 = 0x00a6_33b0;
 const STREAM_GET_TEXTURE: u32 = 0x00a6_33d0;
@@ -433,7 +432,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<NiSourceTexture>) {
     if data != 0 {
         e.vcall(data, SLOT_DELETING_DESTRUCTOR, &args![1u32]);
     }
-    e.call(NI_TEXTURE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00a5_f800,
+        crate::shader::d3d_xenon_decl::texture_destructor(e, this.cast())
+    );
     typed_call!(
         super::FAMILY,
         0x00a5_c240,

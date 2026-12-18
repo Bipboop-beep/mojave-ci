@@ -27,7 +27,6 @@ const LIST_COUNT: u32 = 8;
 const ARRAY_DESTRUCT: u32 = 0x005e_ee10;
 /// The two file-callback setters (`00aa1b90`, `00aa1a70`) and the callbacks they get
 /// (`00afdf00`, `00afde50`).
-const SET_CALLBACK_1B90: u32 = 0x00aa_1b90;
 const CALLBACK_DF00: u32 = 0x00af_df00;
 const EXISTS_CALLBACK: u32 = 0x00af_de50;
 /// The 0x30-byte finder on the stack: its constructor (`00aa14d0`), its vtable slot +4 asked,
@@ -174,7 +173,11 @@ pub fn search_list_construct(
     if e.mem.u32(GLOBAL_LIST) == 0 {
         e.mem.set_u32(GLOBAL_LIST, this.addr());
     }
-    e.call(SET_CALLBACK_1B90, &args![CALLBACK_DF00]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00aa_1b90,
+        crate::shader::d3d_renderer_misc::file_set_create_handler(e, CALLBACK_DF00)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_1a70,

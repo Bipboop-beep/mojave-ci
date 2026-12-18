@@ -535,6 +535,7 @@ fn cache_paths_and_directory_checks() {
         gpu_program_cache::ensure_working_directory(Ptr) -> bool
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[CREATE_DIRECTORY])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -682,7 +683,12 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::load(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILE_GET_FILE, STREAM_READ_PLAIN, NI_STRICMP])
+    .goes_by_address(&[
+        FILE_GET_FILE,
+        STREAM_READ_PLAIN,
+        NI_STRICMP,
+        CREATE_DIRECTORY,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
@@ -735,7 +741,7 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::save(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILE_GET_FILE])
+    .goes_by_address(&[FILE_GET_FILE, CREATE_DIRECTORY])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
