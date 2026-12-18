@@ -120,7 +120,8 @@ package "$tmp/crlf" crlf
 # it), by this checkout's script on another checkout (--source): a clone whose origin is a local
 # copy with this commit as its main, so the script's "HEAD is on origin's main" holds without the
 # network. It is named and filled as a release package (crash-reports.txt in it, package-check
-# asked to compare it with the repository's) and BUILD.txt says the game check comes later.
+# asked to compare it with the repository's) and BUILD.txt says the game check comes later. Made as
+# by a run of a fork, whose BUILD.txt links to that fork.
 git clone -q --bare -- "$here" "$tmp/origin.git"
 git -C "$tmp/origin.git" update-ref refs/heads/main "$(git -C "$here" rev-parse HEAD)"
 git -C "$tmp/origin.git" symbolic-ref HEAD refs/heads/main
@@ -129,7 +130,10 @@ out=$tmp/out-release
 mkdir -p -- "$out"
 rm -f -- "$recorded"
 status=0
-sh "$here/scripts/package-playtest.sh" --source "$tmp/rel" --version selftest --system "$system" --game-check-later \
+head=$(git -C "$here" rev-parse HEAD)
+GITHUB_ACTIONS=true GITHUB_SERVER_URL=https://github.com GITHUB_REPOSITORY=someone/nv-rs GITHUB_RUN_ID=4242 \
+    GITHUB_REF=refs/heads/main GITHUB_SHA=$head \
+    sh "$here/scripts/package-playtest.sh" --source "$tmp/rel" --version selftest --system "$system" --game-check-later \
     --use-built --target "$tmp/target" --out "$out" >"$tmp/log" 2>&1 || status=$?
 cat "$tmp/log"
 name=nv-rs-preview-$system
@@ -142,7 +146,9 @@ if [ -s "$archive" ]; then
     check "release: the archive holds crash-reports.txt" grep -qxF -e "$name/crash-reports.txt" "$tmp/entries"
     tar -xzf "$archive" -C "$tmp" "$name/BUILD.txt" "$name/crash-reports.txt"
     check "release: its crash-reports.txt is the repository's" cmp -s "$tmp/rel/distribution/crash-reports.txt" "$tmp/$name/crash-reports.txt"
-    check "release: BUILD.txt names the source commit" grep -qxF -e "Source commit: $(git -C "$here" rev-parse HEAD)" "$tmp/$name/BUILD.txt"
+    check "release: BUILD.txt names the source commit" grep -qxF -e "Source commit: $head" "$tmp/$name/BUILD.txt"
+    check "release: BUILD.txt links the source in the run's repository" grep -qxF -e "Source: https://github.com/someone/nv-rs/tree/$head" "$tmp/$name/BUILD.txt"
+    check "release: BUILD.txt names the run in its repository" grep -qF -e "Built by GitHub Actions, run https://github.com/someone/nv-rs/actions/runs/4242, from refs/heads/main;" "$tmp/$name/BUILD.txt"
     check "release: BUILD.txt says the game check was not made where it was built" grep -q '^Checked against the game: not where it was built' "$tmp/$name/BUILD.txt"
     check "release: BUILD.txt says it is published only with its CHECKED.txt" grep -qF 'A release package: it is published only with that CHECKED.txt' "$tmp/$name/BUILD.txt"
 fi

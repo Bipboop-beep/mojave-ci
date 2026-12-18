@@ -3,10 +3,19 @@
 # files, no saves, no reports, no machine tables, no debug files.
 #
 #   ./scripts/package-playtest.ps1 -Version 2026-11-06.1
-#       -Game 'path of the game's FalloutNV.exe, only read: the check that no data of it is in the programs'
+#       [-Game FILE]     the game's FalloutNV.exe, only read: the check that no data of it is in the
+#                        programs (package-check --game --max-run 4096). A release package needs it
+#                        (or -GameCheckLater); a test build made without it says so in its BUILD.txt.
 #       [-TestBuild]     a package for testing, from a commit that is not on GitHub (yet): its BUILD.txt
 #                        says "test build, not for release" and its name ends in -test. Without this
 #                        flag the script refuses unless HEAD is on origin's main (BUILD.txt links to it).
+#       [-GameCheckLater]   a release package built where the game is not (GitHub's runners:
+#                        .github/workflows/preview-package-windows.yml): named and filled as a release
+#                        package (crash-reports.txt in it), HEAD on origin's main, and BUILD.txt says
+#                        the check against the game was not made where it was built:
+#                        scripts/check-unix-package.ps1 makes it on the downloaded ZIP before it is
+#                        published, and its CHECKED.txt is published beside it. Not with -TestBuild
+#                        or -Game.
 #       [-UseBuilt]      use programs built before (with the flags below), under -Target
 #       [-Target DIR]    the Cargo target folder (default: target)
 #       [-CargoProfile release|play-opt]   the Cargo profile of the game program and the
@@ -21,8 +30,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9._-]+$')][string]$Version,
-    [Parameter(Mandatory)][string]$Game,
+    [string]$Game,
     [switch]$TestBuild,
+    [switch]$GameCheckLater,
     [switch]$UseBuilt,
     [string]$Target,
     [ValidateSet('release', 'play-opt')][string]$CargoProfile = 'release',
@@ -31,6 +41,12 @@ param(
     [string]$Out
 )
 $ErrorActionPreference = 'Stop'
+if ($GameCheckLater -and $TestBuild) { throw '-GameCheckLater makes a release package, and -TestBuild a test one: give one of them.' }
+if ($GameCheckLater -and $Game) { throw '-GameCheckLater is for a machine without the game: with -Game the check is made here.' }
+# A release package is checked against the game: here, or (-GameCheckLater) before it is published.
+if (!$TestBuild -and !$Game -and !$GameCheckLater) {
+    throw "A release package needs -Game (the game's FalloutNV.exe, only read): the check that no data of it is in the programs. Without the game make a test build (-TestBuild), or a release package checked before it is published (-GameCheckLater)."
+}
 $root = if ($Source) {
     if (!(Test-Path -LiteralPath $Source -PathType Container)) { throw "-Source must be a checkout's folder, and this one is not there: $Source" }
     (Resolve-Path -LiteralPath $Source).Path
@@ -43,7 +59,7 @@ try {
     if ($LASTEXITCODE) { throw 'Package from a committed Git checkout.' }
     $dirty = git status --porcelain --untracked-files=normal
     if ($dirty) { throw 'Commit or remove untracked changes before packaging.' }
-    if (!(Test-Path -LiteralPath $Game -PathType Leaf)) { throw "-Game must be the game's FalloutNV.exe, and this file is not there: $Game" }
+    if ($Game -and !(Test-Path -LiteralPath $Game -PathType Leaf)) { throw "-Game must be the game's FalloutNV.exe, and this file is not there: $Game" }
     # BUILD.txt links to the commit, so a release package is only made from one GitHub has.
     if (!$TestBuild) {
         git fetch --quiet origin
@@ -137,9 +153,24 @@ try {
         [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding($false)))
     }
     $sha = (Get-FileHash -LiteralPath (Join-Path $stage 'app/FalloutNV.exe') -Algorithm SHA256).Hash
-    $source = if ($TestBuild) { 'test build, not for release' } else { "Source: https://github.com/phase-1ne/nv-rs/tree/$commit" }
-    @("nv-rs Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Platform: Windows x64, Cargo profile $CargoProfile", $source) |
-        Set-Content -LiteralPath (Join-Path $stage 'BUILD.txt') -Encoding ascii
+    $launcherSha = (Get-FileHash -LiteralPath (Join-Path $stage 'Play.exe') -Algorithm SHA256).Hash
+    # A GitHub run links to the repository it belongs to; a package made elsewhere to this fork.
+    $repository = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'phase-1ne/nv-rs' }
+    $source = if ($TestBuild) { 'test build, not for release' } else { "Source: https://github.com/$repository/tree/$commit" }
+    $build = @("nv-rs Windows preview $Version", "Source commit: $commit", "app\FalloutNV.exe SHA256: $sha", "Play.exe SHA256: $launcherSha", "Platform: Windows x64, Cargo profile $CargoProfile")
+    # GitHub's run, which check-unix-package.ps1 asks GitHub about; a run that packaged another
+    # commit than its own (the workflow's input) says both.
+    if ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_RUN_ID) {
+        $server = if ($env:GITHUB_SERVER_URL) { $env:GITHUB_SERVER_URL } else { 'https://github.com' }
+        $other = if ($env:GITHUB_SHA -and $env:GITHUB_SHA -ne $commit) { " the workflow at $($env:GITHUB_SHA) built the source commit below;" } else { '' }
+        $build += "Built by GitHub Actions, run $server/$repository/actions/runs/$($env:GITHUB_RUN_ID), from $($env:GITHUB_REF);$other on GitHub's Windows machine, without the game."
+    }
+    $build += $source
+    if (!$Game) {
+        $build += @('', "Checked against the game: not where it was built (no game there). A package the project publishes is checked first against the game's own FalloutNV.exe (package-check --game --max-run 4096: no data of the game's program in its programs), and that check's date and result are published beside the ZIP (its name with .CHECKED.txt for .zip).")
+    }
+    if ($GameCheckLater) { $build += 'A release package: it is published only with that CHECKED.txt beside it.' }
+    $build | Set-Content -LiteralPath (Join-Path $stage 'BUILD.txt') -Encoding ascii
 
     # What must not be in it: the file types first, then the build machine's traces and game data.
     $forbidden = '\.(esm|esp|bsa|nif|kf|dds|ogg|mp3|wav|lip|bik|fos|sdp|pdb|tsv|ini|log|dll|sym)$'
@@ -158,9 +189,9 @@ try {
     # FUN_, DAT_ and LAB_ are the names a disassembler gives code and data nobody has named.
     $programNeedles = @('fnv_decomp', '\target\release', "\target\$CargoProfile", 'FUN_', 'DAT_', 'LAB_') | Select-Object -Unique
     $checkArguments = @($stage) + ($needles | ForEach-Object { '--needle'; $_ }) + ($programNeedles | ForEach-Object { '--program-needle'; $_ })
-    # Required: no run of the game's bytes longer than the C runtime's own tables (the longest seen
-    # is about 2 KB) in any program.
-    $checkArguments += @('--game', $Game, '--max-run', '4096')
+    # No run of the game's bytes longer than the C runtime's own tables (the longest seen is about
+    # 2 KB) in any program: here with the game, else (-GameCheckLater) before the ZIP is published.
+    if ($Game) { $checkArguments += @('--game', $Game, '--max-run', '4096') }
     # Every notice of distribution/notices.txt in licenses/ under its name.
     $checkArguments += @('--notices', $noticeList)
     # The crash service's file beside Play.exe, as the repository has it (a public key only), in a

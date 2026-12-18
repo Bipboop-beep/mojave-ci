@@ -1,31 +1,34 @@
 <#
-Checks a Linux or macOS preview package that GitHub Actions built (.github/workflows/preview-packages.yml)
-on the maintainer's Windows PC, before it is published, and writes the text published beside it.
+Checks a preview package that GitHub Actions built without the game, on the maintainer's Windows PC,
+before it is published, and writes the text published beside it: a Linux or macOS .tar.gz
+(.github/workflows/preview-packages.yml) or the Windows .zip (.github/workflows/preview-package-windows.yml).
 The archive itself is never changed: it is published byte for byte as GitHub built it, so the Unix
-permissions inside it (play.sh, nv-rs and app/nv-viewer executable) stay exactly as they were made on Linux or
+permissions inside a .tar.gz (play.sh, nv-rs and app/nv-viewer executable) stay exactly as they were made on Linux or
 macOS, and its .sha256 stays valid. (Re-packing on Windows would lose them: NTFS keeps no Unix modes.)
 
   ./scripts/check-unix-package.ps1 -Archive <downloaded>\nv-rs-preview-linux-x86_64-test.tar.gz -Game '<game folder>\FalloutNV.exe'
+  ./scripts/check-unix-package.ps1 -Archive <downloaded>\nv-rs-preview-2026-12-18.1-windows-x64.zip -Game '<game folder>\FalloutNV.exe'
 
 What it checks, each one a refusal (status 1, nothing written) when it fails:
 1. The archive's SHA256 is the one in the .sha256 file beside it (as the workflow uploaded both).
 2. The archive's own list (read before extracting): only plain files and folders (no links), every
    name under "<base>/", no "..", no two names equal when case is ignored.
-3. It holds one package folder, <base>, with play.sh, nv-rs, app/nv-viewer and BUILD.txt; the programs'
-   SHA256s are the ones BUILD.txt names; and READ ME.txt, whose first paragraph under "What this build
-   can do today" (each system's own words) ends CHECKED.txt. A release package (a name without
-   -test) holds crash-reports.txt, a test build none.
-4. BUILD.txt names a run of slaterain/nv-rs from refs/heads/main, and GitHub itself (gh, signed in)
-   says that run is the package workflow, started by hand, on main, and that it succeeded, at
-   BUILD.txt's commit or, for a run that packaged another commit of main (its input "commit"), at
-   a commit of main with a run name ending "of <BUILD.txt's commit>" (the workflow's run-name
-   names its input); this checkout's origin is slaterain/nv-rs and the commit is on its main (git
-   fetch, then git merge-base --is-ancestor), so the published source link holds.
+3. It holds one package folder, <base>, with BUILD.txt and its programs (a .tar.gz: play.sh, nv-rs
+   and app/nv-viewer; a .zip: Play.exe and app/FalloutNV.exe); the programs' SHA256s are the ones
+   BUILD.txt names; and READ ME.txt, whose first paragraph under "What this build can do today" (each
+   Unix system's own words; the Windows READ ME's "What works") ends CHECKED.txt. A release package
+   (a name without -test) holds crash-reports.txt, a test build none.
+4. BUILD.txt names a run of this checkout's origin (a GitHub repository) from refs/heads/main, and
+   GitHub itself (gh, signed in) says that run is the archive's package workflow, started by hand,
+   on main, and that it succeeded, at BUILD.txt's commit or, for a run that packaged another commit
+   of main (its input "commit"), at a commit of main with a run name ending "of <BUILD.txt's commit>"
+   (the workflow's run-name names its input); and the commit is on origin's main (git fetch, then
+   git merge-base --is-ancestor), so the published source link holds.
 5. package-check --game <FalloutNV.exe> --max-run 4096 on the extracted folder ends with status 0,
-   read as many files as the archive lists, and names app/nv-viewer and nv-rs with their longest runs shared with
+   read as many files as the archive lists, and names both programs of 3 with their longest runs shared with
    the game (no data of the game's program in it); for a release package also --crash-reports
    (its crash-reports.txt is the repository's, a public key only).
-Then it writes <archive name without .tar.gz>.CHECKED.txt beside the archive: which run built it, from
+Then it writes <archive name without .tar.gz or .zip>.CHECKED.txt beside the archive: which run built it, from
 which commit, the check's date and result lines. That file is published beside the archive and its
 .sha256, and its text goes into the release notes.
 
@@ -58,8 +61,25 @@ if (-not (Test-Path -LiteralPath $Game -PathType Leaf)) { Refuse "no game file a
 $Archive = (Resolve-Path -LiteralPath $Archive).Path
 $Game = (Resolve-Path -LiteralPath $Game).Path
 $name = Split-Path -Leaf $Archive
-if (-not $name.EndsWith('.tar.gz')) { Refuse "$name is not a .tar.gz" }
-$base = $name.Substring(0, $name.Length - '.tar.gz'.Length)
+# What each kind of package holds: its programs, each with the name BUILD.txt gives its SHA256; the
+# workflow that builds it; the READ ME's heading whose first paragraph ends CHECKED.txt; tar's
+# letter for gzip (Windows' tar.exe reads a .zip without one).
+if ($name.EndsWith('.tar.gz')) {
+    $extension = '.tar.gz'
+    $programs = [ordered]@{ 'app/nv-viewer' = 'app/nv-viewer'; 'nv-rs' = 'nv-rs' }
+    $required = @('play.sh', 'BUILD.txt')
+    $workflow = 'Preview packages (Linux, macOS)'
+    $canDoHeading = 'What this build can do today'
+    $z = 'z'
+} elseif ($name.EndsWith('.zip')) {
+    $extension = '.zip'
+    $programs = [ordered]@{ 'app/FalloutNV.exe' = 'app\FalloutNV.exe'; 'Play.exe' = 'Play.exe' }
+    $required = @('BUILD.txt')
+    $workflow = 'Preview package (Windows)'
+    $canDoHeading = 'What works'
+    $z = ''
+} else { Refuse "$name is neither a .tar.gz nor a .zip" }
+$base = $name.Substring(0, $name.Length - $extension.Length)
 $folderOfArchive = Split-Path -Parent $Archive
 $checked = Join-Path $folderOfArchive "$base.CHECKED.txt"
 if (Test-Path -LiteralPath $checked) { Refuse "$checked already exists: move it away first" }
@@ -78,9 +98,9 @@ if ($expected -ne $actual) { Refuse "the archive's SHA256 is $actual, its .sha25
 $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 if (-not (Test-Path -LiteralPath $tar)) { $tar = 'tar' }
 $ErrorActionPreference = 'Continue'
-$names = @(& $tar -tzf $Archive 2>$null | ForEach-Object { "$_" })
+$names = @(& $tar "-t$($z)f" $Archive 2>$null | ForEach-Object { "$_" })
 $namesStatus = $LASTEXITCODE
-$long = @(& $tar -tvzf $Archive 2>$null | ForEach-Object { "$_" })
+$long = @(& $tar "-tv$($z)f" $Archive 2>$null | ForEach-Object { "$_" })
 $longStatus = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 if ($namesStatus -ne 0 -or $longStatus -ne 0) { Refuse "tar could not list $name" }
@@ -103,21 +123,21 @@ for ($i = 0; $i -lt $names.Count; $i++) {
     if ($kind -eq '-') { $listedFiles++ }
 }
 
-# 3. Extracted into a fresh folder of its own (Windows' own tar reads .tar.gz).
+# 3. Extracted into a fresh folder of its own (Windows' own tar reads .tar.gz and .zip).
 if ($WorkIn -eq '') { $WorkIn = [System.IO.Path]::GetTempPath() }
 $work = Join-Path $WorkIn ("nv-rs-check-" + [System.Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
-    & $tar -xzf $Archive -C $work
+    & $tar "-x$($z)f" $Archive -C $work
     if ($LASTEXITCODE -ne 0) { Refuse "tar could not extract $name" }
     $tops = @(Get-ChildItem -LiteralPath $work -Force)
     if ($tops.Count -ne 1 -or -not $tops[0].PSIsContainer -or $tops[0].Name -ne $base) { Refuse "the archive must hold exactly one package folder, $base" }
     $package = $tops[0].FullName
-    foreach ($file in @('play.sh', 'nv-rs', 'app\nv-viewer', 'BUILD.txt')) {
+    foreach ($file in $required + @($programs.Keys)) {
         if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { Refuse "the package has no $file" }
     }
     # A release package sends crash reports when the player agrees (the crash service's file beside
-    # nv-rs); a test build sends none.
+    # the launcher); a test build sends none.
     $release = -not $base.EndsWith('-test')
     $hasCrashFile = Test-Path -LiteralPath (Join-Path $package 'crash-reports.txt') -PathType Leaf
     if ($release -and -not $hasCrashFile) { Refuse "the release package has no crash-reports.txt" }
@@ -129,57 +149,60 @@ try {
     $build = Get-Content -LiteralPath (Join-Path $package 'BUILD.txt')
     $title = $build[0]
     $commit = ''
-    $programSum = ''
-    $launcherSum = ''
+    $sums = @{}
     $run = ''
     $runUrl = ''
     $runRef = ''
     foreach ($line in $build) {
         if ($line -match '^Source commit: ([0-9a-f]{40})$') { $commit = $Matches[1] }
-        if ($line -match '^app/nv-viewer SHA256: ([0-9a-f]{64})$') { $programSum = $Matches[1] }
-        if ($line -match '^nv-rs SHA256: ([0-9a-f]{64})$') { $launcherSum = $Matches[1] }
+        # (The Windows package writes its SHA256s in upper case.)
+        foreach ($program in $programs.Keys) {
+            if ($line -match ('^' + [regex]::Escape($programs[$program]) + ' SHA256: ([0-9a-f]{64})$')) { $sums[$program] = $Matches[1].ToLowerInvariant() }
+        }
         if ($line -match '^Built by GitHub Actions, run (\S+), from (\S+); ') { $run = $line; $runUrl = $Matches[1]; $runRef = $Matches[2] }
     }
     if ($commit -eq '') { Refuse "BUILD.txt names no source commit" }
-    $programActual = (Get-FileHash -LiteralPath (Join-Path $package 'app\nv-viewer') -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($programSum -ne $programActual) { Refuse "app/nv-viewer's SHA256 is $programActual, BUILD.txt says '$programSum'" }
-    # The launcher (nv-rs) the same way.
-    $launcherActual = (Get-FileHash -LiteralPath (Join-Path $package 'nv-rs') -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($launcherSum -ne $launcherActual) { Refuse "nv-rs's SHA256 is $launcherActual, BUILD.txt says '$launcherSum'" }
+    foreach ($program in $programs.Keys) {
+        $actualSum = (Get-FileHash -LiteralPath (Join-Path $package $program) -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($sums[$program] -ne $actualSum) { Refuse "$program's SHA256 is $actualSum, BUILD.txt says '$($sums[$program])'" }
+    }
     # What this build does, for CHECKED.txt's last paragraph: the first paragraph of the package's own
-    # READ ME under "What this build can do today" (each system's READ ME says it for that system,
-    # so the published text cannot say something else).
+    # READ ME under its heading (each system's READ ME says it for that system, so the published
+    # text cannot say something else).
     $readMe = Join-Path $package 'READ ME.txt'
     if (-not (Test-Path -LiteralPath $readMe -PathType Leaf)) { Refuse "the package has no READ ME.txt" }
     $readLines = @([System.IO.File]::ReadAllLines($readMe))
-    $at = [Array]::IndexOf($readLines, 'What this build can do today')
+    $at = [Array]::IndexOf($readLines, $canDoHeading)
     $canDo = @()
     if ($at -ge 0) {
         $i = $at + 1
         if ($i -lt $readLines.Count -and $readLines[$i] -match '^-+$') { $i++ }
         while ($i -lt $readLines.Count -and $readLines[$i].Trim() -ne '') { $canDo += $readLines[$i]; $i++ }
     }
-    if ($canDo.Count -eq 0) { Refuse "the package's READ ME.txt has no paragraph under 'What this build can do today'" }
+    if ($canDo.Count -eq 0) { Refuse "the package's READ ME.txt has no paragraph under '$canDoHeading'" }
 
     # 4. Built by the package workflow from main, as GitHub itself says (not only BUILD.txt), at a
     #    commit that is on origin's main.
     if ($run -eq '') { Refuse "BUILD.txt does not say it was built by a GitHub Actions run" }
-    if ($runUrl -notmatch '^https://github\.com/slaterain/nv-rs/actions/runs/([0-9]+)$') { Refuse "BUILD.txt's run $runUrl is not a run of slaterain/nv-rs" }
+    # The repository is this checkout's origin (the project's, or a fork's for its own packages):
+    # the run, the commit and the published source link are all of it.
+    $origin = (& git -C $root remote get-url origin)
+    if ("$origin" -notmatch 'github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(\.git)?/?$') { Refuse "this checkout's origin ($origin) is not a GitHub repository" }
+    $repository = $Matches[1]
+    if ($runUrl -notmatch ('^https://github\.com/' + [regex]::Escape($repository) + '/actions/runs/([0-9]+)$')) { Refuse "BUILD.txt's run $runUrl is not a run of $repository" }
     $runId = $Matches[1]
     if ($runRef -ne 'refs/heads/main') { Refuse "BUILD.txt says the run was from $runRef, not refs/heads/main" }
-    $origin = (& git -C $root remote get-url origin)
-    if ("$origin" -notmatch 'github\.com[:/]slaterain/nv-rs(\.git)?/?$') { Refuse "this checkout's origin ($origin) is not slaterain/nv-rs" }
     if (-not (Get-Command $Gh -ErrorAction SilentlyContinue)) { Refuse "GitHub's command line (gh) is not installed: install it and sign in (gh auth login). What the run was is asked of GitHub, never taken from BUILD.txt alone." }
     $ErrorActionPreference = 'Continue'
     & $Gh auth status *> $null
     $signedIn = $LASTEXITCODE
-    $answer = (& $Gh run view $runId --repo slaterain/nv-rs --json headBranch,headSha,event,workflowName,conclusion,displayTitle 2>$null) -join "`n"
+    $answer = (& $Gh run view $runId --repo $repository --json headBranch,headSha,event,workflowName,conclusion,displayTitle 2>$null) -join "`n"
     $answered = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($signedIn -ne 0) { Refuse "gh is not signed in to GitHub (gh auth login): what the run was is asked of GitHub" }
-    if ($answered -ne 0 -or $answer.Trim() -eq '') { Refuse "GitHub gave no answer for run $runId of slaterain/nv-rs" }
+    if ($answered -ne 0 -or $answer.Trim() -eq '') { Refuse "GitHub gave no answer for run $runId of $repository" }
     $facts = $answer | ConvertFrom-Json
-    if ($facts.workflowName -ne 'Preview packages (Linux, macOS)') { Refuse "run $runId is GitHub's '$($facts.workflowName)', not the package workflow" }
+    if ($facts.workflowName -ne $workflow) { Refuse "run $runId is GitHub's '$($facts.workflowName)', not the package workflow ($workflow)" }
     if ($facts.event -ne 'workflow_dispatch') { Refuse "run $runId was started by '$($facts.event)', not by hand (workflow_dispatch)" }
     if ($facts.headBranch -ne 'main') { Refuse "GitHub says run $runId was on branch '$($facts.headBranch)', not main" }
     # The run's own commit is the package's, or (input "commit") a commit of main whose run name,
@@ -222,23 +245,20 @@ try {
     $ErrorActionPreference = 'Stop'
     $output | ForEach-Object { Write-Host $_ }
     if ($status -ne 0) { Refuse "package-check found something or could not check (status $status)" }
-    $programPattern = 'app[\\/]nv-viewer: [0-9]+ bytes, shares .* longest ([0-9]+)$'
-    $programLine = $output | Where-Object { $_ -match $programPattern } | Select-Object -First 1
-    if (-not $programLine) { Refuse "package-check's output names no app/nv-viewer: the program was not compared with the game" }
-    $null = $programLine -match $programPattern
-    if ([int]$Matches[1] -gt 4096) { Refuse "the longest run shared with the game is over 4096 bytes" }
-    # The launcher is a program too, and compared with the game the same way.
-    $launcherPattern = '(^|[\\/])nv-rs: [0-9]+ bytes, shares .* longest ([0-9]+)$'
-    $launcherLine = $output | Where-Object { $_ -match $launcherPattern } | Select-Object -First 1
-    if (-not $launcherLine) { Refuse "package-check's output names no nv-rs: the launcher was not compared with the game" }
-    $null = $launcherLine -match $launcherPattern
-    if ([int]$Matches[2] -gt 4096) { Refuse "the launcher's longest run shared with the game is over 4096 bytes" }
+    # Each program (the game program, then the launcher) compared with the game.
+    $programLines = @()
+    foreach ($program in $programs.Keys) {
+        $pattern = '(^|[\\/])' + ([regex]::Escape($program) -replace '/', '[\\/]') + ': [0-9]+ bytes, shares .* longest ([0-9]+)$'
+        $line = $output | Where-Object { $_ -match $pattern } | Select-Object -First 1
+        if (-not $line) { Refuse "package-check's output names no $($program): it was not compared with the game" }
+        $null = $line -match $pattern
+        if ([int]$Matches[2] -gt 4096) { Refuse "$program's longest run shared with the game is over 4096 bytes" }
+        $programLines += $line.Replace($package, $base)
+    }
     $filesLine = $output | Where-Object { $_ -match '^[0-9]+ files, [0-9]+ needles: 0 hits$' } | Select-Object -First 1
     if (-not $filesLine) { Refuse "package-check's output has no '0 hits' line" }
     $null = $filesLine -match '^([0-9]+) files'
     if ([int]$Matches[1] -ne $listedFiles) { Refuse "package-check read $($Matches[1]) files, the archive lists $listedFiles" }
-    $programLine = $programLine.Replace($package, $base)
-    $launcherLine = $launcherLine.Replace($package, $base)
 }
 finally {
     Remove-Item -LiteralPath $work -Recurse -Force
@@ -250,17 +270,16 @@ $text = @(
     "",
     "Archive: $name, SHA256 $actual (published exactly as GitHub Actions built it)",
     "$run",
-    $(if ($other) { "GitHub confirms: run $runId is the package workflow (Preview packages (Linux, macOS)), started by hand on main (the workflow at $runSha, also on main), named '$($facts.displayTitle)' (it packaged the commit below), and it succeeded." } else { "GitHub confirms: run $runId is the package workflow (Preview packages (Linux, macOS)), started by hand on main at the commit below, and it succeeded." }),
-    "Source commit: $commit (on the project's main branch: https://github.com/slaterain/nv-rs/tree/$commit)",
+    $(if ($other) { "GitHub confirms: run $runId is the package workflow ($workflow), started by hand on main (the workflow at $runSha, also on main), named '$($facts.displayTitle)' (it packaged the commit below), and it succeeded." } else { "GitHub confirms: run $runId is the package workflow ($workflow), started by hand on main at the commit below, and it succeeded." }),
+    "Source commit: $commit (on the project's main branch: https://github.com/$repository/tree/$commit)",
     "",
     "Checked on $date on the maintainer's Windows PC with package-check --game --max-run 4096 against",
     "the game's own FalloutNV.exe (only read, not in the package): no data of the game's program is in",
     "the package's programs. Its result:",
-    "  $filesLine",
-    "  $programLine",
-    "  $launcherLine",
+    "  $filesLine"
+) + ($programLines | ForEach-Object { "  $_" }) + @(
     "",
-    "What this build can do today (from the package's READ ME):"
+    "$canDoHeading (from the package's READ ME):"
 ) + $canDo
 [System.IO.File]::WriteAllText($checked, (($text -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "check-unix-package: PASSED. Wrote $checked"
