@@ -101,7 +101,7 @@ fn set_u64(e: &mut Engine, address: u32, value: u64) {
 }
 
 fn tick_counter(e: &mut Engine) -> u64 {
-    e.call(0x00d6_0570, &args![]).u64()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0570, crate::havok::streams_and_strings::hkstopwatch_sdk::hk_stopwatch_get_tick_counter(e))
 }
 
 const NAME_SHUTTING_DOWN: u32 = 0x010c_afb8;
@@ -169,8 +169,8 @@ pub fn hk_visual_debugger_step(e: &mut Engine, this: Ptr, delta: f32) {
             let now = tick_counter(e);
             total = total.wrapping_add(now.wrapping_sub(get_u64(e, base + 0x60)));
         }
-        let per_second = e.call(0x00d6_0580, &args![]).u64();
-        let ratio = f64::from(e.call(0x00d6_0550, &args![ total, per_second]).f32());
+        let per_second = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0580, crate::havok::streams_and_strings::hkstopwatch_dispatch::hk_stopwatch_get_ticks_per_second(e));
+        let ratio = f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0550, crate::havok::streams_and_strings::hkstopwatch_sdk::hk_stopwatch_divide64(e, total, per_second)));
         let thousand: f64 = e.global(THOUSAND);
         e.mem.set_u8(base + 0x80, 0);
         step_bits = store_float(rounded(ratio * thousand));

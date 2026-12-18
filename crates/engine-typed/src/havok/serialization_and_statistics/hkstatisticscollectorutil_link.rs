@@ -346,9 +346,8 @@ pub fn find_object_name(e: &mut Engine, class: u32, object: u32) -> u32 {
                 crate::havok::methods::hk_class_get_declared_member(e, Ptr::new(class), index)
             );
             let member_name = e.mem.u32(member);
-            if e.call(0x00cb_0fa0, &args![
-                    Ptr::<()>::new(member_name),
-                    Ptr::<()>::new(NAME_MEMBER)]).i32() as u32
+            if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(member_name)),crate::word_as(Ptr::<()>::new(NAME_MEMBER))); registers Ptr::<()>::new(member_name),
+                    Ptr::<()>::new(NAME_MEMBER)).i32() as u32
                 == 0
             {
                 // The exe's frame (`SUB ESP,0x8`, three pushes): 0x14 bytes, the accessor at

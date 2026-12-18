@@ -99,11 +99,7 @@ fn resource_name_matches(e: &mut Engine, resource: u32, name: u32) -> bool {
         e.mem.set_u8(data, 0);
         e.mem.set_u8(data, 0);
         let text = e.vcall(resource, 0x10, &args![record]).u32();
-        let equal = e
-            .call(
-                0x00cb_0fa0,
-                &args![Ptr::<()>::new(name), Ptr::<()>::new(text)],
-            )
+        let equal = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(name)),crate::word_as(Ptr::<()>::new(text))); registers Ptr::<()>::new(name), Ptr::<()>::new(text))
             .i32()
             == 0;
         let allocator = temporary_allocator(e);

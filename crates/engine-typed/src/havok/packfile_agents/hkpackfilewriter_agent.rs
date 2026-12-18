@@ -146,10 +146,7 @@ pub fn hkp_packfile_writer_not_duplicate_meta_data(
         0x00d4_6d40,
         crate::havok::fields::hk_class_get_name(e, Ptr::new(class))
     );
-    if e.call(
-        0x00cb_0fa0,
-        &args![Ptr::<()>::new(name), Ptr::<()>::new(NAME_HK_CLASS)],
-    )
+    if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(name)),crate::word_as(Ptr::<()>::new(NAME_HK_CLASS))); registers Ptr::<()>::new(name), Ptr::<()>::new(NAME_HK_CLASS))
     .u32()
         == 0
     {
@@ -212,10 +209,7 @@ pub fn hkp_packfile_writer_not_duplicate_meta_data(
         0x00d4_6d40,
         crate::havok::fields::hk_class_get_name(e, Ptr::new(class))
     );
-    if e.call(
-        0x00cb_0fa0,
-        &args![Ptr::<()>::new(name), Ptr::<()>::new(NAME_HK_CLASS_ENUM)],
-    )
+    if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(name)),crate::word_as(Ptr::<()>::new(NAME_HK_CLASS_ENUM))); registers Ptr::<()>::new(name), Ptr::<()>::new(NAME_HK_CLASS_ENUM))
     .u32()
         != 0
     {

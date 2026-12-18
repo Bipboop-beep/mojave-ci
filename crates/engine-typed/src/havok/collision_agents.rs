@@ -2133,7 +2133,7 @@ pub fn hkclass_update_str_cmp(e: &mut Engine, this: Ptr, out: Ptr, other: Ptr) -
             0x00d4_6d40,
             crate::havok::fields::hk_class_get_name(e, crate::word_as(candidate))
         );
-        if e.call(0x00cb_0fa0, &args![candidate_name, own_name]).i32() == 0 {
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(candidate_name),crate::word_as(own_name)); registers candidate_name, own_name).i32() == 0 {
             e.mem.set_u8(out.addr(), 1);
             return out.addr();
         }

@@ -1650,7 +1650,7 @@ pub fn hkptrisampledheightfieldbvtreeshape_construct(
 pub fn query_argument_2(e: &mut Engine, source: u32, buffer: Ptr) -> u32 {
     const ARGUMENT_2: u32 = 0x2f;
     const ARGUMENT_3: u32 = 0x5c;
-    e.call(0x00d6_1c10, &args![buffer, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(buffer),crate::word_as(source)));
     e.call(0x00d6_1840, &args![buffer, ARGUMENT_2, ARGUMENT_3, 1u32]);
     e.mem.u32(buffer.addr())
 }
@@ -2385,10 +2385,7 @@ pub fn hkp_world_memory_viewer_construct(
     e.mem.set_u32(me, VTABLE_PRIMARY);
     e.mem.set_u32(me + OFFSET_8, VTABLE_SECONDARY);
     e.mem.set_u32(me + OFFSET_20, VTABLE_STREAM);
-    e.call(
-        0x00dd_f170,
-        &args![me + OFFSET_28, collector_arg, COLLECTOR_LIMIT],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_f170, crate::havok::streams_and_strings::hkstreamstatisticscollector_scene::hk_stream_statistics_collector_hk_stream_statistics_collector(e,crate::word_as(me + OFFSET_28),crate::word_as(collector_arg),crate::word_as(COLLECTOR_LIMIT)));
     this
 }
 

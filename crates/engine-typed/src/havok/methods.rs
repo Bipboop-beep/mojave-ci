@@ -1823,7 +1823,7 @@ pub fn hk_string_ptr_get_length(e: &mut Engine, this: Ptr) -> i32 {
     if text == 0 {
         return 0;
     }
-    e.call(0x00cb_10d0, &args![text]).i32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).i32()
 }
 
 // Typed from 00cb0db0
@@ -2291,7 +2291,7 @@ pub fn hkostream_query_string_length(e: &mut Engine, stream: Ptr, text: Ptr) -> 
     const NULL_TEXT: u32 = 0x010c_9308;
     const ARGUMENT: u32 = 6;
     if text.addr() != 0 {
-        let length = e.call(0x00cb_10d0, &args![text]).u32();
+        let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).u32();
         e.vcall(stream.addr(), SLOT, &args![text, length]).u32()
     } else {
         e.vcall(stream.addr(), SLOT, &args![NULL_TEXT, ARGUMENT])
@@ -3960,7 +3960,7 @@ pub fn hk_statistics_collector_util_add_cstring(
     if string == 0 {
         return;
     }
-    let length = e.call(0x00cb_10d0, &args![string]).u32().wrapping_add(1);
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(string)); registers string).u32().wrapping_add(1);
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,
@@ -5538,7 +5538,7 @@ pub fn query_argument(e: &mut Engine, text: u32, buffer: u32) -> u32 {
     const RECORD_2: u32 = 0x0106_3cbc;
     const RECORD_3: u32 = 0x010c_e594;
     const ARGUMENT_3: u32 = 2;
-    e.call(0x00d6_1c10, &args![buffer, text]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(buffer),crate::word_as(text)));
     e.call(0x00d6_1840, &args![buffer, ARGUMENT, ARGUMENT_2, 1u32]);
     e.call(0x00d6_2190, &args![buffer, RECORD, RECORD_2, 1u32]);
     if e.call(0x00d6_1560, &args![buffer, RECORD_3]).u32() != 0 {
@@ -7581,7 +7581,7 @@ pub fn hk_string_ptr_operator_ov3(e: &mut Engine, this: Ptr, text: u32) -> bool 
     if text == 0 {
         return false;
     }
-    e.call(0x00cb_0fa0, &args![own, text]).u32() == 0
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(own),crate::word_as(text)); registers own, text).u32() == 0
 }
 
 // Typed from 00d493e0
@@ -8798,7 +8798,7 @@ pub fn initialize(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     e.mem.set_u32(at.wrapping_add(STEP_2), 0);
     e.mem.set_u32(at.wrapping_add(STEP_3), RECORD);
     let word = e.mem.u32(source.addr());
-    e.call(0x00d6_1c10, &args![this, word & MASK]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(this),crate::word_as(word & MASK)));
     this
 }
 

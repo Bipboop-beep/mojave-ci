@@ -2461,7 +2461,7 @@ pub fn hkp_character_proxy_add_character_proxy_listener(e: &mut Engine, this: Pt
 
 // Typed from 00cb0aa0
 pub fn str_dup(e: &mut Engine, edi: Ptr) -> Ptr {
-    let length = e.call(0x00cb_10d0, &args![edi]).i32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(edi)); registers edi).i32();
     let allocator = component_allocator(e);
     let block = e
         .call(0x00c8_5690, &args![allocator, length.wrapping_add(1)])
@@ -2480,7 +2480,7 @@ pub fn str_dup(e: &mut Engine, edi: Ptr) -> Ptr {
 
 // Typed from 00cb0ad0
 pub fn str_ndup(e: &mut Engine, eax: i32, ebx: Ptr) -> Ptr {
-    let mut length = e.call(0x00cb_10d0, &args![ebx]).i32();
+    let mut length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(ebx)); registers ebx).i32();
     if length > eax {
         length = eax;
     }
@@ -2553,7 +2553,7 @@ pub fn assign(e: &mut Engine, eax: i32, ecx: Ptr, string_ptr: Ptr) {
 
 // Typed from 00cb11b0
 pub fn hkstring_initialize(e: &mut Engine, text: Ptr, limit: i32, allocator: u32) -> Ptr {
-    let mut length = e.call(0x00cb_10d0, &args![text]).i32();
+    let mut length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).i32();
     if length > limit {
         length = limit;
     }
@@ -5050,7 +5050,7 @@ pub fn hk_process_handler_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 // Typed from 00d61df0
 pub fn hkstringbuf_query_str_len(e: &mut Engine, this: Ptr, text: Ptr) -> Ptr {
     const M_SIZE: u32 = 4;
-    let length = e.call(0x00cb_10d0, &args![text]).i32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).i32();
     let size = e.mem.i32(this.byte_add(M_SIZE).addr());
     let allocator = component_temp_allocator(e);
     engine_core::typed_call!(
@@ -5080,7 +5080,7 @@ pub fn hk_string_buf_invoke_string_clear(
     fifth: u32,
     sixth: u32,
 ) {
-    e.call(0x00d6_1cc0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1cc0, crate::havok::streams_and_strings::hkstringbuf_object::reserves_one_byte_only_for_a_zero_capacity(e,crate::word_as(this)));
     e.call(
         0x00d6_1e30,
         &args![this, first, second, third, fourth, fifth, sixth],
@@ -7033,11 +7033,7 @@ pub fn hk_stream_statistics_collector_pop_dir(e: &mut Engine, this: Ptr) {
     if !component_has_room(e, this) {
         return;
     }
-    let command = e
-        .call(
-            0x00dd_f370,
-            &args![Ptr::<()>::new(this.addr().wrapping_add(STEP)), 0i32],
-        )
+    let command = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_f370, crate::havok::streams_and_strings::hkstreamstatisticscollector_scene::new_command(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(STEP))),crate::word_as(0i32)); registers Ptr::<()>::new(this.addr().wrapping_add(STEP)), 0i32)
         .u32();
     e.mem.set_u8(command, COMMAND_POP);
     e.mem.set_u8(command.wrapping_add(1), 0);
@@ -7548,7 +7544,7 @@ pub fn save_cstring(e: &mut Engine, archive: Ptr, array: Ptr, text: Ptr, offset:
     e.mem.set_u32(slot + FIELD_4, position);
     let size = e.mem.u32(array.addr() + FIELD_4);
     e.mem.set_u32(array.addr() + FIELD_4, size.wrapping_add(1));
-    let length = e.call(0x00cb_10d0, &args![text]).u32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d6_07b0,
@@ -7581,7 +7577,7 @@ pub fn update_constraint_instance300(e: &mut Engine, class: u32, map: u32) {
         0x00d4_6d40,
         crate::havok::fields::hk_class_get_name(e, crate::word_as(class))
     );
-    if e.call(0x00cb_0fa0, &args![name, NAME_CONSTRAINT_INSTANCE])
+    if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(name),crate::word_as(NAME_CONSTRAINT_INSTANCE)); registers name, NAME_CONSTRAINT_INSTANCE)
         .i32()
         != 0
     {

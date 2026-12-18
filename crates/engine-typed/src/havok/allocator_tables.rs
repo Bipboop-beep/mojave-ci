@@ -1034,7 +1034,7 @@ pub fn hk_bsd_socket_listen(e: &mut Engine, this: Ptr, port: u32) -> u32 {
             if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ee_6d92, crate::dispatch::forward::forward_57(e, crate::word_as(handle), crate::word_as(ARGUMENT_4))) != (-1) {
                 e.call(0x00cb_bd80, &args![string_buf]);
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ee_6d8c, crate::dispatch::forward::forward_56(e, crate::word_as(host_name), crate::word_as(ARGUMENT_5)));
-                e.call(0x00d6_1c10, &args![string_buf, host_name]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(string_buf),crate::word_as(host_name)));
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1600, crate::havok::methods::hk_err_stream_construct(e, crate::word_as(builder), crate::word_as(message), crate::word_as(ARGUMENT_6)));
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, crate::word_as(builder), crate::word_as(TEXT_LISTENING))).addr();
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_05f0, crate::havok::methods::hkostream_get_offset_2(e, crate::word_as(text), crate::word_as(string_buf))).addr();

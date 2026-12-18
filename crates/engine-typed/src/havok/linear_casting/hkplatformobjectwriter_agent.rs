@@ -40,7 +40,7 @@ pub fn hk_platform_object_writer_write_object(
         let mut target = stream.addr();
         if cache != 0 {
             let name = typed_call!(FAMILY,0x00d4_6d40, crate::havok::fields::hk_class_get_name(e, Ptr::new(converted_class)));
-            let order = e.call(0x00cb_0fa0, &args![ Ptr::<()>::new(name), Ptr::<()>::new(CLASS_NAME)]).i32() as u32;
+            let order = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(name)),crate::word_as(Ptr::<()>::new(CLASS_NAME))); registers Ptr::<()>::new(name), Ptr::<()>::new(CLASS_NAME)).i32() as u32;
             if order == 0 {
                 let layout = typed_call!(FAMILY,0x00e0_2a70, crate::havok::methods::hk_platform_object_writer_get_layout(e, this));
                 let converted_object = typed_call!(FAMILY,0x00e0_2cb0, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_cache_get(e, Ptr::new(cache), object.addr(), layout));

@@ -1283,7 +1283,7 @@ pub fn hk_data_class_native_is_super_class(e: &mut Engine, this: Ptr, out: Ptr, 
     while candidate != 0 {
         let own_name = e.vcall(this.addr(), SLOT, &args![]).u32();
         let candidate_name = e.vcall(candidate, SLOT, &args![]).u32();
-        let difference = e.call(0x00cb_0fa0, &args![candidate_name, own_name]).u32();
+        let difference = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(candidate_name),crate::word_as(own_name)); registers candidate_name, own_name).u32();
         if difference == 0 {
             e.mem.set_u8(out.addr(), 1);
             return out;

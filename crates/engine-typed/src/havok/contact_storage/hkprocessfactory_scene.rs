@@ -34,10 +34,7 @@ pub fn hk_process_factory_register_process(
             } else if name == 0 {
                 u32::MAX
             } else {
-                e.call(
-                    0x00cb_0fa0,
-                    &args![Ptr::<()>::new(entry_name), Ptr::<()>::new(name)],
-                )
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(entry_name)),crate::word_as(Ptr::<()>::new(name))); registers Ptr::<()>::new(entry_name), Ptr::<()>::new(name))
                 .i32() as u32
             };
             if difference == 0 {

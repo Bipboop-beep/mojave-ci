@@ -566,11 +566,7 @@ pub fn hk_stream_statistics_collector_start_object(
     size: i32,
 ) {
     let (name_size, padding) = name_sizes(e, name);
-    let command = new_command(
-        e,
-        Ptr::new(this.addr().wrapping_add(0x14)),
-        padding.wrapping_add(name_size),
-    );
+    let command = e.call(0x00dd_f370, &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0x14)), padding.wrapping_add(name_size)]).u32();
     let second = if size == 0 {
         0
     } else {
@@ -610,11 +606,7 @@ pub fn hk_stream_statistics_collector_add_chunk(
         return;
     }
     let (name_size, padding) = name_sizes(e, name);
-    let command = new_command(
-        e,
-        Ptr::new(this.addr().wrapping_add(0x14)),
-        padding.wrapping_add(name_size),
-    );
+    let command = e.call(0x00dd_f370, &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0x14)), padding.wrapping_add(name_size)]).u32();
     let second = if size == 0 {
         0
     } else {
@@ -647,11 +639,7 @@ pub fn hk_stream_statistics_collector_push_dir(
         return;
     }
     let (name_size, padding) = name_sizes(e, name);
-    let command = new_command(
-        e,
-        Ptr::new(this.addr().wrapping_add(0x14)),
-        padding.wrapping_add(name_size),
-    );
+    let command = e.call(0x00dd_f370, &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0x14)), padding.wrapping_add(name_size)]).u32();
     write_command(e, command, COMMAND_PUSH, 0, 0, name, name_size, padding);
 }
 
@@ -716,7 +704,7 @@ pub fn sum_nodes(e: &mut Engine, node: Ptr, names: Ptr) {
         let second = truncate(e, second_bits);
         let first_bits = e.mem.u32(node_address);
         let first = truncate(e, first_bits);
-        let own = new_node(e, Ptr::new(SELF_NODE_NAME), names, node, first, second);
+        let own = e.call(0x00dd_f070, &engine_core::args![Ptr::<()>::new(SELF_NODE_NAME), names, node, first, second]).ptr::<()>();
         let size = e.mem.i32(node_address + 0x34);
         let children = e.mem.u32(node_address + 0x30);
         if e.mem.u32(
@@ -868,14 +856,14 @@ pub fn hk_stream_statistics_collector_make_tree(
                         let parent = top_of_stack(&*e);
                         let first = i32::from(e.mem.u16(command.wrapping_add(2)));
                         let second = i32::from(e.mem.u16(command.wrapping_add(4)));
-                        new_node(e, Ptr::new(name), names, Ptr::new(parent), first, second);
+                        e.call(0x00dd_f070, &engine_core::args![Ptr::<()>::new(name), names, Ptr::<()>::new(parent), first, second]).ptr::<()>();
                     }
                     COMMAND_PUSH => {
                         let parent = top_of_stack(&*e);
                         let first = i32::from(e.mem.u16(command.wrapping_add(2)));
                         let second = i32::from(e.mem.u16(command.wrapping_add(4)));
                         let node =
-                            new_node(e, Ptr::new(name), names, Ptr::new(parent), first, second);
+                            e.call(0x00dd_f070, &engine_core::args![Ptr::<()>::new(name), names, Ptr::<()>::new(parent), first, second]).ptr::<()>();
                         push_pointer(e, stack_address, node.addr());
                     }
                     COMMAND_POP => {
@@ -894,7 +882,7 @@ pub fn hk_stream_statistics_collector_make_tree(
             }
         }
         if finished {
-            sum_nodes(e, Ptr::new(root), names);
+            e.call(0x00dd_f680, &engine_core::args![Ptr::<()>::new(root), names]);
         }
         release_pointer_array(e, stack_address);
     });
@@ -916,7 +904,7 @@ pub fn hk_stream_statistics_collector_write_statistics(
         e.mem.set_u32(roots_address, 0);
         e.mem.set_u32(roots_address + 4, 0);
         e.mem.set_u32(roots_address + 8, EMPTY_ARRAY_CAPACITY);
-        hk_stream_statistics_collector_make_tree(e, this, roots, Ptr::NULL);
+        e.call(0x00dd_f740, &engine_core::args![this, roots, Ptr::<()>::NULL]);
         if e.mem.i32(roots_address + 4) != 0 {
             loop {
                 let size = e.mem.u32(roots_address + 4);
@@ -978,7 +966,7 @@ pub fn hk_stream_statistics_collector_add_referenced_object(
         let size = e
             .call(GET_REFERENCED_OBJECT_SIZE, &args![this, object])
             .i32();
-        hk_stream_statistics_collector_start_object(e, this, name, object.addr(), size);
+        e.call(0x00dd_f420, &engine_core::args![this, name, object.addr(), size]);
     }
     let vtable = e.mem.u32(object.addr());
     let contents = e
@@ -1014,7 +1002,7 @@ pub fn hk_stream_statistics_collector_add_object(
     }
     if flags & 1 == 0 {
         let size = e.call(CLASS_GET_OBJECT_SIZE, &args![class]).i32();
-        hk_stream_statistics_collector_start_object(e, this, name, object.addr(), size);
+        e.call(0x00dd_f420, &engine_core::args![this, name, object.addr(), size]);
     }
     e.call(ADD_CLASS_CONTENTS_ALL, &args![object, class, this]);
     if flags & 1 == 0 {

@@ -150,9 +150,6 @@ const SORT_COMPARE: u32 = 0x00e1_0740;
 const SPLIT_LANE_FILL: u32 = 0x0101_1d78;
 const START_TIME: u32 = 0x40;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STR_CASE_CMP: u32 = 0x00cb_0fe0;
-const STR_CMP: u32 = 0x00cb_0fa0;
-const STR_LEN: u32 = 0x00cb_10d0;
 const TEXT_ABOUT_TO_BE_REMOVED: u32 = 0x010d_7310;
 const TEXT_FROM_OUTSIDE_THE_WORLD: u32 = 0x010d_7378;
 const TEXT_SOURCE_FILE: u32 = 0x010d_72d4;
@@ -505,7 +502,7 @@ fn find_node_by_name(e: &mut Engine, array: u32, name: u32) -> Option<u32> {
             .u32(array)
             .wrapping_add((index as u32).wrapping_mul(NODE_SIZE));
         let element_name = e.mem.u32(element + NODE_NAME);
-        if e.call(STR_CMP, &args![name, element_name]).u32() == 0 {
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(name),crate::word_as(element_name)); registers name, element_name).u32() == 0 {
             return Some(element);
         }
         index -= 1;
@@ -5619,7 +5616,7 @@ pub fn hk_monitor_stream_analyzer_find_max_timer_name_indent(
 ) -> i32 {
     let node = node.addr();
     let name = e.mem.u32(node + NODE_NAME);
-    let length = e.call(STR_LEN, &args![name]).u32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(name)); registers name).u32();
     let mut best = length
         .wrapping_add(depth.wrapping_mul(width))
         .wrapping_add(8) as i32;
@@ -6406,7 +6403,7 @@ pub fn draw_statistics(
                             let table = e.mem.u32(names + 8);
                             let candidate =
                                 e.mem.u32(table.wrapping_add(pair.wrapping_mul(8))) & 0xffff_fffe;
-                            if e.call(STR_CASE_CMP, &args![candidate, name]).u32() == 0 {
+                            if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(candidate),crate::word_as(name)); registers candidate, name).u32() == 0 {
                                 color = e.mem.u32(table.wrapping_add(pair.wrapping_mul(8)) + 4);
                                 matched = true;
                                 break;
@@ -6779,7 +6776,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     let top = top_record(e, stack_b);
                     if e.mem.u8(name) != 0 {
                         let top_name = e.mem.u32(top) + 2;
-                        if e.call(STR_CMP, &args![top_name, name]).u32() != 0 {
+                        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(top_name),crate::word_as(name)); registers top_name, name).u32() != 0 {
                             break 'commands;
                         }
                     }

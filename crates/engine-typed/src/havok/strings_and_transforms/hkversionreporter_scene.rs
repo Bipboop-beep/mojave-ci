@@ -18,9 +18,10 @@ const PLATFORM_STRING: u32 = 0x010d_15b4;
 
 const REPORT_MARKER: u32 = 0x90;
 
+const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
+
 const STRING_BUF_CONSTRUCTOR: u32 = 0x00cb_bd80;
 
-const STRING_BUF_PRINTF: u32 = 0x00d6_1d00;
 
 const STRING_BUF_SIZE: u32 = 0x8c;
 
@@ -65,7 +66,7 @@ pub fn hk_version_reporter_send_version_information(e: &mut Engine, writer: Ptr)
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(report),crate::word_as(first)));
             let second: u32 = e.global(VERSION_WORD_SECOND);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(report),crate::word_as(second)));
-            let length = e.call(0x00cb_10d0, &args![ Ptr::<()>::new(PLATFORM_STRING)]).i32();
+            let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(Ptr::<()>::new(PLATFORM_STRING))); registers Ptr::<()>::new(PLATFORM_STRING)).i32();
             let length = cut_length(length);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0920, crate::havok::display_streams::hk_oarchive_write16u(e,crate::word_as(report),crate::word_as(length)));
             typed_call!(FAMILY,0x00d6_07b0, crate::havok::methods::hk_oarchive_write_raw(e, report, Ptr::new(PLATFORM_STRING), length));

@@ -679,7 +679,7 @@ pub fn hk_string_ptr_set(e: &mut Engine, this: Ptr, text: Ptr, length: i32) {
 
 // Typed from 00cb1160
 pub fn hkstring_query_easy_alloc(e: &mut Engine, text: Ptr, allocator: u32) -> Ptr {
-    let length = e.call(0x00cb_10d0, &args![text]).i32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).i32();
     let block = e
         .call(0x00c8_5690, &args![allocator, length.wrapping_add(1)])
         .ptr::<()>();
@@ -1322,7 +1322,7 @@ pub fn hk_statistics_collector_add_string_ptr(
     if text == 0 {
         return;
     }
-    let length = e.call(0x00cb_10d0, &args![text]).u32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(text)); registers text).u32();
     let allocated = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d0_6f80,
@@ -3736,7 +3736,7 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
         .to_ne_bytes(),
     );
     if number == (-1) {
-        let length = e.call(0x00cb_10d0, &args![string]).i32();
+        let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(string)); registers string).i32();
         e.call(
             0x00db_e790,
             &args![

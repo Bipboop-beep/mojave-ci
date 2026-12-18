@@ -247,6 +247,7 @@ const PATCH_CALLS: &[u32] = &[
     0x00c9_08c0,
     0x00c9_0940,
     0x00cb_0c00,
+    0x00cb_0fa0,
     0x00cb_1140,
     0x00cb_1260,
     0x00cb_1280,

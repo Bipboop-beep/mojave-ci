@@ -17,9 +17,8 @@ fn struct_class_matches(e: &mut Engine, member: Ptr) -> bool {
         0x00d4_6d40,
         crate::havok::fields::hk_class_get_name(e, Ptr::new(COMPARED_CLASS))
     );
-    e.call(0x00cb_0fa0, &args![
-            Ptr::<()>::new(record_name),
-            Ptr::<()>::new(name)]).i32() as u32
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(record_name)),crate::word_as(Ptr::<()>::new(name))); registers Ptr::<()>::new(record_name),
+            Ptr::<()>::new(name)).i32() as u32
         == 0
 }
 

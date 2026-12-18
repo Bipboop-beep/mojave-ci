@@ -136,7 +136,7 @@ pub fn find_by_name_ignores_case_and_unnamed_entries(e: &mut Engine, this: Ptr, 
     while (index as i32) < e.mem.i32(me + 0x10) {
         let entry = e.mem.u32(e.mem.u32(me + 0xc) + index * 4);
         let text = e.mem.u32(entry + 0x38) & 0xffff_fffe;
-        if text != 0 && e.call(0x00cb_0fe0, &args![text, name]).i32() == 0 {
+        if text != 0 && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(text),crate::word_as(name)); registers text, name).i32() == 0 {
             return e.mem.u32(e.mem.u32(me + 0xc) + index * 4);
         }
         index += 1;

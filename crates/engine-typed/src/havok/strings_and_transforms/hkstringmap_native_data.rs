@@ -56,9 +56,8 @@ pub fn hk_cached_hash_map_insert(e: &mut Engine, this: Ptr<HkCachedHashMap>, key
             if e.mem.u32(word_address(e, this, slot)) == hash {
                 let key_word = hash_mod(e, this).wrapping_add(slot).wrapping_add(1);
                 let stored = e.mem.u32(word_address(e, this, key_word));
-                if e.call(0x00cb_0fa0, &args![
-                        key,
-                        Ptr::<()>::new(stored)]).i32() == 0
+                if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(key),crate::word_as(Ptr::<()>::new(stored))); registers key,
+                        Ptr::<()>::new(stored)).i32() == 0
                 {
                     break;
                 }
@@ -99,7 +98,7 @@ pub fn find_existing_string(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr
         if found == hash {
             let key_word = hash_mod(e, this).wrapping_add(slot).wrapping_add(1);
             let stored = e.mem.u32(word_address(e, this, key_word));
-            if e.call(0x00cb_0fa0, &args![ key, Ptr::<()>::new(stored)]).i32() == 0
+            if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(key),crate::word_as(Ptr::<()>::new(stored))); registers key, Ptr::<()>::new(stored)).i32() == 0
             {
                 return slot as i32;
             }

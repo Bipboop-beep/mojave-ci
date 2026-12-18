@@ -26,7 +26,7 @@ pub fn hkx_attribute_holder_find_attribute_object_by_name(
                 let class = typed_call!(FAMILY,0x00d4_77a0, crate::havok::methods::hk_ref_variant_get_class(e, Ptr::new(variant)));
                 let variant_name = typed_call!(FAMILY,0x00d4_6d40, crate::havok::fields::hk_class_get_name(e, Ptr::new(class)));
                 let record_name = typed_call!(FAMILY,0x00d4_6d40, crate::havok::fields::hk_class_get_name(e, Ptr::new(class_record)));
-                matches = e.call(0x00cb_0fe0, &args![ record_name, variant_name]).i32() as u32
+                matches = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(record_name),crate::word_as(variant_name)); registers record_name, variant_name).i32() as u32
                     == 0;
             }
             let held = e.mem.u32(variant);

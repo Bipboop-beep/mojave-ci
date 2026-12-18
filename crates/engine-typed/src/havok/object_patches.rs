@@ -296,7 +296,6 @@ const UTILITY_CLASS_GET_NUM_MEMBERS: u32 = 0x00d4_6f00;
 const UTILITY_CLASS_HAS_VTABLE: u32 = 0x00d4_70f0;
 const UTILITY_MEMBER_GET_ATTRIBUTE: u32 = 0x00d8_6960;
 const UTILITY_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const UTILITY_STRING_COMPARE: u32 = 0x00cb_0fa0;
 const WORLD_VTABLE: u32 = 0x010d_6518;
 
 fn add_reference_if_set(e: &mut Engine, object: u32) {
@@ -1505,7 +1504,7 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             let new_name = e.mem.u32(patch + 4);
             if new_version == 0xffff_ffff
                 || (new_name != 0
-                    && e.call(UTILITY_STRING_COMPARE, &args![old_name, new_name])
+                    && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(old_name),crate::word_as(new_name)); registers old_name, new_name)
                         .i32()
                         != 0)
             {
@@ -3760,7 +3759,7 @@ pub fn last_patch_index(e: &mut Engine, this: Ptr, mut uid: u64, follow_renames:
             let name = e.mem.u32(patch + 4);
             if name != 0 {
                 let old = e.mem.u32(patch);
-                if e.call(UTILITY_STRING_COMPARE, &args![old, name]).i32() != 0 {
+                if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(old),crate::word_as(name)); registers old, name).i32() != 0 {
                     return index;
                 }
             }
@@ -3954,7 +3953,7 @@ pub fn apply_patches_finally(e: &mut Engine, world: Ptr, patches: Ptr) -> u32 {
             let old_name = e.mem.u32(patch);
             if old_name != 0
                 && new_name != 0
-                && e.call(UTILITY_STRING_COMPARE, &args![old_name, new_name])
+                && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(old_name),crate::word_as(new_name)); registers old_name, new_name)
                     .i32()
                     != 0
             {
@@ -5822,7 +5821,7 @@ pub fn copier_get_member_class_and_check(
             0x00d4_6d40,
             crate::havok::fields::hk_class_get_name(e, crate::word_as(member_class))
         );
-        if e.call(UTILITY_STRING_COMPARE, &args![member_class_name, name])
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(member_class_name),crate::word_as(name)); registers member_class_name, name)
             .u32()
             == 0
         {
@@ -6837,7 +6836,7 @@ pub fn hk_memory_resource_handle_remove_external_link(e: &mut Engine, this: Ptr,
             .mem
             .u32(table.wrapping_add((index as u32).wrapping_mul(8)))
             & 0xffff_fffe;
-        if e.call(UTILITY_STRING_COMPARE, &args![link_name, name])
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(link_name),crate::word_as(name)); registers link_name, name)
             .i32()
             == 0
         {

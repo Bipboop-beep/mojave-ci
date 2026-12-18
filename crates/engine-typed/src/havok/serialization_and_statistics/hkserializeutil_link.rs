@@ -284,9 +284,8 @@ fn load_buffer_in_frame(
             0x00dc_0fb0,
             crate::havok::callbacks::hk_version_util_get_current_version(e)
         );
-        if e.call(0x00cb_0fa0, &args![
-                Ptr::<()>::new(buffer + 0x28),
-                Ptr::<()>::new(version)]).i32() as u32
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(buffer + 0x28)),crate::word_as(Ptr::<()>::new(version))); registers Ptr::<()>::new(buffer + 0x28),
+                Ptr::<()>::new(version)).i32() as u32
             == 0
         {
             return e.call(0x00dc_0cd0, &args![

@@ -176,11 +176,7 @@ pub fn hkp_shape_display_viewer_constructor(e: &mut Engine, this: Ptr, processes
             let data = e.mem.u32(processes);
             let process = e.mem.u32(data + 4 * index as u32);
             let name = e.vcall(process, 4, &args![]).u32();
-            let different = e
-                .call(
-                    0x00cb_0fa0,
-                    &args![Ptr::<()>::new(OPTIONS_NAME), Ptr::<()>::new(name)],
-                )
+            let different = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(OPTIONS_NAME)),crate::word_as(Ptr::<()>::new(name))); registers Ptr::<()>::new(OPTIONS_NAME), Ptr::<()>::new(name))
                 .i32();
             if different == 0 {
                 let data = e.mem.u32(processes);

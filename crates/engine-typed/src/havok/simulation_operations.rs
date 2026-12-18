@@ -787,7 +787,7 @@ pub fn find_text_value(e: &mut Engine, haystack: u32, needle: u32, destination: 
     if found == 0 {
         return 0;
     }
-    let length = e.call(0x00cb_10d0, &args![needle]).u32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(needle)); registers needle).u32();
     let after_key = found.wrapping_add(length);
     let equals = engine_core::typed_call!(
         crate::havok::FAMILY,

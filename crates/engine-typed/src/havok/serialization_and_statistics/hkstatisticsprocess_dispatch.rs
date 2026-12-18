@@ -96,7 +96,7 @@ pub fn hk_statistics_process_hk_statistics_process(e: &mut Engine, this: Ptr, so
         e.mem.set_u32(frame_info + 0xc, 0);
         e.mem.set_u32(frame_info + 4, 0);
         e.mem.set_u32(frame_info + 8, 1);
-        let ticks = e.call(0x00d6_0580, &args![]).u64();
+        let ticks = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0580, crate::havok::streams_and_strings::hkstopwatch_dispatch::hk_stopwatch_get_ticks_per_second(e));
         let low = u32::from_le_bytes(ticks.to_le_bytes()[..4].try_into().unwrap());
         let high = (ticks >> 32) as u32;
         // The two `FILD`s: the 63 low bits, and the top bit as an `i64` (`-2^63` or 0) negated.
