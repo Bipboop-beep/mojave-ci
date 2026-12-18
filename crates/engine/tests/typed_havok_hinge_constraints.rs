@@ -4,8 +4,6 @@ mod bhkhingeconstraint_link {
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::havok::hinge_constraints::bhkhingeconstraint_link;
-use std::rc::Rc;
-use std::cell::RefCell;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 
 const STRINGS_GROW: u32 = 0x0096_ad30;

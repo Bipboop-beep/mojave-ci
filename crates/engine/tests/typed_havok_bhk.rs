@@ -2065,6 +2065,7 @@ mod constraints_area {
             e.register(0x0900_0040, |_, _| answer(4));
             vec![this, stream]
         })
+        .goes_by_address(&[0x00cf_0f40])
         .run()
         .assert_same();
     }
@@ -2084,6 +2085,7 @@ mod constraints_area {
             e.register(0x0900_0044, |_, _| answer(4));
             vec![this, stream]
         })
+        .goes_by_address(&[0x00cf_0cf0])
         .run()
         .assert_same();
     }

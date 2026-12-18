@@ -420,6 +420,7 @@ fn bhk_plane_shape_load_binary() {
             e.mem.set_u8(stream + 0x1e5, flag);
             args![this, stream].to_vec()
         })
+        .goes_by_address(&[0x00c8_4d00])
         .run()
         .assert_same();
     }
@@ -458,6 +459,7 @@ fn bhk_plane_shape_save_binary() {
             e.mem.set_u8(stream + 0x1e4, flag);
             args![this, stream].to_vec()
         })
+        .goes_by_address(&[0x00c8_4d50])
         .run()
         .assert_same();
     }

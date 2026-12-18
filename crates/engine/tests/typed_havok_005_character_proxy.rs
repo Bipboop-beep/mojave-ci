@@ -367,6 +367,7 @@ mod character_proxy {
             vec![e.mem.alloc(0x3e0), 0x2222]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00c8_7600])
         .run()
         .assert_same();
     }

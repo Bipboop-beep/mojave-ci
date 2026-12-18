@@ -426,6 +426,7 @@ fn bhk_multi_sphere_shape_save_binary() {
             e.mem.set_u8(stream + 0x1e4, 1);
             args![this, stream].to_vec()
         })
+        .goes_by_address(&[0x00c8_4d50])
         .run()
         .assert_same();
     }
@@ -1202,6 +1203,7 @@ fn load_cinfo_reads_a_new_cinfo_and_swaps_a_foreign_word() {
                 e.mem.set_u32(info + 0xc, 0x0102_0304);
                 args![this, stream].to_vec()
             })
+            .goes_by_address(&[0x00c8_7710])
             .run()
             .assert_same();
     }
@@ -1362,6 +1364,7 @@ fn bhk_multi_sphere_shape_load_binary() {
             e.mem.set_u8(stream + 0x1e5, 1);
             args![this, stream].to_vec()
         })
+        .goes_by_address(&[0x00c8_4d00, 0x00cf_0f40])
         .run()
         .assert_same();
     }
