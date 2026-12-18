@@ -2645,7 +2645,7 @@ fn idle_init_scene_graph() {
         })
         .goes_by_address(&[0x0043_9410])
         .goes_by_address(&[0x0060_aeb0])
-        .goes_by_address(&[0x00a5_b950, 0x00a7_5650])
+        .goes_by_address(&[0x00a5_b950, 0x00a7_5650, 0x00a8_7810, 0x00a8_81e0])
         .run()
         .assert_same();
 }
@@ -2653,7 +2653,13 @@ fn idle_init_scene_graph() {
 /// The screen-element forwarders (0086e3f0, e420, e460, e4b0).
 #[test]
 fn idle_screen_forwarders() {
-    const IDLE_SCREEN: &[u32] = &[0x0054_95f0];
+    const IDLE_SCREEN: &[u32] = &[
+        0x0054_95f0,
+        0x00a8_7ae0,
+        0x00a8_8020,
+        0x00a8_8130,
+        0x00a8_7900,
+    ];
     Diff::new(entry!(0x0086e3f0, unit::fn_0086e3f0(Ptr, u16, u16, u32) -> u32))
         .family(&main_unit::MAIN)
         .inputs(&[Input::Of(&[0]), Input::Word, Input::Word, Input::Word])
@@ -2684,7 +2690,9 @@ fn idle_screen_forwarders() {
     .setup(|e, c| {
         world(e);
         e.register(0x0054_95f0, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x100));
-        e.register(0x00a8_8020, |_: &mut Engine, a: &[u32]| ret(a[1] ^ a[3]));
+        e.register(0x00a8_8020, |_: &mut Engine, a: &[u32]| {
+            ret((a[1] ^ a[3]) & 1)
+        });
         vec![
             e.mem.alloc(0x20),
             c.word(0),
@@ -2714,7 +2722,9 @@ fn idle_screen_forwarders() {
     .setup(|e, c| {
         world(e);
         e.register(0x0054_95f0, |_: &mut Engine, _: &[u32]| ret(CONFIG + 0x100));
-        e.register(0x00a8_8130, |_: &mut Engine, a: &[u32]| ret(a[2] ^ a[4]));
+        e.register(0x00a8_8130, |_: &mut Engine, a: &[u32]| {
+            ret((a[2] ^ a[4]) & 1)
+        });
         vec![
             e.mem.alloc(0x20),
             c.word(0),
