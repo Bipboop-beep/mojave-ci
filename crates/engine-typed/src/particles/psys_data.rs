@@ -5,7 +5,9 @@ use super::shared::{
     copy_words, push_viewer_class_name, push_viewer_string, stream_read, stream_write,
 };
 use super::{particle_info, FAMILY};
-use crate::nimain::helpers::{ni_alloc, ni_free, ni_new, ni_sized_delete, viewer_ptr, viewer_u16};
+use crate::nimain::helpers::{
+    allocate_elements, ni_alloc, ni_free, ni_new, ni_sized_delete, viewer_ptr, viewer_u16,
+};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_m32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
@@ -47,7 +49,6 @@ const BS_VERSION_NO_PARTICLE_INFO: u32 = 0x13;
 
 /// Memory manager singleton and overridable allocate/deallocate seams.
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 
 /// Element constructors passed to `construct_array` (`00401050`) or invoked directly.
@@ -59,11 +60,6 @@ const LABEL_PARTICLE_INFO: u32 = 0x010b_e340;
 const LABEL_ROTATION_SPEEDS: u32 = 0x010b_e32c;
 const LABEL_NUM_ADDED: u32 = 0x010b_e318;
 const LABEL_ADDED_BASE: u32 = 0x010b_e304;
-
-fn memory_allocate(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.saturating_mul(size);
-    e.call(ALLOCATE, &args![MEMORY_MANAGER, bytes]).u32()
-}
 
 fn memcpy_bytes(e: &mut Engine, dst: u32, src: u32, bytes: u32) {
     typed_call!(
@@ -218,7 +214,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
     let capacity = |e: &Engine| u32::from(e.mem.u16(src + VERTICES_COUNT));
 
     let n = capacity(e);
-    let vertices = memory_allocate(e, n, 0x0c);
+    let vertices = allocate_elements(e, n, 0x0c);
     let point_bytes = capacity(e) * 0x0c;
     let source = e.mem.u32(src + VERTEX_PTR);
     memcpy_bytes(e, vertices, source, point_bytes);
@@ -226,7 +222,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
     let mut normals = 0;
     if e.mem.u32(src + NORMAL_PTR) != 0 {
         let n = capacity(e);
-        normals = memory_allocate(e, n, 0x0c);
+        normals = allocate_elements(e, n, 0x0c);
         let source = e.mem.u32(src + NORMAL_PTR);
         memcpy_bytes(e, normals, source, point_bytes);
     }
@@ -234,7 +230,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
     let mut colors = 0;
     if e.mem.u32(src + COLOR_PTR) != 0 {
         let count_u16 = e.mem.u16(src + VERTICES_COUNT);
-        colors = memory_allocate(e, u32::from(count_u16), 0x10);
+        colors = allocate_elements(e, u32::from(count_u16), 0x10);
         if colors != 0 {
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -263,7 +259,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
     let mut rotations = 0;
     if e.mem.u32(src + ROTATIONS_PTR) != 0 {
         let n = capacity(e);
-        rotations = memory_allocate(e, n, 0x10);
+        rotations = allocate_elements(e, n, 0x10);
         let source = e.mem.u32(src + ROTATIONS_PTR);
         let bytes = capacity(e) << 4;
         memcpy_bytes(e, rotations, source, bytes);
@@ -308,7 +304,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
 
     if e.mem.u32(src + ROTATION_AXES_PTR) != 0 {
         let n = capacity(e);
-        let axes = memory_allocate(e, n, 0x0c);
+        let axes = allocate_elements(e, n, 0x0c);
         let source = e.mem.u32(src + ROTATION_AXES_PTR);
         let bytes = capacity(e) * 0x0c;
         memcpy_bytes(e, axes, source, bytes);
@@ -345,7 +341,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
     let mut info = 0;
     if e.mem.u32(src + PARTICLE_INFO_PTR) != 0 {
         let count_u16 = e.mem.u16(src + VERTICES_COUNT);
-        info = memory_allocate(e, u32::from(count_u16), PARTICLE_INFO_SIZE);
+        info = allocate_elements(e, u32::from(count_u16), PARTICLE_INFO_SIZE);
         if info != 0 {
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -438,7 +434,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let angles = ni_alloc(e, bytes);
         e.mem.set_u32(base + ROTATION_ANGLES_PTR, angles);
         let n = u32::from(e.mem.u16(base + VERTICES_COUNT));
-        let axes = memory_allocate(e, n, 0x0c);
+        let axes = allocate_elements(e, n, 0x0c);
         e.mem.set_u32(base + ROTATION_AXES_PTR, axes);
         let mut i: u16 = 0;
         while i < e.mem.u16(base + VERTICES_COUNT) {
@@ -462,7 +458,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     }
 
     let count_u16 = e.mem.u16(base + VERTICES_COUNT);
-    let block = memory_allocate(e, u32::from(count_u16), PARTICLE_INFO_SIZE);
+    let block = allocate_elements(e, u32::from(count_u16), PARTICLE_INFO_SIZE);
     e.with_stack(8, |e, frame| {
         let size_slot = frame.addr();
         let argument_slot = frame.addr() + 4;

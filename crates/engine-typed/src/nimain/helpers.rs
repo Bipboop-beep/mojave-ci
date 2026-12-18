@@ -612,6 +612,14 @@ pub(super) fn guarded_alloc_size(count: u32, element_size: u32) -> u32 {
     count.saturating_mul(element_size)
 }
 
+pub(crate) fn allocate_elements(e: &mut Engine, count: u32, size: u32) -> u32 {
+    const MEMORY_MANAGER: u32 = 0x011f_6238;
+    const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
+    let bytes = guarded_alloc_size(count, size);
+    e.call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, bytes])
+        .u32()
+}
+
 /// Word-then-byte equality matching the compiler's inlined `memcmp`.
 pub(super) fn same_bytes(e: &Engine, mut left: u32, mut right: u32, mut size: u32) -> bool {
     while size >= 4 {

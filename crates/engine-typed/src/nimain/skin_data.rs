@@ -2,7 +2,9 @@
 //! creation, linking, equality, binary streaming, point-set reallocation, bone-bound
 //! computation, and teardown.
 
-use super::helpers::{copy_words, ni_new, ni_sized_delete, release_ref, stream_read, stream_write};
+use super::helpers::{
+    allocate_elements, copy_words, ni_new, ni_sized_delete, release_ref, stream_read, stream_write,
+};
 use super::{object, transform};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_load32;
@@ -28,7 +30,6 @@ const POINT3_WORDS: u32 = 3;
 
 /// Overridable `MemoryManager` singleton and allocator/deallocator.
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 
 const STREAM_FILE_NAME: u32 = 0x08;
@@ -51,12 +52,6 @@ const WARNING_WITH_FILE: u32 = 0x0109_e644;
 const WARNING: u32 = 0x0109_e60c;
 const WARNING_TITLE: u32 = 0x0109_e600;
 const MESSAGE_CALLBACK: u32 = 0x011a_c2ac;
-
-fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.saturating_mul(size);
-    e.call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, bytes])
-        .u32()
-}
 
 // Typed from 00a84ce0
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
@@ -177,7 +172,7 @@ pub fn point3_set_realloc(e: &mut Engine, this: Ptr, size: u32) {
         return;
     }
     let array = if size != 0 {
-        let array = allocate_array(e, size, POINT3_SIZE);
+        let array = allocate_elements(e, size, POINT3_SIZE);
         let mut index = 0u32;
         while index < e.mem.u32(set + 8) {
             let from = e.mem.u32(set).wrapping_add(index.wrapping_mul(POINT3_SIZE));
@@ -237,7 +232,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     stream_read(e, stream, base + FIELD_BONES, 4, 4);
     let count = e.mem.u32(base + FIELD_BONES);
-    let block = allocate_array(e, count, BONE_DATA_SIZE);
+    let block = allocate_elements(e, count, BONE_DATA_SIZE);
     let bones = if block != 0 {
         typed_call!(
             crate::dispatch::FAMILY,
@@ -319,7 +314,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             stream_read(e, stream, bone + BONE_VERTICES, 2, 2);
             if e.mem.u8(weights) != 0 {
                 let verts = u32::from(e.mem.u16(bone + BONE_VERTICES));
-                let data = allocate_array(e, verts, 8);
+                let data = allocate_elements(e, verts, 8);
                 if data != 0 {
                     for vert in 0..verts {
                         e.mem.set_u16(data.wrapping_add(vert * 8), 0);

@@ -1,7 +1,7 @@
 //! `NiParticlesData`: its creation functions, RTTI, deleting destructor, equality, binary load
 //! and save, and viewer strings.
 
-use super::helpers::ni_free;
+use super::helpers::{allocate_elements, ni_free};
 use super::{color, geometry_data};
 use engine_core::layout;
 use engine_core::ptr::Ptr;
@@ -37,7 +37,6 @@ layout! {
 /// The memory manager singleton and its `Allocate` (`00aa3e40`, `thiscall`, one word) and
 /// `Deallocate` (`00aa4060`, `thiscall`, one word).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 /// `00aa1070` (unnamed in the engine map; `cdecl`, one word): the block allocation
 /// `LoadBinary` uses for its float and byte arrays.
@@ -72,14 +71,6 @@ fn stream_read(e: &mut Engine, stream: u32, buffer: u32, size: u32, component: u
         input.wrapping_add(BINARY_STREAM_POSITION),
         position.wrapping_add(bytes),
     );
-}
-
-/// `MemoryManager::Allocate` of `count` elements of `size` bytes, the size all ones when the
-/// product overflows.
-fn allocate_elements(e: &mut Engine, count: u32, size: u32) -> u32 {
-    let bytes = count.saturating_mul(size);
-    e.call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, bytes])
-        .u32()
 }
 
 /// Copies `words` words from `from` to `to`, one at a time.
