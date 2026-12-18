@@ -7734,9 +7734,11 @@ pub fn forward_add_to_batch(e: &mut Engine, this: Ptr, object: u32) -> u32 {
 
 // Typed from 00e80570
 pub fn forward_shader_interface_initialize(e: &mut Engine, this: u32) -> u32 {
-    const FORWARD_SHADER_INTERFACE_INITIALIZE_TARGET: u32 = 0x00e8_1a90;
-    e.call(FORWARD_SHADER_INTERFACE_INITIALIZE_TARGET, &args![this])
-        .u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_1a90,
+        crate::shader::d3d_shader_interface::initialize(e, Ptr::new(this))
+    )
 }
 
 // Typed from 00e98e10

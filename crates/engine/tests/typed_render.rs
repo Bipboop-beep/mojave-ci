@@ -735,9 +735,7 @@ fn pass_stand_ins(e: &mut Engine) {
         0x00e6_d760,
         0x00e6_d780,
         0x00e8_bf90,
-        0x00e8_ef10,
         0x00e8_f200,
-        0x00e8_eee0,
     ] {
         e.register(addr, |e, a| {
             let n = e.mem.u32(RETS + 0x500);
@@ -983,7 +981,22 @@ fn stream_world(e: &mut Engine, real_declaration: bool) -> (u32, u32, u32, u32, 
     set(e, chips, chip);
     set(e, buffer + 0x24, strides);
     set(e, buffer + 0x28, chips);
-    set(e, buffer + 0x34, 0x0400_2000);
+    let old_ib = obj(e, 0x10, vt);
+    set(e, buffer + 0x34, old_ib);
+    if !e.mem.is_mapped(0x011f_6080) {
+        e.map(0x011f_6000, 0x1000);
+    }
+    let alloc_vt = e.mem.alloc(0xc);
+    set(e, alloc_vt + 4, 0x00ff_e100);
+    set(e, alloc_vt + 8, 0x00ff_e104);
+    let allocator = e.mem.alloc(4);
+    set(e, allocator, alloc_vt);
+    let holder = e.mem.alloc(4);
+    set(e, holder, allocator);
+    set(e, 0x011f_6080, holder);
+    e.register(0x00ff_e100, |e, a| ret(e.mem.alloc(e.mem.u32(a[1]).max(4))));
+    e.register(0x00ff_e104, |_, _| ret(0));
+    e.register(0x00aa_4060, |_, _| ret(0));
     (shader, geometry, buffer, data, renderer)
 }
 

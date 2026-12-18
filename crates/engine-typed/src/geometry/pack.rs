@@ -692,7 +692,6 @@ pub fn copy_strided(
 /// `00687d40` (`thiscall` on the skin object: the geometry data, the position and normal destinations,
 /// 0, 0, the stride) and the imported `LeaveCriticalSection` (import slot `00fdf100`).
 const VERTEX_LAYOUT: u32 = 0x00e8_c120;
-const SET_FORMAT: u32 = 0x00e8_f010;
 /// The most texture sets (`011bf558`).
 const TEXTURE_SET_LIMIT: u32 = 0x011b_f558;
 
@@ -766,7 +765,15 @@ pub fn pack_untransformed(
         let buffer_data = e.get(geometry, GeometryData::m_pkBuffData);
         let buffers = Ptr::<GeometryBufferData>::new(buffer_data);
         let format = e.mem.u32(format_at);
-        e.call(SET_FORMAT, &args![buffer_data, format]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f010,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_fvf(
+                e,
+                Ptr::new(buffer_data),
+                format
+            )
+        );
         if e.get(buffers, GeometryBufferData::m_uiStreamCount) > 0 {
             let strides = e.get(buffers, GeometryBufferData::m_puiVertexStride);
             let stride = e.mem.u32(stride_at);

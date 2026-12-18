@@ -242,8 +242,6 @@ pub fn draw_partition(e: &mut Engine, this: Ptr, partition: u32, object: u32, _u
 /// `cdecl(out, point, rotation)`), and the message function (`00a29680`).
 const POINT_INDICES: u32 = 0x00e8_f360;
 const NEW_INDEX_BUFFER: u32 = 0x00e8_fc50;
-const SET_STREAM_COUNT: u32 = 0x00e8_ef10;
-const SET_DECLARATION: u32 = 0x00e8_f040;
 const ROTATE_POINT: u32 = 0x004b_3ae0;
 /// The message the index buffer's failed lock prints (`010eddd0`, the index buffer manager's "Failed to
 /// lock index buffer").
@@ -319,7 +317,15 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
         );
         let buffer = e.mem.u32(data.wrapping_add(0x34));
         let vertices = count * 4;
-        e.call(SET_STREAM_COUNT, &args![buffer, 1u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_ef10,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                e,
+                Ptr::new(buffer),
+                1
+            )
+        );
         let radius = x87_quiet_bits(e.mem.u32(f + 0x44));
         own::points_buffer_counts(e, buffer, vertices, second, count);
         let centre = [
@@ -416,7 +422,15 @@ pub fn draw_points(e: &mut Engine, this: Ptr, geometry: Ptr) {
         } else {
             (0x24u32, declaration(e, this))
         };
-        e.call(SET_DECLARATION, &args![buffer, declaration]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f040,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_declaration(
+                e,
+                Ptr::new(buffer),
+                declaration
+            )
+        );
         if e.mem.u32(buffer.wrapping_add(0x20)) > 0 {
             let strides = e.mem.u32(buffer.wrapping_add(0x24));
             e.mem.set_u32(strides, stride);

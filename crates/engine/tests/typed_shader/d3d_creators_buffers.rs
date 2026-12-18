@@ -659,14 +659,21 @@ fn dynamic_geometry_group_methods() {
         d3d_geometry_buffers::create_buffer_record(u32, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_13e0])
+    .family(&CRT)
     .inputs(&[Input::Of(&[0x800, 0x801]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         setup_base(e);
         let ok = c.word(2) != 0;
-        e.register_double(0x00aa_13e0, move |e, a| {
-            (if ok { e.mem.alloc(a[0]) } else { 0 }).into_ret()
+        let alloc_vt = e.mem.alloc(0xc);
+        e.mem.set_u32(alloc_vt + 4, 0x0e42_0004);
+        e.register_double(0x0e42_0004, move |e, a| {
+            (if ok { e.mem.alloc(e.mem.u32(a[1])) } else { 0 }).into_ret()
         });
+        let alloc = e.mem.alloc(4);
+        e.mem.set_u32(alloc, alloc_vt);
+        let holder = e.mem.alloc(4);
+        e.mem.set_u32(holder, alloc);
+        e.mem.set_u32(0x011f_6080, holder);
         let dev = if c.word(1) != 0 {
             let d = e.mem.alloc(8);
             e.mem.set_u32(d, OBJ_VT);
@@ -873,16 +880,28 @@ fn dynamic_geometry_group_methods() {
     ))
     .family(&SHADER)
     .family(&CRT)
-    .goes_by_address(&[0x00aa_13e0, 0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
         e.register(0x00e9_86f0, |_, _| Ret::default());
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         let mode = c.word(0);
-        e.register_double(0x00aa_13e0, move |e, a| {
-            (if mode == 0 { 0 } else { e.mem.alloc(a[0]) }).into_ret()
+        let alloc_vt = e.mem.alloc(0xc);
+        e.mem.set_u32(alloc_vt + 4, 0x0e42_0004);
+        e.register_double(0x0e42_0004, move |e, a| {
+            (if mode == 0 {
+                0
+            } else {
+                e.mem.alloc(e.mem.u32(a[1]))
+            })
+            .into_ret()
         });
+        let alloc = e.mem.alloc(4);
+        e.mem.set_u32(alloc, alloc_vt);
+        let holder = e.mem.alloc(4);
+        e.mem.set_u32(holder, alloc);
+        e.mem.set_u32(0x011f_6080, holder);
         if mode == 2 {
             e.mem.set_u32(0x0126_fa38, 0x9999);
         }

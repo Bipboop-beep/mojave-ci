@@ -48,9 +48,6 @@ const DETACH_LOCAL_OFFSET: u32 = 0x10;
 const DETACH_OUT_OFFSET: u32 = 0x14;
 const UPDATE_DATA_BYTES: u32 = 12;
 
-/// Unconverted `NiTPrimitiveArray<u32>::RemoveAt`.
-const REVISION_ARRAY_REMOVE_AT: u32 = 0x00a9_3c50;
-
 /// Child virtual slots.
 const SLOT_UPDATE_CONTROLLERS: u32 = 0x8c;
 const SLOT_UPDATE_DOWNWARD_PASS: u32 = 0xa4;
@@ -246,7 +243,15 @@ pub fn detach_child_at(e: &mut Engine, this: Ptr<NiSwitchNode>, index: u32, out:
     let size = u32::from(e.get(children, NiTArray::m_usSize));
     if index < size {
         let revisions = this.at(NiSwitchNode::m_kChildRevID);
-        e.call(REVISION_ARRAY_REMOVE_AT, &args![revisions, index]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00a9_3c50,
+            crate::shader::d3d_geometry_buffers::vb_dynamic_set_array_remove_at(
+                e,
+                revisions.cast(),
+                index
+            )
+        );
     }
     e.with_stack(DETACH_FRAME_BYTES, |e, frame| {
         let frame = frame.addr();

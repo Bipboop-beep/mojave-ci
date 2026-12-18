@@ -36,10 +36,8 @@ const GET_TRI_LIST: u32 = 0x00a7_b850;
 /// stream count set (`00e8ef10`), `PackUntransformedVB` (`00e8c1e0`), the index buffer maker
 /// (`00e8f200`, on the renderer's +0x8c0) and `NiGeometryBufferData::RemoveIB` (`00e8eee0`).
 const GET_ENTRY_POINT: u32 = 0x00e8_bf90;
-const SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 const PACK_UNTRANSFORMED_VB: u32 = 0x00e8_c1e0;
 const INDEX_BUFFER: u32 = 0x00e8_f200;
-const REMOVE_IB: u32 = 0x00e8_eee0;
 /// Whether the device is Direct3D 9Ex (`0126f0d0`, a byte).
 const DIRECT3D_IS_EX: u32 = 0x0126_f0d0;
 /// The render state cache's `SetVertexDeclaration` (slot 0xac, `00e90fc0`).
@@ -313,7 +311,15 @@ pub fn pack_geometry_buffer(
     }
     if packed {
         if count != e.mem.u32(b.wrapping_add(0x20)) {
-            e.call(SET_STREAM_COUNT, &args![buffer, count]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_ef10,
+                crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                    e,
+                    Ptr::new(buffer),
+                    count
+                )
+            );
             dirty = 0xfff;
         }
     } else {
@@ -328,7 +334,15 @@ pub fn pack_geometry_buffer(
                 }
             }
         }
-        e.call(SET_STREAM_COUNT, &args![buffer, count]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_ef10,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                e,
+                Ptr::new(buffer),
+                count
+            )
+        );
         e.mem.set_u32(b.wrapping_add(0x38), 0);
         dirty = 0xfff;
     }
@@ -402,7 +416,11 @@ pub fn pack_geometry_buffer(
             return false;
         }
         if old != index_buffer {
-            e.call(REMOVE_IB, &args![buffer]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_eee0,
+                crate::shader::d3d_geometry_buffers::buffer_data_remove_ib(e, Ptr::new(buffer))
+            );
             e.mem.set_u32(b.wrapping_add(0x34), index_buffer);
             e.mem.set_u32(b.wrapping_add(0x2c), index_count);
             e.mem.set_u32(b.wrapping_add(0x30), offset);

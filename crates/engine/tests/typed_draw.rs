@@ -128,12 +128,9 @@ fn stand_ins(e: &mut Engine) {
     slots!(e; 0x04, 0x08, 0x18, 0x1c, 0x28, 0x2c, 0x30, 0x34, 0x70, 0x78, 0x7c, 0x80, 0x84, 0x88,
         0x8c, 0x90, 0x94, 0xa0, 0xa8, 0xac, 0xb0, 0xb4, 0xbc, 0xd4, 0xe0, 0xf8, 0x144, 0x148, 0x158,
         0x190, 0x1a0, 0x1b4, 0x1b8, 0x1bc);
-    // The buffer data's stream count (00e8ef10) and declaration (00e8f040), the index buffer makers
-    // (00e8f360, 00e8fc50), the message function, the entry point, the second matrix builder, the
-    // arrays' and maps' set and get, the record's lock and the chip maker, the element adder, the
-    // stream's chip maker, the packers, RemoveIB.
-    e.register(0x00e8_ef10, answer_at::<0x600>);
-    e.register(0x00e8_f040, answer_at::<0x604>);
+    // The index buffer makers (00e8f360, 00e8fc50), the message function, the entry point, the
+    // second matrix builder, the arrays' and maps' set and get, the record's lock and the chip
+    // maker, the element adder, the stream's chip maker, the packers.
     e.register(0x00e8_f360, answer_at::<0x608>);
     e.register(0x00e8_fc50, answer_at::<0x60c>);
     e.register(0x00e8_bf90, answer_at::<0x614>);
@@ -145,7 +142,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00e6_9b40, answer_at::<0x634>);
     e.register(0x00e7_a200, answer_at::<0x638>);
     e.register(0x00a8_55f0, answer_at::<0x63c>);
-    e.register(0x00e8_eee0, answer_at::<0x640>);
     e.register(0x00e8_c820, answer_at::<0x644>);
     e.register(0x00e8_f200, answer_at::<0x648>);
     e.register(0x00e8_c1e0, answer_at::<0x64c>);
@@ -867,13 +863,15 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
     let r = renderer_world(e, &[]);
     e.mem
         .set_u8(r.renderer + 0x6fc, u8::from(switches & POINTS_SKIPPED != 0));
+    let vt = vtable(e, &[]);
     if switches & POINTS_DECLARED != 0 {
-        set(e, r.renderer + 0x280, 0x0de0_0280);
-        set(e, r.renderer + 0x284, 0x0de0_0284);
+        let decl_a = obj(e, 0x10, vt);
+        let decl_b = obj(e, 0x10, vt);
+        set(e, r.renderer + 0x280, decl_a);
+        set(e, r.renderer + 0x284, decl_b);
     }
     // The property state the renderer points at: the alpha property (blending when bit 0 of +0x18
     // is set) and the third word's float +0x3c.
-    let vt = vtable(e, &[]);
     let alpha = obj(e, 0x20, vt);
     e.mem.set_u16(
         alpha + 0x18,
@@ -958,7 +956,8 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
     set(e, chips, chip);
     // CreateChip (the group's slot 0x18 stand-in) answers the same chip.
     set(e, RETS + 0x18, chip);
-    set(e, buffer + 0x10, 0x1010);
+    let old_decl = obj(e, 0x10, vt);
+    set(e, buffer + 0x10, old_decl);
     let vertex_block = e.mem.alloc(0x28 * 4 * n);
     set(e, RETS + 0x700, vertex_block);
     set(
@@ -1513,7 +1512,6 @@ fn remake_chip() {
     ))
     .goes_by_address(&[0x00a9_0180])
     .common()
-    .translation_calls_plainly(&[0x00e9_5230])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 3]),
@@ -1629,7 +1627,6 @@ fn create_chip() {
     ))
     .goes_by_address(&[0x00a9_0180])
     .common()
-    .translation_calls_plainly(&[0x00e9_5230])
     .inputs(&[
         Input::Of(&[1, 2, 3]),
         Input::Of(&[0, 1, 5]),
@@ -1869,7 +1866,9 @@ fn pack_stream() {
     .max_cases(800)
     .setup(|e, c| {
         let declaration = declaration_world(e, 2, 5, &[0, 3, 4, 7, 15, 13, 14, 1, 0, 16], 0, 0, 0);
-        set(e, RETS + 0x708, c.word(1) * 0x0bd0_0002);
+        let decl_vt = vtable(e, &[]);
+        let built_decl = obj(e, 0x10, decl_vt);
+        set(e, RETS + 0x708, if c.word(1) != 0 { built_decl } else { 0 });
         let renderer = e.mem.u32(declaration + 8);
         e.mem.set_u8(renderer + 0x5d4, c.word(2) as u8);
         set(e, RETS + 0xa8, 0x77);
@@ -1963,7 +1962,7 @@ fn pack_skinned() {
         Input::Of(TWO_WAYS),
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
-        Input::Of(&[0, 0x0e13_0000, 0x0e1b_0034]),
+        Input::Of(&[0, 1, 2]),
     ])
     .max_cases(400)
     .setup(|e, c| {
@@ -1974,6 +1973,8 @@ fn pack_skinned() {
         let vt = vtable(e, &[]);
         let owner = obj(e, 0x10, vt);
         set(e, b + 8, owner);
+        let strides = e.mem.alloc(8);
+        set(e, b + 0x24, strides);
         let chips = e.mem.alloc(8);
         let chip = e.mem.alloc(0x18);
         set(e, chips, chip);
@@ -1983,8 +1984,10 @@ fn pack_skinned() {
             set(e, chip + 8, 0x0e00_0008);
         }
         e.mem.set_u8(b + 0x14, (c.word(0) >> 1) as u8);
+        let old_ib = obj(e, 0x10, vt);
+        let new_ib = obj(e, 0x10, vt);
         set(e, b + 0x30, 0x30);
-        set(e, b + 0x34, 0x0e1b_0034);
+        set(e, b + 0x34, old_ib);
         // The geometry data's flags.
         let g = e.mem.alloc(0x40);
         e.mem.set_u16(g + 0xe, c.word(1) as u16);
@@ -2016,7 +2019,15 @@ fn pack_skinned() {
         set(e, RETS + 0x708, 0);
         set(e, RETS + 0xac, c.word(4) & 1);
         set(e, RETS + 0x644, c.word(4) >> 1);
-        set(e, RETS + 0x648, c.word(5));
+        set(
+            e,
+            RETS + 0x648,
+            match c.word(5) {
+                0 => 0,
+                1 => new_ib,
+                _ => old_ib,
+            },
+        );
         let geometry = if c.word(4) == 2 && c.word(3) == 0 {
             0
         } else {

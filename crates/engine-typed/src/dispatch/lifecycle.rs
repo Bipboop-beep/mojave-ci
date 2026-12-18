@@ -982,7 +982,16 @@ pub fn ni_d3_d_pixel_shader_construct(e: &mut Engine, this: Ptr, program: u32) -
     const PIXEL_SHADER_KIND: u32 = 2;
     const PIXEL_SHADER_VTABLE: u32 = 0x010e_f7d4;
     const PIXEL_SHADER_EXTRA: u32 = 0x2c;
-    e.call(0x00e8_97d0, &args![this, program, PIXEL_SHADER_KIND]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_97d0,
+        crate::shader::d3d_shader_interface::program_construct(
+            e,
+            this,
+            Ptr::new(program),
+            PIXEL_SHADER_KIND
+        )
+    );
     e.mem.set_u32(this.addr(), PIXEL_SHADER_VTABLE);
     e.mem.set_u32(this.addr() + PIXEL_SHADER_EXTRA, 0);
     this

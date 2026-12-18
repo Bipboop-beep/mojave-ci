@@ -830,6 +830,7 @@ fn cache_load_save_append_and_entries() {
         RES_STR_2,
         RES_STR_3,
         RES_STR_4,
+        RES_SET_1C,
         RES_SET_20,
         RES_SET_24,
         RES_SET_28,

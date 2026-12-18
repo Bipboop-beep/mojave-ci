@@ -161,7 +161,7 @@ fn switch_node_detach_attach_set_at_and_lifecycle() {
         switch_node::detach_child_at(Ptr<NiSwitchNode>, u32, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_DETACH_CHILD_AT])
+    .goes_by_address(&[NODE_DETACH_CHILD_AT, REV_REMOVE_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 5])])
     .setup(|e, c| {

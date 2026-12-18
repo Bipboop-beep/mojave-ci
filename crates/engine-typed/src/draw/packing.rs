@@ -127,7 +127,6 @@ pub fn unlock_vertices(e: &mut Engine, this: Ptr, buffer: u32) -> bool {
 /// `cdecl`, five words).
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const NEW_RECORD: u32 = 0x00e9_5230;
 const RECORD_LOCK: u32 = 0x00e9_87c0;
 const NEW_CHIP: u32 = 0x0053_7d60;
 
@@ -181,9 +180,13 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             e.mem.set_u32(record_slot, record);
             if record == 0 {
                 let device = e.mem.u32(base.wrapping_add(8));
-                let made = e
-                    .call(NEW_RECORD, &args![0x800u32, device, 0u32, 0u32])
-                    .u32();
+                let made = typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e9_5230,
+                    crate::shader::d3d_geometry_buffers::create_buffer_record(
+                        e, 0x800, device, 0, 0
+                    )
+                );
                 let cursor = e.mem.u32(base.wrapping_add(0x4c));
                 e.mem.set_u32(record_slot, made);
                 e.call(
@@ -237,9 +240,13 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             .bool();
         if !found || e.mem.u32(record_slot) == 0 {
             let device = e.mem.u32(base.wrapping_add(8));
-            let made = e
-                .call(NEW_RECORD, &args![0x800u32, device, key_word, 0u32])
-                .u32();
+            let made = typed_call!(
+                crate::shader::FAMILY,
+                0x00e9_5230,
+                crate::shader::d3d_geometry_buffers::create_buffer_record(
+                    e, 0x800, device, key_word, 0
+                )
+            );
             e.mem.set_u32(record_slot, made);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
@@ -433,7 +440,6 @@ pub fn build_declaration(e: &mut Engine, this: Ptr) -> u32 {
 /// stream's chip maker (`00e69b40`, `thiscall(buffer data, stream)`), the entry packer (`00e7a200`,
 /// `thiscall`, nine words: the geometry family's element pack, a direct call while that family is on)
 /// and the data's own pack of the derived vectors (`00a855f0`, `thiscall`, eight words).
-const BUFFER_DATA_UPDATE: u32 = 0x00e8_f040;
 const NEW_STREAM_CHIP: u32 = 0x00e6_9b40;
 const PACK_DERIVED: u32 = 0x00a8_55f0;
 
@@ -516,7 +522,15 @@ pub fn pack_stream(
             e.mem.u32(data.wrapping_add(0x34))
         };
         let word = e.mem.u32(first);
-        e.call(BUFFER_DATA_UPDATE, &args![buffer_data, word]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_f040,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_declaration(
+                e,
+                Ptr::new(buffer_data),
+                word
+            )
+        );
         if stream < e.mem.u32(buffer_data.wrapping_add(0x20)) {
             let streams = e.mem.u32(base.wrapping_add(0x24));
             let stride = e.mem.u32(
@@ -665,8 +679,6 @@ pub fn pack_stream(
 /// The buffer data's stream count set (`00e8ef10`, `thiscall`, the count), `RemoveIB` (`00e8eee0`),
 /// the vertex packer (`00e8c820`, on the renderer's +0x8bc, six words) and the index buffer maker
 /// (`00e8f200`, on the renderer's +0x8c0, seven words).
-const SET_STREAM_COUNT: u32 = 0x00e8_ef10;
-const REMOVE_IB: u32 = 0x00e8_eee0;
 const VERTEX_PACK: u32 = 0x00e8_c820;
 const INDEX_PACK: u32 = 0x00e8_f200;
 /// The cap on the texture-set count (`011bf558`) and whether the device is Direct3D 9Ex (`0126f0d0`).
@@ -752,7 +764,15 @@ pub fn pack_skinned(
     };
     if has_buffer {
         if count != e.mem.u32(b.wrapping_add(0x20)) {
-            e.call(SET_STREAM_COUNT, &args![b, count]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_ef10,
+                crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                    e,
+                    Ptr::new(b),
+                    count
+                )
+            );
             mask = 0xfff;
         }
     } else {
@@ -762,7 +782,15 @@ pub fn pack_skinned(
             e.vcall(streams, 0x1c, &args![b, stream]);
             stream += 1;
         }
-        e.call(SET_STREAM_COUNT, &args![b, count]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_ef10,
+            crate::shader::d3d_geometry_buffers::buffer_data_set_stream_count(
+                e,
+                Ptr::new(b),
+                count
+            )
+        );
         e.mem.set_u32(b.wrapping_add(0x38), 0);
         mask = 0xfff;
     }
@@ -852,7 +880,11 @@ pub fn pack_skinned(
             return false;
         }
         if old != result {
-            e.call(REMOVE_IB, &args![b]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_eee0,
+                crate::shader::d3d_geometry_buffers::buffer_data_remove_ib(e, Ptr::new(b))
+            );
             e.mem.set_u32(b.wrapping_add(0x34), result);
             e.mem.set_u32(b.wrapping_add(0x2c), index_count);
             e.mem.set_u32(b.wrapping_add(0x30), slot);

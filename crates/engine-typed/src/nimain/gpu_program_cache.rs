@@ -59,7 +59,6 @@ const LOAD_FLAG_BYTE: u32 = 0x00a5_7580;
 const LOAD_VERSION_WORD: u32 = 0x00a5_75b0;
 const SAVE_HEADER_BYTES: u32 = 0x00e9_84d0;
 const RESOURCE_GET_FIELD_1C: u32 = 0x00be_0ad0;
-const RESOURCE_SET_FIELD_1C: u32 = 0x00ee_a540;
 
 const SLOT_DELETE: u32 = 0x00;
 const SLOT_FILE_IS_GOOD: u32 = 0x04;
@@ -1172,7 +1171,15 @@ pub fn load_entry(e: &mut Engine, this: Ptr, stream: Ptr, flag: Ptr) -> bool {
                 });
 
                 let w0 = read_entry_word(e, s, f);
-                e.call(RESOURCE_SET_FIELD_1C, &args![resource, w0]);
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00ee_a540,
+                    crate::shader::d3d_shader_interface::set_d3d_render_state(
+                        e,
+                        Ptr::new(resource),
+                        w0
+                    )
+                );
                 let w1 = read_entry_word(e, s, f);
                 typed_call!(
                     crate::dispatch::FAMILY,
