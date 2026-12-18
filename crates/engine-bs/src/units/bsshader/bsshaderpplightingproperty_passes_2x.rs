@@ -1800,31 +1800,43 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                         let light = e
                             .call(FIRST_ACTIVE_NON_SHADOW_LIGHT, &args![base, iterator])
                             .u32();
-                        bs_shader_pp_lighting_property_add_amb_diff_tex_specular2_pass_2x(
-                            e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
-                            0u32, w33, w20, w64, w38,
+                        e.call(
+                            0x00bd_d520,
+                            &args![
+                                this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
+                                0u32, w33, w20, w64, w38
+                            ],
                         );
                     } else {
-                        bs_shader_pp_lighting_property_add_amb_diff_tex_specular_pass_2x(
-                            e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
-                            w33, w20, w64, w38,
+                        e.call(
+                            0x00bd_d050,
+                            &args![
+                                this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
+                                w33, w20, w64, w38
+                            ],
                         );
                     }
                 } else if n16 == 0 {
                     let w60 = f.w(e, 0x60);
                     let w70 = f.w(e, 0x70);
                     let w40 = f.w(e, 0x40);
-                    bs_shader_pp_lighting_property_add_amb_diff_tex_pass_2x(
-                        e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32, w33,
-                        w20, w60, w64, w70, w38, w40,
+                    e.call(
+                        0x00bd_e1d0,
+                        &args![
+                            this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32, w33,
+                            w20, w60, w64, w70, w38, w40
+                        ],
                     );
                 } else {
                     let light = e
                         .call(FIRST_ACTIVE_NON_SHADOW_LIGHT, &args![base, iterator])
                         .u32();
-                    bs_shader_pp_lighting_property_add_amb_diff_tex2_pass_2x(
-                        e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c, 0u32,
-                        w33, w20, w64, w38,
+                    e.call(
+                        0x00bd_ca60,
+                        &args![
+                            this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
+                            0u32, w33, w20, w64, w38
+                        ],
                     );
                 }
                 f.set(e, 0x13, false);
@@ -1876,8 +1888,9 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                 let ten = u32::from(f.w(e, 0x54) != 0);
                 let [w14, w3c, w1c, _, _, _] = words(e);
                 let w28 = f.w(e, 0x28);
-                bs_shader_pp_lighting_property_add_amb_diff_tex_specular10_pass_2x(
-                    e, this, geometry, word, count, one, pass_flag, w14, w3c, w28, w1c, ten,
+                e.call(
+                    0x00bd_e9b0,
+                    &args![this, geometry, word, count, one, pass_flag, w14, w3c, w28, w1c, ten],
                 );
                 f.set(e, 0x13, false);
                 return Some(false);
@@ -1939,17 +1952,23 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                         let w60 = f.w(e, 0x60);
                         let w70 = f.w(e, 0x70);
                         let w40 = f.w(e, 0x40);
-                        bs_shader_pp_lighting_property_add_amb_diff_tex_pass_2x(
-                            e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
-                            w33, w20, w60, w64, w70, w38, w40,
+                        e.call(
+                            0x00bd_e1d0,
+                            &args![
+                                this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
+                                w33, w20, w60, w64, w70, w38, w40
+                            ],
                         );
                     } else {
                         let light = e
                             .call(FIRST_ACTIVE_NON_SHADOW_LIGHT, &args![base, iterator])
                             .u32();
-                        bs_shader_pp_lighting_property_add_amb_diff_tex2_pass_2x(
-                            e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
-                            0u32, w33, w20, w64, w38,
+                        e.call(
+                            0x00bd_ca60,
+                            &args![
+                                this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
+                                0u32, w33, w20, w64, w38
+                            ],
                         );
                     }
                     if f.b(e, 0x28) {
@@ -1985,9 +2004,12 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                         let second = e
                             .call(NEXT_ACTIVE_NON_SHADOW_LIGHT, &args![base, iterator])
                             .u32();
-                        fn_00bdc530(
-                            e, this, geometry, word, light, second, count, one, pass_flag, w14,
-                            w3c, w1c, 0u32, w33, w20, w64,
+                        e.call(
+                            0x00bd_c530,
+                            &args![
+                                this, geometry, word, light, second, count, one, pass_flag, w14,
+                                w3c, w1c, 0u32, w33, w20, w64
+                            ],
                         );
                         let left = f.w(e, 0x48).wrapping_sub(2);
                         f.set_w(e, 0x48, left);
@@ -2034,9 +2056,12 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                             .call(NEXT_ACTIVE_NON_SHADOW_LIGHT, &args![base, iterator])
                             .u32();
                         let first = f.w(e, 0x40);
-                        bs_shader_pp_lighting_property_add_diffuse_pt2_pass_2x(
-                            e, this, geometry, first, second, count, one, pass_flag, w14, w1c,
-                            0u32, w20, w64,
+                        e.call(
+                            0x00bd_da20,
+                            &args![
+                                this, geometry, first, second, count, one, pass_flag, w14, w1c,
+                                0u32, w20, w64
+                            ],
                         );
                         let left = f.w(e, 0x48);
                         f.set_w(e, 0x48, if left <= 1 { 0 } else { left - 2 });
@@ -2050,9 +2075,12 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                             .u32();
                         let first = f.w(e, 0x40);
                         let second = f.w(e, 0x4c);
-                        bs_shader_pp_lighting_property_add_diffuse_pt3_pass_2x(
-                            e, this, geometry, first, second, third, count, one, pass_flag, w14,
-                            w1c, 0u32, w20, w64,
+                        e.call(
+                            0x00bd_dbc0,
+                            &args![
+                                this, geometry, first, second, third, count, one, pass_flag, w14,
+                                w1c, 0u32, w20, w64
+                            ],
                         );
                         let left = f.w(e, 0x48).wrapping_sub(3);
                         f.set_w(e, 0x48, left);
@@ -2070,9 +2098,12 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                 let w74 = f.w(e, 0x74);
                 let w1c = f.w(e, 0x1c);
                 let w14 = f.w(e, 0x14);
-                bs_shader_pp_lighting_property_add_texture_pass_2x(
-                    e, this, geometry, word, count, one, pass_flag, w14, 0u32, w1c, w74, w64, 0u32,
-                    w20, w38,
+                e.call(
+                    0x00bd_dd80,
+                    &args![
+                        this, geometry, word, count, one, pass_flag, w14, 0u32, w1c, w74, w64,
+                        0u32, w20, w38
+                    ],
                 );
             }
             if f.b(e, 0x28) {
@@ -2090,8 +2121,11 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                 let w14 = f.w(e, 0x14);
                 let w20 = f.w(e, 0x20);
                 let w33 = f.w(e, 0x33);
-                bs_shader_pp_lighting_property_add_specular_pass_2x(
-                    e, this, geometry, word, count, one, pass_flag, w14, 0u32, w33, w20, w64, w38,
+                e.call(
+                    0x00bd_ef40,
+                    &args![
+                        this, geometry, word, count, one, pass_flag, w14, 0u32, w33, w20, w64, w38
+                    ],
                 );
             }
             let mut light = e
@@ -2113,9 +2147,12 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                         .u32();
                     let first = f.w(e, 0x50);
                     let second = f.w(e, 0x74);
-                    bs_shader_pp_lighting_property_add_specular_pt3_pass_2x(
-                        e, this, geometry, first, second, third, count, one, pass_flag, w14, w20,
-                        w64, w38,
+                    e.call(
+                        0x00bd_dfb0,
+                        &args![
+                            this, geometry, first, second, third, count, one, pass_flag, w14, w20,
+                            w64, w38
+                        ],
                     );
                     f.set_w(e, 0x28, (left - 3) as u32);
                 } else if left > 1 {
@@ -2123,16 +2160,23 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                         .call(NEXT_ACTIVE_NON_SHADOW_LIGHT, &args![base, iterator])
                         .u32();
                     let first = f.w(e, 0x50);
-                    bs_shader_pp_lighting_property_add_specular_pt2_pass_2x(
-                        e, this, geometry, first, second, count, one, pass_flag, w14, w20, w64, w38,
+                    e.call(
+                        0x00bd_de10,
+                        &args![
+                            this, geometry, first, second, count, one, pass_flag, w14, w20, w64,
+                            w38
+                        ],
                     );
                     f.set_w(e, 0x28, (left - 2) as u32);
                 } else if left > 0 {
                     let w33 = f.w(e, 0x33);
                     let first = f.w(e, 0x50);
-                    bs_shader_pp_lighting_property_add_specular_pass_2x(
-                        e, this, geometry, first, count, one, pass_flag, w14, 0u32, w33, w20, w64,
-                        w38,
+                    e.call(
+                        0x00bd_ef40,
+                        &args![
+                            this, geometry, first, count, one, pass_flag, w14, 0u32, w33, w20, w64,
+                            w38
+                        ],
                     );
                     f.set_w(e, 0x28, (left - 1) as u32);
                 }
@@ -2153,8 +2197,9 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
                 let w80 = f.w(e, 0x80);
                 let w7c = f.w(e, 0x7c);
                 let w14 = f.w(e, 0x14);
-                bs_shader_pp_lighting_property_add_envmap_pass_2x(
-                    e, this, geometry, word, light, count, one, pass_flag, w14, w7c, w80,
+                e.call(
+                    0x00bd_bf60,
+                    &args![this, geometry, word, light, count, one, pass_flag, w14, w7c, w80],
                 );
                 mark_last = false;
             }

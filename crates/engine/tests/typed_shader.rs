@@ -86,6 +86,8 @@ mod loaders;
 mod misc;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
+#[path = "typed_shader/passes_2x.rs"]
+mod passes_2x;
 #[path = "typed_shader/pp_lighting.rs"]
 mod pp_lighting;
 #[path = "typed_shader/program_creator_hlsl.rs"]
