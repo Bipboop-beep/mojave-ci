@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 const NI_SKIN_PARTITION_RTTI: u32 = 0x011f_5b1c;
-const NI_OBJECT_RTTI: u32 = 0x011f_4a7c;
+const NI_OBJECT_RTTI: u32 = 0x011f_4418;
 const RENDERER_SINGLETON: u32 = 0x011f_4748;
 const POOL_LOCK: u32 = 0x011c_5f80;
 const POOL_LOCK_COUNT: u32 = 0x011c_5f84;
