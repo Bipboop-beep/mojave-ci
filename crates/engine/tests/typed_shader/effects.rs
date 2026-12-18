@@ -82,6 +82,7 @@ fn effect(e: &mut Engine, size: u32) -> u32 {
 }
 
 fn refraction(e: &mut Engine, held: bool, parameter: bool) -> u32 {
+    super::loaders::counted_objects(e);
     e.map(0x0700_0000, 0x5000);
     e.map(0x011f_9000, 0x2000);
     e.map(0x011f_4000, 0x1000);

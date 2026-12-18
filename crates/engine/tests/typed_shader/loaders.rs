@@ -20,9 +20,8 @@ fn pages(e: &mut Engine) {
     e.map(0x011f_9000, 0x1000);
 }
 
-/// The callees' doubles, shared by every test: the interlocked imports, `memset`, `MakePath`,
-/// the formatter, the two compiles and the two profiles.
-pub(super) fn stand_ins(e: &mut Engine) {
+/// The interlocked imports and the counted objects' delete slot.
+pub(super) fn counted_objects(e: &mut Engine) {
     e.register(0x00fd_f1c0, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -33,6 +32,13 @@ pub(super) fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], n);
         ret(n)
     });
+    e.map(OBJECT_VTABLE, 0x1000);
+    set(e, OBJECT_VTABLE + 4, VT_FN + 4);
+    e.register(VT_FN + 4, |_, _| Ret::default());
+}
+
+pub(super) fn stand_ins(e: &mut Engine) {
+    counted_objects(e);
     e.register(0x00ec_61c0, |e, a| {
         e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
         ret(a[0])
@@ -62,9 +68,6 @@ pub(super) fn stand_ins(e: &mut Engine) {
         assert_eq!(a.len(), 1);
         ret(0x0e55_0000 + a[0])
     });
-    e.map(OBJECT_VTABLE, 0x1000);
-    set(e, OBJECT_VTABLE + 4, VT_FN + 4);
-    e.register(VT_FN + 4, |_, _| Ret::default());
 }
 
 /// A counted object with the stand-in vtable.

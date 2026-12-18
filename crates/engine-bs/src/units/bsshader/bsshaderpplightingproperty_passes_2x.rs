@@ -1904,8 +1904,9 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_2x(
             // `00be0660`: the landscape passes.
             let w33 = f.w(e, 0x33);
             let w59 = f.w(e, 0x59);
-            bs_shader_pp_lighting_property_add_landscape_passes_2x(
-                e, this, geometry, word, count, one, pass_flag, w59, w33,
+            e.call(
+                0x00bd_f3e0,
+                &args![this, geometry, word, count, one, pass_flag, w59, w33],
             );
             done = true;
         } else if !f.b(e, 0x46) {

@@ -990,8 +990,8 @@ fn light_color_differs(e: &mut Engine, light: u32, offset: u32) -> bool {
 /// The fade test of `GetRenderPasses_1x`: a distance `c` of 0.0 keeps the feature (the
 /// `FUCOM` with 0.0 is equal), otherwise the camera distance `d` must be below it (`FCOMPP`;
 /// an unordered pair counts as below).
-fn within_fade(c: f32, d: f32) -> bool {
-    c == 0.0 || d.partial_cmp(&c).is_none_or(|o| o.is_lt())
+pub(super) fn within_fade(c: f32, d: f32) -> bool {
+    c == 0.0 || d.partial_cmp(&c).map_or(true, |o| o.is_lt())
 }
 
 // Typed from 00bdb4a0

@@ -50,9 +50,12 @@ pub(super) fn scene(e: &mut Engine, this: u32, n: u32) -> (u32, u32) {
         0x011f_9000,
         0x011f_d000,
         0x010a_9000,
+        0x0120_0000,
+        0x0120_2000,
     ] {
         e.map(page, 0x1000);
     }
+    e.register(VT_FN + 0xec, |_, _| ret(0));
     let geometry = e.mem.alloc(0xc0);
     let state = e.mem.alloc(0x20);
     let data = e.mem.alloc(0x40);

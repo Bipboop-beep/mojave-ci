@@ -59,7 +59,7 @@ pub fn reset_lights(e: &mut Engine, index: i32) {
     }
     let alpha = e.mem.u32(ZERO_COLOUR + 12);
     let y = e.mem.u32(DEFAULT + 4);
-    let start = index.cast_unsigned();
+    let start = crate::crt::unsigned(index);
     let mut kind = LIGHT_KINDS.wrapping_add(start.wrapping_mul(4));
     for _ in index..8 {
         e.mem.set_u32(kind, 0);
@@ -81,7 +81,7 @@ pub fn reset_lights(e: &mut Engine, index: i32) {
         e.mem.set_u32(direction + 12, w);
         e.mem.set_u32(row + 12, alpha);
         row = row.wrapping_add(16);
-        if row.cast_signed() >= (LIGHT_COLOURS + 8 * 16).cast_signed() {
+        if crate::crt::signed(row) >= crate::crt::signed(LIGHT_COLOURS + 8 * 16) {
             break;
         }
     }

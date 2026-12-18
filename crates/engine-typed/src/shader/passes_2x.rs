@@ -1446,7 +1446,7 @@ pub fn get_render_passes(
             let distance = e.mem.f32(base + 0x34);
             if f.b(e, 0x7c) {
                 let limit = e.global::<f32>(FADE_FAR_011F9468);
-                let near = limit == 0.0 || distance.partial_cmp(&limit).is_none_or(|order| order.is_lt());
+                let near = super::passes_1x::within_fade(limit, distance);
                 f.set(e, 0x13, near);
                 f.set(e, 0x59, false);
             } else {
