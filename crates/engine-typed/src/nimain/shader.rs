@@ -16,6 +16,11 @@ const FIELD_SHADER_INITIALIZED: u32 = 0x10;
 
 const NI_SHADER_DECLARATION_VTABLE: u32 = 0x0110_11ec;
 const NI_SHADER_DECLARATION_SIZE: u32 = 0x08;
+const DECL_ENTRIES: u32 = 0x0c;
+const DECL_ENTRY_COUNT: u32 = 0x14;
+const DECL_KIND_ZERO_HEADER: u32 = 0x8e4;
+const DECL_KIND_TWO_HEADER: u32 = 0x8e6;
+const DECL_ENTRY_WORD: u32 = 0x18;
 
 const LIBRARY_NAME: u32 = 0x08;
 const LIBRARY_DESC_SHADERS: u32 = 0x3c;
@@ -120,6 +125,54 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     this
 }
 
+// Typed from 00ee8850
+pub fn declaration_entry_total(e: &mut Engine, this: Ptr, kind: u32) -> u32 {
+    let base = this.addr();
+    let mut total = match kind {
+        0 => u32::from(e.mem.u16(base + DECL_KIND_ZERO_HEADER)) << 16,
+        2 => u32::from(e.mem.u16(base + DECL_KIND_TWO_HEADER)) << 16,
+        _ => 0,
+    };
+    let mut i = 0u32;
+    while i < e.mem.u32(base + DECL_ENTRY_COUNT) {
+        let entry = e
+            .mem
+            .u32(e.mem.u32(base + DECL_ENTRIES).wrapping_add(4 * i));
+        if entry != 0 {
+            let word = typed_call!(
+                super::FAMILY,
+                0x00ee_a4e0,
+                declaration_entry_word(e, Ptr::new(entry))
+            );
+            total = total.wrapping_add(u32::from(word));
+        }
+        i += 1;
+    }
+    total
+}
+
+// Typed from 00ee88b0
+pub fn declaration_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        super::FAMILY,
+        0x00a5_d3a0,
+        object::construct(e, this.cast())
+    );
+    e.mem.set_u32(this.addr(), NI_SHADER_DECLARATION_VTABLE);
+    this
+}
+
+// Typed from 00ee88d0
+pub fn declaration_destruct(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), NI_SHADER_DECLARATION_VTABLE);
+    typed_call!(super::FAMILY, 0x00a5_d3d0, object::destruct(e, this.cast()));
+}
+
+// Typed from 00eea4e0
+pub fn declaration_entry_word(e: &mut Engine, this: Ptr) -> u16 {
+    e.mem.u16(this.addr() + DECL_ENTRY_WORD)
+}
+
 // Typed from 00ee88e0
 pub fn declaration_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), NI_SHADER_DECLARATION_VTABLE);
@@ -161,6 +214,10 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a9_ffd0, library_desc_get_shader_count(Ptr) -> u32),
         entry!(0x00a9_ffe0, library_desc_get_shader_desc(Ptr, u32) -> Ptr),
         entry!(0x00d4_7a30, library_get_name(Ptr) -> u32),
+        entry!(0x00ee_8850, declaration_entry_total(Ptr, u32) -> u32),
+        entry!(0x00ee_88b0, declaration_construct(Ptr) -> Ptr),
+        entry!(0x00ee_88d0, declaration_destruct(Ptr)),
         entry!(0x00ee_88e0, declaration_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00ee_a4e0, declaration_entry_word(Ptr) -> u16),
     ]
 }

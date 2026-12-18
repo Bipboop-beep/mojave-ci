@@ -7,7 +7,7 @@ use super::helpers::{
     read_u32_stream, resize_lod_array, store_viewer_string_inline, viewer_class_name,
     write_u32_stream, NI_SPRINTF,
 };
-use super::point3;
+use super::{lod_data, point3};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
@@ -29,8 +29,6 @@ const NODE_WORLD_TRANSLATE: u32 = 0x8c;
 const NODE_WORLD_SCALE: u32 = 0x98;
 const CAMERA_LOD_ADJUST: u32 = 0xf4;
 
-const LOD_DATA_CONSTRUCTOR: u32 = 0x00aa_09a0;
-const LOD_DATA_DESTRUCTOR: u32 = 0x00aa_09c0;
 const BASE_SAVE_STEP: u32 = 0x00a7_24d0;
 const CENTER_DEFAULT: u32 = 0x011f_426c;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
@@ -51,7 +49,11 @@ fn op32(e: &Engine, addr: u32) -> f64 {
 
 /// Inlined constructor body shared by `construct`, `create_object`, `duplicate` and `create_clone`.
 fn init_in_place(e: &mut Engine, block: u32) {
-    e.call(LOD_DATA_CONSTRUCTOR, &args![block]);
+    typed_call!(
+        super::FAMILY,
+        0x00aa_09a0,
+        lod_data::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, RANGE_LOD_DATA_VTABLE);
     copy_words(e, block + FIELD_CENTER, CENTER_DEFAULT, 3);
     e.mem.set_u32(block + FIELD_NUM_RANGES, 0);
@@ -97,7 +99,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     let ranges = e.mem.u32(this.addr() + FIELD_RANGES);
     e.mem.set_u32(this.addr(), RANGE_LOD_DATA_VTABLE);
     ni_free(e, ranges);
-    e.call(LOD_DATA_DESTRUCTOR, &args![this]);
+    typed_call!(super::FAMILY, 0x00aa_09c0, lod_data::destruct(e, this));
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), RANGE_LOD_DATA_SIZE);
     }

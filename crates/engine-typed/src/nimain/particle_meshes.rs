@@ -29,8 +29,6 @@ layout! {
 
 /// `NiParticleMeshes`'s vtable (`010a0a6c`, RTTI `.?AVNiParticleMeshes@@`).
 const NI_PARTICLE_MESHES_VTABLE: u32 = 0x010a_0a6c;
-/// `00a9b120` (`thiscall`, no stack words): the constructor body the creation functions run.
-const BASE_CONSTRUCT: u32 = 0x00a9_b120;
 /// The model data's object at +0x70.
 const MESH_DATA: u32 = 0x70;
 /// The slots of the object at model data +0x70 the meshes call: +0xa0 (selective update flags),
@@ -133,7 +131,11 @@ pub fn create(e: &mut Engine) -> Ptr<NiParticleMeshes> {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(BASE_CONSTRUCT, &args![object]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_b120,
+        particles::construct(e, Ptr::new(object))
+    );
     e.mem.set_u32(object, NI_PARTICLE_MESHES_VTABLE);
     e.mem.set_u8(object + 0xc8, 1);
     Ptr::new(object)
@@ -172,7 +174,11 @@ pub fn create_clone(
         crate::crt::ni_file::allocate(e, 0xccu32)
     );
     if clone != 0 {
-        e.call(BASE_CONSTRUCT, &args![clone]);
+        typed_call!(
+            super::FAMILY,
+            0x00a9_b120,
+            particles::construct(e, Ptr::new(clone))
+        );
         e.mem.set_u32(clone, NI_PARTICLE_MESHES_VTABLE);
         e.mem.set_u8(clone + 0xc8, 1);
     }

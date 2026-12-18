@@ -14,8 +14,6 @@ const RANGE_LOD_SIZE: u32 = 0x28;
 const CENTER_DEFAULT: u32 = 0x011f_426c;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const HIGHEST_FLOAT: u32 = 0x010a_0730;
-const LOD_DATA_CTOR: u32 = 0x00aa_09a0;
-const LOD_DATA_DTOR: u32 = 0x00aa_09c0;
 const BASE_SAVE: u32 = 0x00a7_24d0;
 const BASE_LOAD: u32 = 0x00a8_8a40;
 
@@ -47,8 +45,6 @@ fn setup_range_world(e: &mut Engine, alloc_ok: bool) {
     e.mem.set_f32(CENTER_DEFAULT + 8, 3.5);
     e.mem.set_u32(LOWEST_FLOAT, 0xff7f_ffff);
     e.mem.set_u32(HIGHEST_FLOAT, 0x7f7f_ffff);
-    e.register(LOD_DATA_CTOR, |_, a| a[0].into_ret());
-    e.register(LOD_DATA_DTOR, |_, _| Ret::default());
     e.register(BASE_SAVE, |_, _| Ret::default());
     e.register(BASE_LOAD, |_, _| Ret::default());
     e.register_double(NI_NEW, move |e, a| {

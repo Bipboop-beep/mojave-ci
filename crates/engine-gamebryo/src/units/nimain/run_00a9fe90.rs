@@ -81,7 +81,8 @@ pub fn fn_00a9ff00(e: &mut Engine, buffer: Ptr, renderer: Ptr) -> Ptr {
     let data = pixel_data_word(e, buffer, 0x10);
     let height = e.mem.u32(buffer + 0xc);
     let width = e.mem.u32(buffer + 8);
-    fn_00a9fe90(e, width, height, renderer, Ptr::new(format), data)
+    e.call(0x00a9_fe90, &args![width, height, renderer, format, data])
+        .ptr()
 }
 
 /// Import slots of `InterlockedIncrement` and `InterlockedDecrement` (`stdcall`, one word).

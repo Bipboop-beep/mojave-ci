@@ -7,7 +7,7 @@ use super::helpers::{
     read_u32_stream, resize_lod_array, store_viewer_string_inline, viewer_class_name,
     write_u32_stream, NI_SPRINTF,
 };
-use super::lod_node;
+use super::{lod_data, lod_node};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
@@ -39,8 +39,6 @@ const CAMERA_FRUSTUM_BOTTOM: u32 = 0xe8;
 const CAMERA_FRUSTUM_ORTHO: u32 = 0xf0;
 const CAMERA_LOD_ADJUST: u32 = 0xf4;
 
-const LOD_DATA_CONSTRUCTOR: u32 = 0x00aa_09a0;
-const LOD_DATA_DESTRUCTOR: u32 = 0x00aa_09c0;
 const BOUND_CENTER_DEFAULT: u32 = 0x011f_426c;
 const EMPTY_BOUND: u32 = 0x011f_4288;
 const DISTANCE_EPSILON: u32 = 0x0109_59f4;
@@ -104,7 +102,7 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 // Typed from 00a95cc0
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(LOD_DATA_CONSTRUCTOR, &args![this]);
+    typed_call!(super::FAMILY, 0x00aa_09a0, lod_data::construct(e, this));
     e.mem.set_u32(base, SCREEN_LOD_DATA_VTABLE);
     for bound_offset in [FIELD_BOUND, FIELD_WORLD_BOUND] {
         copy_words(e, base + bound_offset, BOUND_CENTER_DEFAULT, 3);
@@ -120,7 +118,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     let proportions = e.mem.u32(this.addr() + FIELD_PROPORTIONS);
     e.mem.set_u32(this.addr(), SCREEN_LOD_DATA_VTABLE);
     ni_free(e, proportions);
-    e.call(LOD_DATA_DESTRUCTOR, &args![this]);
+    typed_call!(super::FAMILY, 0x00aa_09c0, lod_data::destruct(e, this));
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), SCREEN_LOD_DATA_SIZE);
     }

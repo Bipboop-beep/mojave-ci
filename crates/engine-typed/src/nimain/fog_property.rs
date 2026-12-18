@@ -64,6 +64,25 @@ fn init_fog_property(e: &mut Engine, object: u32) {
     }
 }
 
+// Typed from 00a99e00
+pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning_process: Ptr) {
+    let source = this.addr();
+    let target = clone.addr();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_d7a0,
+        crate::dispatch::forward::forward_29(e, this, clone, cloning_process)
+    );
+    let flags = e.mem.u16(source + FIELD_FLAGS);
+    e.mem.set_u16(target + FIELD_FLAGS, flags);
+    let depth = x87_quiet_bits(e.mem.u32(source + FIELD_DEPTH));
+    e.mem.set_u32(target + FIELD_DEPTH, depth);
+    for offset in [0u32, 4, 8] {
+        let word = e.mem.u32(source + FIELD_COLOR + offset);
+        e.mem.set_u32(target + FIELD_COLOR + offset, word);
+    }
+}
+
 // Typed from 00a99e50
 pub fn get_viewer_string(e: &mut Engine, name: Ptr, function: u32) -> Ptr {
     let format = match function {
@@ -273,6 +292,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a9_9e00, copy_members(Ptr, Ptr, Ptr)),
         entry!(0x00a9_9e50, get_viewer_string(Ptr, u32) -> Ptr),
         entry!(0x00a9_9ed0, construct(Ptr) -> Ptr),
         entry!(0x00a9_9f60, create_clone(Ptr, Ptr) -> Ptr),

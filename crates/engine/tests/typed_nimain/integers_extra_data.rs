@@ -7,7 +7,8 @@ use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{integers_extra_data, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
-const COPY_MEMBERS: u32 = 0x00a9_9870;
+const NI_ALLOC: u32 = 0x00aa_1070;
+const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 fn make_integers(e: &mut Engine, values: Option<&[u32]>, count: u32) -> u32 {
@@ -67,16 +68,18 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
         integers_extra_data::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW])
+    .goes_by_address(&[NI_NEW, NI_ALLOC, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
         object_world(e);
         let ok = c.word(0) != 0;
         e.register_double(NI_NEW, move |e, a| {
             if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
         });
-        e.register(COPY_MEMBERS, |_, _| Ret::default());
+        e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+        e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
         vec![make_integers(e, Some(&[5]), 1), e.mem.alloc(0x10)]
     })
     .run()

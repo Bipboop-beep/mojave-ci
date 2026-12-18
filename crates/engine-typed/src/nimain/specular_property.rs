@@ -44,6 +44,22 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     Ptr::new(clone)
 }
 
+// Typed from 00a95160
+pub fn create_object(e: &mut Engine) -> Ptr {
+    let block = ni_new(e, SPECULAR_PROPERTY_SIZE);
+    if block == 0 {
+        return Ptr::NULL;
+    }
+    typed_call!(
+        super::FAMILY,
+        0x00a5_c200,
+        object_net::construct(e, Ptr::new(block))
+    );
+    e.mem.set_u16(block + FIELD_FLAGS, 0);
+    e.mem.set_u32(block, SPECULAR_PROPERTY_VTABLE);
+    Ptr::new(block)
+}
+
 // Typed from 00a951f0
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     typed_call!(
@@ -66,6 +82,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00a9_50d0, get_rtti() -> Ptr),
         entry!(0x00a9_5110, create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00a9_5160, create_object() -> Ptr),
         entry!(0x00a9_51f0, get_viewer_strings(Ptr, Ptr)),
     ]
 }

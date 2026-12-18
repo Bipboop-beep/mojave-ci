@@ -63,6 +63,8 @@ mod floats_extra_data;
 mod fog_property;
 #[path = "typed_nimain/frustum.rs"]
 mod frustum;
+#[path = "typed_nimain/gamebryo_040.rs"]
+mod gamebryo_040;
 #[path = "typed_nimain/geometry.rs"]
 mod geometry;
 #[path = "typed_nimain/geometry_data.rs"]

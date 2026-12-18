@@ -2,7 +2,7 @@
 //! RTTI, the constructor and destructor body, particle removal, the mesh update, creation, link
 //! and viewer strings.
 
-use super::lines_data;
+use super::{lines_data, particles_data};
 use crate::native::float_precision;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
@@ -45,7 +45,6 @@ const NODE_DETACH_CHILD_AT: u32 = 0xf0;
 const NODE_SET_AT: u32 = 0xf8;
 /// `NiParticleMeshesData`'s vtable (its RTTI names `NiParticleMeshesData`).
 const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
-const PARTICLES_DATA_CONSTRUCTOR: u32 = 0x00a9_63f0;
 /// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
 const READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -165,7 +164,11 @@ pub fn get_rtti(_e: &mut Engine) -> Ptr {
 // Typed from 00a98b10
 pub fn constructor(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> Ptr<NiParticleMeshesData> {
     let base = this.addr();
-    e.call(PARTICLES_DATA_CONSTRUCTOR, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a9_63f0,
+        particles_data::construct(e, this.cast())
+    );
     e.mem.set_u32(base, NI_PARTICLE_MESHES_DATA_VTABLE);
     e.mem.set_u32(base + 0x70, 0);
     let block = typed_call!(

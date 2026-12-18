@@ -15,8 +15,6 @@ const BOUND_CENTER_DEFAULT: u32 = 0x011f_426c;
 const DISTANCE_EPSILON: u32 = 0x0109_59f4;
 const TWO_DOUBLE: u32 = 0x0101_1590;
 
-const LOD_DATA_CTOR: u32 = 0x00aa_09a0;
-const LOD_DATA_DTOR: u32 = 0x00aa_09c0;
 const BASE_SAVE: u32 = 0x00a7_24d0;
 const BASE_LOAD: u32 = 0x00a8_8a40;
 const BOUND_SAVE: u32 = 0x00eb_5410;
@@ -57,8 +55,6 @@ fn setup_screen_lod_world(e: &mut Engine, alloc_ok: bool, bound_unequal: u32) {
     e.mem.set_f32(BOUND_CENTER_DEFAULT + 8, 3.75);
     e.mem.set_u32(DISTANCE_EPSILON, 0x3586_37bd);
     e.mem.set_f64(TWO_DOUBLE, 2.0);
-    e.register(LOD_DATA_CTOR, |_, a| a[0].into_ret());
-    e.register(LOD_DATA_DTOR, |_, _| Ret::default());
     e.register(BASE_SAVE, |_, _| Ret::default());
     e.register(BASE_LOAD, |_, _| Ret::default());
     e.register(BOUND_SAVE, |_, _| Ret::default());

@@ -1,7 +1,8 @@
 //! `NiParticlesData`: its creation functions, RTTI, deleting destructor, equality, binary load
 //! and save, and viewer strings.
 
-use super::color;
+use super::helpers::ni_free;
+use super::{color, geometry_data};
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -17,6 +18,7 @@ layout! {
         0x20 m_pkVertex: u32,
         0x24 m_pkNormal: u32,
         0x28 m_pkColor: u32,
+        0x3c m_bSaveVertexData: u8,
         0x40 m_bIsOldRotatingParticlesObject: u8,
         0x44 m_ausRenderOrder: u32,
         0x48 m_afDepths: u32,
@@ -673,9 +675,70 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
     });
 }
 
+fn replace_array(e: &mut Engine, this: Ptr<NiParticlesData>, offset: u32, array: u32) {
+    let old = e.mem.u32(this.addr() + offset);
+    ni_free(e, old);
+    e.mem.set_u32(this.addr() + offset, array);
+}
+
+// Typed from 00a963f0
+pub fn construct(e: &mut Engine, this: Ptr<NiParticlesData>) -> Ptr<NiParticlesData> {
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7c00,
+        geometry_data::construct(e, this.cast())
+    );
+    e.mem.set_u32(this.addr(), NI_PARTICLES_DATA_VTABLE);
+    e.set(this, NiParticlesData::m_pfRadii, 0);
+    e.set(this, NiParticlesData::m_usActive, 0);
+    e.set(this, NiParticlesData::m_pfSizes, 0);
+    e.set(this, NiParticlesData::m_pkRotations, 0);
+    e.set(this, NiParticlesData::m_pfRotationAngles, 0);
+    e.set(this, NiParticlesData::m_pkRotationAxes, 0);
+    e.set(this, NiParticlesData::m_pucTextureIndices, 0);
+    e.set(this, NiParticlesData::m_pkSubTextureOffsets, 0);
+    e.set(this, NiParticlesData::m_ucSubTextureOffsetCount, 0);
+    e.set(this, NiParticlesData::m_bIsOldRotatingParticlesObject, 0);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_7050,
+        geometry_data::set_consistency(e, this.cast(), 0u32)
+    );
+    e.set(this, NiParticlesData::m_bSaveVertexData, 0);
+    this
+}
+
+// Typed from 00a96440
+pub fn set_radii(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pfRadii.off, array);
+}
+
+// Typed from 00a96460
+pub fn set_sizes(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pfSizes.off, array);
+}
+
+// Typed from 00a96480
+pub fn set_rotation_angles(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pfRotationAngles.off, array);
+}
+
+// Typed from 00a964a0
+pub fn set_texture_indices(e: &mut Engine, this: Ptr<NiParticlesData>, array: u32) {
+    replace_array(e, this, NiParticlesData::m_pucTextureIndices.off, array);
+}
+
 /// This unit's functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(
+            0x00a9_63f0,
+            construct(Ptr<NiParticlesData>) -> Ptr<NiParticlesData>
+        ),
+        entry!(0x00a9_6440, set_radii(Ptr<NiParticlesData>, u32)),
+        entry!(0x00a9_6460, set_sizes(Ptr<NiParticlesData>, u32)),
+        entry!(0x00a9_6480, set_rotation_angles(Ptr<NiParticlesData>, u32)),
+        entry!(0x00a9_64a0, set_texture_indices(Ptr<NiParticlesData>, u32)),
         entry!(0x00a9_6600, create() -> Ptr<NiParticlesData>),
         entry!(0x00a9_6660, create_rotating() -> Ptr<NiParticlesData>),
         entry!(

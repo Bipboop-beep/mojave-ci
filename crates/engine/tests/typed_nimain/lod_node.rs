@@ -16,7 +16,6 @@ const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const SWITCH_COPY_MEMBERS: u32 = 0x00a9_3c00;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const LOD_DATA_CONSTRUCT: u32 = 0x00aa_09a0;
 const MEMCPY: u32 = 0x00ec_44d0;
 const NODE_DESTRUCT: u32 = 0x00a5_e930;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -399,7 +398,6 @@ fn lod_node_streaming_equality_and_viewer_strings() {
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
             e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
             e.register(NI_FREE, |_, _| Ret::default());
-            e.register(LOD_DATA_CONSTRUCT, |_, a| a[0].into_ret());
             e.register(MEMCPY, |e, a| {
                 if a[2] != 0 {
                     let bytes = e.mem.bytes(a[1], a[2]);

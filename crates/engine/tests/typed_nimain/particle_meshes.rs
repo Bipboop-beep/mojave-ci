@@ -28,7 +28,8 @@ const FAKE_RTTI: u32 = 0x0330_020c;
 const FAKE_SET_MODEL: u32 = 0x0330_0210;
 const NI_NEW: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const BASE_CONSTRUCT: u32 = 0x00a9_b120;
+const AV_OBJECT_NEW: u32 = 0x00a5_aa20;
+const PROP_STATE_NEW: u32 = 0x00a8_9ab0;
 const AV_UPDATE_DOWNWARD: u32 = 0x00a5_9f90;
 const AV_00A59FD0: u32 = 0x00a5_9fd0;
 const AV_UPDATE_WORLD: u32 = 0x00a6_8c60;
@@ -272,16 +273,18 @@ fn particle_meshes_create() {
         particle_meshes::create() -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, AV_OBJECT_NEW, PROP_STATE_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
+        object_world(e);
         if c.word(0) == 1 {
             e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
         } else {
             e.register(NI_NEW, |_, _| 0u32.into_ret());
         }
-        e.register(BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register(AV_OBJECT_NEW, |_, a| a[0].into_ret());
+        e.register(PROP_STATE_NEW, |_, a| a[0].into_ret());
         vec![]
     })
     .run()
@@ -324,7 +327,7 @@ fn particle_meshes_create_clone() {
         ) -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x00aa_13e0, CLONE_MAP_SET_AT])
+    .goes_by_address(&[0x00aa_13e0, CLONE_MAP_SET_AT, AV_OBJECT_NEW, PROP_STATE_NEW])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -335,7 +338,8 @@ fn particle_meshes_create_clone() {
         } else {
             e.register(NI_NEW, |_, _| 0u32.into_ret());
         }
-        e.register(BASE_CONSTRUCT, |_, _| Ret::default());
+        e.register(AV_OBJECT_NEW, |_, a| a[0].into_ret());
+        e.register(PROP_STATE_NEW, |_, a| a[0].into_ret());
         e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
         e.register(FAKE_SET_MODEL, |_, _| Ret::default());
         let mut slots = vec![0u32; 0x40];

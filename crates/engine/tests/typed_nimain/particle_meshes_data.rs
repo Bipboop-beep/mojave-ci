@@ -15,7 +15,6 @@ use engine_typed::nimain::{particle_meshes_data, NIMAIN};
 
 const RTTI: u32 = 0x011f_5f0c;
 const PARTICLES_DATA_REMOVE: u32 = 0x00a9_64c0;
-const PARTICLES_DATA_CONSTRUCTOR: u32 = 0x00a9_63f0;
 const PARTICLES_DATA_DESTRUCTOR: u32 = 0x00a9_6800;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
@@ -52,6 +51,7 @@ const SLOTS: &[(u32, u32)] = &[
 ];
 
 fn counting(e: &mut Engine) {
+    e.map(0x011f_4000, 0x1000);
     e.register(INTERLOCKED_INCREMENT, |e, a| {
         let value = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], value);
@@ -251,7 +251,6 @@ fn particle_meshes_data_constructor() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         counting(e);
-        e.register(PARTICLES_DATA_CONSTRUCTOR, |_, _| Ret::default());
         if c.word(0) == 1 {
             e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
             e.register(NODE_CONSTRUCTOR, |_, a| a[0].into_ret());
@@ -376,7 +375,6 @@ fn particle_meshes_data_create() {
     .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
         counting(e);
-        e.register(PARTICLES_DATA_CONSTRUCTOR, |_, _| Ret::default());
         e.register(NODE_CONSTRUCTOR, |_, a| a[0].into_ret());
         if c.word(0) == 1 {
             e.register(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
