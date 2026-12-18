@@ -75,7 +75,13 @@ fn load_and_reload() {
     ] {
         Diff::new(entry)
             .common()
-            .goes_by_address(&[0x00ec_61c0, 0x00e7_ecd0, 0x00ec_658f])
+            .goes_by_address(&[
+                0x00ec_61c0,
+                0x00e7_ecd0,
+                0x00ec_658f,
+                0x00aa_1420,
+                0x0040_1050,
+            ])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 world(e);

@@ -46,12 +46,6 @@ const POINT2_CONSTRUCTOR: u32 = 0x0045_2dc0;
 const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 /// `-1.0` (`double`, `0101a6b0`).
 const MINUS_ONE: u32 = 0x0101_a6b0;
-/// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
-/// (`00a5ecb0`).
-/// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`
-/// (`00bb0180`, two words); the block is 0xB8 bytes.
-const SHADER_DATA_CONSTRUCTOR: u32 = 0x00ba_f3c0;
-const SHADER_DATA_CONVERT: u32 = 0x00bb_0180;
 /// `BSShaderManager::GetTexture` (`00b55840`) and the texture's hand-over to the property
 /// (`006348e0`).
 const GET_TEXTURE: u32 = 0x00b5_5840;
@@ -580,14 +574,14 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
         });
 
         e.with_stack(0xb8, |e, data| {
-            e.call(SHADER_DATA_CONSTRUCTOR, &args![data.addr()]);
+            typed_call!(crate::shader::FAMILY, 0x00ba_f3c0, crate::shader::shader_data::construct(e, data));
             e.mem.set_u32(data.addr(), 6);
             e.mem.set_u32(data.addr() + 0x90, 6);
             let mesh = pointer_get(e, t + 0x10);
-            e.call(SHADER_DATA_CONVERT, &args![data.addr(), mesh, 1u32]);
+            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert(e, data, mesh, 1u8));
             e.mem.set_u32(data.addr() + 0x90, 7);
             let mesh = pointer_get(e, t + 0x14);
-            e.call(SHADER_DATA_CONVERT, &args![data.addr(), mesh, 1u32]);
+            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert(e, data, mesh, 1u8));
         });
 
         let sky = typed_call!(

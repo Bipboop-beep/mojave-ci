@@ -1739,6 +1739,8 @@ fn moon_initialize_builds_the_quads_and_nodes() {
     Diff::new(entry!(0x0063_4e20, moon::moon_initialize(Ptr, Ptr, u32)))
         .family(&SKY)
         .goes_by_address(&[
+            0x00ba_f3c0,
+            0x00bb_0180,
             0x0043_b370,
             0x0055_9450,
             0x0066_b0d0,
@@ -3316,6 +3318,8 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
     Diff::new(entry!(0x0064_0810, sky_sun::sun_initialize(Ptr, u32)))
         .family(&SKY)
         .goes_by_address(&[
+            0x00ba_f3c0,
+            0x00bb_0180,
             0x0068_15c0,
             0x0040_1050,
             0x0045_2dc0,

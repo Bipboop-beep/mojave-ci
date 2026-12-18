@@ -16,7 +16,6 @@ use super::layout::{
 use super::mul_d;
 use super::state;
 use super::{elem_addr, low8, FAMILY};
-use crate::anim_keys::{narrow, wide};
 use crate::culling::layout::{NiMatrix3, NiPoint3, NiTransform};
 use crate::draw::{capture, packet};
 use engine_core::ptr::Ptr;

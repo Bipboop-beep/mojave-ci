@@ -100,19 +100,23 @@ mod program_creator_hlsl;
 mod program_factory;
 #[path = "typed_shader/property.rs"]
 mod property;
+#[path = "typed_shader/shader_data.rs"]
+mod shader_data;
 #[path = "typed_shader/sky.rs"]
 mod sky;
 #[path = "typed_shader/sky_property.rs"]
 mod sky_property;
-#[path = "typed_shader/tile.rs"]
+#[path = "typed_shader/splatter.rs"]
 mod splatter;
 #[path = "typed_shader/tall_grass.rs"]
 mod tall_grass;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
+#[path = "typed_shader/tile.rs"]
 mod tile;
 #[path = "typed_shader/unlit.rs"]
 mod unlit;
+#[path = "typed_shader/unlit_shader.rs"]
 mod unlit_shader;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.

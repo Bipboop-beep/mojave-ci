@@ -26,7 +26,7 @@ const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 
-fn set_flag(e: &mut Engine, this: u32, offset: u32, bit: u32) {
+pub(super) fn set_flag(e: &mut Engine, this: u32, offset: u32, bit: u32) {
     let flags = e.mem.u32(this + offset);
     if flags & bit == 0 {
         e.mem.set_u32(this + 0x38, 0);
@@ -343,8 +343,12 @@ fn differs_from_unset(e: &Engine, field: u32) -> bool {
 
 // Typed from 00b6f4a0
 pub fn falloff(e: &mut Engine, this: Ptr, values: u32) {
+    copy_falloff(e, this.addr(), values);
+}
+
+pub(super) fn copy_falloff(e: &mut Engine, property: u32, values: u32) {
     for k in 0..4u32 {
-        let field = this.addr() + 0x70 + 4 * k;
+        let field = property + 0x70 + 4 * k;
         if differs_from_unset(e, field) {
             let v = x87_quiet_bits(e.mem.u32(values.wrapping_add(4 * k)));
             e.mem.set_u32(field, v);

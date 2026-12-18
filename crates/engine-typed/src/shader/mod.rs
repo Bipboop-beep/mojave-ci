@@ -86,6 +86,7 @@ pub mod pp_lighting;
 pub mod program_creator_hlsl;
 pub mod program_factory;
 pub mod property;
+pub mod shader_data;
 mod shader_inline;
 pub mod shadow_maps;
 pub mod sky;
@@ -1069,6 +1070,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(image_space::funcs());
     all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());
+    all.extend(shader_data::funcs());
     all.extend(splatter::funcs());
     all.extend(tile::funcs());
     all.extend(unlit::funcs());
