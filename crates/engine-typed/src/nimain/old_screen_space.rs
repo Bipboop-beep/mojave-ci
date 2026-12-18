@@ -49,7 +49,6 @@ const POOL_CHUNK_HEADER_SIZE: u32 = 0x0c;
 const PROPERTY_STATE_SIZE: u32 = 0x1c;
 
 const POINTER_ARRAY_DELETE: u32 = 0x00a4_7600;
-const POINTER_ARRAY_NEW: u32 = 0x00c1_d790;
 const FREE_LIST_REALLOC: u32 = 0x00a3_11e0;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -1588,7 +1587,12 @@ pub fn screen_space_camera_construct(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u16(at + 0x0e, 5);
         e.mem.set_u16(at + 0x0a, 0);
         e.mem.set_u16(at + 0x0c, 0);
-        let block = e.call(POINTER_ARRAY_NEW, &args![5u32]).u32();
+        let block = typed_call!(
+            crate::particles::FAMILY,
+            0x00c1_d790,
+            crate::particles::mesh_emitter_ops::alloc_ref_array_elements(e, 5)
+        )
+        .addr();
         e.mem.set_u32(at + 4, block);
         e.mem.set_u32(at, vtable);
     }

@@ -548,6 +548,7 @@ fn sequence_array_set_size_grows_shrinks_and_frees() {
         controller_manager::sequence_array_set_size(Ptr, u32)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00c1_d790])
     .inputs(&[Input::Of(&[0, 1, 6, 3])])
     .setup(|e, case| {
         silent_counting(e);

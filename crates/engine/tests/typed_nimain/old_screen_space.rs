@@ -1507,7 +1507,12 @@ fn screen_space_camera_suite() {
         old_screen_space::screen_space_camera_construct(Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[CAMERA_UPDATE_BOUND, CAMERA_UPDATE_DATA, CAMERA_CONSTRUCT])
+    .goes_by_address(&[
+        CAMERA_UPDATE_BOUND,
+        CAMERA_UPDATE_DATA,
+        CAMERA_CONSTRUCT,
+        POINTER_ARRAY_NEW,
+    ])
     .setup(|e, _| {
         setup_world(e);
         vec![e.mem.alloc(0x134)]
@@ -1552,6 +1557,7 @@ fn screen_space_camera_suite() {
         CAMERA_UPDATE_BOUND,
         CAMERA_UPDATE_DATA,
         CAMERA_CONSTRUCT,
+        POINTER_ARRAY_NEW,
         SPIN_LOCK_ENTER,
         NI_ALLOC,
         NI_FREE,
@@ -1577,6 +1583,7 @@ fn screen_space_camera_suite() {
         CAMERA_UPDATE_BOUND,
         CAMERA_UPDATE_DATA,
         CAMERA_CONSTRUCT,
+        POINTER_ARRAY_NEW,
     ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {

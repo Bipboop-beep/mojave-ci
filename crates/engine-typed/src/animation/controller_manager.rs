@@ -120,7 +120,6 @@ const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const MAP_GET_AT: u32 = 0x0085_3130;
 const SET_REALLOC: u32 = 0x00e8_e3a0;
 const SET_ADD: u32 = 0x00e8_ea60;
-const ARRAY_ALLOCATE: u32 = 0x00c1_d790;
 const ARRAY_FREE: u32 = 0x00a4_7600;
 const ARRAY_REMOVE_AT: u32 = 0x00a4_7540;
 const LISTENER_CONSTRUCT: u32 = 0x00a4_14f0;
@@ -1848,7 +1847,12 @@ pub fn sequence_array_set_size(e: &mut Engine, this: Ptr, new_size: u32) {
     let old_storage = e.get(this, NiTArray::m_pBase);
     e.set(this, NiTArray::m_usMaxSize, low);
     if new_size != 0 {
-        let storage = e.call(ARRAY_ALLOCATE, &args![u32::from(low)]).u32();
+        let storage = typed_call!(
+            crate::particles::FAMILY,
+            0x00c1_d790,
+            crate::particles::mesh_emitter_ops::alloc_ref_array_elements(e, u32::from(low))
+        )
+        .addr();
         e.set(this, NiTArray::m_pBase, storage);
         let mut index = 0u16;
         if 0 < e.get(this, NiTArray::m_usSize) {
