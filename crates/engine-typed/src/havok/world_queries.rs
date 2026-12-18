@@ -335,8 +335,6 @@ const TYPE_HOLDER: u32 = 0x0120_43f8;
 const TYPE_RAY_SHAPE: u32 = 0x0126_832c;
 const TYPE_SCALED_HOLDER: u32 = 0x0126_7e64;
 const TYPE_TRANSFORMED: u32 = 0x0126_83c8;
-const VISUAL_DEBUGGER_CREATE: u32 = 0x00cd_1780;
-const VISUAL_DEBUGGER_SERVE: u32 = 0x00cd_0d00;
 const VTABLE_ARRAY: u32 = 0x010c_53b4;
 const VTABLE_CINFO: u32 = 0x0108_ffb4;
 const VTABLE_STIFF_SPRING_CINFO: u32 = 0x010c_5398;
@@ -3556,11 +3554,10 @@ pub fn bhk_world_set_visual_debugger(e: &mut Engine, this: Ptr<BhkWorld>, enable
             let allocator = e.mem.u32(router + 0x10);
             let memory = e.vcall(allocator, 4, &args![0x90u32]).u32();
             e.mem.set_u16(memory + 4, 0x90);
-            let created = e
-                .call(VISUAL_DEBUGGER_CREATE, &args![memory, contexts, 0u32])
+            let created = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1780, crate::havok::scene_attributes::hkvisualdebugger_agent::hk_visual_debugger_hk_visual_debugger(e,crate::word_as(memory),crate::word_as(contexts),crate::word_as(0u32)); registers memory, contexts, 0u32)
                 .u32();
             e.set(this, BhkWorld::pDebugger, Ptr::new(created));
-            e.call(VISUAL_DEBUGGER_SERVE, &args![created, 0x61a9u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_0d00, crate::havok::scene_attributes::hkvisualdebugger_agent::hk_visual_debugger_serve(e,crate::word_as(created),crate::word_as(0x61a9u32)));
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00c8_5750,

@@ -265,7 +265,6 @@ fn deletion_from_00c68bc0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_1e40,deletion::hkvisualdebugger_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00cd_1970))
         .run()
         .assert_same();
@@ -775,12 +774,10 @@ fn deletion_from_00dfbd80() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_d900,deletion::hkxnodeclass_deleting_destructor_2(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00e3_ed80))
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_d9e0,deletion::hkxmaterialclass_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00e3_f110))
         .run()
         .assert_same();
@@ -882,18 +879,16 @@ fn deletion_from_00dff840() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_1ca0,deletion::hkxsceneclass_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00e4_a750))
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00e0_1dd0,deletion::hkxnodeselectionsetclass_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
     .with_delete(0, Base::Body(0x00e0_1d40))
     .run()
     .assert_same();
-    Diff::new(entry!(0x00e0_2090,deletion::hkplinearparametriccurveclass_deleting_destructor_4(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00e0_2090,deletion::hkplinearparametriccurveclass_deleting_destructor_4(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Body(0x00e0_1f70)).run().assert_same();
     Diff::new(entry!(0x00e0_2230,deletion::hkplinearparametriccurveclass_deleting_destructor_5(Ptr,u8) -> Ptr)).with_delete(0, Base::Native).run().assert_same();
@@ -992,14 +987,12 @@ fn deletion_from_00e05970() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e4_ae20,deletion::hkxmesh_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00e4_ad10))
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00e4_af10,deletion::hkxmaterialshaderset_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
     .with_delete(0, Base::Body(0x00e4_ae90))
     .run()
     .assert_same();

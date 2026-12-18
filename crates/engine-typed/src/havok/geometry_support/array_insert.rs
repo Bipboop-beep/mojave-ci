@@ -3,9 +3,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const COLLECT_VERTEX_POSITIONS: u32 = 0x00e6_1480;
 
-const APPEND_GEOMETRY: u32 = 0x00e6_1530;
 
 fn section_id_of(e: &mut Engine, ids: u32, key: u32) -> u32 {
     let size = e.mem.i32(ids.wrapping_add(4));
@@ -108,7 +106,7 @@ pub fn every_section_gets_the_collect_call_with_the_argument(
     while (index as i32) < e.mem.i32(this.wrapping_add(0xc)) {
         let sections = e.mem.u32(this.wrapping_add(8));
         let section = e.mem.u32(sections.wrapping_add(index.wrapping_mul(4)));
-        e.call(COLLECT_VERTEX_POSITIONS, &args![section, argument]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_1480, crate::havok::scene_attributes::hkxmeshsection_agent::hkx_mesh_section_collect_vertex_positions(e,crate::word_as(section),crate::word_as(argument)));
         index += 1;
     }
 }
@@ -147,7 +145,7 @@ pub fn geometry_is_appended_with_the_vertex_offset_and_section_ids(
             let section = e
                 .mem
                 .u32(sections.wrapping_add((index as u32).wrapping_mul(4)));
-            e.call(APPEND_GEOMETRY, &args![section, geometry, section_id]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_1530, crate::havok::scene_attributes::hkxmeshsection_agent::hkx_mesh_section_append_geometry(e,crate::word_as(section),crate::word_as(geometry),crate::word_as(section_id)));
             let triangles = geometry.wrapping_add(0xc);
             let mut triangle = 0u32;
             while (triangle as i32) < e.mem.i32(triangles.wrapping_add(4)) {

@@ -7681,11 +7681,7 @@ pub fn forward_memory_router(e: &mut Engine) -> u32 {
 // Typed from 00e5c650
 pub fn forward_find_attribute_object(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     const GROUP_NAME: u32 = 0x0126_ea38;
-    const FORWARD_FIND_ATTRIBUTE_OBJECT_TARGET: u32 = 0x00e5_c540;
-    e.call(
-        FORWARD_FIND_ATTRIBUTE_OBJECT_TARGET,
-        &args![this, name, GROUP_NAME],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_c540, crate::havok::scene_attributes::hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(e,crate::word_as(this),crate::word_as(name),crate::word_as(GROUP_NAME)); registers this, name, GROUP_NAME)
     .u32()
 }
 
@@ -7696,11 +7692,7 @@ pub fn hkxattributegroup_forward_find_attribute_object_by_name(
     name: u32,
 ) -> u32 {
     const QUATERNION_CLASS: u32 = 0x0126_ea80;
-    const HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_TARGET: u32 = 0x00e5_c540;
-    e.call(
-        HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_TARGET,
-        &args![this, name, QUATERNION_CLASS],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_c540, crate::havok::scene_attributes::hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(e,crate::word_as(this),crate::word_as(name),crate::word_as(QUATERNION_CLASS)); registers this, name, QUATERNION_CLASS)
     .u32()
 }
 
@@ -7711,11 +7703,7 @@ pub fn hkxattributegroup_forward_find_attribute_object_by_name_2(
     name: u32,
 ) -> u32 {
     const MATRIX_CLASS: u32 = 0x0126_eac8;
-    const HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_2_TARGET: u32 = 0x00e5_c540;
-    e.call(
-        HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_2_TARGET,
-        &args![this, name, MATRIX_CLASS],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_c540, crate::havok::scene_attributes::hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(e,crate::word_as(this),crate::word_as(name),crate::word_as(MATRIX_CLASS)); registers this, name, MATRIX_CLASS)
     .u32()
 }
 

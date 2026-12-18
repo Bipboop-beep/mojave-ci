@@ -1126,7 +1126,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object(e: &mut Engine, this: Ptr, objec
     const STEP: u32 = 0x50;
     let owner = e.mem.u32(this.addr().wrapping_sub(STEP));
     if owner != 0 {
-        e.call(0x00cd_10a0, &args![owner, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(object)));
     }
 }
 
@@ -1135,7 +1135,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object_2(e: &mut Engine, this: Ptr, obj
     const STEP: u32 = 0x54;
     let owner = e.mem.u32(this.addr().wrapping_sub(STEP));
     if owner != 0 {
-        e.call(0x00cd_10a0, &args![owner, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(object)));
     }
 }
 
@@ -1155,7 +1155,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object_3(e: &mut Engine, this: Ptr, con
     }
     if e.vcall(data, SLOT, &args![]).u32() != LIMIT {
         let owner = e.mem.u32(me.wrapping_sub(STEP));
-        e.call(0x00cd_10a0, &args![owner, constraint]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(constraint)));
     }
 }
 
@@ -1164,7 +1164,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object_4(e: &mut Engine, this: Ptr, obj
     const STEP: u32 = 0x5c;
     let owner = e.mem.u32(this.addr().wrapping_sub(STEP));
     if owner != 0 {
-        e.call(0x00cd_10a0, &args![owner, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(object)));
     }
 }
 

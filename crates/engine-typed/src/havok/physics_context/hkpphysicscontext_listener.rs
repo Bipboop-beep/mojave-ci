@@ -205,16 +205,7 @@ pub fn the_constraint_thunks_skip_constraints_whose_data_answers_eleven(
     }
     if e.vcall(data, 0x20, &args![]).u32() != 0xb {
         let owner = e.mem.u32(me.wrapping_sub(0x58));
-        e.call(
-            0x00cd_1330,
-            &args![
-                Ptr::<()>::new(owner),
-                constraint,
-                CONSTRAINTS.0,
-                CONSTRAINTS.1,
-                0u32
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1330, crate::havok::scene_attributes::hkvisualdebugger_sdk::a_registration_is_stored_and_announced_to_the_listeners(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(constraint),crate::word_as(CONSTRAINTS.0),crate::word_as(CONSTRAINTS.1),crate::word_as(0u32)));
     }
 }
 
@@ -226,10 +217,7 @@ pub fn the_action_thunks_pass_the_object_on_through_the_owner(
 ) {
     let owner = e.mem.u32(this.addr().wrapping_sub(0x5c));
     if owner != 0 {
-        e.call(
-            0x00cd_1330,
-            &args![Ptr::<()>::new(owner), object, ACTIONS.0, ACTIONS.1, 0u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1330, crate::havok::scene_attributes::hkvisualdebugger_sdk::a_registration_is_stored_and_announced_to_the_listeners(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(object),crate::word_as(ACTIONS.0),crate::word_as(ACTIONS.1),crate::word_as(0u32)));
     }
 }
 
@@ -268,7 +256,7 @@ pub fn unhooking_a_world_removes_its_record_and_tells_the_listeners(
     if let Some(index) = found.filter(|_| owner != 0) {
         let offset = index.wrapping_mul(0xf0);
         let record = e.mem.u32(me + 0x78).wrapping_add(offset);
-        e.call(0x00cd_10a0, &args![Ptr::<()>::new(owner), record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(record)));
         let record = e.mem.u32(me + 0x78).wrapping_add(offset);
         e.vcall(record, 0, &args![0u32]);
         let count = e.mem.u32(me + 0x7c).wrapping_sub(1);
@@ -382,16 +370,7 @@ pub fn hooking_a_world_appends_and_announces_a_record(e: &mut Engine, this: Ptr,
     );
     let owner = e.mem.u32(me + 0xc);
     if owner != 0 {
-        e.call(
-            0x00cd_1330,
-            &args![
-                Ptr::<()>::new(owner),
-                record,
-                WORLD_RECORDS.0,
-                WORLD_RECORDS.1,
-                0u32
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1330, crate::havok::scene_attributes::hkvisualdebugger_sdk::a_registration_is_stored_and_announced_to_the_listeners(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(record),crate::word_as(WORLD_RECORDS.0),crate::word_as(WORLD_RECORDS.1),crate::word_as(0u32)));
     }
     let tables = typed_call!(
         FAMILY,
@@ -542,16 +521,7 @@ pub fn the_destructor_removes_the_worlds_and_frees_owned_arrays(e: &mut Engine, 
 pub fn announce_entity(e: &mut Engine, this: Ptr, object: u32) {
     let owner = e.mem.u32(this.addr().wrapping_sub(0x50));
     if owner != 0 {
-        e.call(
-            0x00cd_1330,
-            &args![
-                Ptr::<()>::new(owner),
-                object,
-                ENTITIES.0,
-                ENTITIES.1,
-                object + 0x10
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1330, crate::havok::scene_attributes::hkvisualdebugger_sdk::a_registration_is_stored_and_announced_to_the_listeners(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(object),crate::word_as(ENTITIES.0),crate::word_as(ENTITIES.1),crate::word_as(object + 0x10)));
     }
 }
 
@@ -559,16 +529,7 @@ pub fn announce_entity(e: &mut Engine, this: Ptr, object: u32) {
 pub fn announce_phantom(e: &mut Engine, this: Ptr, object: u32) {
     let owner = e.mem.u32(this.addr().wrapping_sub(0x54));
     if owner != 0 {
-        e.call(
-            0x00cd_1330,
-            &args![
-                Ptr::<()>::new(owner),
-                object,
-                PHANTOMS.0,
-                PHANTOMS.1,
-                object + 0x10
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1330, crate::havok::scene_attributes::hkvisualdebugger_sdk::a_registration_is_stored_and_announced_to_the_listeners(e,crate::word_as(Ptr::<()>::new(owner)),crate::word_as(object),crate::word_as(PHANTOMS.0),crate::word_as(PHANTOMS.1),crate::word_as(object + 0x10)));
     }
 }
 

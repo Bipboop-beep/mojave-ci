@@ -3981,9 +3981,7 @@ pub fn hkx_vertex_buffer_copy(e: &mut Engine, this: Ptr, other: Ptr, resize: u8)
     const STRIDE_5: u32 = 0x48;
     const ELEMENT_3: u32 = 0x10;
     let (base, other_base) = (this.addr(), other.addr());
-    let same = e
-        .call(0x00e3_dee0, &args![base + FIELD_5C, other_base + FIELD_5C])
-        .bool();
+    let same = engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_dee0, crate::havok::scene_attributes::hkxvertexdescription_vertex_match::hkx_vertex_description_operator_eq(e,crate::word_as(base + FIELD_5C),crate::word_as(other_base + FIELD_5C)));
     if resize != 0 {
         let count = e.mem.i32(other_base + FIELD_44);
         e.inline_helper().call(

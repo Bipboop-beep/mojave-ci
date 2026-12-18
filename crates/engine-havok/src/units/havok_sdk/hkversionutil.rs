@@ -420,7 +420,7 @@ pub fn hk_version_util_copy_objects(e: &mut Engine, records: Ptr, offsets: Ptr, 
             );
             index += 1;
         }
-        let answer = copy_some_objects(e, Ptr::new(array), records, offsets, sink);
+        let answer = e.call(0x00dc12c0, &engine_core::args![Ptr::<()>::new(array), records, offsets, sink]).u32();
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let allocator = e.mem.u32(router + 0xc);
         let capacity = e.mem.u32(array + 8);

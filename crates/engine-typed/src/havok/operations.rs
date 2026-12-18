@@ -3546,7 +3546,7 @@ pub fn hk_version_util_recompute_class_member_offsets(e: &mut Engine, this: Ptr)
     if e.mem.u32(base + FIELD_14) == 0 {
         let classes = e.mem.u32(base + FIELD_C);
         let second = e.mem.u32(base + FIELD_10);
-        e.call(0x00dc_1230, &args![Ptr::<()>::new(classes), second]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1230, crate::havok::scene_attributes::hkversionutil_sweep::the_map_starts_as_zero_zero_minus_one(e,crate::word_as(Ptr::<()>::new(classes)),crate::word_as(second)));
         e.mem.set_u32(base + FIELD_14, 1);
     }
 }
@@ -4719,7 +4719,7 @@ pub fn invoke_step_6(e: &mut Engine, this: Ptr, scale: f32, out: u32, factor: u3
 
 // Typed from 00e3e020
 pub fn hkxvertexbuffer_query(e: &mut Engine, this: Ptr, element: Ptr) -> u32 {
-    e.call(0x00e3_dfb0, &args![this, element]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_dfb0, crate::havok::scene_attributes::hkxvertexbuffer_query::hkx_vertex_buffer_get_vertex_data_ptr(e,crate::word_as(this),crate::word_as(element)); registers this, element).u32()
 }
 
 // Typed from 00e42ac0
