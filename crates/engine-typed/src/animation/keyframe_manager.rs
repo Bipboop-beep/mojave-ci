@@ -71,7 +71,6 @@ const SEQUENCE_CONSTRUCT: u32 = 0x00a4_7bd0;
 const SEQUENCE_ADD: u32 = 0x00a4_7a20;
 const FIND_SEQUENCE: u32 = 0x00a4_8070;
 const SEQUENCE_SET_NAME: u32 = 0x00a4_73d0;
-const MAP_SET_AT: u32 = 0x00e9_27f0;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots) and `DeleteThis` (virtual
 /// slot 1).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -104,9 +103,15 @@ fn release(e: &mut Engine, object: u32) {
 fn add_to_map(e: &mut Engine, manager: u32, sequence: u32) {
     let name = e.mem.u32(sequence.wrapping_add(8));
     e.call(INTERLOCKED_INCREMENT, &args![sequence.wrapping_add(4)]);
-    e.call(
-        MAP_SET_AT,
-        &args![manager.wrapping_add(SEQUENCE_MAP), name, sequence],
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_27f0,
+        crate::shader::d3d_shader_factory::pointer_map_set_at_ref(
+            e,
+            Ptr::new(manager.wrapping_add(SEQUENCE_MAP)),
+            name,
+            sequence,
+        )
     );
 }
 
@@ -481,9 +486,15 @@ pub fn fn_00a4dac0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
         if held != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![held.wrapping_add(4)]);
         }
-        e.call(
-            MAP_SET_AT,
-            &args![this.addr().wrapping_add(SEQUENCE_MAP), name, sequence],
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_27f0,
+            crate::shader::d3d_shader_factory::pointer_map_set_at_ref(
+                e,
+                Ptr::new(this.addr().wrapping_add(SEQUENCE_MAP)),
+                name,
+                sequence,
+            )
         );
         let held = e.mem.u32(slot);
         if held != 0 {

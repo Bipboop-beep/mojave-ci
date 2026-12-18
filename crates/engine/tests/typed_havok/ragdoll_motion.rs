@@ -258,6 +258,7 @@ const WRAPPED_DATA: u32 = 0x00cd_f6c0;
 const X87_SQRT: u32 = 0x00ec_6040;
 const MOTION_CALLS: &[u32] = &[
     0x0040_6d00,
+    0x00e9_2760,
     0x0043_f8d0,
     0x0044_8e30,
     0x0045_8620,

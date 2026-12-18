@@ -278,6 +278,7 @@ fn link_object_builds_sequences_or_maps_linked_ones() {
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(&[0x00a6_d500])
+    .goes_by_address(&[MAP_SET_AT])
     .run()
     .assert_same();
 }
@@ -399,6 +400,7 @@ fn fn_00a4dac0_adds_the_found_sequence() {
         let second = if case.word(1) != 0 { 0x1234 } else { 0 };
         vec![manager, 0x11, second, 0x33]
     })
+    .goes_by_address(&[MAP_SET_AT])
     .run()
     .assert_same();
 }

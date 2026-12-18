@@ -184,7 +184,6 @@ const PENETRATION_DEPTH_FLOOR: u32 = 0x0104_da4c;
 const PENETRATION_DEPTH_NAME: u32 = 0x010c_61ac;
 const POSE_FINISH: u32 = 0x00cc_1360;
 const POSE_LOADER: u32 = 0x011b_02f0;
-const POSE_LOADER_LOAD: u32 = 0x00e9_2760;
 const POSE_MODEL_SPACE_CHANGED: u32 = 0x00cd_9fe0;
 const POSE_TOLERANCE: u32 = 0x0101_7d00;
 const POSITION_NAME: u32 = 0x010c_6220;
@@ -3271,7 +3270,16 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
         0
     };
     e.mem.set_u32(base + 0x248, matching);
-    e.call(POSE_LOADER_LOAD, &args![POSE_LOADER, name, base + 0x250]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2760,
+        crate::shader::d3d_shader_factory::pointer_map_get_at_ref(
+            e,
+            Ptr::new(POSE_LOADER),
+            name,
+            Ptr::new(base + 0x250),
+        )
+    );
     let candidates = e.mem.u32(base + 0x250);
     if candidates == 0 {
         return;
@@ -4726,7 +4734,16 @@ pub fn destroy_controller_members(e: &mut Engine, this: Ptr) {
         }
     }
     let name = e.mem.u32(base + 0x24c);
-    e.call(POSE_LOADER_LOAD, &args![POSE_LOADER, name, base + 0x250]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2760,
+        crate::shader::d3d_shader_factory::pointer_map_get_at_ref(
+            e,
+            Ptr::new(POSE_LOADER),
+            name,
+            Ptr::new(base + 0x250),
+        )
+    );
     let candidates = e.mem.u32(base + 0x250);
     if candidates != 0 && e.mem.u32(candidates + 4) == 2 {
         let name = e.mem.u32(base + 0x24c);
@@ -4952,9 +4969,15 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
 
     let share_slot = base + 0x2a4;
     let name_word = e.mem.u32(base + 0x2a0);
-    e.call(
-        POSE_LOADER_LOAD,
-        &args![0x011b_0300u32, name_word, share_slot],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_2760,
+        crate::shader::d3d_shader_factory::pointer_map_get_at_ref(
+            e,
+            Ptr::new(0x011b_0300u32),
+            name_word,
+            Ptr::new(share_slot),
+        )
     );
     if e.mem.u32(share_slot) == 0 {
         let object = engine_core::typed_call!(
