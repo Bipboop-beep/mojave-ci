@@ -126,31 +126,21 @@ pub fn hk_cpu_world_linear_cast_job(e: &mut Engine, second: u32, job: Ptr) -> u3
                     store_vec(e, f + SWEEP, centre);
                     store_vec(e, f + SWEEP + 0x10, moved);
                     store_vec(e, f + SWEEP + 0x20, extent);
-                    e.call(
-                        0x00d1_cc50,
-                        &args![
-                            Ptr::<()>::new(first_target),
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_cc50, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_padded_ray_float16(e,crate::word_as(Ptr::<()>::new(first_target)),crate::word_as(f + BOX),crate::word_as(Ptr::<()>::new(f + SWEEP)),crate::word_as(Ptr::<()>::new(f + LISTENERS + 8)),crate::word_as(0.0f32),crate::word_as(Ptr::<()>::new(0u32)),crate::word_as(0i32)); registers Ptr::<()>::new(first_target),
                             f + BOX,
                             Ptr::<()>::new(f + SWEEP),
                             Ptr::<()>::new(f + LISTENERS + 8),
                             0.0f32,
                             Ptr::<()>::new(0u32),
-                            0i32
-                        ],
-                    )
+                            0i32)
                     .u32();
-                    e.call(
-                        0x00d1_c2b0,
-                        &args![
-                            Ptr::<()>::new(second_target),
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_c2b0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_padded_ray_narrow(e,crate::word_as(Ptr::<()>::new(second_target)),crate::word_as(f + BOX),crate::word_as(Ptr::<()>::new(f + SWEEP)),crate::word_as(Ptr::<()>::new(f + LISTENERS + 0xc)),crate::word_as(0.0f32),crate::word_as(Ptr::<()>::new(0u32)),crate::word_as(0i32)); registers Ptr::<()>::new(second_target),
                             f + BOX,
                             Ptr::<()>::new(f + SWEEP),
                             Ptr::<()>::new(f + LISTENERS + 0xc),
                             0.0f32,
                             Ptr::<()>::new(0u32),
-                            0i32
-                        ],
-                    )
+                            0i32)
                     .u32();
                 }
                 let third_target = e.mem.u32(job + 0x38);

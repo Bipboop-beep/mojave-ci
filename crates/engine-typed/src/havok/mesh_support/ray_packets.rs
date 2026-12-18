@@ -186,29 +186,9 @@ fn partition(
                         .set_u32(f + 64 + i * 4, if dst == 0 { 0 } else { dst + offset });
                 }
                 if packed {
-                    e.call(
-                        0x00d1_bfa0,
-                        &args![
-                            Ptr::<()>::new(tree),
-                            Ptr::<()>::new(ray),
-                            Ptr::<()>::new(subtree),
-                            Ptr::<()>::new(f + 112),
-                            Ptr::<()>::new(f + 64),
-                            Ptr::<()>::new(f + 80)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_bfa0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_narrow(e,crate::word_as(Ptr::<()>::new(tree)),crate::word_as(Ptr::<()>::new(ray)),crate::word_as(Ptr::<()>::new(subtree)),crate::word_as(Ptr::<()>::new(f + 112)),crate::word_as(Ptr::<()>::new(f + 64)),crate::word_as(Ptr::<()>::new(f + 80))));
                 } else {
-                    e.call(
-                        0x00d1_ca00,
-                        &args![
-                            Ptr::<()>::new(tree),
-                            Ptr::<()>::new(ray),
-                            Ptr::<()>::new(subtree),
-                            Ptr::<()>::new(f + 112),
-                            Ptr::<()>::new(f + 64),
-                            Ptr::<()>::new(f + 80)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_ca00, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_float16(e,crate::word_as(Ptr::<()>::new(tree)),crate::word_as(Ptr::<()>::new(ray)),crate::word_as(Ptr::<()>::new(subtree)),crate::word_as(Ptr::<()>::new(f + 112)),crate::word_as(Ptr::<()>::new(f + 64)),crate::word_as(Ptr::<()>::new(f + 80))));
                 }
                 for i in 0..active {
                     e.mem.set_u32(

@@ -5021,6 +5021,7 @@ fn animation_decompress_ov2() {
         3 => prepare_the_decompression_record_sits_at_0x10_of_the_exe_frame(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e5_1660, 0x00e5_92a0])
     .run()
     .assert_same();
 }
@@ -5230,6 +5231,7 @@ fn animation_hka_spline_compressed_animation_constructor() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_constructor_builds_the_params_runs_initialize_and_destroys_them(e))
+       .goes_by_address(&[0x00e2_f500])
        .run().assert_same();
 }
 
@@ -5286,6 +5288,7 @@ fn animation_decompress() {
         3 => prepare_decompress_of_a_nan_range_quantises_to_zero_and_zero_rows_decode_nothing(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e5_1a60, 0x00e5_1660])
     .run()
     .assert_same();
 }

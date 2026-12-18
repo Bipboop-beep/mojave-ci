@@ -222,7 +222,6 @@ const ABS_MASK_UTILITY: u32 = 0x0101_7d10;
 const BOX_FACTOR: u32 = 0x010d_1020;
 const BOX_START: u32 = 0x0126_7e30;
 const BUILD_INDICES_FLOAT: u32 = 0x0106_ea1c;
-const CALC_AABB: u32 = 0x00cb_eb70;
 const CENTRE: u32 = 0x10;
 const CHECK_POINT_INSIDE_TRIANGLE: u32 = 0x00de_a6b0;
 const CLIP_SEPARATOR: u32 = 0x0106_3cd8;
@@ -337,8 +336,6 @@ const PROJECTION_DIVISORS: [(u32, u32); 9] = [
 ];
 const QUARTER_D: u32 = 0x0102_90b0;
 const QUERY_NEAREST: u32 = 0x00d1_dbb0;
-const QUERY_TREE_COLLISION: u32 = 0x00d1_d5a0;
-const QUERY_TREE_COLLISION_POINTERS: u32 = 0x00d1_d890;
 const REFERENCED_OBJECT_ADD: u32 = 0x00c9_0510;
 const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
 const REMOVING_TEXT: u32 = 0x010e_b098;
@@ -7342,7 +7339,7 @@ pub fn mesh_split_geometry(
                     );
                 }
                 array_push_triangle(e, pieces, corners);
-                e.call(CALC_AABB, &args![corners, 3u32, bounds]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(corners),crate::word_as(3u32),crate::word_as(bounds)));
                 let padding = e.mem.f32(0x0101_1d78);
                 let maximum = load4(e, bounds + 0x10);
                 store4(e, bounds + 0x10, add4([padding; 4], maximum));
@@ -9224,7 +9221,7 @@ pub fn mesh_split_parts(e: &mut Engine, this: Ptr, first_part: u32, second_part:
                 e.inline_helper().call(0x00e1_5e50, &parameters);
             };
             e.mem.set_u32(pairs + 4, 0);
-            e.call(QUERY_TREE_COLLISION, &args![t + 0x40, t + 0x40, pairs]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d5a0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_uint(e,crate::word_as(t + 0x40),crate::word_as(t + 0x40),crate::word_as(pairs)));
             let mut index = 0u32;
             if e.mem.i32(pairs + 4) > 0 {
                 loop {
@@ -9925,7 +9922,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             let mut triangle = e.mem.u32(c + MESH_TRIANGLE_HEAD);
             while triangle != 0 {
                 offset_prism_points(e, triangle, points);
-                e.call(CALC_AABB, &args![points, 6u32, bounds]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(points),crate::word_as(6u32),crate::word_as(bounds)));
                 let allocator = memory_allocator(e);
                 let capacity = e.mem.u32(boxes + 8) & 0x3fff_ffff;
                 if e.mem.u32(boxes + 4) == capacity {
@@ -9988,7 +9985,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
                     vertex = e.mem.u32(vertex + ELEMENT_NEXT);
                 }
                 if e.mem.u32(collector + 12) != 0 {
-                    e.call(QUERY_TREE_COLLISION_POINTERS, &args![tree, tree, collector]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d890, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_ov2_uint(e,crate::word_as(tree),crate::word_as(tree),crate::word_as(collector)));
                 }
                 let mut vertex = e.mem.u32(c + MESH_VERTEX_HEAD);
                 while vertex != 0 {

@@ -10,8 +10,6 @@ struct Located {
     next: u32,
     previous: u32,
 }
-const CALC_AABB: u32 = 0x00cb_eb70;
-const CALC_AABB_OF_POINTERS: u32 = 0x00cb_ebf0;
 const ELEMENT_NEXT: u32 = 0;
 const ELEMENT_PREVIOUS: u32 = 4;
 const ERROR_REPORTER: u32 = 0x0126_8360;
@@ -2330,7 +2328,7 @@ pub fn mesh_enumerate_triangle_overlaps(
         e.mem.set_u32(collector + 4, 0);
         e.mem.set_u32(collector + 8, 0);
         e.mem.set_u32(collector + 0xc, 0x8000_0000);
-        e.call(CALC_AABB, &args![query, 3u32, aabb]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(query),crate::word_as(3u32),crate::word_as(aabb)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d1_d570,
@@ -2412,7 +2410,7 @@ pub fn get_loop_surface_area(e: &mut Engine, edges: Ptr) -> f32 {
         }
         let positions = e.mem.u32(array);
         let size = e.mem.u32(array + 4);
-        e.call(CALC_AABB, &args![positions, size, aabb]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(positions),crate::word_as(size),crate::word_as(aabb)));
         let minimum = load_vec(e, aabb);
         let maximum = load_vec(e, aabb + 0x10);
         let extent = sub_ps(maximum, minimum);
@@ -2629,7 +2627,7 @@ pub fn mesh_rebuild_triangles_tree(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(pointers + 4 * slot, position);
             }
             if is_normalized_3(e, triangle + TRIANGLE_PLANE, flag, tolerance) {
-                e.call(CALC_AABB_OF_POINTERS, &args![pointers, 3u32, bounds]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ebf0, crate::havok::animation_and_bounds::hkaabbutil_sweep::bounds_of_pointed_to_vectors_for_no_vectors(e,crate::word_as(pointers),crate::word_as(3u32),crate::word_as(bounds)));
                 let minimum = load_vec(e, bounds);
                 let maximum = load_vec(e, bounds + 0x10);
                 let extent = sub_ps(minimum, maximum);
@@ -3364,7 +3362,7 @@ pub fn hkgp_mesh_prism_shape_get_bounding_box(e: &mut Engine, this: Ptr, out: Pt
             point[3] = f32::from_bits(index | 0x3f00_0000);
             store_vec(e, local.addr() + 0x10 * index, point);
         }
-        e.call(CALC_AABB, &args![local, 6u32, out]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(local),crate::word_as(6u32),crate::word_as(out)));
     });
     out
 }

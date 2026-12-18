@@ -32,10 +32,8 @@ struct RecomposeInput {
     dynamic_range: u32,
 }
 const ALIGNMENTS: u32 = 0x010e_b3b8;
-const ANIMATION_CONSTRUCTOR: u32 = 0x00e2_f500;
 const AVERAGE_SLOT: u32 = 0x90;
 const BLOCK_BYTES: u32 = 0x64;
-const BLOCK_DECODE: u32 = 0x00e5_1a60;
 const BLOCK_SIZE: u32 = 0x2c;
 const BOX_MAXIMUM_START: u32 = 0x0104_e148;
 const BOX_MINIMUM_START: u32 = 0x0104_da48;
@@ -72,7 +70,6 @@ const HIGHEST_COPY: u32 = 0x180;
 const HIGHEST_SLOT: u32 = 0xb0;
 const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 const IDENTITY_SCALE: u32 = 0x0126_8720;
-const INVERSE_DELTA_TRANSFORM: u32 = 0x00e5_92a0;
 const KNOT_ARRAYS: u32 = 0xe8;
 const KNOT_COUNT_SLOT: u32 = 0x74;
 const KNOT_READ: u32 = 0x00e3_2f10;
@@ -153,7 +150,6 @@ const TRACK_DESCRIPTION: u32 = 0x4c;
 const TRANSFORM_SIZE: i32 = 0x30;
 const TWO_POW_32_F32: u32 = 0x0109_9378;
 const UNSIGNED_BIAS: u32 = 0x0109_9378;
-const WAVELET_EXPAND_REAL: u32 = 0x00e5_1660;
 const WAVELET_LABEL_CACHE: u32 = 0x010e_b370;
 const WAVELET_LABEL_DECOMPRESS: u32 = 0x010e_b398;
 const WAVELET_LABEL_DECOMPRESS_CHUNK: u32 = 0x010e_b324;
@@ -2977,14 +2973,10 @@ pub fn decompress(
                 quantised = quantised.wrapping_sub(1);
                 e.mem.set_u32(parameters + 4, quantised);
             }
-            let used = e
-                .call(BLOCK_DECODE, &args![stream, parameters, scratch, step])
+            let used = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1a60, crate::havok::animation_and_bounds::hkablockdecode_packed_samples::hk_block_decode(e,crate::word_as(stream),crate::word_as(parameters),crate::word_as(scratch),crate::word_as(step)); registers stream, parameters, scratch, step)
                 .u32();
             stream = stream.wrapping_add(used);
-            e.call(
-                WAVELET_EXPAND_REAL,
-                &args![scratch, bytes, row_at, block_size],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1660, crate::havok::animation_and_bounds::hkaexpandreal_packed_samples::hk_expand_real(e,crate::word_as(scratch),crate::word_as(bytes),crate::word_as(row_at),crate::word_as(block_size)));
             engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1140, crate::havok::geometry_support::wavelet_analysis::forward_transform_of_eight_sums_the_rows(e,crate::word_as(row_at),crate::word_as(block_size)));
             row = row.wrapping_add(1);
             row_at = row_at.wrapping_add(block_size.wrapping_mul(4));
@@ -3839,7 +3831,7 @@ pub fn hka_spline_compressed_animation_constructor(
     settings: u32,
 ) -> u32 {
     let this = this.addr();
-    e.call(ANIMATION_CONSTRUCTOR, &args![this, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_f500, crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(e,crate::word_as(this),crate::word_as(source)));
     e.mem.set_u32(this, COMPRESSION_VTABLE);
     for at in [0x44, 0x50, 0x5c, 0x68, 0x74] {
         init_array(e, this + at);
@@ -4554,11 +4546,8 @@ pub fn decompress_ov2(
             e.mem.set_u8(record + 1, second_byte);
             e.mem.set_u32(record + 4, from_second);
             e.mem.set_u32(record + 8, from_first);
-            e.call(
-                WAVELET_EXPAND_REAL,
-                &args![data.addr().wrapping_add(offset), record, dest, frames],
-            );
-            e.call(INVERSE_DELTA_TRANSFORM, &args![dest, frames]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1660, crate::havok::animation_and_bounds::hkaexpandreal_packed_samples::hk_expand_real(e,crate::word_as(data.addr().wrapping_add(offset)),crate::word_as(record),crate::word_as(dest),crate::word_as(frames)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_92a0, crate::havok::animation_and_bounds::hkadelta_packed_samples::hk_inverse_delta_transform(e,crate::word_as(dest),crate::word_as(frames)));
             dest = dest.wrapping_add(stride.wrapping_mul(4));
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::havok::FAMILY,

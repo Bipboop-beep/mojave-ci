@@ -1635,10 +1635,7 @@ pub fn hkaabbtreequeryutils_invoke(
     collectors: Ptr,
     fractions: Ptr,
 ) {
-    e.call(
-        0x00d1_bfa0,
-        &args![tree, start, stop, rays, collectors, fractions],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_bfa0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_narrow(e,crate::word_as(tree),crate::word_as(start),crate::word_as(stop),crate::word_as(rays),crate::word_as(collectors),crate::word_as(fractions)));
 }
 
 // Typed from 00d1d4a0
@@ -1646,17 +1643,12 @@ pub fn hkaabbtreequeryutils_query(e: &mut Engine, tree: Ptr, query: Ptr, array: 
     if tree.addr() == 0 {
         return 0;
     }
-    e.call(
-        0x00d1_c560,
-        &args![
-            tree,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_c560, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::query_aabb_narrow_applies_scale_and_offset(e,crate::word_as(tree),crate::word_as(query),crate::word_as(Ptr::<()>::new(0)),crate::word_as(array),crate::word_as(Ptr::<()>::new(0)),crate::word_as(0i32)); registers tree,
             query,
             Ptr::<()>::new(0),
             array,
             Ptr::<()>::new(0),
-            0i32
-        ],
-    )
+            0i32)
     .u32()
 }
 
@@ -1671,17 +1663,12 @@ pub fn hkaabbtreequeryutils_query_2(
     if tree.addr() == 0 {
         return 0;
     }
-    e.call(
-        0x00d1_c560,
-        &args![
-            tree,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_c560, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::query_aabb_narrow_applies_scale_and_offset(e,crate::word_as(tree),crate::word_as(query),crate::word_as(Ptr::<()>::new(0)),crate::word_as(Ptr::<()>::new(0)),crate::word_as(cursor),crate::word_as(max_count)); registers tree,
             query,
             Ptr::<()>::new(0),
             Ptr::<()>::new(0),
             cursor,
-            max_count
-        ],
-    )
+            max_count)
     .u32()
 }
 
@@ -1690,17 +1677,12 @@ pub fn hkaabbtreequeryutils_query_3(e: &mut Engine, tree: Ptr, query: Ptr, colle
     if tree.addr() == 0 {
         return 0;
     }
-    e.call(
-        0x00d1_c560,
-        &args![
-            tree,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_c560, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::query_aabb_narrow_applies_scale_and_offset(e,crate::word_as(tree),crate::word_as(query),crate::word_as(collector),crate::word_as(Ptr::<()>::new(0)),crate::word_as(Ptr::<()>::new(0)),crate::word_as(0i32)); registers tree,
             query,
             collector,
             Ptr::<()>::new(0),
             Ptr::<()>::new(0),
-            0i32
-        ],
-    )
+            0i32)
     .u32()
 }
 
@@ -1714,10 +1696,7 @@ pub fn hkaabbtreequeryutils_invoke_2(
     collectors: Ptr,
     fractions: Ptr,
 ) {
-    e.call(
-        0x00d1_ca00,
-        &args![tree, start, stop, rays, collectors, fractions],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_ca00, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_four_rays_float16(e,crate::word_as(tree),crate::word_as(start),crate::word_as(stop),crate::word_as(rays),crate::word_as(collectors),crate::word_as(fractions)));
 }
 
 // Typed from 00d1d540
@@ -1731,17 +1710,12 @@ pub fn hkaabbtreequeryutils_query_4(
     if tree.addr() == 0 {
         return 0;
     }
-    e.call(
-        0x00d1_ce50,
-        &args![
-            tree,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_ce50, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::query_aabb_float16(e,crate::word_as(tree),crate::word_as(query),crate::word_as(Ptr::<()>::new(0)),crate::word_as(Ptr::<()>::new(0)),crate::word_as(cursor),crate::word_as(max_count)); registers tree,
             query,
             Ptr::<()>::new(0),
             Ptr::<()>::new(0),
             cursor,
-            max_count
-        ],
-    )
+            max_count)
     .u32()
 }
 
@@ -1755,17 +1729,12 @@ pub fn hk_aabb_tree_query_utils_query_aabb_uint(
     if tree.addr() == 0 {
         return 0;
     }
-    e.call(
-        0x00d1_d240,
-        &args![
-            tree,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d240, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::query_aabb_wide(e,crate::word_as(tree),crate::word_as(query),crate::word_as(collector),crate::word_as(Ptr::<()>::new(0)),crate::word_as(Ptr::<()>::new(0)),crate::word_as(0i32)); registers tree,
             query,
             collector,
             Ptr::<()>::new(0),
             Ptr::<()>::new(0),
-            0i32
-        ],
-    )
+            0i32)
     .u32()
 }
 

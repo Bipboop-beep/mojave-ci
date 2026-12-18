@@ -3821,6 +3821,7 @@ fn mesh_hkgp_mesh_prism_shape_get_bounding_box() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_hkgp_mesh_prism_shape_get_bounding_box_boxes_the_six_points(e))
+    .goes_by_address(&[0x00cb_eb70])
     .run()
     .assert_same();
 }
@@ -4184,6 +4185,7 @@ fn mesh_hkgp_mesh_constructor() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_hkgp_mesh_constructor_sets_up_the_empty_mesh(e))
+        .goes_by_address(&[0x00d9_c110])
         .run()
         .assert_same();
 }
@@ -4287,6 +4289,7 @@ fn mesh_mesh_enumerate_triangle_overlaps() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mesh_enumerate_triangle_overlaps_collects_the_triangles_that_overlap(e))
+    .goes_by_address(&[0x00cb_eb70])
     .run()
     .assert_same();
 }
@@ -4409,6 +4412,7 @@ fn mesh_get_loop_surface_area() {
             1 => prepare_get_loop_surface_area_sums_the_extent_of_the_edge_positions(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cb_eb70])
         .run()
         .assert_same();
 }
@@ -4808,6 +4812,7 @@ fn mesh_mesh_rebuild_triangles_tree() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mesh_rebuild_triangles_tree_builds_the_tree_from_padded_boxes(e))
+    .goes_by_address(&[0x00cb_ebf0, 0x00d9_d650])
     .run()
     .assert_same();
 }

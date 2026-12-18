@@ -101,7 +101,6 @@ const FIND_BEST_CANDIDATE: u32 = 0x00ce_11f0;
 const FIXED_CONSTRAINT_RTTI: u32 = 0x0126_8628;
 const FIXED_CONSTRAINT_STRENGTH: u32 = 0x0101_7870;
 const FIXED_STRING_EQUALS: u32 = 0x00a3_05e0;
-const FOOT_ELEMENT_INIT: u32 = 0x00cd_8820;
 const FOOT_HEIGHT_LIMIT: u32 = 0x0126_7dd8;
 const FOOT_HEIGHT_SCALE: u32 = 0x0126_7dc0;
 const FOOT_INPUT_FIRST: u32 = 0x0126_7d48;
@@ -111,7 +110,6 @@ const FOOT_INPUT_FLOATS: [(u32, u32); 4] = [
     (0x0126_7d6c, 0x78),
     (0x0126_7d78, 0x74),
 ];
-const FOOT_RECORD_INIT: u32 = 0x00cd_8920;
 const FOOT_RECORD_SIZE: u32 = 0x78;
 const FOOT_TIMER: u32 = 0x00aa_12f0;
 const FOOT_TIME_SCALE: u32 = 0x0101_7b70;
@@ -139,7 +137,6 @@ const LINE_DEFAULT_WEIGHT: u32 = 0x0101_6264;
 const LOGGER: u32 = 0x0126_8360;
 const LOOK_AT_ANGLE_LIMIT: u32 = 0x0126_7d3c;
 const LOOK_AT_REFERENCE: u32 = 0x0126_7e30;
-const LOOK_AT_SOLVE: u32 = 0x00ce_0290;
 const LOOK_IK_POSE_X: u32 = 0x0105_0c98;
 const LOOK_IK_POSE_Y: u32 = 0x0105_0c48;
 const MAPPED_TYPE: u32 = 0x0126_83c8;
@@ -1328,18 +1325,12 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
         )
     ))
     .u32();
-    let answer = e
-        .call(
-            LOOK_AT_SOLVE,
-            &args![
-                solved_byte,
+    let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_0290, crate::havok::animation_and_bounds::hkalookatiksolver_look_at::hka_look_at_ik_solver_solve(e,crate::word_as(solved_byte),crate::word_as(input),crate::word_as(target),crate::word_as(1.0f32.to_bits()),crate::word_as(bone_info),crate::word_as(0u32)); registers solved_byte,
                 input,
                 target,
                 1.0f32.to_bits(),
                 bone_info,
-                0u32
-            ],
-        )
+                0u32)
         .u32();
     let solved = e.mem.u8(answer) != 0;
     let pose = e.mem.u32(block);
@@ -3878,7 +3869,7 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
     }
     e.with_stack(FOOT_RECORD_SIZE, |e, record| {
         let record = record.addr();
-        e.call(FOOT_RECORD_INIT, &args![record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_8920, crate::havok::animation_and_bounds::hkafootplacementiksolver_sweep::the_second_constructor_sets_words_vectors_and_floats(e,crate::word_as(record)));
         let succeeded = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_7ac0, crate::havok::ragdoll_controller_ops::bhkragdollcontroller_ragdoll_pose::resolve_leg_bones(e,crate::word_as(this),crate::word_as(record),crate::word_as(setup)));
         let mappers = e.mem.u32(base + 0x2a4);
         let skeleton = e.mem.u32(mappers + 0xc);
@@ -3979,7 +3970,7 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
                     let allocator = e.mem.u32(router + 0x10);
                     let block = e.vcall(allocator, 4, &args![0xf0u32]).u32();
                     e.mem.set_u16(block + 4, 0xf0);
-                    let object = e.call(FOOT_ELEMENT_INIT, &args![block, record]).u32();
+                    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_8820, crate::havok::animation_and_bounds::hkafootplacementiksolver_sdk::the_first_constructor_is_reachable_through_the_uniform_form(e,crate::word_as(block),crate::word_as(record)); registers block, record).u32();
                     let data = e.mem.u32(base + 0x22c);
                     e.mem.set_u32(data + offset, object);
                 }

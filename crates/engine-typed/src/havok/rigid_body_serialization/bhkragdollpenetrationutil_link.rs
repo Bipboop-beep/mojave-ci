@@ -128,8 +128,7 @@ fn update_system(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u3
         let detector = e.get(system, ConstrainedSystem::pDetectionUtil);
         let output = system.addr() + 0x14;
         let answer = e.with_stack(4, |e, result| {
-            let pointer = e
-                .call(DETECT_PENETRATION, &args![detector, result, input, output])
+            let pointer = engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fb00, crate::havok::animation_and_bounds::hkadetectragdollpenetration_animation_contacts::hka_detect_ragdoll_penetration_detect_penetration(e,crate::word_as(detector),crate::word_as(result),crate::word_as(input),crate::word_as(output)); registers detector, result, input, output)
                 .u32();
             e.mem.u8(pointer) != 0
         });
@@ -150,7 +149,6 @@ fn update_system(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>, index: u3
     });
 }
 
-const DETECT_PENETRATION: u32 = 0x00d1_fb00;
 
 const GET_TIMER: u32 = 0x00aa_4d80;
 

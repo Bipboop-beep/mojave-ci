@@ -39,7 +39,6 @@ fn addss(dest: Vec4, source: Vec4) -> Vec4 {
     ]
 }
 
-const BASE_ANIMATION_COPY: u32 = 0x00e2_f500;
 
 fn reserve_block(e: &mut Engine, allocator: u32, array: u32, count: i32, size: i32) {
     let flags = e.mem.u32(array.wrapping_add(8));
@@ -120,7 +119,7 @@ pub fn copy_constructor_allocates_and_copies_both_arrays(
     source: u32,
 ) -> u32 {
     let this = this.addr();
-    e.call(BASE_ANIMATION_COPY, &args![this, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_f500, crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(e,crate::word_as(this),crate::word_as(source)));
     e.mem.set_u32(this, 0x010e_5474);
     e.mem.set_u32(this.wrapping_add(0x28), 0);
     e.mem.set_u32(this.wrapping_add(0x2c), 0);

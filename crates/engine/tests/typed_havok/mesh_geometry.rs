@@ -7363,6 +7363,7 @@ fn mesh_mesh_create_offset() {
             1 => prepare_mesh_create_offset_00e1c940_moves_the_clone_along_its_vertex_normals(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00d9_c110, 0x00cb_eb70, 0x00d9_d650, 0x00d1_d890])
         .run()
         .assert_same();
 }
@@ -7466,6 +7467,7 @@ fn mesh_mesh_split_parts() {
     .setup(|e, _| {
         prepare_mesh_split_parts_00e1aec0_splits_the_second_part_where_the_first_cuts_it(e)
     })
+    .goes_by_address(&[0x00d1_d5a0])
     .run()
     .assert_same();
 }
@@ -7588,6 +7590,7 @@ fn mesh_mesh_split_geometry() {
         1 => prepare_mesh_split_geometry_00e160f0_cuts_the_pieces_along_the_candidates(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_eb70])
     .run()
     .assert_same();
 }
@@ -7666,6 +7669,7 @@ fn mesh_mesh_append_from_geometry() {
         }
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d9_c110])
     .run()
     .assert_same();
 }

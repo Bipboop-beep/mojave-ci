@@ -17,7 +17,6 @@ use engine_core::typed_call;
 
 type Vec4 = [f32; 4];
 
-const AABB_TREE_CAST_RAY: u32 = 0x00d1_bd00;
 
 const KD_TREE_CAST_RAY: u32 = 0x00d9_8ca0;
 
@@ -431,16 +430,7 @@ pub fn cast_ray(e: &mut Engine, this: Ptr, ray: u32, filter_source: u32, collect
         profile_record(e, LABEL_INACTIVE_TREE_SPLIT);
         if e.mem.u8(base + 0x24) != 0 {
             let inactive_tree = e.mem.u32(base + 0xc);
-            e.call(
-                AABB_TREE_CAST_RAY,
-                &args![
-                    inactive_tree,
-                    ray,
-                    ray + 0x10,
-                    ray_collector + 4,
-                    1.0f32.to_bits()
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_bd00, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_ray_narrow(e,crate::word_as(inactive_tree),crate::word_as(ray),crate::word_as(ray + 0x10),crate::word_as(ray_collector + 4),crate::word_as(1.0f32.to_bits())));
         }
         profile_record(e, LABEL_SPLIT_END);
     });
