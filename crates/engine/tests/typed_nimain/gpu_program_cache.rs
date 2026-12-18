@@ -741,7 +741,7 @@ fn cache_load_save_append_and_entries() {
         gpu_program_cache::save(Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILE_GET_FILE, CREATE_DIRECTORY])
+    .goes_by_address(&[FILE_GET_FILE, CREATE_DIRECTORY, SAVE_HEADER_BYTES])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_cache_world(e);

@@ -56,7 +56,6 @@ const NEW_STRING_ARRAY: u32 = 0x00a6_3ae0;
 const FREE_STRING_ARRAY: u32 = 0x00a6_44a0;
 const LOAD_FLAG_BYTE: u32 = 0x00a5_7580;
 const LOAD_VERSION_WORD: u32 = 0x00a5_75b0;
-const SAVE_HEADER_BYTES: u32 = 0x00e9_84d0;
 const RESOURCE_GET_FIELD_1C: u32 = 0x00be_0ad0;
 
 const SLOT_DELETE: u32 = 0x00;
@@ -702,7 +701,11 @@ pub fn save(e: &mut Engine, this: Ptr) -> bool {
         return false;
     }
     let length = cstr_len(e, TEXT_CACHE_FILE) + 1;
-    e.call(SAVE_HEADER_BYTES, &args![file, TEXT_CACHE_FILE, length]);
+    let _: u32 = typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_84d0,
+        crate::shader::d3d_vb_blocks::stream_invoke_and_advance(e, file, TEXT_CACHE_FILE, length)
+    );
     e.with_stack(8, |e, locals| {
         let l = locals.addr();
         e.mem.set_u8(l, 1);

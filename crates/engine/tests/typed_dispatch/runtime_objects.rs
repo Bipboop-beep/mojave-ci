@@ -949,7 +949,7 @@ fn ni_fixed_string_update_body_paths() {
         ],
         false,
     )
-    .goes_by_address(&[0x00aa_04e0])
+    .goes_by_address(&[0x00aa_04e0, 0x00e8_91f0, 0x00e8_9220])
     .run()
     .assert_same();
 }

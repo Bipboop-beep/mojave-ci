@@ -789,6 +789,7 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_stage_construct(Ptr) -> Ptr
     ))
     .family(&RENDER)
+    .goes_by_address(&[POOL_ALLOC_STAGE])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         setup_dx9_world(e, 0, 0);
@@ -853,7 +854,7 @@ fn dx9_creators_and_stage_helpers() {
         dx9_buffer_data::texture_stage_destruct(Ptr)
     ))
     .family(&RENDER)
-    .goes_by_address(&[RELEASE_GLOBAL_CONST])
+    .goes_by_address(&[RELEASE_GLOBAL_CONST, POOL_RELEASE_STAGE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

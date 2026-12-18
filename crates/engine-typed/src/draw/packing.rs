@@ -127,7 +127,6 @@ pub fn unlock_vertices(e: &mut Engine, this: Ptr, buffer: u32) -> bool {
 /// `cdecl`, five words).
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const RECORD_LOCK: u32 = 0x00e9_87c0;
 const NEW_CHIP: u32 = 0x0053_7d60;
 
 // Typed from 00e95550
@@ -164,8 +163,8 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
         let chip_slot = locals + 4;
         let second_slot = locals + 8;
         let offset_slot = locals + 0xc;
-        let flag_word =
-            (key_word & 0xffff_ff00) | u32::from(e.mem.u8(buffer_data.wrapping_add(0x14)));
+        let write_only = e.mem.u8(buffer_data.wrapping_add(0x14));
+        let flag_word = (key_word & 0xffff_ff00) | u32::from(write_only);
         if streams > 1 {
             if u32::from(e.mem.u16(base.wrapping_add(0x34))) < streams {
                 { let arg0 = base.wrapping_add(0x2c); let arg1 = streams; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_0180, crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
@@ -195,12 +194,20 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
                 );
             }
             let record = e.mem.u32(record_slot);
-            let locked = e
-                .call(
-                    RECORD_LOCK,
-                    &args![record, size, offset_slot, second_slot, 1u32, flag_word],
-                )
-                .u32();
+            let locked = typed_call!(
+                crate::shader::FAMILY,
+                0x00e9_87c0,
+                crate::shader::d3d_vb_blocks::dynamic_vb_alloc_range(
+                    e,
+                    Ptr::new(record),
+                    size,
+                    offset_slot,
+                    second_slot,
+                    1u8,
+                    write_only
+                );
+                words record, size, offset_slot, second_slot, 1u32, flag_word
+            );
             let cursor = e.mem.u32(base.wrapping_add(0x4c));
             let chips = e.mem.u32(base.wrapping_add(0x40));
             let mut chip = e.mem.u32(chips.wrapping_add(cursor.wrapping_mul(4)));
@@ -260,12 +267,20 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             );
         }
         let record = e.mem.u32(record_slot);
-        let locked = e
-            .call(
-                RECORD_LOCK,
-                &args![record, size, offset_slot, second_slot, 0u32, flag_word],
-            )
-            .u32();
+        let locked = typed_call!(
+            crate::shader::FAMILY,
+            0x00e9_87c0,
+            crate::shader::d3d_vb_blocks::dynamic_vb_alloc_range(
+                e,
+                Ptr::new(record),
+                size,
+                offset_slot,
+                second_slot,
+                0u8,
+                write_only
+            );
+            words record, size, offset_slot, second_slot, 0u32, flag_word
+        );
         e.call(MAP_GET_AT, &args![base.wrapping_add(0x1c), key, chip_slot]);
         let mut chip = e.mem.u32(chip_slot);
         if chip == 0 {
@@ -679,7 +694,6 @@ pub fn pack_stream(
 /// The buffer data's stream count set (`00e8ef10`, `thiscall`, the count), `RemoveIB` (`00e8eee0`),
 /// the vertex packer (`00e8c820`, on the renderer's +0x8bc, six words) and the index buffer maker
 /// (`00e8f200`, on the renderer's +0x8c0, seven words).
-const VERTEX_PACK: u32 = 0x00e8_c820;
 const INDEX_PACK: u32 = 0x00e8_f200;
 /// The cap on the texture-set count (`011bf558`) and whether the device is Direct3D 9Ex (`0126f0d0`).
 const TEXTURE_SET_LIMIT: u32 = 0x011b_f558;
@@ -834,12 +848,20 @@ pub fn pack_skinned(
                     return false;
                 }
                 let vertex_packer = e.mem.u32(this.addr().wrapping_add(0x8bc));
-                if e.call(
-                    VERTEX_PACK,
-                    &args![vertex_packer, g, passed, s, mask, target, 0u32],
-                )
-                .u32()
-                    == 0
+                if typed_call!(
+                    crate::shader::FAMILY,
+                    0x00e8_c820,
+                    crate::shader::d3d_stage_state_pool::vb_manager_pack_skinned_vertices(
+                        e,
+                        Ptr::new(vertex_packer),
+                        g,
+                        passed,
+                        s,
+                        mask,
+                        target,
+                        0u32
+                    )
+                ) == 0
                 {
                     return false;
                 }

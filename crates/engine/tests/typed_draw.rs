@@ -142,7 +142,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00e6_9b40, answer_at::<0x634>);
     e.register(0x00e7_a200, answer_at::<0x638>);
     e.register(0x00a8_55f0, answer_at::<0x63c>);
-    e.register(0x00e8_c820, answer_at::<0x644>);
     e.register(0x00e8_f200, answer_at::<0x648>);
     e.register(0x00e8_c1e0, answer_at::<0x64c>);
     e.register(0x0043_b300, answer_at::<0x650>);
@@ -198,14 +197,6 @@ fn stand_ins(e: &mut Engine) {
         let block = e.mem.u32(RETS + 0x700);
         e.mem.set_u32(a[3], block);
         ret(e.mem.u32(RETS + 0x704))
-    });
-    // The buffer record's lock (00e987c0, `thiscall(record, size, offset out, second out, flag, key)`): the
-    // offset and the second word written, the locked buffer from the table.
-    e.register(0x00e9_87c0, |e, a| {
-        mark(e, a);
-        e.mem.set_u32(a[2], 0x60);
-        e.mem.set_u32(a[3], 0x0b0f_0003);
-        ret(e.mem.u32(RETS + 0x628))
     });
     // `CreateVertexDeclaration` (`(device, elements, out)`): the out word written, the answer from the
     // table.
@@ -1652,8 +1643,13 @@ fn create_chip() {
             set(e, data + 0xc, 0);
         }
         // The map answers a record (or none), the chip map a chip (or none).
+        let dev = e.mem.u32(group + 8);
         let record = e.mem.alloc(0x18);
+        set(e, record + 8, 0x800);
+        set(e, record + 0xc, dev);
         let chip = e.mem.alloc(0x18);
+        set(e, chip + 8, 0x800);
+        set(e, chip + 0xc, dev);
         set(
             e,
             RETS + 0x65c,
@@ -1663,7 +1659,6 @@ fn create_chip() {
                 _ => chip,
             },
         );
-        set(e, RETS + 0x628, 0x0b0f_0000);
         set(e, RETS + 0x62c, chip);
         // The arrays: the slot at the cursor filled or not, the cursor at `c.word(5)`.
         if c.word(4) != 0 {
@@ -1953,7 +1948,7 @@ fn pack_skinned() {
         0x00e6_d780,
         packing::pack_skinned(Ptr<_>, Ptr<_>, Ptr<_>, u32, Ptr<_>, Ptr<_>, u8) -> bool
     ))
-    .goes_by_address(&[0x00a9_0180])
+    .goes_by_address(&[0x00a9_0180, 0x00a6_6960])
     .common()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
@@ -1965,11 +1960,29 @@ fn pack_skinned() {
     ])
     .max_cases(400)
     .setup(|e, c| {
+        const DESC_FN: u32 = 0x00ff_3060;
         stand_ins(e);
+        e.set_global(0x0101_e568, 255.0f64);
+        set(e, 0x011b_f558, 4);
         let r = renderer_world(e, &[]);
+        let staging = e.mem.alloc(0x400);
+        set(e, r.vertex_manager + 0x40, staging);
+        set(e, r.vertex_manager + 0x44, 0x400);
+        let locked_mem = e.mem.alloc(0x400);
+        set(e, RETS + 0x700, locked_mem);
+        let fmt = if c.word(2) != 0 { 0x152u32 } else { 0x112 };
+        e.register_double(DESC_FN, move |e, a| {
+            set(e, a[1], 0x64);
+            set(e, a[1] + 0x10, 0x1000);
+            set(e, a[1] + 0x14, fmt);
+            ret(0)
+        });
+        let uvs = e.mem.alloc(0x80);
+        e.register_double(0x00a6_6960, move |_, _| ret(uvs));
         // The buffer data: packed (a stream with a buffer) or not, its streams owner.
         let b = e.mem.alloc(0x60);
         let vt = vtable(e, &[]);
+        let buf_vt = vtable(e, &[(0x2c, LOCK_FN), (0x34, DESC_FN)]);
         let owner = obj(e, 0x10, vt);
         set(e, b + 8, owner);
         let strides = e.mem.alloc(8);
@@ -1979,8 +1992,9 @@ fn pack_skinned() {
         set(e, chips, chip);
         set(e, b + 0x28, chips);
         if c.word(0) & 1 != 0 {
+            let vb = obj(e, 0x10, buf_vt);
             set(e, b + 0x20, 1);
-            set(e, chip + 8, 0x0e00_0008);
+            set(e, chip + 8, vb);
         }
         e.mem.set_u8(b + 0x14, (c.word(0) >> 1) as u8);
         let old_ib = obj(e, 0x10, vt);
@@ -1991,15 +2005,22 @@ fn pack_skinned() {
         let g = e.mem.alloc(0x40);
         e.mem.set_u16(g + 0xe, c.word(1) as u16);
         e.mem.set_u16(g + 0xc, 0x1001);
-        set(e, g + 0x24, 1);
-        set(e, g + 0x28, c.word(2));
+        let normals = e.mem.alloc(0x80);
+        set(e, g + 0x24, normals);
+        if c.word(2) != 0 {
+            let colours = e.mem.alloc(0x100);
+            set(e, g + 0x28, colours);
+        }
         // The partition's counts.
         let s = e.mem.alloc(0x30);
+        let indices = e.mem.alloc(0x20);
+        set(e, s + 0x0c, indices);
         set(e, s + 0x14, 0x0e14_0014);
         set(e, s + 0x18, 0x0e18_0018);
         e.mem.set_u16(s + 0x1c, 9);
         e.mem.set_u16(s + 0x1e, 4);
         e.mem.set_u16(s + 0x22, (c.word(0) & 2) as u16);
+        set(e, s + 0x28, b);
         // The packer: none, a stand-in slot, the typed stream pack (which then finds nothing to
         // pack: the slot 0xb0 answers none), with one or two streams.
         let packer = match c.word(3) {
@@ -2017,7 +2038,9 @@ fn pack_skinned() {
         };
         set(e, RETS + 0x708, 0);
         set(e, RETS + 0xac, c.word(4) & 1);
-        set(e, RETS + 0x644, c.word(4) >> 1);
+        if (c.word(4) >> 1) == 0 {
+            set(e, RETS + 0x30, 0x8000_4005);
+        }
         set(
             e,
             RETS + 0x648,

@@ -691,7 +691,6 @@ pub fn copy_strided(
 /// word), the new buffer `00e8bfa0` and the lock `00e8bff0` (above), the skinned positions' pack
 /// `00687d40` (`thiscall` on the skin object: the geometry data, the position and normal destinations,
 /// 0, 0, the stride) and the imported `LeaveCriticalSection` (import slot `00fdf100`).
-const VERTEX_LAYOUT: u32 = 0x00e8_c120;
 /// The most texture sets (`011bf558`).
 const TEXTURE_SET_LIMIT: u32 = 0x011b_f558;
 
@@ -747,20 +746,22 @@ pub fn pack_untransformed(
         let description = frame + 0x1c;
         e.mem.set_u32(format_at, 0);
         e.mem.set_u32(stride_at, 0);
-        e.call(
-            VERTEX_LAYOUT,
-            &args![
-                this.addr(),
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_c120,
+            crate::shader::d3d_stage_state_pool::vb_manager_layout_vertex_format(
+                e,
+                this,
                 data.addr(),
                 0u32,
-                format_at,
-                stride_at,
-                position_at,
-                unused_at,
-                normal_at,
-                colour_at,
-                texture_at
-            ],
+                Ptr::new(format_at),
+                Ptr::new(stride_at),
+                Ptr::new(position_at),
+                Ptr::new(unused_at),
+                Ptr::new(normal_at),
+                Ptr::new(colour_at),
+                Ptr::new(texture_at)
+            )
         );
         let buffer_data = e.get(geometry, GeometryData::m_pkBuffData);
         let buffers = Ptr::<GeometryBufferData>::new(buffer_data);

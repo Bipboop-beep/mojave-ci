@@ -1563,9 +1563,23 @@ pub fn ni_fixed_string_update_body(e: &mut Engine, this: Ptr) {
         let local = local.addr();
         e.mem.set_u32(base.wrapping_add(STEP_2), 0);
         let object = e.mem.u32(base.wrapping_add(STEP_3));
-        e.call(0x00e8_91f0, &args![object]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_91f0,
+            crate::shader::d3d_stage_state_pool::stage_state_clear_render_states(
+                e,
+                Ptr::new(object)
+            )
+        );
         let object = e.mem.u32(base.wrapping_add(STEP_3));
-        e.call(0x00e8_9220, &args![object]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_9220,
+            crate::shader::d3d_stage_state_pool::stage_state_clear_sampler_states(
+                e,
+                Ptr::new(object)
+            )
+        );
         let constant = e.mem.u32(base.wrapping_add(STEP_4));
         if constant != 0 {
             let name = e.mem.u32(constant.wrapping_add(STEP_2));

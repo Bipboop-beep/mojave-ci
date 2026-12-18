@@ -758,7 +758,7 @@ fn pack_untransformed() {
     .family(&geometry::GEOMETRY)
     .goes_by_address(crate::SCENE_HELPERS)
     .translation_calls_plainly(&[0x00e8_c090])
-    .goes_by_address(&[0x0068_7d40, 0x00e8_f010])
+    .goes_by_address(&[0x0068_7d40, 0x00e8_c120, 0x00e8_f010])
     .max_calls(MAX_CALLS)
     .expect_stops(|c| {
         let vertices = c.word(10) != 0;

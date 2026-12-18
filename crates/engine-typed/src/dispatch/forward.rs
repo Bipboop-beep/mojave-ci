@@ -8173,9 +8173,12 @@ pub fn forward_ni_plane_construct(e: &mut Engine) -> u32 {
 // Typed from 00fc72d0
 pub fn forward_renderer_sdm_construct(e: &mut Engine) -> u32 {
     const RENDERER_SDM: u32 = 0x0126_f104;
-    const FORWARD_RENDERER_SDM_CONSTRUCT_TARGET: u32 = 0x00e9_1e30;
-    e.call(FORWARD_RENDERER_SDM_CONSTRUCT_TARGET, &args![RENDERER_SDM])
-        .u32()
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e9_1e30,
+        crate::shader::d3d_renderer_helpers::renderer_sdm_register(e, Ptr::new(RENDERER_SDM))
+    )
+    .addr()
 }
 
 // Typed from 00fc791c

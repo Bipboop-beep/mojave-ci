@@ -60,8 +60,6 @@ const MSG_CREATE_DEPTH_FAILED: u32 = 0x010e_f1f0;
 const FORMAT_NAME: u32 = 0x00e7_a9a0;
 const D3D_FORMAT_OF_PIXEL_FORMAT: u32 = 0x00e7_bd20;
 const CONVERT_D3D_FORMAT: u32 = 0x00e7_c500;
-const POOL_ALLOC_STAGE_STATE: u32 = 0x00e8_9630;
-const POOL_RELEASE_STAGE_STATE: u32 = 0x00e8_9670;
 
 const SLOT_DELETING_DESTRUCTOR: u32 = 0x00;
 const SLOT_COM_ADD_REF: u32 = 0x04;
@@ -933,7 +931,11 @@ pub fn texture_stage_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(base.wrapping_add(0x5f), 0);
     e.mem.set_u32(base.wrapping_add(0x60), 0);
     e.mem.set_u8(base.wrapping_add(0x64), 1);
-    let block = e.call(POOL_ALLOC_STAGE_STATE, &args![]).u32();
+    let block = typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_9630,
+        crate::shader::d3d_stage_state_pool::stage_state_pool_acquire(e)
+    );
     e.mem.set_u32(base.wrapping_add(0x10), block);
     this
 }
@@ -1013,7 +1015,11 @@ pub fn texture_stage_destruct(e: &mut Engine, this: Ptr) {
         });
     }
     let word = e.mem.u32(base + 0x10);
-    e.call(POOL_RELEASE_STAGE_STATE, &args![word]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_9670,
+        crate::shader::d3d_stage_state_pool::stage_state_pool_release(e, Ptr::new(word))
+    );
 }
 
 // Typed from 00e7ec90
