@@ -50,9 +50,12 @@ const BINARY_STREAM_WRITE: u32 = 0xc;
 const VERSION_WITH_KEY_TYPE: u32 = 0x0a01_0068;
 const OLD_FILE_KEY_TYPE: u32 = 5;
 
-/// `NiBoolData::ms_RTTI` (`011f4054`), the bool-key equality table (`011f3b58`) and save table
-/// (`011f3ac8`), indexed by key type.
+/// `NiBoolData::ms_RTTI` (`011f4054`), vtable, size, memory manager and key tables.
 const NI_BOOL_DATA_RTTI: u32 = 0x011f_4054;
+const NI_BOOL_DATA_VTABLE: u32 = 0x0109_a1d4;
+const NI_BOOL_DATA_SIZE: u32 = 0x18;
+const MEMORY_MANAGER: u32 = 0x011f_6238;
+const DEALLOCATE: u32 = 0x00aa_4060;
 const KEY_EQUAL_TABLE: u32 = 0x011f_3b58;
 const KEY_SAVE_TABLE: u32 = 0x011f_3ac8;
 
@@ -382,4 +385,31 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         .call(NI_GET_VIEWER_STRING_UNSIGNED, &args![NAME_NUM_KEYS, count])
         .u32();
     push_viewer_string(e, strings, text);
+}
+
+// Typed from 00a537e0
+pub fn get_rtti(_e: &mut Engine) -> Ptr {
+    Ptr::new(NI_BOOL_DATA_RTTI)
+}
+
+// Typed from 00a53a10
+pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    let keys = e.mem.u32(this.addr().wrapping_add(KEYS));
+    e.mem.set_u32(this.addr(), NI_BOOL_DATA_VTABLE);
+    if keys != 0 {
+        e.call(DEALLOCATE, &args![MEMORY_MANAGER, keys.wrapping_sub(4)]);
+    }
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a5_d3d0,
+        crate::nimain::object::destruct(e, this.cast())
+    );
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, this.addr(), NI_BOOL_DATA_SIZE)
+        );
+    }
+    this
 }

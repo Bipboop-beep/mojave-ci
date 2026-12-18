@@ -358,3 +358,32 @@ fn bool_data_get_viewer_strings() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn bool_data_rtti_and_deleting_destructor() {
+    Diff::new(entry!(0x00a5_37e0, bool_data::get_rtti() -> Ptr))
+        .control_words(&[MAIN_THREAD, OTHER_THREADS])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(
+        0x00a5_3a10,
+        bool_data::scalar_deleting_destructor(Ptr, u32) -> Ptr
+    ))
+    .goes_by_address(&[0x00a5_d3d0, 0x00aa_1460])
+    .control_words(&[MAIN_THREAD, OTHER_THREADS])
+    .inputs(&[Input::Flag, Input::Of(&[0, 1])])
+    .setup(|e, case| {
+        e.register(0x00aa_4060, |_, _| Ret::default());
+        e.register(0x00a5_d3d0, |_, _| Ret::default());
+        e.register(0x00aa_1460, |_, _| Ret::default());
+        let this = e.mem.alloc(0x18);
+        if case.word(0) != 0 {
+            let keys = e.mem.alloc(0x10) + 4;
+            e.mem.set_u32(this + 0x0c, keys);
+        }
+        vec![this, case.word(1)]
+    })
+    .run()
+    .assert_same();
+}

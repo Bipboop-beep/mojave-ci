@@ -57,6 +57,7 @@ pub mod array_emitter;
 pub mod collider;
 pub mod data;
 pub mod emitter_ctlr;
+pub mod emitter_ctlr_ops;
 pub mod emitters;
 mod main24;
 pub mod mesh_data;
@@ -707,5 +708,35 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_1770, mesh_update::copy_members(Ptr, Ptr, Ptr)),
         entry!(0x00c2_17f0, mesh_update::factory() -> Ptr),
         entry!(0x00c2_1890, mesh_update::create_clone(Ptr, Ptr) -> Ptr),
+        // emitter_ctlr_ops.rs (gamebryo-043)
+        entry!(0x00c1_ba30, emitter_ctlr_ops::stop(Ptr)),
+        entry!(0x00c1_ba40, emitter_ctlr_ops::get_interpolator_count(Ptr) -> u32),
+        entry!(0x00c1_ba50, emitter_ctlr_ops::get_interpolator_id(Ptr, u16) -> u32),
+        entry!(0x00c1_ba80, emitter_ctlr_ops::get_interpolator_index(Ptr, Ptr) -> u16),
+        entry!(0x00c1_bad0, emitter_ctlr_ops::create_pose_interpolator(Ptr, u16) -> Ptr),
+        entry!(0x00c1_bb20, emitter_ctlr_ops::create_blend_interpolator(Ptr, u16, u32, u32, f32, u32) -> Ptr),
+        entry!(0x00c1_bbc0, emitter_ctlr_ops::guarantee_time_range(Ptr, f32, f32)),
+        entry!(0x00c1_bc10, emitter_ctlr_ops::reset_time_extrema(Ptr)),
+        entry!(0x00c1_bc90, emitter_ctlr_ops::get_interpolator(Ptr, u16) -> Ptr),
+        entry!(0x00c1_bcc0, emitter_ctlr_ops::set_interpolator(Ptr, Ptr, u16)),
+        entry!(0x00c1_bd30, emitter_ctlr_ops::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c1_bdc0, emitter_ctlr_ops::process_clone(Ptr, Ptr)),
+        entry!(0x00c1_bdf0, emitter_ctlr_ops::load_binary(Ptr, Ptr)),
+        entry!(0x00c1_be10, emitter_ctlr_ops::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c1_be40, emitter_ctlr_ops::save_binary(Ptr, Ptr)),
+        entry!(0x00c1_be60, emitter_ctlr_ops::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c1_bf10, emitter_ctlr_ops::bool_interpolator_replace_keys(Ptr, u32, u32, u32)),
+        entry!(0x00c1_bff0, emitter_ctlr_ops::target_is_required_type(Ptr) -> bool),
+        entry!(0x00c1_c040, emitter_ctlr_ops::interpolator_is_correct_type(Ptr, Ptr, u16) -> bool),
+        entry!(0x00c1_c0e0, emitter_ctlr_ops::link_object(Ptr, Ptr)),
+        entry!(0x00c1_c240, emitter_ctlr_ops::primitive_set_add(Ptr, Ptr)),
+        entry!(0x00c1_c280, emitter_ctlr_ops::construct_named(Ptr, u32) -> Ptr),
+        entry!(0x00c1_c300, emitter_ctlr_ops::destruct(Ptr)),
+        entry!(0x00c1_c340, emitter_ctlr_ops::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c1_c390, emitter_ctlr_ops::construct(Ptr) -> Ptr),
+        entry!(0x00c1_c570, emitter_ctlr_ops::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c1_c5e0, emitter_ctlr_ops::factory() -> Ptr),
+        entry!(0x00c1_ce70, emitter_ctlr_ops::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_b7d0, emitter_ctlr_ops::interp_target_is_correct_type(Ptr, Ptr) -> bool),
     ]
 }
