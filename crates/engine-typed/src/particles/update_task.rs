@@ -60,7 +60,6 @@ const SKIP_UPDATE: u32 = 0x011f_5b08;
 /// The target's update slot (+0xf4) and the task's own slot +0x94.
 const SYSTEM_UPDATE_SLOT: u32 = 0xf4;
 const TASK_AFTER_SLOT: u32 = 0x94;
-const PARTICLE_SYSTEM_CONSTRUCTOR: u32 = 0x00c1_b5c0;
 /// The `BSStripParticleSystem` and `BSStripPSysData` vtables.
 const STRIP_PARTICLE_SYSTEM_VTABLE: u32 = 0x010b_e35c;
 const STRIP_PSYS_DATA_VTABLE: u32 = 0x010b_e514;
@@ -338,7 +337,11 @@ pub fn strip_particle_system(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(PARTICLE_SYSTEM_CONSTRUCTOR, &args![block]);
+    typed_call!(
+        FAMILY,
+        0x00c1_b5c0,
+        super::particle_system::construct(e, Ptr::new(block))
+    );
     e.mem.set_u32(block, STRIP_PARTICLE_SYSTEM_VTABLE);
     Ptr::new(block)
 }

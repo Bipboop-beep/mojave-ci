@@ -46,7 +46,7 @@ pub(super) const POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 pub(super) const POOL_FREE_LIST: u32 = 0x011c_5f58;
 
 /// `InterlockedIncrement` of a counted object's reference count at +4.
-pub(super) fn add_ref(e: &mut Engine, object: u32) {
+pub(crate) fn add_ref(e: &mut Engine, object: u32) {
     e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
 }
 
@@ -76,7 +76,7 @@ pub(crate) fn release_ref(e: &mut Engine, object: u32) {
 
 /// Assigns `new` into the ref-counted `NiPointer` slot at `slot`: releases the old object
 /// (calling its vtable `+4` at zero), stores `new`, and increments `new` when non-null.
-pub(super) fn assign_ref_counted(e: &mut Engine, slot: u32, new: u32) {
+pub(crate) fn assign_ref_counted(e: &mut Engine, slot: u32, new: u32) {
     let old = e.mem.u32(slot);
     if old == new {
         return;
@@ -147,7 +147,7 @@ pub(crate) fn ni_free(e: &mut Engine, block: u32) {
 }
 
 /// Allocates `bytes` through `operator new` (`00aa13e0`).
-pub(super) fn ni_new(e: &mut Engine, bytes: u32) -> u32 {
+pub(crate) fn ni_new(e: &mut Engine, bytes: u32) -> u32 {
     typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -156,7 +156,7 @@ pub(super) fn ni_new(e: &mut Engine, bytes: u32) -> u32 {
 }
 
 /// Frees `block` of `size` bytes through sized `operator delete` (`00aa1460`).
-pub(super) fn ni_sized_delete(e: &mut Engine, block: u32, size: u32) {
+pub(crate) fn ni_sized_delete(e: &mut Engine, block: u32, size: u32) {
     typed_call!(
         crate::crt::FAMILY,
         0x00aa_1460,
@@ -173,7 +173,7 @@ pub(crate) fn append_viewer_text(e: &mut Engine, strings: Ptr, text: u32) {
 }
 
 /// Formats a class heading via `NiGetViewerString(const char*)` (`00a7d330`).
-pub(super) fn viewer_class_name(e: &mut Engine, name: Ptr) -> u32 {
+pub(crate) fn viewer_class_name(e: &mut Engine, name: Ptr) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d330,
@@ -183,11 +183,24 @@ pub(super) fn viewer_class_name(e: &mut Engine, name: Ptr) -> u32 {
 }
 
 /// Formats a boolean field via `NiGetViewerString(const char*, bool)` (`00a7d370`).
-pub(super) fn viewer_bool(e: &mut Engine, label: u32, value: bool) -> u32 {
+pub(crate) fn viewer_bool(e: &mut Engine, label: u32, value: bool) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d370,
         viewer_strings::bool_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats a raw guest boolean byte via `NiGetViewerString(const char*, bool)` (`00a7d370`),
+/// preserving the raw zero-extended byte word when dispatched by address.
+pub(crate) fn viewer_bool_raw(e: &mut Engine, label: u32, raw_byte: u8) -> u32 {
+    let raw = u32::from(raw_byte);
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d370,
+        viewer_strings::bool_value(e, Ptr::new(label), raw_byte != 0);
+        words label, raw
     )
     .addr()
 }
@@ -208,7 +221,7 @@ pub(super) fn viewer_u8_word(e: &mut Engine, label: u32, word: u32) -> u32 {
 }
 
 /// Formats an unsigned short field via `NiGetViewerString(const char*, unsigned short)` (`00a7d490`).
-pub(super) fn viewer_u16(e: &mut Engine, label: u32, value: u16) -> u32 {
+pub(crate) fn viewer_u16(e: &mut Engine, label: u32, value: u16) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d490,
@@ -238,7 +251,7 @@ pub(super) fn viewer_i32_word(e: &mut Engine, label: u32, word: u32) -> u32 {
 }
 
 /// Formats an unsigned 32-bit integer via `NiGetViewerString(const char*, unsigned int)` (`00a7d510`).
-pub(super) fn viewer_u32(e: &mut Engine, label: u32, value: u32) -> u32 {
+pub(crate) fn viewer_u32(e: &mut Engine, label: u32, value: u32) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d510,
@@ -248,7 +261,7 @@ pub(super) fn viewer_u32(e: &mut Engine, label: u32, value: u32) -> u32 {
 }
 
 /// Formats a float field via `NiGetViewerString(const char*, float)` (`00a7d550`).
-pub(super) fn viewer_f32(e: &mut Engine, label: u32, value: f32) -> u32 {
+pub(crate) fn viewer_f32(e: &mut Engine, label: u32, value: f32) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d550,
@@ -258,12 +271,12 @@ pub(super) fn viewer_f32(e: &mut Engine, label: u32, value: f32) -> u32 {
 }
 
 /// Formats raw float bits via `NiGetViewerString(const char*, float)` (`00a7d550`).
-pub(super) fn viewer_f32_bits(e: &mut Engine, label: u32, bits: u32) -> u32 {
+pub(crate) fn viewer_f32_bits(e: &mut Engine, label: u32, bits: u32) -> u32 {
     viewer_f32(e, label, f32::from_bits(bits))
 }
 
 /// Formats a pointer field via `NiGetViewerString(const char*, void*)` (`00a7d5a0`).
-pub(super) fn viewer_ptr(e: &mut Engine, label: u32, value: u32) -> u32 {
+pub(crate) fn viewer_ptr(e: &mut Engine, label: u32, value: u32) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d5a0,
@@ -273,7 +286,7 @@ pub(super) fn viewer_ptr(e: &mut Engine, label: u32, value: u32) -> u32 {
 }
 
 /// Formats a string field via `NiGetViewerString(const char*, const char*)` (`00a7d5e0`).
-pub(super) fn viewer_str(e: &mut Engine, label: u32, value: Ptr) -> u32 {
+pub(crate) fn viewer_str(e: &mut Engine, label: u32, value: Ptr) -> u32 {
     typed_call!(
         super::FAMILY,
         0x00a7_d5e0,

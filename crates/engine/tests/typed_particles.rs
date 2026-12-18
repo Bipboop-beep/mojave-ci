@@ -24,10 +24,16 @@ use engine_typed::{culling, dispatch, pathing};
 /// them).
 const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
 
+#[path = "typed_particles/cp9_support.rs"]
+mod cp9_support;
 #[path = "typed_particles/emission.rs"]
 mod emission;
 #[path = "typed_particles/niparticle.rs"]
 mod niparticle;
+#[path = "typed_particles/strip_and_mesh.rs"]
+mod strip_and_mesh;
+#[path = "typed_particles/system_and_age_death.rs"]
+mod system_and_age_death;
 
 /// Where the test's virtual functions are registered: past `.text`, one per vtable slot.
 const VT_FN: u32 = 0x00ff_2000;
@@ -162,10 +168,9 @@ fn stand_ins(e: &mut Engine) {
         log(e, 0xae6c, a[1]);
         ret_f(f64_arg(a, 0).exp())
     });
-    // The system reset, the thread id, the hand-off's object, the mesh and strip bound
-    // updates. (`NiParticlesData::RemoveParticle`, the change mark, the update task's set-up and
-    // the pool's take are this family's now and run.)
-    e.register(0x00c1_b120, logged::<0xb120>);
+    // The thread id, the hand-off's object, and the mesh and strip bound updates.
+    // (`PerformSystemReset`, `NiParticlesData::RemoveParticle`, the change mark, the update task's
+    // set-up and the pool's take are this family's now and run.)
     e.register(0x00c2_dce0, logged::<0xdce0>);
     e.register(0x00c2_d880, logged::<0xd880>);
     e.register(0x00fd_f1d0, |_, _| ret(0x1234));

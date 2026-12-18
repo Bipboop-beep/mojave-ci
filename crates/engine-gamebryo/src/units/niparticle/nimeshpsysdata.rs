@@ -416,11 +416,11 @@ pub fn ni_mesh_p_sys_data_create_clone(
 ) -> u32 {
     let block = e.call(NI_ALLOCATE, &args![NI_MESH_P_SYS_DATA_SIZE]).u32();
     let clone = if block != 0 {
-        ni_mesh_p_sys_data_constructor(e, Ptr::new(block)).addr()
+        e.call(0x00c3_0c00, &args![block]).u32()
     } else {
         0
     };
-    ni_mesh_p_sys_data_copy_members(e, this, Ptr::new(clone), cloning);
+    e.call(0x00c3_0ae0, &args![this, clone, cloning]);
     clone
 }
 
@@ -433,7 +433,7 @@ pub fn fn_00c30ca0(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    ni_mesh_p_sys_data_constructor(e, Ptr::new(block)).addr()
+    e.call(0x00c3_0c00, &args![block]).u32()
 }
 
 // Translated from 00c30cc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -555,7 +555,7 @@ pub fn ni_mesh_p_sys_data_remove_particle(e: &mut Engine, this: Ptr<NiMeshPSysDa
         if object != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
         }
-        fn_00c30df0(e, this, u32::from(generation), object);
+        e.call(0x00c3_0df0, &args![this, u32::from(generation), object]);
         let object = e.mem.u32(removed);
         if object != 0 {
             release(e, object);
@@ -608,7 +608,7 @@ pub fn ni_mesh_p_sys_data_load_binary(e: &mut Engine, this: Ptr<NiMeshPSysData>,
     if e.mem.u32(stream + STREAM_VERSION) <= POOL_DATA_VERSION {
         let vertices = u32::from(e.mem.u16(base + 8));
         e.set(this, NiMeshPSysData::m_uiDefaultPoolSize, vertices);
-        fn_00c30f90(e, this, 1);
+        e.call(0x00c3_0f90, &args![this, 1u32]);
         e.call(STREAM_LINK_00A645B0, &args![stream]);
         return;
     }

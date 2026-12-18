@@ -745,7 +745,7 @@ pub fn fn_00c1b7f0(e: &mut Engine) -> Ptr<NiParticleSystem> {
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00c1b5c0(e, Ptr::new(block))
+    Ptr::new(e.call(0x00c1_b5c0, &args![block]).u32())
 }
 
 // Translated from 00c1b810 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -762,7 +762,7 @@ pub fn ni_particle_system_link_object(e: &mut Engine, this: Ptr<NiParticleSystem
         let object = e
             .call(GET_OBJECT_FROM_LINK_ID_00A63430, &args![stream])
             .u32();
-        ni_particle_system_add_modifier(e, this, Ptr::new(object));
+        e.call(0x00c1_b610, &args![this, object]);
         count -= 1;
     }
 }
@@ -779,11 +779,11 @@ pub fn ni_particle_system_create_clone(
 ) -> Ptr<NiParticleSystem> {
     let block = e.call(NI_ALLOCATE, &args![0x110u32]).u32();
     let clone = if block != 0 {
-        fn_00c1b5c0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c1_b5c0, &args![block]).u32())
     } else {
         Ptr::NULL
     };
-    fn_00c1b6f0(e, this, clone, cloning);
+    e.call(0x00c1_b6f0, &args![this, clone, cloning]);
     clone
 }
 

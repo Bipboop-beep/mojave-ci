@@ -124,3 +124,23 @@ pub(super) fn copy_words(e: &mut Engine, to: u32, from: u32, words: u32) {
         e.mem.set_u32(to.wrapping_add(4 * i), value);
     }
 }
+
+/// Appends the class heading from the `NiRTTI` record at `rtti` to `strings`.
+pub(super) fn push_viewer_class_name(e: &mut Engine, strings: Ptr, rtti: u32) {
+    let name = e.global::<u32>(rtti);
+    let text = crate::nimain::helpers::viewer_class_name(e, Ptr::new(name));
+    push_viewer_string(e, strings, text);
+}
+
+/// Walks `object`'s inlined `NiRTTI` chain (vtable +8, base at +4) to test whether it inherits
+/// from `target_rtti`.
+pub(super) fn rtti_inherits(e: &mut Engine, object: u32, target_rtti: u32) -> bool {
+    let mut record = e.vcall(object, 8, &args![]).u32();
+    while record != 0 {
+        if record == target_rtti {
+            return true;
+        }
+        record = e.mem.u32(record.wrapping_add(4));
+    }
+    false
+}

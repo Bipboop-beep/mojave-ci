@@ -728,7 +728,9 @@ fn task_stand_ins(e: &mut Engine) {
         Ret::default()
     });
     e.register(0x00e7_f900, |_, _| Ret::default());
-    e.register(0x00c1_b5c0, |_, _| Ret::default());
+    e.map(0x0101_5000, 0x1000);
+    e.mem.set_u32(0x0101_5f5c, NO_TIME);
+    e.register(0x00a9_b120, |_, _| Ret::default());
     e.register(0x00a9_63f0, |_, _| Ret::default());
     e.register(0x00ff_6000, |_, _| Ret::default());
     e.register(0x00ff_6010, |_, _| Ret::default());
@@ -965,7 +967,9 @@ fn update_task_strip_particle_system_constructs_or_answers_null() {
                     e.mem.alloc(a[0]).into_ret()
                 }
             });
-            e.register(0x00c1_b5c0, |_, _| Ret::default());
+            e.map(0x0101_5000, 0x1000);
+            e.mem.set_u32(0x0101_5f5c, NO_TIME);
+            e.register(0x00a9_b120, |_, _| Ret::default());
             vec![]
         })
         .run()

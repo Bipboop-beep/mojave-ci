@@ -52,20 +52,27 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::types::NiTArray;
 use engine_core::{entry, AbiFn};
 
+pub mod age_death;
 pub mod array_emitter;
 pub mod collider;
 pub mod data;
 pub mod emitter_ctlr;
 pub mod emitters;
 mod main24;
+pub mod mesh_data;
 pub mod mesh_emitter;
+pub mod mesh_system;
 pub mod modifiers;
 pub mod objects;
+pub mod particle_info;
+pub mod particle_system;
 pub mod reset_on_loop;
 pub mod rotation;
 mod shared;
 pub mod spawn;
 pub mod sphere_emitter;
+pub mod strip_data;
+pub mod strip_system;
 pub mod system;
 pub mod turbulence;
 pub mod update_ctlr;
@@ -478,5 +485,110 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_8250, collider::create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c2_82a0, collider::factory() -> Ptr),
         entry!(0x00c2_82d0, collider::get_viewer_strings(Ptr, Ptr)),
+        // strip_system.rs (gamebryo-041)
+        entry!(0x00c2_57c0, strip_system::get_rtti() -> u32),
+        entry!(0x00c1_b9b0, strip_system::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_1940, strip_system::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c2_1950, strip_system::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_56f0, strip_system::on_visible(Ptr, Ptr)),
+        entry!(0x00c2_5700, strip_system::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_5710, strip_system::link_object(Ptr, Ptr)),
+        entry!(0x00c2_5720, strip_system::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_5730, strip_system::render_immediate(Ptr, Ptr)),
+        entry!(0x00c2_5770, strip_system::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_57d0, strip_system::create_clone(Ptr, u32) -> u32),
+        // strip_data.rs (gamebryo-041)
+        entry!(0x00c2_5ee0, strip_data::get_rtti() -> u32),
+        entry!(0x00a8_17a0, strip_data::link_object(Ptr, Ptr)),
+        entry!(0x00a8_17b0, strip_data::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c2_5cd0, strip_data::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_5d40, strip_data::initialize_point(Ptr, u32)),
+        entry!(0x00c2_5db0, strip_data::point_count(Ptr, u32) -> u16),
+        entry!(0x00c2_5dd0, strip_data::max_point_count(Ptr) -> u16),
+        entry!(0x00c2_5de0, strip_data::last_time(Ptr, u32) -> f64),
+        entry!(0x00c2_5e00, strip_data::point_at(Ptr, u32, u32) -> u32),
+        entry!(0x00c2_5e20, strip_data::point_size(Ptr, u32, u32) -> f64),
+        entry!(0x00c2_5e40, strip_data::point_radius(Ptr, u32, u32) -> f64),
+        entry!(0x00c2_5e70, strip_data::point_vertex(Ptr, u32, u32) -> u32),
+        entry!(0x00c2_5e90, strip_data::point_normal(Ptr, u32, u32) -> u32),
+        entry!(0x00c2_5eb0, strip_data::highest_point_step(Ptr, u32) -> f64),
+        entry!(0x00c2_5ef0, strip_data::destruct(Ptr)),
+        entry!(0x00c2_5f40, strip_data::remove_particle(Ptr, u32)),
+        entry!(0x00c2_6000, strip_data::copy_members(Ptr, Ptr, u32)),
+        entry!(0x00c2_6120, strip_data::add_point(Ptr, u32, u32)),
+        entry!(0x00c2_6350, strip_data::point_color(Ptr, u32, u32) -> u32),
+        entry!(0x00c2_6380, strip_data::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_63b0, strip_data::create_clone(Ptr, u32) -> u32),
+        entry!(0x00c2_6410, strip_data::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_6570, strip_data::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_6630, strip_data::get_viewer_strings(Ptr, Ptr)),
+        // mesh_system.rs (gamebryo-041)
+        entry!(0x00c2_1e10, mesh_system::get_rtti() -> u32),
+        entry!(0x00c2_1900, mesh_system::set_model_data(Ptr, Ptr)),
+        entry!(0x00c2_1960, mesh_system::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_1a10, mesh_system::purge_renderer_data_for_pools(Ptr, u32)),
+        entry!(0x00c2_1a80, mesh_system::update_downward_pass(Ptr, Ptr, u32)),
+        entry!(0x00c2_1b60, mesh_system::update_properties_downward(Ptr, u32)),
+        entry!(0x00c2_1b90, mesh_system::on_visible(Ptr, u32)),
+        entry!(0x00c2_1bb0, mesh_system::set_selective_update_flags(Ptr, u32, u32, u32)),
+        entry!(0x00c2_1bf0, mesh_system::update_world_data(Ptr, u32)),
+        entry!(0x00c2_1c60, mesh_system::update_world_bound(Ptr)),
+        entry!(0x00c2_1cb0, mesh_system::purge_renderer_data(Ptr, u32)),
+        entry!(0x00c2_1dc0, mesh_system::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_1e20, mesh_system::create_clone(Ptr, u32) -> u32),
+        entry!(0x00c2_1e90, mesh_system::factory() -> u32),
+        entry!(0x00c2_1ed0, mesh_system::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        // mesh_data.rs (gamebryo-041)
+        entry!(0x00c3_0a80, mesh_data::get_rtti() -> u32),
+        entry!(0x00c3_0bd0, mesh_data::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c3_08d0, mesh_data::set_active_vertex_count(Ptr, u32)),
+        entry!(0x00c3_0920, mesh_data::process_clone(Ptr, u32)),
+        entry!(0x00c3_0940, mesh_data::register_streamables(Ptr, u32) -> bool),
+        entry!(0x00c3_0970, mesh_data::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c3_09a0, mesh_data::pool_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c3_09d0, mesh_data::destruct(Ptr)),
+        entry!(0x00c3_0a90, mesh_data::resolve_added_particles(Ptr)),
+        entry!(0x00c3_0ae0, mesh_data::copy_members(Ptr, Ptr, u32)),
+        entry!(0x00c3_0b70, mesh_data::link_object(Ptr, u32)),
+        entry!(0x00c3_0c00, mesh_data::construct(Ptr) -> Ptr),
+        entry!(0x00c3_0c50, mesh_data::create_clone(Ptr, u32) -> u32),
+        entry!(0x00c3_0ca0, mesh_data::factory() -> u32),
+        entry!(0x00c3_0cc0, mesh_data::save_binary(Ptr, Ptr)),
+        entry!(0x00c3_0df0, mesh_data::return_to_pool(Ptr, u32, u32)),
+        entry!(0x00c3_0e80, mesh_data::remove_particle(Ptr, u32)),
+        entry!(0x00c3_0f90, mesh_data::set_num_generations(Ptr, u32)),
+        entry!(0x00c3_1090, mesh_data::load_binary(Ptr, Ptr)),
+        entry!(0x00c3_1210, mesh_data::get_viewer_strings(Ptr, Ptr)),
+        // particle_info.rs (gamebryo-041)
+        entry!(0x00c3_1e90, particle_info::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c3_1f10, particle_info::load_binary(Ptr, Ptr)),
+        // particle_system.rs (gamebryo-041)
+        entry!(0x00c1_ad80, particle_system::set_model_data(Ptr, Ptr)),
+        entry!(0x00c1_b060, particle_system::process_clone(Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b0b0, particle_system::register_streamables(Ptr<NiParticleSystem>, Ptr) -> bool),
+        entry!(0x00c1_b0f0, particle_system::find_modifier_by_name(Ptr<NiParticleSystem>, Ptr) -> u32),
+        entry!(0x00c1_b120, particle_system::perform_system_reset(Ptr<NiParticleSystem>)),
+        entry!(0x00c1_b1d0, particle_system::is_equal(Ptr<NiParticleSystem>, Ptr<NiParticleSystem>) -> bool),
+        entry!(0x00c1_b3a0, particle_system::load_binary(Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b400, particle_system::save_binary(Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b520, particle_system::list_insert_before(Ptr<engine_core::types::NiTPointerList>, Ptr<engine_core::types::NiTListItem>, Ptr) -> Ptr<engine_core::types::NiTListItem>),
+        entry!(0x00c1_b5c0, particle_system::construct(Ptr<NiParticleSystem>) -> Ptr<NiParticleSystem>),
+        entry!(0x00c1_b610, particle_system::add_modifier(Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b6f0, particle_system::copy_members(Ptr<NiParticleSystem>, Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b7f0, particle_system::factory() -> Ptr<NiParticleSystem>),
+        entry!(0x00c1_b810, particle_system::link_object(Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b850, particle_system::get_viewer_strings(Ptr<NiParticleSystem>, Ptr)),
+        entry!(0x00c1_b9e0, particle_system::create_clone(Ptr<NiParticleSystem>, Ptr) -> Ptr<NiParticleSystem>),
+        // age_death.rs (gamebryo-041)
+        entry!(0x00c2_8b60, age_death::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c2_efe0, age_death::get_rtti() -> u32),
+        entry!(0x00c2_ef60, age_death::link_object(Ptr<NiPSysAgeDeathModifier>, Ptr)),
+        entry!(0x00c2_eff0, age_death::scalar_deleting_destructor(Ptr<NiPSysAgeDeathModifier>, u32) -> Ptr<NiPSysAgeDeathModifier>),
+        entry!(0x00c2_f150, age_death::create_clone(Ptr<NiPSysAgeDeathModifier>, Ptr) -> Ptr<NiPSysAgeDeathModifier>),
+        entry!(0x00c2_f1a0, age_death::process_clone(Ptr<NiPSysAgeDeathModifier>, Ptr)),
+        entry!(0x00c2_f200, age_death::load_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)),
+        entry!(0x00c2_ef80, age_death::is_equal(Ptr<NiPSysAgeDeathModifier>, Ptr<NiPSysAgeDeathModifier>) -> bool),
+        entry!(0x00c2_f260, age_death::save_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)),
+        entry!(0x00c2_f2c0, age_death::get_viewer_strings(Ptr<NiPSysAgeDeathModifier>, Ptr)),
     ]
 }
