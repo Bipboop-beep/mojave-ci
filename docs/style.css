@@ -568,3 +568,23 @@ a.chip:hover { border-color: rgba(255, 181, 71, 0.4); }
 .tool b { font: 600 14px var(--mono); color: var(--amber); }
 .tool span { color: var(--muted); font-size: 13.5px; }
 a.tool:hover { border-color: rgba(255, 181, 71, 0.4); }
+
+/* The exact build the download button offers */
+.build-info { margin: 12px 0 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.build-info b { color: var(--ink); font-weight: 600; }
+.build-info a { font-family: var(--mono); }
+
+/* Download buttons, one per system */
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.dl { display: flex; flex-direction: column; gap: 2px; min-width: 210px; padding: 14px 22px; border-radius: 14px; color: var(--ink);
+  background: rgba(255, 240, 220, 0.06); border: 1px solid var(--card-edge); text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.dl b { font-size: 17px; }
+.dl small { font-size: 13px; color: var(--muted); }
+.dl:hover { text-decoration: none; transform: translateY(-1px); border-color: rgba(255, 181, 71, 0.5); }
+.dl.mine { background: linear-gradient(135deg, var(--amber), var(--orange)); color: #1a0f08; border-color: transparent; box-shadow: 0 8px 28px -8px rgba(255, 130, 50, 0.8); }
+.dl.mine small { color: rgba(26, 15, 8, 0.75); }
+.dl.soon { opacity: .5; }
+@media (max-width: 560px) { .dl { flex: 1 1 100%; } }
+.dl.mine b { color: #1a0f08; }
+.help-card.playtest .build-info { margin-top: 16px; }
+.build-info a b { font-family: inherit; }

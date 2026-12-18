@@ -656,6 +656,45 @@ function bugHunts(config) {
   $("#hunts").replaceChildren(...(config.bug_hunts || []).map((s) => storyCard(s, "hunt")));
 }
 
+// One download button per system, like a software download page: each links to that system's
+// file in the fork's latest playtest release, and the visitor's own system comes first. The line
+// under them names the exact build: its release, commit, date and native count.
+const SYSTEMS = [
+  { key: "windows", name: "Windows", needs: "Windows 10 or 11, 64-bit" },
+  { key: "linux", name: "Linux", needs: "x86-64, glibc 2.34+, Vulkan" },
+  { key: "macos", name: "macOS", needs: "Apple silicon, macOS 11+" },
+];
+
+function visitorSystem() {
+  const p = `${(navigator.userAgentData && navigator.userAgentData.platform) || ""} ${navigator.platform || ""} ${navigator.userAgent}`;
+  if (/android|iphone|ipad/i.test(p)) return null;
+  if (/win/i.test(p)) return "windows";
+  if (/mac/i.test(p)) return "macos";
+  if (/linux|x11/i.test(p)) return "linux";
+  return null;
+}
+
+function downloads(data, config) {
+  const r = data.release;
+  if (!r) return;
+  const mine = visitorSystem();
+  const mb = (b) => `${Math.round(b / 1e6)} MB`;
+  const buttons = [...SYSTEMS].sort((a, b) => (b.key === mine) - (a.key === mine)).map((sys) => {
+    const asset = r.assets.find((a) => new RegExp(sys.key, "i").test(a.name));
+    if (!asset) return el("span", { class: "dl soon" }, el("b", { text: sys.name }), el("small", { text: "coming soon" }));
+    return el("a", { class: `dl ${sys.key === mine ? "mine" : ""}`, href: asset.url, title: asset.name },
+      el("b", { text: `Download for ${sys.name}` }), el("small", { text: `${sys.needs} · ${mb(asset.bytes)}` }));
+  });
+  $("#downloads").hidden = false;
+  $("#downloads").replaceChildren(...buttons);
+  $("#build-info").hidden = false;
+  $("#build-info").replaceChildren(
+    el("a", { href: r.url, target: "_blank", rel: "noopener" }, el("b", { text: r.name })), el("br"),
+    "Built from ", el("a", { href: `${config.links.repo}/commit/${r.commit}`, target: "_blank", rel: "noopener", text: r.commit.slice(0, 7) }),
+    ` on fork main, ${date(Date.parse(r.published) / 1000, { day: "numeric", month: "short", year: "numeric" })} · `,
+    el("b", { text: `${fmt(r.native)} of ${fmt(r.translated)} native (${pct(r.native, r.translated)})` }));
+}
+
 function playtestFinds(config) {
   $("#finds").replaceChildren(...(config.playtest_finds || []).map((s) => storyCard(s, "find")));
 }
@@ -961,6 +1000,7 @@ function stars() {
   landings(data, config, d);
   bugHunts(config);
   playtestFinds(config);
+  downloads(data, config);
   tabs();
   reveal();
   $("#foot-data").textContent = `Counts from ${data.ref} at ${data.commit}, ${date(data.commit_time, { day: "numeric", month: "long", year: "numeric" })}. ` +

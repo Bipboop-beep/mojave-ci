@@ -447,6 +447,31 @@ def code_size(ref):
             "crates": len(git("ls-tree", "-d", "--name-only", ref, "crates/").split())}
 
 
+def latest_release(repo_url, blobs):
+    """The fork's newest playtest release on GitHub: its tag, name, date, assets, and the commit it
+    was built from with that commit's native count. None when the fork has published none."""
+    import urllib.request
+    repo = repo_url.removeprefix("https://github.com/")
+
+    def get(path):
+        request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
+                                         headers={"Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    # Not releases/latest: GitHub leaves pre-releases out of it, and playtest builds are pre-releases.
+    release = next((r for r in get("releases?per_page=20") if not r["draft"]), None)
+    if release is None:
+        return None
+    commit = get(f"commits/{release['tag_name']}")["sha"]
+    subprocess.run(["git", "fetch", "--quiet", "origin", commit], check=True)
+    state = scan_tree(blobs, commit)
+    return {"tag": release["tag_name"], "name": release["name"], "url": release["html_url"],
+            "published": release["published_at"], "commit": commit[:9], "native": state.native_total,
+            "translated": state.translated_total,
+            "assets": [{"name": a["name"], "url": a["browser_download_url"], "bytes": a["size"]}
+                       for a in release["assets"] if not a["name"].endswith(".sha256")]}
+
+
 def main():
     ref = sys.argv[1] if len(sys.argv) > 1 else "origin/main"
     config = json.loads(CONFIG.read_text())
@@ -561,6 +586,7 @@ def main():
         "agents": agents,
         "code": code_size(head),
         "upstream_code": code_size(upstream_head),
+        "release": latest_release(config["links"]["repo"], blobs),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n")
