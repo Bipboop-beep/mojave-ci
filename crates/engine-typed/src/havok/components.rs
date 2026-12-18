@@ -3227,17 +3227,7 @@ pub fn hka_skeleton_mapper_utils_compute_chain_mapping(
     const STRIDE: i32 = 0x30;
     let slot_a = u32::from_ne_bytes(i32::from(index_a).wrapping_mul(STRIDE).to_ne_bytes());
     let slot_b = u32::from_ne_bytes(i32::from(index_b).wrapping_mul(STRIDE).to_ne_bytes());
-    e.call(
-        0x00ce_5a70,
-        &args![
-            mode,
-            Ptr::<()>::new(bones_a.addr().wrapping_add(slot_a)),
-            Ptr::<()>::new(bones_b.addr().wrapping_add(slot_b)),
-            out,
-            engine_core::x87::x87_quiet(tolerance),
-            engine_core::x87::x87_quiet(fallback_scale)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5a70, crate::havok::animation_and_ragdoll::hkaskeletonmapperutils_dispatch::hka_skeleton_mapper_utils_compute_mapping_transform(e,crate::word_as(mode),crate::word_as(Ptr::<()>::new(bones_a.addr().wrapping_add(slot_a))),crate::word_as(Ptr::<()>::new(bones_b.addr().wrapping_add(slot_b))),crate::word_as(out),crate::word_as(engine_core::x87::x87_quiet(tolerance)),crate::word_as(engine_core::x87::x87_quiet(fallback_scale))));
 }
 
 // Typed from 00cf2b50
@@ -4696,7 +4686,7 @@ pub fn destroy_memory_track(e: &mut Engine, this: Ptr) {
     const NOT_OWNED: u32 = 0x8000_0000;
     const FIELD_8: u32 = 8;
     let t = this.addr();
-    e.call(0x00d4_69e0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_69e0, crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_clear(e,crate::word_as(this)));
     component_release_block_array(e, t);
     e.mem.set_u32(t + FIELD_10, NOT_OWNED);
     e.mem.set_u32(t + FIELD_8, 0);

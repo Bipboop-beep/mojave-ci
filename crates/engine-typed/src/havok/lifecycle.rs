@@ -1081,7 +1081,7 @@ pub fn hkaskeletonmapper_copy_construct(e: &mut Engine, this: Ptr, source: Ptr) 
             crate::word_as(me + OFFSET_10)
         )
     );
-    e.call(0x00ce_4ae0, &args![me + OFFSET_10, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_4ae0, crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::assigning_to_empty_data_takes_the_skeletons_makes_room_and_copies_everything(e,crate::word_as(me + OFFSET_10),crate::word_as(source)));
     this
 }
 

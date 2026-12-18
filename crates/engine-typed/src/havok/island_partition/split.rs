@@ -508,29 +508,11 @@ fn split_simulation_island_body(
         if wanted < 1 {
             let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            e.call(
-                0x00c9_09d0,
-                &args![
-                    Ptr::<()>::new(allocator),
-                    Ptr::<()>::new(track_sectors),
-                    4u32 as i32,
-                    Ptr::<()>::new(track_sectors + 0xc),
-                    1u32 as i32
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(Ptr::<()>::new(track_sectors)),crate::word_as(4u32 as i32),crate::word_as(Ptr::<()>::new(track_sectors + 0xc)),crate::word_as(1u32 as i32)));
         } else if wanted < (capacity_word & 0x3fff_ffff) as i32 {
             let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            e.call(
-                0x00c9_09d0,
-                &args![
-                    Ptr::<()>::new(allocator),
-                    Ptr::<()>::new(track_sectors),
-                    4u32 as i32,
-                    Ptr::<()>::new(0u32),
-                    wanted
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(Ptr::<()>::new(track_sectors)),crate::word_as(4u32 as i32),crate::word_as(Ptr::<()>::new(0u32)),crate::word_as(wanted)));
         }
     }
     let mut group = 1u32;

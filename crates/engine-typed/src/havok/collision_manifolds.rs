@@ -84,7 +84,6 @@ const AGENT3_TYPES: u32 = 0xeb0;
 const AGENT3_TYPES_PRED: u32 = 0x12b0;
 const AGENTS: u32 = 0x0c;
 const ANY_TYPE: i32 = -1;
-const ARRAY_REDUCE: u32 = 0x00c9_09d0;
 const CD_MOTION: u32 = 0x08;
 const CD_PARENT: u32 = 0x0c;
 const CD_SHAPE: u32 = 0x00;
@@ -404,16 +403,10 @@ fn drop_last_entry_slot(e: &mut Engine, track: u32) {
     let wanted = rounded_capacity(e.mem.i32(sectors + 4));
     if wanted < 1 {
         let allocator = router_allocator(e);
-        e.call(
-            ARRAY_REDUCE,
-            &args![allocator, sectors, 4u32, sectors + 0xc, 1u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(sectors),crate::word_as(4u32),crate::word_as(sectors + 0xc),crate::word_as(1u32)));
     } else if wanted < (capacity & 0x3fff_ffff) as i32 {
         let allocator = router_allocator(e);
-        e.call(
-            ARRAY_REDUCE,
-            &args![allocator, sectors, 4u32, 0u32, wanted as u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(sectors),crate::word_as(4u32),crate::word_as(0u32),crate::word_as(wanted as u32)));
     }
 }
 
@@ -2549,10 +2542,7 @@ pub fn hk_agent_nn_machine_destroy_agent(
         let allocator = router_allocator(e);
         let wanted = rounded_capacity(e.mem.i32(array + 4));
         if wanted < (e.mem.u32(array + 8) & 0x3fff_ffff) as i32 {
-            e.call(
-                ARRAY_REDUCE,
-                &args![allocator, array, 8u32, 0u32, wanted as u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(array),crate::word_as(8u32),crate::word_as(0u32),crate::word_as(wanted as u32)));
         }
     }
     typed_call!(

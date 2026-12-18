@@ -2362,7 +2362,7 @@ pub fn hkp_symmetric_agent_linear_cast_bv_agent_update_shape_collection_filter(
 pub fn memory_track_stream_writer_write(e: &mut Engine, this: Ptr, source: u32, size: i32) -> i32 {
     const FIELD_8: u32 = 8;
     let track = e.mem.u32(this.addr() + FIELD_8);
-    e.call(0x00d4_67c0, &args![Ptr::<()>::new(track), source, size]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_67c0, crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_write(e,crate::word_as(Ptr::<()>::new(track)),crate::word_as(source),crate::word_as(size)));
     size
 }
 
@@ -2370,7 +2370,7 @@ pub fn memory_track_stream_writer_write(e: &mut Engine, this: Ptr, source: u32, 
 pub fn memory_track_stream_writer_clear(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     let track = e.mem.u32(this.addr() + FIELD_8);
-    e.call(0x00d4_69e0, &args![Ptr::<()>::new(track)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_69e0, crate::havok::animation_and_ragdoll::hkarraystreamwriter_dispatch::memory_track_clear(e,crate::word_as(Ptr::<()>::new(track))));
 }
 
 // Typed from 00d46f60

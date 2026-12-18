@@ -3091,6 +3091,7 @@ fn collision_hk_agent_nn_machine_internal_deallocate_entry() {
         2 => prepare_deallocate_entry_shrinks_an_owned_sector_array(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }
@@ -3862,6 +3863,7 @@ fn collision_hk_agent_nn_machine_destroy_agent() {
         1 => prepare_destroy_agent_of_an_unknown_type_only_unlinks(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }

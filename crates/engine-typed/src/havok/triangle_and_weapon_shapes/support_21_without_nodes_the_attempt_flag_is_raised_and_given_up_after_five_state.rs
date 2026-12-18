@@ -272,7 +272,7 @@ fn build_system(e: &mut Engine, this: u32, frame: u32, index: u32, failed: &mut 
         e.mem.set_u32(system + 0x1c, 0x8000_0000);
         e.mem.set_u8(system + 0x20, 1);
     }
-    let reordered = e.call(REORDER_FOR_RAGDOLL, &args![bodies, parents]).i32();
+    let reordered = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_a030, crate::havok::animation_and_ragdoll::hkaragdollutils_group::hka_ragdoll_utils_reorder_for_ragdoll(e,crate::word_as(bodies),crate::word_as(parents)); registers bodies, parents).i32();
     if reordered == 1 {
         *failed = true;
     } else {
@@ -283,8 +283,7 @@ fn build_system(e: &mut Engine, this: u32, frame: u32, index: u32, failed: &mut 
             .u32();
         e.mem.set_u32(system + 8, skeleton);
         if skeleton != 0 {
-            let instance = e
-                .call(CREATE_RAGDOLL_INSTANCE, &args![skeleton, bodies, parents])
+            let instance = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_a810, crate::havok::animation_and_ragdoll::hkaragdollutils_agent::hka_ragdoll_utils_create_ragdoll_instance_from_skeleton(e,crate::word_as(skeleton),crate::word_as(bodies),crate::word_as(parents)); registers skeleton, bodies, parents)
                 .u32();
             e.mem.set_u32(system + 4, instance);
         }
@@ -336,13 +335,9 @@ fn open_frame_array(e: &mut Engine, array: u32) {
     e.mem.set_u32(array + 0xc, start);
 }
 
-const CREATE_RAGDOLL_INSTANCE: u32 = 0x00ce_a810;
-
 const EXTRAS: u32 = 0x68;
 
 const EXTRAS_VTABLE: u32 = 0x0104_e190;
-
-const REORDER_FOR_RAGDOLL: u32 = 0x00ce_a030;
 
 fn attach_phantom_and_detector(e: &mut Engine, this: u32, frame: u32, system: u32) {
     let bodies = frame + BODIES;

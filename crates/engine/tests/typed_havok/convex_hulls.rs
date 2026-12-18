@@ -5111,6 +5111,7 @@ fn hull_impl_build_indices() {
         1 => prepare_build_indices_makes_the_planes_of_a_solid(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }

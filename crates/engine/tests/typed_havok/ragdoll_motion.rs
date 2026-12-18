@@ -5767,6 +5767,7 @@ fn motion_solve_bone_axis() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00cd_a8e0, 0x00cd_ad80, 0x00c7_f840])
+        .goes_by_address(&[0x00ce_0290])
         .run()
         .assert_same();
 }
@@ -6718,6 +6719,7 @@ fn motion_update_ragdoll_rigid_bodies() {
 6=>prepare_update_ragdoll_rigid_bodies_mode_two_drives_the_controller_and_checks_the_bodies(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00ce_3a00, 0x00ce_1ad0, 0x00cd_b7c0])
        .run().assert_same();
 }
 
@@ -6806,6 +6808,7 @@ fn motion_do_pose_matching() {
         7 => prepare_do_pose_matching_applies_a_stored_index_first(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ce_18f0, 0x00ce_11f0])
     .run()
     .assert_same();
 }
@@ -6821,6 +6824,7 @@ fn motion_destroy_controller_members() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destroy_controller_members_destroys_the_members_in_order(e))
+    .goes_by_address(&[0x00cd_b6f0])
     .run()
     .assert_same();
 }
@@ -6899,6 +6903,7 @@ fn motion_init_pose_matching() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00cd_d390])
+    .goes_by_address(&[0x00ce_1420])
     .run()
     .assert_same();
 }
@@ -6959,6 +6964,7 @@ fn motion_do_ragdoll_feedback() {
         1 => prepare_do_ragdoll_feedback_switches_the_feedback_off_when_the_time_is_up(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ce_18f0, 0x00ce_3a00])
     .run()
     .assert_same();
 }
@@ -7010,6 +7016,7 @@ fn motion_update_debug_lines() {
         3 => prepare_update_debug_lines_places_the_bone_lines_and_colours_them(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ce_18f0])
     .run()
     .assert_same();
 }
@@ -7032,6 +7039,7 @@ fn motion_init_foot_ik() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00c8_02d0, 0x00cd_d390])
+        .goes_by_address(&[0x00cd_8920, 0x00cd_8820])
         .run()
         .assert_same();
 }
@@ -7060,6 +7068,7 @@ fn motion_initialize_controller() {
     })
     .goes_by_address(&[0x00c8_02d0, 0x00ce_5310])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[0x00ce_a030, 0x00ce_b2c0, 0x00ce_a810, 0x00cd_b400, 0x00ce_61c0])
     .run()
     .assert_same();
 }

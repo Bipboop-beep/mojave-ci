@@ -6450,11 +6450,7 @@ pub fn hkaskeletonutils_forward_array_insert(
 // Typed from 00ce18d0
 pub fn hkaragdollinstance_forward_pose_from_rigid_bodies(e: &mut Engine, this: Ptr, out: Ptr) {
     const ROOT_TRANSFORM: u32 = 0x0126_8700;
-    const HKARAGDOLLINSTANCE_FORWARD_POSE_FROM_RIGID_BODIES_TARGET: u32 = 0x00ce_1760;
-    e.call(
-        HKARAGDOLLINSTANCE_FORWARD_POSE_FROM_RIGID_BODIES_TARGET,
-        &args![this, out, ROOT_TRANSFORM, 0u32],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_1760, crate::havok::animation_and_ragdoll::hkaragdollinstance_vector::the_pose_takes_bodies_where_there_are_and_composes_the_rest_from_the_parent(e,crate::word_as(this),crate::word_as(out),crate::word_as(ROOT_TRANSFORM),crate::word_as(0u32)));
 }
 
 // Typed from 00ce2f30
@@ -6466,11 +6462,7 @@ pub fn hkaskeletonmapper_forward_place_pose(
     count: i32,
     out: Ptr,
 ) {
-    const HKASKELETONMAPPER_FORWARD_PLACE_POSE_TARGET: u32 = 0x00ce_2d10;
-    e.call(
-        HKASKELETONMAPPER_FORWARD_PLACE_POSE_TARGET,
-        &args![a, b, parents, count, out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_2d10, crate::havok::animation_and_ragdoll::hkaskeletonmapper_state::without_parents_every_transform_is_put_on_the_one_of_the_same_index(e,crate::word_as(a),crate::word_as(b),crate::word_as(parents),crate::word_as(count),crate::word_as(out)));
 }
 
 // Typed from 00cf87a0

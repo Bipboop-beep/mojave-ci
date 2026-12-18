@@ -30,7 +30,7 @@ pub fn hk_expand_real(e: &mut Engine, stream: Ptr, header: Ptr, out: Ptr, total:
             .set_u32(out.wrapping_add(4 * index), super::quiet(word));
     }
     if e.mem.u8(TABLES_READY) == 0 {
-        e.call(0x00e6_3c60, &args![Ptr::<()>::new(TABLES_READY)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_3c60, crate::havok::animation_and_ragdoll::hkaprocessflyingcolors_geometry::hka_process_flying_colors(e,crate::word_as(Ptr::<()>::new(TABLES_READY))); registers Ptr::<()>::new(TABLES_READY))
             .u32();
         if e.mem.u8(TABLES_READY) == 0 {
             return;

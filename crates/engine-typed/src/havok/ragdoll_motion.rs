@@ -62,14 +62,12 @@ const AABB_W_FILL: u32 = 0x0101_1d78;
 const ACTION_COUNT_NAME: u32 = 0x010c_6194;
 const ACTION_ITEM_NAME: u32 = 0x010c_618c;
 const ACTION_RTTI: u32 = 0x0126_8158;
-const ADD_CANDIDATE_POSE: u32 = 0x00ce_1420;
 const ALIGNMENT_THRESHOLD: u32 = 0x0101_3ea4;
 const ANGLE_LIMIT_HARD: u32 = 0x0126_7d30;
 const ANGLE_LIMIT_SOFT: u32 = 0x0126_7d24;
 const ANGULAR_DAMPING_NAME: u32 = 0x010c_6204;
 const ANGULAR_VELOCITY_NAME: u32 = 0x010c_61c8;
 const APPLY_CANDIDATE: u32 = 0x00cc_1420;
-const APPLY_MODEL_POSE: u32 = 0x00ce_1ad0;
 const ARRAY_BASE_VTABLE: u32 = 0x0107_1aec;
 const ASSERT_STATE_BYTE: u32 = 0x011a_fe59;
 const BLEND_FACTOR: u32 = 0x0101_6248;
@@ -97,7 +95,6 @@ const ELEMENT_DESTRUCT: u32 = 0x00c9_05b0;
 const ENTITY_GET_VIEWER_STRINGS: u32 = 0x00c9_d6b0;
 const ENTITY_LOAD_BINARY: u32 = 0x00c9_d4f0;
 const ENTITY_SAVE_BINARY: u32 = 0x00c9_d530;
-const FIND_BEST_CANDIDATE: u32 = 0x00ce_11f0;
 const FIXED_CONSTRAINT_RTTI: u32 = 0x0126_8628;
 const FIXED_CONSTRAINT_STRENGTH: u32 = 0x0101_7870;
 const FIXED_STRING_EQUALS: u32 = 0x00a3_05e0;
@@ -118,7 +115,6 @@ const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FRICTION_NAME: u32 = 0x010c_61f8;
 const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
 const GET_OBJECT_BY_NAME: u32 = 0x00c4_b470;
-const GET_POSE_MODEL_SPACE: u32 = 0x00ce_18f0;
 const GET_TIMER: u32 = 0x00aa_4d80;
 const HAVOK_ERROR_OBJECT: u32 = 0x0126_8360;
 const HAVOK_ERROR_SLOT_MESSAGE: u32 = 0xc;
@@ -140,7 +136,6 @@ const LOOK_AT_REFERENCE: u32 = 0x0126_7e30;
 const LOOK_IK_POSE_X: u32 = 0x0105_0c98;
 const LOOK_IK_POSE_Y: u32 = 0x0105_0c48;
 const MAPPED_TYPE: u32 = 0x0126_83c8;
-const MAP_POSE: u32 = 0x00ce_3a00;
 const MASK_XYZ_LANES: u32 = 0x010c_4c10;
 const MASS_NAME: u32 = 0x010c_6214;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
@@ -190,8 +185,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const RESTITUTION_CEILING: u32 = 0x0102_e958;
 const RESTITUTION_NAME: u32 = 0x010c_61f0;
 const RIGID_BODY_CLASS_NAME: u32 = 0x0126_81c0;
-const RIGID_BODY_CONTROLLER_DESTRUCT: u32 = 0x00cd_b6f0;
-const RIGID_BODY_DRIVE_TO_POSE: u32 = 0x00cd_b7c0;
 const ROOT_HALF: u32 = 0x0101_6248;
 const ROOT_THREE: u32 = 0x0101_7718;
 const ROTATION_NAME: u32 = 0x0104_49cc;
@@ -1005,10 +998,7 @@ fn drive_rigid_bodies(e: &mut Engine, this: Ptr, list: u32, count: i32, first: u
         )
     };
     let controller = e.mem.u32(base + 0x4c);
-    e.call(
-        RIGID_BODY_DRIVE_TO_POSE,
-        &args![controller, strength_bits, first, base + 0x10, scratch],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_b7c0, crate::havok::animation_and_ragdoll::hkaragdollrigidbodycontroller_object::hka_ragdoll_rigid_body_controller_drive_to_pose(e,crate::word_as(controller),crate::word_as(strength_bits),crate::word_as(first),crate::word_as(base + 0x10),crate::word_as(scratch)));
     let mut exceeded = false;
     let mut index = 0u32;
     let bodies_object = e.mem.u32(list + 0x2c);
@@ -1042,7 +1032,7 @@ fn drive_rigid_bodies(e: &mut Engine, this: Ptr, list: u32, count: i32, first: u
         }
     }
     if exceeded {
-        e.call(APPLY_MODEL_POSE, &args![list, second, base + 0x10]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_1ad0, crate::havok::animation_and_ragdoll::hkaragdollinstance_vector::placing_the_bodies_sets_their_transform_and_stops_the_ones_that_move(e,crate::word_as(list),crate::word_as(second),crate::word_as(base + 0x10)));
         e.mem.set_u8(base + 0x50, 1);
     }
     let router = engine_core::typed_call!(
@@ -3295,7 +3285,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
                 )
             );
             let matching = e.mem.u32(base + 0x248);
-            e.call(ADD_CANDIDATE_POSE, &args![matching, model, 0u32, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_1420, crate::havok::animation_and_ragdoll::hkaposematchingutility_group::hka_pose_matching_utility_add_candidate_pose(e,crate::word_as(matching),crate::word_as(model),crate::word_as(0u32),crate::word_as(0u32)));
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00c8_5750,
@@ -3679,10 +3669,9 @@ pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag:
         let block = e.mem.u32(router);
         let size = (count as u32).wrapping_mul(0x30).wrapping_add(0x7f) & 0xffff_ff80;
         e.mem.set_u32(router, block.wrapping_add(size));
-        e.call(GET_POSE_MODEL_SPACE, &args![objects, block, pose]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_18f0, crate::havok::animation_and_ragdoll::hkaragdollinstance_state::hka_ragdoll_instance_get_pose_model_space(e,crate::word_as(objects),crate::word_as(block),crate::word_as(pose)));
         let matching = e.mem.u32(base + 0x248);
-        let index = e
-            .call(FIND_BEST_CANDIDATE, &args![matching, block, base + 8])
+        let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_11f0, crate::havok::animation_and_ragdoll::hkaposematchingutility_group::hka_pose_matching_utility_find_best_candidate_pose_index(e,crate::word_as(matching),crate::word_as(block),crate::word_as(base + 8)); registers matching, block, base + 8)
             .u32();
         let score = e.mem.f32(base + 8);
         let limit = e.mem.f32(SCORE_LIMIT);
@@ -4050,7 +4039,7 @@ pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
     );
     let second = e.mem.u32(router);
     e.mem.set_u32(router, second.wrapping_add(rounded));
-    e.call(GET_POSE_MODEL_SPACE, &args![list, second, base + 0x10]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_18f0, crate::havok::animation_and_ragdoll::hkaragdollinstance_state::hka_ragdoll_instance_get_pose_model_space(e,crate::word_as(list),crate::word_as(second),crate::word_as(base + 0x10)));
     let parents = e.mem.u32(skeleton + 0xc);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -4107,10 +4096,7 @@ pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
     let owner = e.mem.u32(base + 0x2a4);
     let mapper = e.mem.u32(owner + 0x10);
     let synced_pose = e.mem.u32(synced);
-    e.call(
-        MAP_POSE,
-        &args![mapper, synced_pose, skeleton_local, model_block, 2u32],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_3a00, crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::hka_skeleton_mapper_map_pose(e,crate::word_as(mapper),crate::word_as(synced_pose),crate::word_as(skeleton_local),crate::word_as(model_block),crate::word_as(2u32)));
     let parents = e.mem.u32(skeleton + 0xc);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -4181,10 +4167,7 @@ pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
     let local_pose = e.mem.u32(synced);
     let owner = e.mem.u32(base + 0x2a4);
     let mapper = e.mem.u32(owner + 0x14);
-    e.call(
-        MAP_POSE,
-        &args![mapper, model_block, local_pose, model_pose, 2u32],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_3a00, crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::hka_skeleton_mapper_map_pose(e,crate::word_as(mapper),crate::word_as(model_block),crate::word_as(local_pose),crate::word_as(model_pose),crate::word_as(2u32)));
     let pose = e.mem.u32(base + 0x88);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_9fe0, crate::havok::runtime_helpers::support_90_sets_every_word_to_one_and_flags_the_object_sdk::sets_every_word_to_one_and_flags_the_object(e,crate::word_as(pose)));
     let router = engine_core::typed_call!(
@@ -4261,7 +4244,7 @@ pub fn update_debug_lines(e: &mut Engine, this: Ptr, stage: u32) {
         (0, 0x8000_0000)
     };
     let list = e.mem.u32(base + 0x48);
-    e.call(GET_POSE_MODEL_SPACE, &args![list, block, base + 0x10]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_18f0, crate::havok::animation_and_ragdoll::hkaragdollinstance_state::hka_ragdoll_instance_get_pose_model_space(e,crate::word_as(list),crate::word_as(block),crate::word_as(base + 0x10)));
     let access = if stage == 1 {
         0
     } else {
@@ -4445,7 +4428,7 @@ pub fn update_ragdoll_rigid_bodies(e: &mut Engine, this: Ptr, source: u32) {
         let synced_pose = e.mem.u32(synced);
         let owner = e.mem.u32(base + 0x2a4);
         let mapper = e.mem.u32(owner + 0x10);
-        e.call(MAP_POSE, &args![mapper, synced_pose, local, second, 2u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_3a00, crate::havok::animation_and_ragdoll::hkaskeletonmapper_numeric::hka_skeleton_mapper_map_pose(e,crate::word_as(mapper),crate::word_as(synced_pose),crate::word_as(local),crate::word_as(second),crate::word_as(2u32)));
         if e.mem.u32(base + 0xc) != 1 {
             let parents = e.mem.u32(skeleton + 0xc);
             engine_core::typed_call!(
@@ -4469,7 +4452,7 @@ pub fn update_ragdoll_rigid_bodies(e: &mut Engine, this: Ptr, source: u32) {
     }
     match e.mem.u32(base + 0xc) {
         1 => {
-            e.call(APPLY_MODEL_POSE, &args![list, second, base + 0x10]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_1ad0, crate::havok::animation_and_ragdoll::hkaragdollinstance_vector::placing_the_bodies_sets_their_transform_and_stops_the_ones_that_move(e,crate::word_as(list),crate::word_as(second),crate::word_as(base + 0x10)));
         }
         2 => drive_rigid_bodies(e, this, list, count, first, second),
         3 => {
@@ -4670,7 +4653,7 @@ pub fn destroy_controller_members(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x230, 0);
     let rigid_bodies = e.mem.u32(base + 0x4c);
     if rigid_bodies != 0 {
-        e.call(RIGID_BODY_CONTROLLER_DESTRUCT, &args![rigid_bodies]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_b6f0, crate::havok::animation_and_ragdoll::hkaragdollrigidbodycontroller_simulation_records::release_ragdoll_arrays(e,crate::word_as(rigid_bodies)));
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c8_5750,
@@ -4905,13 +4888,8 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COLLISION_CAST_TYPE: u32 = 0x0126_83c8;
     const HEAD_BONE_NAME: u32 = 0x0101_f604;
     const REGISTER_SHARE: u32 = 0x00b5_82b0;
-    const REORDER_FOR_RAGDOLL: u32 = 0x00ce_a030;
-    const CONSTRUCT_SKELETON: u32 = 0x00ce_b2c0;
-    const CREATE_INSTANCE: u32 = 0x00ce_a810;
     const COMPOSE_ROTATION: u32 = 0x0062_4ad0;
     const STRING_SEARCH: u32 = 0x00ec_7750;
-    const RIGID_BODY_CONTROLLER_CONSTRUCT: u32 = 0x00cd_b400;
-    const CREATE_MAPPING: u32 = 0x00ce_61c0;
     let base = this.addr();
 
     let previous = e.mem.u32(base + 0x2a0);
@@ -4996,10 +4974,10 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
         take_scratch_array(e, first);
         take_scratch_array(e, second);
         typed_call!(crate::havok::FAMILY, 0x00c7_b140, crate::havok::ragdoll_motion::collect_cast_nodes(e, collision_node, first, second); inline);
-        if e.call(REORDER_FOR_RAGDOLL, &args![first, second]).u32() != 1 {
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_a030, crate::havok::animation_and_ragdoll::hkaragdollutils_group::hka_ragdoll_utils_reorder_for_ragdoll(e,crate::word_as(first),crate::word_as(second)); registers first, second).u32() != 1 {
             let share = e.mem.u32(share_slot);
             if e.mem.u32(share + 8) == 0 {
-                let skeleton = e.call(CONSTRUCT_SKELETON, &args![first, second]).u32();
+                let skeleton = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_b2c0, crate::havok::animation_and_ragdoll::hkaragdollutils_group::hka_ragdoll_utils_construct_skeleton_for_ragdoll(e,crate::word_as(first),crate::word_as(second)); registers first, second).u32();
                 e.mem.set_u32(share + 8, skeleton);
                 let skeleton_transform = e.mem.u32(skeleton + 0x24);
                 typed_call!(crate::havok::FAMILY, 0x00c7_4dd0, crate::havok::ragdoll_motion::ni2hk_ov2(e,
@@ -5036,8 +5014,7 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
             let share = e.mem.u32(share_slot);
             let skeleton = e.mem.u32(share + 8);
             if skeleton != 0 {
-                let instance = e
-                    .call(CREATE_INSTANCE, &args![skeleton, first, second])
+                let instance = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_a810, crate::havok::animation_and_ragdoll::hkaragdollutils_agent::hka_ragdoll_utils_create_ragdoll_instance_from_skeleton(e,crate::word_as(skeleton),crate::word_as(first),crate::word_as(second)); registers skeleton, first, second)
                     .u32();
                 e.mem.set_u32(base + 0x48, instance);
                 let mut index = 0u32;
@@ -5057,7 +5034,7 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                     let block = allocate_from_router(e, 0x48);
                     let controller = if block != 0 {
                         let instance = e.mem.u32(base + 0x48);
-                        e.call(RIGID_BODY_CONTROLLER_CONSTRUCT, &args![block, instance])
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_b400, crate::havok::animation_and_ragdoll::hkaragdollrigidbodycontroller_link::hka_ragdoll_rigid_body_controller_constructor(e,crate::word_as(block),crate::word_as(instance)); registers block, instance)
                             .u32()
                     } else {
                         0
@@ -5092,7 +5069,7 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                 let word = e.mem.u32(share + 8);
                 e.mem.set_u32(params + 4, word);
                 e.mem.set_u8(params + 0x39, 0);
-                e.call(CREATE_MAPPING, &args![params, first_buffer, second_buffer]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_61c0, crate::havok::animation_and_ragdoll::hkaskeletonmapperutils_skeleton_map::hka_skeleton_mapper_utils_create_mapping(e,crate::word_as(params),crate::word_as(first_buffer),crate::word_as(second_buffer)));
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_c2b0, crate::havok::components::bhkragdollcontroller_destruct_10(e, crate::word_as(Ptr::<()>::new(params))));
                 typed_call!(crate::havok::FAMILY, 0x00c7_9e20, crate::havok::ragdoll_motion::check_mappers_for_warnings(e, this); inline);
                 let block = allocate_from_router(e, 0x80);

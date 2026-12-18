@@ -68,7 +68,6 @@ fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }
 const ABS_MASK: u32 = 0x0101_7d10;
-const ARRAY_REDUCE: u32 = 0x00c9_09d0;
 const BEST_VOLUME_START: u32 = 0x0101_2054;
 const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
 const CONTAINMENT_DISTANCE_LIMIT: u32 = 0x0103_2980;
@@ -5436,10 +5435,7 @@ pub fn impl_build_indices(e: &mut Engine, this: Ptr<HkgpConvexHullImpl>) {
             let size = e.mem.i32(hull_planes + 4);
             if size < capacity {
                 let allocator = e.mem.u32(router + 0x10);
-                e.call(
-                    ARRAY_REDUCE,
-                    &args![allocator, hull_planes, 0x10u32, 0u32, size],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(hull_planes),crate::word_as(0x10u32),crate::word_as(0u32),crate::word_as(size)));
             }
         }
         e.mem.set_u8(implementation + 0x1b5, 1);

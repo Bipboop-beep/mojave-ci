@@ -413,23 +413,27 @@ pub fn fn_00ce5fe0(
         let base = block.addr();
         let (length_a, length_b) = (base, base + 4);
         let (vector_a, vector_b, rotation) = (base + 0x10, base + 0x20, base + 0x30);
-        fn_00ce5e60(
-            e,
-            skeleton_a,
-            bones_a,
-            start_a as i16,
-            end_a as i16,
-            Ptr::new(length_a),
-            Ptr::new(vector_a),
+        e.call(
+            0x00ce_5e60,
+            &args![
+                skeleton_a,
+                bones_a,
+                start_a as i16,
+                end_a as i16,
+                length_a,
+                vector_a
+            ],
         );
-        fn_00ce5e60(
-            e,
-            skeleton_b,
-            bones_b,
-            start_b as i16,
-            end_b as i16,
-            Ptr::new(length_b),
-            Ptr::new(vector_b),
+        e.call(
+            0x00ce_5e60,
+            &args![
+                skeleton_b,
+                bones_b,
+                start_b as i16,
+                end_b as i16,
+                length_b,
+                vector_b
+            ],
         );
         let zero = e.mem.f32(ZERO_F32);
         let half = e.mem.f32(HALF_F32);
@@ -1340,35 +1344,39 @@ fn quad_chain(e: &mut Engine, c: &MappingContext, quad: u32) {
     mapping_report(e, frame, frame + 0x1cc, &pieces, 0, u32::MAX, 0x18d);
     e.inline_helper().call(0x00ce_5430, &args![frame + 0x100]);
     e.inline_helper().call(0x00ce_5430, &args![frame + 0x1f0]);
-    let (skeleton_a, skeleton_b) = (Ptr::new(c.skeleton_a), Ptr::new(c.skeleton_b));
-    let (pose_a, pose_b) = (Ptr::new(c.pose_a), Ptr::new(c.pose_b));
+    let (skeleton_a, skeleton_b) = (c.skeleton_a, c.skeleton_b);
+    let (pose_a, pose_b) = (c.pose_a, c.pose_b);
     let (start_a, end_a) = (u32::from(start_a), u32::from(end_a));
     let (start_b, end_b) = (u32::from(start_b), u32::from(end_b));
-    fn_00ce5fe0(
-        e,
-        c.mode,
-        skeleton_a,
-        pose_a,
-        start_a,
-        end_a,
-        skeleton_b,
-        pose_b,
-        start_b,
-        end_b,
-        Ptr::new(frame + 0x100),
+    e.call(
+        0x00ce_5fe0,
+        &args![
+            c.mode,
+            skeleton_a,
+            pose_a,
+            start_a,
+            end_a,
+            skeleton_b,
+            pose_b,
+            start_b,
+            end_b,
+            frame + 0x100
+        ],
     );
-    fn_00ce5fe0(
-        e,
-        c.mode,
-        skeleton_b,
-        pose_b,
-        start_b,
-        end_b,
-        skeleton_a,
-        pose_a,
-        start_a,
-        end_a,
-        Ptr::new(frame + 0x1f0),
+    e.call(
+        0x00ce_5fe0,
+        &args![
+            c.mode,
+            skeleton_b,
+            pose_b,
+            start_b,
+            end_b,
+            skeleton_a,
+            pose_a,
+            start_a,
+            end_a,
+            frame + 0x1f0
+        ],
     );
     push_chain_mapping(e, c.second + 0x14, frame + 0x1f0);
     push_chain_mapping(e, c.first + 0x14, frame + 0x100);
@@ -1697,7 +1705,7 @@ fn create_mapping_in_frame(e: &mut Engine, frame: u32, source: u32, out_a: u32, 
     let sink = e.global::<u32>(REPORT_SINK);
     e.vcall(sink, 0x1c, &args![SCOPE_ID, SCOPE_NAME]);
     let local = frame + 0xa8;
-    hka_skeleton_mapper_utils_params_params(e, Ptr::new(local), Ptr::new(source));
+    e.call(0x00ce_9580, &args![local, source]);
     let swap = e.mem.u32(local + 0x3c) == 0 && {
         let (skeleton_a, skeleton_b) = (e.mem.u32(source), e.mem.u32(source + 4));
         e.mem.i32(skeleton_a + 0x1c) > e.mem.i32(skeleton_b + 0x1c)
@@ -1790,16 +1798,18 @@ fn create_mapping_in_frame(e: &mut Engine, frame: u32, source: u32, out_a: u32, 
     store_identity_transform(e, out_a + 0x30);
     store_identity_transform(e, out_b + 0x30);
     if mode == 1 {
-        fn_00ce55d0(
-            e,
-            Ptr::new(local + 0x40),
-            1,
-            Ptr::new(model_a),
-            count_a,
-            Ptr::new(model_b),
-            count_b,
-            Ptr::new(out_a + 0x30),
-            Ptr::new(out_b + 0x30),
+        e.call(
+            0x00ce_55d0,
+            &args![
+                local + 0x40,
+                1,
+                model_a,
+                count_a,
+                model_b,
+                count_b,
+                out_a + 0x30,
+                out_b + 0x30
+            ],
         );
     }
     let sink = e.global::<u32>(REPORT_SINK);

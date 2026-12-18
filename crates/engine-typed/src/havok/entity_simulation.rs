@@ -2473,13 +2473,10 @@ pub fn hkaragdollinstance_invoke_bone_pose_at_time(e: &mut Engine, this: Ptr, ti
         )
     };
     for bone in 0..count.max(0) {
-        e.call(
-            0x00ce_2150,
-            &args![this, bone, engine_core::x87::x87_quiet(time), {
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_2150, crate::havok::animation_and_ragdoll::hkaragdollinstance_vector::a_bone_pose_at_a_time_asks_the_motion_for_the_transform_then(e,crate::word_as(this),crate::word_as(bone),crate::word_as(engine_core::x87::x87_quiet(time)),crate::word_as({
                 let base = out.addr();
                 base.wrapping_add((u32::from_ne_bytes(bone.to_ne_bytes())).wrapping_mul(STRIDE))
-            }],
-        );
+            })));
     }
 }
 
