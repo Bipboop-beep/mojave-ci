@@ -65,7 +65,6 @@ const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 const NEW_POINTER_ARRAY: u32 = 0x00b7_9a60;
 const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
 const ARRAY_REMOVE_ALL: u32 = 0x00b7_99c0;
-const SCM_ADD_ENTRY: u32 = 0x00e8_0640;
 const D3D_FROM_NI: u32 = 0x00b7_99a0;
 
 const KIND_MASK: u32 = 0xf000_0000;
@@ -206,7 +205,7 @@ fn insert_or_delete(e: &mut Engine, this: u32, entry: u32) -> u32 {
     e.mem.u32(this.wrapping_add(0x34))
 }
 
-fn entry_type(e: &Engine, entry: u32) -> u32 {
+pub(super) fn entry_type(e: &Engine, entry: u32) -> u32 {
     let flags = e.mem.u32(entry.wrapping_add(0x14)) & 0xff;
     e.mem
         .u32(CONSTANT_TYPE_TABLE.wrapping_add(flags.wrapping_mul(4)))
@@ -1564,9 +1563,18 @@ pub fn set_attribute_constant(
             if data != 0 {
                 let program_type = e.mem.u32(t.wrapping_add(8));
                 let register = e.mem.u32(entry.wrapping_add(0x1c));
-                e.call(
-                    SCM_ADD_ENTRY,
-                    &args![extra, register, eleventh, program_type, data, twelfth],
+                typed_call!(
+                    super::FAMILY,
+                    0x00e8_0640,
+                    super::d3d_shader::scm_extra_data_add_entry(
+                        e,
+                        Ptr::new(extra),
+                        register,
+                        eleventh,
+                        program_type,
+                        data,
+                        low_u8(twelfth),
+                    )
                 );
             }
             data

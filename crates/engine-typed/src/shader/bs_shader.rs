@@ -23,8 +23,6 @@ const SHADER_RELEASE: u32 = 0x00be_0870;
 const VERTEX_SHADERS: u32 = 0x0120_05d0;
 const PIXEL_SHADERS: u32 = 0x0120_05c8;
 const PASS: u32 = 0x0120_05e0;
-/// The pass delete (`00e80190`).
-const PASS_DELETE: u32 = 0x00e8_0190;
 /// The interlocked imports.
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -65,7 +63,11 @@ fn clear_pass(e: &mut Engine, slot: u32) {
         let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
         e.mem.set_u32(pass + 0x64, left);
         if left == 0 {
-            e.call(PASS_DELETE, &args![pass]);
+            typed_call!(
+                super::FAMILY,
+                0x00e8_0190,
+                super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
+            );
         }
         e.mem.set_u32(slot, 0);
     }
@@ -221,7 +223,6 @@ pub fn start_pass_384(e: &mut Engine, this: Ptr) {
 const NEW_PASS: u32 = 0x00e8_04d0;
 const CREATE_NEW_STAGE: u32 = 0x00e7_edf0;
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-const PASS_SET_STAGE: u32 = 0x00e8_02b0;
 const NEW_RENDER_STATES: u32 = 0x00e7_f5d0;
 const SET_RENDER_STATE: u32 = 0x00e7_f430;
 /// The precipitation pass's render states, in order.
@@ -245,7 +246,7 @@ pub(super) fn assign_pointer(e: &mut Engine, slot: u32, object: u32) {
 }
 
 /// A stage reference dropped: its count at +0x60 lowered, the stage deleted at 0.
-fn stage_release(e: &mut Engine, stage: u32) {
+pub(super) fn stage_release(e: &mut Engine, stage: u32) {
     if stage != 0 {
         let left = e.mem.u32(stage + 0x60).wrapping_sub(1);
         e.mem.set_u32(stage + 0x60, left);
@@ -297,7 +298,11 @@ pub fn precipitation_pass(e: &mut Engine, _this: Ptr) -> bool {
         let stage = e.mem.u32(local);
         let pass = e.mem.u32(PASS);
         let position = e.mem.u32(pass + 0x14);
-        e.call(PASS_SET_STAGE, &args![pass, position, stage]);
+        typed_call!(
+            super::FAMILY,
+            0x00e8_02b0,
+            super::d3d_pass::set_stage(e, Ptr::new(pass), position, Ptr::new(stage))
+        );
         let pass = e.mem.u32(PASS);
         let vertex = e.mem.u32(VERTEX_SHADERS);
         assign_pointer(e, pass + 0x5c, vertex);

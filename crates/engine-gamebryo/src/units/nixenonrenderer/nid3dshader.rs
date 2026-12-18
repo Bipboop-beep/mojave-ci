@@ -50,7 +50,7 @@ const FREE_SIZED_00AA1460: u32 = 0x00aa_1460;
 /// engine map), `thiscall` with the flags: the destructor ([`fn_00e806c0`]), then with bit 0
 /// the 0x3c bytes freed (`00aa1460`). Answers `this`.
 pub fn ni_d3d_shader_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e806c0(e, this);
+    e.call(0x00e8_06c0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x3cu32]);
     }

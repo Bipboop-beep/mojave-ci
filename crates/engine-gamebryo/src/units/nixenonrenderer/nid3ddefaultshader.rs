@@ -331,7 +331,7 @@ pub fn ni_d3d_default_shader_add_texture_stage(
                 e.call(STAGE_STATE_SET, &args![states, 0x18u32, 0u32, 0u32]);
             } else {
                 let matrix = e.call(TEXTURE_TRANSFORM_UPDATE, &args![transform]).u32();
-                fn_00e7c610(e, Ptr::new(matrix), Ptr::new(stage));
+                e.call(0x00e7_c610, &args![matrix, stage]);
             }
             let count = e.mem.u32(t + 0x48).wrapping_sub(1);
             e.mem.set_u32(t + 0x48, count);

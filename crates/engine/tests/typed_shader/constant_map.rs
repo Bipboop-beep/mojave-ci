@@ -73,7 +73,6 @@ const ARRAY_REMOVE_ALL: u32 = 0x00b7_99c0;
 const NEW_POINTER_ARRAY: u32 = 0x00b7_9a60;
 const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
 const UPDATE_MATRIX: u32 = 0x00bc_5c20;
-const SCM_ADD_ENTRY: u32 = 0x00e8_0640;
 const MEMCPY: u32 = 0x00ec_44d0;
 const MEMSET: u32 = 0x00ec_61c0;
 const CI_COS: u32 = 0x00ec_9f70;
@@ -185,7 +184,6 @@ fn setup_world(e: &mut Engine) -> u32 {
     e.register(REGISTER_GLOBAL, |_, _| 1u32.into_ret());
     e.register(RELEASE_GLOBAL, |_, _| 1u32.into_ret());
     e.register(REPORT_ERROR, |_, _| 0u32.into_ret());
-    e.register(SCM_ADD_ENTRY, |_, _| Ret::default());
     e.register(D3D_FROM_NI, |e, a| {
         for i in 0..16u32 {
             e.mem

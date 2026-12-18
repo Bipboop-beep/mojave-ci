@@ -134,7 +134,6 @@ fn bs_shader_destroy_and_release() {
     .setup(|e, case| {
         pages(e);
         interlocked(e);
-        e.register(0x00e8_0190, |_, _| Ret::default());
         e.register(0x00be_0f10, |_, _| Ret::default());
         globals(e, case.word(0));
         let this = e.mem.alloc(0xac);
@@ -156,7 +155,6 @@ fn bs_shader_destroy_and_release() {
     .setup(|e, case| {
         pages(e);
         interlocked(e);
-        e.register(0x00e8_0190, |_, _| Ret::default());
         let answer = case.word(1);
         e.register_double(0x00be_0870, move |_, _| ret(answer));
         globals(e, case.word(0));
@@ -176,7 +174,6 @@ fn bs_shader_destroy_and_release() {
     .setup(|e, case| {
         pages(e);
         interlocked(e);
-        e.register(0x00e8_0190, |_, _| Ret::default());
         e.register(0x00be_0f10, |_, _| Ret::default());
         e.register(0x00aa_1460, |_, _| Ret::default());
         let this = e.mem.alloc(0xac);
@@ -247,7 +244,7 @@ fn bs_shader_precipitation_pass() {
         let stage = w.stage;
         e.mem.set_u32(stage + 0x60, case.word(0));
         e.register(super::VT_FN + 0x10, |_, _| Ret::default());
-        for addr in [0x00e8_04d0, 0x00be_0cf0, 0x00e8_02b0] {
+        for addr in [0x00e8_04d0, 0x00be_0cf0] {
             e.register(addr, |_, _| Ret::default());
         }
         e.register_double(0x00e7_edf0, move |e, a| {

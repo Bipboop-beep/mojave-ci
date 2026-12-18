@@ -207,11 +207,7 @@ pub fn ni_d3d_geometry_group_manager_remove_object_from_group_ov2(
     if skin_instance != 0 {
         let skin_partition = e.mem.u32(skin_instance.wrapping_add(0xc));
         if skin_partition != 0 {
-            return ni_d3d_geometry_group_manager_remove_skin_partition_from_group(
-                e,
-                this,
-                skin_partition,
-            );
+            return e.call(0x00e8_8d00, &args![this, skin_partition]).bool();
         }
     }
     let buffer_data = e.mem.u32(data.wrapping_add(0x34));
@@ -238,7 +234,7 @@ pub fn ni_d3d_geometry_group_manager_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e88d60(e, this);
+    e.call(0x00e8_8d60, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x1cu32]);
     }
@@ -360,16 +356,19 @@ pub fn ni_d3d_geometry_group_manager_add_object_to_group_ov3(
     skin_instance: u32,
 ) -> bool {
     let flag = e.mem.u8(this.addr() + 0x18);
-    ni_d3d_geometry_group_manager_add_object_to_group_ov2(
-        e,
-        this,
-        group,
-        data,
-        skin_instance,
-        flag,
-        0,
-        0,
+    e.call(
+        0x00e8_8dc0,
+        &args![
+            this,
+            group,
+            data,
+            skin_instance,
+            u32::from(flag),
+            0u32,
+            0u32
+        ],
     )
+    .bool()
 }
 
 /// This unit's translated functions, by exe address.

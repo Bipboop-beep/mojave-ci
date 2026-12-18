@@ -408,7 +408,7 @@ pub(super) fn cstr_equal(e: &Engine, mut a: u32, mut b: u32) -> bool {
 
 /// Moves `size` bytes through a binary stream channel (`position +4`, `read +8`, `write +0xc`)
 /// with element sizes at `sizes_slot` (`count` entries), advancing its position by the returned count.
-pub(super) fn binary_stream_transfer(
+pub(crate) fn binary_stream_transfer(
     e: &mut Engine,
     channel: u32,
     write: bool,
@@ -426,7 +426,7 @@ pub(super) fn binary_stream_transfer(
 }
 
 /// Single-element `binary_stream_transfer`, storing `element_size` into `size_slot` first.
-pub(super) fn binary_stream_io_one(
+pub(crate) fn binary_stream_io_one(
     e: &mut Engine,
     channel: u32,
     write: bool,

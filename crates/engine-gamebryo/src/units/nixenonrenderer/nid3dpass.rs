@@ -39,7 +39,7 @@ pub fn fn_00e80150(e: &mut Engine) {
 /// Unnamed in the engine map (no unit; no arguments): runs `fn_00e80150`, then jumps to
 /// `00e7ec90`.
 pub fn fn_00e80620(e: &mut Engine) {
-    fn_00e80150(e);
+    e.call(0x00e8_0150, &args![]);
     e.call(NEXT_STEP, &args![]);
 }
 
@@ -592,7 +592,7 @@ pub fn ni_d3d_pass_post_process_rendering_pass(
 /// chain node `00e7fc80` destroys (`thiscall`, one word of flags): `00e7fc80`, then with flag
 /// bit 0 the node goes back to the memory manager (`00aa4060` on `011f6238`). Answers `this`.
 pub fn fn_00e7f900(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00e7fc80(e, this);
+    e.call(0x00e7_fc80, &args![this]);
     if flags & 1 != 0 {
         e.call(
             MEMORY_MANAGER_DEALLOCATE,
@@ -623,7 +623,7 @@ pub fn fn_00e7fc80(e: &mut Engine, this: Ptr) {
     }
     let next = e.mem.u32(base.wrapping_add(8));
     if next != 0 {
-        fn_00e7fc80(e, Ptr::new(next));
+        e.call(0x00e7_fc80, &args![next]);
         e.call(
             MEMORY_MANAGER_DEALLOCATE,
             &args![MEMORY_MANAGER_OBJECT, next],
@@ -670,7 +670,7 @@ pub fn fn_00e7fea0(e: &mut Engine, this: Ptr<NiD3DPass>) {
         e.call(FREE_00AA10F0, &args![text]);
     }
     clear_pointer(e, base + 0x5c);
-    fn_00e7fc30(e, Ptr::new(base + 0x20));
+    e.call(0x00e7_fc30, &args![base + 0x20]);
     e.set(this, NiD3DPass::m_uiCurrentStage, 0);
     e.set(this, NiD3DPass::m_uiStageCount, 0);
     e.set(this, NiD3DPass::m_uiTexturesPerPass, 0);
@@ -679,7 +679,7 @@ pub fn fn_00e7fea0(e: &mut Engine, this: Ptr<NiD3DPass>) {
     }
     let stages = e.get(this, NiD3DPass::m_kStages_m_pBase);
     e.mem.set_u32(base + 0x20, STAGE_ARRAY_BASE_VTABLE_010EF35C);
-    fn_00e7fcd0(e, Ptr::new(stages));
+    e.call(0x00e7_fcd0, &args![stages]);
 }
 
 // Translated from 00e80080 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -700,14 +700,14 @@ pub fn ni_d3d_pass_vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
                 break;
             }
             pass = pass.wrapping_sub(0x68);
-            fn_00e7fea0(e, Ptr::new(pass));
+            e.call(0x00e7_fea0, &args![pass]);
         }
         if flags & 1 != 0 {
             e.call(FREE_ARRAY_00AA1490, &args![block, 0x68u32]);
         }
         return block;
     }
-    fn_00e7fea0(e, Ptr::new(base));
+    e.call(0x00e7_fea0, &args![base]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![base, 0x68u32]);
     }
@@ -965,7 +965,7 @@ pub fn ni_t_object_array_texture_stage_scalar_deleting_destructor(
     let base = this.addr();
     let stages = e.mem.u32(base.wrapping_add(4));
     e.mem.set_u32(base, STAGE_ARRAY_BASE_VTABLE_010EF35C);
-    fn_00e7fcd0(e, Ptr::new(stages));
+    e.call(0x00e7_fcd0, &args![stages]);
     if flags & 1 != 0 {
         e.call(
             MEMORY_MANAGER_DEALLOCATE,
@@ -1074,7 +1074,7 @@ mod start_up_tests {
             .map(|(a, _)| a)
             .filter(|a| *a != MEMORY_MANAGER_ALLOCATE)
             .collect();
-        assert_eq!(order, vec![0x00e8_0620, NEXT_STEP]);
+        assert_eq!(order, vec![0x00e8_0620, 0x00e8_0150, NEXT_STEP]);
     }
 
     #[test]

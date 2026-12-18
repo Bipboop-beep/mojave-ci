@@ -31,6 +31,10 @@ mod bs_shader;
 mod constant_map;
 #[path = "typed_shader/creators.rs"]
 mod creators;
+#[path = "typed_shader/d3d_pass_cache.rs"]
+mod d3d_pass_cache;
+#[path = "typed_shader/d3d_shaders_core.rs"]
+mod d3d_shaders_core;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
 #[path = "typed_shader/effects.rs"]
