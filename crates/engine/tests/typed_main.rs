@@ -1422,6 +1422,7 @@ fn main_entry() {
             0x00af_dc60,
             0x00af_f100,
             0x00b0_0a00,
+            0x00a6_aa40,
         ])
         .goes_by_address(&[
             0x0043_c4b0,
@@ -1458,7 +1459,7 @@ fn main_entry() {
         .assert_same();
     // The single-instance check ends it early.
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
-        .goes_by_address(&[0x004b_7920, 0x004b_8cf0])
+        .goes_by_address(&[0x004b_7920, 0x004b_8cf0, 0x00a6_aa40])
         .family(&leaf::LEAVES)
         .goes_by_address(RUN_MAIN_TYPED)
         .inputs(&[
@@ -1484,6 +1485,7 @@ fn main_entry() {
             0x0087_6ad0,
             0x004b_7920,
             0x004b_8cf0,
+            0x00a6_aa40,
         ])
         .inputs(&[
             Input::Of(&[0]),
@@ -1568,6 +1570,7 @@ fn main_entry() {
             0x00b0_0a00,
             0x004b_7920,
             0x004b_8cf0,
+            0x00a6_aa40,
         ])
         .goes_by_address(&[
             0x0043_c4b0,
@@ -1679,6 +1682,7 @@ fn main_entry() {
             0x00b0_0a00,
             0x004b_7920,
             0x004b_8cf0,
+            0x00a6_aa40,
         ])
         .goes_by_address(&[0x008a_8150])
         .goes_by_address(&[
@@ -2495,7 +2499,7 @@ fn idle_init_scene_graph() {
     Diff::new(entry!(0x0086d590, unit::main_init_scene_graph(Ptr)))
         .family(&engine_typed::scripts::SCRIPTS)
         // The cell references' stand-ins below.
-        .goes_by_address(&[0x0054_6780, 0x0057_cf00])
+        .goes_by_address(&[0x0054_6780, 0x0057_cf00, 0x00a6_aa40])
         .goes_by_address(&[
             0x0087_7a30,
             0x0086_e520,

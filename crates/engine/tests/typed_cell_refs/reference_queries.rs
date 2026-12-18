@@ -323,6 +323,7 @@ fn attach_distant_3d_task_post_process_paths() {
         reference_queries::attach_distant_3d_task_post_process(Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x00a6_9e00, 0x00a6_aa40])
     .with_paths(
         &[
             &[

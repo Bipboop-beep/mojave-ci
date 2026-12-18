@@ -1698,7 +1698,7 @@ fn queued_reference_attach() {
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
-        .goes_by_address(&[0x00a5_bdd0])
+        .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_0ba0)])
         .run()
@@ -1718,7 +1718,7 @@ fn character_and_player_attach() {
     .family(&leaf::LEAVES)
     .goes_by_address(ATTACH_BY_ADDRESS)
     .ignore_calls(ATTACH_INLINED)
-    .goes_by_address(&[0x00a5_bdd0])
+    .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&SEEDS[..24])])
     .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_1800)])
     .run()
@@ -1729,7 +1729,7 @@ fn character_and_player_attach() {
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
-        .goes_by_address(&[0x00a5_bdd0])
+        .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
         .inputs(&[Input::Of(&SEEDS[..24])])
         .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_1c30)])
         .run()
@@ -1746,7 +1746,7 @@ fn queued_reference_post_process() {
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
-        .goes_by_address(&[0x00a5_bdd0])
+        .goes_by_address(&[0x00a5_bdd0, 0x00a6_9e00, 0x00a6_aa40])
         .inputs(&[
             Input::Of(&SEEDS[..32]),
             Input::Of(&[0x0044_0ba0, 0x0044_1800, 0x0044_1c30, TASK_VT_FN + 0x3c]),
@@ -2420,6 +2420,8 @@ fn tes_load_reference() {
         0x0050_d1f0,
         0x0050_d210,
         0x0050_d230,
+        0x00a6_9e00,
+        0x00a6_aa40,
     ])
     .goes_by_address(BATCH_NATIVES)
     .goes_by_address(ATTACH_CALLS)

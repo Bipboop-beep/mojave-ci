@@ -5830,7 +5830,7 @@ fn terrain_update_mesh() {
         5 => prepare_update_mesh_without_meshes_allocates_the_data_instead(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40])
+    .goes_by_address(&[0x00a7_1c40, 0x00a6_a150, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -5995,7 +5995,7 @@ fn terrain_find_neighbours() {
         3 => prepare_neighbours_without_arrays_are_loaded_on_request(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40])
+    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -6018,7 +6018,7 @@ fn terrain_compute_border_normals() {
         3 => prepare_border_normals_respect_the_bounds_and_report_a_complete_ring(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40])
+    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -6266,7 +6266,7 @@ fn terrain_update_neighbour_normals() {
         3 => prepare_border_normals_round_to_signed_bytes(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40])
+    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }
@@ -6407,7 +6407,7 @@ fn terrain_build_border() {
         world_terrain::build_border(Ptr<TESObjectLAND>, bool)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .goes_by_address(&[ARRAY_ELEMENT_ADDRESS])
+    .goes_by_address(&[ARRAY_ELEMENT_ADDRESS, 0x00a6_a150, 0x00a6_aa40])
     .translation_calls_plainly(&[0x0053_f1e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])

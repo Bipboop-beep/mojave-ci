@@ -116,6 +116,7 @@ fn parse_text_key_reads_gain_and_state() {
         look_ik_note::parse_text_key(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a8_8b80, 0x00a8_8bc0, 0x00a8_8c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let texts = [

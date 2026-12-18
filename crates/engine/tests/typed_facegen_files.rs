@@ -2497,6 +2497,7 @@ const ROOTS: [&[u8]; 11] = [
 fn facegen_files_path_after_root() {
     Diff::new(entry!(0x00ac_6e70, sdk_files::path_after_root(u32) -> u32))
         .common()
+        .goes_by_address(&[0x00ec_bf20])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
         .setup(on_world(|e, case| {
             let k = case.word(0) as usize;

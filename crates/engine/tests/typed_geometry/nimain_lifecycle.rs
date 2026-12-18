@@ -631,13 +631,19 @@ fn block_chains_and_shutdown() {
             e.mem.set_u8(0x011f_5b80, 0);
             vec![]
         })
-        .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
+        .goes_by_address(&[
+            0x00a6_2ae0,
+            0x00a6_32b0,
+            0x00a9_28b0,
+            0x00a6_a6f0,
+            0x00a6_f4d0,
+        ])
         .goes_by_address(&[0x00a8_fcc0, 0x00a8_f620, 0x00a9_1930])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
-        .goes_by_address(&[0x00a5_b660])
+        .goes_by_address(&[0x00a5_b660, 0x00a6_a6f0, 0x00a6_f4d0])
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             shutdown_globals(e);

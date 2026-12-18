@@ -7396,6 +7396,7 @@ fn command_script_test_local_map() {
             0x0055_6ef0,
             0x0057_5d10,
             0x0057_5d70,
+            0x00a6_aa40,
         ])
         .goes_by_address(&[0x00a7_4410])
         .run()

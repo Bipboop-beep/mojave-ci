@@ -1268,6 +1268,7 @@ fn tesnpc_update_operator_new_paths() {
         actor_forms::tesnpc_update_operator_new(Ptr, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x00a6_9dd0])
     .family(&LEAVES)
     .with_paths(
         &[

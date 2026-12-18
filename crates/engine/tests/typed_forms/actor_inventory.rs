@@ -6809,7 +6809,7 @@ fn inventory_swap_eyes() {
         3 => prepare_swap_eyes_attaches_a_new_texturing_property_to_unusable_shapes(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_b230])
+    .goes_by_address(&[0x00a5_b230, 0x00a6_9dd0, 0x00a6_aa40])
     .run()
     .assert_same();
 }

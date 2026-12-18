@@ -1136,7 +1136,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(loaded_scene::CALLS)
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0])
     .goes_by_address(&[0x008d_8520])
     .goes_by_address(&[
@@ -1477,7 +1477,7 @@ fn fn_004572e0_reads_the_land_height() {
     ))
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
-    .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1504,7 +1504,7 @@ fn fn_004573f0_reads_a_land_point() {
     ))
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
-    .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1529,7 +1529,7 @@ fn fn_00457520_asks_the_land_with_one_output() {
     ))
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
-    .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1555,7 +1555,7 @@ fn fn_00457620_asks_the_land() {
     ))
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_11e0])
-    .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1579,7 +1579,7 @@ fn fn_00457720_caches_the_land_query() {
         tes::fn_00457720(Ptr<tes::TES>, Ptr) -> u32
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1604,7 +1604,7 @@ fn fn_00457880_reads_the_cached_query_byte() {
         tes::fn_00457880(Ptr<tes::TES>, Ptr) -> u32
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0040_6d90])
+    .goes_by_address(&[0x0040_6d90, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1794,7 +1794,7 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
         tes::tes_create_texture_image(Ptr<tes::TES>, Ptr, Ptr, u8, u8)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
     .goes_by_address(&[
         0x0045_6a20,
         0x0045_cec0,
@@ -1874,7 +1874,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(loaded_scene::CALLS)
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
     .goes_by_address(&[0x008d_8520])
     .expect_stops(|case| case.word(0) == 1)
@@ -1938,7 +1938,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
-        .goes_by_address(&[0x0085_3130])
+        .goes_by_address(&[0x0085_3130, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x00b5_ddb0])
         // `IsCellLoaded`, which the translation's cell under the position calls plainly once the
@@ -2066,7 +2066,7 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         tes::tes_test_all_cells(Ptr<tes::TES>, i32)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0040_19a0])
+    .goes_by_address(&[0x0040_19a0, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
     .inputs(&[Input::Of(&[0xffff_ffff, 0])])
     .setup(|e, case| {
         const WARNINGS: u32 = 0x0120_2d6c;

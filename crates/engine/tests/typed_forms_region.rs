@@ -1043,7 +1043,7 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
     const PIXEL_BYTES: u32 = 64 * 64 * 4;
     Diff::new(entry!(0x004f_2ee0, region::default_full_mask() -> Ptr))
         .record()
-        .goes_by_address(&[0x00a7_c190])
+        .goes_by_address(&[0x00a7_c190, 0x00a6_9dd0, 0x00a6_abb0])
         .goes_by_address(&[0x0043_81b0])
         .control_words(&ROUNDING_BY_THREAD)
         .max_calls(100_000)
@@ -2774,6 +2774,7 @@ fn texture_revision_prefs_and_clamp_keep_wrap_and_word_truncation() {
     Diff::new(entry!(0x004f_3200, region::set_base_clamp_mode(Ptr, u32)))
         .record()
         .family(&engine_typed::process::PROCESS)
+        .goes_by_address(&[0x00a6_9dd0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 3, 0x1234_ffff])])
         .expect_stops(|case| case.word(0) == 2)
         .setup(|e, case| {

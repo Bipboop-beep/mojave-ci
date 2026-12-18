@@ -1032,6 +1032,7 @@ fn header_0084dda0_loads_the_screenshot() {
         0x0084_6300,
         0x0084_6440,
         0x00aa_13e0,
+        0x00a5_ff10,
     ])
     .goes_by_address(&[0x0043_b1b0])
     .goes_by_address(&[0x0043_8170])
@@ -1073,6 +1074,7 @@ fn header_0084dda0_skips_construction_when_the_allocation_fails() {
         0x0084_6300,
         0x0084_6440,
         0x00aa_13e0,
+        0x00a5_ff10,
     ])
     .goes_by_address(&[0x0043_b1b0])
     .goes_by_address(&[0x0043_8170])

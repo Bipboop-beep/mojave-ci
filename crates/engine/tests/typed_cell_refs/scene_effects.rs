@@ -861,6 +861,8 @@ const SCENE_CALLS: &[u32] = &[
     0x00ec_7595,
     0x00ec_75b1,
     0x00ec_8a19,
+    0x00a6_9e00,
+    0x00a6_aa40,
 ];
 
 fn position_words(e: &mut Engine, position: u32) -> [u32; 3] {
@@ -8215,6 +8217,8 @@ fn scene_tes_object_refr_trans_change_callback() {
         0x0046_23f0,
         0x0054_abd0,
         0x0057_b0a0,
+        0x00a6_9e00,
+        0x00a6_aa40,
     ])
     .goes_by_address(&[0x00a5_92c0])
     .run()
@@ -8731,7 +8735,7 @@ fn scene_paint_canopy_shadow() {
         8 => prepare_canopy_shadow_is_skipped_for_interiors_missing_names_and_land(e, 4),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0053_b550])
+    .goes_by_address(&[0x0053_b550, 0x00a6_9e00, 0x00a6_aa40])
     .run()
     .assert_same();
 }

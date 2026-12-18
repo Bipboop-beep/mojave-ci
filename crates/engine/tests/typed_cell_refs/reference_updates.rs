@@ -346,6 +346,7 @@ fn extra_securitron_face_apply_face_paths() {
         reference_updates::extra_securitron_face_apply_face(Ptr, Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x00a5_fd70])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero])],
@@ -2036,7 +2037,7 @@ fn exteriorcellloader_update_offset_paths() {
         ],
         true,
     )
-    .goes_by_address(&[0x00a7_1c40])
+    .goes_by_address(&[0x00a7_1c40, 0x00a6_9e00, 0x00a6_a150, 0x00a6_aa40])
     .run()
     .assert_same();
 }
