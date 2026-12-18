@@ -892,6 +892,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         0x0043_81b0,
         0x0048_af90,
         0x00aa_1360,
+        0x00ec_6bb5,
     ])
     .inputs(&[
         Input::Of(&[0, 2]),
@@ -914,7 +915,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
             blk.into_ret()
         });
         e.register(0x00a6_44a0, |_, _| Ret::default());
-        e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
+        e.register(0x00ec_6bb5, |_, _| 0u32.into_ret());
         e.register(0x00ee_8af0, |_, _| 1u32.into_ret());
         e.register(0x00ee_9350, |_, _| 1u32.into_ret());
         e.register_double(0x00ee_9bf0, move |e, a| {
@@ -1000,6 +1001,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         0x00aa_13e0,
         0x00a5_f860,
         0x00c1_d790,
+        0x00ec_6bb5,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1019,7 +1021,7 @@ fn d3d_program_cache_lifecycle_and_generate() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         e.register(0x00c1_d790, |e, a| e.mem.alloc(4 * a[0].max(1)).into_ret());
         e.register(0x00a4_7600, |_, _| Ret::default());
-        e.register(0x00a3_05b0, |e, a| {
+        e.register(0x00ec_6bb5, |e, a| {
             e.mem.set_cstr(a[0], b"src");
             3u32.into_ret()
         });

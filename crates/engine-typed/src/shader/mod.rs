@@ -47,6 +47,7 @@ pub mod d3d_hlsl_shaders;
 pub mod d3d_pass;
 pub mod d3d_program_cache;
 pub mod d3d_shader;
+pub mod d3d_shader_factory;
 pub mod distant_tree;
 pub mod effects;
 pub mod geometry;
@@ -565,6 +566,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_pass::funcs());
     all.extend(d3d_program_cache::funcs());
     all.extend(d3d_shader::funcs());
+    all.extend(d3d_shader_factory::funcs());
     all
 }
 

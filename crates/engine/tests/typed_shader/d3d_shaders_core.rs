@@ -1232,7 +1232,7 @@ fn d3d_shader_lifecycle_and_setup() {
             let empty = setup_base(e);
             let factory = e.mem.alloc(8);
             e.mem.set_u32(factory, OBJ_VT);
-            e.register_double(0x00e9_1f10, move |_, _| factory.into_ret());
+            e.mem.set_u32(0x0126_fa0c, factory);
             e.register(0x00cc_0760, |_, _| 2u32.into_ret());
             for addr in [0x00e7_5310, 0x00e7_f6b0, 0x00e8_1a50] {
                 e.register(addr, |_, _| Ret::default());

@@ -4,7 +4,7 @@
 use crate::nimain::helpers::{
     add_ref, assign_fixed_string, binary_stream_io_one, empty_fixed_string, name_release, ni_alloc,
     ni_free, ni_new, ni_sized_delete, release_ref, INTERLOCKED_DECREMENT, INTERLOCKED_INCREMENT,
-    NI_REF_OBJECT_VTABLE, NI_SPRINTF, REF_OBJECT_COUNT,
+    NI_REF_OBJECT_VTABLE, REF_OBJECT_COUNT,
 };
 use crate::nimain::string::cstr_len;
 use engine_core::ptr::Ptr;
@@ -547,16 +547,17 @@ pub fn construct(
         let directory_slot = locals.addr();
         let file_name = directory_slot + 4;
         let profile_text = e.mem.u32(profile);
-        e.call(
-            NI_SPRINTF,
-            &args![
-                file_name,
+        typed_call!(
+            super::FAMILY,
+            0x00a3_05b0,
+            super::d3d_shader_factory::ni_sprintf(
+                e,
+                Ptr::new(file_name),
                 PATH_BUFFER_SIZE,
-                FILE_NAME_FORMAT,
-                path,
-                profile_text,
-                FILE_NAME_SUFFIX
-            ],
+                Ptr::new(FILE_NAME_FORMAT),
+                &[path, profile_text, FILE_NAME_SUFFIX],
+            );
+            words file_name, PATH_BUFFER_SIZE, FILE_NAME_FORMAT, path, profile_text, FILE_NAME_SUFFIX
         );
         let old = e.mem.u32(base + 0x18);
         if old != file_name {
@@ -766,21 +767,29 @@ pub fn generate_program(e: &mut Engine, this: Ptr, name: u32, code: u32, resourc
             } else {
                 PIXEL_NAME_FORMAT
             };
-            e.call(
-                NI_SPRINTF,
-                &args![
-                    program_name,
+            typed_call!(
+                super::FAMILY,
+                0x00a3_05b0,
+                super::d3d_shader_factory::ni_sprintf(
+                    e,
+                    Ptr::new(program_name),
                     PATH_BUFFER_SIZE,
-                    format,
-                    target_text,
-                    path,
-                    name,
-                    version
-                ],
+                    Ptr::new(format),
+                    &[target_text, path, name, version],
+                );
+                words program_name, PATH_BUFFER_SIZE, format, target_text, path, name, version
             );
-            e.call(
-                NI_SPRINTF,
-                &args![block, size, SOURCE_FORMAT, program_name, code],
+            typed_call!(
+                super::FAMILY,
+                0x00a3_05b0,
+                super::d3d_shader_factory::ni_sprintf(
+                    e,
+                    Ptr::new(block),
+                    size,
+                    Ptr::new(SOURCE_FORMAT),
+                    &[program_name, code],
+                );
+                words block, size, SOURCE_FORMAT, program_name, code
             );
             let source_length = cstr_len(e, block);
             let profile = e.mem.u32(base + 0x24);

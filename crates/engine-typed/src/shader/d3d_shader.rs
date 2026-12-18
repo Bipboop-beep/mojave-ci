@@ -18,7 +18,6 @@ const ENTRY_SHIFT_GLOBAL: u32 = 0x0110_1294;
 const TRANSFORM_FLAGS_GLOBAL: u32 = 0x0126_f0e4;
 
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
-const SHADER_FACTORY_GET: u32 = 0x00e9_1f10;
 const GET_SHADER_IMPL: u32 = 0x00cc_0760;
 const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
 const RELEASE_STATE_BLOCK: u32 = 0x00e7_f6b0;
@@ -232,7 +231,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         name != empty && e.mem.u32(name.wrapping_sub(4)) != 0
     };
     if named {
-        let factory = e.call(SHADER_FACTORY_GET, &args![]).u32();
+        let factory = typed_call!(
+            super::FAMILY,
+            0x00e9_1f10,
+            super::d3d_shader_factory::get_instance(e)
+        );
         let name = e.mem.u32(base.wrapping_add(8));
         let other = e.call(GET_SHADER_IMPL, &args![base]).u32();
         if e.vcall(factory, 0xc, &args![name, other]).u32() == base {

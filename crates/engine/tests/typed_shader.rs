@@ -33,6 +33,8 @@ mod constant_map;
 mod creators;
 #[path = "typed_shader/d3d_pass_cache.rs"]
 mod d3d_pass_cache;
+#[path = "typed_shader/d3d_shader_factory.rs"]
+mod d3d_shader_factory;
 #[path = "typed_shader/d3d_shaders_core.rs"]
 mod d3d_shaders_core;
 #[path = "typed_shader/distant_tree.rs"]
