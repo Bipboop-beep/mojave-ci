@@ -1,8 +1,7 @@
 use super::query_support::{
     alloc_cstr, alloc_floats, alloc_stream, alloc_viewer_strings, map_collision_globals,
-    register_alloc_stubs, register_unitize_stubs, register_viewer_stubs,
-    BOUNDING_VOLUME_SAVE_BINARY, NI_ALLOC, POINTS_EQUAL, ROUNDING_BY_THREAD, STRINGS_SET_AT,
-    UNITIZE,
+    register_alloc_stubs, register_unitize_stubs, register_viewer_stubs, NI_ALLOC, POINTS_EQUAL,
+    ROUNDING_BY_THREAD, STRINGS_SET_AT, UNITIZE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -70,7 +69,7 @@ fn sphere_bv_lifecycle_serialization_and_viewer_strings() {
         .family(&COLLISION)
         .family(&NIMAIN)
         .setup(|e, _| {
-            e.register(BOUNDING_VOLUME_SAVE_BINARY, |_, _| Ret::default());
+            e.register(FAKE_TYPE_0, |_, _| 0u32.into_ret());
             let bv = make_sphere_bv(e, FAKE_TYPE_0, [1.0, 2.0, 3.0], 4.5);
             let stream = alloc_stream(e);
             vec![bv, stream]
@@ -191,6 +190,13 @@ fn sphere_bv_tri_test_and_find_intersect() {
     .family(&COLLISION)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[
+        0x00ec_6040,
+        0x00ed_2808,
+        0x00ed_2795,
+        0x00ed_5ae4,
+        0x00ed_5abb,
+    ])
     .setup(|e, c| {
         map_collision_globals(e);
         let case = c.word(0);
@@ -222,6 +228,7 @@ fn sphere_bv_tri_test_and_find_intersect() {
     .goes_by_address(&[UNITIZE])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+    .goes_by_address(&[0x00be_0aa0])
     .setup(|e, c| {
         map_collision_globals(e);
         register_unitize_stubs(e);

@@ -457,9 +457,10 @@ fn switch_node_passes_culling_bounds_and_cloning() {
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         let vt = make_vtable(e);
         let this = make_switch(e, vt, &[], &[], 3, 2);
-        let cloning = e.mem.alloc(0x20);
+        let cloning = super::math_world::cloning_process(e);
         vec![this, cloning]
     })
+    .goes_by_address(&[0x00b5_7ea0])
     .run()
     .assert_same();
 }
@@ -474,6 +475,7 @@ fn switch_node_equality_streaming_and_viewer_strings() {
     .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .family(&engine_typed::dispatch::DISPATCH)
     .setup(|e, c| {
         object_world(e);
         let mode = c.word(0);
@@ -521,7 +523,10 @@ fn switch_node_equality_streaming_and_viewer_strings() {
         };
         let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         e.mem.set_u16(stream + 0x284, 0x00c0);
-        vec![e.mem.alloc(0xcc), stream]
+        vec![
+            super::math_world::stream_object(e, 0xcc, b"NiSwitchNode"),
+            stream,
+        ]
     })
     .run()
     .assert_same();

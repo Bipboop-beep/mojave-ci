@@ -466,8 +466,9 @@ fn cache_map_and_set_operations() {
     .family(&NIMAIN)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
-        setup_cache_world(e);
+        let empty = setup_cache_world(e);
         let item = e.mem.alloc(0x0c);
+        e.mem.set_u32(item + 4, empty);
         if c.word(0) != 0 {
             let key = make_handle(e, b"prog", 2);
             let val = make_object(e, 8, 1);
@@ -706,6 +707,7 @@ fn cache_load_save_append_and_entries() {
         CREATE_DIRECTORY,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .goes_by_address(&[0x00a5_7580, 0x00a5_75b0])
     .setup(|e, c| {
         let empty = setup_cache_world(e);
         let this = make_cache(e, empty);
@@ -835,6 +837,7 @@ fn cache_load_save_append_and_entries() {
         e.mem.set_u32(name_slot, name);
         vec![this, file, desc, name_slot]
     })
+    .goes_by_address(&[0x00be_0ad0])
     .run()
     .assert_same();
 

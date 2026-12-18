@@ -997,8 +997,10 @@ fn operators_and_operand_setup_rounding() {
         for i in 0..4u32 {
             e.mem
                 .set_f32(FIRST_VECTOR_SCRATCH + i * 4, 2.718_281_7 + 0.3 * i as f32);
-            e.mem
-                .set_f32(SECOND_VECTOR_SCRATCH + i * 4, 3.141_592_7 + 0.7 * i as f32);
+            e.mem.set_f32(
+                SECOND_VECTOR_SCRATCH + i * 4,
+                std::f32::consts::PI + 0.7 * i as f32,
+            );
         }
         let (first, second) = match c.word(0) {
             0 => (9, 3),

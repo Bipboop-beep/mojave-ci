@@ -256,7 +256,7 @@ fn range_lod_data_math_queries_and_io() {
         let obj = e.mem.alloc(RANGE_LOD_SIZE);
         e.mem.set_f32(obj + 8, 1.3333334);
         e.mem.set_f32(obj + 0x0c, -2.7182817);
-        e.mem.set_f32(obj + 0x10, 3.1415927);
+        e.mem.set_f32(obj + 0x10, std::f32::consts::PI);
         if c.word(0) != 0 {
             fill_ranges(e, obj, &[(0.5, 12.333333), (12.333333, 88.75)]);
         }
@@ -288,7 +288,7 @@ fn range_lod_data_math_queries_and_io() {
         e.mem.set_f32(obj + 0x14, 15.3);
         e.mem.set_f32(obj + 0x18, -4.2);
         e.mem.set_f32(obj + 0x1c, 8.7);
-        let cam = e.mem.alloc(0x100);
+        let cam = e.mem.alloc(0x114);
         e.mem.set_f32(cam + 0x68, 0.6);
         e.mem.set_f32(cam + 0x74, 0.8);
         e.mem.set_f32(cam + 0x80, -0.1);
@@ -302,7 +302,7 @@ fn range_lod_data_math_queries_and_io() {
             3 => f32::NAN,
             _ => 1.0f32,
         };
-        e.mem.set_f32(cam + 0xf4, adjust);
+        e.mem.set_f32(cam + 0x110, adjust);
         if c.word(0) != 4 {
             fill_ranges(e, obj, &[(0.0, 5.0), (5.0, 20.0), (20.0, 100.0)]);
         }

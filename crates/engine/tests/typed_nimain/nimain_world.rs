@@ -101,6 +101,8 @@ pub(super) fn object_world(e: &mut Engine) {
     e.mem.set_u32(0x011f_5af4, 0x5151_002c);
     e.mem.set_u32(0x011f_4a20, 0x5151_002d);
     e.mem.set_u32(0x011f_4a70, 0x5151_002e);
+    e.mem.set_u32(0x011f_5b58, 0x5151_0030);
+    e.mem.set_u32(0x011f_4a04, 0x5151_0031);
     e.mem.set_u32(0x011f_5e8c, 0x5151_002f);
 }
 
@@ -152,6 +154,7 @@ pub(super) const FAKE_STREAM_REG_OBJ: u32 = 0x00ff_2004;
 
 /// Registers the `NiStream` string/link/point/base-save doubles needed by `NiObjectNET`/`NiAVObject`.
 pub(super) fn register_stream_doubles(e: &mut Engine) {
+    e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
     e.register(0x00a6_4df0, |_, _| Ret::default());
     e.register(0x00a6_4ea0, |_, _| Ret::default());
     e.register(0x00a6_41f0, |_, _| Ret::default());
@@ -245,4 +248,28 @@ pub(super) fn pool_world(e: &mut Engine, initial_nodes: usize) {
         e.mem.set_u32(0x011c_5f58, node);
         Ret::default()
     });
+}
+
+pub(super) fn cloning_process(e: &mut Engine) -> u32 {
+    let process = e.mem.alloc(0x40);
+    let clones = make_pointer_map(e, &[]);
+    let processed = make_pointer_map(e, &[]);
+    e.mem.set_u32(process, clones);
+    e.mem.set_u32(process + 4, processed);
+    process
+}
+
+pub(super) fn stream_object(e: &mut Engine, size: u32, class_name: &[u8]) -> u32 {
+    const GET_RTTI: u32 = 0x00ff_b1d0;
+    const SET_GROUP: u32 = 0x00ff_b1d4;
+    let rtti = make_rtti(e, class_name, 0);
+    e.register_double(GET_RTTI, move |_, _| rtti.into_ret());
+    e.register(SET_GROUP, |_, _| Ret::default());
+    e.register(0x00a6_34e0, |_, _| Ret::default());
+    let vt = e.mem.alloc(0x88);
+    e.mem.set_u32(vt + 8, GET_RTTI);
+    e.mem.set_u32(vt + 0x84, SET_GROUP);
+    let obj = e.mem.alloc(size);
+    e.mem.set_u32(obj, vt);
+    obj
 }

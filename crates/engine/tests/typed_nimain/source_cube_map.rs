@@ -133,6 +133,8 @@ fn setup_world(e: &mut Engine) {
     e.map(0x011a_9000, 0x1000);
     e.mem.set_u32(EMPTY_FIXED_STRING, EMPTY_HANDLE);
     e.mem.set_cstr(EMPTY_HANDLE, b"");
+    e.mem.set_cstr(0x5151_0250, b"NiSourceTexture");
+    e.mem.set_u32(0x011f_444c, 0x5151_0250);
     e.mem.set_cstr(0x5151_0260, b"NiSourceCubeMap");
     e.mem.set_u32(SOURCE_CUBE_MAP_RTTI, 0x5151_0260);
     e.mem.set_cstr(0x0109_ba9c, b"File:");
@@ -640,6 +642,7 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         e.mem.set_u32(map + 0x34, EMPTY_HANDLE);
         let pd = make_counted(e, 1);
         e.mem.set_u32(map + 0x3c, pd);
+        e.mem.set_u32(map + 8, EMPTY_HANDLE);
         vec![map, c.word(0)]
     })
     .run()

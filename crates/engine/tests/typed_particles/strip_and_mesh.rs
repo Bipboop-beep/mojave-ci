@@ -1143,7 +1143,9 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
     .setup(|e, _| {
         setup_cp9_world(e);
         e.register(0x00a9_63f0, |_, _| Ret::default());
-        let (data, _) = make_mesh_data(e, 1, 1, 2);
+        let (data, vt) = make_mesh_data(e, 1, 1, 2);
+        let (copy, _) = make_vtable_object(e, 0xc0, 0);
+        set_slot_answer(e, vt, 0x48, copy);
         vec![data, e.mem.alloc(0x20)]
     })
     .run()

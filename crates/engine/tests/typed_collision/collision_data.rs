@@ -36,7 +36,10 @@ fn collision_data_basic_accessors_and_lifecycle() {
     .setup(|e, case| {
         setup_bv(e);
         set_logged_answer(e, 0x23, case.word(0));
-        vec![alloc_collision_data(e), e.mem.alloc(0x10)]
+        let stream = object(e, 0x10);
+        e.register(0x00ff_5120, super::logged::<0x23>);
+        set_slot(e, stream, 0x24, 0x00ff_5120);
+        vec![alloc_collision_data(e), stream]
     })
     .run()
     .assert_same();
@@ -251,6 +254,7 @@ fn collision_data_abv_initialize_and_viewer_strings() {
     .setup(|e, case| {
         setup_bv(e);
         let cd = object(e, 0x50);
+        super::set_slot(e, cd, 0x64, 0x00ff_5020);
         let arr = alloc_viewer_strings(e, case.word(0) as u16, case.word(0) as u16, 4);
         vec![cd, arr]
     })
@@ -484,6 +488,15 @@ fn collision_data_vertices_obb_and_equality() {
         let rtti_chain = e.mem.alloc(8);
         e.mem.set_u32(rtti_chain + 4, 0x0126_fab4);
         let bad_rtti = e.mem.alloc(8);
+        let rtti = 0x0126_fab4;
+        let name = e.mem.alloc(0x18);
+        e.mem.set_cstr(name, b"NiCollisionData");
+        e.mem.set_u32(rtti, name);
+        e.mem
+            .set_u32(rtti_chain, if mode == 0 { name + 2 } else { name });
+        e.mem.set_u32(bad_rtti, name);
+        e.mem.set_u32(0x010f_18bc + 8, 0x00ff_5124);
+        e.register_double(0x00ff_5124, move |_, _| ret(rtti));
         set_answers(
             e,
             other,
@@ -728,6 +741,10 @@ fn collision_data_convert_copy_stream_and_clone() {
         let ver = case.word(0);
         let has_abv = case.word(1) as u8;
         let mut bytes = Vec::new();
+        e.register(0x00a6_34e0, |_, _| Ret::default());
+        e.mem.set_u32(0x010f_18bc + 0x84, 0x00ff_5128);
+        e.register(0x00ff_5128, |_, _| Ret::default());
+        bytes.extend_from_slice(&0u32.to_le_bytes());
         bytes.extend_from_slice(&2u32.to_le_bytes());
         if ver >= 0x0a00_0106 {
             bytes.extend_from_slice(&1u32.to_le_bytes());
@@ -761,6 +778,7 @@ fn collision_data_convert_copy_stream_and_clone() {
         e.mem.set_u32(s + 0xb8, data);
         e.mem.set_u32(cd + 0x08, s);
         e.mem.set_u32(cd + 0x28, 1);
+        e.register_double(0x00a6_3430, move |_, _| ret(s));
         let stream = alloc_stream(e, case.word(0), &[]);
         vec![cd, stream]
     })

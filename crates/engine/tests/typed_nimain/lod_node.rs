@@ -346,6 +346,7 @@ fn lod_node_streaming_equality_and_viewer_strings() {
         .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .family(&engine_typed::dispatch::DISPATCH)
         .setup(|e, c| {
             object_world(e);
             let mode = c.word(0);
@@ -409,19 +410,29 @@ fn lod_node_streaming_equality_and_viewer_strings() {
             let version = if mode == 0 { 0x0a00_010c } else { 0x0a00_010b };
             let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             let vt = make_lod_vtable(e);
-            let this = e.mem.alloc(0xd4);
+            let this = super::math_world::stream_object(e, 0xd4, b"NiLODNode");
             let old = make_lod_data(e, vt, 1);
             e.mem.set_u32(this + 0xcc, old);
             let words = std::rc::Rc::new(std::cell::RefCell::new(
                 match mode {
-                    1 => vec![0u32],
-                    _ => vec![2u32, 0x3f80_0000, 0x4120_0000, 0x4120_0000, 0x7f80_0001],
+                    1 => vec![0u32, 0],
+                    _ => vec![
+                        0,
+                        0,
+                        0,
+                        0,
+                        2u32,
+                        0x3f80_0000,
+                        0x4120_0000,
+                        0x4120_0000,
+                        0x7f80_0001,
+                    ],
                 }
                 .into_iter(),
             ));
             let wc = words.clone();
             e.register_double(FAKE_READ, move |e, a| {
-                if a[1] >= this && a[1] < this + 0xd4 {
+                if a[2] != 4 || (a[1] >= this && a[1] < this + 0xd4) {
                     for i in 0..a[2] {
                         e.mem.set_u8(a[1] + i, 0);
                     }

@@ -27,7 +27,7 @@ const FIELD_FRUSTUM_TOP: u32 = 0xe4;
 const FIELD_FRUSTUM_BOTTOM: u32 = 0xe8;
 const FIELD_FRUSTUM_NEAR: u32 = 0xec;
 const FIELD_FRUSTUM_FAR: u32 = 0xf0;
-const FIELD_FRUSTUM_ORTHO: u32 = 0xf4;
+pub(super) const FIELD_FRUSTUM_ORTHO: u32 = 0xf4;
 const FIELD_MIN_NEAR: u32 = 0xf8;
 const FIELD_MAX_FAR_NEAR_RATIO: u32 = 0xfc;
 const FIELD_PORT: u32 = 0x100;
@@ -35,7 +35,7 @@ const FIELD_PORT_LEFT: u32 = 0x100;
 const FIELD_PORT_RIGHT: u32 = 0x104;
 const FIELD_PORT_TOP: u32 = 0x108;
 const FIELD_PORT_BOTTOM: u32 = 0x10c;
-const FIELD_LOD_ADJUST: u32 = 0x110;
+pub(super) const FIELD_LOD_ADJUST: u32 = 0x110;
 
 const RENDERER_OBJECT: u32 = 0x011f_4748;
 const UNSIGNED_BIAS: u32 = 0x0109_9378;

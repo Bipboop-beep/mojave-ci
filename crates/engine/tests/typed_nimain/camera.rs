@@ -111,6 +111,7 @@ fn setup_camera_constants(e: &mut Engine) {
 
 fn make_camera(e: &mut Engine, ortho: bool) -> u32 {
     let vt = e.mem.alloc(0xc4);
+    e.mem.set_u32(vt + 0x84, FAKE_DELETE_THIS);
     e.mem.set_u32(vt + 0xb8, FAKE_UPDATE_WORLD);
     e.mem.set_u32(vt + 0xbc, FAKE_UPDATE_BOUND);
     let cam = e.mem.alloc(0x114);
@@ -544,7 +545,8 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             let src = make_camera(e, false);
             let dst = e.mem.alloc(0x114);
             let cloning = e.mem.alloc(0x20);
-            e.mem.set_u32(cloning, e.mem.alloc(0x10));
+            let block = e.mem.alloc(0x10);
+            e.mem.set_u32(cloning, block);
             vec![src, dst, cloning]
         })
         .run()
@@ -570,7 +572,8 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             setup_camera_constants(e);
             let src = make_camera(e, false);
             let cloning = e.mem.alloc(0x20);
-            e.mem.set_u32(cloning, e.mem.alloc(0x10));
+            let block = e.mem.alloc(0x10);
+            e.mem.set_u32(cloning, block);
             vec![src, cloning]
         })
         .run()
@@ -606,7 +609,8 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0107, 0x1402_0007])])
         .setup(|e, c| {
             setup_camera_constants(e);
-            let vt = e.mem.alloc(8);
+            let vt = e.mem.alloc(0xa0);
+            e.mem.set_u32(vt + 0x9c, FAKE_DELETE_THIS);
             e.mem.set_u32(vt + 4, FAKE_DELETE_THIS);
             let obj = e.mem.alloc(0x10);
             e.mem.set_u32(obj, vt);
@@ -622,6 +626,7 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![make_camera(e, false), stream]
         })
+        .goes_by_address(&[0x0040_f6e0])
         .run()
         .assert_same();
 
@@ -640,6 +645,7 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
             });
             e.register(STREAM_READ_LINK_ID, |_, _| Ret::default());
             e.register(STREAM_READ_MULTI_LINKS, |_, _| Ret::default());
+            e.register(0x00a6_34b0, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![make_camera(e, false), stream]
         })

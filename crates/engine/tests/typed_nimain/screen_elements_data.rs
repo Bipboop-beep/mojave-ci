@@ -236,6 +236,7 @@ fn screen_elements_data_lifecycle_and_io() {
     .goes_by_address(&[BOUND_UNEQUAL])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .family(&engine_typed::cell_refs::CELL_REFS)
     .setup(|e, c| {
         setup_sed_world(e, true);
         let rtti = make_rtti(e, b"NiScreenElementsData", 0);

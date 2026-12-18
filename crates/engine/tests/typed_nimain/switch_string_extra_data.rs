@@ -142,8 +142,9 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         };
         let dest = e.mem.alloc(0x18);
         e.mem.set_u32(dest + 0x14, 9);
-        vec![this, dest, 0]
+        vec![this, dest, super::math_world::cloning_process(e)]
     })
+    .goes_by_address(&[0x00b5_7ea0])
     .run()
     .assert_same();
 
@@ -189,8 +190,9 @@ fn switch_string_extra_data_equality_lifecycle_and_cloning() {
         } else {
             make_switch_strings(e, &[], 0)
         };
-        vec![this, 3]
+        vec![this, super::math_world::cloning_process(e)]
     })
+    .goes_by_address(&[0x00b5_7ea0])
     .run()
     .assert_same();
 }

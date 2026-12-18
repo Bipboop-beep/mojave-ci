@@ -44,6 +44,10 @@ fn setup_skin_instance_world(e: &mut Engine) {
     e.register(INT_MAP_SET_AT, |_, _| Ret::default());
     e.register(QSORT, |_, _| Ret::default());
     e.register(FAKE_DELETE_THIS, |_, _| Ret::default());
+    e.register(FAKE_READ, |e, a| {
+        e.mem.set_u32(a[1], 0);
+        a[2].into_ret()
+    });
     e.register(FAKE_PART_VIEWER, |_, _| Ret::default());
 }
 
@@ -72,7 +76,10 @@ fn skin_instance_factory_streaming_link_and_post_link() {
         .setup(|e, c| {
             setup_skin_instance_world(e);
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
-            vec![e.mem.alloc(0x34), stream]
+            vec![
+                super::math_world::stream_object(e, 0x34, b"NiSkinInstance"),
+                stream,
+            ]
         })
         .run()
         .assert_same();
@@ -158,7 +165,7 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         e.register_double(FAKE_REG_STREAM, move |_, _| ok.into_ret());
         e.register(FAKE_CHILD_REG, |_, _| 1u32.into_ret());
         let svt = e.mem.alloc(0x30);
-        e.mem.set_u32(svt + 0x20, FAKE_REG_STREAM);
+        e.mem.set_u32(svt + 0x24, FAKE_REG_STREAM);
         let stream = e.mem.alloc(0x10);
         e.mem.set_u32(stream, svt);
         let cvt = e.mem.alloc(0x60);
@@ -226,6 +233,7 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
     ))
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x00a5_3c30])
     .setup(|e, c| {
         let mode = c.word(0);
         e.register_double(CLONE_MAP_GET_AT, move |_, a| {
@@ -267,7 +275,8 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         let clone = e.mem.alloc(0x34);
         e.mem.set_u32(clone + 8, old);
         let cloning = e.mem.alloc(0x10);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(cloning, block);
         vec![this, clone, cloning]
     })
     .run()
@@ -301,9 +310,11 @@ fn skin_instance_register_equality_cloning_and_viewer_strings() {
         e.mem.set_u32(this + 0x10, 0x2000);
         e.mem.set_u32(this + 0x14, bones);
         let cloning = e.mem.alloc(0x10);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(cloning, block);
         vec![this, cloning]
     })
+    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 

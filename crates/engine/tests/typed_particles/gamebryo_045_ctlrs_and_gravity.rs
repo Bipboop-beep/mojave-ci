@@ -9,7 +9,7 @@ use engine_typed::particles::{
     field_and_rot_ctlrs, field_modifier, gravity_field, gravity_modifier, grow_fade,
 };
 
-const FOUR: u32 = 4.0f32.to_bits();
+const FOUR: u32 = 0x4080_0000;
 
 fn build_rtti_target(e: &mut Engine, mode: u32, expected_rtti: u32) -> (u32, u32) {
     let ctlr = e.mem.alloc(0x40);
@@ -523,9 +523,11 @@ fn gamebryo_045_field_modifier_and_grow_fade_match_translation() {
     ))
     .with(cp9_diff)
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, c.word(0));
+
         let m = e.mem.alloc(0x2c);
         e.mem.set_u32(m + 0x18, 0x7f80_0001);
         e.mem.set_u16(m + 0x1c, 3);
@@ -634,9 +636,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     ))
     .with(cp9_diff)
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, c.word(0));
+
         let m = e.mem.alloc(0x48);
         words(e, m + 0x30, &[ONE, HALF, MINUS_ONE]);
         vec![m, e.mem.alloc(0x20)]
@@ -780,9 +784,11 @@ fn gamebryo_045_gravity_field_and_modifier_match_translation() {
     ))
     .with(cp9_diff)
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, c.word(0));
+
         let m = e.mem.alloc(0x40);
         words(e, m + 0x1c, &[ONE, HALF, MINUS_ONE]);
         e.mem.set_u32(m + 0x28, 0x7f80_0001);

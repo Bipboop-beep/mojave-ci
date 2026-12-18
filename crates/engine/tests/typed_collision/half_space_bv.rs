@@ -1,7 +1,7 @@
 use super::query_support::{
     alloc_cstr, alloc_floats, alloc_stream, alloc_viewer_strings, map_collision_globals,
-    register_alloc_stubs, register_unitize_stubs, register_viewer_stubs,
-    BOUNDING_VOLUME_SAVE_BINARY, NI_ALLOC, ROUNDING_BY_THREAD, STRINGS_SET_AT, UNITIZE_GET_LENGTH,
+    register_alloc_stubs, register_unitize_stubs, register_viewer_stubs, NI_ALLOC,
+    ROUNDING_BY_THREAD, STRINGS_SET_AT, UNITIZE_GET_LENGTH,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -83,7 +83,7 @@ fn half_space_lifecycle_serialization_and_viewer() {
         .family(&COLLISION)
         .family(&NIMAIN)
         .setup(|e, _| {
-            e.register(BOUNDING_VOLUME_SAVE_BINARY, |_, _| Ret::default());
+            e.register(FAKE_TYPE_5, |_, _| 5u32.into_ret());
             let hs = make_half_space(e, FAKE_TYPE_5, [0.0, 0.0, 1.0], 2.0);
             let stream = alloc_stream(e);
             vec![hs, stream]
@@ -163,6 +163,7 @@ fn half_space_lifecycle_serialization_and_viewer() {
     .goes_by_address(&[UNITIZE_GET_LENGTH])
     .control_words(ROUNDING_BY_THREAD)
     .setup(|e, _| {
+        e.map(0x011f_4000, 0x1000);
         register_unitize_stubs(e);
         let this = e.mem.alloc(0x20);
         let pt = alloc_floats(e, &[1.0, 2.0, 3.0]);
@@ -193,6 +194,7 @@ fn half_space_lifecycle_serialization_and_viewer() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             register_alloc_stubs(e, c.word(0) != 0);
+            e.map(0x011f_4000, 0x1000);
             register_unitize_stubs(e);
             let src = make_half_space(e, FAKE_TYPE_5, [0.0, 0.0, 2.0], 4.0);
             vec![src]
@@ -481,6 +483,7 @@ fn half_space_find_queries() {
         );
         vec![1.0f32.to_bits(), hs, vh, cap, vc, ot, op, 1, n1, n2]
     })
+    .goes_by_address(&[0x0041_6870])
     .run()
     .assert_same();
 
@@ -549,6 +552,7 @@ fn half_space_find_queries() {
         );
         vec![1.0f32.to_bits(), hs, vh, v0, v1, v2, vt, ot, op, 1, n1, n2]
     })
+    .goes_by_address(&[0x0041_6870])
     .run()
     .assert_same();
 }

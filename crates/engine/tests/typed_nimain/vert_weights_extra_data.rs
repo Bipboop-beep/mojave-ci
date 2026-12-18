@@ -141,9 +141,15 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
         e.register_double(FAKE_READ, move |e, a| {
             let step = s.get();
             s.set(step + 1);
-            // First 4-byte read is the legacy weight count (3); subsequent reads are the weights.
-            e.mem
-                .set_u32(a[1], if step == 0 { 3 } else { 0x3f80_0000 + step });
+            // The group ID precedes the legacy weight count.
+            e.mem.set_u32(
+                a[1],
+                match step {
+                    0 => 0,
+                    1 => 3,
+                    _ => 0x3f80_0000 + step,
+                },
+            );
             a[2].into_ret()
         });
         let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);

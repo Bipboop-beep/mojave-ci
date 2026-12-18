@@ -12,7 +12,6 @@ use engine_typed::nimain::{bsp_node, NIMAIN};
 use engine_typed::scene::SCENE;
 
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const NODE_DESTRUCT: u32 = 0x00a5_e930;
 const PLANE_CONSTRUCT: u32 = 0x00a6_9940;
 const PLANE_LOAD: u32 = 0x00a6_9ac0;
 const PLANE_SAVE: u32 = 0x00eb_5410;
@@ -41,8 +40,6 @@ const FAKE_GET_RTTI: u32 = 0x00ff_6570;
 fn setup_world(e: &mut Engine) {
     object_world(e);
     register_stream_doubles(e);
-    e.register(NODE_CONSTRUCT, |_, a| a[0].into_ret());
-    e.register(NODE_DESTRUCT, |_, _| Ret::default());
     e.register(PLANE_CONSTRUCT, |_, a| a[0].into_ret());
     e.register(PLANE_LOAD, |_, _| Ret::default());
     e.register(PLANE_SAVE, |_, _| Ret::default());
@@ -53,20 +50,6 @@ fn setup_world(e: &mut Engine) {
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());
     e.register(INT_MAP_SET_AT, |_, _| Ret::default());
     e.register(FAKE_APPLY, |_, _| Ret::default());
-    e.register(MATRIX_TIMES, |e, a| {
-        for i in 0..9u32 {
-            let v = e.mem.u32(a[0] + 4 * i);
-            e.mem.set_u32(a[1] + 4 * i, v);
-        }
-        a[1].into_ret()
-    });
-    e.register(MATRIX_INVERSE, |e, a| {
-        for i in 0..9u32 {
-            let v = e.mem.u32(a[0] + 4 * i);
-            e.mem.set_u32(a[1] + 4 * i, v);
-        }
-        1u32.into_ret()
-    });
 }
 
 #[test]
@@ -141,11 +124,13 @@ fn bsp_node_world_plane_and_apply_transform() {
         bsp_node::apply_transform(Ptr, Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[MATRIX_INVERSE, MATRIX_TIMES])
+    .goes_by_address(&[MATRIX_INVERSE, MATRIX_TIMES, 0x0068_15c0, 0x00ed_5abb])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_world(e);
+        e.map(0x0101_7000, 0x1000);
+        e.set_global(0x0101_7cf8, f64::from(1e-6f32));
         let vt = e.mem.alloc(0x98);
         e.mem.set_u32(vt + 0x90, FAKE_APPLY);
         let child = e.mem.alloc(0x10);
@@ -196,12 +181,13 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
         bsp_node::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NODE_DESTRUCT, NI_SIZED_DELETE])
+    .goes_by_address(&[NI_SIZED_DELETE])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_world(e);
         vec![e.mem.alloc(0xcc), c.word(0)]
     })
+    .goes_by_address(&[0x00a5_e930, 0x00aa_10f0])
     .run()
     .assert_same();
 
@@ -339,8 +325,7 @@ fn bsp_node_visibility_streaming_equality_clone_and_dtor() {
         setup_world(e);
         let this = e.mem.alloc(0xcc);
         e.mem.set_f32(this + 0xac, 1.0);
-        let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let cloning = super::math_world::cloning_process(e);
         vec![this, cloning]
     })
     .run()

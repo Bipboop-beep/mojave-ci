@@ -102,6 +102,7 @@ fn rendered_texture_rtti_construct_dimensions_and_destructor() {
     .goes_by_address(&[TEXTURE_DESTRUCTOR, NI_SIZED_DELETE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag, Input::Flag])
+    .goes_by_address(&[0x00aa_10f0])
     .setup(|e, c| {
         setup_world(e, 0, true);
         let this = e.mem.alloc(RENDERED_TEXTURE_SIZE);

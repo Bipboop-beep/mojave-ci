@@ -34,7 +34,12 @@ fn setup_map_world(e: &mut Engine) -> (u32, u32) {
     e.register(MEMORY_MANAGER_ALLOCATE, |e, a| {
         e.mem.alloc(a[1].max(1)).into_ret()
     });
-    e.register(CONSTRUCT_ARRAY, |_, _| Ret::default());
+    e.register(CONSTRUCT_ARRAY, |e, a| {
+        for i in 0..a[2] {
+            e.call(a[3], &args![a[0] + i * a[1]]);
+        }
+        Ret::default()
+    });
     e.register_double(FIXED_STRING_CONSTRUCT, move |e, a| {
         e.mem.set_u32(a[0], named);
         a[0].into_ret()

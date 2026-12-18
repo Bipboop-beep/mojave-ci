@@ -70,10 +70,7 @@ fn drag_field_all_functions_match_translation() {
         drag_field::update_unbounded_no_dir(Ptr<_>, f32, Ptr<_>)
     ))
     .with(cp9_float_diff)
-    .inputs(&[
-        Input::Of(&[0, 3]),
-        Input::Of(const { &[0.3f32.to_bits(), 5.0f32.to_bits()] }),
-    ])
+    .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0x3e99_999a, 0x40a0_0000])])
     .setup(|e, case| {
         setup_cp9_world(e);
         let (_, _, data) = make_drag_world(e, case.word(0) as u16);
@@ -109,7 +106,7 @@ fn drag_field_all_functions_match_translation() {
     .with(cp9_float_diff)
     .inputs(&[
         Input::Of(&[0, 3]),
-        Input::Of(const { &[0.0f32.to_bits(), 0.35f32.to_bits(), 5.0f32.to_bits()] }),
+        Input::Of(&[0x0000_0000, 0x3eb3_3333, 0x40a0_0000]),
     ])
     .setup(|e, case| {
         setup_cp9_world(e);
@@ -431,7 +428,7 @@ fn configure_rtti(rtti: Diff) -> Diff {
 
 fn configure_get_val(get_val: Diff) -> Diff {
     cp9_float_diff(get_val)
-        .inputs(&[Input::Of(const { &[1.25f32.to_bits(), 0x7f80_0001] })])
+        .inputs(&[Input::Of(&[0x3fa0_0000, 0x7f80_0001])])
         .setup(|e, case| {
             let ctlr = e.mem.alloc(0x40);
             let modifier = e.mem.alloc(0x54);
@@ -446,7 +443,7 @@ fn configure_get_val(get_val: Diff) -> Diff {
 
 fn configure_set_val(set_val: Diff) -> Diff {
     cp9_float_diff(set_val)
-        .inputs(&[Input::Of(const { &[2.5f32.to_bits(), 0x7f80_0002] })])
+        .inputs(&[Input::Of(&[0x4020_0000, 0x7f80_0002])])
         .setup(|e, case| {
             let ctlr = e.mem.alloc(0x40);
             let modifier = e.mem.alloc(0x54);

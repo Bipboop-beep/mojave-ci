@@ -158,7 +158,7 @@ fn renderer_build_frame_corners() {
                 .set_f32(origin + 4 * u32::try_from(i).unwrap_or(0), *v);
         }
         let target = match c.word(0) {
-            0 | 1 | 2 | 3 => 0,
+            0..=3 => 0,
             _ => {
                 let t = e.mem.alloc(12);
                 for (i, v) in [13.75f32, -18.25, 35.125].iter().enumerate() {

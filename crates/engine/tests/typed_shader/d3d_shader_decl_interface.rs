@@ -480,6 +480,11 @@ fn texture_stage_pool_and_utility_extension() {
         });
         e.register(0x00a3_11e0, |e, a| {
             let new = e.mem.alloc(4 * a[1].max(1));
+            let count = e.mem.u32(a[0] + 8);
+            if count != 0 {
+                let data = e.mem.bytes(e.mem.u32(a[0]), 4 * count);
+                e.mem.write(new, &data);
+            }
             e.mem.set_u32(a[0], new);
             e.mem.set_u32(a[0] + 4, a[1]);
             Ret::default()
@@ -505,6 +510,11 @@ fn texture_stage_pool_and_utility_extension() {
         });
         e.register(0x00a3_11e0, |e, a| {
             let new = e.mem.alloc(4 * a[1].max(1));
+            let count = e.mem.u32(a[0] + 8);
+            if count != 0 {
+                let data = e.mem.bytes(e.mem.u32(a[0]), 4 * count);
+                e.mem.write(new, &data);
+            }
             e.mem.set_u32(a[0], new);
             e.mem.set_u32(a[0] + 4, a[1]);
             Ret::default()
@@ -547,6 +557,7 @@ fn texture_stage_pool_and_utility_extension() {
     .family(&CRT)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
+        super::crt_thread::install(e);
         let path = e.mem.alloc(0x40);
         if c.word(0) != 0 {
             e.mem.set_cstr(path, b"C:\\shaders\\water.hlsl");
@@ -639,6 +650,7 @@ fn shader_interface_methods() {
     .goes_by_address(&[0x00e7_e8d0, 0x00aa_13e0, 0x00a2_9680])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
+        super::program_factory::setup_world(e);
         setup_base(e);
         for addr in [0x00e7_e8d0, 0x00a2_9680] {
             e.register(addr, |_, _| Ret::default());
@@ -656,9 +668,12 @@ fn shader_interface_methods() {
         e.mem.set_u32(dev, OBJ_VT);
         let renderer = e.mem.alloc(0x900);
         e.mem.set_u32(renderer + 0x288, dev);
-        e.mem.set_u32(renderer + 0x8b8, 0x5555);
+        let state = e.mem.alloc(8);
+        e.mem.set_u32(state, OBJ_VT);
+        e.mem.set_u32(renderer + 0x8b8, state);
         vec![renderer]
     })
+    .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
     .run()
     .assert_same();
 
@@ -862,7 +877,13 @@ fn shader_program_and_vertex_shader_methods() {
         setup_base(e);
 
         let vs = e.mem.alloc(0x3c);
-        e.mem.set_u32(vs + 0x24, 0x7000);
+        let renderer = e.mem.alloc(0xb80);
+        let state = e.mem.alloc(8);
+        e.mem.set_u32(state, OBJ_VT);
+        e.mem.set_u32(renderer + 0x8b8, state);
+        e.mem.set_u32(vs, OBJ_VT);
+        e.put_vtable(0x010e_f87c, &[OBJ_SLOT_BASE; 0x24]);
+        e.mem.set_u32(vs + 0x24, renderer);
         e.mem.set_u32(vs + 0x34, c.word(0));
         vec![vs]
     })
@@ -874,11 +895,8 @@ fn shader_program_and_vertex_shader_methods() {
         d3d_shader_interface::vertex_shader_recreate_renderer_data(Ptr) -> u32
     ))
     .family(&SHADER)
-    .setup(|e, _| {
-        setup_base(e);
-        e.register(0x00e9_2ed0, |_, a| a[0].wrapping_add(1).into_ret());
-        vec![e.mem.alloc(0x3c)]
-    })
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(|e, c| super::program_factory::setup_recreate_shader(e, c, 0x84, 0x1c))
     .run()
     .assert_same();
 
@@ -929,7 +947,13 @@ fn shader_program_and_vertex_shader_methods() {
         setup_base(e);
         e.register(0x00aa_10f0, |_, _| Ret::default());
         let vs = e.mem.alloc(0x3c);
-        e.mem.set_u32(vs + 0x24, 0x7000);
+        let renderer = e.mem.alloc(0xb80);
+        let state = e.mem.alloc(8);
+        e.mem.set_u32(state, OBJ_VT);
+        e.mem.set_u32(renderer + 0x8b8, state);
+        e.mem.set_u32(vs, OBJ_VT);
+        e.put_vtable(0x010e_f87c, &[OBJ_SLOT_BASE; 0x24]);
+        e.mem.set_u32(vs + 0x24, renderer);
         e.mem.set_u32(vs + 0x34, c.word(0));
         vec![vs]
     })

@@ -1091,6 +1091,7 @@ pub fn fragment_shader_setup_texture_stage(
                             )
                         );
                         let target = e.mem.u32(stage.wrapping_add(0x10));
+                        let pushed = (property & 0xffff_ff00) | u32::from(flag);
                         typed_call!(
                             super::FAMILY,
                             0x00e8_8fc0,
@@ -1099,8 +1100,8 @@ pub fn fragment_shader_setup_texture_stage(
                                 Ptr::new(target),
                                 STAGE_TEXCOORD_INDEX,
                                 value,
-                                flag
-                            )
+                                crate::word_as(pushed)
+                            ); words target, STAGE_TEXCOORD_INDEX, value, pushed
                         );
                     }
                 }

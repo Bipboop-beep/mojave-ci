@@ -125,8 +125,6 @@ pub(crate) const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
 pub(crate) const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 pub(crate) const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;
 pub(crate) const DATA_SET_SOURCE_OBJECT: u32 = 0x00e8_f040;
-const MAKE_RENDERED_TEXTURE_DATA: u32 = 0x00e8_ff60;
-const MAKE_DYNAMIC_TEXTURE_DATA: u32 = 0x00e9_01a0;
 pub(crate) const NI_SPRINTF: u32 = 0x00a3_05b0;
 
 /// COM / Direct3D / Gamebryo vtable slot offsets.
@@ -1909,9 +1907,16 @@ pub fn create_rendered_texture_data(
         .u32(texture.addr().wrapping_add(TEXTURE_RENDERER_DATA_OFFSET))
         == 0
     {
-        let data = e
-            .call(MAKE_RENDERED_TEXTURE_DATA, &args![texture, this, value])
-            .u32();
+        let data = engine_core::typed_call!(
+            super::FAMILY,
+            0x00e8_ff60,
+            super::d3d_dx9_textures::rendered_texture_data_create(
+                e,
+                texture.addr(),
+                this.addr(),
+                value
+            )
+        );
         if data == 0 {
             return false;
         }
@@ -1951,9 +1956,11 @@ pub fn create_dynamic_texture_data(e: &mut Engine, this: Ptr<NiDX9Renderer>, tex
     {
         return true;
     }
-    let data = e
-        .call(MAKE_DYNAMIC_TEXTURE_DATA, &args![texture, this])
-        .u32();
+    let data = engine_core::typed_call!(
+        super::FAMILY,
+        0x00e9_01a0,
+        super::d3d_dx9_textures::rendered_cube_map_data_create(e, texture, this.addr())
+    );
     if data == 0 {
         return false;
     }

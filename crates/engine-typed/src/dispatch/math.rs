@@ -7,7 +7,7 @@ use crate::culling::layout::{BSMultiBoundAABB, NiMatrix3, NiPoint3, NiTransform}
 use crate::pathing;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::{x87_dot3_store32, x87_mul_store32};
+use engine_core::x87::{x87_div, x87_dot3_store32, x87_m32, x87_mul_store32, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// `NiMatrix3::NiMatrix3` (`006815c0`), which returns `this` and does nothing else.
@@ -301,10 +301,10 @@ pub fn normalize(e: &mut Engine, this: Ptr<NiPoint3>) {
         }
         return;
     }
-    let inverse = 1.0 / length;
+    let inverse = x87_store32(x87_div(1.0, x87_m32(length.to_bits())));
     for f in [NiPoint3::x, NiPoint3::y, NiPoint3::z] {
-        let v = e.get(this, f) * inverse;
-        e.set(this, f, v);
+        let v = x87_mul_store32(e.get(this, f).to_bits(), inverse);
+        e.set(this, f, f32::from_bits(v));
     }
 }
 

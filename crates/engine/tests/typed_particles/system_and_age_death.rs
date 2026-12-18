@@ -431,7 +431,7 @@ fn age_death_methods_match_translation() {
     .setup(|e, case| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH + 8, case.word(0));
-        vec![e.mem.alloc(0x20), e.mem.alloc(0x40)]
+        vec![e.mem.alloc(0x20), make_stream(e, 0x1402_0007, &[])]
     })
     .run()
     .assert_same();

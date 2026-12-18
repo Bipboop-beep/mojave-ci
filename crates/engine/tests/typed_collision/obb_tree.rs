@@ -210,16 +210,6 @@ fn obb_tree_root_split_subtree_and_node() {
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, case| {
         setup_bv(e);
-        // With no triangles the eigensolver takes sqrt's error path and writes errno.
-        const GET_LAST_ERROR: u32 = 0x00fd_f094;
-        const SET_LAST_ERROR: u32 = 0x00fd_f1dc;
-        const TLS_GET_VALUE: u32 = 0x00fd_f044;
-        const FLS_GET_VALUE: u32 = 0x00ff_a118;
-        let thread = e.mem.alloc(0x214);
-        e.register(GET_LAST_ERROR, |_, _| Ret::default());
-        e.register(SET_LAST_ERROR, |_, _| Ret::default());
-        e.register(TLS_GET_VALUE, |_, _| FLS_GET_VALUE.into_ret());
-        e.register_double(FLS_GET_VALUE, move |_, _| thread.into_ret());
         let n = e.mem.alloc(0x8c);
         let root = e.mem.alloc(0x54);
         let tris = e.mem.alloc(18);

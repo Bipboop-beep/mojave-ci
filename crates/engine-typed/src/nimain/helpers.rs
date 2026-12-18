@@ -217,7 +217,13 @@ pub(super) fn viewer_u8(e: &mut Engine, label: u32, value: u8) -> u32 {
 
 /// Formats the low byte of `word` via `NiGetViewerString(const char*, unsigned char)` (`00a7d410`).
 pub(super) fn viewer_u8_word(e: &mut Engine, label: u32, word: u32) -> u32 {
-    viewer_u8(e, label, word.to_le_bytes()[0])
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d410,
+        viewer_strings::u8_value(e, Ptr::new(label), crate::word_as(word));
+        words label, word
+    )
+    .addr()
 }
 
 /// Formats an unsigned short field via `NiGetViewerString(const char*, unsigned short)` (`00a7d490`).
@@ -330,7 +336,14 @@ pub(super) fn append_slot_bool_viewer(
     value: u8,
 ) {
     e.mem.set_u8(slot, value);
-    let text = viewer_bool(e, label, value != 0);
+    let word = e.mem.u32(slot);
+    let text = typed_call!(
+        super::FAMILY,
+        0x00a7_d370,
+        viewer_strings::bool_value(e, Ptr::new(label), crate::word_as(word));
+        words label, word
+    )
+    .addr();
     append_slot_viewer_text(e, strings, slot, text);
 }
 

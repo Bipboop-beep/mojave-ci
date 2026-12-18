@@ -109,10 +109,6 @@ fn setup_init_texture_defaults(e: &mut Engine, r: u32, bits: u8) {
     set(e, r + 0x5d0, 0x15);
     let fmt = e.mem.alloc(0x44);
     e.mem.set_u8(fmt + 1, bits);
-    e.register_double(0x00e6_dfc0, move |e, a| {
-        set(e, a[1], fmt);
-        ret(0)
-    });
     e.register(0x00a6_22d0, |e, a| {
         set(e, a[0] + 0x10, 0x15);
         ret(0)
@@ -122,7 +118,6 @@ fn setup_init_texture_defaults(e: &mut Engine, r: u32, bits: u8) {
     e.register_double(0x00a5_b690, move |_, _| ret(str_handle));
     let created_tex = obj(e, 0x40, vt);
     set(e, created_tex + 4, 1);
-    e.register_double(0x00a5_ff10, move |_, _| ret(created_tex));
 }
 
 fn setup_reset_renderer(
@@ -134,7 +129,6 @@ fn setup_reset_renderer(
     install_heap(e, true);
     setup_init_texture_defaults(e, r, 0x20);
     e.register_double(RESET_DEV_FN, reset_fn);
-    set_alloc(e, r + 0x8c0, 0x10);
     {
         let _o = obj_vt(e, 0x10, &[]);
         set(e, r + 0x8b0, _o);
@@ -182,20 +176,6 @@ fn setup_reset_renderer(
     e.register_double(GROUP_FMT_FN, move |_, _| ret(depth_buf));
     set(e, group + 4, 2);
     set(e, r + 0x884, group);
-    e.register(0x00e6_e630, |e, a| {
-        let node = e.mem.u32(a[1]);
-        let key = e.mem.u32(node + 4);
-        let val = e.mem.u32(node + 8);
-        let next = e.mem.u32(node);
-        e.mem.set_u32(a[1], next);
-        e.mem.set_u32(a[2], key);
-        e.mem.set_u32(a[3], val);
-        if val != 0 {
-            let rc = e.mem.u32(val + 4).wrapping_add(1);
-            e.mem.set_u32(val + 4, rc);
-        }
-        ret(0)
-    });
 
     init_pointer_map(e, r + 0x890);
     link_map_node(e, r + 0x890, 1, group);
@@ -210,9 +190,11 @@ fn setup_reset_renderer(
     link_map_node(e, r + 0x8cc, tk1, 0x10);
     link_map_node(e, r + 0x8dc, tk2, 0x20);
     link_map_node(e, r + 0x8ec, tk3, tk3_data);
-    set_alloc(e, r + 0x8c8, 0x10);
+    let lights = set_alloc(e, r + 0x8c8, 0x23c);
+    let state = e.mem.u32(r + 0x8b8);
+    set(e, lights + 0x20, state);
 
-    let sh = obj_vt(e, 0x10, &[]);
+    let sh = obj_vt(e, 0x40, &[]);
     let sh_node = e.mem.alloc(0x0c);
     set(e, sh_node + 8, sh);
     set(e, r + 0x90c, sh_node);
@@ -231,16 +213,16 @@ fn setup_reset_renderer(
             ret(1)
         }
     });
+}
 
-    for stub in [
-        0x00e8_be20u32,
-        0x00e8_f6d0,
-        0x00e8_cd60,
-        0x00e7_cc50,
-        0x00e8_b170,
-    ] {
-        e.register(stub, |_, _| ret(0));
-    }
+fn declaration_source(e: &mut Engine) -> u32 {
+    let declaration = obj_vt(e, 0x10, &[]);
+    e.register_double(PREP_SRC_FN, move |e, a| {
+        set(e, a[1], declaration);
+        set(e, a[2], 1);
+        ret(1)
+    });
+    obj_vt(e, 0x20, &[(0xb0, PREP_SRC_FN)])
 }
 
 fn setup_vb_manager(e: &mut Engine, r: u32) -> u32 {
@@ -383,6 +365,7 @@ fn ops_cube_map_default_shader_and_texture_defaults() {
         }
         vec![r]
     })
+    .goes_by_address(&[0x00a5_7500])
     .run()
     .assert_same();
 }
@@ -409,11 +392,6 @@ fn ops_render_target_group_depth_and_clear() {
         if mode == 2 {
             link_map_node(e, map, key, 0x5555);
         }
-        e.register_double(0x00e7_bd20, move |_, _| ret(key));
-        e.register_double(0x00e7_b0f0, move |_, _| ret(key));
-        e.register_double(0x00e7_c500, move |_, _| {
-            ret(if mode == 3 { 0 } else { 0x7777 })
-        });
         e.register_double(0x00a5_3c30, move |e, a| {
             let mut node = e.mem.u32(e.mem.u32(a[0] + 8));
             while node != 0 {
@@ -426,7 +404,9 @@ fn ops_render_target_group_depth_and_clear() {
             ret(0)
         });
         set_alloc(e, r + 0x5dc, 0x20);
-        vec![r, 0x15, 0x20, 1]
+        let format = e.mem.alloc(0x44);
+        set(e, format + 0xc, 0x15);
+        vec![r, format, 0x20, 1]
     })
     .run()
     .assert_same();
@@ -476,11 +456,6 @@ fn ops_render_target_group_depth_and_clear() {
         e.register_double(CHECK_DEPTH_FN, move |_, _| {
             ret(if mode == 2 { 0 } else { 1 })
         });
-        e.register(0x00e7_cc50, |e, a| {
-            e.mem.set_u32(RETS + 0x740 + a[1] * 4, a[0]);
-            ret(0)
-        });
-        e.register_double(0x00e7_cca0, move |_, _| ret(if mode == 5 { 0 } else { 1 }));
         // Clear path uses clear_buffer (00e6f310): map bg color and depth/stencil clear.
         e.mem.set_f32(r + 0x6c0, 0.25);
         e.mem.set_f32(r + 0x6c4, 0.5);
@@ -961,7 +936,8 @@ fn ops_purge_and_release_packed_geometry() {
         );
         e.mem.set_u16(geom + 0x40, 6);
         e.mem.set_u16(geom + 0x44, 2);
-        set(e, geom + 0x48, 0x7777);
+        let arrays = obj_vt(e, 0x40, &[]);
+        set(e, geom + 0x48, arrays);
         let skin = if mode == 4 || mode == 5 {
             let s = obj_vt(e, 0x30, &[]);
             let sd = e.mem.alloc(0x20);
@@ -971,14 +947,6 @@ fn ops_purge_and_release_packed_geometry() {
             0
         };
         let flag = u32::from(mode == 4 || mode == 5);
-        e.register(0x00a7_60c0, |e, a| {
-            e.mem.set_u32(RETS + 0x730, a[0]);
-            ret(0)
-        });
-        e.register(0x00a7_b6c0, |e, a| {
-            e.mem.set_u32(RETS + 0x734, a[0]);
-            ret(0)
-        });
         vec![r, geom, skin, flag]
     })
     .run()
@@ -990,18 +958,17 @@ fn ops_purge_and_release_packed_geometry() {
         .setup(|e, c| {
             init_ops_env(e);
             let (r, _, _) = make_renderer(e, &[]);
-            set_alloc(e, r + 0x8cc, 0x20);
-            e.register(0x00e8_bd40, |e, a| {
-                e.mem.set_u32(RETS + 0x738, a[1]);
-                ret(0)
-            });
+            let mgr = e.mem.alloc(0x23c);
+            set(e, r + 0x8c8, mgr);
+            init_pointer_map(e, mgr);
             let obj_arg = if c.word(0) != 0 {
-                make_rtti_obj(e, 0x20, 0x011f_4a28, &[])
+                make_rtti_obj(e, 0xf0, 0x011f_4a28, &[])
             } else {
                 0
             };
             vec![r, obj_arg]
         })
+        .goes_by_address(&[0x00a5_3c30])
         .run()
         .assert_same();
 
@@ -1144,11 +1111,21 @@ fn ops_render_strips_lines_batch_and_skinned() {
             set(e, stream + 0x34, ib);
         }
 
-        let data = obj_vt(e, 0x70, &[]);
+        let data = obj_vt(e, 0x90, &[]);
+        let records = set_alloc(e, data + 0x7c, 0x40);
+        for offset in [0, 0x20] {
+            let points = set_alloc(e, records + offset, 3 * 0x84);
+            e.mem.set_u16(records + offset + 6, 3);
+            set(e, records + offset + 0x10, 3);
+            set(e, data + 0x28, points);
+        }
         e.mem.set_u16(data + 8, 2);
         e.mem.set_u16(data + 0x50, if mode == 2 { 0 } else { 2 });
         set(e, data + 0x34, stream);
-        set(e, data + 0x64, wide);
+        if wide != 0 {
+            let flags = set_alloc(e, data + 0x64, 2);
+            e.mem.set_u8(flags, 1);
+        }
 
         let shader = obj_vt(e, 0x20, &[]);
         let geom = obj_vt(e, 0xd0, &[]);
@@ -1160,17 +1137,17 @@ fn ops_render_strips_lines_batch_and_skinned() {
 
         e.register(0x00c2_5db0, |_, a| ret(if a[1] == 0 { 2 } else { 3 }));
         e.register(0x00c2_5dd0, |_, _| ret(2));
-        e.register(0x00e8_ef10, |_, _| ret(0));
-        e.register(0x00e8_f040, |_, _| ret(0));
-        e.register_double(0x00e8_fc50, move |_, _| ret(if mode == 4 { 0 } else { ib }));
-        e.register_double(0x00e6_d3a0, move |e, a| {
-            e.mem.set_u32(a[4], if mode == 6 { 0 } else { 8 });
-            e.mem.set_u32(a[5], 10);
-            ret(0)
-        });
         set(e, RETS + 0x90, 1);
         vec![r, geom]
     })
+    .goes_by_address(&[
+        0x00c2_5db0,
+        0x00c2_5dd0,
+        0x00c2_5eb0,
+        0x00c2_5e70,
+        0x00c2_5e90,
+        0x00c2_6350,
+    ])
     .run()
     .assert_same();
 
@@ -1252,17 +1229,6 @@ fn ops_render_strips_lines_batch_and_skinned() {
             let geom = obj_vt(e, 0xd0, &[]);
             set(e, geom + 0xb8, data);
             set(e, geom + 0xc0, shader);
-            let ib = obj_vt(e, 0x10, &[]);
-            e.register_double(0x00e8_f520, move |e, a| {
-                if mode == 2 {
-                    e.mem.set_u32(a[3], 0);
-                    return ret(0);
-                }
-                e.mem.set_u32(a[3], 4);
-                ret(ib)
-            });
-            e.register(0x00e8_ef10, |_, _| ret(0));
-            e.register(0x00e8_f010, |_, _| ret(0));
             vec![r, geom]
         })
         .run()
@@ -1434,6 +1400,8 @@ fn ops_screen_quads_and_precaching() {
         register_mem_mgr_stubs(e, true);
         install_heap(e, true);
         let stream = obj_vt(e, 0x60, &[]);
+        let group = obj_vt(e, 0x10, &[]);
+        set(e, stream + 8, group);
         let strides = e.mem.alloc(8);
         set(e, strides, 0x20);
         set(e, stream + 0x20, 1);
@@ -1487,12 +1455,6 @@ fn ops_screen_quads_and_precaching() {
         set_alloc(e, r + 0xa90, 0x20);
         set(e, r + 0xa94, if mode == 0 { 16 } else { 4 });
 
-        e.register_double(0x00e8_c570, move |_, _| ret(if mode == 1 { 0 } else { 1 }));
-        e.register_double(0x00e8_f200, move |e, a| {
-            e.mem.set_u32(a[5], 0x30);
-            ret(if mode == 0 { 0x1111 } else { 0x2222 })
-        });
-        e.register(0x00e8_eee0, |_, _| ret(0));
         set(e, RETS + 0x8c, 640);
         set(e, RETS + 0x90, 480);
         vec![r, tex, c.word(1)]
@@ -1538,17 +1500,7 @@ fn ops_screen_quads_and_precaching() {
         set(e, stream + 0x28, chips);
         let obj_arg = obj_vt(e, 0x40, &[]);
         set(e, obj_arg + 0x34, stream);
-        let src = obj_vt(e, 0x20, &[(0xb0, PREP_SRC_FN)]);
-        e.register_double(PREP_SRC_FN, |e, a| {
-            e.mem.set_u32(a[1], 0x7001);
-            e.mem.set_u32(a[2], 1);
-            ret(1)
-        });
-        e.register(0x00e8_ef10, |e, a| {
-            e.mem.set_u32(a[0] + 0x20, a[1]);
-            ret(0)
-        });
-        e.register(0x00e8_f040, |_, _| ret(0));
+        let src = declaration_source(e);
         let prev_rec = e.mem.alloc(0x24);
         e.register_double(0x00a5_3c30, move |e, a| {
             if mode == 3 {
@@ -1620,17 +1572,7 @@ fn ops_screen_quads_and_precaching() {
         let skin = obj_vt(e, 0x20, &[]);
         set(e, skin + 0x0c, part_obj);
         let obj_arg = obj_vt(e, 0x40, &[]);
-        let src = obj_vt(e, 0x20, &[(0xb0, PREP_SRC_FN)]);
-        e.register_double(PREP_SRC_FN, |e, a| {
-            e.mem.set_u32(a[1], 0x7001);
-            e.mem.set_u32(a[2], 1);
-            ret(1)
-        });
-        e.register(0x00e8_ef10, |e, a| {
-            e.mem.set_u32(a[0] + 0x20, a[1]);
-            ret(0)
-        });
-        e.register(0x00e8_f040, |_, _| ret(0));
+        let src = declaration_source(e);
         e.register(0x00a5_3c30, |_, _| ret(0));
         vec![r, 0, obj_arg, skin, src, 1, 2]
     })
@@ -1697,12 +1639,7 @@ fn ops_screen_quads_and_precaching() {
         let skin = obj_vt(e, 0x20, &[]);
         set(e, skin + 0x0c, part_obj);
 
-        let src = obj_vt(e, 0x20, &[(0xb0, PREP_SRC_FN)]);
-        e.register_double(PREP_SRC_FN, |e, a| {
-            e.mem.set_u32(a[1], 0x7001);
-            e.mem.set_u32(a[2], 1);
-            ret(1)
-        });
+        let src = declaration_source(e);
         let shader = obj_vt(e, 0x20, &[(0xbc, GROUP_BUF_FN)]);
         e.register_double(GROUP_BUF_FN, move |_, _| ret(src));
 
@@ -1722,11 +1659,6 @@ fn ops_screen_quads_and_precaching() {
             set(e, g + 0xc0, if mode == 2 { 0 } else { shader });
             g
         };
-        e.register(0x00e8_ef10, |e, a| {
-            e.mem.set_u32(a[0] + 0x20, a[1]);
-            ret(0)
-        });
-        e.register(0x00e8_f040, |_, _| ret(0));
         e.register(0x00a5_3c30, |_, _| ret(0));
         // Modes 3 and 5 pass source == 0 to exercise the shader->vcall(0xbc) fallback.
         let src_arg = if mode == 3 || mode == 5 { 0 } else { src };
@@ -1809,7 +1741,11 @@ fn ops_screen_quads_and_precaching() {
                 let rec_kn = e.mem.alloc(0x24);
                 set(e, rec_kn, object);
                 set(e, rec_kn + 4, if mode == 3 { skin_obj } else { 0 });
-                set(e, rec_kn + 8, if mode == 3 { 0x6100 } else { 0 });
+                if mode == 3 {
+                    let partition = set_alloc(e, rec_kn + 8, 0x90);
+                    set(e, partition + 0x28, stream);
+                    set_alloc(e, stream + 0x24, 4);
+                }
                 set(e, rec_kn + 0x0c, source);
                 set(e, rec_kn + 0x18, stream);
                 set(e, rec_kn + 0x1c, 0);
@@ -1818,12 +1754,6 @@ fn ops_screen_quads_and_precaching() {
             }
 
             set(e, RETS + 0x90, 0); // real `pack_untransformed` returns immediately on 0 vertices
-            e.register(0x00e8_c820, |_, _| ret(0));
-            e.register(0x00e8_f200, |e, a| {
-                e.mem.set_u32(a[5], 0x20);
-                ret(0x8888)
-            });
-            e.register(0x00a7_b6c0, |_, _| ret(0));
             vec![r]
         })
         .translation_calls_plainly(&[0x00e7_1fe0])
@@ -1882,11 +1812,6 @@ fn ops_render_now_batch_and_shader_list() {
                 let grp = obj_vt(e, 0x20, &[]);
                 set(e, r + 0x8b0, grp);
             }
-            e.register(0x00e7_15a0, |e, a| {
-                e.mem.set_u32(RETS + 0x748, a[1]);
-                e.mem.set_u32(RETS + 0x74c, a[6]);
-                ret(0)
-            });
             vec![r, geom]
         })
         .translation_calls_plainly(&[0x00e7_2c20])
@@ -1985,11 +1910,10 @@ fn ops_render_now_batch_and_shader_list() {
     let setup_detach = |e: &mut Engine, mode: u32| {
         init_ops_env(e);
         install_heap(e, true);
-        e.register(0x00e8_18d0, |_, _| ret(0));
         let (r, _, _) = make_renderer(e, &[]);
-        let s0 = obj_vt(e, 0x10, &[]);
-        let s1 = obj_vt(e, 0x10, &[]);
-        let s2 = obj_vt(e, 0x10, &[]);
+        let s0 = obj_vt(e, 0x40, &[]);
+        let s1 = obj_vt(e, 0x40, &[]);
+        let s2 = obj_vt(e, 0x40, &[]);
         let n0 = e.mem.alloc(0x0c);
         let n1 = e.mem.alloc(0x0c);
         let n2 = e.mem.alloc(0x0c);
@@ -2040,9 +1964,9 @@ fn ops_render_now_batch_and_shader_list() {
             let (r, _, _) = make_renderer(e, &[]);
             let mode = c.word(0);
             if mode >= 1 {
-                let s0 = obj_vt(e, 0x10, &[]);
-                let s1 = obj_vt(e, 0x10, &[]);
-                let s2 = obj_vt(e, 0x10, &[]);
+                let s0 = obj_vt(e, 0x40, &[]);
+                let s1 = obj_vt(e, 0x40, &[]);
+                let s2 = obj_vt(e, 0x40, &[]);
                 let n0 = e.mem.alloc(0x0c);
                 let n1 = e.mem.alloc(0x0c);
                 let n2 = e.mem.alloc(0x0c);
@@ -2058,42 +1982,6 @@ fn ops_render_now_batch_and_shader_list() {
                 set(e, r + 0x90c, n0);
                 set(e, r + 0x910, n2);
                 set(e, r + 0x914, 3);
-                e.register_double(0x00e8_18d0, move |e, a| {
-                    if a[0] == s0 {
-                        match mode {
-                            2 => {
-                                // Move s0 to tail (n1 -> n2 -> n0) so `remove_tail` runs.
-                                set(e, n1, n2);
-                                set(e, n1 + 4, 0);
-                                set(e, n2, n0);
-                                set(e, n2 + 4, n1);
-                                set(e, n0, 0);
-                                set(e, n0 + 4, n2);
-                                set(e, r + 0x90c, n1);
-                                set(e, r + 0x910, n0);
-                            }
-                            3 => {
-                                // Move s0 to middle (n1 -> n0 -> n2) so middle unlink runs.
-                                set(e, n1, n0);
-                                set(e, n1 + 4, 0);
-                                set(e, n0, n2);
-                                set(e, n0 + 4, n1);
-                                set(e, n2, 0);
-                                set(e, n2 + 4, n0);
-                                set(e, r + 0x90c, n1);
-                                set(e, r + 0x910, n2);
-                            }
-                            4 => {
-                                // Remove s0 during callback so `found == 0` (`continue`) runs.
-                                set(e, n1 + 4, 0);
-                                set(e, r + 0x90c, n1);
-                                set(e, r + 0x914, 2);
-                            }
-                            _ => {}
-                        }
-                    }
-                    ret(0)
-                });
             }
             vec![r]
         })
@@ -2103,6 +1991,9 @@ fn ops_render_now_batch_and_shader_list() {
 
 pub(super) fn setup_initialize(e: &mut Engine, mode: u32) -> Vec<u32> {
     init_ops_env(e);
+    for addr in [0x00fd_f054, 0x00fd_f058, 0x00fd_f05c, 0x00fd_f100] {
+        e.register(addr, |_, _| Ret::default());
+    }
     register_report_stubs(e);
 
     let (r, _, _) = make_renderer(e, &[]);
@@ -2187,30 +2078,11 @@ pub(super) fn setup_initialize(e: &mut Engine, mode: u32) -> Vec<u32> {
     let blocks = e.mem.alloc(0x40);
     set(e, blocks + 0x30, 1);
 
-    let fmt_buf = e.mem.alloc(0x20);
-    set(e, fmt_buf + 0xc, 0x15);
-    let rtg = obj_vt(e, 0x20, &[(0x9c, GROUP_FMT_FN)]);
-    e.register_double(GROUP_FMT_FN, move |_, _| ret(fmt_buf));
-    e.register_double(0x00ee_8710, move |_, _| ret(rtg));
     e.register(0x00b6_aed0, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         ret(a[0])
     });
     setup_init_texture_defaults(e, r, 0x20);
-    let rstate = obj_vt(e, 0x20, &[]);
-    e.register_double(0x00e9_1590, move |_, _| ret(rstate));
-    e.register(0x00e8_1940, |_, _| ret(0));
-    e.register(0x00e8_d0e0, |_, a| ret(a[0]));
-    e.register(0x00e8_fb20, |_, a| ret(a[0]));
-    e.register(0x00e9_0a80, |_, a| ret(a[0]));
-    let ggm = obj_vt(e, 0x20, &[]);
-    e.register_double(0x00e8_8eb0, move |_, _| ret(ggm));
-    e.register(0x00e8_8c20, |_, _| ret(0));
-    e.register(0x00e8_bae0, |_, a| ret(a[0]));
-    e.register(0x00a9_fff0, |_, _| ret(0));
-    let def_sh = obj_vt(e, 0x40, &[]);
-    e.register_double(0x00e9_09e0, move |_, _| ret(def_sh));
-
     let dev_kind = match mode {
         0 => 99, // invalid device kind
         4 => 4,  // reference device fails immediately
@@ -2326,11 +2198,12 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
             });
             vec![r]
         })
+        .goes_by_address(&[0x00a5_7500])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x00e7_3eb0, ops::recreate(Ptr<_>, u32, u32) -> u32))
-        .goes_by_address(&[0x00a6_22d0])
+        .goes_by_address(&[0x00a6_22d0, 0x00a5_7500])
         .dx9_ops()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -2581,10 +2454,13 @@ fn ops_getters_setters_colors_delete_and_adapter_helpers() {
         init_ops_env(e);
         install_heap(e, true);
         let (r, _, _) = make_renderer(e, &[]);
-        e.register(0x00e7_5a70, |e, a| {
-            e.mem.set_u32(RETS + 0x74c, a[0]);
-            ret(0)
-        });
+        let loaders = set_alloc(e, 0x011f_4784, 0x10);
+        init_pointer_map(e, loaders);
+        set_alloc(e, 0x011c_5f58, 0xc);
+        set_alloc(e, 0x011f_5e34, 0x10);
+        for offset in [0x610, 0x890, 0xb14] {
+            init_pointer_map(e, r + offset);
+        }
         vec![r, c.word(0)]
     })
     .run()
@@ -2684,9 +2560,6 @@ fn ops_getters_setters_colors_delete_and_adapter_helpers() {
         set(e, n2, 0);
         set(e, n2 + 8, d2);
         set(e, desc + 0x134, n1);
-        e.register(0x00e7_acb0, |_, a| {
-            ret(if a[0] == 0x17 { 0x10 } else { 0x20 })
-        });
         vec![desc, c.word(0), c.word(1)]
     })
     .run()
@@ -2710,12 +2583,17 @@ fn ops_getters_setters_colors_delete_and_adapter_helpers() {
         set(e, m1, 1280);
         set(e, m1 + 4, 720);
         set(e, m1 + 0xc, 0x16);
+        for mode in [m0, m1] {
+            let rates = set_alloc(e, mode + 0x10, 0xc);
+            set(e, rates + 8, 75);
+            let second = set_alloc(e, rates, 0xc);
+            set(e, second + 8, 60);
+        }
         set(e, entries, 0);
         set(e, entries + 4, m0);
         set(e, entries + 8, m1);
         set(e, desc + 0x454, entries);
         e.mem.set_u16(desc + 0x45a, 3);
-        e.register(0x00e7_af60, |_, a| ret(a[1].wrapping_add(15)));
         let refresh = e.mem.alloc(4);
         set(e, refresh, 60);
         let (w, h) = match c.word(0) {
@@ -2737,11 +2615,9 @@ fn ops_getters_setters_colors_delete_and_adapter_helpers() {
         init_ops_env(e);
         map_dx9_pages(e);
         let block = e.mem.alloc(0x14);
-        e.register(0x00e7_bbf0, |e, a| {
-            e.mem.set_u32(a[0], a[1].wrapping_add(a[2]));
-            ret(0)
-        });
-        vec![block, 0x5555, 0x1234]
+        let d3d = obj_vt(e, 8, &[]);
+        let formats = e.mem.alloc(0xc);
+        vec![block, d3d, formats]
     })
     .run()
     .assert_same();

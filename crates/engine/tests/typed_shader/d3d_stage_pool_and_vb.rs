@@ -104,7 +104,7 @@ fn stage_state_group_and_pool_all_thirteen() {
     ])
     .setup(|e, c| {
         setup_stage_world(e);
-        e.mem.set_u16(0x0126_f958 + 2 * 1, 2);
+        e.mem.set_u16(0x0126_f958 + 2, 2);
         e.mem.set_u16(0x0126_f958 + 2 * 2, 8);
         let this = e.mem.alloc(0xb8);
         e.mem.set_u32(this + 4, 10);
@@ -731,6 +731,7 @@ fn fragment_shader_stage_setup_and_construct() {
         e.mem.set_u32(stage + 0x0c, word);
         vec![shader, stage, prop, effects]
     })
+    .family(&engine_core::typed::leaf::LEAVES)
     .run()
     .assert_same();
 

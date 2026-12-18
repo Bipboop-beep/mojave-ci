@@ -7,7 +7,7 @@ use crate::configure::Configure;
 use engine_typed::particles::mesh_emitter_ops;
 
 fn build_ref_object(e: &mut Engine, ref_count: u32) -> u32 {
-    let (obj, _) = make_vtable_object(e, 0x20, 0);
+    let (obj, _) = make_vtable_object(e, 0xc0, 0);
     e.mem.set_u32(obj + 4, ref_count);
     obj
 }
@@ -435,6 +435,7 @@ fn gamebryo_045_mesh_emitter_arrays_and_lifecycle_match_translation() {
     ))
     .with(cp9_diff)
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) != 0)
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, c.word(0));

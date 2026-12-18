@@ -144,6 +144,7 @@ fn dds_reader_basic_methods_and_choose_format() {
     Diff::new((0x00a8_c120, dds_reader::choose_format_entry as AbiFn))
         .family(&NIMAIN)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .goes_by_address(&[0x00a6_2190])
         .setup(|e, c| {
             setup_dds_world(e);
             let result = e.mem.alloc(0x44);
@@ -159,9 +160,7 @@ fn dds_reader_basic_methods_and_choose_format() {
             words.push(0);
             words.push(0);
             words.push(alpha_mask);
-            for _ in 4..0x11 {
-                words.push(0);
-            }
+            words.extend([0; 0x11 - 4]);
             words
         })
         .run()
@@ -176,6 +175,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
     ))
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x00a5_75b0])
     .setup(|e, c| {
         setup_dds_world(e);
         let mode = c.word(0);
@@ -278,6 +278,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
         let given = make_pixel_data(e, 2, 2, 12);
         vec![this, stream, given]
     })
+    .goes_by_address(&[0x00a6_2230, 0x00a7_65c0])
     .run()
     .assert_same();
 
@@ -311,6 +312,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             words.extend([0u32, 0, 0]);
             words
         })
+        .goes_by_address(&[0x00a6_2230, 0x00a7_65c0])
         .run()
         .assert_same();
 
@@ -342,6 +344,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             words.extend([0u32, 0, 0]);
             words
         })
+        .goes_by_address(&[0x00a6_2230, 0x00a7_65c0])
         .run()
         .assert_same();
 
@@ -397,6 +400,7 @@ fn dds_reader_read_header_read_file_and_level_readers() {
             words.extend([0u32, 0, 0]);
             words
         })
+        .goes_by_address(&[0x00a6_2230])
         .run()
         .assert_same();
 }

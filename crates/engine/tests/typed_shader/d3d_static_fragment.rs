@@ -166,6 +166,7 @@ fn vb_set_list_destroy_free_and_allocate() {
     .family(&SHADER)
     .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x00a6_4330])
     .setup(|e, c| {
         setup_static_world(e);
         let mode = c.word(0);
@@ -204,6 +205,7 @@ fn static_group_lifecycle_objects_and_chips() {
     .family(&SHADER)
     .goes_by_address(&[MAP_REMOVE_AT, NI_DELETE])
     .inputs(&[Input::Flag])
+    .goes_by_address(&[0x00aa_10f0])
     .setup(|e, c| {
         setup_static_world(e);
         let group = e.mem.alloc(0x1c);
@@ -504,6 +506,7 @@ fn static_group_lifecycle_objects_and_chips() {
         });
         vec![group, data, u32::from(mode == 0)]
     })
+    .goes_by_address(&[0x00a5_3c30, 0x00a6_4330])
     .run()
     .assert_same();
 }
@@ -776,12 +779,13 @@ fn fragment_shader_thunks_and_descriptors() {
         e.register(0x00e6_fe30, |_, _| Ret::default());
         let dev = e.mem.alloc(0x10);
         e.mem.set_u32(dev, OBJ_VT);
-        let renderer = e.mem.alloc(0x300);
+        let renderer = e.mem.alloc(0xb80);
         e.mem.set_u32(renderer + 0x288, dev);
         let rs = e.mem.alloc(0x10);
         e.mem.set_u32(rs, OBJ_VT);
         let this = e.mem.alloc(0x54);
         e.mem.set_u32(this + 0x18, renderer);
+        e.mem.set_u32(renderer + 0x8b8, rs);
         e.mem.set_u32(this + 0x1c, rs);
         e.mem.set_u32(this + 0x38, u32::from(c.word(0) == 2));
         let prop = if c.word(0) == 0 {
@@ -1080,6 +1084,7 @@ fn fragment_shader_passes_samplers_and_constants() {
         setup_static_world(e);
         let mode = c.word(0);
         let made = e.mem.alloc(0x68);
+        e.mem.set_u32(made, OBJ_VT);
         e.mem.set_u32(made + 0x64, if mode == 1 { 1 } else { 2 });
         if mode == 0 {
             e.mem.set_u32(0x0126_f74c, made);
@@ -1191,6 +1196,7 @@ fn fragment_shader_passes_samplers_and_constants() {
         e.register(NI_DELETE, |_, _| Ret::default());
 
         let this = e.mem.alloc(0x54);
+        e.mem.set_u32(this + 8, empty);
         e.mem.set_u32(this + 0x0c, empty);
         let desc_name = if c.word(0) != 0 {
             make_fixed_string(e, 2, 3)
@@ -1200,6 +1206,7 @@ fn fragment_shader_passes_samplers_and_constants() {
         e.mem.set_u32(this + 0x40, desc_name);
         vec![this, c.word(1)]
     })
+    .goes_by_address(&[0x00a8_f490])
     .run()
     .assert_same();
 
@@ -1235,6 +1242,7 @@ fn fragment_shader_passes_samplers_and_constants() {
         e.mem.set_u32(geom + 0x14, 0x77);
         vec![this, 1, 2, 3, geom, 5, 6, 7]
     })
+    .family(&engine_core::typed::leaf::LEAVES)
     .run()
     .assert_same();
 

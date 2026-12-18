@@ -250,10 +250,10 @@ fn time_controller_cloning_targets_and_animations() {
             e.mem.set_u32(next, vt_a);
             e.mem.set_u32(this + 0x30, next);
         }
-        let cloning = e.mem.alloc(0x10);
-        e.mem.set_u32(cloning, 0x8888);
+        let cloning = super::math_world::cloning_process(e);
         vec![this, clone, cloning]
     })
+    .goes_by_address(&[0x00b5_7ea0, 0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -273,7 +273,7 @@ fn time_controller_cloning_targets_and_animations() {
             e.mem.set_u32(next, vt);
             e.mem.set_u32(this + 0x30, next);
         }
-        vec![this, e.mem.alloc(0x10)]
+        vec![this, super::math_world::cloning_process(e)]
     })
     .run()
     .assert_same();
@@ -498,7 +498,10 @@ fn time_controller_streaming_and_viewer_strings() {
             a[2].into_ret()
         });
         let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
-        vec![e.mem.alloc(0x34), stream]
+        vec![
+            super::math_world::stream_object(e, 0x34, b"NiTimeController"),
+            stream,
+        ]
     })
     .run()
     .assert_same();

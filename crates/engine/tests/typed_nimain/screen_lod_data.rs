@@ -243,7 +243,7 @@ fn screen_lod_data_math_bounds_and_io() {
     .setup(|e, c| {
         setup_screen_lod_world(e, true, 0);
         let obj = e.mem.alloc(SCREEN_LOD_SIZE);
-        let cam = e.mem.alloc(0x100);
+        let cam = e.mem.alloc(0x114);
         e.mem.set_f32(cam + 0x8c, 1.0);
         e.mem.set_f32(cam + 0x90, 2.0);
         e.mem.set_f32(cam + 0x94, 3.0);
@@ -251,8 +251,8 @@ fn screen_lod_data_math_bounds_and_io() {
         e.mem.set_f32(cam + 0xe0, 0.75);
         e.mem.set_f32(cam + 0xe4, 0.5);
         e.mem.set_f32(cam + 0xe8, -0.5);
-        e.mem.set_u8(cam + 0xf0, if c.word(1) != 0 { 1 } else { 0 });
-        e.mem.set_f32(cam + 0xf4, 1.3333334);
+        e.mem.set_u8(cam + 0xf4, u8::from(c.word(1) != 0));
+        e.mem.set_f32(cam + 0x110, 1.3333334);
         match c.word(0) {
             0 => {
                 e.mem.set_f32(obj + 0x18, 1.0);
@@ -306,12 +306,17 @@ fn screen_lod_data_math_bounds_and_io() {
     .setup(|e, c| {
         setup_screen_lod_world(e, true, 0);
         let obj = e.mem.alloc(SCREEN_LOD_SIZE);
-        let node = e.mem.alloc(0xc0);
+        let node = e.mem.alloc(0xd4);
+        let revisions = e.mem.alloc(12);
+        e.mem.set_u32(node + 0xc0, revisions);
+        e.mem.set_u32(node + 0xb8, 1);
+        e.mem.set_u16(node + 0xc4, 3);
+        e.mem.set_u16(node + 0xc6, 3);
         let n = c.word(0);
         if n != 0 {
             let children = e.mem.alloc(n * 4);
             let child_vt = e.mem.alloc(0x100);
-            e.mem.set_u32(child_vt + 0x9c, CHILD_UPDATE_SLOT);
+            e.mem.set_u32(child_vt + 0xa4, CHILD_UPDATE_SLOT);
             let c0 = e.mem.alloc(0x40);
             e.mem.set_u32(c0, child_vt);
             let b0 = e.mem.alloc(0x10);
@@ -326,6 +331,7 @@ fn screen_lod_data_math_bounds_and_io() {
         }
         vec![obj, node]
     })
+    .goes_by_address(&[0x0096_ae90])
     .run()
     .assert_same();
 
@@ -408,6 +414,8 @@ fn screen_lod_data_math_bounds_and_io() {
                     .set_f32(STREAM_BUF + 4 + 4 * i, 0.5 / (i as f32 + 1.0));
             }
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            let reader = e.mem.u32(stream + 0x24c);
+            e.mem.set_u32(reader + 4, 0);
             vec![obj, stream]
         })
         .run()

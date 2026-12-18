@@ -88,6 +88,7 @@ fn skin_data_rtti_factory_link_destructor_and_realloc() {
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0000, 0x0a01_0065])])
         .setup(|e, c| {
             setup_skin_data_world(e);
+            e.register(0x00a6_3430, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0x48), stream]
         })
@@ -224,7 +225,10 @@ fn skin_data_is_equal_streaming_and_bone_bounds() {
             } else {
                 e.mem.set_u32(stream + 0xdc, 11);
             }
-            vec![e.mem.alloc(0x48), stream]
+            vec![
+                super::math_world::stream_object(e, 0x48, b"NiSkinData"),
+                stream,
+            ]
         })
         .run()
         .assert_same();

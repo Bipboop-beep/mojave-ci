@@ -418,11 +418,10 @@ fn obb_leaf_lifecycle_and_triangle_math() {
     ))
     .family(&COLLISION)
     .family(&DISPATCH)
-    .goes_by_address(&[UNITIZE])
     .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x0045_7990, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
     .setup(|e, _| {
         map_collision_globals(e);
-        register_unitize_stubs(e);
         let leaf = e.mem.alloc(0x98);
         let tris = e.mem.alloc(12);
         for (i, idx) in [0u16, 1, 2].iter().enumerate() {

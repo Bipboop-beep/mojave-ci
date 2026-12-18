@@ -259,6 +259,9 @@ fn register_release_and_destruct_shader_factory() {
             e.mem.set_u32(vt + 0x34, FAKE_UNREG_LIBS);
             let f = e.mem.alloc(0x24);
             e.mem.set_u32(f, vt);
+            e.map(0x010a_2000, 0x1000);
+            e.mem.set_u32(0x010a_2164 + 0x20, FAKE_UNREG_SHADERS);
+            e.mem.set_u32(0x010a_2164 + 0x34, FAKE_UNREG_LIBS);
             let buckets = e.mem.alloc(16);
             let map_vt = e.mem.alloc(0x10);
             e.register(0x00ff_6330, |_, a| (a[1] % 4).into_ret());

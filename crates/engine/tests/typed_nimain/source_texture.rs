@@ -430,6 +430,7 @@ fn source_texture_construct_destruct_create_and_filename() {
             e.mem.set_u32(tex + 0x38, pr);
             e.mem.set_u32(tex + 0x3c, pd);
         }
+        e.mem.set_u32(tex + 8, EMPTY_HANDLE);
         vec![tex]
     })
     .run()
@@ -448,6 +449,7 @@ fn source_texture_construct_destruct_create_and_filename() {
         let tex = e.mem.alloc(SOURCE_TEXTURE_SIZE);
         e.mem.set_u32(tex + 0x30, EMPTY_HANDLE);
         e.mem.set_u32(tex + 0x34, EMPTY_HANDLE);
+        e.mem.set_u32(tex + 8, EMPTY_HANDLE);
         vec![tex, c.word(0)]
     })
     .run()

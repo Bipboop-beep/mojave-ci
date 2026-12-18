@@ -3769,6 +3769,7 @@ fn anim_keys_016_stream_io_and_arrays() {
         key_ops::create_bez_rot_keys(Ptr, u32) -> u32
     ))
     .common()
+    .family(&NIMAIN)
     .family(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {

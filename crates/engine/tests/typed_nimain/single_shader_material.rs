@@ -108,6 +108,7 @@ fn single_shader_material_rtti_construct_and_queries() {
     ))
     .family(&NIMAIN)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .goes_by_address(&[0x00cc_0760])
     .setup(|e, c| {
         let (_empty, named) = setup_material_world(e);
         let this = e.mem.alloc(0x18);

@@ -682,6 +682,7 @@ fn modifier_active_ctlr_methods_match_translation() {
     .setup(|e, case| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, case.word(0));
+
         vec![e.mem.alloc(0x40), e.mem.alloc(0x20)]
     })
     .run()

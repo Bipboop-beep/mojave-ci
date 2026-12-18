@@ -61,6 +61,7 @@ fn tri_shape_data_constructors_and_accessors() {
     .with(shape_diff)
     .goes_by_address(&[GEOM_DATA_CONSTRUCT])
     .setup(|e, _| {
+        super::math_world::object_world(e);
         e.register(GEOM_DATA_CONSTRUCT, |_, a| a[0].into_ret());
         vec![e.mem.alloc(0x58)]
     })

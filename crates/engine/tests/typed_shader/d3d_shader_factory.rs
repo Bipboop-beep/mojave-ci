@@ -9,6 +9,9 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_shader_factory, SHADER};
 
 fn setup_factory_world(e: &mut Engine) {
+    super::dx9_renderer::install_sync(e);
+    e.register(0x00fd_f1d0, |_, _| 1u32.into_ret());
+    e.map(0x0118_8000, 0x1000);
     setup_base(e);
     for page in [0x0109_4000u32, 0x010f_0000, 0x011f_6000] {
         e.map(page, 0x1000);
@@ -521,7 +524,12 @@ fn pointer_map_ops_and_shader_queries() {
         setup_factory_world(e);
 
         let this = e.mem.alloc(0x40);
-        e.mem.set_u32(this + 0x24, c.word(0));
+        let renderer = if c.word(0) == 0 {
+            0
+        } else {
+            e.mem.alloc(0xb80)
+        };
+        e.mem.set_u32(this + 0x24, renderer);
         vec![this]
     })
     .run()
@@ -574,6 +582,7 @@ fn pointer_map_ops_and_shader_queries() {
         }
         vec![this, 0x4000, 1]
     })
+    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -651,7 +660,7 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::retrieve_shader(Ptr, u32, u32, u8) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_0020])
+    .goes_by_address(&[0x00aa_0020, 0x0043_a010, 0x0040_fbe0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, c| {
         setup_factory_world(e);
@@ -664,7 +673,9 @@ fn retrieve_release_restore_and_library_ops() {
         e.mem.set_u32(lib, OBJ_VT);
         let sh_a = e.mem.alloc(0x30);
         let sh_b = e.mem.alloc(0x30);
-        let renderer = e.mem.alloc(0x900);
+        let renderer = e.mem.alloc(0xb80);
+        let node = e.mem.alloc(0xc);
+        e.mem.set_u32(0x011c_5f58, node);
         let mode = c.word(0);
         e.register_double(OBJ_SLOT_BASE + 0x38, move |_, _| lib.into_ret());
         e.register_double(OBJ_SLOT_BASE + 8, move |_, _| {
@@ -734,11 +745,13 @@ fn retrieve_release_restore_and_library_ops() {
         e.mem.set_u32(name_slot, 0x4444);
         e.register_double(0x00a6_2660, move |_, _| name_slot.into_ret());
 
-        let sh = 0x5adeu32;
+        let sh = e.mem.alloc(0x30);
+        e.mem.set_u32(sh, OBJ_VT);
+        e.mem.set_u32(sh + 0xc, 3);
         let mode = c.word(0);
         e.register_double(OBJ_SLOT_BASE + 0xc, move |_, a| {
             if mode == 2 {
-                if a[0] == 0x5ade {
+                if a[0] == sh {
                     1u32.into_ret()
                 } else {
                     sh.into_ret()
@@ -762,13 +775,16 @@ fn retrieve_release_restore_and_library_ops() {
         d3d_shader_factory::restore_all_shader_renderer_data(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x0043_a010, 0x0040_fbe0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
 
         let sh = e.mem.alloc(0x30);
         e.mem.set_u32(sh, OBJ_VT);
-        let renderer = e.mem.alloc(0x900);
+        let renderer = e.mem.alloc(0xb80);
+        let node = e.mem.alloc(0xc);
+        e.mem.set_u32(0x011c_5f58, node);
         e.register_double(0x00b5_7f20, move |e, a| {
             e.mem.set_u32(a[1], 0);
             e.mem.set_u32(a[3], sh);

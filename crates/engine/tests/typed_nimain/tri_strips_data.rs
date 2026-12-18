@@ -100,6 +100,7 @@ fn tri_strips_data_accessors_equality_replace_and_destructors() {
         tri_strips_data::get_block_allocation_size(Ptr) -> u32
     ))
     .with(sd_diff)
+    .family(&engine_core::typed::leaf::LEAVES)
     .setup(|e, _| {
         let this = e.mem.alloc(0x50);
         e.mem.set_u16(this + 0x08, 4);

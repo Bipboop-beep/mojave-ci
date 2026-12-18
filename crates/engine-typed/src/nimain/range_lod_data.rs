@@ -27,7 +27,7 @@ const FIELD_RANGES: u32 = 0x24;
 const NODE_WORLD_ROTATION: u32 = 0x68;
 const NODE_WORLD_TRANSLATE: u32 = 0x8c;
 const NODE_WORLD_SCALE: u32 = 0x98;
-const CAMERA_LOD_ADJUST: u32 = 0xf4;
+const CAMERA_LOD_ADJUST: u32 = super::camera::FIELD_LOD_ADJUST;
 
 const CENTER_DEFAULT: u32 = 0x011f_426c;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;

@@ -224,7 +224,7 @@ fn air_field_controllers_all_21_functions_match_translation() {
     // GetTargetFloat / SetTargetFloat (clamped) / CreateClone / GetViewerStrings across all 3
     let configure_get = |diff: Diff, off: u32| {
         cp9_diff(diff)
-            .inputs(&[Input::Of(&[f(0.25), 0x7f80_0001])])
+            .inputs(&[Input::Of(&[0x3e80_0000, 0x7f80_0001])])
             .setup(move |e, c| {
                 setup_cp9_world(e);
                 let ctlr = e.mem.alloc(0x40);
@@ -257,7 +257,13 @@ fn air_field_controllers_all_21_functions_match_translation() {
     .assert_same();
     let configure_set = |diff: Diff| {
         cp9_diff(diff)
-            .inputs(&[Input::Of(&[f(-0.5), f(0.0), f(0.5), f(1.5), 0x7f80_0001])])
+            .inputs(&[Input::Of(&[
+                0xbf00_0000,
+                0x0000_0000,
+                0x3f00_0000,
+                0x3fc0_0000,
+                0x7f80_0001,
+            ])])
             .setup(move |e, c| {
                 setup_cp9_world(e);
                 let ctlr = e.mem.alloc(0x40);
@@ -474,6 +480,7 @@ fn air_field_modifier_all_16_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, c.word(0));
+
         let this = e.mem.alloc(0x68);
         words(e, this + 0x40, &[f(0.0), f(1.0), f(0.0)]);
         vec![this, e.mem.alloc(0x10)]
@@ -656,6 +663,7 @@ fn bomb_modifier_all_9_functions_match_translation() {
     .setup(|e, c| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, c.word(0));
+
         let this = e.mem.alloc(0x38);
         words(e, this + 0x1c, &[f(0.0), f(1.0), f(0.0)]);
         e.mem.set_u32(this + 0x28, 0x7f80_0001);
@@ -679,7 +687,8 @@ fn bomb_modifier_all_9_functions_match_translation() {
         let clone = e.mem.alloc(0x38);
         e.mem.set_u32(this + 0x18, 0x4567);
         let process = e.mem.alloc(0x10);
-        e.mem.set_u32(process, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(process, block);
         e.mem.set_u32(CP9_SCRATCH + 0x10, c.word(0));
         e.mem.set_u32(CP9_SCRATCH + 0x14, clone);
         vec![this, process]

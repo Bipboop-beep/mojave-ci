@@ -119,17 +119,17 @@ pub fn pointer_list_add_node_tail(e: &mut Engine, this: Ptr, node: Ptr) {
     let list = this.addr();
     let item = node.addr();
     e.mem.set_u32(item, 0);
-    let tail = e.mem.u32(list.wrapping_add(8));
+    let tail = e.mem.u32(list.wrapping_add(4));
     e.mem.set_u32(item.wrapping_add(4), tail);
-    if e.mem.u32(list.wrapping_add(8)) != 0 {
-        let tail = e.mem.u32(list.wrapping_add(8));
+    if e.mem.u32(list.wrapping_add(4)) != 0 {
+        let tail = e.mem.u32(list.wrapping_add(4));
         e.mem.set_u32(tail, item);
     } else {
-        e.mem.set_u32(list.wrapping_add(4), item);
+        e.mem.set_u32(list, item);
     }
-    e.mem.set_u32(list.wrapping_add(8), item);
-    let count = e.mem.u32(list.wrapping_add(0x0c)).wrapping_add(1);
-    e.mem.set_u32(list.wrapping_add(0x0c), count);
+    e.mem.set_u32(list.wrapping_add(4), item);
+    let count = e.mem.u32(list.wrapping_add(8)).wrapping_add(1);
+    e.mem.set_u32(list.wrapping_add(8), count);
 }
 
 // Typed from 00a76540

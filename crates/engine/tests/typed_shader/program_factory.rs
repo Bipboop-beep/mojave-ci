@@ -26,7 +26,6 @@ const IMPORT_INTERLOCKED_COMPARE_EXCHANGE: u32 = 0x00fd_f1bc;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const IMPORT_GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
-const NI_SPRINTF: u32 = 0x00a3_05b0;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
 const REPORT_ERROR: u32 = 0x00aa_0020;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
@@ -81,6 +80,7 @@ impl FactoryDiff for Diff {
 /// Sets up shared guest memory, real allocator/pool backing, real map vtables and stand-ins for
 /// non-native/overridable callees.
 pub(crate) fn setup_world(e: &mut Engine) {
+    super::crt_thread::install(e);
     e.map(0x0126_f000, 0x1000);
     e.map(0x0127_0000, 0x1000);
     e.map(0x011c_5000, 0x1000);
@@ -285,23 +285,6 @@ pub(crate) fn setup_world(e: &mut Engine) {
         set(e, pos_ptr, next);
         Ret::default()
     });
-
-    e.register(NI_SPRINTF, |e, a| {
-        let dst = a[0];
-        let fmt = e.mem.cstr(a[2]);
-        let dir = e.mem.cstr(a[3]);
-        let name = e.mem.cstr(a[4]);
-        let ext = e.mem.cstr(a[5]);
-        let mut out = Vec::new();
-        out.extend_from_slice(&dir);
-        if fmt == b"%s\\%s%s" {
-            out.push(b'\\');
-        }
-        out.extend_from_slice(&name);
-        out.extend_from_slice(&ext);
-        e.mem.set_cstr(dst, &out);
-        ret(out.len() as u32)
-    });
 }
 
 pub(super) fn make_string_map(
@@ -351,7 +334,7 @@ pub(super) fn make_pointer_list(e: &mut Engine, list_addr: u32, elements: &[u32]
     set(e, list_addr + 8, elements.len() as u32);
 }
 
-fn setup_recreate_shader(
+pub(super) fn setup_recreate_shader(
     e: &mut Engine,
     case: &Case,
     handle_slot: u32,

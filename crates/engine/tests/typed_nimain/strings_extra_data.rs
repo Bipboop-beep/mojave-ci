@@ -186,7 +186,8 @@ fn strings_extra_data_copy_create_and_clone() {
             make_strings_obj(e, &[], true)
         };
         let dst = e.mem.alloc(STRINGS_EXTRA_DATA_SIZE);
-        let cloning = e.mem.alloc(0x40);
+        e.mem.set_u32(dst + 8, EMPTY_HANDLE);
+        let cloning = super::math_world::cloning_process(e);
         vec![src, dst, cloning]
     })
     .run()
@@ -224,10 +225,11 @@ fn strings_extra_data_copy_create_and_clone() {
             make_strings_obj(e, &[Some(b"q"), None], true)
         } else {
             e.map(0, 0x40);
+            e.mem.set_u32(8, EMPTY_HANDLE);
             e.register(NI_NEW, |_, _| 0u32.into_ret());
             make_strings_obj(e, &[], false)
         };
-        let cloning = e.mem.alloc(0x40);
+        let cloning = super::math_world::cloning_process(e);
         vec![src, cloning]
     })
     .run()

@@ -73,7 +73,18 @@ pub fn scaled(
     scalar: f32,
     point: Ptr<NiPoint3>,
 ) -> Ptr<NiPoint3> {
-    let [x, y, z] = [NiPoint3::x, NiPoint3::y, NiPoint3::z].map(|f| scalar * e.get(point, f));
+    let [x, y, z] = [NiPoint3::x, NiPoint3::y, NiPoint3::z].map(|f| {
+        let axis = e.get(point, f);
+        if directed_rounding() || !scalar.is_finite() || !axis.is_finite() {
+            use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_store32};
+            f32::from_bits(x87_store32(x87_mul(
+                x87_load32(scalar.to_bits()),
+                x87_m32(axis.to_bits()),
+            )))
+        } else {
+            scalar * axis
+        }
+    });
     new_point(e, out, x, y, z);
     out
 }

@@ -16,7 +16,6 @@ const FREE_BLOCK: u32 = 0x00aa_10f0;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const FAKE_NOTIFY: u32 = 0x00ff_2950;
-const FAKE_MAP_HASH: u32 = 0x00ff_2954;
 
 #[test]
 fn material_rtti_and_unload_all() {
@@ -36,20 +35,15 @@ fn material_rtti_and_unload_all() {
             sync_doubles(e);
             e.map(0x011f_5000, 0x1000);
             e.map(0x0109_b000, 0x1000);
-            let empty_str = e.mem.alloc(0x10) + 8;
-            let live_str = e.mem.alloc(0x10) + 8;
+            let base = e.mem.alloc(0x30) + 8;
+            let empty_str = base + (4 - base % 3) * 4;
+            let live_str = empty_str + 16;
             e.mem.set_u32(live_str - 8, 5);
             e.mem.set_u32(EMPTY_FIXED_STRING, empty_str);
 
-            let map_vt = e.mem.alloc(0x10);
-            e.register_double(FAKE_MAP_HASH, move |_, a| {
-                if a[1] == empty_str { 1u32 } else { 2u32 }.into_ret()
-            });
-            e.mem.set_u32(map_vt + 4, FAKE_MAP_HASH);
             let map = e.mem.alloc(0x10);
             let buckets = e.mem.alloc(0x10);
             e.mem.set_u32(MATERIAL_MAP, map);
-            e.mem.set_u32(map, map_vt);
             e.mem.set_u32(map + 4, if c.word(0) == 0 { 0 } else { 3 });
             e.mem.set_u32(map + 8, buckets);
 

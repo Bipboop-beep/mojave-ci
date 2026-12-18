@@ -14,7 +14,6 @@ pub(super) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 pub(super) const UNITIZE: u32 = 0x004a_0c10;
 pub(super) const UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 pub(super) const POINTS_EQUAL: u32 = 0x0043_90c0;
-pub(super) const BOUNDING_VOLUME_SAVE_BINARY: u32 = 0x00e9_cb10;
 
 pub(super) const FAKE_READ: u32 = 0x00fa_0100;
 pub(super) const FAKE_WRITE: u32 = 0x00fa_0104;

@@ -89,6 +89,7 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
         .goes_by_address(&[TEXTURE_DESTRUCTOR])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag, Input::Flag])
+        .goes_by_address(&[0x00aa_10f0])
         .setup(|e, c| {
             setup_cube_world(e, 1);
             let this = e.mem.alloc(CUBE_SIZE);
@@ -130,6 +131,7 @@ fn rendered_cube_map_rtti_dimensions_and_lifecycle() {
         let this = e.mem.alloc(CUBE_SIZE);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

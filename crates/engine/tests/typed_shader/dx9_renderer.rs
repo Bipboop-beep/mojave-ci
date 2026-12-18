@@ -18,13 +18,14 @@ macro_rules! dx9_slots {
 /// Minimal test environment for `NiDX9Renderer` tests: maps `RETS` and static pages, and
 /// registers vtable slot stand-ins without colliding with any typed family.
 pub(super) fn init_dx9_env(e: &mut Engine) {
+    super::crt_thread::install(e);
     if !e.mem.is_mapped(RETS) {
         e.map(RETS, 0x1000);
     }
     map_dx9_pages(e);
     dx9_slots!(
         e;
-        0x00, 0x04, 0x08, 0x0c, 0x10, 0x14, 0x18, 0x1c, 0x2c, 0x30, 0x34, 0x38, 0x40, 0x48,
+        0x00, 0x04, 0x08, 0x0c, 0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c, 0x30, 0x34, 0x38, 0x40, 0x48,
         0x4c, 0x50, 0x54, 0x58, 0x5c, 0x60, 0x64, 0x68, 0x6c, 0x70, 0x74, 0x78, 0x7c, 0x80,
         0x84, 0x88, 0x8c, 0x90, 0x94, 0x98, 0x9c, 0xa0, 0xa4, 0xa8, 0xac, 0xb0, 0xb4, 0xb8,
         0xbc, 0xc4, 0xc8, 0xcc, 0xd4, 0xd8, 0xdc, 0xf8, 0x100, 0x108, 0x140, 0x144, 0x148,
@@ -75,6 +76,8 @@ pub(super) fn map_dx9_pages(e: &mut Engine) {
         0x010e_0000,
         0x011a_9000,
         0x011b_f000,
+        0x011a_b000,
+        0x011a_a000,
         0x011c_5000,
         0x011f_4000,
         0x011f_5000,
@@ -126,6 +129,9 @@ pub(super) fn install_heap(e: &mut Engine, succeed: bool) {
 
 /// Installs refcount interlocked increment/decrement and critical section stand-ins.
 pub(super) fn install_sync(e: &mut Engine) {
+    for slot in [0x00fd_f054, 0x00fd_f058] {
+        e.register(slot, |_, _| ret(0));
+    }
     e.register(0x00fd_f1c0, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -167,8 +173,10 @@ pub(super) fn make_renderer(e: &mut Engine, device_slots: &[(u32, u32)]) -> (u32
     let renderer = obj(e, 0xb80, vt);
     set(e, renderer + 0x288, device);
     set(e, renderer + 0x8b8, state);
-    let vb_mgr = obj(e, 0x20, vt);
-    let tex_mgr = obj(e, 0x20, vt);
+    let ib_mgr = obj(e, 0x50, vt);
+    set(e, renderer + 0x8c0, ib_mgr);
+    let vb_mgr = obj(e, 0x100, vt);
+    let tex_mgr = obj(e, 0x100, vt);
     let geom_mgr = obj(e, 0x20, vt);
     set(e, renderer + 0x8bc, vb_mgr);
     set(e, renderer + 0x8c4, tex_mgr);
@@ -466,8 +474,9 @@ fn dx9_small_getters_and_forwarders() {
     .dx9_common()
     .setup(|e, _| {
         let (r, _, _) = make_renderer(e, &[]);
-        e.register(0x00e8_9ed0, |_, a| ret(a[0].wrapping_add(a[1])));
-        vec![r, 7]
+        let request = e.mem.alloc(12);
+        set(e, request, 7);
+        vec![r, request]
     })
     .run()
     .assert_same();
@@ -551,10 +560,6 @@ fn dx9_small_getters_and_forwarders() {
     .dx9_common()
     .setup(|e, _| {
         let (r, _, _) = make_renderer(e, &[]);
-        e.register(0x00e8_a9b0, |e, a| {
-            e.mem.set_u32(RETS + 0x720, a[0]);
-            ret(0)
-        });
         vec![r, 0x55]
     })
     .run()
@@ -567,10 +572,6 @@ fn dx9_small_getters_and_forwarders() {
             let (r, _, _) = make_renderer(e, &[]);
             e.mem.set_u8(r + 0x6fc, c.word(0) as u8);
             set(e, RETS + 0xa8, c.word(1));
-            e.register(0x00e8_bf80, |e, a| {
-                e.mem.set_u32(RETS + 0x724, a[0]);
-                ret(0)
-            });
             vec![r]
         })
         .run()
@@ -701,11 +702,9 @@ fn dx9_group_device_prop_system_desc_and_strings() {
     .setup(|e, c| {
         let (r, _, _) = make_renderer(e, &[]);
         install_heap(e, c.word(0) != 0);
-        e.register(0x00e8_db90, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            ret(a[0])
-        });
-        vec![r, 0x33]
+        let entry = e.mem.alloc(0x14);
+        set(e, entry + 4, 0x33);
+        vec![r, entry]
     })
     .run()
     .assert_same();
@@ -727,6 +726,7 @@ fn dx9_group_device_prop_system_desc_and_strings() {
         });
         vec![r, c.word(0), 2, 3]
     })
+    .goes_by_address(&[0x00e7_d9d0])
     .run()
     .assert_same();
 
@@ -740,10 +740,6 @@ fn dx9_group_device_prop_system_desc_and_strings() {
             install_heap(e, mode == 4);
             let vt = vtable(e, &[]);
             let d3d = obj(e, 0x10, vt);
-            e.register(0x00e7_bbf0, |e, a| {
-                e.mem.set_u32(a[0], a[1].wrapping_add(a[2]));
-                ret(0)
-            });
             match mode {
                 0 => set(e, 0x0126_f0e8, 0x6666_0000),
                 1 => {
@@ -1015,30 +1011,73 @@ fn dx9_create_gpu_program_caches() {
         dx9::create_gpu_program_caches(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .dx9_common()
+    .goes_by_address(&[0x00a2_e750, 0x0048_af90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let (r, _, _) = make_renderer(e, &[]);
         install_heap(e, c.word(0) != 0);
+        let cwd_lock = e.mem.alloc(0x18);
+        set(e, 0x011c_28a8 + 7 * 8, cwd_lock);
+        e.map(0x0101_3000, 0x1000);
+        e.mem.set_cstr(0x0101_3444, b"\\");
+        e.map(0x010a_2000, 0x1000);
+        e.mem.set_cstr(0x010a_2564, b"\\\\");
+        e.register(0x00fd_f0c0, |e, a| {
+            e.mem.set_cstr(a[1], b"C:\\game");
+            ret(7)
+        });
+        e.register(0x00fd_f194, |e, a| {
+            e.mem.set_cstr(a[2], b"C:\\game");
+            e.mem.set_u32(a[3], a[2] + 3);
+            ret(7)
+        });
+        e.map(0x010f_0000, 0x1000);
+        e.map(0x010a_9000, 0x1000);
+        e.map(0x011a_c000, 0x1000);
+        set(e, 0x011a_c230, 0x00ff_6600);
+        set(e, 0x011a_c224, 0x00ff_6604);
+        e.register(0x00ff_6600, |_, _| ret(1));
+        e.register(0x00ff_6604, |_, _| ret(0));
+        for (addr, profile) in [
+            (0x010a_93ec, b"vs_1_1"),
+            (0x010a_93e4, b"vs_2_0"),
+            (0x010f_0078, b"vs_2_a"),
+            (0x010a_93dc, b"vs_3_0"),
+            (0x010f_0070, b"ps_1_1"),
+            (0x010f_0068, b"ps_1_2"),
+            (0x010a_93d4, b"ps_1_3"),
+            (0x010f_0060, b"ps_1_4"),
+            (0x010a_93cc, b"ps_2_0"),
+            (0x010a_93c4, b"ps_2_a"),
+            (0x010a_93bc, b"ps_2_b"),
+            (0x010a_93b4, b"ps_3_0"),
+        ] {
+            e.mem.set_cstr(addr, profile);
+        }
+        e.mem.set_cstr(0x010f_0080, b"%s_%s_%s.cache");
+        set(e, 0x010f_0094 + 0x80, VT_FN + 0x80);
         let empty = e.mem.alloc(0x10) + 8;
         set(e, 0x0109_b220, empty);
         let str_handle = e.mem.alloc(0x10) + 8;
         set(e, str_handle - 8, 3);
         let has_profile = c.word(1) != 0;
-        let profile_text = if has_profile { e.mem.alloc(0x10) } else { 0 };
-        e.register_double(0x00fd_f3f0, move |_, _| ret(profile_text));
-        e.register_double(0x00fd_f3f4, move |_, _| ret(profile_text));
+        e.register_double(0x00fd_f3f0, move |_, _| {
+            ret(if has_profile { 0x010a_93dc } else { 0 })
+        });
+        e.register_double(0x00fd_f3f4, move |_, _| {
+            ret(if has_profile { 0x010a_93b4 } else { 0 })
+        });
         e.register_double(0x00a5_b690, move |_, _| ret(str_handle));
 
-        e.register(0x00e8_e450, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            ret(a[0])
-        });
         e.mem.set_u8(0x011f_5d30, c.word(2) as u8);
         let vt = vtable(e, &[]);
-        let group = obj(e, 0x10, vt);
-        set(e, group + 8, 0x40);
+        let group = obj(e, 0x8e8, vt);
+        let path = e.mem.alloc(16);
+        e.mem.set_cstr(path, b"shader");
+        e.mem.set_cstr(0x010f_005c, b"DX9");
+        set(e, group + 8, path);
         set(e, RETS + 0x60, 0x7777);
-        vec![r, group, 1, 2, 3, 4, if c.word(2) != 0 { 0 } else { 5 }]
+        vec![r, group, 1, 2, 3, 4, if c.word(2) != 0 { 0 } else { path }]
     })
     .run()
     .assert_same();
@@ -1092,12 +1131,14 @@ fn dx9_build_present_parameters() {
         set(e, dev_desc + 0x18, 0x0000_0002);
         if mode != 1 {
             let n1 = e.mem.alloc(0x10);
-            let d1 = e.mem.alloc(0x10);
+            let d1 = e.mem.alloc(0x18);
+            init_pointer_map(e, d1 + 8);
             set(e, d1, 0x15);
             e.mem.set_u8(d1 + 4, 1);
             e.mem.set_u8(d1 + 5, 1);
             let n2 = e.mem.alloc(0x10);
-            let d2 = e.mem.alloc(0x10);
+            let d2 = e.mem.alloc(0x18);
+            init_pointer_map(e, d2 + 8);
             set(e, d2, 0x17);
             e.mem.set_u8(d2 + 4, 1);
             e.mem.set_u8(d2 + 5, 1);
@@ -1128,16 +1169,7 @@ fn dx9_build_present_parameters() {
         set(e, r + 0x5c4, 0);
         set(e, r + 0x5c8, 1);
 
-        e.register_double(0x00e7_acb0, |_, a| {
-            ret(if a[0] == 0x17 { 0x10 } else { 0x20 })
-        });
-        e.register_double(0x00e7_b0f0, move |_, _| {
-            ret(if mode == 2 { 0 } else { 0x4b })
-        });
         e.register_double(0x00b6_c200, move |_, a| ret(if a[0] == 2 { 1 } else { 0 }));
-        e.register_double(0x00e7_af60, move |_, a| {
-            ret(if mode == 5 { 75 } else { a[1] })
-        });
 
         let present = e.mem.alloc(0x38);
         let flags = match mode {
@@ -1202,13 +1234,6 @@ fn dx9_query_device_caps() {
         if mode == 4 {
             e.mem.set_u8(r + 0x5d4, 1);
             e.mem.set_u8(r + 0x5d5, 0);
-        }
-        for addr in [0x00e7_f830u32, 0x00e7_f840, 0x00e7_f850] {
-            e.register(addr, |e, a| {
-                let acc = e.mem.u32(RETS + 0x740).wrapping_mul(31).wrapping_add(a[0]);
-                e.mem.set_u32(RETS + 0x740, acc);
-                ret(0)
-            });
         }
         vec![r, 0]
     })
@@ -1277,10 +1302,6 @@ fn dx9_build_driver_description_and_global_word() {
                 return ret(0x8000_4005);
             }
             write_cstr(e, a[3] + 0x200, b"GPU");
-            ret(0)
-        });
-        e.register(0x00a3_05b0, |e, a| {
-            e.mem.set_u32(a[0], a[4].wrapping_add(a[5]));
             ret(0)
         });
         write_cstr(e, 0x010e_d5d8, b" HWVP");
@@ -1406,6 +1427,7 @@ fn dx9_purge_geometry_free_bone_and_prepare_streams() {
         let (r, _, _) = make_renderer(e, &[]);
         let mode = c.word(0);
         let fail_stream = c.word(1) != 0;
+        install_heap(e, true);
         set(e, 0x011b_f558, 1);
         e.mem.set_u8(r + 0x5d4, 1);
         let vt = vtable(e, &[]);
@@ -1431,8 +1453,9 @@ fn dx9_purge_geometry_free_bone_and_prepare_streams() {
         let source = if mode == 2 || mode == 3 {
             let s_vt = vtable(e, &[(0xb0, 0x00ff_e250)]);
             let s = obj(e, 0x10, s_vt);
+            let decl = obj(e, 0x10, vt);
             e.register_double(0x00ff_e250, move |e, a| {
-                e.mem.set_u32(a[1], 0x7001);
+                e.mem.set_u32(a[1], decl);
                 e.mem.set_u32(a[2], 2);
                 ret(u32::from(mode == 2))
             });
@@ -1442,23 +1465,6 @@ fn dx9_purge_geometry_free_bone_and_prepare_streams() {
         } else {
             0
         };
-        e.register(0x00e8_c120, |e, a| {
-            e.mem.set_u32(a[3], 0x5001);
-            e.mem.set_u32(a[4], 0x6002);
-            ret(0)
-        });
-        e.register(0x00e8_ef10, |e, a| {
-            e.mem.set_u32(a[0] + 0x20, a[1]);
-            ret(0)
-        });
-        e.register(0x00e8_f010, |e, a| {
-            e.mem.set_u32(RETS + 0x750, a[1]);
-            ret(0)
-        });
-        e.register(0x00e8_f040, |e, a| {
-            e.mem.set_u32(RETS + 0x754, a[1]);
-            ret(0)
-        });
         // `remake_chip` (`00e8bfa0`, draw family) calls `owner`'s vtable +0x18 (`SLOT_CREATE_CHIP`).
         let chip_vt = vtable(e, &[(0x18, 0x00ff_e254)]);
         set(e, owner, chip_vt);
@@ -1477,23 +1483,28 @@ fn dx9_purge_geometry_free_bone_and_prepare_streams() {
 
 #[test]
 fn dx9_texture_data_and_dynamic_lock_unlock() {
+    fn texture_world(e: &mut Engine, allocate: bool) {
+        init_dx9_env(e);
+        super::d3d_shaders_core::setup_base(e);
+        install_heap(e, allocate);
+    }
+
     Diff::new(entry!(
         0x00e6_dc80,
         dx9::create_rendered_texture_data(Ptr<_>, Ptr, u32) -> bool
     ))
     .dx9_common()
+    .goes_by_address(&[0x00e7_d250])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .expect_stops(|c| c.word(0) == 1)
     .setup(|e, c| {
-        let (r, _, _) = make_renderer(e, &[]);
+        texture_world(e, c.word(0) != 1);
+        let (r, tex) = super::d3d_index_buffers_and_textures::rendered_texture_rig(e, 1);
         init_pointer_map(e, r + 0x8cc);
-        let tex = e.mem.alloc(0x30);
         let mode = c.word(0);
         if mode == 0 {
             set(e, tex + 0x24, 0x4444);
         }
-        e.register_double(0x00e8_ff60, move |_, _| {
-            ret(if mode == 1 { 0 } else { 0x5555 })
-        });
         vec![r, tex, 3]
     })
     .run()
@@ -1513,9 +1524,6 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
         if mode == 0 {
             set(e, tex + 0x24, 0x4444);
         }
-        e.register_double(0x00e8_abf0, move |_, _| {
-            ret(if mode == 1 { 0 } else { 0x5555 })
-        });
         vec![r, tex]
     })
     .run()
@@ -1526,18 +1534,23 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
         dx9::create_dynamic_texture_data(Ptr<_>, u32) -> bool
     ))
     .dx9_common()
+    .goes_by_address(&[0x00e7_d390])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
-        let (r, _, _) = make_renderer(e, &[]);
+        texture_world(e, true);
+        let (r, _, tex, _, cube) = super::d3d_index_buffers_and_textures::texture_objects(e, 0, 0);
+        set(e, 0x010f_049c, VT_FN);
+        set(e, 0x010f_049c + 0x9c, 0x00f8_7030);
+        e.register_double(0x00f8_7030, move |_, _| ret(cube));
+        let fail = c.word(0) == 1;
+        e.register_double(0x00e7_d390, move |_, a| {
+            ret(if fail && a[1] == 2 { 0 } else { 0x6000 + a[1] })
+        });
         init_pointer_map(e, r + 0x8dc);
-        let tex = e.mem.alloc(0x30);
         let mode = c.word(0);
         if mode == 0 {
             set(e, tex + 0x24, 0x4444);
         }
-        e.register_double(0x00e9_01a0, move |_, _| {
-            ret(if mode == 1 { 0 } else { 0x5555 })
-        });
         vec![r, tex]
     })
     .run()
@@ -1550,19 +1563,20 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
     .dx9_common()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
-        let (r, _, _) = make_renderer(e, &[]);
+        texture_world(e, true);
+        let (r, _, tex, _, _) = super::d3d_index_buffers_and_textures::texture_objects(e, 0, 0);
+        set(e, 0x011f_4748, r);
+        set(e, 0x010f_05ec, VT_FN);
+        e.mem.set_u8(r + 0x6f5, 1);
+        e.mem.set_u8(tex + 0x38, u8::from(c.word(0) == 2));
         init_pointer_map(e, r + 0x8ec);
         let vt = vtable(e, &[]);
-        let tex = e.mem.alloc(0x30);
         let mode = c.word(0);
         if mode <= 1 {
             let existing = obj(e, 0x10, vt);
             set(e, tex + 0x24, existing);
             set(e, RETS + 0xac, u32::from(mode == 0));
         }
-        e.register_double(0x00e9_04c0, move |_, _| {
-            ret(if mode == 2 { 0 } else { 0x6666 })
-        });
         vec![r, tex]
     })
     .run()
@@ -1581,7 +1595,6 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
         e.mem.set_u8(r + 0x6f5, u8::from(dynamic));
         let pitch = e.mem.alloc(4);
         set(e, pitch, 0xdead);
-        e.register(0x00e8_9d50, |_, _| ret(0x010e_d550));
         let tex_vt = vtable(e, &[(0xac, 0x00ff_e260)]);
         let tex = obj(e, 0x10, tex_vt);
         let surf_vt = vtable(e, &[(0x4c, LOCK_RECT_FN)]);
@@ -1618,7 +1631,6 @@ fn dx9_texture_data_and_dynamic_lock_unlock() {
         let mode = c.word(0);
         let dynamic = c.word(1) != 0;
         e.mem.set_u8(r + 0x6f5, u8::from(dynamic));
-        e.register(0x00e8_9d50, |_, _| ret(0x010e_d550));
         let tex_vt = vtable(e, &[(0xac, 0x00ff_e264)]);
         let tex = obj(e, 0x10, tex_vt);
         let surf_vt = vtable(e, &[(0x50, UNLOCK_RECT_FN)]);

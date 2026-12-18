@@ -89,7 +89,8 @@ fn color_extra_data_lifecycle_and_equality() {
         e.mem.set_f32(this + 0x14, 0.6);
         e.mem.set_f32(this + 0x18, 0.8);
         let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(cloning, block);
         vec![this, cloning]
     })
     .run()
@@ -140,7 +141,10 @@ fn color_extra_data_streaming_and_viewer_strings() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
-            vec![e.mem.alloc(0x1c), stream]
+            vec![
+                super::math_world::stream_object(e, 0x1c, b"NiColorExtraData"),
+                stream,
+            ]
         })
         .run()
         .assert_same();

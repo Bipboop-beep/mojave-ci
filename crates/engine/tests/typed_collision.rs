@@ -9,6 +9,11 @@
 //! from the blend), `bhkCollisionObject::hktoNiTransform`, the motion notification, the vector finish
 //! and the shared zero vector, the square root. Everything else runs translated.
 
+#[path = "gamebryo/crt_thread.rs"]
+mod crt_thread;
+#[path = "speedtree/printf_fixture.rs"]
+mod printf_fixture;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};

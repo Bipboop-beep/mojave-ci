@@ -437,6 +437,7 @@ fn emitter_ctlr_lifecycle_streaming_and_helpers_match_translation() {
     ))
     .with(cp9_float_diff)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .expect_stops(|case| case.word(0) == 2)
     .setup(|e, case| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH + 0x54, 21);

@@ -145,8 +145,8 @@ fn tri_strips_calculate_normals_all_branches_and_rounding() {
 #[test]
 fn calculate_normals_distinguishes_main_24_bit_and_worker_53_bit_precision() {
     let run_shape = |cw: u16| -> [u32; 3] {
+        let mut e = Engine::new();
         with_cw(cw, || {
-            let mut e = Engine::new();
             setup_sqrt_table(&mut e);
             e.register(CREATE_NORMALS, |_, _| Ret::default());
             e.register(MARK_AS_CHANGED, |_, _| Ret::default());
@@ -159,13 +159,12 @@ fn calculate_normals_distinguishes_main_24_bit_and_worker_53_bit_precision() {
             let this = e.mem.alloc(0x58);
             e.mem.set_u32(this, vt);
             let vertices = e.mem.alloc(36);
-            // Near-cancelling edge cross-product: 24-bit and 53-bit differ in the low bits.
-            let a = f32::from_bits(0x3f80_0001);
-            let b = f32::from_bits(0x3f80_0003);
+            // (1 + d)(1 - d) rounds to one at 24 bits, leaving -d² only at 53 bits.
+            let d = 2.0 * f32::EPSILON;
             set_f32s(
                 &mut e,
                 vertices,
-                &[0.0, 0.0, 0.0, a, b, 0.0, a + b, b + a, 0.0],
+                &[0.0, 0.0, 0.0, 1.0 + d, 1.0, 0.0, 2.0 + d, 2.0 - d, 0.0],
             );
             let normals = e.mem.alloc(36);
             let list = e.mem.alloc(6);

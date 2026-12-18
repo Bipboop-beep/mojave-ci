@@ -869,7 +869,7 @@ fn light_manager_all_sixteen() {
             let flags: u16 = match c.word(0) {
                 2 => 1 << 4,
                 3 => 0,
-                4 => (1 << 3) | (0 << 4),
+                4 => 1 << 3,
                 5 => (1 << 3) | (2 << 4),
                 _ => (1 << 3) | (3 << 4),
             };
@@ -896,6 +896,7 @@ fn light_manager_all_sixteen() {
     .family(&SHADER)
     .goes_by_address(&[MAP_REMOVE_AT, LIST_REMOVE_ITEM, NI_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x00a5_3c30])
     .setup(|e, c| {
         setup_tex_light(e);
         let dev = e.mem.alloc(8);
@@ -953,6 +954,9 @@ fn light_manager_all_sixteen() {
         e.mem.set_u32(it1 + 4, l1);
         e.mem.set_u32(it1 + 8, if c.word(0) == 0 { 0 } else { e1 });
         e.mem.set_u32(buckets, it0);
+        e.register_double(OBJ_SLOT_BASE + 4, move |_, a| {
+            if a[1] == l0 { 0u32 } else { 2u32 }.into_ret()
+        });
         e.mem.set_u32(buckets + 8, it1);
         let n0 = e.mem.alloc(0xc);
         let n1 = e.mem.alloc(0xc);

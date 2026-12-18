@@ -128,7 +128,7 @@ fn screen_texture_rtti_factory_realloc_destruct_and_register() {
         e.register_double(FAKE_REG_STREAM, move |_, _| ok.into_ret());
         e.register(FAKE_PROP_REG, |_, _| 1u32.into_ret());
         let svt = e.mem.alloc(0x30);
-        e.mem.set_u32(svt + 0x20, FAKE_REG_STREAM);
+        e.mem.set_u32(svt + 0x24, FAKE_REG_STREAM);
         let stream = e.mem.alloc(0x10);
         e.mem.set_u32(stream, svt);
         let pvt = e.mem.alloc(0x60);
@@ -220,7 +220,8 @@ fn screen_texture_link_equality_clone_and_streaming() {
         e.mem.set_u16(this + 0x18, 0x1234);
         let clone = e.mem.alloc(0x20);
         let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(cloning, block);
         vec![this, clone, cloning]
     })
     .run()
@@ -240,7 +241,8 @@ fn screen_texture_link_equality_clone_and_streaming() {
         e.mem.set_u32(this + 0x0c, 1);
         e.mem.set_u32(this + 0x10, 1);
         let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(cloning, block);
         vec![this, cloning]
     })
     .run()

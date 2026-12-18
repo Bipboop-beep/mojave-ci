@@ -38,12 +38,11 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
     .setup(|e, _| {
         object_world(e);
         let this = e.mem.alloc(0xb0);
-        let cloning = e.mem.alloc(0x20);
-        let map = e.mem.alloc(0x10);
-        e.mem.set_u32(cloning, map);
+        let cloning = super::math_world::cloning_process(e);
         e.register(0x00a5_3c30, |_, _| 0u32.into_ret());
         vec![this, cloning]
     })
+    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 
@@ -131,8 +130,7 @@ fn sort_adjust_node_lifecycle_clone_and_on_visible() {
         e.register(INT_MAP_SET_AT, |_, _| Ret::default());
         let this = e.mem.alloc(0xb0);
         e.mem.set_u32(this + 0xac, 1);
-        let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let cloning = super::math_world::cloning_process(e);
         vec![this, cloning]
     })
     .run()
@@ -149,6 +147,7 @@ fn sort_adjust_node_equality_and_streaming() {
     .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS, 0x00a5_b790])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .family(&engine_typed::dispatch::DISPATCH)
     .setup(|e, c| {
         object_world(e);
         let mode = c.word(0);
@@ -187,6 +186,8 @@ fn sort_adjust_node_equality_and_streaming() {
             register_stream_doubles(e);
             e.register(CHILD_ARRAY_SET_SIZE, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            e.register(0x00a6_3460, |_, _| Ret::default());
+            e.register(0x00a6_3430, |_, _| Ret::default());
             vec![e.mem.alloc(0xb0), stream]
         })
         .run()

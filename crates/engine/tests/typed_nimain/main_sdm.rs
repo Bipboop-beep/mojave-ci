@@ -61,7 +61,7 @@ fn main_sdm_init_and_construct() {
             e.map(0x0109_b000, 0x1000);
             e.map(0x011a_a000, 0x1000);
             e.map(0x011f_6000, 0x1000);
-            let empty_handle = e.mem.alloc(16) + 8;
+            let empty_handle = 0;
             e.mem.set_u32(EMPTY_FIXED_STRING, empty_handle);
             e.mem.set_u8(INITIALIZED, c.word(0) as u8);
             e.mem.set_u32(SHARED_POINT, 0x3f80_0000);
@@ -86,7 +86,12 @@ fn main_sdm_init_and_construct() {
             e.register(MEMORY_MANAGER_ALLOCATE, |e, a| {
                 e.mem.alloc(a[1].max(1)).into_ret()
             });
-            e.register(CONSTRUCT_ARRAY, |_, _| Ret::default());
+            e.register(CONSTRUCT_ARRAY, |e, a| {
+                for i in 0..a[2] {
+                    e.call(a[3], &args![a[0] + i * a[1]]);
+                }
+                Ret::default()
+            });
             e.register_double(FIXED_STRING_CONSTRUCT, move |e, a| {
                 e.mem.set_u32(a[0], empty_handle);
                 a[0].into_ret()

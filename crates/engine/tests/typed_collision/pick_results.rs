@@ -153,7 +153,7 @@ fn pick_objects_and_destructors() {
         pick_results::pick_objects(Ptr, u32, u32, bool) -> bool
     ))
     .family(&COLLISION)
-    .goes_by_address(&[ARRAY_SET_AT])
+    .goes_by_address(&[ARRAY_SET_AT, PICK_GEOMETRY])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         e.register(ARRAY_SET_AT, |e, a| {

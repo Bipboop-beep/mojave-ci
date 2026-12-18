@@ -194,7 +194,7 @@ pub(super) fn alloc_viewer_strings(e: &mut Engine, cap: u16, len: u16, grow: u16
 /// Allocates a mock `NiStream` (version at `+0xd8`, reader at `+0x24c`, writer at `+0x250`) backed
 /// by `bytes` in `STREAM_BUF_ADDR`.
 pub(super) fn alloc_stream(e: &mut Engine, version: u32, initial_bytes: &[u8]) -> u32 {
-    let stream = e.mem.alloc(0x260);
+    let stream = object(e, 0x260);
     e.mem.set_u32(stream + 0xd8, version);
     let buf = e.mem.alloc(initial_bytes.len().max(256) as u32);
     for (i, &b) in (0u32..).zip(initial_bytes) {
@@ -300,66 +300,10 @@ fn viewer_strings_grow(e: &mut Engine, a: &[u32]) -> Ret {
     ret(0)
 }
 
-fn ni_sprintf(e: &mut Engine, a: &[u32]) -> Ret {
-    let dst = a[0];
-    let size = a[1];
-    let fmt = a[2];
-    let arg = a[3];
-    log(e, 0x05b0, size);
-    log(e, 0x05b1, fmt);
-    if dst != 0 && size >= 4 {
-        e.mem.set_u32(dst, fmt ^ arg);
-    }
-    ret(size)
-}
-
-fn ni_get_viewer_string(e: &mut Engine, a: &[u32]) -> Ret {
-    let name = a[0];
-    log(e, 0xd330, name);
-    let buf = e.mem.alloc(16);
-    e.mem.set_u32(buf, name);
-    ret(buf)
-}
-
-fn load_three_floats(e: &mut Engine, a: &[u32]) -> Ret {
-    let dst = a[0];
-    let stream = a[1];
-    log(e, 0x9be0, stream);
-    let reader = e.mem.u32(stream + 0x24c);
-    let pos = e.mem.u32(reader + 4);
-    let buf = e.mem.u32(STREAM_BUF_ADDR);
-    let cur = e.mem.u32(STREAM_CURSOR);
-    let len = e.mem.u32(STREAM_LEN);
-    let n = 12u32.min(len.saturating_sub(cur));
-    for i in 0..n {
-        let b = e.mem.u8(buf + cur + i);
-        e.mem.set_u8(dst + i, b);
-    }
-    e.mem.set_u32(STREAM_CURSOR, cur + n);
-    e.mem.set_u32(reader + 4, pos + n);
-    ret(0)
-}
-
-fn save_three_floats(e: &mut Engine, a: &[u32]) -> Ret {
-    let src = a[0];
-    let stream = a[1];
-    log(e, 0x9780, stream);
-    let writer = e.mem.u32(stream + 0x250);
-    let pos = e.mem.u32(writer + 4);
-    let buf = e.mem.u32(STREAM_BUF_ADDR);
-    let cur = e.mem.u32(STREAM_CURSOR);
-    for i in 0..12u32 {
-        let b = e.mem.u8(src + i);
-        e.mem.set_u8(buf + cur + i, b);
-    }
-    e.mem.set_u32(STREAM_CURSOR, cur + 12);
-    e.mem.set_u32(writer + 4, pos + 12);
-    ret(0)
-}
-
 /// Maps all static data pages, constants, intersector vtables, allocator, and non-native stand-ins
 /// needed by `NiCollision` differential tests.
 pub(super) fn setup_bv(e: &mut Engine) {
+    super::crt_thread::install(e);
     e.map(LOG, 0x4000);
     for page in [
         0x0101_1000,
@@ -529,9 +473,17 @@ pub(super) fn setup_bv(e: &mut Engine) {
     write_cstr(e, 0x010f_1a18, b"m_kWorldVelocity");
 
     // NiCollisionData RTTI name pointer + parent.
-    let rtti_name = e.mem.alloc(24);
+    e.map(0x0109_d000, 0x1000);
+    write_cstr(e, 0x0109_dca0, b"--- %s ---");
+    e.map(0x0109_e000, 0x1000);
+    write_cstr(e, 0x0109_e214, b"m_pkSceneObject");
+    let rtti_name = e.mem.alloc(0x80);
     write_cstr(e, rtti_name, b"NiCollisionData");
     e.mem.set_u32(0x0126_fab4, rtti_name);
+    write_cstr(e, rtti_name + 0x40, b"NiObject");
+    write_cstr(e, rtti_name + 0x60, b"NiCollisionObject");
+    e.mem.set_u32(0x011f_4418, rtti_name + 0x40);
+    e.mem.set_u32(0x011f_4ad4, rtti_name + 0x60);
     e.mem.set_u32(0x0126_fab8, 0);
 
     // NiAllocator at 011f6080 (used by crt::ni_file and dispatch::runtime_objects).
@@ -560,32 +512,11 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.register(0x00aa_3e40, mem_alloc);
     e.register(0x00aa_4060, mem_dealloc);
     e.register(0x0096_ad30, viewer_strings_grow);
-    e.register(0x00a9_0180, viewer_strings_grow);
     e.register(0x00a6_4900, logged::<0x2d>);
     e.register(0x00a6_3520, logged::<0x2e>);
     e.register(0x00e9_8aa0, logged::<0x2f>);
-    e.register(0x00eb_6b90, |e, a| {
-        log(e, 0x6b90, a[0]);
-        for &w in a.iter().skip(1) {
-            log(e, 0x6b91, w);
-        }
-        ret(a[0])
-    });
-    e.register(0x00a3_05b0, ni_sprintf);
-    e.register(0x00a7_d330, ni_get_viewer_string);
-    e.register(0x00a5_9be0, load_three_floats);
-    e.register(0x00a6_9780, save_three_floats);
-    e.register(0x00a8_10d0, logged::<0x20>);
-    e.register(0x00a8_0fd0, logged::<0x21>);
-    e.register(0x00a8_0ff0, logged::<0x22>);
-    e.register(0x00a8_1010, logged::<0x23>);
     e.register(0x00a8_1020, logged::<0x24>);
-    e.register(0x00a8_1040, logged::<0x25>);
     e.register(0x00a8_1050, logged::<0x26>);
-    e.register(0x00a8_1060, logged::<0x27>);
-    e.register(0x00a8_10b0, logged::<0x28>);
-    e.register(0x00a8_1100, logged::<0x29>);
-    e.register(0x00a8_1160, logged::<0x2b>);
     e.register(0x00ff_5020, logged::<0x2a>);
     e.mem.set_u32(0x011a_a050, 0x00ff_5020);
     for s in (0..super::VT_SLOTS).step_by(4) {

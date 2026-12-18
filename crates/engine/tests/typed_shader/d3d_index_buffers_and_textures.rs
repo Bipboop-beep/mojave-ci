@@ -106,8 +106,6 @@ const MAP_LOOKUP: u32 = 0x00a5_3c30;
 const MAP_SET: u32 = 0x00b5_7ea0;
 const MAP_ITERATE: u32 = 0x00b5_7f20;
 const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
-const MEMCPY: u32 = 0x00ec_44d0;
-const MEMSET: u32 = 0x00ec_61c0;
 const RAND: u32 = 0x00ec_adb8;
 
 const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
@@ -120,17 +118,16 @@ const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
 const MAKE_PASS: u32 = 0x00e8_04d0;
 const SHADER_RENDER_BASE: u32 = 0x00a8_f3e0;
-const SET_SAMPLER_STATE_LEAF: u32 = 0x00e8_90c0;
 const RELEASE_GROUP: u32 = 0x00e7_ecd0;
 const SHADER_IFACE_INIT: u32 = 0x00e8_0570;
 const SOURCE_CAST: u32 = 0x0065_3290;
 const PERSISTENT_CONSTRUCT: u32 = 0x00a9_81d0;
 const NI_SHADER_DESTRUCT: u32 = 0x00a8_f3a0;
 
-const SLOT_BASE_DEV: u32 = 0x00f8_2000;
+const SLOT_BASE_DEV: u32 = 0x00ff_2000;
 const SLOT_BASE_IB: u32 = 0x00f8_3000;
 const SLOT_BASE_TEX: u32 = 0x00f8_4000;
-const SLOT_BASE_REND: u32 = 0x00f8_5000;
+const SLOT_BASE_REND: u32 = 0x00ff_5000;
 
 fn make_vtable(e: &mut Engine, vt: u32, fn_base: u32, slots: u32) {
     e.map(vt & !0xfff, 0x1000);
@@ -171,7 +168,6 @@ fn setup_common(e: &mut Engine) {
         PIXEL_FORMAT_DEFAULT,
         SET_NAME,
         SHADER_RENDER_BASE,
-        SET_SAMPLER_STATE_LEAF,
         RELEASE_GROUP,
         PERSISTENT_CONSTRUCT,
         NI_SHADER_DESTRUCT,
@@ -183,19 +179,6 @@ fn setup_common(e: &mut Engine) {
     super::setup_rsg_pools(e);
     e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
-    e.register(MEMSET, |e, a| {
-        for i in 0..a[2] {
-            e.mem.set_u8(a[0] + i, a[1].to_le_bytes()[0]);
-        }
-        a[0].into_ret()
-    });
-    e.register(MEMCPY, |e, a| {
-        for i in 0..a[2] {
-            let b = e.mem.u8(a[1] + i);
-            e.mem.set_u8(a[0] + i, b);
-        }
-        a[0].into_ret()
-    });
 }
 
 fn setup_ib_rig(
@@ -536,6 +519,14 @@ fn index_buffer_manager_lifecycle_and_maps() {
 
 fn setup_texture_rig(e: &mut Engine, tex_hr: u32, cube_hr: u32) -> (u32, u32, u32, u32, u32) {
     setup_common(e);
+    texture_objects(e, tex_hr, cube_hr)
+}
+
+pub(super) fn texture_objects(
+    e: &mut Engine,
+    tex_hr: u32,
+    cube_hr: u32,
+) -> (u32, u32, u32, u32, u32) {
     let dev_vt = 0x010e_5000;
     let tex_vt = 0x010e_6000;
     let rend_vt = 0x010e_7000;
@@ -577,6 +568,25 @@ fn setup_texture_rig(e: &mut Engine, tex_hr: u32, cube_hr: u32) -> (u32, u32, u3
     (rend, dev, tex, fmt, created_tex)
 }
 
+pub(super) fn rendered_texture_rig(e: &mut Engine, mode: u32) -> (u32, u32) {
+    let (rend, _, tex, _, d3d_tex) = texture_objects(e, 0, 0);
+    let queried = e.mem.alloc(8);
+    e.mem.set_u32(queried, OBJ_VT);
+    let qi_hr: u32 = if mode == 2 { 0x8000_4002 } else { 0 };
+    let d3d_vt = 0x010e_8000;
+    make_vtable(e, d3d_vt, 0x00f8_7000, 8);
+    e.mem.set_u32(d3d_tex, d3d_vt);
+    e.register_double(0x00f8_7000, move |e, a| {
+        e.mem.set_u32(a[2], queried);
+        qi_hr.into_ret()
+    });
+    e.mem.set_u32(0x010f_02fc, OBJ_SLOT_BASE);
+    e.mem.set_u32(0x010f_02fc + 0x9c, 0x00f8_7020);
+    e.register_double(0x00f8_7020, move |_, _| d3d_tex.into_ret());
+    let buf_ret = if mode == 3 { 0u32 } else { 0x5555 };
+    e.register_double(MAKE_TEX_BUF_DATA, move |_, _| buf_ret.into_ret());
+    (rend, tex)
+}
 #[test]
 fn rendered_and_cube_texture_data() {
     Diff::new(entry!(
@@ -666,22 +676,8 @@ fn rendered_and_cube_texture_data() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let mode = c.word(0);
-        let (rend, _, tex, _, d3d_tex) = setup_texture_rig(e, 0, 0);
-        let queried = e.mem.alloc(8);
-        e.mem.set_u32(queried, OBJ_VT);
-        let qi_hr = if mode == 2 { 0x8000_4002 } else { 0 };
-        let d3d_vt = 0x010e_8000;
-        make_vtable(e, d3d_vt, 0x00f8_7000, 8);
-        e.mem.set_u32(d3d_tex, d3d_vt);
-        e.register_double(0x00f8_7000, move |e, a| {
-            e.mem.set_u32(a[2], queried);
-            qi_hr.into_ret()
-        });
-        e.mem.set_u32(0x010f_02fc, OBJ_SLOT_BASE);
-        e.mem.set_u32(0x010f_02fc + 0x9c, 0x00f8_7020);
-        e.register_double(0x00f8_7020, move |_, _| d3d_tex.into_ret());
-        let buf_ret = if mode == 3 { 0u32 } else { 0x5555 };
-        e.register_double(MAKE_TEX_BUF_DATA, move |_, _| buf_ret.into_ret());
+        setup_common(e);
+        let (rend, tex) = rendered_texture_rig(e, mode);
         let tex_arg = if mode == 0 { 0 } else { tex };
         vec![tex_arg, rend, 1]
     })
@@ -888,6 +884,7 @@ fn error_shader_and_texture_manager() {
     .family(&SHADER)
     .goes_by_address(BY_ADDR)
     .inputs(&[Input::Of(&[0, 1])])
+    .goes_by_address(&[0x00a8_f490])
     .setup(|e, c| {
         setup_common(e);
         let empty = e.mem.u32(0x0109_b220);
@@ -993,6 +990,7 @@ fn error_shader_and_texture_manager() {
         e.mem.set_u32(0x0126_f72c, pass_pool);
         let pass = e.mem.alloc(0x68);
         let stages_arr = e.mem.alloc(0x20);
+        e.mem.set_u32(pass, OBJ_VT);
         e.mem.set_u32(pass + 0x10, 4);
         e.mem.set_u32(pass + 0x14, 0);
         e.mem.set_u32(pass + 0x1c, stages_arr);
@@ -1001,8 +999,7 @@ fn error_shader_and_texture_manager() {
             e.mem.set_u32(a[0], pass);
             Ret::default()
         });
-        let this = e.mem.alloc(0x40);
-        this
+        e.mem.alloc(0x40)
     };
 
     Diff::new(entry!(
@@ -1041,10 +1038,12 @@ fn error_shader_and_texture_manager() {
 
     let setup_decl_shader = |e: &mut Engine| -> u32 {
         setup_common(e);
+        e.register(0x00aa_1420, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
         make_vtable(e, 0x010e_e70c, 0x00f8_8000, 0x30);
         let dev = e.mem.alloc(8);
         e.mem.set_u32(dev, OBJ_VT);
-        let rend = e.mem.alloc(0x300);
+        let rend = e.mem.alloc(0xb80);
+        e.mem.set_u32(rend + 0x6e8, 1);
         e.mem.set_u32(rend + 0x288, dev);
         let old = e.mem.alloc(8);
         e.mem.set_u32(old, OBJ_VT);

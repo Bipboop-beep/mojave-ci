@@ -7,8 +7,6 @@ use crate::configure::Configure;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{dev_image_converter, NIMAIN};
-use std::cell::Cell;
-use std::rc::Rc;
 
 const FORMAT_PAL4: u32 = 0x011a_a180;
 const FORMAT_PALA4: u32 = 0x011a_a1c8;
@@ -72,7 +70,10 @@ const FAKE_CONV_READ_FILE: u32 = 0x00ff_7254;
 fn setup_world(e: &mut Engine) {
     object_world(e);
     pool_world(e, 4);
-    e.map(0x011a_a000, 0x2000);
+    e.map(0x011a_9000, 0x3000);
+    e.mem.set_u32(0x011a_9b0c, 0x1402_0007);
+    e.map(0x0109_d000, 0x1000);
+    e.mem.set_u32(0x0109_dbb4, FAKE_DELETE_THIS);
     for (i, &(fmt, bpp, kind)) in [
         (FORMAT_PAL4, 4u8, 2u32),
         (FORMAT_PALA4, 4, 3),
@@ -202,12 +203,11 @@ fn make_pixel_data(
     width: u32,
     height: u32,
     levels: u32,
-    faces: u32,
     bpp: u8,
     kind: u32,
     tag_fmt: u32,
-    bytes_per_pixel: u32,
 ) -> u32 {
+    let bytes_per_pixel = u32::from(bpp).div_ceil(8);
     let vt = e.mem.alloc(0x10);
     e.mem.set_u32(vt, FAKE_DELETE_THIS);
     e.mem.set_u32(vt + 4, FAKE_DELETE_THIS);
@@ -235,7 +235,7 @@ fn make_pixel_data(
         cur_h = (cur_h / 2).max(1);
     }
     e.mem.set_u32(offsets + 4 * levels, off);
-    let total = (off * faces).max(16);
+    let total = off.max(16);
     let pixels = e.mem.alloc(total);
     for i in 0..total {
         e.mem.set_u8(pixels + i, ((i * 29 + 7) & 0xff) as u8);
@@ -245,7 +245,7 @@ fn make_pixel_data(
     e.mem.set_u32(data + 0x58, heights);
     e.mem.set_u32(data + 0x5c, offsets);
     e.mem.set_u32(data + 0x60, levels);
-    e.mem.set_u32(data + 0x6c, faces);
+    e.mem.set_u32(data + 0x6c, 1);
     data
 }
 
@@ -456,6 +456,7 @@ fn format_predicates_and_pixel_bits() {
         dev_image_converter::pixel_bits_construct(Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a6_2230])
     .setup(|e, _| {
         setup_world(e);
         let fmt = e.mem.alloc(0x44);
@@ -486,6 +487,7 @@ fn format_predicates_and_pixel_bits() {
         setup_world(e);
         vec![e.mem.alloc(0x10), c.word(0)]
     })
+    .goes_by_address(&[0x00a7_6540])
     .run()
     .assert_same();
 
@@ -504,6 +506,7 @@ fn format_predicates_and_pixel_bits() {
         setup_world(e);
         vec![e.mem.alloc(0x10), c.word(0)]
     })
+    .goes_by_address(&[0x00a7_6540])
     .run()
     .assert_same();
 
@@ -726,6 +729,7 @@ fn can_convert_and_platform_selection() {
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])])
+    .goes_by_address(&[0x00a6_2230, 0x00a7_65c0])
     .setup(|e, c| {
         setup_world(e);
         let src = e.mem.alloc(0x44);
@@ -974,11 +978,11 @@ fn mipmaps_bump_maps_and_platform_conversion() {
             4 => (4, 4, 3, FORMAT_RGB24, 3),
             _ => (2, 2, 2, FORMAT_RGBA32, 4),
         };
-        let src = make_pixel_data(e, w, h, 1, 1, (bpp_bytes * 8) as u8, 0, tag, bpp_bytes);
+        let src = make_pixel_data(e, w, h, 1, (bpp_bytes * 8) as u8, 0, tag);
         let dst = if mode == 4 {
             0
         } else {
-            make_pixel_data(e, w, h, levels, 1, (bpp_bytes * 8) as u8, 0, tag, bpp_bytes)
+            make_pixel_data(e, w, h, levels, (bpp_bytes * 8) as u8, 0, tag)
         };
         vec![conv, src, dst]
     })
@@ -995,7 +999,7 @@ fn mipmaps_bump_maps_and_platform_conversion() {
     .setup(|e, c| {
         setup_world(e);
         let mode = c.word(0);
-        let data = make_pixel_data(e, 2, 2, 1, 1, 32, 1, FORMAT_RGBA32, 4);
+        let data = make_pixel_data(e, 2, 2, 1, 32, 1, FORMAT_RGBA32);
         let found = match mode {
             0 => data + 8,
             1 => 0,
@@ -1031,23 +1035,23 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         setup_world(e);
         let (src, fmt) = match c.word(0) {
             0 => (
-                make_pixel_data(e, 3, 2, 2, 1, 32, 1, FORMAT_RGBA32, 4),
+                make_pixel_data(e, 3, 2, 2, 32, 1, FORMAT_RGBA32),
                 FORMAT_BUMPLUMA32,
             ),
             1 => (
-                make_pixel_data(e, 2, 3, 1, 1, 24, 0, FORMAT_RGB24, 3),
+                make_pixel_data(e, 2, 3, 1, 24, 0, FORMAT_RGB24),
                 FORMAT_BUMPLUMA32,
             ),
             2 => (
-                make_pixel_data(e, 2, 2, 1, 1, 24, 0, FORMAT_RGB24, 3),
+                make_pixel_data(e, 2, 2, 1, 24, 0, FORMAT_RGB24),
                 FORMAT_BUMP16,
             ),
             3 => (
-                make_pixel_data(e, 1, 1, 1, 1, 24, 0, FORMAT_RGB24, 3),
+                make_pixel_data(e, 1, 1, 1, 24, 0, FORMAT_RGB24),
                 FORMAT_BUMP16,
             ),
             _ => (
-                make_pixel_data(e, 2, 2, 1, 1, 16, 0, FORMAT_RGBA16, 2),
+                make_pixel_data(e, 2, 2, 1, 16, 0, FORMAT_RGBA16),
                 FORMAT_BUMP16,
             ),
         };
@@ -1079,21 +1083,15 @@ fn mipmaps_bump_maps_and_platform_conversion() {
             e.mem.set_u32(a[6], if mode == 2 { 6 } else { 1 });
             1u32.into_ret()
         });
-        let img0 = make_pixel_data(e, 4, 4, 1, 1, 32, 1, FORMAT_RGBA32, 4);
-        let img1 = make_pixel_data(e, 2, 2, 1, 1, 32, 1, FORMAT_RGBA32, 4);
-        let img_bad = make_pixel_data(e, 1, 1, 1, 1, 32, 1, FORMAT_RGBA32, 4);
+        let img0 = make_pixel_data(e, 4, 4, 1, 32, 1, FORMAT_RGBA32);
+        let img1 = make_pixel_data(e, 2, 2, 1, 32, 1, FORMAT_RGBA32);
+        let img_bad = make_pixel_data(e, 1, 1, 1, 32, 1, FORMAT_RGBA32);
         let value = make_palette(e, 4);
         e.mem.set_u32(img0 + 0x4c, value);
-        let call_n = Rc::new(Cell::new(0u32));
-        let cn = call_n.clone();
-        e.register_double(FAKE_CONV_READ_FILE, move |_, _| {
-            let k = cn.get();
-            cn.set(k + 1);
-            match mode {
-                4 => 0u32.into_ret(),
-                5 => img_bad.into_ret(),
-                _ => if k == 0 { img1 } else { img1 }.into_ret(),
-            }
+        e.register_double(FAKE_CONV_READ_FILE, move |_, _| match mode {
+            4 => 0u32.into_ret(),
+            5 => img_bad.into_ret(),
+            _ => img1.into_ret(),
         });
         e.mem.set_u32(vt + 8, FAKE_CONV_READ_INFO);
         e.mem.set_u32(vt + 0x0c, FAKE_CONV_READ_FILE);
@@ -1141,7 +1139,7 @@ fn convert_pixel_data_and_format() {
         e.register_double(FAKE_CONV_CONVERT_FMT, move |_, _| {
             u32::from(mode != 5).into_ret()
         });
-        let pal_copy = make_pixel_data(e, 2, 2, 1, 1, 8, 8, FORMAT_PAL8, 1);
+        let pal_copy = make_pixel_data(e, 2, 2, 1, 8, 8, FORMAT_PAL8);
         e.register_double(FAKE_CONV_PALETTIZE, move |_, _| pal_copy.into_ret());
         e.mem.set_u32(vt + 0x20, FAKE_CONV_ALPHA);
         e.mem.set_u32(vt + 0x24, FAKE_CONV_NON_ALPHA);
@@ -1149,7 +1147,7 @@ fn convert_pixel_data_and_format() {
         e.mem.set_u32(vt + 0x34, FAKE_CONV_PALETTIZE);
         let conv = e.mem.alloc(0xa00);
         e.mem.set_u32(conv, vt);
-        let src = make_pixel_data(e, 2, 2, 1, 1, 32, 1, FORMAT_RGBA32, 4);
+        let src = make_pixel_data(e, 2, 2, 1, 32, 1, FORMAT_RGBA32);
         let fmt = e.mem.alloc(0x44);
         e.mem.set_u8(fmt, if mode == 0 { 0 } else { 1 });
         e.mem.set_u8(fmt + 1, 32);
@@ -1157,7 +1155,7 @@ fn convert_pixel_data_and_format() {
         e.mem.set_u32(fmt + 0x40, e.mem.u32(FORMAT_RGBA32 + 0x40));
         let (dst, mip) = match mode {
             1 => (src, 0),
-            2 => (make_pixel_data(e, 2, 2, 2, 1, 32, 1, FORMAT_RGBA32, 4), 1),
+            2 => (make_pixel_data(e, 2, 2, 2, 32, 1, FORMAT_RGBA32), 1),
             3 => (0, 1),
             4 => (0, 0),
             _ => (0, 0),
@@ -1176,11 +1174,12 @@ fn convert_pixel_data_and_format() {
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ])])
+    .goes_by_address(&[0x00a6_2230])
     .setup(|e, c| {
         setup_world(e);
         let mode = c.word(0);
-        let mut src = make_pixel_data(e, 2, 2, 2, 1, 32, 1, FORMAT_RGBA32, 4);
-        let mut dst = make_pixel_data(e, 2, 2, 2, 1, 32, 1, FORMAT_RGBA32, 4);
+        let mut src = make_pixel_data(e, 2, 2, 2, 32, 1, FORMAT_RGBA32);
+        let mut dst = make_pixel_data(e, 2, 2, 2, 32, 1, FORMAT_RGBA32);
         let mut level = u32::MAX;
         set_format_masks(
             e,
@@ -1199,11 +1198,12 @@ fn convert_pixel_data_and_format() {
         match mode {
             0 => {
                 // Equal formats with palette copy.
-                e.mem.set_u32(src + 0x4c, make_palette(e, 4));
+                let value = make_palette(e, 4);
+                e.mem.set_u32(src + 0x4c, value);
             }
             1 => {
                 // Dimension mismatch.
-                dst = make_pixel_data(e, 4, 2, 2, 1, 32, 1, FORMAT_RGBA32, 4);
+                dst = make_pixel_data(e, 4, 2, 2, 32, 1, FORMAT_RGBA32);
             }
             2 => {
                 // Specific level out of range.
@@ -1216,21 +1216,24 @@ fn convert_pixel_data_and_format() {
             }
             4 => {
                 // PAL4 -> PALA4 opaque copy.
-                src = make_pixel_data(e, 2, 2, 1, 1, 4, 2, FORMAT_PAL4, 1);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 4, 3, FORMAT_PALA4, 1);
-                e.mem.set_u32(src + 0x4c, make_palette(e, 16));
+                src = make_pixel_data(e, 2, 2, 1, 4, 2, FORMAT_PAL4);
+                dst = make_pixel_data(e, 2, 2, 1, 4, 3, FORMAT_PALA4);
+                let value = make_palette(e, 16);
+                e.mem.set_u32(src + 0x4c, value);
             }
             5 => {
                 // PALA4 -> PAL4 entries copy.
-                src = make_pixel_data(e, 2, 2, 1, 1, 4, 3, FORMAT_PALA4, 1);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 4, 2, FORMAT_PAL4, 1);
-                e.mem.set_u32(src + 0x4c, make_palette(e, 16));
+                src = make_pixel_data(e, 2, 2, 1, 4, 3, FORMAT_PALA4);
+                dst = make_pixel_data(e, 2, 2, 1, 4, 2, FORMAT_PAL4);
+                let value = make_palette(e, 16);
+                e.mem.set_u32(src + 0x4c, value);
             }
             6 => {
                 // PAL4 -> 32-bit plain.
-                src = make_pixel_data(e, 2, 2, 1, 1, 4, 2, FORMAT_PAL4, 1);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 32, 1, 0, 4);
-                e.mem.set_u32(src + 0x4c, make_palette(e, 16));
+                src = make_pixel_data(e, 2, 2, 1, 4, 2, FORMAT_PAL4);
+                dst = make_pixel_data(e, 2, 2, 1, 32, 1, 0);
+                let value = make_palette(e, 16);
+                e.mem.set_u32(src + 0x4c, value);
                 set_format_masks(
                     e,
                     dst + 8,
@@ -1241,21 +1244,24 @@ fn convert_pixel_data_and_format() {
             }
             7 => {
                 // PAL8 -> PALA8 opaque copy.
-                src = make_pixel_data(e, 2, 2, 1, 1, 8, 2, FORMAT_PAL8, 1);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 8, 3, FORMAT_PALA8, 1);
-                e.mem.set_u32(src + 0x4c, make_palette(e, 256));
+                src = make_pixel_data(e, 2, 2, 1, 8, 2, FORMAT_PAL8);
+                dst = make_pixel_data(e, 2, 2, 1, 8, 3, FORMAT_PALA8);
+                let value = make_palette(e, 256);
+                e.mem.set_u32(src + 0x4c, value);
             }
             8 => {
                 // PALA8 -> PAL8 entries copy.
-                src = make_pixel_data(e, 2, 2, 1, 1, 8, 3, FORMAT_PALA8, 1);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 8, 2, FORMAT_PAL8, 1);
-                e.mem.set_u32(src + 0x4c, make_palette(e, 256));
+                src = make_pixel_data(e, 2, 2, 1, 8, 3, FORMAT_PALA8);
+                dst = make_pixel_data(e, 2, 2, 1, 8, 2, FORMAT_PAL8);
+                let value = make_palette(e, 256);
+                e.mem.set_u32(src + 0x4c, value);
             }
             9 => {
                 // PAL8 -> 16-bit plain.
-                src = make_pixel_data(e, 2, 2, 1, 1, 8, 2, FORMAT_PAL8, 1);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 16, 0, 0, 2);
-                e.mem.set_u32(src + 0x4c, make_palette(e, 256));
+                src = make_pixel_data(e, 2, 2, 1, 8, 2, FORMAT_PAL8);
+                dst = make_pixel_data(e, 2, 2, 1, 16, 0, 0);
+                let value = make_palette(e, 256);
+                e.mem.set_u32(src + 0x4c, value);
                 set_format_masks(
                     e,
                     dst + 8,
@@ -1266,8 +1272,8 @@ fn convert_pixel_data_and_format() {
             }
             10 => {
                 // RGB24 -> 32-bit plain.
-                src = make_pixel_data(e, 2, 2, 1, 1, 24, 0, FORMAT_RGB24, 3);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 32, 1, 0, 4);
+                src = make_pixel_data(e, 2, 2, 1, 24, 0, FORMAT_RGB24);
+                dst = make_pixel_data(e, 2, 2, 1, 32, 1, 0);
                 set_format_masks(
                     e,
                     dst + 8,
@@ -1278,8 +1284,8 @@ fn convert_pixel_data_and_format() {
             }
             11 => {
                 // RGBA32 -> 16-bit plain.
-                src = make_pixel_data(e, 2, 2, 1, 1, 32, 1, FORMAT_RGBA32, 4);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 16, 1, 0, 2);
+                src = make_pixel_data(e, 2, 2, 1, 32, 1, FORMAT_RGBA32);
+                dst = make_pixel_data(e, 2, 2, 1, 16, 1, 0);
                 set_format_masks(
                     e,
                     dst + 8,
@@ -1290,8 +1296,8 @@ fn convert_pixel_data_and_format() {
             }
             12 => {
                 // BUMP16 -> 16-bit bump.
-                src = make_pixel_data(e, 2, 2, 1, 1, 16, 8, FORMAT_BUMP16, 2);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 16, 8, 0, 2);
+                src = make_pixel_data(e, 2, 2, 1, 16, 8, FORMAT_BUMP16);
+                dst = make_pixel_data(e, 2, 2, 1, 16, 8, 0);
                 set_format_masks(
                     e,
                     dst + 8,
@@ -1302,8 +1308,8 @@ fn convert_pixel_data_and_format() {
             }
             13 => {
                 // BUMPLUMA32 -> 32-bit bump.
-                src = make_pixel_data(e, 2, 2, 1, 1, 32, 9, FORMAT_BUMPLUMA32, 4);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 32, 9, 0, 4);
+                src = make_pixel_data(e, 2, 2, 1, 32, 9, FORMAT_BUMPLUMA32);
+                dst = make_pixel_data(e, 2, 2, 1, 32, 9, 0);
                 set_format_masks(
                     e,
                     dst + 8,
@@ -1314,8 +1320,8 @@ fn convert_pixel_data_and_format() {
             }
             14 => {
                 // RGBA16 -> BGRA16.
-                src = make_pixel_data(e, 2, 2, 1, 1, 16, 1, FORMAT_RGBA16, 2);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 16, 1, FORMAT_BGRA16, 2);
+                src = make_pixel_data(e, 2, 2, 1, 16, 1, FORMAT_RGBA16);
+                dst = make_pixel_data(e, 2, 2, 1, 16, 1, FORMAT_BGRA16);
                 set_format_masks(
                     e,
                     src + 8,
@@ -1333,8 +1339,8 @@ fn convert_pixel_data_and_format() {
             }
             15 => {
                 // BGRA16 -> RGBA16.
-                src = make_pixel_data(e, 2, 2, 1, 1, 16, 1, FORMAT_BGRA16, 2);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 16, 1, FORMAT_RGBA16, 2);
+                src = make_pixel_data(e, 2, 2, 1, 16, 1, FORMAT_BGRA16);
+                dst = make_pixel_data(e, 2, 2, 1, 16, 1, FORMAT_RGBA16);
                 set_format_masks(
                     e,
                     src + 8,
@@ -1352,8 +1358,8 @@ fn convert_pixel_data_and_format() {
             }
             16 => {
                 // Generic 32-bit plain -> RGBA32.
-                src = make_pixel_data(e, 2, 2, 1, 1, 32, 1, 0, 4);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 32, 1, FORMAT_RGBA32, 4);
+                src = make_pixel_data(e, 2, 2, 1, 32, 1, 0);
+                dst = make_pixel_data(e, 2, 2, 1, 32, 1, FORMAT_RGBA32);
                 set_format_masks(
                     e,
                     src + 8,
@@ -1364,8 +1370,8 @@ fn convert_pixel_data_and_format() {
             }
             _ => {
                 // Generic 16-bit plain -> RGB24.
-                src = make_pixel_data(e, 2, 2, 1, 1, 16, 0, 0, 2);
-                dst = make_pixel_data(e, 2, 2, 1, 1, 24, 0, FORMAT_RGB24, 3);
+                src = make_pixel_data(e, 2, 2, 1, 16, 0, 0);
+                dst = make_pixel_data(e, 2, 2, 1, 24, 0, FORMAT_RGB24);
                 set_format_masks(
                     e,
                     src + 8,

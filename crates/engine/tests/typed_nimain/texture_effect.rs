@@ -288,22 +288,30 @@ fn texture_effect_projection_and_precision() {
 
     // Verify 24-bit main-thread precision vs 53-bit worker-thread precision produces distinct plane constant.
     let run_with_cw = |cw: u16| -> u32 {
+        let mut e = Engine::new();
         with_cw(cw, || {
-            let mut e = Engine::new();
             effect_globals(&mut e);
             register_projection_doubles(&mut e);
             let this = seed_projection_effect(&mut e, 2);
-            e.mem.set_u32(this + 0x8c, 0x4b80_0000);
-            e.mem.set_u32(this + 0x90, 0x3f80_0001);
-            e.mem.set_u32(this + 0x94, 0x3f80_0001);
+            // At 24 bits the dot product loses the unit before the large terms cancel.
+            for i in 0..9 {
+                e.mem
+                    .set_f32(this + 0x68 + 4 * i, if i % 4 == 0 { 1.0 } else { 0.0 });
+            }
+            let large = 16_777_216.0;
+            e.mem.set_f32(this + 0x8c, large);
+            e.mem.set_f32(this + 0x90, 1.0);
+            e.mem.set_f32(this + 0x94, -large);
             e.mem.set_f32(this + 0x13c, 1.0);
             e.mem.set_f32(this + 0x140, 1.0);
             e.mem.set_f32(this + 0x144, 1.0);
+            e.mem.set_f32(this + 0x148, 0.0);
             texture_effect::update_projection(&mut e, Ptr::new(this));
             e.mem.u32(this + 0x158)
         })
     };
-    assert_ne!(run_with_cw(MAIN_THREAD), run_with_cw(WORKER_THREAD));
+    assert_eq!(run_with_cw(MAIN_THREAD), 0.0f32.to_bits());
+    assert_eq!(run_with_cw(WORKER_THREAD), 1.0f32.to_bits());
 }
 
 #[test]
@@ -312,6 +320,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
+        .family(&engine_typed::scene::SCENE)
         .setup(|e, c| {
             object_world(e);
             let vt = e.mem.alloc(0x10);
@@ -444,6 +453,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
     .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS, PLANE_DIFFERS])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .goes_by_address(&[0x00aa_10f0])
     .setup(|e, c| {
         object_world(e);
         let mode = c.word(0);
@@ -524,6 +534,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
                 }
                 a[2].into_ret()
             });
+            e.register(0x00a6_34b0, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0x15c), stream]
         })

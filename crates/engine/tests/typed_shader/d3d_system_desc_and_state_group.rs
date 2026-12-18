@@ -154,6 +154,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         .family(&SHADER)
         .goes_by_address(&[NI_NEW, ARRAY_SET_SIZE, ARRAY_SET_AT])
         .inputs(&[Input::Flag])
+        .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
             setup_sys(e);
             if c.word(0) == 0 {
@@ -349,6 +350,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         .setup(|e, c| {
             setup_sys(e);
             let this = e.mem.alloc(0x18);
+            e.mem.set_u32(this + 8, OBJ_VT);
             if c.word(0) != 0 {
                 let b = e.mem.alloc(4);
                 let node = e.mem.alloc(0x10);
@@ -416,6 +418,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         });
         vec![e.mem.alloc(0x18), d3d, 0, 1, 0x16, 1, 1]
     })
+    .goes_by_address(&[0x004d_cbe0])
     .run()
     .assert_same();
 
@@ -434,6 +437,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
             }
             vec![dev]
         })
+        .goes_by_address(&[0x00b7_1300])
         .run()
         .assert_same();
 
@@ -442,7 +446,14 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::device_desc_construct(Ptr, u32, u32, u32, u32, Ptr) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, MEMSET, MAP_SET_AT, LOCK_ACQUIRE])
+    .goes_by_address(&[
+        NI_ALLOC,
+        NI_NEW,
+        MEMSET,
+        MAP_SET_AT,
+        LOCK_ACQUIRE,
+        CELL_FREE,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_sys(e);
@@ -479,6 +490,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         MAP_SET_AT,
         LOCK_ACQUIRE,
         ARRAY_SET_SIZE,
+        CELL_FREE,
     ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -601,7 +613,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::d3d_format_from_pixel_format(Ptr) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[FORMAT_GET_BITS])
+    .goes_by_address(&[FORMAT_GET_BITS, CHANNEL_MASK])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
         Input::Of(&[8, 16, 24, 32, 64, 128]),
@@ -685,6 +697,10 @@ fn system_desc_packers_formats_and_rt_helpers() {
     ])])
     .setup(|e, c| {
         setup_sys(e);
+        e.map(0x011a_b000, 0x1000);
+        for address in (0x011a_a000..0x011a_c000).step_by(4) {
+            e.mem.set_u32(address, address);
+        }
         vec![c.word(0), e.mem.alloc(0x44)]
     })
     .run()
@@ -695,12 +711,14 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::create_pixel_format_from_d3d(u32) -> u32
     ))
     .family(&SHADER)
-    .goes_by_address(&[NI_NEW, PIXEL_FORMAT_INIT])
+    .goes_by_address(&[PIXEL_FORMAT_INIT])
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
         setup_sys(e);
+        e.register(PIXEL_FORMAT_INIT, |_, a| a[0].into_ret());
         if c.word(0) == 0 {
-            e.register(NI_NEW, |_, _| 0u32.into_ret());
+            e.register(MEM_ALLOC, |_, _| 0u32.into_ret());
         }
         vec![0x15]
     })
@@ -725,6 +743,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::default_shader_finish_pass_stages(Ptr, Ptr)
     ))
     .family(&SHADER)
+    .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[STAGE_RELEASE_DEL])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -763,6 +782,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         sys::default_shader_construct_pipeline(Ptr, Ptr, u32, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .family(&SHADER)
+    .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[STAGE_RELEASE_DEL])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -1104,6 +1124,7 @@ fn render_state_group_and_pools() {
         .family(&SHADER)
         .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY, POOL_ADD_UNIQUE])
         .inputs(&[Input::Flag])
+        .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
             setup_sys(e);
             if c.word(0) == 0 {
@@ -1119,6 +1140,7 @@ fn render_state_group_and_pools() {
         .family(&SHADER)
         .goes_by_address(&[NI_ARRAY_ALLOC, CONSTRUCT_ARRAY, POOL_ADD_UNIQUE])
         .inputs(&[Input::Flag])
+        .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
             setup_sys(e);
             if c.word(0) == 0 {

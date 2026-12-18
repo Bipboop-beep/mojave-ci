@@ -201,9 +201,11 @@ fn radial_field_methods_match_translation() {
     ))
     .with(cp9_diff)
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) != 0)
     .setup(|e, case| {
         setup_cp9_world(e);
         e.mem.set_u32(CP9_SCRATCH, case.word(0));
+
         vec![make_radial_field(e, true), e.mem.alloc(0x20)]
     })
     .run()

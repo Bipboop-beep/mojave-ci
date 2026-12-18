@@ -455,9 +455,9 @@ fn renderer_misc_containers_paths_and_creators() {
         e.mem.set_u32(node, 0xdead);
         if c.word(0) != 0 {
             let first = e.mem.alloc(0x0c);
+            e.mem.set_u32(list, first);
             e.mem.set_u32(list + 4, first);
-            e.mem.set_u32(list + 8, first);
-            e.mem.set_u32(list + 0x0c, 1);
+            e.mem.set_u32(list + 8, 1);
         }
         vec![list, node]
     })
@@ -748,7 +748,9 @@ fn renderer_misc_containers_paths_and_creators() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_misc_world(e);
-        e.register(OBJ_SLOT_BASE + 4, |_, a| (a[1] & 3).into_ret());
+        e.register(OBJ_SLOT_BASE + 4, |_, a| {
+            a.get(1).map_or(0, |k| k & 3).into_ret()
+        });
         let v0 = make_counted(e, 1);
         let v1 = make_counted(e, 1);
         let i0 = e.mem.alloc(0x0c);
@@ -934,6 +936,7 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         });
         e.register(0x00c2_5dd0, |_, _| Ret::default());
         e.register_double(0x00c2_5eb0, move |_, _| step.into_ret());
+        e.map(0x1000, 0x2000);
         e.register(0x00c2_5e70, |_, a| (0x1000 + 0x100 * a[2]).into_ret());
         e.register(0x00c2_5e90, |_, a| (0x2000 + 0x100 * a[2]).into_ret());
         e.register_double(0x00c2_6350, move |_, _| color.into_ret());
@@ -941,8 +944,8 @@ fn renderer_misc_float_functions_under_thread_rounding() {
         let indices = e.mem.alloc(0x40);
         let counts = e.mem.alloc(8);
         vec![
-            0x0e10_0000,
-            0x0e20_0000,
+            e.mem.alloc(0x400),
+            e.mem.alloc(0x400),
             indices,
             strips,
             counts,

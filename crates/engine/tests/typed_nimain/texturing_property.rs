@@ -709,6 +709,7 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
             } else {
                 make_prop_with_maps(e, &[], None)
             };
+            e.mem.set_u32(prop + 8, EMPTY_HANDLE);
             vec![prop]
         })
         .run()
@@ -725,6 +726,7 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
     .setup(|e, c| {
         setup_world(e);
         let prop = make_prop_with_maps(e, &[], None);
+        e.mem.set_u32(prop + 8, EMPTY_HANDLE);
         vec![prop, c.word(0)]
     })
     .run()
@@ -737,6 +739,9 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_world(e);
+            for slot in (0x011f_49b0..=0x011f_49d4).step_by(4) {
+                e.mem.set_u32(slot, EMPTY_HANDLE);
+            }
             e.mem.set_u32(0x011f_49bc, 0x0109_c5dc);
             if c.word(0) == 0 {
                 e.register(NI_NEW, |_, _| 0u32.into_ret());
@@ -778,6 +783,7 @@ fn texturing_property_arrays_lifecycle_sdm_and_clone() {
     ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
+    .expect_stops(|c| c.word(0) == 0)
     .setup(|e, c| {
         setup_world(e);
         let m0 = make_map(e, 0x10, MAP_VTABLE, 0x3100, 0, 0);

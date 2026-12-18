@@ -70,6 +70,8 @@ fn setup_hlsl_world(e: &mut Engine) {
     let slots = vtable(
         e,
         &[
+            (4, COM_ADD_REF),
+            (8, COM_RELEASE),
             (0x16c, DEVICE_CREATE_VERTEX_SHADER),
             (0x1a8, DEVICE_CREATE_PIXEL_SHADER),
         ],
@@ -85,6 +87,8 @@ fn setup_hlsl_world(e: &mut Engine) {
         });
     }
     set(e, CREATOR_RENDERER, 0x0abc_0000);
+    e.map(0x0abc_0000, 0x1000);
+    set(e, 0x0abc_0288, device);
 
     e.register(COM_ADD_REF, |e, a| {
         log_word(e, 0xB000_0001);
@@ -121,6 +125,11 @@ fn setup_hlsl_world(e: &mut Engine) {
     shader_slots[0x8c / 4] = SHADER_GET_DECL;
     e.put_vtable(HLSL_PIXEL_SHADER_VTABLE, &shader_slots);
     e.put_vtable(HLSL_VERTEX_SHADER_VTABLE, &shader_slots);
+    e.put_vtable(0x010e_f7d4, &shader_slots[..0x2a]);
+    e.put_vtable(0x010e_f87c, &shader_slots);
+    let state = e.mem.alloc(4);
+    set(e, state, HLSL_PIXEL_SHADER_VTABLE);
+    set(e, 0x0abc_08b8, state);
 
     e.register(IMPORT_VS_PROFILE, |e, a| {
         log_word(e, 0xB500_0001);
@@ -164,6 +173,13 @@ fn make_shader_obj(e: &mut Engine) -> u32 {
     for off in (0..0x48u32).step_by(4) {
         set(e, obj + off, 0x2000 + off);
     }
+    let device = make_com_obj(e);
+    let shader = make_com_obj(e);
+    let table = make_com_obj(e);
+    set(e, obj + 0x44, table);
+    set(e, obj + 0x20, device);
+    set(e, obj + 0x24, 0x0abc_0000);
+    set(e, obj + 0x30, shader);
     obj
 }
 

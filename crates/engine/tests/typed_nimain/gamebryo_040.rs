@@ -44,6 +44,7 @@ fn diff_040(diff: Diff) -> Diff {
 
 fn setup_040_world(e: &mut Engine, alloc_ok: bool) {
     object_world(e);
+    e.map(0x011a_9000, 0x1000);
     e.map(0x011a_c000, 0x1000);
     e.map(0x011c_5000, 0x1000);
     e.map(SCRATCH, 0x1000);
@@ -398,6 +399,7 @@ fn main_sdm_tables_and_shutdown_match_translation() {
     ))
     .with(diff_040)
     .inputs(&[Input::Of(&[0, 1])])
+    .goes_by_address(&[0x00a4_7600])
     .setup(|e, c| {
         setup_040_world(e, true);
         let obj = e.mem.alloc(0x10);

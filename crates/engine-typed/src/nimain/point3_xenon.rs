@@ -3,7 +3,7 @@
 
 use super::helpers::ni_alloc;
 use super::layout::NiPoint3;
-use crate::native::{float_precision, Real};
+use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{entry, typed_call, AbiFn, Engine};
@@ -69,7 +69,9 @@ fn unitize<R: Real>(e: &mut Engine, point: u32) {
 
 // Typed from 00a7e960
 pub fn unitize_vectors(e: &mut Engine, points: Ptr<NiPoint3>, count: i32, stride: u32) {
-    if float_precision() {
+    if directed_rounding() {
+        unitize_vectors_in::<Main24>(e, points.addr(), count, stride);
+    } else if float_precision() {
         unitize_vectors_in::<f32>(e, points.addr(), count, stride);
     } else {
         unitize_vectors_in::<f64>(e, points.addr(), count, stride);

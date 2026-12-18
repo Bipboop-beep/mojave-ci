@@ -177,7 +177,8 @@ fn palette_map_helpers_and_recursion() {
     .setup(|e, c| {
         setup_palette_world(e);
         let map = e.mem.alloc(16);
-        e.mem.set_u32(map + 8, e.mem.alloc(16));
+        let block = e.mem.alloc(16);
+        e.mem.set_u32(map + 8, block);
         vec![map, c.word(0)]
     })
     .run()
@@ -274,10 +275,10 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
             e.mem.set_u32(a[2], out);
             1u32.into_ret()
         });
-        let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let cloning = super::math_world::cloning_process(e);
         vec![pal, cloning]
     })
+    .goes_by_address(&[0x00a5_3c30])
     .run()
     .assert_same();
 

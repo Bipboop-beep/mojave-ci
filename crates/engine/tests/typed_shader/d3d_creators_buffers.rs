@@ -38,7 +38,6 @@ fn setup_creator_rig(e: &mut Engine, load_ok: bool, hr: u32) -> (u32, u32) {
         });
     }
     e.register(0x00aa_0020, |_, _| Ret::default());
-    e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
     let creator = e.mem.alloc(0x10);
     e.mem.set_u32(creator, OBJ_VT);
     e.mem.set_u32(creator + 4, 6);
@@ -150,9 +149,7 @@ fn program_creators_device_and_asm() {
         let mode = c.word(0);
         let hr = if mode == 2 { 0x8000_4005 } else { 0 };
         let (creator, _) = setup_creator_rig(e, mode != 1, hr);
-        if mode == 0 {
-            e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
-        }
+        super::dx9_renderer::install_heap(e, mode != 0);
         let slots: Vec<u32> = (0..0x28).map(|i| OBJ_SLOT_BASE + 4 * i).collect();
         e.put_vtable(0x010e_f87c, &slots);
         vec![creator, 0x7000, 0x7100, 0, 0, 0x6000, 5, 1, 9]
@@ -173,9 +170,7 @@ fn program_creators_device_and_asm() {
         let mode = c.word(0);
         let hr = if mode == 2 { 0x8000_4005 } else { 0 };
         let (creator, _) = setup_creator_rig(e, mode != 1, hr);
-        if mode == 0 {
-            e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
-        }
+        super::dx9_renderer::install_heap(e, mode != 0);
         let slots: Vec<u32> = (0..0x28).map(|i| OBJ_SLOT_BASE + 4 * i).collect();
         e.put_vtable(0x010e_f87c, &slots);
         vec![creator, 0x7200, 0x400, 0x7100, 0, 0, 0x6000, 5, 1, 9]
@@ -196,9 +191,7 @@ fn program_creators_device_and_asm() {
         let mode = c.word(0);
         let hr = if mode == 2 { 0x8000_4005 } else { 0 };
         let (creator, _) = setup_creator_rig(e, mode != 1, hr);
-        if mode == 0 {
-            e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
-        }
+        super::dx9_renderer::install_heap(e, mode != 0);
         let slots: Vec<u32> = (0..0x28).map(|i| OBJ_SLOT_BASE + 4 * i).collect();
         e.put_vtable(0x010e_f7d4, &slots);
         vec![creator, 0x7000, 0x7100, 0, 0, 9]
@@ -219,9 +212,7 @@ fn program_creators_device_and_asm() {
         let mode = c.word(0);
         let hr = if mode == 2 { 0x8000_4005 } else { 0 };
         let (creator, _) = setup_creator_rig(e, mode != 1, hr);
-        if mode == 0 {
-            e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
-        }
+        super::dx9_renderer::install_heap(e, mode != 0);
         let slots: Vec<u32> = (0..0x28).map(|i| OBJ_SLOT_BASE + 4 * i).collect();
         e.put_vtable(0x010e_f7d4, &slots);
         vec![creator, 0x7200, 0x400, 0x7100, 0, 0, 9]

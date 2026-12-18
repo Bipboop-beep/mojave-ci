@@ -232,12 +232,13 @@ pub fn test_collision(
         .bool()
     };
     if is_obb_leaf(e, base) {
-        let has_children = typed_call!(
-            super::FAMILY,
-            0x00eb_6b70,
-            super::obb_leaf::has_children(e, other)
-        ) != 0;
-        if is_obb_leaf(e, o) || !has_children {
+        if is_obb_leaf(e, o)
+            || typed_call!(
+                super::FAMILY,
+                0x00eb_6b70,
+                super::obb_leaf::has_children(e, other)
+            ) == 0
+        {
             return true;
         }
         let next = other_depth.wrapping_sub(1);
@@ -644,12 +645,13 @@ pub fn find_collisions(
         .u32()
     };
     if is_obb_leaf(e, base) {
-        let has_children = typed_call!(
-            super::FAMILY,
-            0x00eb_6b70,
-            super::obb_leaf::has_children(e, other)
-        ) != 0;
-        if is_obb_leaf(e, o) || !has_children {
+        if is_obb_leaf(e, o)
+            || typed_call!(
+                super::FAMILY,
+                0x00eb_6b70,
+                super::obb_leaf::has_children(e, other)
+            ) == 0
+        {
             let found = box_box(e);
             return if (found as i32) < 1 { 0 } else { found };
         }

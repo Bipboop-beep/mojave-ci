@@ -480,7 +480,13 @@ fn element_array_and_pool_helpers() {
                 3
             }
             1 => 3,
-            _ => u32::MAX,
+            _ => {
+                e.register(MEMORY_ALLOCATE, |_, a| {
+                    assert_eq!(a[1], u32::MAX);
+                    0u32.into_ret()
+                });
+                u32::MAX
+            }
         };
         vec![count]
     })
@@ -590,6 +596,7 @@ fn element_array_and_pool_helpers() {
         e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
+    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -606,6 +613,7 @@ fn element_array_and_pool_helpers() {
         e.mem.set_u32(arr + 4, block);
         vec![arr, c.word(0)]
     })
+    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 }
@@ -760,6 +768,7 @@ fn screen_geometry_lifecycle_and_io() {
     ))
     .family(&NIMAIN)
     .goes_by_address(&[NI_ALLOC])
+    .goes_by_address(&[0x0096_ae90])
     .setup(|e, _| {
         setup_world(e);
         let obj = e.mem.alloc(0xc4);
@@ -821,7 +830,7 @@ fn screen_geometry_data_lifecycle_and_equality() {
             e.register(GEOM_DATA_IS_EQUAL, |_, _| 0u32.into_ret());
         }
         let make_data = |e: &mut Engine| {
-            let d = e.mem.alloc(0x70);
+            let d = super::math_world::stream_object(e, 0x70, b"NiScreenGeometryData");
             e.mem.set_u8(d + 0x58, 1);
             let arr = e.mem.alloc(0x10);
             let elem = make_screen_element(e, 2, 2, true, true);
@@ -941,6 +950,7 @@ fn screen_geometry_data_lifecycle_and_equality() {
         let strings = make_viewer_strings(e, 16, 4);
         vec![data, strings]
     })
+    .goes_by_address(&[0x0096_ae90])
     .run()
     .assert_same();
 }
@@ -1141,8 +1151,7 @@ fn screen_polygon_suite() {
         }
         let rtti = make_rtti(e, b"NiScreenPolygon", 0);
         let poly = make_polygon(e, 2, true, true, rtti);
-        let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let cloning = super::math_world::cloning_process(e);
         vec![poly, cloning]
     })
     .run()
@@ -1345,6 +1354,7 @@ fn screen_polygon_suite() {
     ))
     .family(&NIMAIN)
     .goes_by_address(&[NI_ALLOC])
+    .goes_by_address(&[0x0096_ae90])
     .setup(|e, _| {
         setup_world(e);
         let rtti = make_rtti(e, b"NiScreenPolygon", 0);
@@ -1440,10 +1450,10 @@ fn screen_space_camera_suite() {
     ))
     .family(&NIMAIN)
     .inputs(&[Input::Flag])
-    .setup(|e, c| {
+    .setup(move |e, c| {
         setup_world(e);
         let cam = make_cam_with_arrays(e, c.word(0) == 1);
-        vec![cam, e.mem.alloc(0x20)]
+        vec![cam, super::math_world::cloning_process(e)]
     })
     .run()
     .assert_same();
@@ -1455,10 +1465,11 @@ fn screen_space_camera_suite() {
     .family(&NIMAIN)
     .goes_by_address(&[SEQ_ARRAY_REMOVE_ALL, CRT_ATEXIT, CAMERA_DESTRUCT])
     .inputs(&[Input::Flag])
-    .setup(|e, c| {
+    .setup(move |e, c| {
         setup_world(e);
         vec![make_cam_with_arrays(e, c.word(0) == 1)]
     })
+    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -1481,12 +1492,11 @@ fn screen_space_camera_suite() {
         NI_FREE,
         INT_MAP_SET_AT,
     ])
-    .setup(|e, _| {
+    .setup(move |e, _| {
         setup_world(e);
         let src = make_cam_with_arrays(e, true);
         let dst = make_cam_with_arrays(e, false);
-        let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let cloning = super::math_world::cloning_process(e);
         vec![src, dst, cloning]
     })
     .run()
@@ -1504,6 +1514,7 @@ fn screen_space_camera_suite() {
         let strings = make_viewer_strings(e, 8, 4);
         vec![cam, strings]
     })
+    .goes_by_address(&[0x0096_ae90])
     .run()
     .assert_same();
 
@@ -1537,10 +1548,11 @@ fn screen_space_camera_suite() {
         CAMERA_DESTRUCT,
     ])
     .inputs(&[Input::Flag])
-    .setup(|e, c| {
+    .setup(move |e, c| {
         setup_world(e);
         vec![make_cam_with_arrays(e, true), c.word(0)]
     })
+    .goes_by_address(&[0x00a4_7600])
     .run()
     .assert_same();
 
@@ -1568,11 +1580,10 @@ fn screen_space_camera_suite() {
         NI_FREE,
         INT_MAP_SET_AT,
     ])
-    .setup(|e, _| {
+    .setup(move |e, _| {
         setup_world(e);
         let src = make_cam_with_arrays(e, true);
-        let cloning = e.mem.alloc(0x20);
-        e.mem.set_u32(cloning, e.mem.alloc(0x10));
+        let cloning = super::math_world::cloning_process(e);
         vec![src, cloning]
     })
     .run()
@@ -1622,7 +1633,7 @@ fn screen_space_camera_suite() {
         SCENE_NOTHING,
     ])
     .inputs(&[Input::Flag])
-    .setup(|e, c| {
+    .setup(move |e, c| {
         setup_world(e);
         e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
         e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());

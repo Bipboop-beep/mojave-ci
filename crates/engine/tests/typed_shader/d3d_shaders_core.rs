@@ -28,6 +28,8 @@ pub(super) fn setup_base(e: &mut Engine) -> u32 {
         0x010f_0000,
         0x010f_1000,
         0x0110_1000,
+        0x011a_a000,
+        0x011c_5000,
         0x011b_f000,
         0x011f_4000,
         0x011f_5000,
@@ -704,7 +706,11 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         setup_base(e);
 
         let ps = e.mem.alloc(0x38);
-        e.mem.set_u32(ps + 0x24, 0x4444);
+        let renderer = e.mem.alloc(0xb80);
+        let state = make_counted(e, 1);
+        e.mem.set_u32(renderer + 0x8b8, state);
+        e.mem.set_u32(ps, OBJ_VT);
+        e.mem.set_u32(ps + 0x24, renderer);
         e.mem.set_u32(ps + 0x2c, c.word(0));
         vec![ps]
     })
@@ -792,7 +798,11 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         setup_base(e);
         e.register(0x00aa_10f0, |_, _| Ret::default());
         let ps = e.mem.alloc(0x38);
-        e.mem.set_u32(ps + 0x24, 0x4444);
+        let renderer = e.mem.alloc(0xb80);
+        let state = make_counted(e, 1);
+        e.mem.set_u32(renderer + 0x8b8, state);
+        e.mem.set_u32(ps + 0x24, renderer);
+        e.put_vtable(0x010e_f7d4, &[OBJ_SLOT_BASE; 0x21]);
         e.mem.set_u32(ps + 0x2c, c.word(0));
         vec![ps]
     })
@@ -891,7 +901,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
-        let hr = if c.word(0) == 2 { 0x8000_0001 } else { 0 };
+        let hr: u32 = if c.word(0) == 2 { 0x8000_0001 } else { 0 };
         e.register_double(OBJ_SLOT_BASE + 0x14, move |e, a| {
             e.mem.set_u32(a[1] + 8, 9);
             hr.into_ret()
@@ -996,7 +1006,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         e.register(0x00ee_6dd4, |_, a| a[0].into_ret());
         e.register(0x0043_ba10, |_, a| a[0].into_ret());
         let mode = c.word(0);
-        let hr = if mode == 3 { 0x8000_0001 } else { 0 };
+        let hr: u32 = if mode == 3 { 0x8000_0001 } else { 0 };
         e.register_double(OBJ_SLOT_BASE + 0x1b4, move |_, _| hr.into_ret());
         let tbl = e.mem.alloc(8);
         e.mem.set_u32(tbl, OBJ_VT);
@@ -1053,11 +1063,8 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         d3d_hlsl_shaders::hlsl_vertex_shader_recreate_renderer_data(Ptr) -> u32
     ))
     .family(&SHADER)
-    .setup(|e, _| {
-        setup_base(e);
-        e.register(0x00e9_2ed0, |_, _| 0x66u32.into_ret());
-        vec![0x1000]
-    })
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(|e, c| super::program_factory::setup_recreate_shader(e, c, 0x84, 0x1c))
     .run()
     .assert_same();
 
@@ -1150,7 +1157,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .setup(|e, c| {
         let empty = setup_base(e);
         e.register(0x00ee_6dd4, |_, a| a[0].into_ret());
-        let hr = if c.word(2) != 0 { 0x8000_0001 } else { 0 };
+        let hr: u32 = if c.word(2) != 0 { 0x8000_0001 } else { 0 };
         e.register_double(OBJ_SLOT_BASE + 0x178, move |_, _| hr.into_ret());
         let tbl = e.mem.alloc(8);
         e.mem.set_u32(tbl, OBJ_VT);
@@ -1278,13 +1285,18 @@ fn d3d_shader_lifecycle_and_setup() {
             e.mem.set_u32(this + 8, name);
             e.mem.set_u8(this + 0x20, c.word(1).to_le_bytes()[0]);
             if c.word(0) != 0 {
-                e.mem.set_u32(this + 0x18, 0x6000);
-                e.mem.set_u32(this + 0x28, make_counted(e, 1));
-                e.mem.set_u32(this + 0x30, make_counted(e, 2));
-                e.mem.set_u32(this + 0x34, make_counted(e, 1));
+                let renderer = e.mem.alloc(0xb80);
+                e.mem.set_u32(this + 0x18, renderer);
+                let value = make_counted(e, 1);
+                e.mem.set_u32(this + 0x28, value);
+                let value = make_counted(e, 2);
+                e.mem.set_u32(this + 0x30, value);
+                let value = make_counted(e, 1);
+                e.mem.set_u32(this + 0x34, value);
             }
             vec![this]
         })
+        .goes_by_address(&[0x00e7_db70])
         .run()
         .assert_same();
 

@@ -406,7 +406,7 @@ fn get_rtti_construct_create_object_and_register_streamables() {
         let answer = c.word(0);
         e.register_double(FAKE_STREAM_REGISTER, move |_, _| answer.into_ret());
         let vt = e.mem.alloc(0x30);
-        e.mem.set_u32(vt + 0x20, FAKE_STREAM_REGISTER);
+        e.mem.set_u32(vt + 0x24, FAKE_STREAM_REGISTER);
         let stream = e.mem.alloc(0x10);
         e.mem.set_u32(stream, vt);
         let this = e.mem.alloc(0x10);
@@ -483,7 +483,7 @@ fn partition_strip_index_count_and_is_equal() {
     .setup(|e, c| {
         let count = c.word(0);
         let p = e.mem.alloc(PARTITION_SIZE);
-        let sl = e.mem.alloc((count.max(1) * 2) as u32);
+        let sl = e.mem.alloc(count.max(1) * 2);
         for i in 0..count {
             e.mem.set_u16(sl + i * 2, (i as u16 + 3) * 2 + 1);
         }
@@ -1329,6 +1329,7 @@ fn merge_build_assign_partitions_and_viewer_strings() {
     .family(&NIMAIN)
     .goes_by_address(&[NI_ALLOC, NI_FREE, MEMSET, QSORT, BSEARCH, INT_MAP_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x00a5_3c30])
     .setup(|e, c| {
         register_heap_and_crt(e);
         register_map_vtables(e);

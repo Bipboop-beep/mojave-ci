@@ -569,6 +569,7 @@ fn vb_blocks_chips_sets_and_chunks_all_twenty_one() {
     .family(&SHADER)
     .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0x20, 0x81])])
+    .goes_by_address(&[0x00a6_4330])
     .setup(|e, c| {
         setup_vb_world(e);
         let this = e.mem.alloc(0x34);
@@ -665,12 +666,29 @@ fn renderer_helpers_all_seventeen() {
     .run()
     .assert_same();
 
+    let setup_creators = |e: &mut Engine| {
+        setup_vb_world(e);
+        super::program_factory::setup_world(e);
+        e.map(0x0103_a000, 0x1000);
+        e.map(0x010b_c000, 0x1000);
+        for (at, name) in [
+            (0x010f_0054, b"hlsl".as_slice()),
+            (0x010f_0aec, b"vsh"),
+            (0x0103_a464, b"psh"),
+            (0x010b_c868, b"vso"),
+            (0x010b_c8a0, b"pso"),
+        ] {
+            e.mem.set_cstr(at, name);
+        }
+    };
     let configure = |diff: Diff| {
         diff.family(&SHADER)
-            .goes_by_address(&[NI_NEW])
+            .goes_by_address(&[NI_NEW, 0x00ec_7690, 0x00ec_67aa, 0x00a6_42a0])
             .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                setup_vb_world(e);
+            .setup(move |e, c| {
+                setup_creators(e);
+                let creators = super::program_factory::make_string_map(e, 0x010f_0f50, 5, 1, &[]);
+                e.mem.set_u32(0x0126_fa14, creators);
                 if c.word(0) == 0 {
                     e.register(NI_NEW, |_, _| 0u32.into_ret());
                 }
@@ -736,10 +754,18 @@ fn renderer_helpers_all_seventeen() {
         RENDERER_PASS_POOL_INIT,
         GET_FIXED_STRING,
         STRING_RELEASE,
+        0x00aa_0390,
+        0x00ec_7690,
+        0x00ec_67aa,
+        0x00a6_42a0,
     ])
     .inputs(&[Input::Flag])
-    .setup(|e, c| {
-        setup_vb_world(e);
+    .setup(move |e, c| {
+        setup_creators(e);
+        super::dx9_renderer::install_sync(e);
+        e.mem.set_u32(0x0126_f750, e.mem.u32(0x0109_b220));
+        let handle = e.mem.alloc(0x20) + 8;
+        e.register_double(0x00a5_b690, move |_, _| handle.into_ret());
         e.register(ARRAY_SET_SIZE, |e, a| {
             let arr = a[0];
             let new_size = a[1];
@@ -787,6 +813,7 @@ fn renderer_helpers_all_seventeen() {
     .goes_by_address(&[
         INIT_RELEASE_FIRST,
         NI_FREE,
+        MAP_REMOVE_ALL,
         GET_FIXED_STRING,
         STRING_RELEASE,
     ])

@@ -351,6 +351,9 @@ fn renderer_transform_draw_and_lifecycle() {
             setup_lifecycle(e);
             e.mem.set_u32(0x011b_f558, 2);
             let renderer = e.mem.alloc(0xb80);
+            for offset in [0x610, 0x890, 0xb14] {
+                e.mem.set_u32(renderer + offset, OBJ_VT);
+            }
             if c.word(0) != 0 {
                 let dev = e.mem.alloc(8);
                 e.mem.set_u32(dev, OBJ_VT);
@@ -415,6 +418,7 @@ fn renderer_transform_draw_and_lifecycle() {
             }
             vec![renderer]
         })
+        .goes_by_address(&[0x00e9_1fd0])
         .run()
         .assert_same();
 
