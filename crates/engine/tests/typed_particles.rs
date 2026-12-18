@@ -32,6 +32,10 @@ mod emission;
 mod emitter_ctlr_ops;
 #[path = "typed_particles/fields_and_colliders.rs"]
 mod fields_and_colliders;
+#[path = "typed_particles/gamebryo_044_data.rs"]
+mod gamebryo_044_data;
+#[path = "typed_particles/gamebryo_044_drag_and_ctlrs.rs"]
+mod gamebryo_044_drag_and_ctlrs;
 #[path = "typed_particles/modifiers_and_ctlrs.rs"]
 mod modifiers_and_ctlrs;
 #[path = "typed_particles/niparticle.rs"]

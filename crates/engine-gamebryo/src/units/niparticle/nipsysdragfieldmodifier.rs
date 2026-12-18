@@ -348,9 +348,9 @@ pub fn ni_p_sys_drag_field_modifier_update(
     {
         let time = f32::from_bits(x87_quiet_bits(time.to_bits()));
         if e.mem.u8(this.addr() + USE_MAX_DISTANCE) != 0 {
-            ni_p_sys_drag_field_modifier_update_no_attenuation_no_dir(e, this, time, data);
+            e.call(0x00c2_c950, &args![this, time, data]);
         } else {
-            fn_00c2c830(e, this, time, data);
+            e.call(0x00c2_c830, &args![this, time, data]);
         }
         return;
     }

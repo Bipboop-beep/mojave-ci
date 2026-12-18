@@ -55,9 +55,16 @@ use engine_core::{entry, AbiFn};
 pub mod age_death;
 pub mod array_emitter;
 pub mod collider;
+pub mod color_modifier;
+pub mod cylinder_emitter;
 pub mod data;
+pub mod drag_field;
+pub mod drag_modifier;
+pub mod emitter_base;
 pub mod emitter_ctlr;
+pub mod emitter_ctlr_data;
 pub mod emitter_ctlr_ops;
+pub mod emitter_float_ctlrs;
 pub mod emitters;
 mod main24;
 pub mod mesh_data;
@@ -75,6 +82,7 @@ pub mod particle_info;
 pub mod particle_system;
 pub mod planar_collider;
 pub mod position_modifier;
+pub mod psys_data;
 pub mod radial_field;
 pub mod reset_on_loop;
 pub mod rotation;
@@ -738,5 +746,118 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c1_c5e0, emitter_ctlr_ops::factory() -> Ptr),
         entry!(0x00c1_ce70, emitter_ctlr_ops::get_viewer_strings(Ptr, Ptr)),
         entry!(0x00c2_b7d0, emitter_ctlr_ops::interp_target_is_correct_type(Ptr, Ptr) -> bool),
+        // color_modifier.rs (gamebryo-044)
+        entry!(0x00c2_cfb0, color_modifier::update(Ptr, f32, Ptr)),
+        entry!(0x00c2_d0d0, color_modifier::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_d100, color_modifier::set_color_data(Ptr, u32)),
+        entry!(0x00c2_d170, color_modifier::get_rtti() -> u32),
+        entry!(0x00c2_d180, color_modifier::factory() -> Ptr),
+        entry!(0x00c2_d1c0, color_modifier::link_object(Ptr, Ptr)),
+        entry!(0x00c2_d1f0, color_modifier::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_d240, color_modifier::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_d2a0, color_modifier::get_viewer_strings(Ptr, Ptr)),
+        // cylinder_emitter.rs (gamebryo-044)
+        entry!(0x00c1_f9e0, cylinder_emitter::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c1_fa30, cylinder_emitter::set_emitter_obj(Ptr, u32)),
+        entry!(0x00c1_fa40, cylinder_emitter::get_rtti() -> u32),
+        entry!(0x00c1_fba0, cylinder_emitter::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c1_fbf0, cylinder_emitter::factory() -> Ptr),
+        entry!(0x00c1_fc20, cylinder_emitter::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c1_fc40, cylinder_emitter::load_binary(Ptr, Ptr)),
+        entry!(0x00c1_fca0, cylinder_emitter::save_binary(Ptr, Ptr)),
+        entry!(0x00c1_fd00, cylinder_emitter::get_viewer_strings(Ptr, Ptr)),
+        // psys_data.rs (gamebryo-044)
+        entry!(0x00a7_5f00, psys_data::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00a7_b7d0, psys_data::link_object(Ptr, Ptr)),
+        entry!(0x00a9_67e0, psys_data::set_active_vertex_count(Ptr, u16)),
+        entry!(0x00a9_68a0, psys_data::set_rotations(Ptr, u32)),
+        entry!(0x00a9_68c0, psys_data::set_rotation_axes(Ptr, u32)),
+        entry!(0x00a9_68e0, psys_data::set_sub_texture_offsets(Ptr, u32, u8)),
+        entry!(0x00c2_4da0, psys_data::factory() -> Ptr),
+        entry!(0x00c2_4de0, psys_data::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_4ef0, psys_data::destruct(Ptr)),
+        entry!(0x00c2_4f20, psys_data::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c2_5280, psys_data::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_52d0, psys_data::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_5340, psys_data::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_5560, psys_data::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_55b0, psys_data::get_viewer_strings(Ptr, Ptr)),
+        // drag_field.rs (gamebryo-044)
+        entry!(0x00c2_c800, drag_field::get_rtti() -> u32),
+        entry!(0x00c2_c810, drag_field::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_c830, drag_field::update_unbounded_no_dir(Ptr, f32, Ptr)),
+        entry!(0x00c2_c8d0, drag_field::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_c950, drag_field::update_no_attenuation_no_dir(Ptr, f32, Ptr)),
+        entry!(0x00c2_cae0, drag_field::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_cb20, drag_field::update(Ptr, f32, Ptr)),
+        entry!(0x00c2_ce10, drag_field::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_ce70, drag_field::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_cec0, drag_field::get_viewer_strings(Ptr, Ptr)),
+        // drag_modifier.rs (gamebryo-044)
+        entry!(0x00c2_3cf0, drag_modifier::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_c030, drag_modifier::construct(Ptr) -> Ptr),
+        entry!(0x00c2_c080, drag_modifier::factory() -> Ptr),
+        entry!(0x00c2_c0a0, drag_modifier::get_rtti() -> u32),
+        entry!(0x00c2_c0b0, drag_modifier::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_c170, drag_modifier::update(Ptr, f32, Ptr)),
+        entry!(0x00c2_c450, drag_modifier::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_c4f0, drag_modifier::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_c590, drag_modifier::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_c620, drag_modifier::get_viewer_strings(Ptr, Ptr)),
+        // emitter_base.rs (gamebryo-044)
+        entry!(0x00c2_1fd0, emitter_base::get_rtti() -> u32),
+        entry!(
+            0x00c2_1fe0,
+            emitter_base::construct_with_settings(
+                Ptr, u32, u32, f32, f32, f32, f32, f32, f32, u32, u32, u32, u32, f32, f32, f32,
+                f32,
+            ) -> Ptr
+        ),
+        entry!(0x00c2_20a0, emitter_base::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_23b0, emitter_base::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_2530, emitter_base::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_26a0, emitter_base::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_2780, emitter_base::get_viewer_strings(Ptr, Ptr)),
+        // emitter_ctlr_data.rs (gamebryo-044)
+        entry!(0x00a7_24d0, emitter_ctlr_data::link_object(Ptr, Ptr)),
+        entry!(0x00c2_baa0, emitter_ctlr_data::get_rtti() -> u32),
+        entry!(0x00c2_bab0, emitter_ctlr_data::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_bb70, emitter_ctlr_data::replace_birth_rate_keys(Ptr, u32, u32, u32)),
+        entry!(0x00c2_bbd0, emitter_ctlr_data::replace_emitter_active_keys(Ptr, u32, u32, u32)),
+        entry!(0x00c2_bc30, emitter_ctlr_data::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_bc90, emitter_ctlr_data::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_bdf0, emitter_ctlr_data::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_bf00, emitter_ctlr_data::get_viewer_strings(Ptr, Ptr)),
+        // emitter_float_ctlrs.rs (gamebryo-044)
+        entry!(0x00c2_b9a0, emitter_float_ctlrs::declination_get_rtti() -> u32),
+        entry!(0x00c2_a1b0, emitter_float_ctlrs::declination_get_target_float(Ptr, Ptr)),
+        entry!(0x00c2_b9b0, emitter_float_ctlrs::declination_set_target_float(Ptr, f32)),
+        entry!(0x00c2_b9c0, emitter_float_ctlrs::declination_create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_ba10, emitter_float_ctlrs::declination_get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_b8b0, emitter_float_ctlrs::declination_var_get_rtti() -> u32),
+        entry!(0x00c2_b8c0, emitter_float_ctlrs::declination_var_get_target_float(Ptr, Ptr)),
+        entry!(0x00c2_a0b0, emitter_float_ctlrs::declination_var_set_target_float(Ptr, f32)),
+        entry!(0x00c2_b8d0, emitter_float_ctlrs::declination_var_create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_b920, emitter_float_ctlrs::declination_var_get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_b750, emitter_float_ctlrs::initial_radius_get_rtti() -> u32),
+        entry!(0x00c2_b760, emitter_float_ctlrs::initial_radius_get_target_float(Ptr, Ptr)),
+        entry!(0x00c2_b770, emitter_float_ctlrs::initial_radius_set_target_float(Ptr, f32)),
+        entry!(0x00c2_b780, emitter_float_ctlrs::initial_radius_create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_b820, emitter_float_ctlrs::initial_radius_get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_b650, emitter_float_ctlrs::life_span_get_rtti() -> u32),
+        entry!(0x00c2_b660, emitter_float_ctlrs::life_span_get_target_float(Ptr, Ptr)),
+        entry!(0x00c2_b670, emitter_float_ctlrs::life_span_set_target_float(Ptr, f32)),
+        entry!(0x00c2_b680, emitter_float_ctlrs::life_span_create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_b6d0, emitter_float_ctlrs::life_span_get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_b550, emitter_float_ctlrs::planar_angle_get_rtti() -> u32),
+        entry!(0x00c2_b560, emitter_float_ctlrs::planar_angle_get_target_float(Ptr, Ptr)),
+        entry!(0x00c2_b570, emitter_float_ctlrs::planar_angle_set_target_float(Ptr, f32)),
+        entry!(0x00c2_b580, emitter_float_ctlrs::planar_angle_create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_b5d0, emitter_float_ctlrs::planar_angle_get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_b460, emitter_float_ctlrs::planar_angle_var_get_rtti() -> u32),
+        entry!(0x00c2_a8b0, emitter_float_ctlrs::planar_angle_var_get_target_float(Ptr, Ptr)),
+        entry!(0x00c2_b470, emitter_float_ctlrs::planar_angle_var_set_target_float(Ptr, f32)),
+        entry!(0x00c2_b480, emitter_float_ctlrs::planar_angle_var_create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_b4d0, emitter_float_ctlrs::planar_angle_var_get_viewer_strings(Ptr, Ptr)),
     ]
 }

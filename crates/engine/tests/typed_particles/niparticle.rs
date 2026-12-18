@@ -17,6 +17,7 @@ impl ParticleCase for Diff {
             0x0043_9180,
             0x0045_7990,
             0x004a_0c10,
+            0x004a_4c90,
             0x004b_4500,
             0x004b_4880,
             0x0062_c250,
@@ -32,9 +33,13 @@ impl ParticleCase for Diff {
             0x00a5_d470,
             0x00a5_d610,
             0x00a5_d6e0,
+            0x00a6_9720,
+            0x00a6_9800,
+            0x00a6_98a0,
             0x00a7_d330,
             0x00a7_d370,
             0x00a7_d510,
+            0x00a7_d550,
             0x00a7_d5e0,
             0x00a8_6bf0,
             0x00a8_9af0,
@@ -1387,7 +1392,7 @@ fn rotation_viewer_strings_append_every_field() {
         let this = rotation_modifier(e, &[0x7f80_0001, TWO, 0, HALF, 0, ONE, 0]);
         e.mem.set_u8(this + 0x34, case.word(1) as u8);
         e.mem.set_u8(this + 0x35, 1);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
@@ -1623,7 +1628,7 @@ fn spawn_viewer_strings_append_every_field() {
         });
         let fields = [2, 0x7f80_0001, 1, 3, TWO, HALF, ONE, QUARTER];
         let this = spawn_modifier(e, &fields);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
@@ -1987,7 +1992,7 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
         });
         let this = e.mem.alloc(0x3c);
         e.mem.set_u32(this + 0x30, 0x7f80_0001);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
@@ -2700,7 +2705,7 @@ fn collider_viewer_strings_name_the_object_or_none() {
             e.mem.set_u32(object + 8, 0x3333);
             e.mem.set_u32(this + 0x2c, object);
         }
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
@@ -2716,11 +2721,19 @@ use engine_typed::particles::{sphere_emitter, volume_emitter};
 /// The volume emitter's stand-ins: the emitter constructor logs, the modifier link and clone map
 /// work, the transforms copy, the strings helpers work, and the emitter/volume-emitter bases log.
 fn volume_stand_ins(e: &mut Engine) {
-    e.register(0x00c2_23b0, |_, _| Ret::default());
-    e.register(0x00a6_45b0, |_, _| Ret::default());
+    modifier_base_stand_ins(e);
+    e.register(0x00a5_b690, |e, _| {
+        let block = e.mem.alloc(0x10);
+        e.mem.set_u32(block, 2);
+        ret_word(block + 8)
+    });
+    e.register(0x004a_4c90, |_, _| Ret::default());
+    e.register(0x00a6_9720, |_, a| ret_word(a[1]));
+    e.register(0x00a6_9800, |_, _| Ret::default());
+    e.register(0x00a6_98a0, |_, _| Ret::default());
+    e.register(0x00a5_d470, |_, _| ret_word(1));
     e.register(0x00a6_3430, |_, _| ret_word(0x6600));
     e.register(0x00c2_d6d0, |_, _| Ret::default());
-    e.register(0x00a5_d430, |_, _| Ret::default());
     e.register(0x00a5_3c30, |e, a| {
         let key = a[1];
         if key == e.mem.u32(a[0] + 12) {
@@ -2749,12 +2762,6 @@ fn volume_stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[1], value);
         ret_word(a[1])
     });
-    e.register(0x00c2_1fe0, |_, _| Ret::default());
-    e.register(0x00c2_2530, |_, _| Ret::default());
-    e.register(0x00c2_26a0, |_, _| Ret::default());
-    e.register(0x00c2_2780, |_, _| Ret::default());
-    e.register(0x00a7_d330, |_, _| ret_word(0x7000_0001));
-    e.register(0x00a7_d5e0, |_, a| ret_word(a[1]));
     e.register(0x00a7_d550, |_, a| ret_word(a[1]));
     e.register(0x0096_ad30, |e, a| {
         e.mem.set_u16(a[0] + 8, a[1] as u16);
@@ -2802,10 +2809,16 @@ fn volume_load_binary_reads_the_emitter_then_a_link() {
         volume_emitter::load_binary(Ptr<_>, Ptr<_>)
     ))
     .ni_particle()
-    .inputs(&[Input::Of(&[0x5000, 0x6000])])
-    .setup(|e, _case| {
+    .inputs(&[Input::Of(&[0x0a03_0001, 0x0a03_0002])])
+    .setup(|e, case| {
         volume_stand_ins(e);
-        vec![e.mem.alloc(0x58), 0x7000u32]
+        let input = e.mem.alloc(0x10);
+        e.mem.set_u32(input + 8, 0x00ff_6088);
+        e.register(0x00ff_6088, |_, a| ret_word(a[2]));
+        let stream = e.mem.alloc(0x260);
+        e.mem.set_u32(stream + 0xd8, case.word(0));
+        e.mem.set_u32(stream + 0x24c, input);
+        vec![e.mem.alloc(0x58), stream]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a7_d5e0])
     .run()
@@ -2873,8 +2886,12 @@ fn volume_save_binary_writes_the_emitter_object_link() {
         let vtable = e.mem.alloc(0x40);
         e.mem.set_u32(vtable + 0x30, 0x00ff_6090);
         e.register(0x00ff_6090, |_, _| Ret::default());
-        let stream = e.mem.alloc(0x10);
+        let output = e.mem.alloc(0x10);
+        e.mem.set_u32(output + 0x0c, 0x00ff_6094);
+        e.register(0x00ff_6094, |_, a| ret_word(a[2]));
+        let stream = e.mem.alloc(0x260);
         e.mem.set_u32(stream, vtable);
+        e.mem.set_u32(stream + 0x250, output);
         let this = e.mem.alloc(0x58);
         e.mem.set_u32(this + 0x54, 0x4444);
         vec![this, stream]
@@ -2983,7 +3000,7 @@ fn volume_viewer_strings_name_the_emitter_object_when_set() {
             e.mem.set_u32(object + 8, 0x3333);
             e.mem.set_u32(this + 0x54, object);
         }
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })
@@ -3164,7 +3181,7 @@ fn sphere_viewer_strings_append_the_name_and_the_radius() {
         e.mem.set_u32(0x0120_2510, 0x0abc_0002);
         let this = e.mem.alloc(0x5c);
         e.mem.set_u32(this + 0x58, 0x7f80_0001);
-        let strings = e.mem.alloc(0x80);
+        let strings = e.mem.alloc(0x100);
         e.mem.set_u16(strings + 0xe, 1);
         vec![this, strings]
     })

@@ -297,7 +297,7 @@ pub fn ni_p_sys_emitter_ctlr_data_load_binary(
             let count = e.mem.u32(birth_count);
             e.call(fill, &args![keys, count, size_word]);
             let count = e.mem.u32(birth_count);
-            fn_00c2bb70(e, this, keys, count, key_type);
+            e.call(0x00c2_bb70, &args![this, keys, count, key_type]);
         }
         stream_read(e, stream, active_count, 4, 4, word);
         if e.mem.u32(active_count) != 0 {
@@ -316,7 +316,7 @@ pub fn ni_p_sys_emitter_ctlr_data_load_binary(
             let count = e.mem.u32(active_count);
             e.call(fill, &args![keys, count, size_word]);
             let count = e.mem.u32(active_count);
-            fn_00c2bbd0(e, this, keys, count, key_type);
+            e.call(0x00c2_bbd0, &args![this, keys, count, key_type]);
         }
     });
 }

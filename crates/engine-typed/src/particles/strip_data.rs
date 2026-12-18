@@ -1,7 +1,7 @@
 //! `BSStripPSysData` strip point storage, lifecycle, cloning, streaming and viewer strings.
 
 use super::shared::{push_viewer_class_name, push_viewer_string, stream_read, stream_write};
-use super::{modifiers, objects, FAMILY};
+use super::{modifiers, objects, psys_data, FAMILY};
 use crate::nimain::helpers::{
     ni_alloc, ni_free, ni_new, ni_sized_delete, viewer_bool_raw, viewer_f32_bits, viewer_u16,
 };
@@ -56,16 +56,6 @@ const MAX_POINT_COUNT_NAME: u32 = 0x010b_e5ec;
 const START_CAP_SIZE_NAME: u32 = 0x010b_e5dc;
 const END_CAP_SIZE_NAME: u32 = 0x010b_e5d0;
 const DO_Z_PRE_PASS_NAME: u32 = 0x010b_e5c4;
-
-/// Unconverted `NiPSysData` base methods.
-const PSYS_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_5f00;
-const PSYS_DATA_LINK_OBJECT: u32 = 0x00a7_b7d0;
-const PSYS_DATA_IS_EQUAL: u32 = 0x00c2_4de0;
-const PSYS_DATA_DESTRUCT: u32 = 0x00c2_4ef0;
-const PSYS_DATA_COPY_MEMBERS: u32 = 0x00c2_4f20;
-const PSYS_DATA_LOAD_BINARY: u32 = 0x00c2_5340;
-const PSYS_DATA_SAVE_BINARY: u32 = 0x00c2_5560;
-const PSYS_DATA_GET_VIEWER_STRINGS: u32 = 0x00c2_55b0;
 
 fn strip_at(e: &Engine, this: u32, index: u32) -> u32 {
     e.mem
@@ -163,13 +153,16 @@ fn fill_previous_point(e: &mut Engine, strip: u32, point: i32, previous: u32) {
 
 // Typed from 00a817a0
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(PSYS_DATA_LINK_OBJECT, &args![this, stream]);
+    typed_call!(FAMILY, 0x00a7_b7d0, psys_data::link_object(e, this, stream));
 }
 
 // Typed from 00a817b0
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(PSYS_DATA_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        FAMILY,
+        0x00a7_5f00,
+        psys_data::register_streamables(e, this, stream)
+    )
 }
 
 // Typed from 00c25ee0
@@ -179,7 +172,7 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 
 // Typed from 00c25cd0
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(PSYS_DATA_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(FAMILY, 0x00c2_4de0, psys_data::is_equal(e, this, other)) {
         return false;
     }
     let (mine, theirs) = (this.addr(), other.addr());
@@ -275,7 +268,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     }
     let strips = e.mem.u32(base.wrapping_add(STRIP_LIST));
     ni_free(e, strips);
-    e.call(PSYS_DATA_DESTRUCT, &args![this]);
+    typed_call!(FAMILY, 0x00c2_4ef0, psys_data::destruct(e, this));
 }
 
 // Typed from 00c25f40
@@ -345,7 +338,11 @@ pub fn remove_particle(e: &mut Engine, this: Ptr, index: u32) {
 // Typed from 00c26000
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: u32) {
     let (base, target) = (this.addr(), clone.addr());
-    e.call(PSYS_DATA_COPY_MEMBERS, &args![this, clone, cloning]);
+    typed_call!(
+        FAMILY,
+        0x00c2_4f20,
+        psys_data::copy_members(e, this, clone, Ptr::new(cloning))
+    );
     let maximum = e.mem.u16(base.wrapping_add(MAX_POINT_COUNT));
     e.mem.set_u16(target.wrapping_add(MAX_POINT_COUNT), maximum);
     for offset in [START_CAP_SIZE, END_CAP_SIZE] {
@@ -574,7 +571,7 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
     let stream_addr = stream.addr();
-    e.call(PSYS_DATA_LOAD_BINARY, &args![this, stream]);
+    typed_call!(FAMILY, 0x00c2_5340, psys_data::load_binary(e, this, stream));
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         stream_read(
@@ -613,7 +610,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
     let stream_addr = stream.addr();
-    e.call(PSYS_DATA_SAVE_BINARY, &args![this, stream]);
+    typed_call!(FAMILY, 0x00c2_5560, psys_data::save_binary(e, this, stream));
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         stream_write(e, stream_addr, base.wrapping_add(MAX_POINT_COUNT), 2, slot);
@@ -626,7 +623,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c26630
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let base = this.addr();
-    e.call(PSYS_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c2_55b0,
+        psys_data::get_viewer_strings(e, this, strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
     let maximum = e.mem.u16(base.wrapping_add(MAX_POINT_COUNT));
     let text = viewer_u16(e, MAX_POINT_COUNT_NAME, maximum);

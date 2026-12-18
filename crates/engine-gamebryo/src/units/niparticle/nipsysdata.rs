@@ -382,7 +382,7 @@ pub fn fn_00c24f20(e: &mut Engine, this: Ptr<NiPSysData>, dest: Ptr<NiPSysData>,
         let bytes = capacity(e) << 4;
         memcpy(e, rotations, source, bytes);
     }
-    fn_00a968a0(e, dest, rotations);
+    e.call(0x00a9_68a0, &args![dest, rotations]);
 
     let bytes = capacity(e) * 4;
     let sizes = e.call(ARRAY_ALLOCATE, &args![bytes]).u32();
@@ -433,7 +433,7 @@ pub fn fn_00c24f20(e: &mut Engine, this: Ptr<NiPSysData>, dest: Ptr<NiPSysData>,
         let bytes = u32::from(e.get(this, NiPSysData::m_ucSubTextureOffsetCount)) << 4;
         memcpy(e, offsets, source, bytes);
         let count = e.get(this, NiPSysData::m_ucSubTextureOffsetCount);
-        fn_00a968e0(e, dest, offsets, count);
+        e.call(0x00a9_68e0, &args![dest, offsets, u32::from(count)]);
     }
 
     let mut info = 0;
@@ -520,12 +520,12 @@ pub fn ni_p_sys_data_create_clone(
 ) -> Ptr<NiPSysData> {
     let clone = Ptr::<NiPSysData>::new(e.call(NI_NEW, &args![0x7cu32]).u32());
     if clone.is_null() {
-        fn_00c24f20(e, this, Ptr::NULL, process);
+        e.call(0x00c2_4f20, &args![this, Ptr::NULL, process]);
         return Ptr::NULL;
     }
     e.call(PARTICLES_DATA_CONSTRUCTOR, &args![clone]);
     construct_fields(e, clone);
-    fn_00c24f20(e, this, clone, process);
+    e.call(0x00c2_4f20, &args![this, clone, process]);
     clone
 }
 
@@ -564,7 +564,7 @@ pub fn ni_p_sys_data_load_binary(e: &mut Engine, this: Ptr<NiPSysData>, stream: 
             e.call(QUATERNION_TO_ANGLE_AXIS, &args![quaternion, angle, axis]);
             i = i.wrapping_add(1);
         }
-        fn_00a968a0(e, this, 0);
+        e.call(0x00a9_68a0, &args![this, 0u32]);
     }
 
     let n = u32::from(e.get(this, NiPSysData::m_usVertices));

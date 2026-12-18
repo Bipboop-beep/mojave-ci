@@ -101,7 +101,7 @@ pub fn fn_00c2c080(e: &mut Engine) -> Ptr<NiPSysDragModifier> {
     if object.is_null() {
         return Ptr::NULL;
     }
-    fn_00c2c030(e, object)
+    Ptr::new(e.call(0x00c2_c030, &args![object]).u32())
 }
 
 // Translated from 00c2c450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -218,7 +218,7 @@ pub fn ni_p_sys_drag_modifier_create_clone(
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        fn_00c2c030(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c2_c030, &args![block]).u32())
     };
     e.call(MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
     let axis = NiPSysDragModifier::m_kDragAxis.off;

@@ -16,6 +16,7 @@ const EXTERNAL: &[u32] = &[
     0x00aa_1070,
     0x00aa_10f0,
     0x0045_bb20,
+    0x004a_4c90,
     0x004b_4500,
     0x0043_9ef0,
     0x0043_9e90,
@@ -27,6 +28,15 @@ const EXTERNAL: &[u32] = &[
     0x00a5_9c60,
     0x00a5_d3d0,
     0x00a5_d430,
+    0x00a5_d470,
+    0x00a5_d610,
+    0x00a5_d6e0,
+    0x00a6_9720,
+    0x00a6_9800,
+    0x00a6_98a0,
+    0x00a7_d370,
+    0x00a7_d510,
+    0x00a7_d550,
     0x00a8_9af0,
     0x0096_ae90,
 ];
@@ -55,7 +65,7 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     let kind = c.word(0);
     let populated = c.word(1) != 0;
     let em = e.mem.alloc(0x100);
-    let ctx = e.mem.alloc(0x100);
+    let ctx = e.mem.alloc(0x260);
     let dst = e.mem.alloc(0x100);
     let arr = em + 0x5c;
     let base = e.mem.alloc(31 * 4);
@@ -115,19 +125,28 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         0x00c3_1b10,
         0x00a5_d3d0,
         0x00a5_d430,
-        0x00a8_9af0,
-        0x00c2_23b0,
+        0x00a5_d610,
+        0x00a5_d6e0,
+        0x00a6_41f0,
         0x00a6_45b0,
+        0x00a6_4df0,
+        0x00a6_4ea0,
+        0x00a6_9720,
+        0x00a6_9800,
+        0x00a6_98a0,
+        0x00a8_9af0,
         0x00c2_d6d0,
         0x00a6_3430,
-        0x00c2_2530,
-        0x00c2_2780,
+        0x004a_4c90,
         0x00aa_10f0,
         0x00aa_1460,
         0x00aa_4060,
         0x00ec_658f,
         0x00a5_9c60,
         0x00a7_d330,
+        0x00a7_d370,
+        0x00a7_d510,
+        0x00a7_d550,
         0x00a7_d5e0,
         0x00ec_6130,
         0x0040_6d00,
@@ -137,10 +156,22 @@ fn setup(e: &mut Engine, c: &Case) -> World {
     }
     e.map(0x0120_2000, 4096);
     e.mem.set_u32(ctx, table);
+    let input = e.mem.alloc(0x10);
+    let output = e.mem.alloc(0x10);
+    e.mem.set_u32(input + 8, 0x00ff_3020);
+    e.mem.set_u32(output + 0x0c, 0x00ff_3020);
+    e.register(0x00ff_3020, |_, a| a[2].into_ret());
+    e.mem.set_u32(ctx + 0x24c, input);
+    e.mem.set_u32(ctx + 0x250, output);
     // Viewer strings use ctx as a NiTArray. Reserve space for the base
     // strings, the class and type, and one name per populated slot.
-    e.mem.set_u32(ctx + 4, ctx + 0x20);
-    e.mem.set_u16(ctx + 8, 8);
+    let string_buf = e.mem.alloc(0x100);
+    e.mem.set_u32(ctx + 4, string_buf);
+    e.mem.set_u16(ctx + 8, 32);
+    e.register(0x0096_ad30, |e, a| {
+        e.mem.set_u16(a[0] + 8, a[1] as u16);
+        Ret::default()
+    });
     e.register(0x0096_ae90, |e, a| {
         let index = u16::try_from(a[1]).unwrap();
         store_string(e, a[0], index, a[2]);
@@ -152,7 +183,7 @@ fn setup(e: &mut Engine, c: &Case) -> World {
         Ret::default()
     });
     e.mem.set_u32(table + 0x30, 0x00ff_3010);
-    e.register(0x00c2_26a0, |_, _| true.into_ret());
+    e.register(0x00a5_d470, |_, _| true.into_ret());
     e.register_double(0x00a5_3c30, move |e, a| {
         let found = a[1] == em || (a[1] == obj && kind != 0);
         if found {
@@ -821,6 +852,7 @@ fn is_equal() {
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
             let World { em, ctx, .. } = setup(e, c);
+            e.mem.set_u32(ctx + 8, 0);
             vec![em, ctx]
         })
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])

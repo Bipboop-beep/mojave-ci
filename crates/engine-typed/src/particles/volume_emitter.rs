@@ -17,15 +17,8 @@ const OBJECT_NAME: u32 = 0x08;
 /// The class's vtable and `NiRTTI` record.
 const VTABLE: u32 = 0x010c_0a8c;
 const RTTI: u32 = 0x0120_27d8;
-/// `NiPSysEmitter::LoadBinary` (`00c223b0`), the modifier link thunk (`00c2d6d0`), the modifier's
-/// `ProcessClone` (`00c317e0`), the emitter's `SaveBinary` (`00c22530`), `IsEqual`
-/// (`00c226a0`), `GetViewerStrings` (`00c22780`) and constructor (`00c21fe0`).
-const EMITTER_LOAD_BINARY: u32 = 0x00c2_23b0;
+/// The modifier link thunk (`00c2d6d0`).
 const MODIFIER_LINK_OBJECT_THUNK: u32 = 0x00c2_d6d0;
-const EMITTER_SAVE_BINARY: u32 = 0x00c2_2530;
-const EMITTER_IS_EQUAL: u32 = 0x00c2_26a0;
-const EMITTER_GET_VIEWER_STRINGS: u32 = 0x00c2_2780;
-const EMITTER_CONSTRUCTOR: u32 = 0x00c2_1fe0;
 /// The order the constructor passes on in place of its second word.
 const EMITTER_ORDER: u32 = 0x3e8;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`), `00a645b0` (which reads a link id into the
@@ -69,7 +62,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00c31b20
 /// `NiPSysVolumeEmitter::LoadBinary`: the emitter part, then a link id (the emitter object).
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(EMITTER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_23b0,
+        super::emitter_base::load_binary(e, this, stream)
+    );
     e.call(READ_LINK_ID, &args![stream]);
 }
 
@@ -117,7 +114,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
 /// `NiPSysVolumeEmitter::SaveBinary`: the emitter part, then the emitter object's link id (the
 /// stream's slot +0x30).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(EMITTER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_2530,
+        super::emitter_base::save_binary(e, this, stream)
+    );
     let object = e.mem.u32(this.addr() + EMITTER_OBJECT);
     e.vcall(stream.addr(), SAVE_LINK_ID_SLOT, &args![object]);
 }
@@ -126,7 +127,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `NiPSysVolumeEmitter::IsEqual`: the emitter comparison, then both emitter objects null or both
 /// set (the objects themselves are not compared).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(EMITTER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_26a0,
+        super::emitter_base::is_equal(e, this, other)
+    ) {
         return false;
     }
     let mine = e.mem.u32(this.addr() + EMITTER_OBJECT);
@@ -163,27 +168,29 @@ pub fn constructor(
     life_span_variation: u32,
 ) -> Ptr {
     let q = super::data::quiet;
-    e.call(
-        EMITTER_CONSTRUCTOR,
-        &args![
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_1fe0,
+        super::emitter_base::construct_with_settings(
+            e,
             this,
             name,
             EMITTER_ORDER,
-            q(speed),
-            q(speed_variation),
-            q(declination),
-            q(declination_variation),
-            q(planar_angle),
-            q(planar_angle_variation),
+            f32::from_bits(q(speed)),
+            f32::from_bits(q(speed_variation)),
+            f32::from_bits(q(declination)),
+            f32::from_bits(q(declination_variation)),
+            f32::from_bits(q(planar_angle)),
+            f32::from_bits(q(planar_angle_variation)),
             red,
             green,
             blue,
             alpha,
-            q(radius),
-            q(radius_variation),
-            q(life_span),
-            q(life_span_variation)
-        ],
+            f32::from_bits(q(radius)),
+            f32::from_bits(q(radius_variation)),
+            f32::from_bits(q(life_span)),
+            f32::from_bits(q(life_span_variation))
+        )
     );
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr() + EMITTER_OBJECT, emitter_object);
@@ -194,7 +201,11 @@ pub fn constructor(
 /// `NiPSysVolumeEmitter::GetViewerStrings`: the emitter strings, the class name and, with an
 /// emitter object, "Emitter Object" with the object's name (its fixed string at +8).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(EMITTER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c2_2780,
+        super::emitter_base::get_viewer_strings(e, this, strings)
+    );
     let class_name = e.global::<u32>(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);

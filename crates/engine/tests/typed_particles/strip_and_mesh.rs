@@ -85,7 +85,11 @@ fn make_mesh_data(e: &mut Engine, pool_count: u16, active: u16, vertices: u16) -
     e.mem.set_u16(data + 8, vertices);
     e.mem
         .set_u32(data + 0x20, e.mem.alloc(0x0c * u32::from(vertices).max(1)));
+    e.mem
+        .set_u32(data + 0x4c, e.mem.alloc(4 * u32::from(vertices).max(1)));
     e.mem.set_u16(data + 0x50, active);
+    e.mem
+        .set_u32(data + 0x54, e.mem.alloc(4 * u32::from(vertices).max(1)));
     let infos = e.mem.alloc(0x1c * u32::from(vertices).max(1));
     for i in 0..u32::from(vertices) {
         e.mem
@@ -595,6 +599,7 @@ fn strip_data_mutations_and_serialization_match_translation() {
             let data = e.mem.alloc(0x90);
             e.mem.set_u16(data + 8, case.word(0) as u16);
             let stream = make_stream(e, 0x0a03_0005, &[3, 1.5f32.to_bits(), 2.5f32.to_bits(), 1]);
+            e.mem.set_u32(stream + 4, 19);
             vec![data, stream]
         })
         .run()
@@ -1148,6 +1153,7 @@ fn mesh_data_lifecycle_and_pools_match_translation() {
             setup_cp9_world(e);
             let (data, _) = make_mesh_data(e, 0, 1, 4);
             let stream = make_stream(e, case.word(0), &[6, 1, 2, 0, 3]);
+            e.mem.set_u32(stream + 4, 19);
             vec![data, stream]
         })
         .run()

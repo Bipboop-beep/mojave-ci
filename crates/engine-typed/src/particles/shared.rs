@@ -162,3 +162,23 @@ pub(super) fn load_fixed_string(e: &mut Engine, stream: u32, field: u32) {
     };
     e.call(loader, &args![stream, field]);
 }
+
+/// Shared scalar deleting destructor body for `NiPSysModifier` subclasses that have no extra
+/// owned resources: runs `NiPSysModifier`'s destructor body (`00c31750`) and sized-deletes `size`
+/// bytes when bit 0 of `flags` is set.
+pub(super) fn modifier_scalar_deleting_destructor(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+    size: u32,
+) -> Ptr {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1750,
+        super::modifier_base::destruct(e, this.cast())
+    );
+    if flags & 1 != 0 {
+        crate::nimain::helpers::ni_sized_delete(e, this.addr(), size);
+    }
+    this
+}

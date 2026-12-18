@@ -1,7 +1,7 @@
 //! `NiMeshPSysData` mesh pools, particle lifecycle, cloning, streaming and viewer strings.
 
 use super::shared::{push_viewer_class_name, stream_read, stream_write};
-use super::{data, modifiers, objects, FAMILY};
+use super::{data, modifiers, objects, psys_data, FAMILY};
 use crate::nimain::helpers::{
     add_ref, assign_ref_counted, low_u16, ni_free, ni_new, ni_sized_delete, release_ref,
 };
@@ -37,15 +37,7 @@ const POOL_ALLOCATOR: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
 
-/// Unconverted `NiPSysData` and `NiStream` callees.
-const PSYS_DATA_REGISTER_STREAMABLES: u32 = 0x00a7_5f00;
-const PSYS_DATA_LINK_OBJECT: u32 = 0x00a7_b7d0;
-const PSYS_DATA_IS_EQUAL: u32 = 0x00c2_4de0;
-const PSYS_DATA_DESTRUCT: u32 = 0x00c2_4ef0;
-const PSYS_DATA_COPY_MEMBERS: u32 = 0x00c2_4f20;
-const PSYS_DATA_LOAD_BINARY: u32 = 0x00c2_5340;
-const PSYS_DATA_SAVE_BINARY: u32 = 0x00c2_5560;
-const PSYS_DATA_GET_VIEWER_STRINGS: u32 = 0x00c2_55b0;
+/// Unconverted `NiStream` callees.
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const READ_LINK_ID: u32 = 0x00a6_45b0;
 
@@ -172,10 +164,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
 
 // Typed from 00c30940
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> bool {
-    if !e
-        .call(PSYS_DATA_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
-    {
+    if !typed_call!(
+        FAMILY,
+        0x00a7_5f00,
+        psys_data::register_streamables(e, this, Ptr::new(stream))
+    ) {
         return false;
     }
     let meshes = e.mem.u32(this.addr().wrapping_add(PARTICLE_MESHES));
@@ -185,7 +178,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> bool {
 
 // Typed from 00c30970
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(PSYS_DATA_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(FAMILY, 0x00c2_4de0, psys_data::is_equal(e, this, other)) {
         return false;
     }
     let meshes = e.mem.u32(this.addr().wrapping_add(PARTICLE_MESHES));
@@ -218,7 +211,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     if meshes != 0 {
         release_ref(e, meshes);
     }
-    e.call(PSYS_DATA_DESTRUCT, &args![this]);
+    typed_call!(FAMILY, 0x00c2_4ef0, psys_data::destruct(e, this));
 }
 
 // Typed from 00c30a90
@@ -244,7 +237,11 @@ pub fn resolve_added_particles(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c30ae0
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: u32) {
-    e.call(PSYS_DATA_COPY_MEMBERS, &args![this, clone, cloning]);
+    typed_call!(
+        FAMILY,
+        0x00c2_4f20,
+        psys_data::copy_members(e, this, clone, Ptr::new(cloning))
+    );
     let meshes = e.mem.u32(this.addr().wrapping_add(PARTICLE_MESHES));
     let copy = e.vcall(meshes, CREATE_CLONE_SLOT, &args![cloning]).u32();
     assign_ref_counted(e, clone.addr().wrapping_add(PARTICLE_MESHES), copy);
@@ -255,7 +252,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: u32) {
 
 // Typed from 00c30b70
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(PSYS_DATA_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00a7_b7d0,
+        psys_data::link_object(e, this, Ptr::new(stream))
+    );
     let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     assign_ref_counted(e, this.addr().wrapping_add(PARTICLE_MESHES), object);
 }
@@ -307,7 +308,7 @@ pub fn factory(e: &mut Engine) -> u32 {
 // Typed from 00c30cc0
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(PSYS_DATA_SAVE_BINARY, &args![this, stream]);
+    typed_call!(FAMILY, 0x00c2_5560, psys_data::save_binary(e, this, stream));
     e.with_stack(0x0c, |e, frame| {
         let (first, second, argument) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);
         let stream_addr = stream.addr();
@@ -470,7 +471,7 @@ pub fn set_num_generations(e: &mut Engine, this: Ptr, count: u32) {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
     let stream_addr = stream.addr();
-    e.call(PSYS_DATA_LOAD_BINARY, &args![this, stream]);
+    typed_call!(FAMILY, 0x00c2_5340, psys_data::load_binary(e, this, stream));
     if e.mem.u32(stream_addr.wrapping_add(STREAM_VERSION)) <= POOL_DATA_VERSION {
         let vertices = u32::from(e.mem.u16(base.wrapping_add(DATA_VERTICES)));
         e.mem
@@ -524,6 +525,10 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00c31210
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(PSYS_DATA_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c2_55b0,
+        psys_data::get_viewer_strings(e, this, strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
 }
