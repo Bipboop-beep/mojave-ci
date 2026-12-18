@@ -63,7 +63,6 @@ const SHADER_MAP_STEP: u32 = 0x00b5_7f20;
 const SHADER_GET_IMPL: u32 = 0x00cc_0760;
 const REGISTER_D3D_SHADER: u32 = 0x00e7_52b0;
 const PURGE_ALL_D3D_SHADERS: u32 = 0x00e7_5380;
-const SET_D3D_RENDERER: u32 = 0x00e8_18d0;
 const PROGRAM_FACTORY_INSTANCE: u32 = 0x00e9_2eb0;
 const FIRST_PROGRAM_DIRECTORY: u32 = 0x00e9_2fe0;
 const NEXT_PROGRAM_DIRECTORY: u32 = 0x00e9_3000;
@@ -77,7 +76,7 @@ fn release_if_non_null(e: &mut Engine, object: u32) {
     }
 }
 
-fn map_remove_all(e: &mut Engine, map: u32) {
+pub(super) fn map_remove_all(e: &mut Engine, map: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00b6_01a0,
@@ -85,7 +84,7 @@ fn map_remove_all(e: &mut Engine, map: u32) {
     );
 }
 
-fn map_remove_at(e: &mut Engine, map: u32, key: u32) {
+pub(super) fn map_remove_at(e: &mut Engine, map: u32, key: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00e9_1fd0,
@@ -150,7 +149,7 @@ fn string_map_destruct(e: &mut Engine, this: Ptr, tables: [u32; 3]) {
     ni_free(e, buckets);
 }
 
-fn map_free(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub(super) fn map_free(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
     ni_free(e, buckets);
     if flags & 1 != 0 {
@@ -159,7 +158,7 @@ fn map_free(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     this
 }
 
-fn map_level_down(e: &mut Engine, this: Ptr, table: u32) {
+pub(super) fn map_level_down(e: &mut Engine, this: Ptr, table: u32) {
     e.mem.set_u32(this.addr(), table);
     map_remove_all(e, this.addr());
 }
@@ -424,7 +423,15 @@ pub fn retrieve_shader(
                     let renderer = e.mem.u32(base.wrapping_add(0x24));
                     e.call(REGISTER_D3D_SHADER, &args![renderer, shader]);
                     let renderer = e.mem.u32(base.wrapping_add(0x24));
-                    e.call(SET_D3D_RENDERER, &args![shader, renderer]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00e8_18d0,
+                        super::d3d_shader_interface::set_d3d_renderer(
+                            e,
+                            Ptr::new(shader),
+                            renderer
+                        )
+                    );
                     break;
                 }
                 library = e.vcall(base, 0x3c, &args![]).u32();
@@ -569,7 +576,11 @@ pub fn restore_all_shader_renderer_data(e: &mut Engine, this: Ptr) {
             let shader = e.mem.u32(value);
             if shader != 0 && !e.vcall(shader, 0x48, &args![]).bool() {
                 let renderer = e.mem.u32(base.wrapping_add(0x24));
-                e.call(SET_D3D_RENDERER, &args![shader, renderer]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00e8_18d0,
+                    super::d3d_shader_interface::set_d3d_renderer(e, Ptr::new(shader), renderer)
+                );
                 e.vcall(shader, 0xd0, &args![]);
                 let renderer = e.mem.u32(base.wrapping_add(0x24));
                 e.call(REGISTER_D3D_SHADER, &args![renderer, shader]);

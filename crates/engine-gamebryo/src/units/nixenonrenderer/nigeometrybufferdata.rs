@@ -215,7 +215,7 @@ pub fn ni_geometry_buffer_data_scalar_deleting_destructor(
     this: Ptr<NiGeometryBufferData>,
     flags: u32,
 ) -> Ptr<NiGeometryBufferData> {
-    fn_00e8f0f0(e, this);
+    e.call(0x00e8_f0f0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }

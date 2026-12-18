@@ -17,7 +17,6 @@ const RENDER_STATE_SETUP: u32 = 0x00e8_bb70;
 const PASS_LOAD: u32 = 0x00e8_04d0;
 const PASS_MAKE: u32 = 0x00e7_f5d0;
 const PASS_SETUP: u32 = 0x00e7_f430;
-const STAGE_CREATE: u32 = 0x00e7_edf0;
 const STAGE_STATE_SET: u32 = 0x00e8_8fc0;
 const UPDATE_PIPELINE_TAIL: u32 = 0x00e7_cac0;
 
@@ -246,7 +245,11 @@ pub fn default_shader_add_texture_stage(e: &mut Engine, this: Ptr, map: u32, ind
     e.with_stack(4, |e, local| {
         let stage_at = local.addr();
         e.mem.set_u32(stage_at, 0);
-        e.call(STAGE_CREATE, &args![stage_at]);
+        typed_call!(
+            super::FAMILY,
+            0x00e7_edf0,
+            super::d3d_shader_declaration::create_new_stage(e, Ptr::new(stage_at))
+        );
         let stage = e.mem.u32(stage_at);
         set_stage_state(e, stage, 0x1c, 1);
         let texture = if map != 0 { e.mem.u32(map + 8) } else { 0 };

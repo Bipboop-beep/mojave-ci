@@ -42,12 +42,16 @@ pub mod constant_map;
 pub mod constants;
 pub mod creators;
 pub mod d3d_default_shader;
+pub mod d3d_geometry_buffers;
 pub mod d3d_geometry_group;
 pub mod d3d_hlsl_shaders;
 pub mod d3d_pass;
 pub mod d3d_program_cache;
+pub mod d3d_program_creators;
 pub mod d3d_shader;
+pub mod d3d_shader_declaration;
 pub mod d3d_shader_factory;
+pub mod d3d_shader_interface;
 pub mod distant_tree;
 pub mod effects;
 pub mod geometry;
@@ -561,12 +565,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     ];
     all.extend(constant_map::funcs());
     all.extend(d3d_default_shader::funcs());
+    all.extend(d3d_geometry_buffers::funcs());
     all.extend(d3d_geometry_group::funcs());
     all.extend(d3d_hlsl_shaders::funcs());
     all.extend(d3d_pass::funcs());
     all.extend(d3d_program_cache::funcs());
+    all.extend(d3d_program_creators::funcs());
     all.extend(d3d_shader::funcs());
+    all.extend(d3d_shader_declaration::funcs());
     all.extend(d3d_shader_factory::funcs());
+    all.extend(d3d_shader_interface::funcs());
     all
 }
 

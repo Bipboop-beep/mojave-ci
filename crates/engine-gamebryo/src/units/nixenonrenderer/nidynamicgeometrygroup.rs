@@ -278,7 +278,7 @@ fn new_buffer_data(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    ni_geometry_buffer_data_construct(e, Ptr::new(block)).addr()
+    e.call(0x00e9_47c0, &args![block]).u32()
 }
 
 // Translated from 00e953c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -438,7 +438,9 @@ pub fn ni_dynamic_geometry_group_create_chip(
             e.mem.set_u32(record_slot, record);
             if record == 0 {
                 let device = e.mem.u32(base.wrapping_add(8));
-                let made = fn_00e95230(e, 0x800, device, 0, 0);
+                let made = e
+                    .call(0x00e9_5230, &args![0x800u32, device, 0u32, 0u32])
+                    .u32();
                 let cursor = e.mem.u32(base.wrapping_add(0x4c));
                 e.mem.set_u32(record_slot, made);
                 e.call(
@@ -497,7 +499,9 @@ pub fn ni_dynamic_geometry_group_create_chip(
             .bool();
         if !found || e.mem.u32(record_slot) == 0 {
             let device = e.mem.u32(base.wrapping_add(8));
-            let made = fn_00e95230(e, 0x800, device, key_word, 0);
+            let made = e
+                .call(0x00e9_5230, &args![0x800u32, device, key_word, 0u32])
+                .u32();
             e.mem.set_u32(record_slot, made);
             e.call(
                 MAP_SET_AT_00B57EA0,
@@ -727,7 +731,7 @@ pub fn fn_00e95b10(e: &mut Engine) -> u32 {
         e.mem.set_u32(GROUP_0126FA38, 0);
         return 0;
     }
-    let group = fn_00e957b0(e, Ptr::new(block)).addr();
+    let group = e.call(0x00e9_57b0, &args![block]).u32();
     e.mem.set_u32(GROUP_0126FA38, group);
     group
 }
@@ -741,7 +745,7 @@ pub fn ni_dynamic_geometry_group_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e95880(e, this);
+    e.call(0x00e9_5880, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x50u32]);
     }

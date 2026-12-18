@@ -10,7 +10,6 @@ const MANAGER_SIZE: u32 = 0x1c;
 const SHARED_GROUP_CLEANUP: u32 = 0x00e9_4290;
 const MAKE_STATIC_GROUP: u32 = 0x00e9_4c00;
 const MAKE_UNSHARED_GROUP: u32 = 0x00e9_4d70;
-const MAKE_DYNAMIC_GROUP: u32 = 0x00e9_5b10;
 const SET_REALLOC: u32 = 0x00a3_11e0;
 
 const PARTITION_STRIDE: u32 = 0x2c;
@@ -191,13 +190,16 @@ pub fn create_manager(e: &mut Engine, device: u32, second: u32) -> u32 {
 // Typed from 00e88f10
 pub fn create_group(e: &mut Engine, this: Ptr, group_type: u32) -> u32 {
     let base = this.addr();
-    let maker = match group_type {
-        0 => MAKE_STATIC_GROUP,
-        1 => MAKE_UNSHARED_GROUP,
-        2 => MAKE_DYNAMIC_GROUP,
+    let group = match group_type {
+        0 => e.call(MAKE_STATIC_GROUP, &args![]).u32(),
+        1 => e.call(MAKE_UNSHARED_GROUP, &args![]).u32(),
+        2 => typed_call!(
+            super::FAMILY,
+            0x00e9_5b10,
+            super::d3d_geometry_buffers::dynamic_group_create(e)
+        ),
         _ => return 0,
     };
-    let group = e.call(maker, &args![]).u32();
     if group == 0 {
         return 0;
     }

@@ -130,7 +130,7 @@ const NI_SHADER_DESTRUCT_00A8F490: u32 = 0x00a8_f490;
 /// destructor, `thiscall`, no stack words. Stores the table `010ef39c`, clears the renderer
 /// (+0x18) and the library (+0x1c), releases the held device (+0x14, slot 8) and clears it,
 /// then runs the `NiShader` destructor `00a8f490` (a tail jump).
-pub fn fn_00e81a50(e: &mut Engine, this: Ptr) {
+fn destruct_shader_interface_body(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let held = e.mem.u32(base.wrapping_add(0x14));
     e.mem.set_u32(base, SHADER_INTERFACE_VTABLE_010EF39C);
@@ -141,6 +141,10 @@ pub fn fn_00e81a50(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u32(base.wrapping_add(0x14), 0);
     e.call(NI_SHADER_DESTRUCT_00A8F490, &args![base]);
+}
+
+pub fn fn_00e81a50(e: &mut Engine, this: Ptr) {
+    destruct_shader_interface_body(e, this);
 }
 
 /// The renderer global (`011f4748`) and `NiShader::Initialize` (`00a8f3d0`, engine map;
@@ -158,7 +162,7 @@ pub fn ni_d3d_shader_interface_initialize(e: &mut Engine, this: Ptr) -> u32 {
     if renderer == 0 {
         return 0;
     }
-    ni_d3d_shader_interface_set_d3d_renderer(e, this, renderer);
+    e.call(0x00e8_18d0, &args![this, renderer]);
     e.call(NI_SHADER_INITIALIZE_00A8F3D0, &args![this]).u32()
 }
 
@@ -205,7 +209,7 @@ pub fn ni_d3d_shader_interface_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e81a50(e, this);
+    destruct_shader_interface_body(e, this);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x24u32]);
     }

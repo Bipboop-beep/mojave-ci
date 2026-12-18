@@ -150,11 +150,11 @@ fn default_shader_lifecycle_and_pipeline() {
         d3d_default_shader::default_shader_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_10f0, 0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0, 0x00aa_1460, 0x00a8_f490])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let empty = setup_base(e);
-        for addr in [0x00aa_10f0, 0x00aa_1460, 0x00e7_f6b0, 0x00e8_1a50] {
+        for addr in [0x00aa_10f0, 0x00aa_1460, 0x00e7_f6b0, 0x00a8_f490] {
             e.register(addr, |_, _| Ret::default());
         }
         let this = e.mem.alloc(0x60);
@@ -298,11 +298,14 @@ fn default_shader_pass_stages_and_misc() {
         let stage = e.mem.alloc(0x70);
         let cache = e.mem.alloc(0x80);
         e.mem.set_u32(stage + 0x10, cache);
-        e.mem.set_u32(stage + 0x60, 1);
-        e.register_double(0x00e7_edf0, move |e, a| {
-            e.mem.set_u32(a[0], stage);
-            Ret::default()
-        });
+        e.mem.set_u32(stage + 0x60, 0);
+        let pool = e.mem.alloc(0x18);
+        let elements = e.mem.alloc(8);
+        e.mem.set_u32(elements, stage);
+        e.mem.set_u32(pool, elements);
+        e.mem.set_u32(pool + 8, 1);
+        e.mem.set_u32(pool + 0x10, 4);
+        e.mem.set_u32(0x0126_f6cc, pool);
         let this = e.mem.alloc(0x60);
         e.mem.set_u8(this + 0x3d, c.word(1).to_le_bytes()[0]);
         e.mem.set_u32(this + 0x44, 4);
@@ -602,15 +605,18 @@ fn geometry_group_manager_all_eleven() {
         d3d_geometry_group::create_group(Ptr, u32) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
         let group = e.mem.alloc(0x10);
         let mode = c.word(1);
         let ret_group = if mode == 0 { 0 } else { group };
-        for maker in [0x00e9_4c00, 0x00e9_4d70, 0x00e9_5b10] {
+        for maker in [0x00e9_4c00, 0x00e9_4d70] {
             e.register_double(maker, move |_, _| ret_group.into_ret());
         }
+        e.mem.set_u32(0x0126_fa38, ret_group);
+        e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
         e.register(0x00a3_11e0, |e, a| {
             let new_arr = e.mem.alloc(4 * a[1].max(1));
             e.mem.set_u32(a[0], new_arr);
@@ -749,10 +755,11 @@ fn pixel_and_hlsl_shaders_all_twenty() {
         d3d_hlsl_shaders::pixel_shader_destruct(Ptr)
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00aa_10f0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00e9_37c0, 0x00e6_99c0, 0x00e8_9840] {
+        for addr in [0x00e9_37c0, 0x00e6_99c0, 0x00aa_10f0] {
             e.register(addr, |_, _| Ret::default());
         }
         let ps = e.mem.alloc(0x38);
@@ -1000,7 +1007,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e8_9ac0, |_, _| Ret::default());
+        e.register(0x00e6_9a00, |_, _| Ret::default());
         let vs = e.mem.alloc(0x50);
         if c.word(0) != 0 {
             let tbl = e.mem.alloc(8);
@@ -1019,7 +1026,7 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .family(&SHADER)
     .setup(|e, _| {
         setup_base(e);
-        e.register(0x00e8_9ad0, |_, _| 0x66u32.into_ret());
+        e.register(0x00e9_2ed0, |_, _| 0x66u32.into_ret());
         vec![0x1000]
     })
     .run()
@@ -1080,9 +1087,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Of(&[1, 3, 5, 8, 11])])
     .setup(|e, c| {
         let empty = setup_base(e);
-        for addr in [0x00e8_9ae0, 0x00e8_9b10, 0x00e8_9b40] {
-            e.register(addr, |_, _| 1u32.into_ret());
-        }
         e.register(0x00ee_6dd4, |_, a| a[0].into_ret());
         let tbl = e.mem.alloc(8);
         e.mem.set_u32(tbl, OBJ_VT);
@@ -1116,7 +1120,6 @@ fn pixel_and_hlsl_shaders_all_twenty() {
     .inputs(&[Input::Of(&[0x10, 0x22]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         let empty = setup_base(e);
-        e.register(0x00e8_9b10, |_, _| 1u32.into_ret());
         e.register(0x00ee_6dd4, |_, a| a[0].into_ret());
         let hr = if c.word(2) != 0 { 0x8000_0001 } else { 0 };
         e.register_double(OBJ_SLOT_BASE + 0x178, move |_, _| hr.into_ret());
@@ -1227,6 +1230,7 @@ fn d3d_shader_lifecycle_and_setup() {
 
     Diff::new(entry!(0x00e8_06c0, d3d_shader::destruct(Ptr)))
         .family(&SHADER)
+        .goes_by_address(&[0x00a8_f490])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let empty = setup_base(e);
@@ -1234,7 +1238,7 @@ fn d3d_shader_lifecycle_and_setup() {
             e.mem.set_u32(factory, OBJ_VT);
             e.mem.set_u32(0x0126_fa0c, factory);
             e.register(0x00cc_0760, |_, _| 2u32.into_ret());
-            for addr in [0x00e7_5310, 0x00e7_f6b0, 0x00e8_1a50] {
+            for addr in [0x00e7_5310, 0x00e7_f6b0, 0x00a8_f490] {
                 e.register(addr, |_, _| Ret::default());
             }
             let this = e.mem.alloc(0x40);
@@ -1262,11 +1266,11 @@ fn d3d_shader_lifecycle_and_setup() {
         d3d_shader::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_1460, 0x00a8_f490])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let empty = setup_base(e);
-        for addr in [0x00e7_f6b0, 0x00e8_1a50, 0x00aa_1460] {
+        for addr in [0x00e7_f6b0, 0x00a8_f490, 0x00aa_1460] {
             e.register(addr, |_, _| Ret::default());
         }
         let this = e.mem.alloc(0x40);

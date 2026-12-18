@@ -614,24 +614,26 @@ fn retrieve_release_restore_and_library_ops() {
         setup_factory_world(e);
         e.register(0x00aa_0020, |_, _| 0u32.into_ret());
         e.register(0x00e7_52b0, |_, _| Ret::default());
-        e.register(0x00e8_18d0, |_, _| Ret::default());
         let log = e.mem.alloc(8);
         e.mem.set_u32(log, OBJ_VT);
         e.mem.set_u32(0x011f_6388, log);
         let lib = e.mem.alloc(8);
         e.mem.set_u32(lib, OBJ_VT);
+        let sh_a = e.mem.alloc(0x30);
+        let sh_b = e.mem.alloc(0x30);
+        let renderer = e.mem.alloc(0x900);
         let mode = c.word(0);
         e.register_double(OBJ_SLOT_BASE + 0x38, move |_, _| lib.into_ret());
         e.register_double(OBJ_SLOT_BASE + 8, move |_, _| {
-            (if mode == 3 { 0x5adeu32 } else { 0 }).into_ret()
+            (if mode == 3 { sh_a } else { 0 }).into_ret()
         });
         e.register_double(OBJ_SLOT_BASE + 0xc, move |_, _| {
-            (if mode == 2 { 0x5adfu32 } else { 0 }).into_ret()
+            (if mode == 2 { sh_b } else { 0 }).into_ret()
         });
         let this = e.mem.alloc(0x100);
         e.mem.set_u32(this, OBJ_VT);
         if mode != 0 {
-            e.mem.set_u32(this + 0x24, 0x7000);
+            e.mem.set_u32(this + 0x24, renderer);
         }
         let name = if mode == 1 {
             0
@@ -720,10 +722,10 @@ fn retrieve_release_restore_and_library_ops() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_factory_world(e);
-        e.register(0x00e8_18d0, |_, _| Ret::default());
         e.register(0x00e7_52b0, |_, _| Ret::default());
-        let sh = e.mem.alloc(8);
+        let sh = e.mem.alloc(0x30);
         e.mem.set_u32(sh, OBJ_VT);
+        let renderer = e.mem.alloc(0x900);
         e.register_double(0x00b5_7f20, move |e, a| {
             e.mem.set_u32(a[1], 0);
             e.mem.set_u32(a[3], sh);
@@ -737,7 +739,7 @@ fn retrieve_release_restore_and_library_ops() {
         e.mem.set_u32(map + 8, buckets);
         let this = e.mem.alloc(0x40);
         if c.word(0) >= 1 {
-            e.mem.set_u32(this + 0x24, 0x7000);
+            e.mem.set_u32(this + 0x24, renderer);
         }
         if c.word(0) == 2 {
             e.mem.set_u32(this + 0x28, map);

@@ -21,7 +21,6 @@ const GET_FIXED_STRING: u32 = 0x00a5_b690;
 const GET_SHADER_IMPL: u32 = 0x00cc_0760;
 const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
 const RELEASE_STATE_BLOCK: u32 = 0x00e7_f6b0;
-const SHADER_INTERFACE_DESTRUCT: u32 = 0x00e8_1a50;
 const RENDERER_SETUP_SKINNED: u32 = 0x00e6_fda0;
 const SET_STAGE_STATE: u32 = 0x00e8_8fc0;
 
@@ -266,7 +265,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
             release_ref(e, object);
         }
     }
-    e.call(SHADER_INTERFACE_DESTRUCT, &args![base]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_1a50,
+        super::d3d_shader_interface::destruct(e, Ptr::new(base))
+    );
 }
 
 // Typed from 00e807d0

@@ -9,14 +9,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const PIXEL_SHADER_VTABLE: u32 = 0x010e_f7d4;
 const FACTORY_REMOVE_PIXEL_SHADER: u32 = 0x00e9_37c0;
 const PURGE_PIXEL_SHADER: u32 = 0x00e6_99c0;
-const SHADER_PROGRAM_DESTRUCT: u32 = 0x00e8_9840;
 const RECREATE_PIXEL_SHADER: u32 = 0x00e9_2f30;
-
-const VERTEX_DESTROY_RENDERER_DATA: u32 = 0x00e8_9ac0;
-const VERTEX_RECREATE_RENDERER_DATA: u32 = 0x00e8_9ad0;
-const VERTEX_BOOL_SETTER: u32 = 0x00e8_9ae0;
-const VERTEX_FLOAT_SETTER: u32 = 0x00e8_9b10;
-const VERTEX_INT_SETTER: u32 = 0x00e8_9b40;
 
 const PIXEL_NOT_FOUND_FMT: u32 = 0x010f_13f0;
 const PIXEL_ARRAY_NOT_FOUND_FMT: u32 = 0x010f_1438;
@@ -66,7 +59,7 @@ impl HlslStage {
     }
 }
 
-fn state_device(e: &Engine, state: u32) -> u32 {
+pub(super) fn state_device(e: &Engine, state: u32) -> u32 {
     e.mem.u32(state.wrapping_add(RENDER_STATE_DEVICE_OFFSET))
 }
 
@@ -249,24 +242,42 @@ fn hlsl_set_shader_constant(
                 0x00e8_98e0,
                 set_pixel_shader_constant_b(e, Ptr::new(state), register, data, registers, 0)
             ),
-            (HlslStage::Vertex, 4..=7 | 10) => e
-                .call(
-                    VERTEX_FLOAT_SETTER,
-                    &args![state, register, data, registers, 0u32],
+            (HlslStage::Vertex, 4..=7 | 10) => typed_call!(
+                super::FAMILY,
+                0x00e8_9b10,
+                super::d3d_shader_interface::renderer_set_vs_constant_f(
+                    e,
+                    Ptr::new(state),
+                    register,
+                    data,
+                    registers,
+                    0
                 )
-                .bool(),
-            (HlslStage::Vertex, 3) => e
-                .call(
-                    VERTEX_INT_SETTER,
-                    &args![state, register, data, registers, 0u32],
+            ),
+            (HlslStage::Vertex, 3) => typed_call!(
+                super::FAMILY,
+                0x00e8_9b40,
+                super::d3d_shader_interface::renderer_set_vs_constant_i(
+                    e,
+                    Ptr::new(state),
+                    register,
+                    data,
+                    registers,
+                    0
                 )
-                .bool(),
-            (HlslStage::Vertex, 1) => e
-                .call(
-                    VERTEX_BOOL_SETTER,
-                    &args![state, register, data, registers, 0u32],
+            ),
+            (HlslStage::Vertex, 1) => typed_call!(
+                super::FAMILY,
+                0x00e8_9ae0,
+                super::d3d_shader_interface::renderer_set_vs_constant_b(
+                    e,
+                    Ptr::new(state),
+                    register,
+                    data,
+                    registers,
+                    0
                 )
-                .bool(),
+            ),
             _ => false,
         }
     })
@@ -341,7 +352,11 @@ pub fn pixel_shader_destruct(e: &mut Engine, this: Ptr) {
         e.call(PURGE_PIXEL_SHADER, &args![renderer, this]);
     }
     e.mem.set_u32(base + 0x2c, 0);
-    e.call(SHADER_PROGRAM_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_9840,
+        super::d3d_shader_interface::program_destruct(e, this)
+    );
 }
 
 // Typed from 00e899a0
@@ -534,12 +549,20 @@ pub fn hlsl_vertex_shader_destroy_renderer_data(e: &mut Engine, this: Ptr) {
         e.vcall(table, SLOT_COM_RELEASE, &args![]);
         e.mem.set_u32(base.wrapping_add(VERTEX_TABLE_OFFSET), 0);
     }
-    e.call(VERTEX_DESTROY_RENDERER_DATA, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_9ac0,
+        super::d3d_shader_interface::vertex_shader_destroy_renderer_data(e, this)
+    );
 }
 
 // Typed from 00e97240
 pub fn hlsl_vertex_shader_recreate_renderer_data(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(VERTEX_RECREATE_RENDERER_DATA, &args![this]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00e8_9ad0,
+        super::d3d_shader_interface::vertex_shader_recreate_renderer_data(e, this)
+    )
 }
 
 // Typed from 00e97250
@@ -613,12 +636,18 @@ pub fn hlsl_vertex_shader_set_shader_constant_array(
             let registers = e.mem.u32(entry.wrapping_add(0x20));
             let register = e.mem.u32(entry.wrapping_add(0x1c));
             let state = e.mem.u32(base.wrapping_add(0x28));
-            return e
-                .call(
-                    VERTEX_FLOAT_SETTER,
-                    &args![state, register, data, registers, 0u32],
+            return typed_call!(
+                super::FAMILY,
+                0x00e8_9b10,
+                super::d3d_shader_interface::renderer_set_vs_constant_f(
+                    e,
+                    Ptr::new(state),
+                    register,
+                    data,
+                    registers,
+                    0
                 )
-                .bool();
+            );
         }
         let mut register = e.mem.u32(entry.wrapping_add(0x1c));
         let mut source = data;

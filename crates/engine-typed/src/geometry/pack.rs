@@ -32,13 +32,13 @@ const FTOL2: u32 = 0x00ec_62c0;
 type Entry = Ptr<PackerEntry>;
 
 /// The packer entry's vertex count, as a converter reads it before each vertex.
-fn vertex_count(e: &Engine, entry: Entry) -> u16 {
+pub(crate) fn vertex_count(e: &Engine, entry: Entry) -> u16 {
     e.get(entry, PackerEntry::usCount)
 }
 
 /// The source element of vertex `vertex` through the 16-bit index array: the index times the source
 /// stride (read here) on from the source.
-fn indexed(e: &Engine, entry: Entry, index: u32, source: u32, vertex: u16) -> u32 {
+pub(crate) fn indexed(e: &Engine, entry: Entry, index: u32, source: u32, vertex: u16) -> u32 {
     let at = u32::from(e.mem.u16(index.wrapping_add(u32::from(vertex) * 2)));
     at.wrapping_mul(e.get(entry, PackerEntry::uiSourceStride))
         .wrapping_add(source)
@@ -47,7 +47,7 @@ fn indexed(e: &Engine, entry: Entry, index: u32, source: u32, vertex: u16) -> u3
 /// A converter without a source: each vertex's slot filled with `byte` (`memset` of the size a vertex,
 /// read before the first and again after each), the destination stepping by its stride. Answers the
 /// bytes written.
-fn fill_vertices(e: &mut Engine, entry: Entry, byte: u32) -> u32 {
+pub(crate) fn fill_vertices(e: &mut Engine, entry: Entry, byte: u32) -> u32 {
     let mut destination = e.get(entry, PackerEntry::pDestination);
     if vertex_count(e, entry) == 0 {
         return 0;
@@ -176,7 +176,7 @@ pub fn copy_narrower(e: &mut Engine, entry: u32) -> u32 {
 }
 
 /// Clears `count` words from `at` on (`REP STOSD`).
-fn zero_words(e: &mut Engine, at: u32, count: u16) {
+pub(crate) fn zero_words(e: &mut Engine, at: u32, count: u16) {
     for word in 0..u32::from(count) {
         e.mem.set_u32(at.wrapping_add(4 * word), 0);
     }

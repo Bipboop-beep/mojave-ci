@@ -242,15 +242,18 @@ fn bs_shader_precipitation_pass() {
         let w = world(e);
         e.map(0x0120_0000, 0x1000);
         let stage = w.stage;
-        e.mem.set_u32(stage + 0x60, case.word(0));
+        e.mem.set_u32(stage + 0x60, case.word(0).saturating_sub(1));
+        let pool = e.mem.alloc(0x18);
+        let elements = e.mem.alloc(8);
+        e.mem.set_u32(elements, stage);
+        e.mem.set_u32(pool, elements);
+        e.mem.set_u32(pool + 8, 1);
+        e.mem.set_u32(pool + 0x10, 4);
+        e.mem.set_u32(0x0126_f6cc, pool);
         e.register(super::VT_FN + 0x10, |_, _| Ret::default());
         for addr in [0x00e8_04d0, 0x00be_0cf0] {
             e.register(addr, |_, _| Ret::default());
         }
-        e.register_double(0x00e7_edf0, move |e, a| {
-            e.mem.set_u32(a[0], stage);
-            Ret::default()
-        });
         e.register(0x00e7_f5d0, |_, _| ret(0x0c06_0000));
         e.register(0x00e7_f430, |_, _| Ret::default());
         e.register(0x00e7_ecd0, |_, _| Ret::default());

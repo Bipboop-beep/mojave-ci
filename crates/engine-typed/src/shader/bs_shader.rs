@@ -221,7 +221,6 @@ pub fn start_pass_384(e: &mut Engine, this: Ptr) {
 /// (`00e7edf0`), default set-up (`00be0cf0`), filter mode (`00e7def0`) and set on the pass
 /// (`00e802b0`); the pass's render-state block maker (`00e7f5d0`) and setter (`00e7f430`).
 const NEW_PASS: u32 = 0x00e8_04d0;
-const CREATE_NEW_STAGE: u32 = 0x00e7_edf0;
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 const NEW_RENDER_STATES: u32 = 0x00e7_f5d0;
 const SET_RENDER_STATE: u32 = 0x00e7_f430;
@@ -286,7 +285,11 @@ pub fn precipitation_pass(e: &mut Engine, _this: Ptr) -> bool {
         let local = local.addr();
         e.mem.set_u32(local, 0);
         e.call(NEW_PASS, &args![PASS]);
-        e.call(CREATE_NEW_STAGE, &args![local]);
+        typed_call!(
+            FAMILY,
+            0x00e7_edf0,
+            super::d3d_shader_declaration::create_new_stage(e, Ptr::new(local))
+        );
         let stage = e.mem.u32(local);
         e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 3u32, 2u32, 1u32]);
         let stage = e.mem.u32(local);

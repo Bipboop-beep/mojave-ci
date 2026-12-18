@@ -144,7 +144,7 @@ pub fn ni_d3d_shader_program_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e89840(e, this);
+    e.call(0x00e8_9840, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0x2cu32]);
     }
