@@ -5,7 +5,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 // Typed from 00c681b0
 pub fn bhk_on_startup_callback_operator(e: &mut Engine) {
     const RECORD: u32 = 0x0126_7830;
-    e.call(0x00c6_8050, &args![Ptr::<()>::new(RECORD)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8050, crate::havok::world_object_updates::bhkworld_world::bhk_tasklet_manager_callback_bhk_thread_state_create_thread_memory(e,crate::word_as(Ptr::<()>::new(RECORD))));
 }
 
 // Typed from 00c68a00

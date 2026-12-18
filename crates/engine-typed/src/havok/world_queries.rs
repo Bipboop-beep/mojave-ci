@@ -3861,10 +3861,7 @@ pub fn bhk_world_update(e: &mut Engine, this: Ptr<BhkWorld>) -> bool {
         let factor = e.global::<f32>(GLOBAL_STEP_FACTOR) as f64;
         e.set_global(GLOBAL_STEP_DELTA, to_float(scale * factor));
         let step_time = e.global::<f32>(GLOBAL_STEP_TIME);
-        {
-            let parameters = args![this, step_time];
-            e.inline_helper().call(0x00c6_a540, &parameters);
-        };
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a540, crate::havok::world_object_updates::bhkworld_world::bhk_world_update_actions(e, this.cast(), step_time));
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_6a00,
@@ -4083,10 +4080,7 @@ pub fn bhk_world_add_ov2(e: &mut Engine, this: Ptr<BhkWorld>, constraint: Ptr) {
         );
     } else {
         if e.get(this, BhkWorld::iConstraintInstanceBatchCount) >= 200 {
-            {
-                let parameters = args![this];
-                e.inline_helper().call(0x00c6_8a40, &parameters);
-            };
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8a40, crate::havok::world_object_updates::bhkworld_world::flush_of_entity_additions_clamps_and_empties_the_batch(e, this.cast()));
             flush_pending_batches(e, this);
         }
         e.call(HAVOK_ADD_REFERENCE, &args![constraint]);

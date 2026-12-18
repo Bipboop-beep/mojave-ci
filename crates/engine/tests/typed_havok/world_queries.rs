@@ -5855,7 +5855,6 @@ fn world_bhk_world_add_ov2() {
         world_queries::bhk_world_add_ov2(Ptr<BhkWorld>, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_8a40])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5869,6 +5868,7 @@ fn world_bhk_world_add_ov2() {
         7 => prepare_add_ov2_queues_constraints_when_batching(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_8a40])
     .run()
     .assert_same();
 }
@@ -6645,7 +6645,6 @@ fn world_bhk_world_update() {
         world_queries::bhk_world_update(Ptr<BhkWorld>) -> bool
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_a540])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6660,6 +6659,7 @@ fn world_bhk_world_update() {
         7 => prepare_update_flushes_an_entity_tail_once_and_runs_a_scheduled_debugger(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_a540])
     .run()
     .assert_same();
 }

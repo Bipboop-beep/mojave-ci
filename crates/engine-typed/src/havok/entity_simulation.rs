@@ -254,7 +254,7 @@ pub fn update_call(e: &mut Engine, this: Ptr, flag: u32) {
     let counter = e.mem.u32(me + FIELD_18);
     if counter == 0 {
         if (e.mem.u32(me + FIELD_30) != 0) && ((flag.to_le_bytes()[0]) == 0) {
-            e.call(0x00c6_8a40, &args![this]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8a40, crate::havok::world_object_updates::bhkworld_world::flush_of_entity_additions_clamps_and_empties_the_batch(e,crate::word_as(this)));
         }
         return;
     }
@@ -264,7 +264,7 @@ pub fn update_call(e: &mut Engine, this: Ptr, flag: u32) {
         return;
     }
     if (flag.to_le_bytes()[0]) == 0 {
-        e.call(0x00c6_8a40, &args![this]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8a40, crate::havok::world_object_updates::bhkworld_world::flush_of_entity_additions_clamps_and_empties_the_batch(e,crate::word_as(this)));
     } else {
         let size = e.mem.u32(me + FIELD_30);
         if (size != 0) && (e.mem.u8(TRIMMED_FLAG) == 0) {
