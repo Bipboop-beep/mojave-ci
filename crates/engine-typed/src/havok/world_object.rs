@@ -297,8 +297,17 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
     if linked != 0 {
         e.vcall(linked, 0x54, &args![stream]);
     }
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        NI_OBJECT_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00c85b00

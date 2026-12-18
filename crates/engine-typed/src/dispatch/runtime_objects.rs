@@ -734,7 +734,16 @@ pub fn ni_skin_data_construct(
     }
     e.mem.set_u32(this + FIELD_44, bones);
     e.mem.set_u32(this + FIELD_40, bone_data);
-    e.call(0x00a8_53c0, &args![this, vertices]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_53c0,
+        crate::nimain::skin_data::compute_bone_bounds(
+            e,
+            crate::word_as(this),
+            crate::word_as(vertices)
+        );
+        registers this, vertices
+    );
     this
 }
 
@@ -1557,7 +1566,15 @@ pub fn ni_fixed_string_update_body(e: &mut Engine, this: Ptr) {
             }
             let name = e.mem.u32(constant.wrapping_add(STEP_2));
             e.mem.set_u32(local, name);
-            e.call(0x00aa_04e0, &args![local]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00aa_04e0,
+                crate::nimain::shader_factory::release_global_shader_constant(
+                    e,
+                    crate::word_as(local)
+                );
+                registers local
+            );
             let name = e.mem.u32(local);
             if name != e.mem.u32(NULL_NAME) {
                 e.call(0x00fd_f1c4, &args![name.wrapping_sub(STEP_2)]);

@@ -869,7 +869,13 @@ pub fn skinned_refresh(e: &mut Engine, this: Ptr, geometry: Ptr) -> bool {
         partition = if block == 0 {
             0
         } else {
-            e.call(PARTITION_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                PARTITION_CONSTRUCT,
+                crate::nimain::skin_partition::construct(e, crate::word_as(block));
+                registers block
+            )
+            .u32()
         };
         let skin_data = word(e, skin.wrapping_add(SKIN_DATA));
         let data = word(e, g.wrapping_add(MODEL_DATA));

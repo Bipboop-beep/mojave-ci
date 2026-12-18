@@ -214,7 +214,13 @@ pub fn material_library_create(e: &mut Engine) {
         e.mem.set_u32(MATERIAL_LIBRARY_SLOT, 0);
         return;
     }
-    let object = e.call(MATERIAL_LIBRARY_CONSTRUCTOR, &args![block]).u32();
+    let object = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        MATERIAL_LIBRARY_CONSTRUCTOR,
+        crate::nimain::single_shader_material_library::construct(e, crate::word_as(block));
+        registers block
+    )
+    .u32();
     e.mem.set_u32(MATERIAL_LIBRARY_SLOT, object);
 }
 
@@ -604,7 +610,11 @@ pub fn shutdown_module(e: &mut Engine) {
         0x00a8_f730,
         crate::geometry::nimain_lifecycle::destroy_held_object(e)
     );
-    e.call(0x00a8_fcc0, &[]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_fcc0,
+        crate::nimain::single_shader_material_library::sdm_shutdown(e)
+    );
     typed_call!(
         crate::geometry::FAMILY,
         0x00a8_ff30,

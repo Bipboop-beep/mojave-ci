@@ -226,8 +226,17 @@ pub fn bhk_character_proxy_register_streamables(
             }
         }
     }
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        NI_OBJECT_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00cac0b0

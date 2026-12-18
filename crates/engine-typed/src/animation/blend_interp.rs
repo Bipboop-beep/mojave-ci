@@ -538,7 +538,18 @@ pub fn interp_array_item_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool
 /// (`00a81fe0`); false when it is false. Unless the interpolator is manager controlled (flag 1),
 /// every item's interpolator registers itself (vtable +0x54). Answers true.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    if !e.call(0x00a8_1fe0, &args![this, stream]).bool() {
+    if !engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a8_1fe0,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .bool()
+    {
         return false;
     }
     if byte(e, this, FLAGS) & MANAGER_CONTROLLED == 0 {

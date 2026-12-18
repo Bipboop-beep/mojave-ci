@@ -5491,7 +5491,17 @@ pub fn forward_30(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
 // Typed from 00aa0ad0
 pub fn forward_31(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
     const FORWARD_31_TARGET: u32 = 0x00a8_1fe0;
-    e.call(FORWARD_31_TARGET, &args![this, stream]).bool()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        FORWARD_31_TARGET,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .bool()
 }
 
 // Typed from 00aa2ea0

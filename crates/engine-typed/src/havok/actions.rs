@@ -405,8 +405,17 @@ pub fn bhk_binary_action_register_streamables(e: &mut Engine, this: Ptr, stream:
     if owner != 0 {
         e.vcall(owner, 0x54, &args![stream]);
     }
-    e.call(BASE_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        BASE_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00c8aac0

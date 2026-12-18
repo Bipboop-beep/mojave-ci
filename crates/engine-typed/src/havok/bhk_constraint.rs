@@ -371,8 +371,17 @@ pub fn bhk_constraint_register_streamables(e: &mut Engine, this: Ptr, stream: u3
             e.vcall(owner, 0x54, &args![stream]);
         }
     }
-    e.call(NI_OBJECT_REGISTER_STREAMABLES, &args![this, stream])
-        .u32()
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        NI_OBJECT_REGISTER_STREAMABLES,
+        crate::nimain::skin_partition::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00c89920
