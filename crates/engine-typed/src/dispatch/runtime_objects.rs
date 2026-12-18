@@ -1547,7 +1547,11 @@ pub fn ni_fixed_string_update_body(e: &mut Engine, this: Ptr) {
     const OBJECT: u32 = 0x0126_f6cc;
     let base = this.addr();
     if e.mem.u8(base.wrapping_add(STEP)) == 0 {
-        e.call(0x00e7_de30, &args![this]);
+        engine_core::typed_call!(
+            crate::render::FAMILY,
+            0x00e7_de30,
+            crate::render::dx9_buffer_data::texture_stage_destruct(e, this)
+        );
         engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00aa_1460,
