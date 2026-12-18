@@ -106,7 +106,7 @@ pub fn set_inverse(e: &mut Engine, _this: Ptr, _unused_1: u32) {
     let inverse = if float_precision() {
         (Main24::ONE / Main24::load(value)).store()
     } else {
-        (1.0 / f64::load(value)).store()
+        Real::store(1.0 / <f64 as Real>::load(value))
     };
     e.set_global::<u32>(ONES_012021A8, inverse);
 }

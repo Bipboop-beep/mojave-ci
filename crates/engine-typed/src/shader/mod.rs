@@ -401,6 +401,17 @@ fn funcs() -> Vec<(u32, AbiFn)> {
             particle_property::shift_birth_times(Ptr<_>, f32)
         ),
         // Image-space effects.
+        entry!(0x00bd_93d0, effects::refraction_new(Ptr) -> Ptr),
+        entry!(0x00bd_9160, effects::refraction_destroy(Ptr)),
+        entry!(0x00bd_9400, effects::refraction_delete(Ptr, u32) -> Ptr),
+        entry!(0x00bd_9230, effects::has_normals(Ptr) -> u32),
+        entry!(0x00bd_9380, effects::normals_texture(Ptr, bool) -> u32),
+        entry!(0x00bd_9420, effects::refraction_setup(Ptr, u32, u32)),
+        entry!(0x00bd_9240, effects::refraction_update(Ptr, u32) -> bool),
+        entry!(
+            0x00bd_92b0,
+            effects::refraction_render(Ptr, u32, u32, u32, u32)
+        ),
         entry!(0x00ba_a160, effects::effect_new(Ptr<_>) -> Ptr<_>),
         entry!(0x00ba_a0e0, effects::property_destroy(Ptr<_>)),
         entry!(0x00ba_a180, effects::effect_destroy(Ptr<_>)),
