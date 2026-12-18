@@ -67,6 +67,7 @@ fn vis_controller_rtti_target_bool_and_factories() {
             e.register(TIME_CONTROLLER_CONSTRUCT, |_, a| a[0].into_ret());
             vec![]
         })
+        .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT])
         .run()
         .assert_same();
 
@@ -93,6 +94,7 @@ fn vis_controller_rtti_target_bool_and_factories() {
         let cloning = e.mem.alloc(0x40);
         vec![this, cloning]
     })
+    .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT, BASE_COPY_TARGET])
     .run()
     .assert_same();
 }
@@ -112,6 +114,7 @@ fn vis_controller_load_link_and_viewer_strings() {
             e.mem.set_u32(stream + 0xd8, case.word(0));
             vec![this, stream]
         })
+        .goes_by_address(&[TIME_CONTROLLER_LOAD_BINARY])
         .run()
         .assert_same();
 
@@ -161,6 +164,7 @@ fn vis_controller_load_link_and_viewer_strings() {
                 .set_u32(this + 0x34, if case.word(1) == 1 { old } else { 0 });
             vec![this, stream]
         })
+        .goes_by_address(&[BASE_LINK_OBJECT])
         .run()
         .assert_same();
 
@@ -194,6 +198,7 @@ fn vis_controller_load_link_and_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this, strings]
     })
+    .goes_by_address(&[TIME_CONTROLLER_GET_VIEWER_STRINGS, NI_GET_VIEWER_STRING])
     .run()
     .assert_same();
 }

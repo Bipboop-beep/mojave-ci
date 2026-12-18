@@ -925,6 +925,7 @@ fn sequence_array_add_first_empty_fills_a_hole_or_appends() {
     })
     .goes_by_address(&[0x00a2_e680, 0x00a4_7770])
     .translation_calls_plainly(&[0x00a2_e680, 0x00a4_7770])
+    .goes_by_address(&[0x00c1_d790])
     .run()
     .assert_same();
 }
@@ -1403,6 +1404,7 @@ fn controller_manager_link_object_adopts_each_sequence() {
     .translation_calls_plainly(&[0x00a2_ec90, 0x00a2_e680, 0x00a4_7770])
     .goes_by_address(&[0x00a6_42a0])
     .goes_by_address(&[0x00a6_d500])
+    .goes_by_address(&[0x00c1_d790])
     .run()
     .assert_same();
 }

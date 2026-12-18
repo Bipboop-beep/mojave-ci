@@ -1545,6 +1545,13 @@ fn chip_world(e: &mut Engine, real: bool) -> (u32, u32) {
     let group = obj(e, 0x60, group_vt);
     let vt = vtable(e, &[]);
     let device = obj(e, 0x10, vt);
+    const CREATE_VERTEX_BUFFER: u32 = 0x68;
+    e.register(VT_FN + CREATE_VERTEX_BUFFER, |e, a| {
+        mark(e, a);
+        let buffer = e.mem.alloc(4);
+        set(e, a[5], buffer);
+        ret(0)
+    });
     set(e, group + 8, device);
     let data = e.mem.alloc(0x60);
     set(e, data + 8, group);

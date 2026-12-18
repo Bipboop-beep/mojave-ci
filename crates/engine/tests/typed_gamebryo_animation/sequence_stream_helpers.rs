@@ -340,6 +340,7 @@ fn sequence_create_from_stream_helper_and_create_object() {
         };
         vec![stream, index, name]
     })
+    .goes_by_address(&[ARRAY_ALLOCATE])
     .run()
     .assert_same();
 
@@ -373,6 +374,7 @@ fn sequence_create_from_stream_helper_and_create_object() {
         });
         vec![]
     })
+    .goes_by_address(&[ARRAY_ALLOCATE])
     .run()
     .assert_same();
 }
@@ -428,6 +430,7 @@ fn sequence_create_from_stream_and_file() {
         };
         vec![stream, index, result, name]
     })
+    .goes_by_address(&[ARRAY_ALLOCATE])
     .run()
     .assert_same();
 

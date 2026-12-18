@@ -36,6 +36,7 @@ fn forwarding_and_multi_target_ctor() {
         });
         vec![0x5000, 0x6000]
     })
+    .goes_by_address(&[TIME_CONTROLLER_REGISTER_STREAMABLES])
     .run()
     .assert_same();
 
@@ -72,6 +73,7 @@ fn forwarding_and_multi_target_ctor() {
         let this = e.mem.alloc(0x44);
         vec![this, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT])
     .run()
     .assert_same();
 }
@@ -212,6 +214,7 @@ fn blend_transform_ctors_factory_and_register() {
         e.mem.set_u8(this + 0xc, 1); // manager controlled -> no item loop
         vec![this, 0x6000]
     })
+    .goes_by_address(&[BASE_REG_STREAMABLES])
     .run()
     .assert_same();
 }

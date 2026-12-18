@@ -345,6 +345,7 @@ fn uv_data_load_save_and_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this.addr(), strings]
     })
+    .goes_by_address(&[NI_GET_VIEWER_STRING, NI_GET_VIEWER_STRING_UINT])
     .run()
     .assert_same();
 }

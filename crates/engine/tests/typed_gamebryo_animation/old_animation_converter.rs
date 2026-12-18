@@ -483,6 +483,7 @@ fn convert_look_at_controller_handles_new_and_existing_controllers() {
         e.mem.set_u16(old + 0x34, case.word(2) as u16);
         vec![old]
     })
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 }
@@ -626,6 +627,7 @@ fn recurse_scene_and_convert_dispatch_old_controllers() {
         e.mem.set_u16(node + 0xa6, 1);
         vec![0x10, node]
     })
+    .goes_by_address(&[0x00a6_d220])
     .run()
     .assert_same();
 

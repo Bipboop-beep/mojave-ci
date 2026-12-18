@@ -5377,6 +5377,7 @@ fn character_special_book_menu_do_click() {
         5 => prepare_do_click_picks_the_button_under_the_cursor(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .run()
     .assert_same();
 }
@@ -5695,6 +5696,7 @@ fn character_surgery_menu_place_decal() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_sorting_by_cursor_and_decals(e, 4))
+    .goes_by_address(&[0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
     .run()
     .assert_same();
 }

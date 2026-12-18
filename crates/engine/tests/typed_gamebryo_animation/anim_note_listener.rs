@@ -168,6 +168,7 @@ fn add_receiver_dedups_grows_and_handles_alloc_failure() {
         let (first, second) = if duplicate { (30, 40) } else { (77, 88) };
         vec![arr, first, second]
     })
+    .goes_by_address(&[ARRAY_SET_SIZE])
     .run()
     .assert_same();
 }

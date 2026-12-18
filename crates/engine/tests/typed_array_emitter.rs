@@ -1026,7 +1026,7 @@ fn create_returns_null_on_allocation_failure() {
 }
 
 #[test]
-fn create_clone_with_empty_source_on_allocation_failure() {
+fn create_clone_with_empty_source() {
     Diff::new(entry!(
         0x00c6_1bc0,
         array_emitter::create_clone(Ptr, u32) -> Ptr
@@ -1034,10 +1034,14 @@ fn create_clone_with_empty_source_on_allocation_failure() {
     .family(&PARTICLES)
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(EXTERNAL)
-    .inputs(&[Input::Of(&[0]), Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Flag])
+    // The executable calls CopyMembers even when the allocation returned null.
+    .expect_stops(|c| c.word(2) != 0)
     .setup(|e, c| {
         let World { em, ctx, .. } = setup(e, c);
-        e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
+        if c.word(2) != 0 {
+            e.register(0x00aa_13e0, |_, _| 0u32.into_ret());
+        }
         vec![em, ctx]
     })
     .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])

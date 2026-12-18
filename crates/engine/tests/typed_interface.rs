@@ -6543,6 +6543,14 @@ impl SlotScan<'_> {
             }
         }
         let before = text[..at].trim_end();
+        // Dispatch through a saved slot compares no address. Follow all other uses of the word.
+        if after.starts_with(", &args![")
+            && before
+                .strip_suffix(".call(")
+                .is_some_and(|receiver| scan_ident_before(receiver, receiver.len()).0 == "e")
+        {
+            return;
+        }
         if before.ends_with("==") || before.ends_with("!=") {
             let left = before[..before.len() - 2].trim_end();
             let (token, _) = scan_ident_before(left, left.len());
@@ -7359,6 +7367,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
     // same extender test as the translation's.
     const KEPT: &[(u32, &str)] = &[
+        // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
+        (0x00a6_8d6b, "nimain"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.
         (0x0066_ee50, "forms"),
         (0x0066_ee72, "forms"),

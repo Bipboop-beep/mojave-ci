@@ -269,6 +269,7 @@ fn link_object_replaces_the_interpolator() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a3_fa30])
+    .goes_by_address(&[0x00a6_d500])
     .run()
     .assert_same();
 }

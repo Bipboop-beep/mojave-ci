@@ -4078,6 +4078,7 @@ mod blend_controller_area {
         })
         .goes_by_address(&[0x00aa_10f0])
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a6_d290])
         .run()
         .assert_same();
     }

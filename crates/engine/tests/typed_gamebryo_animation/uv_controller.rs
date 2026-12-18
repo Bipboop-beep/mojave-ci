@@ -102,6 +102,7 @@ fn uv_controller_rtti_factory_destruct_and_delete() {
             });
             vec![]
         })
+        .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT])
         .run()
         .assert_same();
 
@@ -121,6 +122,7 @@ fn uv_controller_rtti_factory_destruct_and_delete() {
         }
         vec![this.addr()]
     })
+    .goes_by_address(&[TIME_CONTROLLER_DESTRUCT])
     .run()
     .assert_same();
 
@@ -140,6 +142,7 @@ fn uv_controller_rtti_factory_destruct_and_delete() {
         e.set(this, NiUVController::m_spUVData, data);
         vec![this.addr(), case.word(0)]
     })
+    .goes_by_address(&[TIME_CONTROLLER_DESTRUCT])
     .run()
     .assert_same();
 }
@@ -166,6 +169,7 @@ fn uv_controller_link_register_equal_and_target() {
         e.set(this, NiUVController::m_spUVData, old);
         vec![this.addr(), 0x6000]
     })
+    .goes_by_address(&[TIME_CONTROLLER_LINK_OBJECT])
     .run()
     .assert_same();
 
@@ -220,6 +224,7 @@ fn uv_controller_link_register_equal_and_target() {
         }
         vec![a.addr(), b.addr()]
     })
+    .goes_by_address(&[TIME_CONTROLLER_IS_EQUAL])
     .run()
     .assert_same();
 
@@ -239,6 +244,7 @@ fn uv_controller_link_register_equal_and_target() {
         e.set(this, NiUVController::m_spUVData, data.addr());
         vec![this.addr(), 0x7000]
     })
+    .goes_by_address(&[TIME_CONTROLLER_SET_TARGET])
     .run()
     .assert_same();
 }
@@ -544,6 +550,7 @@ fn uv_controller_streams_clone_and_viewer_strings() {
         let this = e.new_object::<NiUVController>();
         vec![this.addr(), stream]
     })
+    .goes_by_address(&[TIME_CONTROLLER_LOAD_BINARY])
     .run()
     .assert_same();
 
@@ -568,6 +575,7 @@ fn uv_controller_streams_clone_and_viewer_strings() {
         e.set(this, NiUVController::m_spUVData, 0x9999);
         vec![this.addr(), stream]
     })
+    .goes_by_address(&[TIME_CONTROLLER_SAVE_BINARY])
     .run()
     .assert_same();
 
@@ -607,6 +615,7 @@ fn uv_controller_streams_clone_and_viewer_strings() {
         }
         vec![this.addr(), 0x7777]
     })
+    .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT, TIME_CONTROLLER_COPY_MEMBERS])
     .run()
     .assert_same();
 
@@ -635,6 +644,7 @@ fn uv_controller_streams_clone_and_viewer_strings() {
         e.mem.set_u16(strings + 0xe, 4);
         vec![this.addr(), strings]
     })
+    .goes_by_address(&[TIME_CONTROLLER_GET_VIEWER_STRINGS])
     .run()
     .assert_same();
 }

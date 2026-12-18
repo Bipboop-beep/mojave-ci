@@ -376,6 +376,7 @@ fn reload_targets_reaims_the_manager_sequences() {
             vec![animation, case.word(1) as u8 as u32]
         })
         .goes_by_address(&[0x00a5_c480])
+        .goes_by_address(&[0x00a6_e870])
         .run()
         .assert_same();
 }

@@ -137,6 +137,7 @@ fn color_interp_load_binary_and_quat_interp_create_object() {
             e.mem.set_u32(this + 0x1c, old);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x00a6_9800])
         .run()
         .assert_same();
 

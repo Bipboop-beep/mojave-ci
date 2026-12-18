@@ -1496,9 +1496,7 @@ const SHORT_READS: u32 = RETS + 0x1d4;
 /// The sink the write stand-in appends to (its cursor at +0).
 const SINK: u32 = 0x0310_0000;
 
-/// The memory manager's allocate (a stand-in making a block) and free, and the callees the load and
-/// save make that stand in, each leaving its mark.
-fn lifecycle_globals(e: &mut Engine) {
+fn vector_globals(e: &mut Engine) {
     bound_globals(e);
     // The point length's square root (`004579e0`: a float in, its root in ST0), which the vector normalize
     // (`004a0c10`) reaches; the C runtime's own would reach the open `GetLastError` import for a negative
@@ -1507,6 +1505,12 @@ fn lifecycle_globals(e: &mut Engine) {
         st0: f64::from(f32::from_bits(a[0]).sqrt()),
         ..Ret::default()
     });
+}
+
+/// The memory manager's allocate (a stand-in making a block) and free, and the callees the load and
+/// save make that stand in, each leaving its mark.
+fn lifecycle_globals(e: &mut Engine) {
+    vector_globals(e);
     e.map(SINK, 0x10000);
     set(e, SINK, SINK + 0x10);
     // A new block's first 4 KB hold a pattern, as the exe's memory is not cleared: a write the code
@@ -2313,7 +2317,7 @@ fn pick_world(e: &mut Engine, c: &Case) -> Picked {
 /// runs, the translation on the translation's side and the dispatch family's on the typed side when the
 /// test names that family.
 fn pick_world_with(e: &mut Engine, c: &Case, stand_in: bool) -> Picked {
-    lifecycle_globals(e);
+    vector_globals(e);
     e.map(0x011a_9000, 0x1000);
     e.map(0x0126_f000, 0x1000);
     let vt = vtable(e);
