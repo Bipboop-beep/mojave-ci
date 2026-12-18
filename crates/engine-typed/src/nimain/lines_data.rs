@@ -3,11 +3,11 @@
 
 use super::geometry_data;
 use super::helpers::{
-    append_slot_viewer_text, ni_alloc, ni_free, ni_sized_delete, stream_io_one, VIEWER_STRING_NAME,
-    VIEWER_STRING_POINTER,
+    append_slot_viewer_text, ni_alloc, ni_free, ni_sized_delete, stream_io_one, viewer_class_name,
+    viewer_ptr,
 };
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiLinesData` RTTI, vtable, size, field offsets and viewer label.
 const LINES_DATA_RTTI: u32 = 0x011f_5b88;
@@ -106,12 +106,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let s = slot.addr();
         let name = e.global::<u32>(LINES_DATA_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = viewer_class_name(e, Ptr::new(name));
         append_slot_viewer_text(e, strings, s, text);
         let array = e.mem.u32(this.addr() + FIELD_FLAGS);
-        let text = e
-            .call(VIEWER_STRING_POINTER, &args![LABEL_FLAGS, array])
-            .u32();
+        let text = viewer_ptr(e, LABEL_FLAGS, array);
         append_slot_viewer_text(e, strings, s, text);
     });
 }

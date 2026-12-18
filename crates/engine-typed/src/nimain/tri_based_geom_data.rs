@@ -3,11 +3,10 @@
 
 use super::geometry_data;
 use super::helpers::{
-    append_slot_viewer_text, ni_sized_delete, stream_io_stack, VIEWER_STRING_NAME,
-    VIEWER_STRING_SHORT,
+    append_slot_viewer_text, ni_sized_delete, stream_io_stack, viewer_class_name, viewer_u16,
 };
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiTriBasedGeomData` vtable, RTTI, object size, field offset and label.
 const TRI_BASED_GEOM_DATA_VTABLE: u32 = 0x0109_f2f4;
@@ -109,12 +108,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(TRI_BASED_GEOM_DATA_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
-        let triangles = u32::from(e.mem.u16(this.addr().wrapping_add(FIELD_TRIANGLES)));
-        let text = e
-            .call(VIEWER_STRING_SHORT, &args![TEXT_TRIANGLES, triangles])
-            .u32();
+        let triangles = e.mem.u16(this.addr().wrapping_add(FIELD_TRIANGLES));
+        let text = viewer_u16(e, TEXT_TRIANGLES, triangles);
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
 }

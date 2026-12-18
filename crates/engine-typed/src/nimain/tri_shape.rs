@@ -3,7 +3,7 @@
 //! `00a74600` lives in `draw::shapes`).
 
 use super::helpers::{append_viewer_class_name, ni_new, ni_sized_delete};
-use super::{particle_meshes, tri_based_geom};
+use super::{particle_meshes, tri_based_geom, tri_shape_data};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
@@ -20,9 +20,6 @@ const VERTEX_STRIDE: u32 = 12;
 const RENDERER_MODE: u32 = 0x200;
 const RENDERER_FLAG: u32 = 0x208;
 const SLOT_RENDER_SHAPE: u32 = 0x1ac;
-
-/// Unconverted `NiTriShapeData::NiTriShapeData` (`thiscall`, 9 args).
-const TRI_SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
 
 // Typed from 00a74410
 /// `NiTriShape::NiTriShape`: allocates and builds `NiTriShapeData`, constructs `NiTriBasedGeom` and installs vtable.
@@ -42,10 +39,12 @@ pub fn construct_from_arrays(
 ) -> Ptr {
     let block = ni_new(e, TRI_SHAPE_DATA_SIZE);
     let data = if block != 0 {
-        e.call(
-            TRI_SHAPE_DATA_CONSTRUCT,
-            &args![
-                block,
+        typed_call!(
+            super::FAMILY,
+            0x00a7_b630,
+            tri_shape_data::construct_with_arrays(
+                e,
+                Ptr::new(block),
                 vertex_count,
                 vertices,
                 normals,
@@ -55,16 +54,15 @@ pub fn construct_from_arrays(
                 data_flags,
                 triangle_count,
                 triangles
-            ],
+            )
         )
-        .u32()
     } else {
-        0
+        Ptr::NULL
     };
     typed_call!(
         super::FAMILY,
         0x00a8_9720,
-        tri_based_geom::construct(e, this, Ptr::new(data))
+        tri_based_geom::construct(e, this, data)
     );
     e.mem.set_u32(this.addr(), TRI_SHAPE_VTABLE);
     this

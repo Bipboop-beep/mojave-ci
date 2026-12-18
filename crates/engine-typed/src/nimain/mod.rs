@@ -58,6 +58,7 @@ pub mod material_property;
 pub mod material_resource;
 pub mod math;
 pub mod matrix3;
+pub mod misc;
 pub mod nif_image_reader;
 pub mod node;
 pub mod object;
@@ -87,7 +88,18 @@ pub mod time_controller;
 pub mod transform;
 pub mod tri_based_geom;
 pub mod tri_based_geom_data;
+pub mod tri_normals;
 pub mod tri_shape;
+pub mod tri_shape_data;
+pub mod tri_shape_dynamic_data;
+pub mod tri_strips;
+pub mod tri_strips_data;
+pub mod tri_strips_dynamic_data;
+pub mod vector_extra_data;
+pub mod vert_weights_extra_data;
+pub mod vertex_color_property;
+pub mod viewer_strings;
+pub mod z_buffer_property;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(37);
@@ -140,6 +152,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(material_resource::funcs());
     all.extend(math::funcs());
     all.extend(matrix3::funcs());
+    all.extend(misc::funcs());
     all.extend(nif_image_reader::funcs());
     all.extend(node::funcs());
     all.extend(object::funcs());
@@ -169,6 +182,17 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(transform::funcs());
     all.extend(tri_based_geom::funcs());
     all.extend(tri_based_geom_data::funcs());
+    all.extend(tri_normals::funcs());
     all.extend(tri_shape::funcs());
+    all.extend(tri_shape_data::funcs());
+    all.extend(tri_shape_dynamic_data::funcs());
+    all.extend(tri_strips::funcs());
+    all.extend(tri_strips_data::funcs());
+    all.extend(tri_strips_dynamic_data::funcs());
+    all.extend(vector_extra_data::funcs());
+    all.extend(vert_weights_extra_data::funcs());
+    all.extend(vertex_color_property::funcs());
+    all.extend(viewer_strings::funcs());
+    all.extend(z_buffer_property::funcs());
     all
 }

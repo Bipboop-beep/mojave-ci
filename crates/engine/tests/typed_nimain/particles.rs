@@ -13,7 +13,6 @@ const PROPERTY_STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
 const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const FAKE_SET_MODEL: u32 = 0x00ff_2c00;
 const RTTI: u32 = 0x011f_5f64;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
@@ -96,7 +95,6 @@ fn particles_get_viewer_strings() {
             e.register(0x00a3_05b0, |_, _| Ret::default());
             e.register(0x00a7_fb20, |_, _| 0x7777_0002u32.into_ret());
             e.mem.set_u32(RTTI, 0x5151_0001);
-            e.register(GET_VIEWER_STRING, |_, _| 0x7777_0001u32.into_ret());
             e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
             e.register(ARRAY_SET_AT, |_, _| Ret::default());
             let this = e.mem.alloc(0xc4);

@@ -556,4 +556,21 @@ fn node_link_viewer_insert_and_create_clone() {
         })
         .run()
         .assert_same();
+
+    Diff::new(entry!(0x00a5_f030, node::create_object() -> u32))
+        .family(&NIMAIN)
+        .goes_by_address(&[NI_ALLOCATE, AV_CONSTRUCT])
+        .control_words(&[MAIN_THREAD])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            object_world(e);
+            let ok = c.word(0) != 0;
+            e.register_double(NI_ALLOCATE, move |e, a| {
+                if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
+            });
+            e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
+            vec![]
+        })
+        .run()
+        .assert_same();
 }

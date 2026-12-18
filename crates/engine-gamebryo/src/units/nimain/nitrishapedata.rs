@@ -553,7 +553,7 @@ pub fn fn_00a7b880(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(NI_FREE_00AA10F0, &args![memory]);
     let next = e.mem.u32(this.addr() + BLOCK_NEXT);
     if next != 0 {
-        fn_00a7b880(e, Ptr::new(next), 1);
+        e.call(0x00a7_b880, &args![next, 1u32]);
     }
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);

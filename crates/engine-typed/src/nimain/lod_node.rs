@@ -4,7 +4,7 @@
 use super::billboard_node;
 use super::helpers::{
     add_ref, append_slot_viewer_text, assign_ref_counted, ni_free, ni_new, ni_sized_delete,
-    read_u32_stream, release_ref, VIEWER_STRING_NAME,
+    read_u32_stream, release_ref, viewer_class_name,
 };
 use super::switch_node;
 use engine_core::ptr::Ptr;
@@ -397,7 +397,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let s = slot.addr();
         let name = e.global::<u32>(LOD_NODE_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = viewer_class_name(e, Ptr::new(name));
         append_slot_viewer_text(e, strings, s, text);
         let lod = e.mem.u32(this.addr() + FIELD_LOD_DATA);
         if lod != 0 {

@@ -4,8 +4,8 @@
 use super::geometry_data;
 use super::helpers::{
     add_ref, append_viewer_text, empty_fixed_string, name_add_ref, name_release, ni_alloc, ni_free,
-    ni_sized_delete, release_ref, write_u32_stream, ENTER_CRITICAL_SECTION, LEAVE_CRITICAL_SECTION,
-    VIEWER_STRING_NAME,
+    ni_sized_delete, release_ref, viewer_class_name, viewer_str, write_u32_stream,
+    ENTER_CRITICAL_SECTION, LEAVE_CRITICAL_SECTION,
 };
 use super::layout::NiObjectNET;
 use super::object;
@@ -44,7 +44,6 @@ const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const NI_GET_VIEWER_STRING_PAIR: u32 = 0x00a7_d5e0;
 
 /// Stream field offset and version thresholds.
 const STREAM_FILE_VERSION: u32 = 0xd8;
@@ -1040,12 +1039,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiObjectNET>, strings: Ptr) 
         object::get_viewer_strings(e, this.cast(), strings.cast())
     );
     let class_name = e.global::<u32>(NI_OBJECT_NET_RTTI);
-    let line = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+    let line = viewer_class_name(e, Ptr::new(class_name));
     append_viewer_text(e, strings, line);
     let name = e.get(this, NiObjectNET::m_kName);
-    let line = e
-        .call(NI_GET_VIEWER_STRING_PAIR, &args![NAME_FIELD_TEXT, name])
-        .u32();
+    let line = viewer_str(e, NAME_FIELD_TEXT, Ptr::new(name));
     append_viewer_text(e, strings, line);
 }
 

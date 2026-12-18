@@ -1,8 +1,8 @@
 //! Differential tests for `NiDynamicEffect` (`00a68d80`..`00a69390`).
 
 use super::math_world::{
-    all_viewer_doubles, build_pointer_list, make_rtti, make_stream, make_viewer_strings,
-    object_world, pool_world, register_stream_doubles,
+    all_viewer_doubles, build_pointer_list, make_pointer_map, make_rtti, make_stream,
+    make_viewer_strings, object_world, pool_world, register_stream_doubles,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -270,6 +270,57 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         }
         let strings = make_viewer_strings(e, 12, 4);
         vec![this, strings]
+    })
+    .run()
+    .assert_same();
+}
+
+fn h05_answer(_: &mut Engine, _: &[u32]) -> Option<u32> {
+    Some(1)
+}
+
+fn h05_none(_: &mut Engine, _: &[u32]) -> Option<u32> {
+    None
+}
+
+#[test]
+fn dynamic_effect_copy_members_and_jip_h05_seam() {
+    use engine_core::extend::jip_patches;
+
+    Diff::new(entry!(
+        0x00a6_8d40,
+        dynamic_effect::copy_members(Ptr, u32, u32)
+    ))
+    .family(&NIMAIN)
+    .goes_by_address(&[0x00b5_7ea0])
+    .control_words(&[MAIN_THREAD])
+    .inputs(&[
+        Input::Of(&[
+            0,
+            jip_patches::FIXES,
+            jip_patches::INSTALLED,
+            jip_patches::INSTALLED | jip_patches::FIXES,
+        ]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        object_world(e);
+        e.set_jip_patches(c.word(0));
+        e.on_site_for_test(
+            0x00a6_8d6b,
+            if c.word(1) != 0 { h05_answer } else { h05_none },
+        );
+        let this = e.mem.alloc(0xc4);
+        let clone = e.mem.alloc(0xc4);
+        e.mem.set_u32(this + 0x9c, 0x8102_0201);
+        e.mem.set_u32(clone + 0x9c, 0x5555_0200);
+        e.mem.set_u32(this + 0xa4, 7);
+        e.mem.set_u32(this + 0xa8, 8);
+        let cloning = e.mem.alloc(0x10);
+        let pmap = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, pmap);
+        e.mem.set_u32(cloning + 4, pmap);
+        vec![this, clone, cloning]
     })
     .run()
     .assert_same();

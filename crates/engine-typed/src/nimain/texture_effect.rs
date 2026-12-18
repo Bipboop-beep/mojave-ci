@@ -3,8 +3,8 @@
 
 use super::helpers::{
     add_ref, append_slot_viewer_text, assign_ref_counted, copy_words, format_viewer_string,
-    name_release, ni_new, ni_sized_delete, release_ref, stream_io_one, VIEWER_STRING_BOOL,
-    VIEWER_STRING_NAME,
+    name_release, ni_new, ni_sized_delete, release_ref, stream_io_one, viewer_bool,
+    viewer_class_name,
 };
 use super::quaternion::{dbl, fst, ld, spill};
 use super::{dynamic_effect, matrix3, plane, point3};
@@ -68,7 +68,6 @@ const VERSION_ONE_OLD_WORD: u32 = 0x0401_0010;
 
 /// Overridable / unconverted callees.
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
-const DYNAMIC_EFFECT_COPY_MEMBERS: u32 = 0x00a6_8d40;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_ff10;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
@@ -460,7 +459,11 @@ pub fn update_world_data(e: &mut Engine, this: Ptr, data: u32) {
 // Typed from 00a92f10
 /// `NiTextureEffect` member copy: copies `NiDynamicEffect`, ref-counted texture, model projection, modes and planes.
 pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, cloning: u32) {
-    e.call(DYNAMIC_EFFECT_COPY_MEMBERS, &args![this, dest, cloning]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_8d40,
+        dynamic_effect::copy_members(e, this, dest.addr(), cloning)
+    );
     let (source, target) = (this.addr(), dest.addr());
     let old = e.mem.u32(target.wrapping_add(FIELD_TEXTURE));
     if old != e.mem.u32(source.wrapping_add(FIELD_TEXTURE)) {
@@ -693,7 +696,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(TEXTURE_EFFECT_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot, text);
         let text = typed_call!(
             super::FAMILY,
@@ -748,10 +751,8 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             get_coord_gen_viewer_string(e, TEXT_COORD_MODE, coord)
         );
         append_slot_viewer_text(e, strings, slot, text);
-        let enable = u32::from(e.mem.u8(base.wrapping_add(FIELD_PLANE_ENABLE)));
-        let text = e
-            .call(VIEWER_STRING_BOOL, &args![TEXT_PLANE_ENABLE, enable])
-            .u32();
+        let enable = e.mem.u8(base.wrapping_add(FIELD_PLANE_ENABLE)) != 0;
+        let text = viewer_bool(e, TEXT_PLANE_ENABLE, enable);
         append_slot_viewer_text(e, strings, slot, text);
         let text = typed_call!(
             super::FAMILY,

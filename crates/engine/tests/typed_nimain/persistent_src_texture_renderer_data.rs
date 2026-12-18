@@ -24,9 +24,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const SIZED_DELETE: u32 = 0x00aa_1460;
 const UNREGISTER_NAME: u32 = 0x00a6_3520;
 const REGISTER_LOADER: u32 = 0x00a6_4900;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
-const GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const ARRAY_ADD: u32 = 0x0096_a610;
@@ -427,7 +424,7 @@ fn persistent_get_viewer_strings() {
         persistent::get_viewer_strings(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+    .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 9])])
     .setup(|e, c| {
@@ -435,9 +432,6 @@ fn persistent_get_viewer_strings() {
         e.map(0x011f_5000, 0x1000);
         e.mem.set_u32(RTTI, 0x011f_5100);
         object_viewer_doubles(e);
-        e.register(GET_VIEWER_STRING, |_, _| 0x5000u32.into_ret());
-        e.register(GET_VIEWER_STRING_UINT, |_, a| (0x6000 + a[1]).into_ret());
-        e.register(GET_VIEWER_STRING_TEXT, |_, _| 0x7000u32.into_ret());
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());
         e.register(ARRAY_ADD, |_, _| Ret::default());

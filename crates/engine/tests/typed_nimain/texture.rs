@@ -97,7 +97,7 @@ fn texture_memory_size_fallback_cache_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_2a40, texture::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[ARRAY_SET_AT])
+        .goes_by_address(&[ARRAY_SET_AT, 0x00aa_1070])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {

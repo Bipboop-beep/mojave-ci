@@ -5,8 +5,7 @@
 use super::additional_geometry_data;
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, assign_ref_counted, ni_alloc, ni_sized_delete,
-    stream_io_one, VIEWER_STRING_INT, VIEWER_STRING_POINTER, VIEWER_STRING_SHORT,
-    VIEWER_STRING_UCHAR,
+    stream_io_one,
 };
 use super::object;
 use engine_core::ptr::Ptr;
@@ -976,20 +975,18 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, GEOMETRY_DATA_RTTI, strings);
     let count = u32::from(e.mem.u16(base + FIELD_VERTEX_COUNT));
-    let text = e
-        .call(VIEWER_STRING_SHORT, &args![LABEL_VERTICES, count])
-        .u32();
+    let text = super::helpers::viewer_u16_word(e, LABEL_VERTICES, count);
     append_viewer_text(e, strings, text);
     for (label, offset) in [
         (LABEL_VERTEX_PTR, FIELD_VERTICES),
         (LABEL_NORMAL_PTR, FIELD_NORMALS),
     ] {
         let pointer = e.mem.u32(base + offset);
-        let text = e.call(VIEWER_STRING_POINTER, &args![label, pointer]).u32();
+        let text = super::helpers::viewer_ptr(e, label, pointer);
         append_viewer_text(e, strings, text);
     }
     let method = u32::from(e.mem.u16(base + FIELD_DATA_FLAGS)) & NBT_METHOD_MASK;
-    let text = e.call(VIEWER_STRING_INT, &args![LABEL_NBT, method]).u32();
+    let text = super::helpers::viewer_i32_word(e, LABEL_NBT, method);
     append_viewer_text(e, strings, text);
     let text = e
         .call(
@@ -999,31 +996,23 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         .u32();
     append_viewer_text(e, strings, text);
     let colors = e.mem.u32(base + FIELD_COLORS);
-    let text = e
-        .call(VIEWER_STRING_POINTER, &args![LABEL_COLOR_PTR, colors])
-        .u32();
+    let text = super::helpers::viewer_ptr(e, LABEL_COLOR_PTR, colors);
     append_viewer_text(e, strings, text);
     let sets = u32::from(e.mem.u16(base + FIELD_DATA_FLAGS) & 1);
-    let text = e
-        .call(VIEWER_STRING_SHORT, &args![LABEL_NUM_TEXTURE_SETS, sets])
-        .u32();
+    let text = super::helpers::viewer_u16_word(e, LABEL_NUM_TEXTURE_SETS, sets);
     append_viewer_text(e, strings, text);
     let textures = e.mem.u32(base + FIELD_TEXTURES);
-    let text = e
-        .call(VIEWER_STRING_POINTER, &args![LABEL_TEXTURE_PTR, textures])
-        .u32();
+    let text = super::helpers::viewer_ptr(e, LABEL_TEXTURE_PTR, textures);
     append_viewer_text(e, strings, text);
     let dirty = u32::from(e.mem.u16(base + FIELD_DIRTY_FLAGS));
-    let text = e
-        .call(VIEWER_STRING_SHORT, &args![LABEL_DIRTY_FLAGS, dirty])
-        .u32();
+    let text = super::helpers::viewer_u16_word(e, LABEL_DIRTY_FLAGS, dirty);
     append_viewer_text(e, strings, text);
     for (label, offset) in [
         (LABEL_KEEP_FLAGS, FIELD_KEEP_FLAGS),
         (LABEL_COMPRESS_FLAGS, FIELD_COMPRESS_FLAGS),
     ] {
         let byte = u32::from(e.mem.u8(base + offset));
-        let text = e.call(VIEWER_STRING_UCHAR, &args![label, byte]).u32();
+        let text = super::helpers::viewer_u8_word(e, label, byte);
         append_viewer_text(e, strings, text);
     }
     let additional = e.mem.u32(base + FIELD_ADDITIONAL_DATA);
@@ -1031,9 +1020,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         e.vcall(additional, SLOT_GET_VIEWER_STRINGS, &args![strings]);
         return;
     }
-    let text = e
-        .call(VIEWER_STRING_INT, &args![LABEL_ADDITIONAL_DATA, 0u32])
-        .u32();
+    let text = super::helpers::viewer_i32_word(e, LABEL_ADDITIONAL_DATA, 0u32);
     append_viewer_text(e, strings, text);
 }
 

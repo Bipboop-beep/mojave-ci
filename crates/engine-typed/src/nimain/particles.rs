@@ -9,7 +9,6 @@ const NI_PARTICLES_RTTI: u32 = 0x011f_5f64;
 /// `NiParticles`'s vtable (its RTTI names `NiParticles`).
 const NI_PARTICLES_VTABLE: u32 = 0x010a_11d4;
 /// `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow (`0096ad30`).
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00a9b1b0
@@ -66,7 +65,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         geometry::get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(NI_PARTICLES_RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     if size >= u32::from(e.mem.u16(strings.addr() + 8)) {
         let step = u32::from(e.mem.u16(strings.addr() + 0xe));

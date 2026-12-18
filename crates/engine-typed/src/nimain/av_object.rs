@@ -3,8 +3,7 @@
 
 use super::helpers::{
     add_ref, append_slot_bool_viewer, append_slot_viewer_text, cstr_equal, ni_alloc, ni_free,
-    ni_sized_delete, release_ref, store_viewer_string_inline, stream_io_one, VIEWER_STRING_FLOAT,
-    VIEWER_STRING_NAME, VIEWER_STRING_POINTER,
+    ni_sized_delete, release_ref, store_viewer_string_inline, stream_io_one,
 };
 use super::layout::{NiTPointerList, NiTPointerMap};
 use super::matrix3;
@@ -610,7 +609,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiAVObject>, strings: Ptr<Ni
             object_net::get_viewer_strings(e, this.cast(), strings_ptr)
         );
         let class_name = e.global::<u32>(NI_AV_OBJECT_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings_ptr, slot, text);
 
         let value = e.get(this, NiAVObject::m_uFlags);
@@ -650,9 +649,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiAVObject>, strings: Ptr<Ni
         append_slot_viewer_text(e, strings_ptr, slot, text);
 
         let scale = x87_quiet_bits(e.mem.u32(this.addr() + LOCAL_SCALE));
-        let text = e
-            .call(VIEWER_STRING_FLOAT, &args![TEXT_LOCAL_SCALE, scale])
-            .u32();
+        let text = super::helpers::viewer_f32_bits(e, TEXT_LOCAL_SCALE, scale);
         append_slot_viewer_text(e, strings_ptr, slot, text);
 
         let text = typed_call!(
@@ -680,9 +677,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiAVObject>, strings: Ptr<Ni
         append_slot_viewer_text(e, strings_ptr, slot, text);
 
         let scale = x87_quiet_bits(e.mem.u32(this.addr() + WORLD_SCALE));
-        let text = e
-            .call(VIEWER_STRING_FLOAT, &args![TEXT_WORLD_SCALE, scale])
-            .u32();
+        let text = super::helpers::viewer_f32_bits(e, TEXT_WORLD_SCALE, scale);
         append_slot_viewer_text(e, strings_ptr, slot, text);
 
         let mut bound = e.get(this, NiAVObject::m_kWorldBound).addr();
@@ -711,19 +706,14 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiAVObject>, strings: Ptr<Ni
                 node = e.mem.u32(node);
                 let rtti = e.vcall(property, SLOT_GET_RTTI, &args![]).u32();
                 let name = e.mem.u32(rtti);
-                let text = e.call(VIEWER_STRING_POINTER, &args![name, property]).u32();
+                let text = super::helpers::viewer_ptr(e, name, property);
                 store_viewer_string_inline(e, strings.addr(), text);
             }
         }
 
         let collision = e.get(this, NiAVObject::m_spCollisionObject);
         if collision != 0 {
-            let text = e
-                .call(
-                    VIEWER_STRING_POINTER,
-                    &args![TEXT_COLLISION_OBJECT, collision],
-                )
-                .u32();
+            let text = super::helpers::viewer_ptr(e, TEXT_COLLISION_OBJECT, collision);
             append_slot_viewer_text(e, strings_ptr, slot, text);
         }
         if (e.get(this, NiAVObject::m_uFlags) >> 10) & 1 != 0 {

@@ -1,8 +1,8 @@
 //! Differential tests for `NiTextureEffect` (`00a92710`..`00a93400`).
 
 use super::math_world::{
-    all_viewer_doubles, constants, make_rtti, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, with_cw, ROUNDING_BY_THREAD, WORKER_THREAD,
+    all_viewer_doubles, constants, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, with_cw, ROUNDING_BY_THREAD, WORKER_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -22,7 +22,7 @@ const MATRIX_TIMES_FLOAT: u32 = 0x00a8_5520;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const PLANE_DIFFERS: u32 = 0x00a9_26b0;
-const DYNAMIC_EFFECT_COPY: u32 = 0x00a6_8d40;
+const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
 const BASE_REG_STREAMABLES: u32 = 0x00a6_ff10;
 const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const STREAM_GET_COUNT: u32 = 0x00a6_3460;
@@ -414,11 +414,11 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         object_world(e);
-        e.register(DYNAMIC_EFFECT_COPY, |_, _| Ret::default());
         let vt = e.mem.alloc(0x10);
         e.mem.set_u32(vt + 4, FAKE_SLOT_BASE + 4);
         e.register(FAKE_SLOT_BASE + 4, |_, _| Ret::default());
@@ -435,7 +435,11 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         e.mem
             .set_u32(dest + 0x124, if c.word(0) == 0 { t1 } else { t2 });
         e.mem.set_u8(this + 0x138, 1);
-        vec![this, dest, 0x99]
+        let cloning = e.mem.alloc(0x10);
+        let pmap = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, pmap);
+        e.mem.set_u32(cloning + 4, pmap);
+        vec![this, dest, cloning]
     })
     .run()
     .assert_same();
@@ -488,7 +492,7 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         texture_effect::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, AV_CONSTRUCT, PLANE_CONSTRUCT])
+    .goes_by_address(&[NI_NEW, AV_CONSTRUCT, PLANE_CONSTRUCT, CLONE_MAP_SET_AT])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -502,8 +506,11 @@ fn texture_effect_cloning_equality_streaming_and_viewers() {
         });
         e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
         e.register(PLANE_CONSTRUCT, |_, a| a[0].into_ret());
-        e.register(DYNAMIC_EFFECT_COPY, |_, _| Ret::default());
-        vec![e.mem.alloc(0x15c), 0x77]
+        let cloning = e.mem.alloc(0x10);
+        let pmap = make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, pmap);
+        e.mem.set_u32(cloning + 4, pmap);
+        vec![e.mem.alloc(0x15c), cloning]
     })
     .run()
     .assert_same();

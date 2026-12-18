@@ -216,21 +216,17 @@ pub fn ni_vertex_color_property_get_viewer_strings(e: &mut Engine, this: Ptr, st
         append_viewer_string(e, strings, slot);
 
         let flags = e.mem.u16(this.addr() + 0x18) as u32;
-        let text = ni_vertex_color_property_get_viewer_string(
-            e,
-            Ptr::new(NAME_SOURCE_MODE),
-            (flags >> 4) & 3,
-        );
-        e.mem.set_u32(slot, text.addr());
+        let text = e
+            .call(0x00a5_f0d0, &args![NAME_SOURCE_MODE, (flags >> 4) & 3])
+            .u32();
+        e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
 
         let flags = e.mem.u16(this.addr() + 0x18) as u32;
-        let text = ni_vertex_color_property_get_viewer_string_ov2(
-            e,
-            Ptr::new(NAME_LIGHTING_MODE),
-            (flags >> 3) & 1,
-        );
-        e.mem.set_u32(slot, text.addr());
+        let text = e
+            .call(0x00a5_f160, &args![NAME_LIGHTING_MODE, (flags >> 3) & 1])
+            .u32();
+        e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
     });
 }

@@ -20,7 +20,7 @@ const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
 const COLOR_VIEWER_STRING: u32 = 0x00a6_96c0;
 const COLOR_DIFFERS: u32 = 0x0043_9090;
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
+const NI_ALLOC: u32 = 0x00aa_1070;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const STREAM_LOAD_FIXED: u32 = 0x00a6_4df0;
 const STREAM_LOAD_CSTR: u32 = 0x00a6_4ea0;
@@ -319,7 +319,7 @@ fn material_property_stream_equality_and_viewer_strings() {
         material_property::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -327,7 +327,6 @@ fn material_property_stream_equality_and_viewer_strings() {
         e.mem.set_u32(MATERIAL_PROPERTY_RTTI, 0x5151_0003);
         object_viewer_doubles(e);
         e.register(COLOR_VIEWER_STRING, |_, a| (a[0] ^ a[1]).into_ret());
-        e.register(VIEWER_STRING_FLOAT, |_, a| (a[0] ^ a[1]).into_ret());
         let this = e.mem.alloc(0x4c);
         e.mem
             .set_u32(this + 0x34, if c.word(0) == 0 { 0 } else { 0x7777_0000 });

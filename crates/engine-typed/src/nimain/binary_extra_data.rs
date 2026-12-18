@@ -2,12 +2,9 @@
 //! and viewer strings.
 
 use super::extra_data;
-use super::helpers::{
-    append_slot_viewer_text, ni_alloc, ni_new, stream_io_one, VIEWER_STRING_NAME,
-    VIEWER_STRING_UNSIGNED,
-};
+use super::helpers::{append_slot_viewer_text, ni_alloc, ni_new, stream_io_one};
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiBinaryExtraData` vtable, size, RTTI and field offsets.
 const BINARY_EXTRA_DATA_VTABLE: u32 = 0x0102_e394;
@@ -147,12 +144,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(BINARY_EXTRA_DATA_RTTI_NAME);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let size = e.mem.u32(this.addr() + DATA_SIZE);
-        let text = e
-            .call(VIEWER_STRING_UNSIGNED, &args![NAME_SIZE, size])
-            .u32();
+        let text = super::helpers::viewer_u32(e, NAME_SIZE, size);
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
 }

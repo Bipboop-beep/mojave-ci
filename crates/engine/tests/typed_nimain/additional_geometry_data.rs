@@ -739,7 +739,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::stream_get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610])
+    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[
@@ -764,7 +764,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::block_get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         all_viewer_doubles(e);
@@ -781,7 +781,7 @@ fn agd_equality_streaming_and_viewer_strings() {
         additional_geometry_data::get_viewer_strings(Ptr, u32)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610])
+    .goes_by_address(&[STRINGS_SET_AT, 0x0096_a610, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {

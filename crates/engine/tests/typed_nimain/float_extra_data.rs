@@ -145,7 +145,7 @@ fn float_extra_data_equality_streaming_and_viewer_strings() {
         float_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0x3f00_0000, 0x7f80_0001])])
     .setup(|e, c| {

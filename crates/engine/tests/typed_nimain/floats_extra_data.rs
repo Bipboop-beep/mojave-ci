@@ -214,7 +214,7 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         floats_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -225,10 +225,10 @@ fn floats_extra_data_copy_clone_equality_save_and_viewer_strings() {
         if c.word(0) == 0 {
             let toggle = std::rc::Rc::new(std::cell::Cell::new(0u32));
             let t = toggle.clone();
-            e.register_double(0x00a7_d550, move |_, _| {
+            e.register_double(NI_ALLOC, move |e, a| {
                 let n = t.get();
                 t.set(n + 1);
-                if n == 0 { 0 } else { 0x6a00_0000 + n }.into_ret()
+                if n == 5 { 0 } else { e.mem.alloc(a[0].max(1)) }.into_ret()
             });
         }
         vec![this, strings]

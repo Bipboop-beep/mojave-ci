@@ -4,8 +4,8 @@
 
 use super::helpers::{
     add_ref, append_slot_bool_viewer, append_slot_viewer_text, assign_ref_counted,
-    format_viewer_string, ni_sized_delete, release_ref, stream_io_stack, VIEWER_STRING_FLOAT,
-    VIEWER_STRING_NAME, VIEWER_STRING_POINTER,
+    format_viewer_string, ni_sized_delete, release_ref, stream_io_stack, viewer_class_name,
+    viewer_f32_bits, viewer_ptr,
 };
 use super::{geometry_data, object, object_net};
 use engine_core::layout;
@@ -601,7 +601,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTimeController>, strings: 
         let local = frame.addr();
         let slot = frame.addr().wrapping_add(4);
         let class_name = e.global::<u32>(TIME_CONTROLLER_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, local, text);
         for (name, field) in [
             (TEXT_FREQUENCY, NiTimeController::m_fFrequency),
@@ -612,13 +612,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTimeController>, strings: 
             (TEXT_LAST_TIME, NiTimeController::m_fLastTime),
         ] {
             let value = x87_quiet_bits(e.get(this, field));
-            let text = e.call(VIEWER_STRING_FLOAT, &args![name, value]).u32();
+            let text = viewer_f32_bits(e, name, value);
             append_slot_viewer_text(e, strings, slot, text);
         }
         let target = e.get(this, NiTimeController::m_pkTarget);
-        let text = e
-            .call(VIEWER_STRING_POINTER, &args![TEXT_TARGET, target])
-            .u32();
+        let text = viewer_ptr(e, TEXT_TARGET, target);
         append_slot_viewer_text(e, strings, slot, text);
         let flags = u32::from(e.get(this, NiTimeController::m_uFlags));
         let text = typed_call!(

@@ -3,7 +3,7 @@
 
 use super::helpers::{
     append_slot_bool_viewer, append_slot_viewer_text, enum_viewer_string, ni_new, release_ref,
-    stream_io_one, VIEWER_STRING_NAME, VIEWER_STRING_UCHAR,
+    stream_io_one,
 };
 use super::object;
 use super::object_net;
@@ -11,7 +11,7 @@ use super::particle_meshes_data::assign;
 use super::property;
 use crate::geometry::low_byte;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiAlphaProperty` size, vtable, globals and field offsets.
 const NI_ALPHA_PROPERTY_SIZE: u32 = 0x1c;
@@ -272,7 +272,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let slot = slot.addr();
         e.mem.set_u32(slot, strings.addr());
         let class_name = e.global::<u32>(ALPHA_PROPERTY_RTTI_NAME);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot, text);
 
         let flags_low = e.mem.u8(this.addr() + FLAGS_OFFSET);
@@ -308,9 +308,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let threshold = e.mem.u8(this.addr() + THRESHOLD_OFFSET);
         e.mem.set_u8(slot, threshold);
         let word = e.mem.u32(slot);
-        let text = e
-            .call(VIEWER_STRING_UCHAR, &args![NAME_TEST_REF, word])
-            .u32();
+        let text = super::helpers::viewer_u8_word(e, NAME_TEST_REF, word);
         append_slot_viewer_text(e, strings, slot, text);
 
         let flags = u32::from(e.mem.u16(this.addr() + FLAGS_OFFSET));

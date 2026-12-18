@@ -30,7 +30,6 @@ const NODE_CONSTRUCTOR: u32 = 0x00a5_ecb0;
 const QUATERNION_TO_ROTATION: u32 = 0x004f_0180;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const SIZED_DELETE: u32 = 0x00aa_1460;
@@ -461,7 +460,7 @@ fn particle_meshes_data_get_viewer_strings() {
         )
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -469,10 +468,6 @@ fn particle_meshes_data_get_viewer_strings() {
         all_viewer_doubles(e);
         e.mem.set_u32(RTTI, 0x0109_d000);
         e.mem.set_u32(0x011f_5f64, 0x0109_d100);
-        for helper in [0x00a7_d5a0, 0x00a7_d490, 0x00a7_d410] {
-            e.register(helper, |_, a| (a[1] ^ 0x5000).into_ret());
-        }
-        e.register(GET_VIEWER_STRING, |_, _| 0x5000u32.into_ret());
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());
         let strings = e.mem.alloc(0x10);

@@ -44,8 +44,6 @@ const STREAM_VERSION: u32 = 0xd8;
 /// The first file version that stores the face count (10.3.0.6).
 const VERSION_WITH_FACES: u32 = 0x0a03_0006;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its `unsigned int` overload.
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
 /// The field names.
 const NAME_WIDTH: u32 = 0x0109_dc8c;
 const NAME_HEIGHT: u32 = 0x0109_dc84;
@@ -724,7 +722,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPixelData>, strings: Ptr) 
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PIXEL_DATA_RTTI);
-        let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
         let face_size = |e: &Engine| {
@@ -751,7 +749,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPixelData>, strings: Ptr) 
                 ),
                 _ => (NAME_FACE_SIZE, face_size(e)),
             };
-            let text = e.call(GET_VIEWER_STRING_UINT, &args![name, value]).u32();
+            let text = super::helpers::viewer_u32(e, name, value);
             e.mem.set_u32(slot, text);
             append_viewer_string(e, strings, slot);
         }

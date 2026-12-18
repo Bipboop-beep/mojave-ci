@@ -3,7 +3,7 @@
 use super::extra_data;
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, ni_new, store_viewer_string_inline,
-    VIEWER_STRING_INT, VIEWER_STRING_UNSIGNED,
+    viewer_i32_word, viewer_u32,
 };
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -73,17 +73,13 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, INTEGERS_EXTRA_DATA_RTTI, strings);
     let count = e.mem.u32(this.addr() + FIELD_SIZE);
-    let text = e
-        .call(VIEWER_STRING_UNSIGNED, &args![LABEL_SIZE, count])
-        .u32();
+    let text = viewer_u32(e, LABEL_SIZE, count);
     append_viewer_text(e, strings, text);
     let mut index = 0u32;
     while index < e.mem.u32(this.addr() + FIELD_SIZE) {
         let values = e.mem.u32(this.addr() + FIELD_VALUES);
         let value = e.mem.u32(values.wrapping_add(4 * index));
-        let text = e
-            .call(VIEWER_STRING_INT, &args![LABEL_VALUE_ITEM, value])
-            .u32();
+        let text = viewer_i32_word(e, LABEL_VALUE_ITEM, value);
         store_viewer_string_inline(e, strings.addr(), text);
         index += 1;
     }

@@ -1,11 +1,14 @@
 //! `NiPoint3::UnitizeVectors` against its translation: the unrolled passes and the tail, the
 //! table square root, and zero-length points.
 
+use super::math_world::{crt, ROUNDING_BY_THREAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{layout::NiPoint3, point3_xenon, NIMAIN};
 
 const SQRT_TABLE_POINTER: u32 = 0x011f_4aa8;
+const NI_ALLOC: u32 = 0x00aa_1070;
+const CRT_SQRT: u32 = 0x00ec_6040;
 
 /// Twelve points' worth of words: a mix of ordinary lengths, a zero point, denormals and NaNs.
 const POINTS: &[u32] = &[
@@ -73,4 +76,16 @@ fn point3_unitize_vectors() {
     })
     .run()
     .assert_same();
+
+    Diff::new(entry!(0x00a5_9b50, point3_xenon::build_sqrt_table() -> Ptr))
+        .family(&NIMAIN)
+        .goes_by_address(&[NI_ALLOC, CRT_SQRT])
+        .control_words(ROUNDING_BY_THREAD)
+        .setup(|e, _| {
+            crt(e);
+            e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+            vec![]
+        })
+        .run()
+        .assert_same();
 }

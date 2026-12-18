@@ -1,12 +1,10 @@
 //! `NiBillboardNode`: remaining streaming, factory, cloning, equality and viewer strings.
 
-use super::helpers::{
-    append_slot_viewer_text, enum_viewer_string, ni_new, stream_io_one, VIEWER_STRING_NAME,
-};
+use super::helpers::{append_slot_viewer_text, enum_viewer_string, ni_new, stream_io_one};
 use super::node;
 use crate::geometry::low_half;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiBillboardNode` size, vtable, RTTI and field offsets.
 const BILLBOARD_NODE_SIZE: u32 = 0xb4;
@@ -161,7 +159,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(BILLBOARD_NODE_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let mode = u32::from(e.mem.u16(this.addr() + FLAGS_OFFSET)) & 7;
         let text = typed_call!(

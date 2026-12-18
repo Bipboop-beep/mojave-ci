@@ -3,7 +3,7 @@
 
 use super::helpers::{
     append_slot_bool_viewer, append_slot_viewer_text, assign_ref_counted, format_viewer_string,
-    ni_new, release_ref, stream_io_one, VIEWER_STRING_FLOAT, VIEWER_STRING_NAME,
+    ni_new, release_ref, stream_io_one,
 };
 use super::{object, object_net, property};
 use engine_core::ptr::Ptr;
@@ -242,12 +242,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let base = this.addr();
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(FOG_PROPERTY_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let enable = e.mem.u8(base + FIELD_FLAGS) & ENABLE_BIT;
         append_slot_bool_viewer(e, strings, slot.addr(), TEXT_ENABLE, enable);
         let depth = x87_quiet_bits(e.mem.u32(base + FIELD_DEPTH));
-        let text = e.call(VIEWER_STRING_FLOAT, &args![TEXT_DEPTH, depth]).u32();
+        let text = super::helpers::viewer_f32_bits(e, TEXT_DEPTH, depth);
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let function = (u32::from(e.mem.u16(base + FIELD_FLAGS)) >> 1) & 3;
         let text = typed_call!(

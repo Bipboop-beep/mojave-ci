@@ -3,8 +3,7 @@
 
 use super::helpers::{
     add_ref, append_viewer_text, ni_alloc, ni_free, ni_new, ni_sized_delete, release_ref,
-    stream_io_stack, STRING_ARRAY_SET_SIZE, VIEWER_STRING_BOOL, VIEWER_STRING_INT,
-    VIEWER_STRING_NAME,
+    stream_io_stack, STRING_ARRAY_SET_SIZE,
 };
 use super::node;
 use engine_core::layout;
@@ -636,18 +635,13 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiSwitchNode>, strings: Ptr<
         node::get_viewer_strings(e, this.cast(), strings.addr())
     );
     let class_name = e.mem.u32(SWITCH_NODE_RTTI);
-    let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
     append_viewer_text(e, strings.cast(), text);
     let index = e.get(this, NiSwitchNode::m_iIndex);
-    let text = e.call(VIEWER_STRING_INT, &args![TEXT_INDEX, index]).u32();
+    let text = super::helpers::viewer_i32(e, TEXT_INDEX, index);
     append_viewer_text(e, strings.cast(), text);
     let only_active = e.get(this, NiSwitchNode::m_uFlags) & FLAG_UPDATE_ONLY_ACTIVE != 0;
-    let text = e
-        .call(
-            VIEWER_STRING_BOOL,
-            &args![TEXT_UPDATE_ONLY_ACTIVE, only_active],
-        )
-        .u32();
+    let text = super::helpers::viewer_bool(e, TEXT_UPDATE_ONLY_ACTIVE, only_active);
     append_viewer_text(e, strings.cast(), text);
 }
 

@@ -1,6 +1,6 @@
 //! Differential tests for `NiTriShape` (`00a74410`..`00a74690`, excluding `00a74600`).
 
-use super::math_world::{all_viewer_doubles, make_viewer_strings, object_world};
+use super::math_world::{all_viewer_doubles, make_pointer_map, make_viewer_strings, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
@@ -8,8 +8,8 @@ use engine_typed::nimain::{tri_shape, NIMAIN};
 
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const STATE_CONSTRUCT: u32 = 0x00a8_9ab0;
-const STATE_COPY: u32 = 0x00a8_9900;
-const TRI_SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
+const CLONE_MAP_SET_AT: u32 = 0x00b5_7ea0;
+const TRI_BASED_DATA_CONSTRUCT: u32 = 0x00a8_a920;
 const TRI_LIST: u32 = 0x00a7_b850;
 const GEOM_RENDER_IMMEDIATE: u32 = 0x00a8_0610;
 const TRI_BASED_CONSTRUCT: u32 = 0x00a8_9740;
@@ -19,6 +19,7 @@ const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_RENDER_SHAPE: u32 = 0x00ff_3180;
+const FAKE_SET_MODEL: u32 = 0x00ff_3184;
 
 #[test]
 fn tri_shape_all_functions() {
@@ -32,7 +33,12 @@ fn tri_shape_all_functions() {
         tri_shape::construct_from_arrays(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, AV_CONSTRUCT, STATE_CONSTRUCT])
+    .goes_by_address(&[
+        NI_NEW,
+        TRI_BASED_DATA_CONSTRUCT,
+        AV_CONSTRUCT,
+        STATE_CONSTRUCT,
+    ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -41,7 +47,7 @@ fn tri_shape_all_functions() {
         e.register_double(NI_NEW, move |e, a| {
             if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
         });
-        e.register(TRI_SHAPE_DATA_CONSTRUCT, |_, a| a[0].into_ret());
+        e.register(TRI_BASED_DATA_CONSTRUCT, |_, a| a[0].into_ret());
         e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
         e.register(STATE_CONSTRUCT, |_, a| a[0].into_ret());
         vec![e.mem.alloc(0xc4), 3, 0x100, 0, 0, 0, 0, 1, 1, 0x200]
@@ -131,22 +137,30 @@ fn tri_shape_all_functions() {
 
     Diff::new(entry!(0x00a7_4640, tri_shape::create_clone(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_NEW, TRI_BASED_CONSTRUCT, STATE_COPY])
+        .goes_by_address(&[NI_NEW, TRI_BASED_CONSTRUCT, CLONE_MAP_SET_AT])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             object_world(e);
             let ok = c.word(0) != 0;
+            e.map(0x0109_d000, 0x1000);
+            e.mem.set_u32(0x0109_d454 + 0xe4, FAKE_SET_MODEL);
+            let vt = e.mem.alloc(0xf0);
+            e.mem.set_u32(vt + 0xe4, FAKE_SET_MODEL);
+            e.register(FAKE_SET_MODEL, |_, _| Ret::default());
             if !ok {
                 e.map(0, 0xc4);
+                e.mem.set_u32(0, vt);
             }
             e.register_double(NI_NEW, move |e, a| {
                 if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
             });
             e.register(TRI_BASED_CONSTRUCT, |_, a| a[0].into_ret());
-            e.register(STATE_COPY, |_, _| Ret::default());
             let this = e.mem.alloc(0xc4);
-            let cloning = e.mem.alloc(0x20);
+            let cloning = e.mem.alloc(0x10);
+            let pmap = make_pointer_map(e, &[]);
+            e.mem.set_u32(cloning, pmap);
+            e.mem.set_u32(cloning + 4, pmap);
             vec![this, cloning]
         })
         .run()

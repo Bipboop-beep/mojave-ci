@@ -5,6 +5,7 @@ use super::layout::{NiTListItem, NiTPointerList};
 use super::particle_meshes_data::release;
 use super::particles_data::append_viewer_string;
 use super::persistent_src_texture_renderer_data::stream_transfer;
+use super::viewer_strings;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -22,18 +23,16 @@ pub(super) const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 /// The handle of the empty `NiFixedString` (not reference-counted).
 pub(super) const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 
-/// Viewer-string builders and `NiSprintf`.
-pub(super) const VIEWER_STRING_NAME: u32 = 0x00a7_d330;
-pub(super) const VIEWER_STRING_BOOL: u32 = 0x00a7_d370;
-pub(super) const VIEWER_STRING_UCHAR: u32 = 0x00a7_d410;
-pub(super) const VIEWER_STRING_SHORT: u32 = 0x00a7_d490;
-pub(super) const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
-pub(super) const VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
-pub(super) const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
-pub(super) const VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-pub(super) const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
+/// `NiSprintf` and `NiTArray::SetSize`.
 pub(super) const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(super) const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
+
+/// Low 16 bits of a 32-bit guest word without a narrowing cast.
+#[inline]
+pub(super) fn low_u16(word: u32) -> u16 {
+    let [b0, b1, _, _] = word.to_le_bytes();
+    u16::from_le_bytes([b0, b1])
+}
 
 /// Shared `NiTListItem` node pool (`011c5f80` lock, `011c5f84` count, `011c5f58` free list).
 pub(super) const POOL_LOCK: u32 = 0x011c_5f80;
@@ -148,10 +147,120 @@ pub(super) fn append_viewer_text(e: &mut Engine, strings: Ptr, text: u32) {
     });
 }
 
+/// Formats a class heading via `NiGetViewerString(const char*)` (`00a7d330`).
+pub(super) fn viewer_class_name(e: &mut Engine, name: Ptr) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d330,
+        viewer_strings::class_name(e, name)
+    )
+    .addr()
+}
+
+/// Formats a boolean field via `NiGetViewerString(const char*, bool)` (`00a7d370`).
+pub(super) fn viewer_bool(e: &mut Engine, label: u32, value: bool) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d370,
+        viewer_strings::bool_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats an unsigned byte field via `NiGetViewerString(const char*, unsigned char)` (`00a7d410`).
+pub(super) fn viewer_u8(e: &mut Engine, label: u32, value: u8) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d410,
+        viewer_strings::u8_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats the low byte of `word` via `NiGetViewerString(const char*, unsigned char)` (`00a7d410`).
+pub(super) fn viewer_u8_word(e: &mut Engine, label: u32, word: u32) -> u32 {
+    viewer_u8(e, label, word.to_le_bytes()[0])
+}
+
+/// Formats an unsigned short field via `NiGetViewerString(const char*, unsigned short)` (`00a7d490`).
+pub(super) fn viewer_u16(e: &mut Engine, label: u32, value: u16) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d490,
+        viewer_strings::u16_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats the low 16 bits of `word` via `NiGetViewerString(const char*, unsigned short)` (`00a7d490`).
+pub(super) fn viewer_u16_word(e: &mut Engine, label: u32, word: u32) -> u32 {
+    viewer_u16(e, label, low_u16(word))
+}
+
+/// Formats a signed 32-bit integer via `NiGetViewerString(const char*, int)` (`00a7d4d0`).
+pub(super) fn viewer_i32(e: &mut Engine, label: u32, value: i32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d4d0,
+        viewer_strings::i32_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats a raw 32-bit word as signed `int` via `NiGetViewerString(const char*, int)` (`00a7d4d0`).
+pub(super) fn viewer_i32_word(e: &mut Engine, label: u32, word: u32) -> u32 {
+    viewer_i32(e, label, i32::from_ne_bytes(word.to_ne_bytes()))
+}
+
+/// Formats an unsigned 32-bit integer via `NiGetViewerString(const char*, unsigned int)` (`00a7d510`).
+pub(super) fn viewer_u32(e: &mut Engine, label: u32, value: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d510,
+        viewer_strings::u32_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats a float field via `NiGetViewerString(const char*, float)` (`00a7d550`).
+pub(super) fn viewer_f32(e: &mut Engine, label: u32, value: f32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d550,
+        viewer_strings::f32_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats raw float bits via `NiGetViewerString(const char*, float)` (`00a7d550`).
+pub(super) fn viewer_f32_bits(e: &mut Engine, label: u32, bits: u32) -> u32 {
+    viewer_f32(e, label, f32::from_bits(bits))
+}
+
+/// Formats a pointer field via `NiGetViewerString(const char*, void*)` (`00a7d5a0`).
+pub(super) fn viewer_ptr(e: &mut Engine, label: u32, value: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d5a0,
+        viewer_strings::ptr_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
+/// Formats a string field via `NiGetViewerString(const char*, const char*)` (`00a7d5e0`).
+pub(super) fn viewer_str(e: &mut Engine, label: u32, value: Ptr) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x00a7_d5e0,
+        viewer_strings::str_value(e, Ptr::new(label), value)
+    )
+    .addr()
+}
+
 /// Appends the class name stored at `rtti_name_addr` to `strings` via `NiGetViewerString`.
 pub(super) fn append_viewer_class_name(e: &mut Engine, rtti_name_addr: u32, strings: Ptr) {
     let class_name = e.global::<u32>(rtti_name_addr);
-    let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+    let text = viewer_class_name(e, Ptr::new(class_name));
     append_viewer_text(e, strings, text);
 }
 
@@ -162,7 +271,7 @@ pub(super) fn append_slot_viewer_text(e: &mut Engine, strings: Ptr, slot: u32, t
 }
 
 /// Writes a byte flag into the low byte of the reused stack word `slot` (preserving upper bytes),
-/// formats with `NiGetViewerString(label, word)` and appends to `strings`.
+/// formats with `NiGetViewerString(label, bool)` and appends to `strings`.
 pub(super) fn append_slot_bool_viewer(
     e: &mut Engine,
     strings: Ptr,
@@ -171,8 +280,7 @@ pub(super) fn append_slot_bool_viewer(
     value: u8,
 ) {
     e.mem.set_u8(slot, value);
-    let word = e.mem.u32(slot);
-    let text = e.call(VIEWER_STRING_BOOL, &args![label, word]).u32();
+    let text = viewer_bool(e, label, value != 0);
     append_slot_viewer_text(e, strings, slot, text);
 }
 

@@ -4,11 +4,10 @@
 use super::extra_data;
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, ni_new, ni_sized_delete, stream_io_one,
-    VIEWER_STRING_FLOAT,
 };
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiFloatExtraData` vtable, size, RTTI record and field offset.
 const FLOAT_EXTRA_DATA_VTABLE: u32 = 0x010a_0ec4;
@@ -125,9 +124,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, FLOAT_EXTRA_DATA_RTTI, strings);
     let value = x87_quiet_bits(e.mem.u32(this.addr() + FIELD_VALUE));
-    let text = e
-        .call(VIEWER_STRING_FLOAT, &args![TEXT_M_F_VALUE, value])
-        .u32();
+    let text = super::helpers::viewer_f32_bits(e, TEXT_M_F_VALUE, value);
     append_viewer_text(e, strings, text);
 }
 

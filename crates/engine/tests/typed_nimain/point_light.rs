@@ -18,8 +18,6 @@ const COLOR_VIEWER: u32 = 0x00a6_96c0;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const RTTI: u32 = 0x011f_4a98;
@@ -187,8 +185,6 @@ fn point_light_get_viewer_strings() {
         all_viewer_doubles(e);
         e.mem.set_u32(RTTI, 0x0109_d000);
         e.register(COLOR_VIEWER, |_, a| (a[1] ^ 0x7000).into_ret());
-        e.register(GET_VIEWER_STRING, |_, _| 0x5000u32.into_ret());
-        e.register(GET_VIEWER_STRING_FLOAT, |_, a| (a[1] ^ 0x6000).into_ret());
         e.register(ARRAY_SET_SIZE, |e, a| {
             let new_buf = e.mem.alloc(a[1] * 4 + 4);
             e.mem.set_u32(a[0] + 4, new_buf);

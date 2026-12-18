@@ -25,8 +25,6 @@ const PIXEL_FORMAT_LOAD: u32 = 0x00a7_ced0;
 const PIXEL_FORMAT_SAVE: u32 = 0x00a7_d1a0;
 const FREE_DATA: u32 = 0x00a8_f060;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_UINT: u32 = 0x00a7_d510;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 
@@ -473,15 +471,13 @@ fn pixel_data_get_viewer_strings() {
         pixel_data::get_viewer_strings(Ptr<layout::NiPixelData>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[0x0096_ae90])
+    .goes_by_address(&[0x0096_ae90, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         object_world(e);
         e.mem.set_u32(RTTI, 0x011f_4100);
         object_viewer_doubles(e);
-        e.register(GET_VIEWER_STRING, |_, _| 0x5000u32.into_ret());
-        e.register(GET_VIEWER_STRING_UINT, |_, a| (0x6000 + a[1]).into_ret());
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());
         let strings = e.mem.alloc(0x10);

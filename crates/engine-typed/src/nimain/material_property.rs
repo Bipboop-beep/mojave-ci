@@ -2,8 +2,8 @@
 //! deleting destructor, cloning, binary load/save, equality and viewer strings.
 
 use super::helpers::{
-    ni_new, ni_sized_delete, read_u32_stream, release_ref, write_u32_stream, INTERLOCKED_INCREMENT,
-    VIEWER_STRING_NAME,
+    ni_new, ni_sized_delete, read_u32_stream, release_ref, viewer_class_name, viewer_f32_bits,
+    write_u32_stream, INTERLOCKED_INCREMENT,
 };
 use super::object;
 use super::object_net;
@@ -32,7 +32,6 @@ const LEGACY_MATERIAL_VERSION: u32 = 0x1a;
 const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
 const COLOR_VIEWER_STRING: u32 = 0x00a6_96c0;
-const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 
 /// Viewer-string labels.
 const TEXT_SPECULAR: u32 = 0x0109_d794;
@@ -251,7 +250,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             append_viewer_string(e, strings, slot.addr());
         };
         let name = e.mem.u32(NI_MATERIAL_PROPERTY_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = viewer_class_name(e, Ptr::new(name));
         add(e, text);
         let text = e
             .call(COLOR_VIEWER_STRING, &args![base + 0x1c, TEXT_SPECULAR])
@@ -271,7 +270,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             (0x40, TEXT_EMIT_MULTIPLIER),
         ] {
             let value = x87_quiet_bits(e.mem.u32(base + offset));
-            let text = e.call(VIEWER_STRING_FLOAT, &args![label, value]).u32();
+            let text = viewer_f32_bits(e, label, value);
             add(e, text);
         }
     });

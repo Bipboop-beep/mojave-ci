@@ -1,7 +1,7 @@
 //! `NiTexture`: memory size, cached fallback color textures and viewer strings
 //! (`00a62670`, `00a62690`, `00a62a10`, `00a62a40`).
 
-use super::helpers::{append_slot_viewer_text, VIEWER_STRING_INT, VIEWER_STRING_NAME};
+use super::helpers::append_slot_viewer_text;
 use super::object_net;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -157,7 +157,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(TEXTURE_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let data = e.mem.u32(this.addr().wrapping_add(FIELD_RENDERER_DATA));
         let state = if data == 0 {
@@ -165,7 +165,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         } else {
             u32::from(e.mem.u8(data.wrapping_add(RENDERER_DATA_STATE)))
         };
-        let text = e.call(VIEWER_STRING_INT, &args![TEXT_STATE, state]).u32();
+        let text = super::helpers::viewer_i32_word(e, TEXT_STATE, state);
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
 }

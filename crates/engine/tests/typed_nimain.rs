@@ -77,6 +77,8 @@ mod math;
 mod math_world;
 #[path = "typed_nimain/matrix3.rs"]
 mod matrix3;
+#[path = "typed_nimain/misc.rs"]
+mod misc;
 #[path = "typed_nimain/nif_image_reader.rs"]
 mod nif_image_reader;
 #[path = "typed_nimain/node.rs"]
@@ -135,5 +137,27 @@ mod transform;
 mod tri_based_geom;
 #[path = "typed_nimain/tri_based_geom_data.rs"]
 mod tri_based_geom_data;
+#[path = "typed_nimain/tri_normals.rs"]
+mod tri_normals;
 #[path = "typed_nimain/tri_shape.rs"]
 mod tri_shape;
+#[path = "typed_nimain/tri_shape_data.rs"]
+mod tri_shape_data;
+#[path = "typed_nimain/tri_shape_dynamic_data.rs"]
+mod tri_shape_dynamic_data;
+#[path = "typed_nimain/tri_strips.rs"]
+mod tri_strips;
+#[path = "typed_nimain/tri_strips_data.rs"]
+mod tri_strips_data;
+#[path = "typed_nimain/tri_strips_dynamic_data.rs"]
+mod tri_strips_dynamic_data;
+#[path = "typed_nimain/vector_extra_data.rs"]
+mod vector_extra_data;
+#[path = "typed_nimain/vert_weights_extra_data.rs"]
+mod vert_weights_extra_data;
+#[path = "typed_nimain/vertex_color_property.rs"]
+mod vertex_color_property;
+#[path = "typed_nimain/viewer_strings.rs"]
+mod viewer_strings;
+#[path = "typed_nimain/z_buffer_property.rs"]
+mod z_buffer_property;

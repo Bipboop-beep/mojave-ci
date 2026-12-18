@@ -34,8 +34,6 @@ const NI_POINT_LIGHT_VTABLE: u32 = 0x0109_dd0c;
 const STREAM_OUTPUT: u32 = 0x250;
 /// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its `float` overload
 /// `NiGetViewerString_ov9` (`cdecl`, name and the float's bits).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 /// `"m_fAtten0"`, `"m_fAtten1"`, `"m_fAtten2"`.
 const NAME_ATTEN0: u32 = 0x0109_de00;
 const NAME_ATTEN1: u32 = 0x0109_ddf4;
@@ -174,7 +172,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPointLight>, strings: Ptr)
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_POINT_LIGHT_RTTI);
-        let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
         for (name, offset) in [
@@ -184,7 +182,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPointLight>, strings: Ptr)
         ] {
             let value =
                 engine_core::x87::x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(offset)));
-            let text = e.call(GET_VIEWER_STRING_FLOAT, &args![name, value]).u32();
+            let text = super::helpers::viewer_f32_bits(e, name, value);
             e.mem.set_u32(slot, text);
             append_viewer_string(e, strings, slot);
         }

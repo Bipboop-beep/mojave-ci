@@ -250,7 +250,7 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
         switch_string_extra_data::get_viewer_strings(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ARRAY_SET_AT])
+    .goes_by_address(&[ARRAY_SET_AT, 0x00aa_1070])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         object_world(e);

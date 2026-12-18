@@ -765,7 +765,9 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
             if c.word(0) >= 1 {
                 let shader = e.mem.alloc(0x20);
                 let holder = e.mem.alloc(4);
-                e.mem.set_u32(holder, 0x5555_0001);
+                let shader_name = e.mem.alloc(8);
+                e.mem.set_cstr(shader_name, b"Shader");
+                e.mem.set_u32(holder, shader_name);
                 e.mem.set_u32(shader, vt);
                 e.register_double(fake_slot(8), move |_, _| holder.into_ret());
                 e.mem.set_u32(this + 0xc0, shader);

@@ -40,7 +40,6 @@ const AV_UPDATE_PROPERTIES_DOWNWARD: u32 = 0x00a5_a140;
 const STATE_DESTRUCT: u32 = 0x00a8_9890;
 const STATE_COPY: u32 = 0x00a8_9900;
 const SPIN_LOCK_ENTER: u32 = 0x0040_fbf0;
-const VIEWER_NAME: u32 = 0x00a7_d330;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const MESH_RTTI: u32 = 0x011f_5f64;
@@ -497,8 +496,7 @@ fn particle_meshes_get_viewer_strings() {
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         e.register(0x00a3_05b0, |_, _| Ret::default());
         e.register(0x00a7_fb20, |_, _| 0x7777_0002u32.into_ret());
-        e.mem.set_u32(MESH_RTTI, 0x0abc_0000);
-        e.register(VIEWER_NAME, |_, _| 0x61u32.into_ret());
+        e.mem.set_u32(MESH_RTTI, 0x5151_0abc);
         e.register(ARRAY_SET_SIZE, |_, _| Ret::default());
         e.register(ARRAY_SET_AT, |_, _| Ret::default());
         let this = e.mem.alloc(0xcc);

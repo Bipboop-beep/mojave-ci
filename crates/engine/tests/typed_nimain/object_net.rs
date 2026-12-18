@@ -1008,14 +1008,16 @@ fn object_net_save_postlink_destructors_equality_and_viewer() {
         object_net::get_viewer_strings(Ptr<NiObjectNET>, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[STRINGS_SET_AT])
+    .goes_by_address(&[STRINGS_SET_AT, ALLOCATE])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let _ = init_world(e);
         object_viewer_doubles(e);
         let obj = e.mem.alloc(0x18);
-        e.mem.set_u32(obj + 8, 0x7000);
+        let name = e.mem.alloc(8);
+        e.mem.set_cstr(name, b"ObjName");
+        e.mem.set_u32(obj + 8, name);
         let strings = e.mem.alloc(0x10);
         e.mem
             .set_u16(strings + 8, if c.word(0) == 0 { 1 } else { 4 });

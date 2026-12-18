@@ -4,7 +4,7 @@
 use super::dynamic_effect;
 use super::helpers::{
     append_viewer_class_name, append_viewer_text, ni_sized_delete, read_u32_stream,
-    write_u32_stream, VIEWER_STRING_FLOAT,
+    viewer_f32_bits, write_u32_stream,
 };
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits};
@@ -165,9 +165,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     append_viewer_class_name(e, LIGHT_RTTI, strings);
     let dimmer = x87_quiet_bits(e.mem.u32(base + FIELD_DIMMER));
-    let text = e
-        .call(VIEWER_STRING_FLOAT, &args![LABEL_DIMMER, dimmer])
-        .u32();
+    let text = viewer_f32_bits(e, LABEL_DIMMER, dimmer);
     append_viewer_text(e, strings, text);
     for (color, label) in FIELD_COLORS.into_iter().zip(LABEL_COLORS) {
         let text = e

@@ -419,7 +419,6 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPalette>, stream: Ptr) {
 /// `NiGetViewerString` (`00a7d330`), its `unsigned int` overload (`00a7d350`?), and the
 /// viewer-string array's grow (`0096ad30`) and set-at (`0096ae90`).
 const CLASS_NAME_POINTER: u32 = 0x011f_5c08;
-const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 
 // Typed from 00a8b460
@@ -435,7 +434,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPalette>, strings: Ptr) {
         object::get_viewer_strings(e, this.cast(), strings.cast())
     );
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     if size >= u32::from(e.mem.u16(strings.addr() + 8)) {
         let step = u32::from(e.mem.u16(strings.addr() + 0xe));

@@ -4,8 +4,7 @@
 use super::extra_data;
 use super::helpers::{
     append_slot_viewer_text, cstr_equal, ni_alloc, ni_free, ni_new, ni_sized_delete,
-    store_viewer_string_inline, stream_io_stack, VIEWER_STRING_INT, VIEWER_STRING_NAME,
-    VIEWER_STRING_TEXT, VIEWER_STRING_UNSIGNED,
+    store_viewer_string_inline, stream_io_stack,
 };
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -271,12 +270,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let base = this.addr();
     e.with_stack(4, |e, slot| {
         let class_name = e.global::<u32>(SWITCH_STRING_RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         append_slot_viewer_text(e, strings, slot.addr(), text);
         let size = e.mem.u32(base.wrapping_add(FIELD_SIZE));
-        let text = e
-            .call(VIEWER_STRING_UNSIGNED, &args![TEXT_SIZE, size])
-            .u32();
+        let text = super::helpers::viewer_u32(e, TEXT_SIZE, size);
         append_slot_viewer_text(e, strings, slot.addr(), text);
     });
     let mut i = 0u32;
@@ -286,12 +283,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                 .u32(base.wrapping_add(FIELD_VALUES))
                 .wrapping_add(i.wrapping_mul(4)),
         );
-        let text = e.call(VIEWER_STRING_TEXT, &args![TEXT_VALUE, value]).u32();
+        let text = super::helpers::viewer_str(e, TEXT_VALUE, Ptr::new(value));
         store_viewer_string_inline(e, strings.addr(), text);
         i = i.wrapping_add(1);
     }
     let index = e.mem.u32(base.wrapping_add(FIELD_INDEX));
-    let text = e.call(VIEWER_STRING_INT, &args![TEXT_INDEX, index]).u32();
+    let text = super::helpers::viewer_i32_word(e, TEXT_INDEX, index);
     store_viewer_string_inline(e, strings.addr(), text);
 }
 

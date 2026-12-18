@@ -128,13 +128,6 @@ fn load_elements(e: &mut Engine, this: u32, stream: u32, array_field: u32, size:
 const NI_PARTICLES_DATA_VTABLE: u32 = 0x010a_05e4;
 /// `NiColorA::SaveBinary` (Xbox PDB, `thiscall` on the colour, the stream).
 const COLOR_A_SAVE_BINARY: u32 = 0x00a6_98a0;
-/// `NiGetViewerString` (Xbox PDB, `cdecl`, one word) and its pointer (`_ov10`),
-/// `unsigned short` (`_ov6`) and `unsigned char` (`_ov4`) overloads (`cdecl`, name and
-/// value word).
-const GET_VIEWER_STRING: u32 = 0x00a7_d330;
-const GET_VIEWER_STRING_POINTER: u32 = 0x00a7_d5a0;
-const GET_VIEWER_STRING_USHORT: u32 = 0x00a7_d490;
-const GET_VIEWER_STRING_UCHAR: u32 = 0x00a7_d410;
 /// `0096ad30` (`thiscall`, new capacity) and `0096ae90` (`thiscall`, index, pointer to the
 /// element): the viewer-string array's set-size and set-at.
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
@@ -391,27 +384,32 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiParticlesData>, strings: P
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(NI_PARTICLES_DATA_RTTI);
-        let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = super::helpers::viewer_class_name(e, Ptr::new(class_name));
         e.mem.set_u32(slot, text);
         append_viewer_string(e, strings, slot);
+        #[derive(Clone, Copy)]
+        enum Kind {
+            Pointer,
+            U16,
+            U8,
+        }
         let items = [
-            (GET_VIEWER_STRING_POINTER, NAME_RADII, 0x4cu32),
-            (GET_VIEWER_STRING_USHORT, NAME_ACTIVE, 0x50),
-            (GET_VIEWER_STRING_POINTER, NAME_SIZES, 0x54),
-            (GET_VIEWER_STRING_POINTER, NAME_ROTATIONS, 0x58),
-            (GET_VIEWER_STRING_POINTER, NAME_ROTATION_ANGLES, 0x5c),
-            (GET_VIEWER_STRING_POINTER, NAME_ROTATION_AXES, 0x60),
-            (GET_VIEWER_STRING_POINTER, NAME_TEXTURE_INDICES, 0x64),
-            (GET_VIEWER_STRING_UCHAR, NAME_SUB_TEXTURE_OFFSET_COUNT, 0x6c),
-            (GET_VIEWER_STRING_POINTER, NAME_SUB_TEXTURE_OFFSETS, 0x68),
+            (Kind::Pointer, NAME_RADII, 0x4cu32),
+            (Kind::U16, NAME_ACTIVE, 0x50),
+            (Kind::Pointer, NAME_SIZES, 0x54),
+            (Kind::Pointer, NAME_ROTATIONS, 0x58),
+            (Kind::Pointer, NAME_ROTATION_ANGLES, 0x5c),
+            (Kind::Pointer, NAME_ROTATION_AXES, 0x60),
+            (Kind::Pointer, NAME_TEXTURE_INDICES, 0x64),
+            (Kind::U8, NAME_SUB_TEXTURE_OFFSET_COUNT, 0x6c),
+            (Kind::Pointer, NAME_SUB_TEXTURE_OFFSETS, 0x68),
         ];
-        for (function, name, field) in items {
-            let value = match function {
-                GET_VIEWER_STRING_USHORT => u32::from(e.mem.u16(me + field)),
-                GET_VIEWER_STRING_UCHAR => u32::from(e.mem.u8(me + field)),
-                _ => e.mem.u32(me + field),
+        for (kind, name, field) in items {
+            let text = match kind {
+                Kind::U16 => super::helpers::viewer_u16(e, name, e.mem.u16(me + field)),
+                Kind::U8 => super::helpers::viewer_u8(e, name, e.mem.u8(me + field)),
+                Kind::Pointer => super::helpers::viewer_ptr(e, name, e.mem.u32(me + field)),
             };
-            let text = e.call(function, &args![name, value]).u32();
             e.mem.set_u32(slot, text);
             append_viewer_string(e, strings, slot);
         }
