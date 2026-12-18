@@ -2249,7 +2249,7 @@ pub fn hkp_entity_calc_content_statistics(
     let allocated = (e.mem.u32(me + FIELD_BC) & MASK) << SHIFT;
     let data = e.mem.u32(me + ENTITY_SLAVES_DATA);
     component_report_array(e, collector, NAME_CONSTRAINTS_SLAVE, data, used, allocated);
-    e.call(0x00cf_6580, &args![me, ENTITY_CLASS_RECORD, collector]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_6580, crate::havok::serialization_and_statistics::hkstatisticscollectorutil_link::hk_statistics_collector_util_add_class_contents(e,crate::word_as(me),crate::word_as(ENTITY_CLASS_RECORD),crate::word_as(collector)));
     let capacity = u32::from(e.mem.u16(me + FIELD_206));
     if ((capacity & MASK_2) == 0) || (e.mem.u8(collector + FIELD_10) != 0) {
         let data = e.mem.u32(me + FIELD_200);

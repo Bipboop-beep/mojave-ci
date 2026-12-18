@@ -71,13 +71,12 @@ pub fn hk_visual_debugger_create_client(
     let allocator = router_allocator(e);
     let block = e.vcall(allocator, 4, &args![0x50u32]).u32();
     e.mem.set_u16(block + 4, 0x50);
-    let client = e.call(0x00d6_0f30, &args![
-            block,
+    let client = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0f30, crate::havok::serialization_and_statistics::hkserverprocesshandler_object::hk_server_process_handler_constructor(e,crate::word_as(block),crate::word_as(base + 0x1c),crate::word_as(stream),crate::word_as(version_target)); registers block,
             base + 0x1c,
             stream,
-            version_target]).u32();
+            version_target).u32();
     e.mem.set_u32(entry + 4, client);
-    e.call(0x00d6_0d80, &args![ client]).u32();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0d80, crate::havok::serialization_and_statistics::hkserverprocesshandler_sdk::registers_every_known_process_name_with_its_index(e,crate::word_as(client)); registers client).u32();
     let mut name = 0i32;
     while name < e.mem.i32(base + 0x54) {
         let word = e.mem.u32(

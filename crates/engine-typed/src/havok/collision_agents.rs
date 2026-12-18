@@ -3097,7 +3097,7 @@ pub fn hk_leak_detect_allocator_checked_alloc(
                     crate::word_as(ARGUMENT)
                 )
             );
-            e.call(0x00da_2bd0, &args![base + FIELD_8, stack, words])
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00da_2bd0, crate::havok::serialization_and_statistics::hkstacktracer_geometry::hk_stack_tracer_call_tree_insert_call_stack(e,crate::word_as(base + FIELD_8),crate::word_as(stack),crate::word_as(words)); registers base + FIELD_8, stack, words)
                 .u32()
         })
     };

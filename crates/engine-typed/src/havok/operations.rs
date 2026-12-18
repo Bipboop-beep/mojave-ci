@@ -3400,7 +3400,7 @@ pub fn destroy_bsd_socket(e: &mut Engine, this: Ptr) {
 pub fn construct_bsd_socket(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
     const VTABLE: u32 = 0x010d_5030;
     const HANDLE: u32 = 0x20;
-    e.call(0x00d2_b850, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_b850, crate::havok::serialization_and_statistics::hksocket_sdk::hk_socket_constructor(e,crate::word_as(this)));
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr() + HANDLE, handle);
     if handle == u32::MAX {

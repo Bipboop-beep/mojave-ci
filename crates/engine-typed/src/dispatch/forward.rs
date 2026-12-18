@@ -7491,11 +7491,7 @@ pub fn hk_monitor_stream_color_table_color_pair_cleanup_loaded_object(e: &mut En
 
 // Typed from 00dfdfd0
 pub fn hk_monitor_stream_string_map_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
-    const HK_MONITOR_STREAM_STRING_MAP_CLEANUP_LOADED_OBJECT_TARGET: u32 = 0x00dd_c870;
-    e.call(
-        HK_MONITOR_STREAM_STRING_MAP_CLEANUP_LOADED_OBJECT_TARGET,
-        &args![object],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_c870, crate::havok::serialization_and_statistics::hkstatisticsprocess_sweep::hk_monitor_stream_string_map_destructor(e,crate::word_as(object)));
 }
 
 // Typed from 00dfe0c0

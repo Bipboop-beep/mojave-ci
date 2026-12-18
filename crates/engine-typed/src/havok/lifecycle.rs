@@ -2233,10 +2233,7 @@ pub fn hksolverallocator_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00d5ed80
 pub fn invoke(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u32, fourth: u32) {
-    e.call(
-        0x00d5_ecc0,
-        &args![this, first, second, 0u32, third, fourth],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_ecc0, crate::havok::serialization_and_statistics::hksolverallocator_callback::allocator(e,crate::word_as(this),crate::word_as(first),crate::word_as(second),crate::word_as(0u32),crate::word_as(third),crate::word_as(fourth)));
 }
 
 // Typed from 00d5fb70

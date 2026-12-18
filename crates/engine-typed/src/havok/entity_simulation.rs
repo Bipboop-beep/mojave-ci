@@ -2091,11 +2091,7 @@ pub fn hkphavoksnapshot_construct(
         e.mem.set_u32(local + FIELD_C, 0);
         e.mem.set_u32(local + FIELD_10, RECORD);
         let writer = if writer == 0 { local } else { writer };
-        let status = e
-            .call(
-                0x00d4_85a0,
-                &args![object, class, tag, u32::from(flag != 0), writer],
-            )
+        let status = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_85a0, crate::havok::serialization_and_statistics::hkserializeutil_service::hk_serialize_util_save_tagfile(e,crate::word_as(object),crate::word_as(class),crate::word_as(tag),crate::word_as(u32::from(flag != 0)),crate::word_as(writer)); registers object, class, tag, u32::from(flag != 0), writer)
             .u32();
         e.mem.set_u8(out.addr(), u8::from(status == 0));
         e.inline_helper()
