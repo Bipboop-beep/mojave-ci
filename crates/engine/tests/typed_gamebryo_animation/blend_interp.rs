@@ -538,6 +538,7 @@ fn register_streamables_visits_the_items_unless_manager_controlled() {
             .set_u8(this + 0xc, if case.word(1) != 0 { 1 } else { 0 });
         vec![this, 0x1234]
     })
+    .goes_by_address(&[0x00a8_1fe0])
     .run()
     .assert_same();
 }

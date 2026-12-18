@@ -2634,6 +2634,7 @@ fn forward_from_009ed010() {
     Diff::new(entry!(0x00aa_0ad0, forward::forward_31(Ptr, Ptr) -> bool))
         .with_forward(2, 0x00a8_1fe0, false)
         .goes_by_address(&[0x00a6_cfe0])
+        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     Diff::new(
@@ -3848,6 +3849,7 @@ fn forward_from_00ee6e34() {
         .assert_same();
     Diff::new(entry!(0x00fd_9bf0, forward::forward_84()))
         .with_forward(0, 0x0096_d290, false)
+        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
 }

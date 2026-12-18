@@ -999,6 +999,7 @@ mod actions_area {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     }
@@ -6704,6 +6705,7 @@ mod blend_controller_area {
                 vec![this, 0x6000]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a8_1fe0])
             .run()
             .assert_same();
         }

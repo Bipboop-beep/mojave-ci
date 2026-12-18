@@ -21535,6 +21535,7 @@ fn havok_world_object_register_streamables() {
         let (this, _) = wo_chain(e, &[], linked);
         vec![this, 0x66]
     })
+    .goes_by_address(&[0x00a8_1fe0])
     .run()
     .assert_same();
 }

@@ -222,6 +222,7 @@ fn table_object_build_and_library_create() {
                 });
                 vec![]
             })
+            .goes_by_address(&[0x00a8_fce0])
             .run()
             .assert_same();
     }
@@ -631,6 +632,7 @@ fn block_chains_and_shutdown() {
             vec![]
         })
         .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
+        .goes_by_address(&[0x00a8_fcc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
@@ -645,6 +647,7 @@ fn block_chains_and_shutdown() {
         .goes_by_address(&[0x00aa_10f0])
         .goes_by_address(&[0x00a5_cf60, 0x00a7_5a40])
         .goes_by_address(&[0x00a6_2ae0, 0x00a6_32b0, 0x00a9_28b0])
+        .goes_by_address(&[0x00a8_fcc0])
         .run()
         .assert_same();
 }

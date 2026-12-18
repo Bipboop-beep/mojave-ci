@@ -197,6 +197,7 @@ mod constraint_chain {
             let (this, _) = chain_with_entities(e, &entities);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     }

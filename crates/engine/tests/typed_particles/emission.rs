@@ -1545,6 +1545,7 @@ fn particles_mesh_position_velocity() {
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0052_4c40])
         .goes_by_address(&[0x0052_5340])
+        .goes_by_address(&[0x00a8_1f90])
         .run()
         .assert_same();
     }
@@ -1861,6 +1862,7 @@ fn particles_skinned_refresh() {
         0x00a7_d490,
         0x00a7_d550,
     ])
+    .goes_by_address(&[0x00a8_1f90])
     .run()
     .assert_same();
 }

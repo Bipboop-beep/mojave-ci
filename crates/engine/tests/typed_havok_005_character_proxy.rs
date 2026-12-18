@@ -247,6 +247,7 @@ mod character_proxy {
             vec![this, 0x5000]
         })
         .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a8_1fe0])
         .run()
         .assert_same();
     }

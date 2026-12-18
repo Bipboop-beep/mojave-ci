@@ -949,6 +949,7 @@ fn ni_fixed_string_update_body_paths() {
         ],
         false,
     )
+    .goes_by_address(&[0x00aa_04e0])
     .run()
     .assert_same();
 }
@@ -1179,7 +1180,7 @@ fn ni_skin_data_construct_paths() {
             ]],
             false,
         )
-        .run()
+        .goes_by_address(&[0x00a8_53c0]).run()
         .assert_same();
 }
 
