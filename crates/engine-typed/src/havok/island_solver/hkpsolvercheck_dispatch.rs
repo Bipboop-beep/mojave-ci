@@ -9,7 +9,6 @@ const KEY_MASK_XOR: u32 = 0xf2e6_ef51;
 
 const KEY_TEXT: u32 = 0x010c_3a50;
 
-const REPORT_ERROR: u32 = 0x00cb_1750;
 
 fn find_stop(e: &Engine, from: u32) -> Option<u32> {
     let mut p = from;
@@ -61,7 +60,7 @@ pub fn hkp_process_flying_colors(e: &mut Engine, out: Ptr) -> u32 {
         .and_then(|p| find_stop(e, p.wrapping_add(1)))
         .map(|p| p + 1);
     let Some(name) = name else {
-        e.call(REPORT_ERROR, &args![INVALID_MESSAGE]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1750, crate::havok::runtime_helpers::support_90_report_map_error_job_results::report_map_error(e,crate::word_as(INVALID_MESSAGE)));
         return 1;
     };
     if negative {
@@ -79,7 +78,7 @@ pub fn hkp_process_flying_colors(e: &mut Engine, out: Ptr) -> u32 {
             >> 8;
         let difference = (date as i32).wrapping_sub(now);
         if (date as i32) < now || difference > 0x96c99 {
-            e.call(REPORT_ERROR, &args![EXPIRED_MESSAGE]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1750, crate::havok::runtime_helpers::support_90_report_map_error_job_results::report_map_error(e,crate::word_as(EXPIRED_MESSAGE)));
             return 2;
         }
         e.mem.set_u8(out.addr(), 1);
@@ -99,7 +98,7 @@ pub fn hkp_process_flying_colors(e: &mut Engine, out: Ptr) -> u32 {
         }
     }
     if second != ((hash ^ KEY_MASK_XOR) & 0x7fff_ffff) {
-        e.call(REPORT_ERROR, &args![INVALID_MESSAGE]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1750, crate::havok::runtime_helpers::support_90_report_map_error_job_results::report_map_error(e,crate::word_as(INVALID_MESSAGE)));
         return 1;
     }
     e.mem.set_u8(out.addr(), 1);

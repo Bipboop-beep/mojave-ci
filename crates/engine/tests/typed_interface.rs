@@ -5878,6 +5878,8 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry while its script command
     // runs: the interface family goes by address while that runs.
     ("interface", 0x0070_52f0),
+    // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
+    ("havok", 0x00c9_0740),
 ];
 
 /// A wrap an extender registers over a member of a family (its WRAPS rows, the game patches'

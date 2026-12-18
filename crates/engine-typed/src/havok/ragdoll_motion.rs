@@ -115,7 +115,6 @@ const FOOT_INPUT_FLOATS: [(u32, u32); 4] = [
 ];
 const FOOT_RECORD_INIT: u32 = 0x00cd_8920;
 const FOOT_RECORD_SIZE: u32 = 0x78;
-const FOOT_SOLVE: u32 = 0x00cd_8d90;
 const FOOT_TIMER: u32 = 0x00aa_12f0;
 const FOOT_TIME_SCALE: u32 = 0x0101_7b70;
 const FOOT_TIME_TOTAL: u32 = 0x0126_7c1c;
@@ -182,7 +181,6 @@ const PENETRATION_DEPTH_FLOOR: u32 = 0x0104_da4c;
 const PENETRATION_DEPTH_NAME: u32 = 0x010c_61ac;
 const POSE_FINISH: u32 = 0x00cc_1360;
 const POSE_LOADER: u32 = 0x011b_02f0;
-const POSE_MODEL_SPACE_CHANGED: u32 = 0x00cd_9fe0;
 const POSE_TOLERANCE: u32 = 0x0101_7d00;
 const POSITION_NAME: u32 = 0x010c_6220;
 const PROPERTY_KEY: u32 = 0x0126_7b70;
@@ -853,7 +851,7 @@ fn do_foot_ik_foot(
         let pose = e.mem.u32(base + 0x88);
         let records = e.mem.u32(base + 0x22c);
         let solver = e.mem.u32(records.wrapping_add(record));
-        e.call(FOOT_SOLVE, &args![solver, input, output, pose]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_8d90, crate::havok::runtime_helpers::foot_placement::place(e,crate::word_as(solver),crate::word_as(input),crate::word_as(output),crate::word_as(pose)));
         e.mem.u32(output)
     });
     let finished = e.call(FOOT_TIMER, &args![]).f32();
@@ -4214,7 +4212,7 @@ pub fn do_ragdoll_feedback(e: &mut Engine, this: Ptr) {
         &args![mapper, model_block, local_pose, model_pose, 2u32],
     );
     let pose = e.mem.u32(base + 0x88);
-    e.call(POSE_MODEL_SPACE_CHANGED, &args![pose]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_9fe0, crate::havok::runtime_helpers::support_90_sets_every_word_to_one_and_flags_the_object_sdk::sets_every_word_to_one_and_flags_the_object(e,crate::word_as(pose)));
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,
@@ -4939,7 +4937,6 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COMPOSE_ROTATION: u32 = 0x0062_4ad0;
     const STRING_SEARCH: u32 = 0x00ec_7750;
     const RIGID_BODY_CONTROLLER_CONSTRUCT: u32 = 0x00cd_b400;
-    const MAPPING_BUFFER_DESTRUCT: u32 = 0x00ce_5370;
     const CREATE_MAPPING: u32 = 0x00ce_61c0;
     let base = this.addr();
 
@@ -5134,8 +5131,8 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                 let mapping = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_4a20, crate::havok::lifecycle::hkaskeletonmapper_copy_construct(e, crate::word_as(block), crate::word_as(second_buffer))).addr();
                 let share = e.mem.u32(share_slot);
                 e.mem.set_u32(share + 0x14, mapping);
-                e.call(MAPPING_BUFFER_DESTRUCT, &args![second_buffer]);
-                e.call(MAPPING_BUFFER_DESTRUCT, &args![first_buffer]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5370, crate::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(e,crate::word_as(second_buffer)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5370, crate::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(e,crate::word_as(first_buffer)));
             }
         }
         release_scratch_array(e, second);

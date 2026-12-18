@@ -89,6 +89,7 @@ pub mod blend_controller;
 pub mod bodies;
 pub mod bounds;
 pub mod box_contacts;
+pub mod runtime_helpers;
 pub mod scene_attributes;
 pub mod box_shape;
 pub mod breakable_constraint;
@@ -1660,6 +1661,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(runtime_helpers::funcs());
     all.extend(scene_attributes::funcs());
     all.extend(vehicle_controls::funcs());
     all.extend(vehicle_instance::funcs());

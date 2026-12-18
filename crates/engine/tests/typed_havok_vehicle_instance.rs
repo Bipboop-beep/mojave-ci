@@ -672,16 +672,7 @@ args![this].to_vec()
                 Ptr, u32, u32, u32, u32
             )
         ))
-        .goes_by_address(&[
-            0x00c9_c1d0,
-            0x00e3_75a0,
-            0x00e3_7d60,
-            0x00e3_7740,
-            0x00e3_76e0,
-            0x00e3_8080,
-            0x00e3_80c0,
-            0x00e3_8310,
-        ])
+        .goes_by_address(&[0x00c9_c1d0, 0x00e3_75a0, 0x00e3_7d60, 0x00e3_7740, 0x00e3_76e0, 0x00e3_8080, 0x00e3_80c0, 0x00e3_8310, 0x00e3_8140])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1004,7 +995,7 @@ args![this].to_vec()
 
     #[test]
     fn copies_the_instance_state() {
-        Diff::new(entry!(0x00e3_9480, hkpvehicleinstance_group::copies_the_instance_state(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_5750,0x00c9_08c0,0x00e3_9300]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00e3_9480, hkpvehicleinstance_group::copies_the_instance_state(Ptr, u32) -> Ptr)).goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00e3_9300, 0x00cb_0c30]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1290,7 +1281,7 @@ mod hkpvehicleinstance_numeric {
             e.mem.write(this + 0xcc, &[9, 9, 9]);
             args![this].to_vec()
         })
-        .goes_by_address(&[0x00c8_6430, 0x00c8_5750, 0x00c9_08c0, 0x00e3_70b0])
+        .goes_by_address(&[0x00c8_6430, 0x00c8_5750, 0x00c9_08c0, 0x00e3_70b0, 0x00ca_88c0, 0x00ca_8920])
         .run()
         .assert_same();
     }

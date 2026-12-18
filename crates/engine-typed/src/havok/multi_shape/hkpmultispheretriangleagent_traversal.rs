@@ -284,13 +284,7 @@ pub fn static_get_closest_points_does_the_same_with_its_own_cache(
         let count = transform_into(e, frame, body_a, body_b);
         let triangle = e.mem.u32(body_b);
         let cache = frame + FRAME_CACHE;
-        e.call(
-            0x00cd_7160,
-            &args![
-                Ptr::<()>::new(triangle + TRIANGLE_VERTICES),
-                Ptr::<()>::new(cache)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(Ptr::<()>::new(triangle + TRIANGLE_VERTICES)),crate::word_as(Ptr::<()>::new(cache))));
         report_closest_points(e, frame, cache, (body_a, body_b), input, collector, count);
     });
     profile_record(e, PROFILE_END);

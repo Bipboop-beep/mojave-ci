@@ -1010,7 +1010,7 @@ pub fn hkp_binary_action_construct(
 
 // Typed from 00cf5880
 pub fn query(e: &mut Engine, this: Ptr) -> i32 {
-    e.call(0x00cf_5840, &args![this, -1i32]).i32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_5840, crate::havok::runtime_helpers::support_90_constructor_writes_the_final_tables_and_numbers_dispatch::next_set_bit_walks_up_to_the_count(e,crate::word_as(this),crate::word_as(-1i32)); registers this, -1i32).i32()
 }
 
 // Typed from 00cf5990

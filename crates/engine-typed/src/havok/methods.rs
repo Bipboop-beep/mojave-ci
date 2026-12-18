@@ -6617,7 +6617,7 @@ pub fn update_fill_from_shape(e: &mut Engine, input: u32, entry: u32, record: u3
     e.mem.set_u16(record + FIELD_2, u16::MAX);
     e.mem.set_u16(record, u16::MAX);
     e.mem.set_u16(record + FIELD_4, u16::MAX);
-    e.call(0x00cd_72a0, &args![base + FIELD_20, record + FIELD_8]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_72a0, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(e,crate::word_as(base + FIELD_20),crate::word_as(record + FIELD_8)));
     record + FIELD_20
 }
 
@@ -6656,7 +6656,7 @@ pub fn install_table_and_call(
     e.mem.set_u16(block + FIELD_10, u16::MAX);
     e.mem.set_u32(block, RECORD);
     let shape = e.mem.u32(body_b);
-    e.call(0x00cd_72a0, &args![shape + FIELD_20, block + FIELD_14]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_72a0, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(e,crate::word_as(shape + FIELD_20),crate::word_as(block + FIELD_14)));
     block
 }
 
@@ -6804,7 +6804,7 @@ pub fn install_table_and_call_4(
     e.mem.set_u16(block + FIELD_C, u16::MAX);
     e.mem.set_u32(block, RECORD);
     let shape = e.mem.u32(body_b);
-    e.call(0x00cd_7160, &args![shape + FIELD_20, block + FIELD_10]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(shape + FIELD_20),crate::word_as(block + FIELD_10)));
     block
 }
 
@@ -6854,7 +6854,7 @@ pub fn hkpspheretriangleagent_install_table_and_call(
     e.mem.set_u16(block + FIELD_C, u16::MAX);
     e.mem.set_u32(block, RECORD);
     let shape = e.mem.u32(body_a);
-    e.call(0x00cd_7160, &args![shape + FIELD_20, block + FIELD_10]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(shape + FIELD_20),crate::word_as(block + FIELD_10)));
     e.mem.set_u32(block, RECORD_2);
     block
 }

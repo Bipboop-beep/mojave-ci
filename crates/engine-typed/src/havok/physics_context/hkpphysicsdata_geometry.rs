@@ -26,7 +26,7 @@ pub fn hkp_physics_data_create_world(e: &mut Engine, this: Ptr, register_agents:
     let world = e.with_stack(0x110, |e, frame| {
         let frame = frame.addr();
         let default_info = frame + 0x20;
-        e.call(0x00c9_0b80, &args![ Ptr::<()>::new(default_info)]).ptr::<()>();
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0b80, crate::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(e,crate::word_as(Ptr::<()>::new(default_info))); registers Ptr::<()>::new(default_info)).ptr::<()>();
         let has_info = e.mem.u32(me + 8) != 0;
         let block = allocate_object(e, 0x350);
         let info = if has_info {

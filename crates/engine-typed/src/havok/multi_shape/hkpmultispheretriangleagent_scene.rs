@@ -117,7 +117,6 @@ const RESULT_DISTANCE: u32 = 0x10;
 
 type Vec4 = [f32; 4];
 
-const BUILD_TRIANGLE_CACHE: u32 = 0x00cd_7160;
 
 const FRAME_CACHE: u32 = 0x190;
 
@@ -166,10 +165,7 @@ pub fn static_get_penetrations_builds_its_own_cache(
         let count = transform_into(e, frame, body_a, body_b);
         let triangle = e.mem.u32(body_b);
         let cache = frame + FRAME_CACHE;
-        e.call(
-            BUILD_TRIANGLE_CACHE,
-            &args![triangle + TRIANGLE_VERTICES, cache],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(triangle + TRIANGLE_VERTICES),crate::word_as(cache)));
         find_penetration(e, frame, cache, (body_a, body_b), collector, count);
     });
 }

@@ -2461,7 +2461,7 @@ mod hkpmultispheretriangleagent_scene {
             let _hits = collector_log(&mut w, FAKE_COLLECT);
             args![w.body_a, w.body_b, w.input, COLLECTOR].to_vec()
         })
-        .goes_by_address(&[0x00cd_7850])
+        .goes_by_address(&[0x00cd_7850, 0x00cd_7160])
         .run()
         .assert_same();
     }

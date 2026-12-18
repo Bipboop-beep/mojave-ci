@@ -1587,7 +1587,7 @@ mod hkpcpusolveconstraintsjobs_group {
 
     #[test]
     fn zeroes_the_block_only_without_a_selector() {
-        Diff::new(entry!(0x00d9_4570, hkpcpusolveconstraintsjobs_group::zeroes_the_block_only_without_a_selector(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_4570, hkpcpusolveconstraintsjobs_group::zeroes_the_block_only_without_a_selector(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d0_4e80, 0x00d8_fb70]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);

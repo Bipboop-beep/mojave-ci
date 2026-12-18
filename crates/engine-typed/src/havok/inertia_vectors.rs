@@ -2472,7 +2472,7 @@ pub fn hk_matrix3_update_build_matrix(e: &mut Engine, this: Ptr, out: Ptr) {
                         );
                     }
                     super::capsule_triangle_agent::copy_vec(e, base, transform.addr() + FIELD_30);
-                    e.call(0x00cb_2050, &args![transform, out]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2050, crate::havok::runtime_helpers::support_90_matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word_object::matrix_copy_masks_the_fourth_lane_of_three_rows_and_sets_the_last_word(e,crate::word_as(transform),crate::word_as(out)));
                 });
             });
         });

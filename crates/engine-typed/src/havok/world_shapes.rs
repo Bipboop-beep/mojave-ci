@@ -1148,7 +1148,7 @@ pub fn bhk_list_shape_init(e: &mut Engine, this: Ptr, info: u32) {
     for index in 0..count {
         let shapes = e.mem.u32(info + FIELD_10);
         let shape = e.mem.u32(shapes + index * STEP);
-        e.call(0x00cf_50a0, &args![list, key, shape]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_50a0, crate::havok::runtime_helpers::scalar::store_indexed_word(e,crate::word_as(list),crate::word_as(key),crate::word_as(shape)));
         e.vcall(list + FIELD_10, SLOT_2, &args![key]);
     }
     e.vcall(this.addr(), SLOT_3, &args![list]);
@@ -1603,10 +1603,7 @@ pub fn hkp_box_shape_get_aabb_impl(
     let grown = engine_core::x87::x87_quiet(crate::native::to_float(
         f64::from(radius) + f64::from(tolerance),
     ));
-    e.call(
-        0x00c9_e120,
-        &args![transform, this.addr() + HALF_EXTENTS, grown, out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_e120, crate::havok::runtime_helpers::support_90_min_returns_a_only_when_b_is_greater_sdk::aabb_of_a_transformed_box_spreads_around_the_translation(e,crate::word_as(transform),crate::word_as(this.addr() + HALF_EXTENTS),crate::word_as(grown),crate::word_as(out)));
 }
 
 // Typed from 00c9e0f0

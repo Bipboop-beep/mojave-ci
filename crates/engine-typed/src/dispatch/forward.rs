@@ -7400,8 +7400,7 @@ pub fn hk_export_impulses_and_rhs(
 
 // Typed from 00dfb980
 pub fn forward_42(e: &mut Engine, object: Ptr) -> u32 {
-    const FORWARD_42_TARGET: u32 = 0x00ce_5370;
-    e.call(FORWARD_42_TARGET, &args![object]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5370, crate::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(e,crate::word_as(object)); registers object).u32()
 }
 
 // Typed from 00dfbc20

@@ -1397,10 +1397,7 @@ pub fn hkpshapephantom_construct(e: &mut Engine, this: Ptr, argument: u32, rotat
                 crate::word_as(rotation)
             )
         );
-        e.call(
-            0x00cf_2410,
-            &args![base + FIELD_B0, rotation.addr() + FIELD_30, quaternion],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_2410, crate::havok::runtime_helpers::support_90_the_record_takes_the_vector_the_unit_float_and_a_zero_vector_sdk::the_record_takes_the_vector_the_unit_float_and_a_zero_vector(e,crate::word_as(base + FIELD_B0),crate::word_as(rotation.addr() + FIELD_30),crate::word_as(quaternion)));
     });
     e.mem.set_u32(base + FIELD_18, base + FIELD_B0);
     this

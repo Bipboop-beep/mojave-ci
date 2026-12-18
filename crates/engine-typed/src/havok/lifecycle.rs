@@ -988,7 +988,7 @@ pub fn hka_pose_access_synced_pose_model_space(e: &mut Engine, this: Ptr) -> u32
         0x00cd_a340,
         super::animation_tracks::hka_pose_sync_model_space(e, this)
     );
-    e.call(0x00cd_9fe0, &args![this]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_9fe0, crate::havok::runtime_helpers::support_90_sets_every_word_to_one_and_flags_the_object_sdk::sets_every_word_to_one_and_flags_the_object(e,crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00cda8d0
@@ -1061,7 +1061,7 @@ pub fn hkaskeletonmapper_destruct(e: &mut Engine, this: Ptr) {
     const OFFSET_10: u32 = 0x10;
     const BASE_VTABLE: u32 = 0x0102_e388;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x00ce_5370, &args![this.addr() + OFFSET_10]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5370, crate::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(e,crate::word_as(this.addr() + OFFSET_10)));
     e.mem.set_u32(this.addr(), BASE_VTABLE);
 }
 

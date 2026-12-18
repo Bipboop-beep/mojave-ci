@@ -2785,7 +2785,7 @@ pub fn clear_world_list(e: &mut Engine, this: Ptr) {
 // Typed from 00c681c0
 pub fn initialize_world_info(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x00c9_0b80, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0b80, crate::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(e,crate::word_as(this)));
     let unit = e.mem.u32(0x0101_1d78);
     let second = e.mem.u32(0x011a_fed4);
     e.mem.set_u32(base, 0x010c_3c44);

@@ -3125,7 +3125,7 @@ pub fn hkgpmesh_update_frame_bytes_2(
         e.mem.set_u32(axis + FIELD_4, zero);
         e.mem.set_u32(axis + FIELD_8, one);
         e.mem.set_u32(axis + FIELD_C, 0);
-        e.call(0x00cd_9d10, &args![s + FIELD_50, direction, axis]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_9d10, crate::havok::runtime_helpers::support_90_quaternion_identity_and_half_turn_link::quaternion_identity_and_half_turn(e,crate::word_as(s + FIELD_50),crate::word_as(direction),crate::word_as(axis)));
         super::capsule_triangle_agent::copy_vec(e, FIELD_1268370, s + FIELD_20);
         super::capsule_triangle_agent::copy_vec(e, FIELD_1268380, s + FIELD_40);
         super::capsule_triangle_agent::copy_vec(e, FIELD_1268390, s + FIELD_30);

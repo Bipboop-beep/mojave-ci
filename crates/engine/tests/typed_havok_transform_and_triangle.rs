@@ -3391,6 +3391,7 @@ mod hkpvehiclecastbatchingmanager_scene {
                 Ptr<HkpVehicleCastBatchingManager>,
             )
         ))
+        .goes_by_address(&[0x00e3_7940])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

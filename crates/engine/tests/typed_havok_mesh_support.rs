@@ -11,6 +11,7 @@ mod triangles {
     #[test]
     fn without_triangles_gives_minus_one() {
         Diff::new(entry!(0x00e3_c340, triangles::without_triangles_gives_minus_one(Ptr) -> i32))
+            .goes_by_address(&[0x00ce_b8d0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])

@@ -94,7 +94,7 @@ trait Hk {
 
 impl Hk for Diff {
     fn hk(self) -> Diff {
-        self.family(&engine_typed::havok::HAVOK)
+        self.family_with_doubles(&engine_typed::havok::HAVOK)
             .goes_by_address(&[
                 0x00a5_3c30,
                 0x00aa_0ad0,

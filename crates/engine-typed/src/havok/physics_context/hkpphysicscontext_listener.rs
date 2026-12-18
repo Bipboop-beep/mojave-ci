@@ -357,7 +357,7 @@ pub fn hooking_a_world_appends_and_announces_a_record(e: &mut Engine, this: Ptr,
     let size = e.mem.u32(array + 4);
     let next = size.wrapping_mul(0xf0).wrapping_add(e.mem.u32(array));
     if next != 0 {
-        e.call(0x00c9_0b80, &args![Ptr::<()>::new(next)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0b80, crate::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(e,crate::word_as(Ptr::<()>::new(next))); registers Ptr::<()>::new(next))
             .ptr::<()>();
     }
     let size = e.mem.u32(array + 4);

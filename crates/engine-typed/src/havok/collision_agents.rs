@@ -241,15 +241,7 @@ pub fn query_obb(
     const FRAME_BYTES: u32 = 0x20;
     const SLOT: u32 = 0x30;
     e.with_stack(FRAME_BYTES, |e, aabb| {
-        e.call(
-            0x00c9_e120,
-            &args![
-                transform,
-                extents,
-                engine_core::x87::x87_quiet(tolerance),
-                aabb
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_e120, crate::havok::runtime_helpers::support_90_min_returns_a_only_when_b_is_greater_sdk::aabb_of_a_transformed_box_spreads_around_the_translation(e,crate::word_as(transform),crate::word_as(extents),crate::word_as(engine_core::x87::x87_quiet(tolerance)),crate::word_as(aabb)));
         e.vcall(this.addr(), SLOT, &args![aabb, hits]);
     });
 }
@@ -1577,7 +1569,7 @@ pub fn install_table_and_call_5(
     }
     e.mem.set_u32(block, RECORD);
     let shape = e.mem.u32(body_b);
-    e.call(0x00cd_7160, &args![shape + FIELD_20, block + FIELD_C]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(shape + FIELD_20),crate::word_as(block + FIELD_C)));
     block
 }
 
@@ -1618,7 +1610,7 @@ pub fn hkpmultispheretriangleagent_install_table_and_call(
     }
     e.mem.set_u32(block, RECORD);
     let shape = e.mem.u32(body_a);
-    e.call(0x00cd_7160, &args![shape + FIELD_20, block + FIELD_C]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(shape + FIELD_20),crate::word_as(block + FIELD_C)));
     e.mem.set_u32(block, RECORD_2);
     block
 }
@@ -2441,7 +2433,7 @@ pub fn hkpphysicsdata_install_table_and_call(
     let me = this.addr();
     if e.mem.u32(me + FIELD_8) == 0 {
         let block = component_allocate_object(e, ARGUMENT);
-        let info = e.call(0x00c9_0b80, &args![block]).u32();
+        let info = engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0b80, crate::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(e,crate::word_as(block)); registers block).u32();
         e.mem.set_u32(me + FIELD_8, info);
     }
     let info = e.mem.u32(me + FIELD_8);

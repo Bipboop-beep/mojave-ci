@@ -32,10 +32,7 @@ fn cache_of(e: &mut Engine, this: Option<u32>, frame: u32, body_b: u32) -> u32 {
         Some(this) => this + 0x10,
         None => {
             let shape = e.mem.u32(body_b);
-            e.call(
-                0x00cd_7160,
-                &args![Ptr::<()>::new(shape + 0x20), Ptr::<()>::new(frame + CACHE)],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_7160, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::right_angle_triangle_factors(e,crate::word_as(Ptr::<()>::new(shape + 0x20)),crate::word_as(Ptr::<()>::new(frame + CACHE))));
             frame + CACHE
         }
     }

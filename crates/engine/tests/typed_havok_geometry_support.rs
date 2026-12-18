@@ -2668,6 +2668,7 @@ mod array_insert {
             0x00e4_ab50,
             array_insert::every_section_gets_the_collect_call_with_the_argument(Ptr, u32)
         ))
+        .goes_by_address(&[0x00e6_1480])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2700,7 +2701,7 @@ mod array_insert {
                 Ptr, u32, u32
             )
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00e4_ae00])
+        .goes_by_address(&[0x00c8_5750, 0x00e4_ae00, 0x00e6_1530])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

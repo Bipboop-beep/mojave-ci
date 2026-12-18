@@ -292,7 +292,6 @@ fn deletion_from_00c68bc0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00cf_5890,deletion::deleting_destructor_4(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00cf_5750))
         .run()
         .assert_same();
@@ -1034,8 +1033,8 @@ fn adjustment_from_00ca4510() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cf_5820,deletion::delete_from_secondary_base_9(Ptr,u32) -> u32))
-        .family(&HAVOK)
         .with_delete(0x10, Base::Body(0x00cf_5750))
+        .goes_by_address(&[0x00cf_5890])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a1d0,deletion::delete_from_secondary_base_10(Ptr,u32) -> u32))
