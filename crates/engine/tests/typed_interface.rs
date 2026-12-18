@@ -2023,7 +2023,7 @@ fn fn_00705830_diff() {
     // the translation.
     .in_arena(&[Arg::Word, Arg::Word, Arg::Byte], CALLEES, &[])
     .goes_by_address(&[0x0056_91b0])
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }
@@ -16216,7 +16216,7 @@ fn roulette_prepare_3d_elements_diff() {
     .goes_by_address(&[0x0043_81b0, 0x0044_7080])
     .max_calls(4000)
     .goes_by_address(&[0x00a5_d680])
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }
@@ -16252,7 +16252,7 @@ fn roulette_create_diff() {
     .goes_by_address(&[0x0043_81b0, 0x0044_7080])
     .max_calls(4000)
     .goes_by_address(&[0x00a5_d680])
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }
@@ -17401,7 +17401,7 @@ fn lock_pick_menu_create_diff() {
     .goes_by_address(&[0x0044_ddc0])
     .goes_by_address(&[0x0056_91b0])
     .max_cases(32)
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }
@@ -17447,7 +17447,7 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
     })
     .goes_by_address(&[0x0043_fa80, 0x0044_7080])
     .goes_by_address(&[0x0052_4ac0])
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }
@@ -17458,6 +17458,7 @@ fn lock_pick_menu_create_3d_camera_diff() {
         0x0078_e900,
         interface::lock_pick_menu::lock_pick_menu_create_3d_camera(Ptr) -> u32
     ))
+    .goes_by_address(&[0x00a7_01b0])
     .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], |e, _| {
         // The camera's construction, viewport, aspect, look-at and LOD stand in (answering
         // nothing): their real code follows the world's random words. The camera is then null,

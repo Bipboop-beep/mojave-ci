@@ -403,6 +403,7 @@ fn particles_render_immediate() {
         0x00a9_b1f0,
         shapes::particles_render_immediate(Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(IMMEDIATE_INPUTS)
     .setup(|e, c| {
@@ -1036,6 +1037,7 @@ fn points_world(e: &mut Engine, switches: u32, count: u32, limit: u32, size: u32
 #[test]
 fn draw_points() {
     Diff::new(entry!(0x00e7_0140, packed::draw_points(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a9_0180])
         .common()
         .inputs(&[
             Input::Of(&[
@@ -1509,6 +1511,7 @@ fn remake_chip() {
         0x00e8_bfa0,
         packing::remake_chip(Ptr<_>, Ptr<_>, u32) -> bool
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
     .translation_calls_plainly(&[0x00e9_5230])
     .inputs(&[
@@ -1624,6 +1627,7 @@ fn create_chip() {
         0x00e9_5550,
         packing::create_chip(Ptr<_>, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
     .translation_calls_plainly(&[0x00e9_5230])
     .inputs(&[
@@ -1850,7 +1854,7 @@ fn pack_stream() {
         packing::pack_stream(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00e7_a200])
+    .goes_by_address(&[0x00e7_a200, 0x00a9_0180])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[1, 0]),
@@ -1951,6 +1955,7 @@ fn pack_skinned() {
         0x00e6_d780,
         packing::pack_skinned(Ptr<_>, Ptr<_>, Ptr<_>, u32, Ptr<_>, Ptr<_>, u8) -> bool
     ))
+    .goes_by_address(&[0x00a9_0180])
     .common()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),

@@ -425,7 +425,7 @@ fn load_game_of_a_block() {
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
-    .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -455,7 +455,7 @@ fn load_game_of_a_slot_that_comes_back() {
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
-    .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -471,6 +471,7 @@ fn reset_of_an_animation_clears_the_idles() {
         0x0049_a920,
         save_game::fn_0049a920(Ptr<Animation>, u32)
     ))
+    .goes_by_address(&[0x00a6_e8e0])
     .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {

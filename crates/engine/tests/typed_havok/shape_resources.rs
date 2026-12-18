@@ -4014,6 +4014,7 @@ fn shape_bhk_ni_collision_object_load_binary() {
         0x00c6_c330,
         shape_resources::bhk_ni_collision_object_load_binary(Ptr<BhkNiCollisionObject>, Ptr)
     ))
+    .goes_by_address(&[0x00a8_0fd0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4168,6 +4169,7 @@ fn shape_bhk_ni_collision_object_save_binary() {
         0x00c6_c380,
         shape_resources::bhk_ni_collision_object_save_binary(Ptr<BhkNiCollisionObject>, Ptr)
     ))
+    .goes_by_address(&[0x00a8_1040])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5055,7 +5057,7 @@ fn shape_bhk_ni_collision_object_add_viewer_strings() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_add_viewer_strings_lists_the_flags_and_the_world_object(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0])
+    .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d5e0, 0x00a8_1160])
     .run()
     .assert_same();
 }

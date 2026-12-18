@@ -1133,7 +1133,7 @@ fn multibound_sphere_forwarders_and_members() {
         })
         .goes_by_address(&[0x00a89af0])
         .goes_by_address(&[0x00a5_d610])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a5_9be0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fca0, sphere::save_binary(Ptr, Ptr)))
@@ -1154,7 +1154,7 @@ fn multibound_sphere_forwarders_and_members() {
             vec![block(e, 0x1c, &[]), case.word(0)]
         })
         .goes_by_address(&[0x00a89af0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a6_9780])
         .run()
         .assert_same();
     // IsEqual: the shape's answer, then the centres and the radius (a NaN is never equal).

@@ -249,6 +249,7 @@ fn color_blend_create() {
 fn color_blend_save_binary() {
     // The color's four words.
     Diff::new(entry!(0x00a5_6040, color_blend::save_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_98a0])
         .cb()
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {
@@ -470,7 +471,7 @@ fn color_blend_load_binary() {
     // The stream's words (the "no color" value or the case's floats); the valid byte.
     Diff::new(entry!(0x00a5_6460, color_blend::load_binary(Ptr, Ptr)))
         .cb()
-        .goes_by_address(&[0x004a_4c90])
+        .goes_by_address(&[0x004a_4c90, 0x00a6_9800])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

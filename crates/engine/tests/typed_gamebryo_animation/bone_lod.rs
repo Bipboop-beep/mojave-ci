@@ -451,7 +451,7 @@ fn bone_lod_process_clone() {
             vec![this, cloning]
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d0c0, 0x00a6_d220])
+        .goes_by_address(&[0x00a6_d0c0, 0x00a6_d220, 0x00a9_0180])
         .run()
         .assert_same();
 }
@@ -502,7 +502,7 @@ fn bone_lod_load_binary() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
-        .goes_by_address(&[0x00a6_d220, 0x00a6_d5e0])
+        .goes_by_address(&[0x00a6_d220, 0x00a6_d5e0, 0x00a9_0180])
         .run()
         .assert_same();
 }

@@ -526,7 +526,7 @@ fn update_hands_the_colour_to_the_extra_data() {
         0x00a4_fce0,
         color_extra_controller::update(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x00a3_6250])
+    .goes_by_address(&[0x00a3_6250, 0x00a8_93b0])
     .inputs(&[
         Input::Of(&[0x00, 0x08, 0x20, 0x28, 0x48, 0x88, 0xc8]),
         Input::Of(&[ONE, NAN, LOWEST]),

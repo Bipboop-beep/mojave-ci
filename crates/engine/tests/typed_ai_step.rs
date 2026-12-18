@@ -1004,7 +1004,7 @@ fn step_update_3d_model() {
         let w = world(e, case.word(0), case.word(1) != 0);
         vec![w.process, w.actor]
     })
-    .goes_by_address(&[0x0061_3fd0])
+    .goes_by_address(&[0x0061_3fd0, 0x00a6_e8e0])
     .run()
     .assert_same();
 }

@@ -1211,6 +1211,7 @@ fn update_effect_step_paths() {
         object_callbacks::update_effect_step(Ptr, Ptr, u32)
     ))
     .family(&DISPATCH)
+    .goes_by_address(&[0x00a9_0180])
     .with_paths(
         &[
             &[

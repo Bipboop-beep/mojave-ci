@@ -2494,7 +2494,7 @@ mod blend_area {
             0x00c8_15b0,
             blend::bhk_blend_collision_object_is_equal(Ptr, Ptr) -> bool
         ))
-        .goes_by_address(&[0x00c8_7fb0])
+        .goes_by_address(&[0x00c8_7fb0, 0x00a8_1060])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let base = c.word(0) != 0;
@@ -2663,7 +2663,7 @@ mod blend_area {
             0x00c8_18f0,
             blend::bhk_blend_collision_object_load_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_5800])
+        .goes_by_address(&[0x00c6_5800, 0x00a8_0fd0])
         .inputs(&[Input::Of(&[8, 7, 0x20])])
         .setup(|e, c| {
             let stream = stream_setup(e, c.word(0));
@@ -2684,7 +2684,7 @@ mod blend_area {
             0x00c8_19f0,
             blend::bhk_blend_collision_object_save_binary(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c6_5820])
+        .goes_by_address(&[0x00c6_5820, 0x00a8_1040])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = stream_setup(e, 8);
@@ -2720,7 +2720,7 @@ mod blend_area {
             e.mem.set_u32(this + 0x10, hk);
             vec![this, 0x5000]
         })
-        .goes_by_address(&[0x00a7_d330])
+        .goes_by_address(&[0x00a7_d330, 0x00a8_0ff0])
         .run()
         .assert_same();
     }
@@ -3200,7 +3200,7 @@ mod blend_area {
             0x00cb_7610,
             blend::bhk_s_p_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
-        .goes_by_address(&[0x00c8_7fa0])
+        .goes_by_address(&[0x00c8_7fa0, 0x00a8_1010])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(REGISTER_STREAMABLES_THUNK, |_, a| answer(a[0] + a[1]));
@@ -3256,7 +3256,13 @@ mod blend_area {
             }
             vec![this, strings]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d370, 0x00a7_d550, 0x00a7_d5e0])
+        .goes_by_address(&[
+            0x00a7_d330,
+            0x00a7_d370,
+            0x00a7_d550,
+            0x00a7_d5e0,
+            0x00a8_1160,
+        ])
         .run()
         .assert_same();
     }
@@ -3313,7 +3319,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_load_binary(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_5800])
-        .goes_by_address(&[0x00c8_18f0])
+        .goes_by_address(&[0x00c8_18f0, 0x00a8_0fd0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3334,7 +3340,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_link_object(Ptr, u32)
         ))
         .goes_by_address(&[0x00c6_5810])
-        .goes_by_address(&[0x00c8_19a0])
+        .goes_by_address(&[0x00c8_19a0, 0x00a8_0ff0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_5810, nothing);
@@ -3354,7 +3360,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_register_streamables(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[0x00c8_7fa0])
-        .goes_by_address(&[0x00cb_7610])
+        .goes_by_address(&[0x00cb_7610, 0x00a8_1010])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fa0, |_, a| answer(a[0] ^ a[1]));
@@ -3367,7 +3373,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_save_binary(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_5820])
-        .goes_by_address(&[0x00c8_19f0])
+        .goes_by_address(&[0x00c8_19f0, 0x00a8_1040])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3385,7 +3391,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_is_equal(Ptr, Ptr) -> u8
         ))
         .goes_by_address(&[0x00c8_7fb0])
-        .goes_by_address(&[0x00c8_15b0])
+        .goes_by_address(&[0x00c8_15b0, 0x00a8_1060])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fb0, |_, _| true.into_ret());
@@ -3600,6 +3606,7 @@ e.map(0x0126_7e60,4);
             0x00a7_d370,
             0x00a7_d550,
             0x00a7_d5e0,
+            0x00a8_1160,
         ])
         .run()
         .assert_same();

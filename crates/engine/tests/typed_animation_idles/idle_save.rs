@@ -595,7 +595,7 @@ fn load_of_a_save_without_an_idle() {
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -618,7 +618,7 @@ fn load_of_an_unknown_form_logs_and_skips() {
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -645,7 +645,7 @@ fn load_of_a_block_checks_its_tag_and_length() {
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]
     })
-    .goes_by_address(&[0x0085_7aa0])
+    .goes_by_address(&[0x0085_7aa0, 0x00a6_e870])
     .run()
     .assert_same();
 }

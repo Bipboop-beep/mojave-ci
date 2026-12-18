@@ -24,7 +24,7 @@ const ODD_WORDS: [u32; 4] = [0xff7f_ffff, 0x7f80_0001, 0x7fc1_2345, 0x3f80_0000]
 #[test]
 fn save_binary_writes_translation_rotation_and_scale() {
     Diff::new(entry!(0x00a3_8b60, quat_transform::save_binary(Ptr, Ptr)))
-        .goes_by_address(&[0x00a6_e4a0])
+        .goes_by_address(&[0x00a6_e4a0, 0x00a6_9780])
         .inputs(&[
             Input::Of(&ODD_WORDS),
             Input::Of(&[0, 3, 0xffff_fffd]),
@@ -70,6 +70,7 @@ fn save_binary_writes_translation_rotation_and_scale() {
 fn load_binary_reads_the_parts_and_old_set_flags() {
     // The version; the three set flags; the scale word; the input's position; the unset marker.
     Diff::new(entry!(0x00a3_8bb0, quat_transform::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a5_9be0, 0x00a6_9800])
         .inputs(&[
             Input::Of(&[0x0a01_006d, 0x0a01_006e, 0x0a00_0000, 0xffff_ffff]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),

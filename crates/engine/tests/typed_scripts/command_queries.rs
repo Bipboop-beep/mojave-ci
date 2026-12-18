@@ -6435,7 +6435,7 @@ fn command_script_modify_face_gen() {
 _=>unreachable!(),
 }
         })
-        .goes_by_address(&[0x0061_41f0, 0x0060_7420])
+        .goes_by_address(&[0x0061_41f0, 0x0060_7420, 0x00a6_e8e0])
         .run()
         .assert_same();
 }

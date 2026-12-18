@@ -584,6 +584,7 @@ fn fixed_string_map_set_at_updates_or_adds_an_item() {
         controller_manager::fixed_string_map_set_at(Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a6_e550])
     .inputs(&[Input::Of(&[0x1001, 0x1005]), Input::Of(&[0x55, 0x66])])
     .setup(|e, case| {
         vtable(e, MAP_VTABLE, &[(0x04, NEW_ITEM)]);
@@ -622,7 +623,7 @@ fn default_av_object_palette_set_av_object_removes_or_sets() {
         let object = if case.word(0) != 0 { 0x77 } else { 0 };
         vec![this, key, object]
     })
-    .goes_by_address(&[0x00a6_e980])
+    .goes_by_address(&[0x00a6_e980, 0x00a6_e550])
     .translation_calls_plainly(&[0x00a6_e980])
     .run()
     .assert_same();

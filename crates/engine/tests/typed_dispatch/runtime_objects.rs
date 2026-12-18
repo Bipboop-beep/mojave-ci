@@ -1227,6 +1227,7 @@ fn return_textures_update_effect_return_paths() {
 fn effect_motion_blur_construct_paths() {
     Diff::new(entry!(0x00c0_49c0, runtime_objects::effect_motion_blur_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
+        .goes_by_address(&[0x00a9_0180])
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),

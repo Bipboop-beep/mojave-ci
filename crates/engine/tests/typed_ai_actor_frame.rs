@@ -962,6 +962,7 @@ fn actor_frame_non_player_step_and_animation_step() {
         0x0088_7b90,
         actor_frame::non_player_step(Ptr<_>, f32, u32)
     ))
+    .goes_by_address(&[0x00a6_e8e0])
     .in_place()
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
     .max_cases(1024)

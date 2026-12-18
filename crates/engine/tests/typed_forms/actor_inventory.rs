@@ -6016,7 +6016,7 @@ fn inventory_tesnpc_linear_face_gen_head_load() {
         12 => prepare_head_load_logs_a_skin_it_cannot_remap(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_d2c0, 0x00a5_d510])
+    .goes_by_address(&[0x00a5_d2c0, 0x00a5_d510, 0x00a6_e870])
     .run()
     .assert_same();
 }
@@ -6820,7 +6820,7 @@ fn inventory_load_legacy_face_data() {
         0x0060_9f60,
         actor_inventory::load_legacy_face_data(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(&[0x0061_41f0])
+    .goes_by_address(&[0x0061_41f0, 0x00a6_e870, 0x00a6_e8e0])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

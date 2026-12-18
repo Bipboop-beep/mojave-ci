@@ -1472,7 +1472,7 @@ fn caravan_create() {
     Diff::new(entry!(0x00741060, interface::caravan_menu::caravan_menu_create(u32, u32, u32, u32, u32) -> u32))
         .in_caravan(&[Arg::Ptr, Arg::Word, Arg::Int, Arg::Int, Arg::Word], &[0, 1, 2, 3], put_caravan, 400)
         .goes_by_address(&[0x0093_73f0])
-        .goes_by_address(&[0x00a6_d2d0]).run()
+        .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0]).run()
         .assert_same();
 }
 
@@ -1486,7 +1486,7 @@ fn caravan_prepare_shared_3d_elements() {
     .goes_by_address(&[0x0048_fef0, 0x00a5_ecb0, 0x00aa_13e0, 0x0044_7080])
     .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_81b0])
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x00a7_01b0])
     .run()
     .assert_same();
 }

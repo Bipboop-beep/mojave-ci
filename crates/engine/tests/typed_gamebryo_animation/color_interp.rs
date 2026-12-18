@@ -311,6 +311,7 @@ fn color_interp_save_binary() {
     // Data or none.
     Diff::new(entry!(0x00a3_bce0, color_interp::save_binary(Ptr, Ptr)))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a6_98a0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);

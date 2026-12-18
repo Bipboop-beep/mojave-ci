@@ -1270,6 +1270,7 @@ fn rotation_is_equal_compares_fields_in_order() {
 fn rotation_load_binary_reads_by_version() {
     // The file version (old, new), the bytes to read.
     Diff::new(entry!(0x00c2_0ae0, rotation::load_binary(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a5_9be0])
         .ni_particle()
         .inputs(&[Input::Of(&[0x1400_0001, 0x1400_0002]), Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -1294,6 +1295,7 @@ fn rotation_load_binary_reads_by_version() {
 #[test]
 fn rotation_save_binary_writes_the_fields() {
     Diff::new(entry!(0x00c2_0c00, rotation::save_binary(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a6_9780])
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2041,6 +2043,7 @@ fn vortex_factory_constructs_or_answers_null() {
 #[test]
 fn vortex_load_binary_reads_the_field_then_the_direction() {
     Diff::new(entry!(0x00c2_67d0, vortex::load_binary(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00a5_9be0])
         .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {

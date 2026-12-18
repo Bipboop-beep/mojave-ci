@@ -398,7 +398,7 @@ fn load_binary_reads_the_scalars_through_the_reader() {
         bspline_comp_color::load_binary(Ptr, Ptr)
     ))
     // The base load is typed in this family: its module's test runs it direct.
-    .goes_by_address(&[0x00a5_1d30])
+    .goes_by_address(&[0x00a5_1d30, 0x00a6_9800])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),
@@ -441,6 +441,7 @@ fn save_binary_writes_the_scalars_through_the_writer() {
         bspline_comp_color::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a6_98a0])
     .inputs(&[
         Input::Of(&[0, 0x10, 0xffff_fff0]),
         Input::Of(&[0, 4, 0xffff_ffff]),

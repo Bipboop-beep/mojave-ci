@@ -825,7 +825,7 @@ mod objects_more {
             }
             vec![this, stream]
         })
-        .goes_by_address(&[0x00a5_9a90])
+        .goes_by_address(&[0x00a5_9a90, 0x00a6_9780])
         .run()
         .assert_same();
         Diff::new(entry!(

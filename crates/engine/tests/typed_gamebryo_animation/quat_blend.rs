@@ -248,6 +248,7 @@ fn quat_blend_create() {
 fn quat_blend_load_binary() {
     // The quaternion's four floats (the stream's words).
     Diff::new(entry!(0x00a554c0, quat_blend::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_9800])
         .qb()
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {

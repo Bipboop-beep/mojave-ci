@@ -244,6 +244,7 @@ fn point3_interp_guarantee_time_range() {
 fn point3_interp_load_binary() {
     // Old data or none; the resolved data or none.
     Diff::new(entry!(0x00a4_9530, point3_interp::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a5_9be0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -294,6 +295,7 @@ fn point3_interp_register_streamables() {
 fn point3_interp_save_binary() {
     // Data or none.
     Diff::new(entry!(0x00a4_95c0, point3_interp::save_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_9780])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);

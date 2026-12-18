@@ -2784,7 +2784,7 @@ fn forward_from_00be08b0() {
         forward::bhk_ni_collision_object_set_scene_graph_object(Ptr, Ptr)
     ))
     .with_forward(2, 0x00a8_10b0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00a8_10b0])
     .run()
     .assert_same();
     Diff::new(
