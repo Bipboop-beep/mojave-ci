@@ -227,15 +227,17 @@ fn defined_constant_now(
                     (inverse, transpose) = flags(first);
                 }
             }
-            e.call(
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
                 SETUP_TEXTURE_TRANSFORM,
-                &args![
-                    second_matrix,
-                    matrix,
-                    u32::from(inverse),
-                    u32::from(transpose),
-                    4u32
-                ],
+                crate::shader::constant_map::setup_texture_transform_matrix(
+                    e,
+                    Ptr::new(second_matrix),
+                    Ptr::new(matrix),
+                    u8::from(inverse),
+                    u8::from(transpose),
+                    4
+                )
             );
             second_matrix
         };
