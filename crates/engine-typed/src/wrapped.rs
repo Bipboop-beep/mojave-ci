@@ -45,11 +45,11 @@ pub fn high_process_get_current_muzzle_flash(e: &mut Engine, this: Ptr) -> Ptr {
     Ptr::new(e.mem.u32(this.addr().wrapping_add(FIELD)))
 }
 
-fn retry_allocation(e: &mut Engine, size: u32, allocate: impl Fn(&mut Engine) -> u32) -> u32 {
+fn retry_allocation(e: &mut Engine, size: u32, attempt: impl Fn(&mut Engine) -> u32) -> u32 {
     const MAX_WAIT: u32 = 0x0126_fdfc;
     let mut delay = 0u32;
     loop {
-        let result = allocate(e);
+        let result = attempt(e);
         if result != 0 || size == 0 || e.mem.u32(MAX_WAIT) == 0 {
             return result;
         }
@@ -80,7 +80,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ed_0dbe, recalloc_crt(u32, u32, u32) -> u32),
         entry!(0x00ed_dd7d, misc6::calloc(u32, u32) -> u32),
         entry!(0x00ee_1700, misc6::recalloc(u32, u32, u32) -> u32),
-        entry!(0x00aa_14d0, ni_file::open(u32, u32, u32, u32) -> u32),
+        entry!(0x00aa_14d0, ni_file::open_buffered_file(u32, u32, u32, u32) -> u32),
         entry!(0x00aa_15f0, ni_file::file_size(u32) -> u32),
         entry!(0x00aa_16d0, ni_file::seek(u32, i32, i32)),
         entry!(0x00a6_1890, texture_palette::tex_map_remove(Ptr<_>, u32)),

@@ -227,7 +227,7 @@ pub fn construct_closed(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00aa14d0
-pub fn open(e: &mut Engine, this: u32, path: u32, mode: u32, capacity: u32) -> u32 {
+pub fn open_buffered_file(e: &mut Engine, this: u32, path: u32, mode: u32, capacity: u32) -> u32 {
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_1d10,

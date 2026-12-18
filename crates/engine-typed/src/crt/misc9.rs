@@ -321,9 +321,9 @@ pub fn tmain_crt_startup(e: &mut Engine) -> u32 {
             u32::from(e.mem.u16(info + 0x30))
         };
         let result = typed_call!(
-            crate::main::FAMILY,
+            crate::main_unit::FAMILY,
             0x0086_a850,
-            crate::main::unit::main(e, BASE, 0, args, show)
+            crate::main_unit::unit::main(e, BASE, 0, args, show)
         );
         if !managed {
             typed_call!(FAMILY, 0x00ec_cec5, super::glue::exit(e, result));

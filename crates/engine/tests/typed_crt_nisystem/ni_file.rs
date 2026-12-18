@@ -176,7 +176,7 @@ type Setup = Box<dyn Fn(&mut Engine, &Case) -> Vec<u32>>;
 
 #[test]
 fn open_file() {
-    Diff::new(entry!(0x00aa_14d0, ni_file::open(u32,u32,u32,u32) -> u32))
+    Diff::new(entry!(0x00aa_14d0, ni_file::open_buffered_file(u32, u32, u32, u32) -> u32))
         .family(&engine_typed::wrapped::WRAPPED)
         .goes_by_address(&[0x00aa_1d10, 0x00aa_1b30, 0x00ec_9a5e, 0x00aa_1070])
         .inputs(&[

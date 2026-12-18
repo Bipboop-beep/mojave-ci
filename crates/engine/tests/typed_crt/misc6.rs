@@ -95,54 +95,53 @@ fn area(e: &mut Engine) {
 #[test]
 fn allocation_retries() {
     use engine_typed::wrapped;
-    for (entry, target) in [
-        (
-            entry!(0x00ed_0d70, wrapped::realloc_crt(u32,u32) -> u32),
-            0x00ec_cf5d,
-        ),
-        (
-            entry!(0x00ed_0dbe, wrapped::recalloc_crt(u32,u32,u32) -> u32),
-            0x00ee_1700,
-        ),
-    ] {
-        Diff::new(entry)
-            .goes_by_address(&[target])
-            .inputs(&[
-                Input::Of(&[0, 999, 1000, 2001]),
-                Input::Of(&[0, 1, 2, 4]),
-                Input::Of(&[0, 13]),
-                Input::Flag,
-            ])
-            .setup(move |e, case| {
-                area(e);
-                let failures = case.word(1);
-                let size = case.word(2);
-                let shorten = case.word(3) != 0;
-                e.mem.set_u32(0x0126_fdfc, case.word(0));
-                e.register_double(target, move |e, a| {
-                    for &arg in a {
-                        log(e, target, arg);
-                    }
-                    let n = e.mem.u32(COUNT);
-                    e.mem.set_u32(COUNT, n + 1);
-                    ret(if n >= failures { HEAP } else { 0 })
-                });
-                e.register_double(CRTB_SLEEP, move |e, a| {
-                    log(e, CRTB_SLEEP, a[0]);
-                    if shorten {
-                        e.mem.set_u32(0x0126_fdfc, 0);
-                    }
-                    ret(0)
-                });
-                if target == 0x00ec_cf5d {
-                    vec![PAGE, size]
-                } else {
-                    vec![PAGE, 3, size]
+    const INPUTS: &[Input] = &[
+        Input::Of(&[0, 999, 1000, 2001]),
+        Input::Of(&[0, 1, 2, 4]),
+        Input::Of(&[0, 13]),
+        Input::Flag,
+    ];
+    let retries = |target| {
+        move |e: &mut Engine, case: &Case| {
+            area(e);
+            let failures = case.word(1);
+            let size = case.word(2);
+            let shorten = case.word(3) != 0;
+            e.mem.set_u32(0x0126_fdfc, case.word(0));
+            e.register_double(target, move |e, a| {
+                for &arg in a {
+                    log(e, target, arg);
                 }
-            })
-            .run()
-            .assert_same();
-    }
+                let n = e.mem.u32(COUNT);
+                e.mem.set_u32(COUNT, n + 1);
+                ret(if n >= failures { HEAP } else { 0 })
+            });
+            e.register_double(CRTB_SLEEP, move |e, a| {
+                log(e, CRTB_SLEEP, a[0]);
+                if shorten {
+                    e.mem.set_u32(0x0126_fdfc, 0);
+                }
+                ret(0)
+            });
+            if target == 0x00ec_cf5d {
+                vec![PAGE, size]
+            } else {
+                vec![PAGE, 3, size]
+            }
+        }
+    };
+    Diff::new(entry!(0x00ed_0d70, wrapped::realloc_crt(u32, u32) -> u32))
+        .family(&wrapped::WRAPPED)
+        .inputs(INPUTS)
+        .setup(retries(0x00ec_cf5d))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ed_0dbe, wrapped::recalloc_crt(u32, u32, u32) -> u32))
+        .goes_by_address(&[0x00ee_1700])
+        .inputs(INPUTS)
+        .setup(retries(0x00ee_1700))
+        .run()
+        .assert_same();
 }
 
 #[test]
