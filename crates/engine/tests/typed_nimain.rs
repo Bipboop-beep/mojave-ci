@@ -109,6 +109,8 @@ mod node;
 mod object;
 #[path = "typed_nimain/object_net.rs"]
 mod object_net;
+#[path = "typed_nimain/old_screen_space.rs"]
+mod old_screen_space;
 #[path = "typed_nimain/palette.rs"]
 mod palette;
 #[path = "typed_nimain/particle_meshes.rs"]

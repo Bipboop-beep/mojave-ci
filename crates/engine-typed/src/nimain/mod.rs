@@ -74,6 +74,7 @@ pub mod nif_image_reader;
 pub mod node;
 pub mod object;
 pub mod object_net;
+pub mod old_screen_space;
 pub mod palette;
 pub mod particle_meshes;
 pub mod particle_meshes_data;
@@ -190,6 +191,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(node::funcs());
     all.extend(object::funcs());
     all.extend(object_net::funcs());
+    all.extend(old_screen_space::funcs());
     all.extend(palette::funcs());
     all.extend(particle_meshes::funcs());
     all.extend(particle_meshes_data::funcs());
