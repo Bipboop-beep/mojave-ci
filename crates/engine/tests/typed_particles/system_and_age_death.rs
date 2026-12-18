@@ -468,24 +468,27 @@ fn age_death_methods_match_translation() {
         e.mem.set_u32(obj + 0x1c, spawner);
         let proc_obj = e.mem.alloc(0x10);
         e.mem.set_u32(proc_obj, 0x3333);
-        // Custom 2-step lookup: first call returns `clone`, second returns `spawner_clone` if found.
+        // Keyed clone lookup: `obj` maps to `clone`, `spawner` maps to `spawner_clone` if found.
         let spawner_clone = e.mem.alloc(0x20);
-        e.mem.set_u32(CP9_SCRATCH + 0x50, clone);
-        e.mem.set_u32(CP9_SCRATCH + 0x54, spawner_clone);
-        e.mem.set_u32(CP9_SCRATCH + 0x58, case.word(1));
-        e.mem.set_u32(CP9_SCRATCH + 0x5c, 0);
+        e.mem.set_u32(CP9_SCRATCH + 0x60, obj);
+        e.mem.set_u32(CP9_SCRATCH + 0x64, clone);
+        e.mem.set_u32(CP9_SCRATCH + 0x68, spawner);
+        e.mem.set_u32(CP9_SCRATCH + 0x6c, spawner_clone);
+        e.mem.set_u32(CP9_SCRATCH + 0x70, case.word(1));
         e.register(0x00a5_3c30, |e, a| {
-            let n = e.mem.u32(CP9_SCRATCH + 0x5c);
-            e.mem.set_u32(CP9_SCRATCH + 0x5c, n + 1);
-            if n == 0 {
-                e.mem.set_u32(a[2], e.mem.u32(CP9_SCRATCH + 0x50));
+            let key = a[1];
+            if key == e.mem.u32(CP9_SCRATCH + 0x60) {
+                e.mem.set_u32(a[2], e.mem.u32(CP9_SCRATCH + 0x64));
                 ret_u32(1)
-            } else {
-                let found = e.mem.u32(CP9_SCRATCH + 0x58);
+            } else if key != 0 && key == e.mem.u32(CP9_SCRATCH + 0x68) {
+                let found = e.mem.u32(CP9_SCRATCH + 0x70);
                 if found != 0 {
-                    e.mem.set_u32(a[2], e.mem.u32(CP9_SCRATCH + 0x54));
+                    e.mem.set_u32(a[2], e.mem.u32(CP9_SCRATCH + 0x6c));
                 }
                 ret_u32(found)
+            } else {
+                e.mem.set_u32(a[2], 0);
+                ret_u32(0)
             }
         });
         vec![obj, proc_obj]
@@ -498,7 +501,7 @@ fn age_death_methods_match_translation() {
         .setup(|e, case| {
             setup_cp9_world(e);
             let obj = e.mem.alloc(0x20);
-            let stream = make_stream(e, 0x0a03_0005, &[case.word(0)]);
+            let stream = make_stream(e, 0x0a03_0005, &[0x1234_5678, 1, case.word(0)]);
             vec![obj, stream]
         })
         .run()

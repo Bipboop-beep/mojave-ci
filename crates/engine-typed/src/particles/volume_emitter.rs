@@ -22,7 +22,6 @@ const RTTI: u32 = 0x0120_27d8;
 /// (`00c226a0`), `GetViewerStrings` (`00c22780`) and constructor (`00c21fe0`).
 const EMITTER_LOAD_BINARY: u32 = 0x00c2_23b0;
 const MODIFIER_LINK_OBJECT_THUNK: u32 = 0x00c2_d6d0;
-const MODIFIER_PROCESS_CLONE: u32 = 0x00c3_17e0;
 const EMITTER_SAVE_BINARY: u32 = 0x00c2_2530;
 const EMITTER_IS_EQUAL: u32 = 0x00c2_26a0;
 const EMITTER_GET_VIEWER_STRINGS: u32 = 0x00c2_2780;
@@ -37,7 +36,6 @@ const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// The stream's `SaveLinkID` slot (+0x30).
 const SAVE_LINK_ID_SLOT: u32 = 0x30;
 /// The destructor body (`00c31750`) and the sized delete (`00aa1460`).
-const DESTRUCTOR_BODY: u32 = 0x00c3_1750;
 /// `NiGetViewerString` (`00a7d330`) and its text overload (`00a7d5e0`), and "Emitter Object".
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
@@ -47,7 +45,11 @@ const EMITTER_OBJECT_NAME: u32 = 0x010b_d7e0;
 /// `NiPSysVolumeEmitter::_scalar_deleting_destructor_`: the destructor body, then, with bit 0 of
 /// `flags`, the sized delete of 0x58 bytes. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(DESTRUCTOR_BODY, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1750,
+        super::modifier_base::destruct(e, Ptr::new(this.addr()))
+    );
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -86,7 +88,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// emitter object is the object's clone when the map has one (the lookup answers true), else the
 /// same object.
 pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    e.call(MODIFIER_PROCESS_CLONE, &args![this, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_17e0,
+        super::modifier_base::process_clone(e, Ptr::new(this.addr()), process)
+    );
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);

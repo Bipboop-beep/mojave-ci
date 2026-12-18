@@ -86,7 +86,6 @@ const PRIMITIVE_ARRAY_VTABLE: u32 = 0x010c_377c;
 /// (`00c31db0`); `NiPSysModifier::~NiPSysModifier` (`00c31750`); all `thiscall`.
 const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
 const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
-const MODIFIER_DESTRUCT: u32 = 0x00c3_1750;
 /// The cloning process's object map lookup (`00a53c30`, `thiscall` on the map, `(key,
 /// &value)`, answers a byte); the map is the cloning process's first word.
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
@@ -722,7 +721,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(base))
     );
-    e.call(MODIFIER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1750,
+        super::modifier_base::destruct(e, Ptr::new(this.addr()))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

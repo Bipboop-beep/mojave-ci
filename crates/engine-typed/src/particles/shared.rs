@@ -144,3 +144,21 @@ pub(super) fn rtti_inherits(e: &mut Engine, object: u32, target_rtti: u32) -> bo
     }
     false
 }
+
+/// `NiStream` file version (+0xd8), fixed-string threshold (`20.1.0.1`), and fixed-string loaders.
+const STREAM_VERSION: u32 = 0xd8;
+const VERSION_FIXED_STRINGS: u32 = 0x1401_0001;
+const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
+const LOAD_CSTRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
+
+/// Loads an `NiFixedString` at `field` from `stream` (C string before version 20.1.0.1, fixed
+/// string from it onward).
+pub(super) fn load_fixed_string(e: &mut Engine, stream: u32, field: u32) {
+    let version = e.mem.u32(stream.wrapping_add(STREAM_VERSION));
+    let loader = if version < VERSION_FIXED_STRINGS {
+        LOAD_CSTRING_AS_FIXED_STRING
+    } else {
+        LOAD_FIXED_STRING
+    };
+    e.call(loader, &args![stream, field]);
+}

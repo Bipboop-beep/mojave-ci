@@ -44,12 +44,6 @@ const NO_PARTICLE: u32 = 0x010b_e248;
 /// The class's vtable and its `NiRTTI` record.
 const VTABLE: u32 = 0x010b_e124;
 const RTTI: u32 = 0x0120_2550;
-const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
-const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
-const MODIFIER_LOAD_BINARY: u32 = 0x00c3_18b0;
-const MODIFIER_IS_EQUAL: u32 = 0x00c3_1830;
-const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
-const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
 /// `NiMatrix3::operator*(NiPoint3)` (`00524c40`), `NiMatrix3::operator*(float)` (`00a85520`),
 /// `NiMatrix3::operator*(NiMatrix3)` (`0043f8d0`) and the matrix-from-three-points builder
 /// (`00476980`).
@@ -106,7 +100,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
         return Ptr::NULL;
     }
     let object = Ptr::new(block);
-    e.call(MODIFIER_CONSTRUCTOR, &args![object]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1720,
+        super::modifier_base::construct(e, Ptr::new(object))
+    );
     e.mem.set_u32(block + PERCENTAGE_SPAWNED, 1.0f32.to_bits());
     e.mem.set_u32(block + SPAWN_SPEED_CHAOS, 0);
     e.mem.set_u32(block + SPAWN_DIR_CHAOS, 0);
@@ -124,7 +122,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
 /// (float, NaN unequal), the minimum and maximum counts, both chaos values, the life span and its
 /// variation.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(MODIFIER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1830,
+        super::modifier_base::is_equal(e, Ptr::new(this.addr()), Ptr::new(other.addr()))
+    ) {
         return false;
     }
     let float_equal =
@@ -204,7 +206,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x34u32)
     );
     if block != 0 {
-        e.call(MODIFIER_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00c3_1720,
+            super::modifier_base::construct(e, Ptr::new(block))
+        );
         let zero = 0.0f32.to_bits();
         e.mem.set_u32(block + PERCENTAGE_SPAWNED, 1.0f32.to_bits());
         e.mem.set_u32(block + SPAWN_SPEED_CHAOS, zero);
@@ -216,7 +222,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         e.mem.set_u16(block + MIN_NUM_TO_SPAWN, 1);
         e.mem.set_u16(block + MAX_NUM_TO_SPAWN, 1);
     }
-    e.call(MODIFIER_COPY_MEMBERS, &args![this, block, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1780,
+        super::modifier_base::copy_members(e, Ptr::new(this.addr()), Ptr::new(block), process)
+    );
     let copy_float = |e: &mut Engine, field: u32| {
         let value = super::data::quiet(e.mem.u32(this.addr() + field));
         e.mem.set_u32(block.wrapping_add(field), value);
@@ -241,7 +251,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
 /// its variation (4 each). The component-size word is the stream argument's stack word.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let s = stream.addr();
-    e.call(MODIFIER_LOAD_BINARY, &args![this, s]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_18b0,
+        super::modifier_base::load_binary(e, Ptr::new(this.addr()), stream)
+    );
     e.with_stack(4, |e, slot| {
         for (off, size) in [
             (NUM_SPAWN_GENERATIONS, 2u32),
@@ -263,7 +277,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// percentage (4), minimum and maximum counts (2 each), both chaos values, the life span and its
 /// variation (4 each), through the stream's output; the count word is the argument slot.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(MODIFIER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1950,
+        super::modifier_base::save_binary(e, Ptr::new(this.addr()), stream)
+    );
     e.with_stack(4, |e, count| {
         for (off, size) in [
             (NUM_SPAWN_GENERATIONS, 2u32),
@@ -285,7 +303,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// field (counts zero-extended through the `unsigned short` overload, floats quieted), each
 /// appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_19e0,
+        super::modifier_base::get_viewer_strings(e, Ptr::new(this.addr()), strings)
+    );
     let class_name = e.global::<u32>(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);

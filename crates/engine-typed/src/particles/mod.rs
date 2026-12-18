@@ -62,10 +62,19 @@ mod main24;
 pub mod mesh_data;
 pub mod mesh_emitter;
 pub mod mesh_system;
+pub mod mesh_update;
+pub mod modifier_active_ctlr;
+pub mod modifier_base;
+pub mod modifier_bool_ctlr;
+pub mod modifier_ctlr;
+pub mod modifier_float_ctlr;
 pub mod modifiers;
 pub mod objects;
 pub mod particle_info;
 pub mod particle_system;
+pub mod planar_collider;
+pub mod position_modifier;
+pub mod radial_field;
 pub mod reset_on_loop;
 pub mod rotation;
 mod shared;
@@ -590,5 +599,113 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_ef80, age_death::is_equal(Ptr<NiPSysAgeDeathModifier>, Ptr<NiPSysAgeDeathModifier>) -> bool),
         entry!(0x00c2_f260, age_death::save_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)),
         entry!(0x00c2_f2c0, age_death::get_viewer_strings(Ptr<NiPSysAgeDeathModifier>, Ptr)),
+        // modifier_base.rs (gamebryo-046)
+        entry!(0x00c3_1710, modifier_base::get_rtti() -> u32),
+        entry!(0x00c3_1650, modifier_base::link_object(Ptr<NiPSysModifier>, Ptr)),
+        entry!(0x00c3_1670, modifier_base::register_streamables(Ptr<NiPSysModifier>, Ptr) -> bool),
+        entry!(0x00c3_16a0, modifier_base::construct_named(Ptr<NiPSysModifier>, Ptr, u32) -> Ptr<NiPSysModifier>),
+        entry!(0x00c3_1720, modifier_base::construct(Ptr<NiPSysModifier>) -> Ptr<NiPSysModifier>),
+        entry!(0x00c3_1750, modifier_base::destruct(Ptr<NiPSysModifier>)),
+        entry!(0x00c3_1780, modifier_base::copy_members(Ptr<NiPSysModifier>, Ptr<NiPSysModifier>, Ptr)),
+        entry!(0x00c3_17e0, modifier_base::process_clone(Ptr<NiPSysModifier>, Ptr)),
+        entry!(0x00c3_1830, modifier_base::is_equal(Ptr<NiPSysModifier>, Ptr<NiPSysModifier>) -> bool),
+        entry!(0x00c3_1870, modifier_base::scalar_deleting_destructor(Ptr<NiPSysModifier>, u32) -> Ptr<NiPSysModifier>),
+        entry!(0x00c3_18b0, modifier_base::load_binary(Ptr<NiPSysModifier>, Ptr)),
+        entry!(0x00c3_1950, modifier_base::save_binary(Ptr<NiPSysModifier>, Ptr)),
+        entry!(0x00c3_19e0, modifier_base::get_viewer_strings(Ptr<NiPSysModifier>, Ptr)),
+        // modifier_ctlr.rs (gamebryo-046)
+        entry!(0x00c3_1290, modifier_ctlr::get_rtti() -> u32),
+        entry!(0x00a5_7630, modifier_ctlr::link_object(Ptr, Ptr)),
+        entry!(0x00a5_7780, modifier_ctlr::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00a3_8ef0, modifier_ctlr::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00a5_7130, modifier_ctlr::save_binary(Ptr, Ptr)),
+        entry!(0x00a5_71a0, modifier_ctlr::load_binary(Ptr, Ptr)),
+        entry!(0x00c3_1340, modifier_ctlr::process_clone(Ptr, Ptr)),
+        entry!(0x00c3_13a0, modifier_ctlr::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c3_1400, modifier_ctlr::find_modifier(Ptr)),
+        entry!(0x00c3_1440, modifier_ctlr::construct_named(Ptr, Ptr) -> Ptr),
+        entry!(0x00c3_14a0, modifier_ctlr::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c3_1500, modifier_ctlr::set_target(Ptr, Ptr)),
+        entry!(0x00c3_1530, modifier_ctlr::interp_target_is_correct_type(Ptr, Ptr) -> bool),
+        entry!(0x00c3_1590, modifier_ctlr::post_link_object(Ptr, Ptr)),
+        entry!(0x00c3_15b0, modifier_ctlr::get_viewer_strings(Ptr, Ptr)),
+        // modifier_active_ctlr.rs (gamebryo-046)
+        entry!(0x00c2_9d30, modifier_active_ctlr::link_object(Ptr, Ptr)),
+        entry!(0x00c2_9d50, modifier_active_ctlr::get_target_bool_value(Ptr, Ptr)),
+        entry!(0x00c2_9d80, modifier_active_ctlr::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_9dd0, modifier_active_ctlr::interp_target_is_correct_type(Ptr, Ptr) -> bool),
+        entry!(0x00c2_9e00, modifier_active_ctlr::get_viewer_strings(Ptr, Ptr)),
+        // modifier_bool_ctlr.rs (gamebryo-046)
+        entry!(0x00c3_2be0, modifier_bool_ctlr::get_rtti() -> u32),
+        entry!(0x00a4_1220, modifier_bool_ctlr::save_binary(Ptr, Ptr)),
+        entry!(0x00a4_4cd0, modifier_bool_ctlr::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c3_2df0, modifier_bool_ctlr::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00a4_fbd0, modifier_bool_ctlr::load_binary(Ptr, Ptr)),
+        entry!(0x00c3_2bf0, modifier_bool_ctlr::link_object(Ptr, Ptr)),
+        entry!(0x00c3_2b80, modifier_bool_ctlr::create_pose_interpolator(Ptr, u32) -> u32),
+        entry!(0x00c3_2bc0, modifier_bool_ctlr::interpolator_is_correct_type(Ptr, Ptr, u32) -> u32),
+        entry!(0x00c3_2c70, modifier_bool_ctlr::synchronize_pose_interpolator(Ptr, Ptr, u32)),
+        entry!(0x00c3_2d30, modifier_bool_ctlr::get_viewer_strings(Ptr, Ptr)),
+        // modifier_float_ctlr.rs (gamebryo-046)
+        entry!(0x00c3_2e00, modifier_float_ctlr::get_rtti() -> u32),
+        entry!(0x00a3_a710, modifier_float_ctlr::interpolator_is_correct_type(Ptr, Ptr, u32) -> u32),
+        entry!(0x00c3_2da0, modifier_float_ctlr::create_pose_interpolator(Ptr, u32) -> u32),
+        entry!(0x00c3_2e10, modifier_float_ctlr::link_object(Ptr, Ptr)),
+        entry!(0x00c3_2e90, modifier_float_ctlr::synchronize_pose_interpolator(Ptr, Ptr, u32)),
+        entry!(0x00c3_2ee0, modifier_float_ctlr::update(Ptr, Ptr)),
+        entry!(0x00c3_2f60, modifier_float_ctlr::get_viewer_strings(Ptr, Ptr)),
+        // position_modifier.rs (gamebryo-046)
+        entry!(0x00c2_8b90, position_modifier::get_rtti() -> u32),
+        entry!(0x00c2_8b50, position_modifier::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_8b70, position_modifier::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_8b80, position_modifier::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_8ba0, position_modifier::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_8c60, position_modifier::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_8cb0, position_modifier::get_viewer_strings(Ptr, Ptr)),
+        // radial_field.rs (gamebryo-046)
+        entry!(0x00c2_85c0, radial_field::get_rtti() -> u32),
+        entry!(0x00c2_7770, radial_field::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_85a0, radial_field::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_85d0, radial_field::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_8620, radial_field::update_no_attenuation_no_dir_no_dist(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(0x00c2_8760, radial_field::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_87a0, radial_field::update(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(0x00c2_8a90, radial_field::get_viewer_strings(Ptr, Ptr)),
+        // planar_collider.rs (gamebryo-046)
+        entry!(0x00c2_99d0, planar_collider::get_rtti() -> u32),
+        entry!(0x00c2_8d00, planar_collider::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c2_7ac0, planar_collider::link_object(Ptr, Ptr)),
+        entry!(0x00c2_9450, planar_collider::process_clone(Ptr, Ptr)),
+        entry!(0x00c2_9770, planar_collider::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_9900, planar_collider::construct(Ptr, f32, u32, u32, u32, u32, f32, f32, u32, u32, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00c2_99e0, planar_collider::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_9a30, planar_collider::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c2_9af0, planar_collider::factory() -> Ptr),
+        entry!(0x00c2_9320, planar_collider::update(Ptr, f32, Ptr, u32)),
+        entry!(0x00c2_94b0, planar_collider::set_resolve_constants(Ptr)),
+        entry!(0x00c2_97f0, planar_collider::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_9870, planar_collider::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_9b70, planar_collider::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_8d10, planar_collider::resolve(Ptr, f32, Ptr, Ptr, u32) -> u32),
+        // mesh_update.rs (gamebryo-046)
+        entry!(0x00c2_1720, mesh_update::get_rtti() -> u32),
+        entry!(0x00c2_1840, mesh_update::get_viewer_strings(Ptr, Ptr)),
+        entry!(0x00c2_0f00, mesh_update::load_binary(Ptr, Ptr)),
+        entry!(0x00c2_0f30, mesh_update::process_clone(Ptr, Ptr)),
+        entry!(0x00c2_0f80, mesh_update::register_streamables(Ptr, Ptr) -> bool),
+        entry!(0x00c2_0fd0, mesh_update::array_pop_back(Ptr<NiTArray>, Ptr) -> Ptr),
+        entry!(0x00c2_1080, mesh_update::update(Ptr, f32, Ptr)),
+        entry!(0x00c2_11c0, mesh_update::save_binary(Ptr, Ptr)),
+        entry!(0x00c2_1230, mesh_update::is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c2_12b0, mesh_update::fill_pool(Ptr, u32, Ptr)),
+        entry!(0x00c2_1340, mesh_update::remove_from_pool(Ptr, u32, Ptr)),
+        entry!(0x00c2_1400, mesh_update::initialize(Ptr, Ptr, u32)),
+        entry!(0x00c2_14c0, mesh_update::link_object(Ptr, Ptr)),
+        entry!(0x00c2_1550, mesh_update::post_link_object(Ptr, Ptr)),
+        entry!(0x00c2_15d0, mesh_update::set_mesh_at(Ptr, u32, Ptr, Ptr)),
+        entry!(0x00c2_1730, mesh_update::scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x00c2_1770, mesh_update::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c2_17f0, mesh_update::factory() -> Ptr),
+        entry!(0x00c2_1890, mesh_update::create_clone(Ptr, Ptr) -> Ptr),
     ]
 }

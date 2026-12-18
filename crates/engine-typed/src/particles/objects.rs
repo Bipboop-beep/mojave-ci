@@ -27,8 +27,6 @@ const LIFE_SPAN_VAR: u32 = 0x4c;
 const SCALE: u32 = 0x50;
 
 /// The `NiPSysModifier` constructor (`00c31720`) and member copy (`00c31780`).
-const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
-const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
 /// `NiPSysEmitter`'s vtable and the initial colour the constructor reads (`011a9be0`, four
 /// floats).
 const EMITTER_VTABLE: u32 = 0x010b_de84;
@@ -66,7 +64,11 @@ pub fn update_wrapper(e: &mut Engine, this: Ptr, update: Ptr, value: u32) {
 /// colour from `011a9be0`, the initial radius and the scale one, the radius variation, the life
 /// span and its variation zero. Answers `this`.
 pub fn emitter_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MODIFIER_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1720,
+        super::modifier_base::construct(e, Ptr::new(this.addr()))
+    );
     let zero = 0.0f32.to_bits();
     let one = 1.0f32.to_bits();
     e.mem.set_u32(this.addr() + SPEED, zero);
@@ -99,7 +101,16 @@ pub fn emitter_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 /// and its variation, and the radius variation (last); each float is quieted through the x87. The
 /// scale is not copied.
 pub fn emitter_copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
-    e.call(MODIFIER_COPY_MEMBERS, &args![this, dest, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1780,
+        super::modifier_base::copy_members(
+            e,
+            Ptr::new(this.addr()),
+            Ptr::new(dest.addr()),
+            process
+        )
+    );
     let copy_float = |e: &mut Engine, field: u32| {
         let value = super::data::quiet(e.mem.u32(this.addr() + field));
         e.mem.set_u32(dest.addr() + field, value);

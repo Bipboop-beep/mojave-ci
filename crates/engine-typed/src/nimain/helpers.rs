@@ -29,7 +29,7 @@ pub(super) const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 /// Low 8 bits of a 32-bit guest word without a narrowing cast.
 #[inline]
-pub(super) fn low_u8(word: u32) -> u8 {
+pub(crate) fn low_u8(word: u32) -> u8 {
     word.to_le_bytes()[0]
 }
 
@@ -51,7 +51,7 @@ pub(crate) fn add_ref(e: &mut Engine, object: u32) {
 }
 
 /// The handle of the empty `NiFixedString`.
-pub(super) fn empty_fixed_string(e: &Engine) -> u32 {
+pub(crate) fn empty_fixed_string(e: &Engine) -> u32 {
     e.global::<u32>(EMPTY_FIXED_STRING)
 }
 
@@ -63,7 +63,7 @@ pub(super) fn name_add_ref(e: &mut Engine, handle: u32) {
 }
 
 /// Decrements a pooled `NiFixedString` handle's count (8 bytes before the characters) unless empty.
-pub(super) fn name_release(e: &mut Engine, handle: u32) {
+pub(crate) fn name_release(e: &mut Engine, handle: u32) {
     if handle != empty_fixed_string(e) {
         e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
     }
@@ -91,7 +91,7 @@ pub(crate) fn assign_ref_counted(e: &mut Engine, slot: u32, new: u32) {
 }
 
 /// Releases the ref-counted object in `slot` (if non-null) and clears `slot` to 0.
-pub(super) fn release_and_clear(e: &mut Engine, slot: u32) {
+pub(crate) fn release_and_clear(e: &mut Engine, slot: u32) {
     let object = e.mem.u32(slot);
     if object != 0 {
         release_ref(e, object);
@@ -100,7 +100,7 @@ pub(super) fn release_and_clear(e: &mut Engine, slot: u32) {
 }
 
 /// Assigns pooled `NiFixedString` handle `new` into `slot`, updating ref counts unless equal.
-pub(super) fn assign_fixed_string(e: &mut Engine, slot: u32, new: u32) {
+pub(crate) fn assign_fixed_string(e: &mut Engine, slot: u32, new: u32) {
     if e.mem.u32(slot) != new {
         name_add_ref(e, new);
         let old = e.mem.u32(slot);

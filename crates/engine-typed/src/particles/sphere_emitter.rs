@@ -18,7 +18,6 @@ const VTABLE: u32 = 0x010b_d974;
 const RTTI: u32 = 0x0120_2510;
 const VOLUME_EMITTER_CONSTRUCT: u32 = 0x00c3_1af0;
 const VOLUME_EMITTER_COPY_MEMBERS: u32 = 0x00c3_1b10;
-const DESTRUCTOR_BODY: u32 = 0x00c3_1750;
 /// `NiGetViewerString` (`00a7d330`) and its float overload (`00a7d550`), and "Radius".
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -36,7 +35,11 @@ fn construct(e: &mut Engine, block: u32) -> Ptr {
 /// `NiPSysSphereEmitter::_scalar_deleting_destructor_`: the destructor body, then, with bit 0 of
 /// `flags`, the sized delete of 0x5c bytes. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(DESTRUCTOR_BODY, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1750,
+        super::modifier_base::destruct(e, Ptr::new(this.addr()))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

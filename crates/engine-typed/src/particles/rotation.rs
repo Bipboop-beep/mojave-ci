@@ -30,12 +30,6 @@ const SYSTEM_DATA: u32 = 0xb8;
 const VTABLE: u32 = 0x010b_daec;
 const RTTI: u32 = 0x0120_2528;
 const DEFAULT_AXIS: u32 = 0x011a_946c;
-const MODIFIER_CONSTRUCTOR: u32 = 0x00c3_1720;
-const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
-const MODIFIER_LOAD_BINARY: u32 = 0x00c3_18b0;
-const MODIFIER_IS_EQUAL: u32 = 0x00c3_1830;
-const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
-const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
 /// `NiGetViewerString` (`00a7d330`) and its float (`00a7d550`) and bool (`00a7d370`)
 /// overloads, `NiPoint3::GetViewerString` (`00a59af0`), and the names.
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -84,7 +78,16 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// copy, then the speed and its variation, the random-sign flag, the angle and its variation, the
 /// random-axis flag and the axis (by word); each float quieted.
 pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, process: Ptr) {
-    e.call(MODIFIER_COPY_MEMBERS, &args![this, dest, process]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1780,
+        super::modifier_base::copy_members(
+            e,
+            Ptr::new(this.addr()),
+            Ptr::new(dest.addr()),
+            process
+        )
+    );
     let copy_float = |e: &mut Engine, field: u32| {
         let value = super::data::quiet(e.mem.u32(this.addr() + field));
         e.mem.set_u32(dest.addr() + field, value);
@@ -117,7 +120,11 @@ pub fn factory(e: &mut Engine) -> Ptr {
         return Ptr::NULL;
     }
     let object = Ptr::new(block);
-    e.call(MODIFIER_CONSTRUCTOR, &args![object]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1720,
+        super::modifier_base::construct(e, Ptr::new(object))
+    );
     construct_fields(e, object);
     object
 }
@@ -141,7 +148,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         return Ptr::NULL;
     }
     let clone = Ptr::new(block);
-    e.call(MODIFIER_CONSTRUCTOR, &args![clone]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1720,
+        super::modifier_base::construct(e, Ptr::new(clone))
+    );
     construct_fields(e, clone);
     typed_call!(FAMILY, 0x00c2_05e0, copy_members(e, this, clone, process));
     clone
@@ -191,7 +202,11 @@ pub fn post_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// (floats, NaN unequal), the random-sign byte, the angle, its variation, the random-axis byte,
 /// and last the axes (the other's axis compared with this one's, which must answer 0).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(MODIFIER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1830,
+        super::modifier_base::is_equal(e, Ptr::new(this.addr()), Ptr::new(other.addr()))
+    ) {
         return false;
     }
     let float_equal =
@@ -223,7 +238,11 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// of a local) and the axis (`NiColor::LoadBinary` on it). The component-size words are the exe's:
 /// the argument's stack word for the speed and the two flags, a local for the rest.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(MODIFIER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_18b0,
+        super::modifier_base::load_binary(e, Ptr::new(this.addr()), stream)
+    );
     let s = stream.addr();
     e.with_stack(0x10, |e, frame| {
         let low_local = frame.addr();
@@ -256,7 +275,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// byte and the random-axis byte (one byte each, copied into the low byte of the argument slot, the
 /// count in the local word), then the axis (`NiColor::SaveBinary`).
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(MODIFIER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1950,
+        super::modifier_base::save_binary(e, Ptr::new(this.addr()), stream)
+    );
     e.with_stack(8, |e, frame| {
         let local = frame.addr();
         let slot = frame.addr() + 4;
@@ -282,7 +305,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// speed, its variation, the random-sign flag, the angle, its variation, the random-axis flag
 /// (floats quieted, flags zero-extended) and the axis, each appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_19e0,
+        super::modifier_base::get_viewer_strings(e, Ptr::new(this.addr()), strings)
+    );
     let class_name = e.global::<u32>(RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);

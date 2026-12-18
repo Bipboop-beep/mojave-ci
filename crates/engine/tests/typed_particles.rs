@@ -28,6 +28,10 @@ const SCENE_HELPERS: &[u32] = engine_typed::scene::SWITCHED_CALLEES;
 mod cp9_support;
 #[path = "typed_particles/emission.rs"]
 mod emission;
+#[path = "typed_particles/fields_and_colliders.rs"]
+mod fields_and_colliders;
+#[path = "typed_particles/modifiers_and_ctlrs.rs"]
+mod modifiers_and_ctlrs;
 #[path = "typed_particles/niparticle.rs"]
 mod niparticle;
 #[path = "typed_particles/strip_and_mesh.rs"]

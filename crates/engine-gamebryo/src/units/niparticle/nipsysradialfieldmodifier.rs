@@ -281,7 +281,7 @@ pub fn ni_p_sys_radial_field_modifier_update(
         && (0.0 == x87_m32(e.get(field, NiPSysFieldModifier::m_fAttenuation))
             || 0.0 == x87_m32(e.get(this, NiPSysRadialFieldModifier::m_fRadialType)))
     {
-        ni_p_sys_radial_field_modifier_update_no_attenuation_no_dir_no_dist(e, this, time, data);
+        e.call(0x00c2_8620, &args![this, time, data]);
         return;
     }
     e.with_stack(0x100, |e, frame| {

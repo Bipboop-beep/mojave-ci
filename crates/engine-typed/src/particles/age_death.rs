@@ -1,10 +1,10 @@
 //! `NiPSysAgeDeathModifier` lifecycle, cloning, streaming and viewer strings.
 
 use super::shared::{push_viewer_class_name, push_viewer_string, stream_read, stream_write};
-use super::NiPSysAgeDeathModifier;
+use super::{modifier_base, NiPSysAgeDeathModifier, FAMILY};
 use crate::nimain::helpers::{ni_new, ni_sized_delete, viewer_bool_raw, viewer_str};
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 /// `NiPSysAgeDeathModifier` vtable, size, RTTI record and viewer labels.
 const VTABLE: u32 = 0x010c_0304;
@@ -13,18 +13,6 @@ const RTTI: u32 = 0x0120_2798;
 const SPAWN_ON_DEATH_NAME: u32 = 0x010c_03b8;
 const SPAWN_MODIFIER_NAME: u32 = 0x010c_03a8;
 const NONE_TEXT: u32 = 0x0102_909c;
-
-/// `NiPSysModifier` base methods (`gamebryo-046`).
-const MODIFIER_LINK_OBJECT: u32 = 0x00c3_1650;
-const MODIFIER_REGISTER_STREAMABLES: u32 = 0x00c3_1670;
-const MODIFIER_CONSTRUCT: u32 = 0x00c3_1720;
-const MODIFIER_DESTRUCT: u32 = 0x00c3_1750;
-const MODIFIER_COPY_MEMBERS: u32 = 0x00c3_1780;
-const MODIFIER_PROCESS_CLONE: u32 = 0x00c3_17e0;
-const MODIFIER_IS_EQUAL: u32 = 0x00c3_1830;
-const MODIFIER_LOAD_BINARY: u32 = 0x00c3_18b0;
-const MODIFIER_SAVE_BINARY: u32 = 0x00c3_1950;
-const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
 
 /// `NiStream` link helpers and `NiCloningProcess` map lookup.
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
@@ -38,8 +26,11 @@ const MODIFIER_NAME_OFFSET: u32 = 0x08;
 
 // Typed from 00c28b60
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(MODIFIER_REGISTER_STREAMABLES, &args![this, stream])
-        .bool()
+    typed_call!(
+        FAMILY,
+        0x00c3_1670,
+        modifier_base::register_streamables(e, Ptr::new(this.addr()), stream)
+    )
 }
 
 // Typed from 00c2efe0
@@ -49,7 +40,11 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 
 // Typed from 00c2ef60
 pub fn link_object(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, stream: Ptr) {
-    e.call(MODIFIER_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c3_1650,
+        modifier_base::link_object(e, Ptr::new(this.addr()), stream)
+    );
     let spawner = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     e.set(this, NiPSysAgeDeathModifier::m_pkSpawnModifier, spawner);
 }
@@ -60,7 +55,11 @@ pub fn scalar_deleting_destructor(
     this: Ptr<NiPSysAgeDeathModifier>,
     flags: u32,
 ) -> Ptr<NiPSysAgeDeathModifier> {
-    e.call(MODIFIER_DESTRUCT, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00c3_1750,
+        modifier_base::destruct(e, Ptr::new(this.addr()))
+    );
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), OBJECT_SIZE);
     }
@@ -75,12 +74,20 @@ pub fn create_clone(
 ) -> Ptr<NiPSysAgeDeathModifier> {
     let clone = Ptr::<NiPSysAgeDeathModifier>::new(ni_new(e, OBJECT_SIZE));
     if !clone.is_null() {
-        e.call(MODIFIER_CONSTRUCT, &args![clone]);
+        typed_call!(
+            FAMILY,
+            0x00c3_1720,
+            modifier_base::construct(e, Ptr::new(clone.addr()))
+        );
         e.mem.set_u32(clone.addr(), VTABLE);
         e.set(clone, NiPSysAgeDeathModifier::m_bSpawnOnDeath, 0);
         e.set(clone, NiPSysAgeDeathModifier::m_pkSpawnModifier, 0);
     }
-    e.call(MODIFIER_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        FAMILY,
+        0x00c3_1780,
+        modifier_base::copy_members(e, Ptr::new(this.addr()), Ptr::new(clone.addr()), process)
+    );
     let spawn = e.get(this, NiPSysAgeDeathModifier::m_bSpawnOnDeath);
     e.set(clone, NiPSysAgeDeathModifier::m_bSpawnOnDeath, spawn);
     clone
@@ -88,7 +95,11 @@ pub fn create_clone(
 
 // Typed from 00c2f1a0
 pub fn process_clone(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, process: Ptr) {
-    e.call(MODIFIER_PROCESS_CLONE, &args![this, process]);
+    typed_call!(
+        FAMILY,
+        0x00c3_17e0,
+        modifier_base::process_clone(e, Ptr::new(this.addr()), process)
+    );
     e.with_stack(4, |e, slot| {
         let map = e.mem.u32(process.addr());
         e.mem.set_u32(slot.addr(), 0);
@@ -116,7 +127,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, process:
 // Typed from 00c2f200
 pub fn load_binary(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, stream: Ptr) {
     let stream_addr = stream.addr();
-    e.call(MODIFIER_LOAD_BINARY, &args![this, stream_addr]);
+    typed_call!(
+        FAMILY,
+        0x00c3_18b0,
+        modifier_base::load_binary(e, Ptr::new(this.addr()), stream)
+    );
     e.with_stack(8, |e, frame| {
         let size_local = frame.addr();
         let argument_slot = frame.addr() + 4;
@@ -134,7 +149,11 @@ pub fn is_equal(
     this: Ptr<NiPSysAgeDeathModifier>,
     other: Ptr<NiPSysAgeDeathModifier>,
 ) -> bool {
-    if !e.call(MODIFIER_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        FAMILY,
+        0x00c3_1830,
+        modifier_base::is_equal(e, Ptr::new(this.addr()), Ptr::new(other.addr()))
+    ) {
         return false;
     }
     if e.get(other, NiPSysAgeDeathModifier::m_bSpawnOnDeath)
@@ -159,7 +178,11 @@ pub fn is_equal(
 
 // Typed from 00c2f260
 pub fn save_binary(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, stream: Ptr) {
-    e.call(MODIFIER_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c3_1950,
+        modifier_base::save_binary(e, Ptr::new(this.addr()), stream)
+    );
     e.with_stack(8, |e, frame| {
         let (size_slot, argument_slot) = (frame.addr(), frame.addr() + 4);
         let flag = e.get(this, NiPSysAgeDeathModifier::m_bSpawnOnDeath);
@@ -173,7 +196,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, stream: Pt
 
 // Typed from 00c2f2c0
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, strings: Ptr) {
-    e.call(MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c3_19e0,
+        modifier_base::get_viewer_strings(e, Ptr::new(this.addr()), strings)
+    );
     push_viewer_class_name(e, strings, RTTI);
     let flag = e.get(this, NiPSysAgeDeathModifier::m_bSpawnOnDeath);
     let text = viewer_bool_raw(e, SPAWN_ON_DEATH_NAME, flag);

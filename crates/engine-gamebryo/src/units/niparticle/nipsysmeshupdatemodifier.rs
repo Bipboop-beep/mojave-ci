@@ -516,7 +516,7 @@ pub fn ni_mesh_p_sys_data_remove_from_pool(e: &mut Engine, this: Ptr, index: u32
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), index);
-        let removed = fn_00c20fd0(e, Ptr::new(pool), slot);
+        let removed = Ptr::new(e.call(0x00c2_0fd0, &args![pool, slot]).u32());
         e.call(POINTER_ASSIGN, &args![result, removed]);
         let temporary = e.mem.u32(slot.addr());
         if temporary != 0 {
@@ -551,7 +551,7 @@ pub fn ni_p_sys_mesh_update_modifier_initialize(
     let generation = u32::from(generation);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
-        ni_mesh_p_sys_data_remove_from_pool(e, data, generation, slot);
+        e.call(0x00c2_1340, &args![data, generation, slot]);
         let mut mesh = e.mem.u32(slot.addr());
         if mesh == 0 {
             let source = e
@@ -637,7 +637,7 @@ pub fn ni_p_sys_mesh_update_modifier_post_link_object(
         if i < u32::from(e.get(array, NiTArray::m_usMaxSize)) {
             let mesh = e.mem.u32(e.get(array, NiTArray::m_pBase) + 4 * i);
             if mesh != 0 {
-                ni_mesh_p_sys_data_fill_pool(e, Ptr::new(mesh_data), i, Ptr::new(mesh));
+                e.call(0x00c2_12b0, &args![mesh_data, i, mesh]);
             }
         }
         i += 1;
@@ -750,7 +750,7 @@ pub fn fn_00c21770(
             if mesh != 0 {
                 let copy = e.vcall(mesh, CREATE_CLONE_SLOT, &args![process]).u32();
                 e.mem.set_u32(slot.addr(), 0);
-                fn_00c215d0(e, clone, i, Ptr::new(copy), slot);
+                e.call(0x00c2_15d0, &args![clone, i, copy, slot]);
                 let replaced = e.mem.u32(slot.addr());
                 if replaced != 0 {
                     release(e, replaced);
@@ -796,7 +796,7 @@ pub fn ni_p_sys_mesh_update_modifier_create_clone(
         e.mem.set_u32(block, VTABLE);
         init_meshes(e, clone);
     }
-    fn_00c21770(e, this, clone, process);
+    e.call(0x00c2_1770, &args![this, clone, process]);
     clone
 }
 

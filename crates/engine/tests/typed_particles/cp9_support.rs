@@ -12,15 +12,57 @@ pub const CP9_VT_SLOTS: u32 = 0x200;
 
 /// All cross-family native callees reached by Checkpoint 9 particle modules.
 pub const CP9_BY_ADDRESS: &[u32] = &[
+    0x0040_4010,
     0x0040_fbf0,
+    0x0041_68a0,
+    0x0043_9090,
     0x0043_a010,
+    0x004a_0c10,
     0x004a_fc50,
+    0x004b_0220,
+    0x004b_0310,
+    0x004b_4500,
+    0x004b_4880,
     0x0060_bef0,
+    0x0062_c250,
+    0x0065_3290,
+    0x006e_5cc0,
     0x0096_ae90,
+    0x00a2_f8a0,
+    0x00a3_5850,
+    0x00a3_6250,
+    0x00a3_8e00,
+    0x00a3_8f50,
+    0x00a3_8f80,
+    0x00a3_8fe0,
+    0x00a3_9010,
+    0x00a3_9030,
+    0x00a3_90a0,
+    0x00a3_c390,
+    0x00a3_c500,
+    0x00a5_2f00,
+    0x00a5_31a0,
+    0x00a5_32d0,
+    0x00a5_9af0,
     0x00a5_9be0,
     0x00a5_a310,
+    0x00a5_d2f0,
+    0x00a5_d3a0,
+    0x00a5_d3d0,
+    0x00a5_d3f0,
     0x00a5_d430,
+    0x00a5_d450,
+    0x00a5_d470,
+    0x00a5_d610,
+    0x00a5_d680,
+    0x00a5_d6e0,
     0x00a6_2be0,
+    0x00a6_9780,
+    0x00a6_9970,
+    0x00a6_9990,
+    0x00a6_d290,
+    0x00a6_d390,
+    0x00a6_d450,
     0x00a7_4780,
     0x00a7_d330,
     0x00a7_d370,
@@ -35,7 +77,10 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00a8_0820,
     0x00a8_09b0,
     0x00a8_0a10,
+    0x00a8_6bf0,
+    0x00a8_6c30,
     0x00a8_9770,
+    0x00a8_9af0,
     0x00a9_0180,
     0x00a9_b140,
     0x00a9_b180,
@@ -54,6 +99,7 @@ pub const CP9_BY_ADDRESS: &[u32] = &[
     0x00c1_b4a0,
     0x00e7_4d40,
     0x00ec_44d0,
+    0x00ec_9b00,
 ];
 
 pub fn cp9_diff(entry: (u32, AbiFn)) -> Diff {
@@ -103,8 +149,13 @@ fn cp9_vt_handler(e: &mut Engine, a: &[u32]) -> Ret {
 /// tests. Never registers any member of `particles::PARTICLES`.
 pub fn setup_cp9_world(e: &mut Engine) {
     for page in [
-        0x0101_5000u32,
+        0x0101_1000u32,
+        0x0101_2000,
+        0x0101_5000,
+        0x0101_6000,
         0x0102_9000,
+        0x0109_6000,
+        0x0109_b000,
         0x010b_d000,
         0x010b_e000,
         0x010c_0000,
@@ -118,13 +169,34 @@ pub fn setup_cp9_world(e: &mut Engine) {
     ] {
         e.map(page, 0x1000);
     }
+    e.mem.set_u64(0x0101_1588, 0.5f64.to_bits());
+    e.mem.set_u64(0x0101_1590, 2.0f64.to_bits());
+    e.mem.set_u64(0x0101_2060, 0.0f64.to_bits());
     e.mem.set_u32(0x0101_5f5c, NO_TIME);
+    e.mem.set_u32(0x0101_6248, 0.5f32.to_bits());
+    e.mem.set_u32(0x0109_6324, NO_TIME);
+    e.mem.set_u32(0x0109_b220, 0);
+    e.mem.set_u32(0x010b_eaf8, 0.001f32.to_bits());
+    e.mem.set_u64(0x010b_eb00, (-21.0f64).to_bits());
+    words(e, 0x011a_9448, &[ONE, 0, 0, 0, ONE, 0, 0, 0, ONE]);
+    words(e, 0x011a_946c, &[ONE, 0, 0]);
+    words(e, 0x011a_9478, &[0, ONE, 0]);
+    words(e, 0x011f_426c, &[0, 0, 0]);
     e.mem.set_u32(0x0120_24e0, 0x010b_d500);
+    e.mem.set_u32(0x0120_2530, 0x010b_dc60);
     e.mem.set_u32(0x0120_2538, 0x010b_dd20);
     e.mem.set_u32(0x0120_2560, 0x010b_e370);
     e.mem.set_u32(0x0120_2680, 0x010b_e520);
+    e.mem.set_u32(0x0120_26b0, 0x010b_e9b0);
+    e.mem.set_u32(0x0120_26b8, 0x010b_ea60);
+    e.mem.set_u32(0x0120_26c8, 0x010b_eb20);
+    e.mem.set_u32(0x0120_26d0, 0x010b_ebd0);
     e.mem.set_u32(0x0120_2798, 0x010c_0310);
     e.mem.set_u32(0x0120_27c0, 0x010c_07f0);
+    e.mem.set_u32(0x0120_27c8, 0x010c_08c0);
+    e.mem.set_u32(0x0120_27d0, 0x010c_09e0);
+    e.mem.set_u32(0x0120_27f0, 0x010c_0dc0);
+    e.mem.set_u32(0x0120_27f8, 0x010c_0e50);
 
     for slot in (0..CP9_VT_SLOTS).step_by(4) {
         e.register(CP9_VT_FN + slot, cp9_vt_handler);
@@ -195,14 +267,39 @@ pub fn setup_cp9_world(e: &mut Engine) {
 
     // Cross-family & unconverted base/stream/container stand-ins.
     for addr in [
-        0x004a_fc50u32,
+        0x004a_0c10u32,
+        0x004a_fc50,
+        0x004b_0220,
+        0x004b_0310,
+        0x004b_4880,
         0x0060_bef0,
+        0x00a2_f8a0,
+        0x00a3_5850,
+        0x00a3_8e00,
+        0x00a3_8f50,
+        0x00a3_8f80,
+        0x00a3_9010,
+        0x00a3_90a0,
+        0x00a3_c500,
+        0x00a5_31a0,
         0x00a5_9be0,
         0x00a5_a310,
+        0x00a5_d3a0,
+        0x00a5_d3d0,
         0x00a5_d430,
+        0x00a5_d450,
+        0x00a5_d610,
+        0x00a5_d6e0,
         0x00a6_2be0,
+        0x00a6_41f0,
         0x00a6_45b0,
         0x00a6_4670,
+        0x00a6_4df0,
+        0x00a6_4ea0,
+        0x00a6_9780,
+        0x00a6_d290,
+        0x00a6_d390,
+        0x00a6_d450,
         0x00a7_4780,
         0x00a7_b7d0,
         0x00a7_fd90,
@@ -212,6 +309,8 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00a8_0820,
         0x00a8_09b0,
         0x00a8_0a10,
+        0x00a8_6bf0,
+        0x00a8_9af0,
         0x00a9_0180,
         0x00a9_b120,
         0x00a9_b140,
@@ -228,14 +327,21 @@ pub fn setup_cp9_world(e: &mut Engine) {
         0x00c2_5340,
         0x00c2_5560,
         0x00c2_55b0,
-        0x00c3_1650,
-        0x00c3_1720,
-        0x00c3_1750,
-        0x00c3_1780,
-        0x00c3_17e0,
-        0x00c3_18b0,
-        0x00c3_1950,
-        0x00c3_19e0,
+        0x00c3_1ff0,
+        0x00c3_2020,
+        0x00c3_2120,
+        0x00c3_21f0,
+        0x00c3_22b0,
+        0x00c3_2490,
+        0x00c3_2510,
+        0x00c3_2580,
+        0x00c3_2610,
+        0x00c3_2780,
+        0x00c3_2840,
+        0x00c3_2900,
+        0x00c3_29c0,
+        0x00c3_2b60,
+        0x00c3_2de0,
         0x00e7_4d40,
         0x00ec_623a,
     ] {
@@ -244,15 +350,86 @@ pub fn setup_cp9_world(e: &mut Engine) {
 
     // Boolean base stand-ins controlled by `CP9_SCRATCH + 8`.
     for addr in [
-        0x00a7_5f00u32,
+        0x00a3_8fe0u32,
+        0x00a3_9030,
+        0x00a5_d2f0,
+        0x00a5_d470,
+        0x00a7_5f00,
         0x00a8_9770,
         0x00a9_b190,
         0x00c2_4de0,
-        0x00c3_1670,
-        0x00c3_1830,
+        0x00c3_2060,
+        0x00c3_2680,
+        0x00c3_26b0,
     ] {
         e.register(addr, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 8)));
     }
+
+    // Math, transform, plane, clone and interpolator stand-ins for gamebryo-046.
+    e.register(0x0040_4010, |_, a| {
+        let x = f32::from_bits(a[0]);
+        let y = f32::from_bits(a[1]);
+        ret_f(f64::from(if x >= y { x } else { y }))
+    });
+    e.register(0x00ec_9b00, |_, a| ret_f(f64_arg(a, 0).powf(f64_arg(a, 2))));
+    e.register(0x0043_9090, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x34)));
+    e.register(0x00a8_6c30, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x38)));
+    e.register(0x00a3_6250, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x3c)));
+    e.register(0x004b_4500, |e, a| {
+        for i in 0..3u32 {
+            let v = e.mem.u32(a[2] + 4 * i);
+            e.mem.set_u32(a[1] + 4 * i, v);
+        }
+        ret_u32(a[1])
+    });
+    e.register(0x0062_c250, |e, a| {
+        for i in 0..13u32 {
+            let v = e.mem.u32(a[2] + 4 * i);
+            e.mem.set_u32(a[1] + 4 * i, v);
+        }
+        ret_u32(a[1])
+    });
+    e.register(0x00a6_9970, |e, a| {
+        for i in 0..3u32 {
+            let v = e.mem.u32(a[1] + 4 * i);
+            e.mem.set_u32(a[0] + 4 * i, v);
+        }
+        e.mem.set_u32(a[0] + 0x0c, a[2]);
+        ret_u32(a[0])
+    });
+    e.register(0x00a6_9990, |e, a| {
+        for i in 0..3u32 {
+            let v = e.mem.u32(a[1] + 4 * i);
+            e.mem.set_u32(a[0] + 4 * i, v);
+        }
+        e.mem.set_u32(a[0] + 0x0c, 0);
+        ret_u32(a[0])
+    });
+    e.register(0x00a5_9af0, |_, a| ret_u32(a[0] ^ a[1] ^ 0x7007));
+    for addr in [0x00a3_c340u32, 0x00a3_c390, 0x00a5_2f00, 0x00a5_32d0] {
+        e.register(addr, |_, a| ret_u32(a[0]));
+    }
+    e.register(0x0065_3290, |e, a| {
+        if e.mem.u32(CP9_SCRATCH + 0x48) != 0 {
+            ret_u32(a[0])
+        } else {
+            ret_u32(0)
+        }
+    });
+    e.register(0x00a5_d3f0, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x4c)));
+    e.register(0x00a5_d680, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x4c)));
+    e.register(0x00c3_2450, |e, _| ret_u32(e.mem.u32(CP9_SCRATCH + 0x50)));
+    e.register(0x006e_5cc0, |e, a| {
+        let ptr = e.mem.u32(a[1]);
+        e.mem.set_u32(a[0], ptr);
+        ret_u32(a[0])
+    });
+    e.register(0x0041_68a0, |e, a| {
+        for i in 0..9u32 {
+            e.mem.set_u32(a[0] + 4 * i, a[1 + (i as usize % 4)]);
+        }
+        ret_u32(a[0])
+    });
 
     // List node allocator (`0043a010`).
     e.register(0x0043_a010, |e, _| {

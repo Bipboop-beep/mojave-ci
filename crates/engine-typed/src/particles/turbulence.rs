@@ -112,7 +112,11 @@ fn squared_offset<R: Real>(e: &mut Engine, vertex: u32, translate: u32, offset: 
 /// `NiPSysTurbulenceFieldModifier::_scalar_deleting_destructor_`: the destructor body, then, with
 /// bit 0 of `flags`, the sized delete of 0x3c bytes. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_1750, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c3_1750,
+        super::modifier_base::destruct(e, Ptr::new(this.addr()))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
