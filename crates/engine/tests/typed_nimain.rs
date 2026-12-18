@@ -117,6 +117,8 @@ mod point_light;
 mod property;
 #[path = "typed_nimain/quaternion.rs"]
 mod quaternion;
+#[path = "typed_nimain/skin_partition.rs"]
+mod skin_partition;
 #[path = "typed_nimain/switch_node.rs"]
 mod switch_node;
 #[path = "typed_nimain/switch_string_extra_data.rs"]

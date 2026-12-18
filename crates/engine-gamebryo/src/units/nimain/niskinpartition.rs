@@ -202,7 +202,7 @@ fn tri_list_count(e: &mut Engine, this: Ptr, read_lengths: bool, stream: Ptr) ->
         let lengths = e.mem.u32(base + PART_STRIP_LENGTHS);
         write(e, stream, lengths, bytes, 2);
     }
-    fn_00a81c20(e, this)
+    e.call(0x00a8_1c20, &args![this]).u32()
 }
 
 // Translated from 00a82d90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -356,7 +356,7 @@ pub fn ni_skin_partition_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             .mem
             .u32(base + PARTITION_ARRAY)
             .wrapping_add(index.wrapping_mul(PARTITION_SIZE));
-        fn_00a82d90(e, Ptr::new(part), stream);
+        e.call(0x00a8_2d90, &args![part, stream]);
         index += 1;
     }
 }
@@ -374,7 +374,7 @@ pub fn ni_skin_partition_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             .mem
             .u32(base + PARTITION_ARRAY)
             .wrapping_add(index.wrapping_mul(PARTITION_SIZE));
-        fn_00a830d0(e, Ptr::new(part), stream);
+        e.call(0x00a8_30d0, &args![part, stream]);
         index += 1;
     }
 }
@@ -464,7 +464,7 @@ pub fn ni_skin_partition_partition_is_equal(e: &mut Engine, this: Ptr, other: Pt
         if !compare(e, PART_STRIP_LENGTHS, strips * 2) {
             return false;
         }
-        let indices = fn_00a81c20(e, this);
+        let indices = e.call(0x00a8_1c20, &args![this]).u32();
         if !compare(e, PART_TRI_LIST, indices.wrapping_mul(2)) {
             return false;
         }
@@ -506,7 +506,7 @@ pub fn ni_skin_partition_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool
         let offset = index.wrapping_mul(PARTITION_SIZE);
         let a = Ptr::new(mine.wrapping_add(offset));
         let b = Ptr::new(theirs.wrapping_add(offset));
-        if !ni_skin_partition_partition_is_equal(e, a, b) {
+        if !e.call(0x00a8_1c90, &args![a, b]).bool() {
             return false;
         }
         index += 1;
@@ -831,7 +831,7 @@ pub fn fn_00a82530(e: &mut Engine, _unused_0: Ptr, map: Ptr, corners: Ptr, lists
             if !keep {
                 let pair = e.mem.u32(list).wrapping_add(index.wrapping_mul(8));
                 let weight = f32::from_bits(x87_quiet_bits(e.mem.u32(pair + 4)));
-                fn_00a82050(e, map, key, weight);
+                e.call(0x00a8_2050, &args![map, key, weight]);
             }
             index += 1;
         }
@@ -948,7 +948,7 @@ pub fn fn_00a82770(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
         merge_iterator(e, it, this.addr(), other.addr());
         let mut count = 0u32;
         while e.mem.u16(it + 8) != 0xffff || e.mem.u16(it + 0xa) != 0xffff {
-            fn_00a82250(e, iterator);
+            e.call(0x00a8_2250, &args![iterator]);
             count += 1;
         }
         count
@@ -970,7 +970,7 @@ pub fn fn_00a827f0(e: &mut Engine, this: Ptr, other: Ptr) {
         let array = e.call(NI_ALLOC, &args![capacity.wrapping_mul(2)]).u32();
         let mut count = 0u32;
         while e.mem.u16(it + 8) != 0xffff || e.mem.u16(it + 0xa) != 0xffff {
-            let value = fn_00a82250(e, iterator);
+            let value = e.call(0x00a8_2250, &args![iterator]).u16();
             e.mem.set_u16(array.wrapping_add(count * 2), value);
             count += 1;
         }
@@ -990,7 +990,7 @@ pub fn fn_00a82890(e: &mut Engine, this: Ptr, corners: Ptr, lists: Ptr) -> bool 
     for corner in 0..3u32 {
         let vertex = u16_at(e, corners.addr() + 2 * corner);
         let list = lists.addr().wrapping_add(vertex.wrapping_mul(12));
-        if !fn_00a821f0(e, this, Ptr::new(list)) {
+        if !e.call(0x00a8_21f0, &args![this, list]).bool() {
             return false;
         }
     }
@@ -1015,7 +1015,7 @@ pub fn fn_00a82c90(
         let at = used.addr().wrapping_add(index);
         if e.mem.u8(at) == flag {
             let set = e.mem.u32(e.mem.u32(sets.addr()).wrapping_add(index * 4));
-            if fn_00a82890(e, Ptr::new(set), corners, lists) {
+            if e.call(0x00a8_2890, &args![set, corners, lists]).bool() {
                 e.mem.set_u8(at, 1);
                 return index as i32;
             }
@@ -1049,7 +1049,7 @@ fn set_add_u16(e: &mut Engine, set: u32, value: u16) {
     let capacity = e.mem.u32(set + 4);
     if e.mem.u32(set + 8) == capacity {
         let size = if capacity != 0 { capacity * 2 } else { 1 };
-        fn_00a82710(e, Ptr::new(set), size);
+        e.call(0x00a8_2710, &args![set, size]);
     }
     let count = e.mem.u32(set + 8);
     e.mem.set_u16(e.mem.u32(set).wrapping_add(count * 2), value);
@@ -1128,8 +1128,10 @@ pub fn fn_00a828d0(
         e.mem.set_u16(array + 2 * index, bone);
         index += 1;
     }
-    let table = fn_00a822d0(e, this, triangles, data);
-    fn_00a82400(e, this, triangles, data, table);
+    let table = e
+        .call(0x00a8_22d0, &args![this, triangles, data])
+        .ptr::<()>();
+    e.call(0x00a8_2400, &args![this, triangles, data, table]);
     e.call(NI_FREE, &args![table]);
     let list_of = |e: &Engine, vertex: u32| {
         let map = e.mem.u32(base + PART_VERTEX_MAP);
@@ -1324,7 +1326,7 @@ pub fn fn_00a839d0(e: &mut Engine, _unused_0: Ptr, most: u8, sets: Ptr) {
             let mut j = i + 1;
             while j < e.mem.u32(s + 8) {
                 let b = element(e, j);
-                let union = fn_00a82770(e, Ptr::new(a), Ptr::new(b));
+                let union = e.call(0x00a8_2770, &args![a, b]).u32();
                 if union <= u32::from(most) {
                     let b_count = e.mem.u32(b + 8);
                     let a_count = e.mem.u32(a + 8);
@@ -1347,11 +1349,11 @@ pub fn fn_00a839d0(e: &mut Engine, _unused_0: Ptr, most: u8, sets: Ptr) {
         }
         let a = element(e, best_i);
         let b = element(e, best_j);
-        fn_00a827f0(e, Ptr::new(a), Ptr::new(b));
+        e.call(0x00a8_27f0, &args![a, b]);
         let b = element(e, best_j);
         let a = element(e, best_i);
         if e.mem.u32(a + 0xc) != e.mem.u32(b + 0xc) {
-            fn_00a827f0(e, Ptr::new(b), Ptr::new(a));
+            e.call(0x00a8_27f0, &args![b, a]);
             continue;
         }
         delete_bone_set(e, b);
@@ -1360,7 +1362,7 @@ pub fn fn_00a839d0(e: &mut Engine, _unused_0: Ptr, most: u8, sets: Ptr) {
         let mut k = 0u32;
         while k < e.mem.u32(s + 8) {
             let other = element(e, k);
-            if other != merged && fn_00a82190(e, Ptr::new(merged), Ptr::new(other)) {
+            if other != merged && e.call(0x00a8_2190, &args![merged, other]).bool() {
                 delete_bone_set(e, other);
                 set_remove_word(e, s, k);
             } else {
@@ -1387,8 +1389,8 @@ pub fn fn_00a839d0(e: &mut Engine, _unused_0: Ptr, most: u8, sets: Ptr) {
                         let other = e.mem.u32(array.wrapping_add(k * 4));
                         // The second test's argument is the `ECX` the first call returns with:
                         // `00a82190` never changes it, so it is `mine`.
-                        if fn_00a82190(e, Ptr::new(mine), Ptr::new(other))
-                            && fn_00a82190(e, Ptr::new(other), Ptr::new(mine))
+                        if e.call(0x00a8_2190, &args![mine, other]).bool()
+                            && e.call(0x00a8_2190, &args![other, mine]).bool()
                         {
                             let group = e.mem.u32(slot(k));
                             e.mem.set_u32(slot(index), group);
@@ -1645,7 +1647,7 @@ pub fn fn_00a833b0(e: &mut Engine, this: Ptr, data: Ptr, most: u8, keep: u8, lis
                 triangle += 1;
                 continue;
             }
-            fn_00a82530(e, this, Ptr::new(map), Ptr::new(corners), Ptr::new(lists));
+            e.call(0x00a8_2530, &args![this, map, corners, lists]);
             let allowed = u32::from(most);
             let mut remaining = e.mem.u32(map + 0xc);
             if remaining > allowed {
@@ -1768,7 +1770,7 @@ pub fn fn_00a833b0(e: &mut Engine, this: Ptr, data: Ptr, most: u8, keep: u8, lis
                                     finish_00a833b0(e, map, sorted, positions, touched.array);
                                     return false;
                                 }
-                                fn_00a820e0(e, Ptr::new(list));
+                                e.call(0x00a8_20e0, &args![list]);
                             }
                             index += 1;
                         }
@@ -1778,7 +1780,7 @@ pub fn fn_00a833b0(e: &mut Engine, this: Ptr, data: Ptr, most: u8, keep: u8, lis
                         break;
                     }
                     e.call(MAP_REMOVE_ALL, &args![map]);
-                    fn_00a82530(e, this, Ptr::new(map), Ptr::new(corners), Ptr::new(lists));
+                    e.call(0x00a8_2530, &args![this, map, corners, lists]);
                 }
             }
             e.call(MAP_REMOVE_ALL, &args![map]);
@@ -1792,7 +1794,7 @@ pub fn fn_00a833b0(e: &mut Engine, this: Ptr, data: Ptr, most: u8, keep: u8, lis
                 let pairs = e.mem.u32(list);
                 e.call(QSORT, &args![pairs, count, 8u32, COMPARE_INFLUENCES]);
                 e.mem.set_u32(list + 8, limit);
-                fn_00a820e0(e, Ptr::new(list));
+                e.call(0x00a8_20e0, &args![list]);
             }
         }
         let sorted = e.mem.u32(sorted_at);
@@ -1946,11 +1948,11 @@ pub fn fn_00a83d40(e: &mut Engine, _unused_0: Ptr, data: Ptr, lists: Ptr, sets: 
                 let mut index = 0u32;
                 while index < e.mem.u32(out + 8) {
                     let other = e.mem.u32(e.mem.u32(out).wrapping_add(index * 4));
-                    if fn_00a82190(e, Ptr::new(other), Ptr::new(set)) {
+                    if e.call(0x00a8_2190, &args![other, set]).bool() {
                         delete_bone_set(e, set);
                         break;
                     }
-                    if fn_00a82190(e, Ptr::new(set), Ptr::new(other)) {
+                    if e.call(0x00a8_2190, &args![set, other]).bool() {
                         delete_bone_set(e, other);
                         set_remove_word(e, out, index);
                     } else {
@@ -2034,8 +2036,8 @@ pub fn fn_00a84310(
     let geometry = data.addr();
     let s = sets.addr();
     let triangles = u16_at(e, geometry + 0x40);
-    fn_00a83d40(e, this, data, lists, sets, words);
-    fn_00a839d0(e, this, most, sets);
+    e.call(0x00a8_3d40, &args![this, data, lists, sets, words]);
+    e.call(0x00a8_39d0, &args![this, most, sets]);
     let partitions = e.call(NI_ALLOC, &args![triangles * 4]).u32();
     e.mem.set_u32(partitions_at.addr(), partitions);
     let used = e.call(NI_ALLOC, &args![e.mem.u32(s + 8)]).u32();
@@ -2146,9 +2148,13 @@ pub fn fn_00a84310(
                 partition_of(e, triangle, 0xffff_ffff);
                 continue;
             }
-            let mut set = fn_00a82c90(e, sets, Ptr::new(corners), lists, Ptr::new(used), 1);
+            let mut set = e
+                .call(0x00a8_2c90, &args![sets, corners, lists, used, 1u8])
+                .i32();
             if set < 0 {
-                set = fn_00a82c90(e, sets, Ptr::new(corners), lists, Ptr::new(used), 0);
+                set = e
+                    .call(0x00a8_2c90, &args![sets, corners, lists, used, 0u8])
+                    .i32();
             }
             partition_of(e, triangle, set as u32);
         }

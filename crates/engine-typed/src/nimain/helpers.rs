@@ -27,6 +27,12 @@ pub(super) const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 pub(super) const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(super) const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
+/// Low 8 bits of a 32-bit guest word without a narrowing cast.
+#[inline]
+pub(super) fn low_u8(word: u32) -> u8 {
+    word.to_le_bytes()[0]
+}
+
 /// Low 16 bits of a 32-bit guest word without a narrowing cast.
 #[inline]
 pub(super) fn low_u16(word: u32) -> u16 {

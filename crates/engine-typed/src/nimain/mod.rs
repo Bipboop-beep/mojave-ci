@@ -78,6 +78,7 @@ pub mod point3_xenon;
 pub mod point_light;
 pub mod property;
 pub mod quaternion;
+pub mod skin_partition;
 pub mod switch_node;
 pub mod switch_string_extra_data;
 pub mod texture;
@@ -172,6 +173,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(point_light::funcs());
     all.extend(property::funcs());
     all.extend(quaternion::funcs());
+    all.extend(skin_partition::funcs());
     all.extend(switch_node::funcs());
     all.extend(switch_string_extra_data::funcs());
     all.extend(texture::funcs());
