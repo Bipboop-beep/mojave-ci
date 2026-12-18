@@ -17,6 +17,13 @@ fn alloc_collision_data(e: &mut Engine) -> u32 {
     cd
 }
 
+fn alloc_clone_process(e: &mut Engine) -> u32 {
+    let process = e.mem.alloc(0x40);
+    let map = super::pointer_map::make_pointer_map(e, &[]);
+    e.mem.set_u32(process, map);
+    process
+}
+
 #[test]
 fn collision_data_basic_accessors_and_lifecycle() {
     // 00eacd00: RegisterStreamables
@@ -681,8 +688,7 @@ fn collision_data_convert_copy_stream_and_clone() {
         if case.word(1) != 0 {
             e.mem.set_u32(src + 0x34, 0x1111);
         }
-        let clone_process = e.mem.alloc(0x40);
-        vec![src, dst, clone_process]
+        vec![src, dst, alloc_clone_process(e)]
     })
     .run()
     .assert_same();
@@ -704,8 +710,7 @@ fn collision_data_convert_copy_stream_and_clone() {
             // simple — wait, copy_members writes dest+0x24 so only test OOM if page 0 is mapped.
             e.map(0, 0x1000);
         }
-        let clone_process = e.mem.alloc(0x40);
-        vec![src, clone_process]
+        vec![src, alloc_clone_process(e)]
     })
     .run()
     .assert_same();

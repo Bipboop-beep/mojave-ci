@@ -231,7 +231,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::read_image_file_info(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILENAME_CONSTRUCT, NI_FILE_GET_FILE])
+    .goes_by_address(&[FILENAME_CONSTRUCT, NI_FILE_GET_FILE, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -266,7 +266,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::read_image_file(Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILENAME_CONSTRUCT, NI_FILE_GET_FILE])
+    .goes_by_address(&[FILENAME_CONSTRUCT, NI_FILE_GET_FILE, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -299,6 +299,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         0x00a7_6890,
         image_converter::can_convert_pixel_data(Ptr, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x00a7_65c0])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
@@ -321,6 +322,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         STRCPY_S,
         FILENAME_JOIN,
         STRNCPY_S,
+        0x00a7_65c0,
     ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
@@ -350,7 +352,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::convert_filename_to_platform_specific_fixed(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[FILENAME_CONSTRUCT, STRCPY_S, FILENAME_JOIN])
+    .goes_by_address(&[FILENAME_CONSTRUCT, STRCPY_S, FILENAME_JOIN, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -387,7 +389,7 @@ fn image_converter_io_filenames_and_pixel_conversion() {
         image_converter::convert_pixel_data(Ptr, Ptr, Ptr, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMCPY])
+    .goes_by_address(&[NI_NEW, NI_ALLOC, MEMCPY, 0x00a7_65c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {

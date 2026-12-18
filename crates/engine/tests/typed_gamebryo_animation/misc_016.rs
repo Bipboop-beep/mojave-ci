@@ -25,6 +25,7 @@ fn forwarding_and_multi_target_ctor() {
         0x00a3_5860,
         forwarding::bs_multi_target_tread_transf_controller_register_streamables(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&PARTICLES)
     .inputs(&[Input::Flag])
@@ -42,6 +43,7 @@ fn forwarding_and_multi_target_ctor() {
         0x00a3_8de0,
         forwarding::return_zero(Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .inputs(&[Input::Word])
     .setup(|_, case| vec![0x5000, case.word(0)])
@@ -52,6 +54,7 @@ fn forwarding_and_multi_target_ctor() {
         0x00a3_6070,
         multi_target::construct_with_counts(Ptr, u32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&DISPATCH)
     .family(&CRT)
@@ -79,6 +82,7 @@ fn blend_interp_and_float_interpolator_ctors() {
         0x00a3_6890,
         blend_interp::construct_default(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .setup(|e, _| {
         super::interp_ctor_env(e);
@@ -93,6 +97,7 @@ fn blend_interp_and_float_interpolator_ctors() {
         0x00a3_c340,
         float_interpolator::construct_with_data(Ptr, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -120,7 +125,7 @@ fn blend_interp_and_float_interpolator_ctors() {
         float_interpolator::create_object() -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW])
+    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         super::interp_ctor_env(e);
@@ -144,6 +149,7 @@ fn blend_transform_ctors_factory_and_register() {
         0x00a4_0980,
         blend_transform::construct(Ptr, u32, f32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&DISPATCH)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2])])
@@ -160,6 +166,7 @@ fn blend_transform_ctors_factory_and_register() {
         0x00a4_09b0,
         blend_transform::construct_default(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .setup(|e, _| {
         super::interp_ctor_env(e);
@@ -174,7 +181,7 @@ fn blend_transform_ctors_factory_and_register() {
         blend_transform::create_object() -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW])
+    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         super::interp_ctor_env(e);
@@ -195,6 +202,7 @@ fn blend_transform_ctors_factory_and_register() {
         0x00a4_0a00,
         blend_transform::register_streamables(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .inputs(&[Input::Flag])
     .setup(|e, case| {

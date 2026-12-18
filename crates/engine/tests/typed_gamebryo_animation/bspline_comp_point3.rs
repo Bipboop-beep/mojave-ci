@@ -193,7 +193,7 @@ fn bspline_comp_point3_create_clone() {
         e.mem.set_u32(this + COMP_HALF_RANGE, case.f32(2).to_bits());
         vec![this, case.word(3)]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x00a5_d450])
     .run()
     .assert_same();
 }
@@ -220,7 +220,7 @@ fn bspline_comp_point3_create_object() {
             }
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
         .run()
         .assert_same();
 }

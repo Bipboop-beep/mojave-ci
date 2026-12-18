@@ -62,7 +62,7 @@ fn stream_helper_create_and_scalar_deleting_destructor() {
         sequence_native::stream_helper_create() -> Ptr
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW])
+    .goes_by_address(&[OPERATOR_NEW, 0x00a5_c200, 0x00a5_c240])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let ok = case.word(0) == 1;
@@ -83,6 +83,7 @@ fn stream_helper_create_and_scalar_deleting_destructor() {
         0x00a4_73b0,
         sequence_native::stream_helper_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_c200, 0x00a5_c240])
     .family(&ANIMATION)
     .family(&CRT)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -204,6 +205,7 @@ fn sequence_create_from_stream_helper_and_create_object() {
         0x00a4_7ce0,
         sequence_native::create_from_stream_helper(Ptr, u32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a5_bf50, 0x00a5_bfa0, 0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&CRT)
     .family(&DISPATCH)
@@ -347,7 +349,7 @@ fn sequence_create_from_stream_helper_and_create_object() {
     ))
     .family(&ANIMATION)
     .family(&DISPATCH)
-    .goes_by_address(&[OPERATOR_NEW])
+    .goes_by_address(&[OPERATOR_NEW, 0x00a5_bf50, 0x00a5_bfa0, 0x00a5_d3a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x2000);
@@ -381,6 +383,7 @@ fn sequence_create_from_stream_and_file() {
         0x00a4_7f40,
         sequence_native::create_from_stream(Ptr, u32, Ptr, u32)
     ))
+    .goes_by_address(&[0x00a5_bfa0, 0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&CRT)
     .family(&DISPATCH)
@@ -432,6 +435,7 @@ fn sequence_create_from_stream_and_file() {
         0x00a4_8070,
         sequence_native::create_from_file(u32, u32, Ptr, u32)
     ))
+    .goes_by_address(&[0x00a5_bfa0, 0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&CRT)
     .family(&DISPATCH)

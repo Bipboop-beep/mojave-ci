@@ -178,6 +178,7 @@ fn node_apply_transform_distinguishes_24_bit_and_53_bit_rounding() {
 #[test]
 fn node_purge_cloning_and_streaming() {
     Diff::new(entry!(0x00a5_dc30, node::purge_renderer_data(Ptr, u32)))
+        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .family(&CELL_REFS)
         .control_words(&[MAIN_THREAD])
@@ -197,7 +198,7 @@ fn node_purge_cloning_and_streaming() {
 
     Diff::new(entry!(0x00a5_dc80, node::copy_members(Ptr, u32, u32)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00b5_7ea0])
+        .goes_by_address(&[0x00b5_7ea0, 0x00a5_3c30])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -221,6 +222,7 @@ fn node_purge_cloning_and_streaming() {
         .assert_same();
 
     Diff::new(entry!(0x00a5_dce0, node::process_clone(Ptr, u32)))
+        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1])])
@@ -243,6 +245,7 @@ fn node_purge_cloning_and_streaming() {
         .assert_same();
 
     Diff::new(entry!(0x00a5_dd40, node::load_binary(Ptr, u32)))
+        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0020_0005, 0x0000_0005])])
@@ -271,6 +274,7 @@ fn node_purge_cloning_and_streaming() {
         0x00a5_e5b0,
         node::register_streamables(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
@@ -291,7 +295,7 @@ fn node_purge_cloning_and_streaming() {
 
     Diff::new(entry!(0x00a5_e600, node::is_equal(Ptr, u32) -> bool))
         .family(&NIMAIN)
-        .goes_by_address(&[NI_FREE])
+        .goes_by_address(&[NI_FREE, 0x00a5_3c30])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
@@ -347,6 +351,7 @@ fn node_purge_cloning_and_streaming() {
         .assert_same();
 
     Diff::new(entry!(0x00a5_e880, node::save_binary(Ptr, u32)))
+        .goes_by_address(&[0x00a5_3c30])
         .family(&NIMAIN)
         .family(&SCENE)
         .control_words(&[MAIN_THREAD])

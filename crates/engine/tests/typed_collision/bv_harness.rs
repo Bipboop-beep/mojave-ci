@@ -377,6 +377,7 @@ pub(super) fn setup_bv(e: &mut Engine) {
         0x0107_1000,
         0x0109_5000,
         0x0109_9000,
+        0x0109_a000,
         0x0109_b000,
         0x010c_9000,
         0x010d_5000,
@@ -404,6 +405,7 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.mem.set_u64(0x0101_7cf8, 0.001f64.to_bits()); // NiPoint3::Unitize min length
     e.mem.set_u32(0x0101_7d00, 0x3a83_126f); // 0.001
     e.mem.set_u64(0x0101_dae8, 0x3ee4_f8b5_8000_0000); // 1e-5
+    e.mem.set_f64(0x0101_db80, 4.0);
     e.mem.set_u32(0x0101_e2bc, 0x3dcc_cccd); // 0.1 smallest box extent
     e.mem.set_u64(0x0102_90b0, 0x3fd0_0000_0000_0000); // 0.25 (NiOBBNode covariance)
     e.mem.set_u32(0x0104_da4c, 0x3400_0000); // FLT_EPSILON = 2^-23
@@ -411,6 +413,7 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.mem.set_u32(0x0107_18c0, 0x3727_c5ac); // 1e-5
     e.mem.set_u32(0x0109_59f4, 0x3586_37bd); // 1e-6
     e.mem.set_u64(0x0109_9ee0, 0x3fd5_5555_6000_0000); // widened float 1/3
+    e.mem.set_f32(0x0109_afc4, 1.0e-8);
     e.mem.set_u64(0x010c_9300, 0x3e80_0000_0000_0000); // 2^-23
     e.mem.set_u32(0x010d_5368, 0xb727_c5ac); // -1e-5
     e.mem.set_u32(0x011c_1340, 0x3eaa_aaab); // 1/3
@@ -568,15 +571,6 @@ pub(super) fn setup_bv(e: &mut Engine) {
         }
         ret(a[0])
     });
-    e.register(0x00a5_9980, |e, a| {
-        log(e, 0x9980, a[0]);
-        let axes = a[2];
-        let rot = [0.6f32, 0.8, 0.0, -0.8, 0.6, 0.0, 0.0, 0.0, 1.0];
-        for (i, v) in (0u32..).zip(rot) {
-            e.mem.set_u32(axes + 4 * i, v.to_bits());
-        }
-        ret(0)
-    });
     e.register(0x00a3_05b0, ni_sprintf);
     e.register(0x00a7_d330, ni_get_viewer_string);
     e.register(0x00a5_9be0, load_three_floats);
@@ -592,7 +586,6 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.register(0x00a8_10b0, logged::<0x28>);
     e.register(0x00a8_1100, logged::<0x29>);
     e.register(0x00a8_1160, logged::<0x2b>);
-    e.register(0x00a5_d450, logged::<0x2c>);
     e.register(0x00ff_5020, logged::<0x2a>);
     e.mem.set_u32(0x011a_a050, 0x00ff_5020);
     for s in (0..super::VT_SLOTS).step_by(4) {

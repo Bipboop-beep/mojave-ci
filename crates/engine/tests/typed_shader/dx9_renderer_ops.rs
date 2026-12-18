@@ -316,6 +316,7 @@ fn ops_cube_map_default_shader_and_texture_defaults() {
         0x00e6_dfa0,
         ops::remove_rendered_cube_map_data(Ptr<_>, u32) -> bool
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_ops()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -334,6 +335,7 @@ fn ops_cube_map_default_shader_and_texture_defaults() {
     .assert_same();
 
     Diff::new(entry!(0x00e6_e6e0, ops::set_default_shader(Ptr, u32)))
+        .goes_by_address(&[0x00a6_22d0])
         .dx9_ops()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -366,6 +368,7 @@ fn ops_cube_map_default_shader_and_texture_defaults() {
         0x00e6_ec90,
         ops::init_texture_defaults(Ptr<_>) -> u8
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -392,6 +395,7 @@ fn ops_render_target_group_depth_and_clear() {
         0x00e6_ee00,
         ops::find_or_create_depth_stencil_format(Ptr<_>, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -433,6 +437,7 @@ fn ops_render_target_group_depth_and_clear() {
         0x00e6_eea0,
         ops::begin_using_render_target_group(Ptr<_>, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 7])])
     .setup(|e, c| {
@@ -500,6 +505,7 @@ fn ops_render_target_group_depth_and_clear() {
         0x00e6_f100,
         ops::validate_render_target_group(Ptr<_>, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -561,6 +567,7 @@ fn ops_render_target_group_depth_and_clear() {
         0x00e6_f260,
         ops::match_depth_stencil_buffer(Ptr<_>, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -604,6 +611,7 @@ fn ops_render_target_group_depth_and_clear() {
     .assert_same();
 
     Diff::new(entry!(0x00e6_f310, ops::clear_buffer(Ptr<_>, u32, u32)))
+        .goes_by_address(&[0x00a5_3c30])
         .dx9_ops()
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[
@@ -1418,6 +1426,7 @@ fn ops_screen_quads_and_precaching() {
         0x00e7_23a0,
         ops::build_screen_texture_quads(Ptr<_>, Ptr, u32)
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 8])])
@@ -1498,6 +1507,7 @@ fn ops_screen_quads_and_precaching() {
         0x00e7_2980,
         ops::precache_unskinned_geometry(Ptr<_>, u32, Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1570,6 +1580,7 @@ fn ops_screen_quads_and_precaching() {
         0x00e7_2aa0,
         ops::precache_skinned_partitions(Ptr<_>, u32, u32, u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1633,6 +1644,7 @@ fn ops_screen_quads_and_precaching() {
         0x00e7_3f60,
         ops::precache_geometry(Ptr<_>, u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
@@ -1728,6 +1740,7 @@ fn ops_screen_quads_and_precaching() {
     .assert_same();
 
     Diff::new(entry!(0x00e7_4120, ops::perform_precache(Ptr<_>)))
+        .goes_by_address(&[0x00a5_3c30])
         .dx9_ops()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -2097,6 +2110,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
         0x00e7_2cf0,
         ops::set_window_target_group(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -2121,6 +2135,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
         0x00e7_2df0,
         ops::reset_callback_array_delete(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -2137,6 +2152,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
         0x00e7_2e20,
         ops::lost_callback_array_delete(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_ops()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -2169,6 +2185,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
             u32,
         ) -> u8
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_ops()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -2304,6 +2321,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
     .assert_same();
 
     Diff::new(entry!(0x00e7_36b0, ops::reset_device(Ptr<_>) -> bool))
+        .goes_by_address(&[0x00a6_22d0])
         .dx9_ops()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
@@ -2320,6 +2338,7 @@ fn ops_window_map_callback_arrays_and_init_reset_recreate() {
         .assert_same();
 
     Diff::new(entry!(0x00e7_3eb0, ops::recreate(Ptr<_>, u32, u32) -> u32))
+        .goes_by_address(&[0x00a6_22d0])
         .dx9_ops()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {

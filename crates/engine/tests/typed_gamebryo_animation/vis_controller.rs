@@ -100,6 +100,7 @@ fn vis_controller_rtti_target_bool_and_factories() {
 #[test]
 fn vis_controller_load_link_and_viewer_strings() {
     Diff::new(entry!(0x00a4_4d20, vis_controller::load_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a5_d3a0])
         .family(&ANIMATION)
         .inputs(&[Input::Of(&[0x0a01_0067, 0x0a01_006d])])
         .setup(|e, case| {
@@ -116,7 +117,7 @@ fn vis_controller_load_link_and_viewer_strings() {
 
     Diff::new(entry!(0x00a4_4d50, vis_controller::link_object(Ptr, Ptr)))
         .family(&ANIMATION)
-        .goes_by_address(&[OPERATOR_NEW])
+        .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
         .inputs(&[
             Input::Of(&[0x0a01_0067, 0x0a01_0068]),
             Input::Of(&[0, 1, 2]),
@@ -167,6 +168,7 @@ fn vis_controller_load_link_and_viewer_strings() {
         0x00a4_4f40,
         vis_controller::get_viewer_strings(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .family(&PROCESS)
     .inputs(&[Input::Of(&[0, 4])])

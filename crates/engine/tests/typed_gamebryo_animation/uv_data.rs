@@ -66,6 +66,7 @@ fn uv_data_construct_initializes_defaults_and_vtable() {
         0x00a4_4f90,
         uv_data::construct(Ptr<NiUVData>) -> Ptr<NiUVData>
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag])
@@ -90,7 +91,7 @@ fn uv_data_create_object_allocates_or_returns_null() {
         uv_data::create_object() -> Ptr<NiUVData>
     ))
     .family(&ANIMATION)
-    .goes_by_address(&[OPERATOR_NEW])
+    .goes_by_address(&[OPERATOR_NEW, 0x00a5_d3a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let succeeds = case.word(0) == 1;
@@ -116,12 +117,14 @@ fn uv_data_create_object_allocates_or_returns_null() {
 #[test]
 fn uv_data_rtti_destruct_and_scalar_delete() {
     Diff::new(entry!(0x00a4_5010, uv_data::get_rtti() -> Ptr))
+        .goes_by_address(&[0x00a5_d3d0])
         .family(&ANIMATION)
         .setup(|_, _| vec![])
         .run()
         .assert_same();
 
     Diff::new(entry!(0x00a4_5020, uv_data::destruct(Ptr<NiUVData>)))
+        .goes_by_address(&[0x00a5_d3d0])
         .family(&ANIMATION)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -145,6 +148,7 @@ fn uv_data_rtti_destruct_and_scalar_delete() {
         0x00a4_5200,
         uv_data::scalar_deleting_destructor(Ptr<NiUVData>, u32) -> Ptr<NiUVData>
     ))
+    .goes_by_address(&[0x00a5_d3d0])
     .family(&ANIMATION)
     .family(&CRT)
     .inputs(&[Input::Of(&[0, 1, 0xfffe])])
@@ -165,6 +169,7 @@ fn uv_data_is_equal_covers_all_mismatch_and_match_paths() {
         0x00a4_5090,
         uv_data::is_equal(Ptr<NiUVData>, Ptr<NiUVData>) -> bool
     ))
+    .goes_by_address(&[0x00a5_d470])
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -246,6 +251,7 @@ fn uv_data_load_save_and_viewer_strings() {
         0x00a4_53a0,
         uv_data::load_binary(Ptr<NiUVData>, Ptr)
     ))
+    .goes_by_address(&[0x00a5_d610, 0x00a5_d6e0])
     .family(&ANIMATION)
     // 0: all empty; 1: all 4 populated with distinct key types/sizes/callbacks;
     // 2: V-offset only; 3: U-offset and V-tiling populated, V-offset and U-tiling empty.
@@ -292,6 +298,7 @@ fn uv_data_load_save_and_viewer_strings() {
         0x00a4_5610,
         uv_data::save_binary(Ptr<NiUVData>, Ptr)
     ))
+    .goes_by_address(&[0x00a5_d610, 0x00a5_d6e0])
     .family(&ANIMATION)
     .family(&SCENE)
     .inputs(&[Input::Flag])
@@ -315,6 +322,7 @@ fn uv_data_load_save_and_viewer_strings() {
         0x00a4_57d0,
         uv_data::get_viewer_strings(Ptr<NiUVData>, u32)
     ))
+    .goes_by_address(&[0x00a5_d610, 0x00a5_d6e0])
     .family(&ANIMATION)
     .family(&PROCESS)
     .inputs(&[Input::Of(&[2, 10])])

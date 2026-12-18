@@ -528,6 +528,7 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
         0x00a8_0430,
         geometry::register_streamables(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -555,7 +556,7 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0470, geometry::is_equal(Ptr, Ptr) -> u8))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00aa_10f0, 0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
@@ -615,6 +616,9 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
             SHADER_CONSTRUCT,
             SHADER_GET_NAME,
             SHADER_SET_PROGRAM,
+            0x00a5_3c30,
+            0x00cc_0760,
+            0x00a2_6df0,
         ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -678,7 +682,13 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0b50, geometry::link_object(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a8_9af0, 0x0066_b0d0])
+        .goes_by_address(&[
+            0x00a8_9af0,
+            0x0066_b0d0,
+            0x00a5_3c30,
+            0x00cc_0760,
+            0x00a2_6df0,
+        ])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -708,7 +718,7 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0bf0, geometry::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x0043_9090])
+        .goes_by_address(&[0x0043_9090, 0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
@@ -748,7 +758,7 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0db0, geometry::save_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x00a8_9af0])
+        .goes_by_address(&[0x00a8_9af0, 0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
@@ -766,7 +776,13 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0e70, geometry::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
+        .goes_by_address(&[
+            STRINGS_SET_AT,
+            0x00aa_1070,
+            0x00a5_3c30,
+            0x00cc_0760,
+            0x00a2_6df0,
+        ])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {

@@ -40,6 +40,8 @@ mod intersectors;
 mod obb_tree;
 #[path = "typed_collision/pick_query.rs"]
 mod pick_query;
+#[path = "typed_nimain/pointer_map.rs"]
+mod pointer_map;
 #[path = "typed_collision/union_bv.rs"]
 mod union_bv;
 

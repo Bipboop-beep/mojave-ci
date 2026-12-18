@@ -640,6 +640,7 @@ fn get_vertex_and_pixel_shader_lookup() {
         0x00e9_3020,
         pf::get_vertex_shader(Ptr<_>, u32) -> u32
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .factory_families()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| setup_shader_lookup(e, case, 0x14))
@@ -650,6 +651,7 @@ fn get_vertex_and_pixel_shader_lookup() {
         0x00e9_3060,
         pf::get_pixel_shader(Ptr<_>, u32) -> u32
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .factory_families()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| setup_shader_lookup(e, case, 0x18))
@@ -706,6 +708,7 @@ fn resolve_shader_file_name_success_and_failure_paths() {
 #[test]
 fn unregister_and_get_and_destroy_shader_creator_map() {
     Diff::new(entry!(0x00e9_3260, pf::unregister_shader_creator(u32)))
+        .goes_by_address(&[0x00a5_3c30])
         .factory_families()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -730,6 +733,7 @@ fn unregister_and_get_and_destroy_shader_creator_map() {
         .assert_same();
 
     Diff::new(entry!(0x00e9_32f0, pf::get_shader_creator(u32) -> u32))
+        .goes_by_address(&[0x00a5_3c30])
         .factory_families()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
@@ -753,6 +757,7 @@ fn unregister_and_get_and_destroy_shader_creator_map() {
         .assert_same();
 
     Diff::new(entry!(0x00e9_33d0, pf::destroy_shader_creator_map()))
+        .goes_by_address(&[0x00a5_3c30])
         .factory_families()
         .setup(|e, _| {
             setup_world(e);
@@ -960,6 +965,7 @@ fn create_vertex_and_pixel_shader_from_buffer() {
             u32, u32, u32, u32, u32, u32, u32, u32, u32, u32
         ) -> u32
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .factory_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
@@ -1011,6 +1017,7 @@ fn create_vertex_and_pixel_shader_from_buffer() {
         0x00e9_38e0,
         pf::create_pixel_shader_from_buffer(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x00a5_3c30])
     .factory_families()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {

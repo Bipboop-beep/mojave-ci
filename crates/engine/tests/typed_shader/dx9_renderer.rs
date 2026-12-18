@@ -1222,6 +1222,7 @@ fn dx9_create_default_pixel_data() {
         0x00e6_c550,
         dx9::create_default_pixel_data(Ptr<_>) -> u8
     ))
+    .goes_by_address(&[0x00a6_22d0])
     .dx9_common()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

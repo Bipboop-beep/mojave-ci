@@ -111,6 +111,8 @@ mod point3;
 mod point3_xenon;
 #[path = "typed_nimain/point_light.rs"]
 mod point_light;
+#[path = "typed_nimain/pointer_map.rs"]
+mod pointer_map;
 #[path = "typed_nimain/property.rs"]
 mod property;
 #[path = "typed_nimain/quaternion.rs"]

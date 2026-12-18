@@ -238,6 +238,7 @@ fn object_net_extra_data_operations() {
         0x00a5_b990,
         object_net::remove_extra_data_at(Ptr<NiObjectNET>, u16)
     ))
+    .goes_by_address(&[0x00a5_74b0])
     .family(&NIMAIN)
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -258,7 +259,7 @@ fn object_net_extra_data_operations() {
         object_net::insert_extra_data(Ptr<NiObjectNET>, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, NAME_ADDRESS])
+    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, NAME_ADDRESS, 0x00a5_74b0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -297,7 +298,7 @@ fn object_net_extra_data_operations() {
         object_net::set_extra_data_size(Ptr<NiObjectNET>, u16) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, FREE, MEMCPY])
+    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, 0x00a5_74b0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 2])])
     .setup(|e, c| {
@@ -316,7 +317,7 @@ fn object_net_extra_data_operations() {
         object_net::add_extra_data(Ptr<NiObjectNET>, Ptr, Ptr) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, NAME_ADDRESS])
+    .goes_by_address(&[ALLOCATE, FREE, MEMCPY, NAME_ADDRESS, 0x00a5_74b0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -353,6 +354,7 @@ fn object_net_extra_data_operations() {
         NAME_ADDRESS,
         STRCAT_S,
         FIXED_STRING_CONSTRUCT,
+        0x00a5_74b0,
     ])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

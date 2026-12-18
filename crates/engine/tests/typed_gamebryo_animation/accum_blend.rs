@@ -136,6 +136,7 @@ fn accum_blend_default_constructor() {
         0x00a3_9230,
         accum_blend::default_constructor(Ptr<_>) -> Ptr<_>
     ))
+    .goes_by_address(&[0x00a5_d3a0])
     .family(&ANIMATION)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -302,7 +303,7 @@ fn accum_blend_create() {
             super::interp_ctor_env(e);
             vec![]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
         .run()
         .assert_same();
 }
