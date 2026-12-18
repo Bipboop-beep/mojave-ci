@@ -90,6 +90,7 @@ pub mod bodies;
 pub mod bounds;
 pub mod box_contacts;
 pub mod mopp_shapes_and_actions;
+pub mod shapes_objects_and_actions;
 pub mod hinge_constraints;
 pub mod constraints_and_entities;
 pub mod streams_and_strings;
@@ -1669,6 +1670,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
     all.extend(mopp_shapes_and_actions::funcs());
+    all.extend(shapes_objects_and_actions::funcs());
     all.extend(hinge_constraints::funcs());
     all.extend(constraints_and_entities::funcs());
     all.extend(streams_and_strings::funcs());
