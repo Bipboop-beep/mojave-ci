@@ -88,31 +88,34 @@ fn image_converter_lifecycle_singleton_and_palette() {
         })
         .run()
         .assert_same();
+}
 
-    fn setup_destruct(
-        e: &mut Engine,
-        c: &engine_core::typed::diff::Case,
-        with_delete: bool,
-    ) -> Vec<u32> {
-        object_world(e);
-        e.register(STREAM_DESTRUCT, |_, _| Ret::default());
-        e.register(NI_FREE, |_, _| Ret::default());
-        e.register(NI_SIZED_DELETE, |_, _| Ret::default());
-        e.register(MEMORY_FREE, |_, _| Ret::default());
-        if c.word(0) & 2 != 0 {
-            let dir = e.mem.alloc(0x10);
-            e.mem.set_u32(PLATFORM_DIRECTORY, dir);
-        } else {
-            e.mem.set_u32(PLATFORM_DIRECTORY, 0);
-        }
-        let this = e.mem.alloc(0x780);
-        if with_delete {
-            vec![this, c.word(0) & 1]
-        } else {
-            vec![this]
-        }
+fn setup_destruct(
+    e: &mut Engine,
+    c: &engine_core::typed::diff::Case,
+    with_delete: bool,
+) -> Vec<u32> {
+    object_world(e);
+    e.register(STREAM_DESTRUCT, |_, _| Ret::default());
+    e.register(NI_FREE, |_, _| Ret::default());
+    e.register(NI_SIZED_DELETE, |_, _| Ret::default());
+    e.register(MEMORY_FREE, |_, _| Ret::default());
+    if c.word(0) & 2 != 0 {
+        let dir = e.mem.alloc(0x10);
+        e.mem.set_u32(PLATFORM_DIRECTORY, dir);
+    } else {
+        e.mem.set_u32(PLATFORM_DIRECTORY, 0);
     }
+    let this = e.mem.alloc(0x780);
+    if with_delete {
+        vec![this, c.word(0) & 1]
+    } else {
+        vec![this]
+    }
+}
 
+#[test]
+fn image_converter_destruction_singleton_and_palette() {
     Diff::new(entry!(0x00a7_6680, image_converter::destruct(Ptr)))
         .family(&NIMAIN)
         .goes_by_address(&[NI_FREE])

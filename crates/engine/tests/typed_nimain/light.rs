@@ -68,35 +68,38 @@ fn light_rtti_thunks_construct_and_destructors() {
         })
         .run()
         .assert_same();
+}
 
-    fn setup_destruct(
-        e: &mut Engine,
-        c: &engine_core::typed::diff::Case,
-        with_delete: bool,
-    ) -> Vec<u32> {
-        object_world(e);
-        pool_world(e, 1);
-        e.register(LIST_REMOVE_ALL, |_, _| Ret::default());
-        e.register(AV_DESTRUCT, |_, _| Ret::default());
-        e.register(NI_SIZED_DELETE, |_, _| Ret::default());
-        e.register(FAKE_NOTIFY, |_, _| Ret::default());
-        if c.word(0) & 2 != 0 {
-            let vt = e.mem.alloc(0x100);
-            e.mem.set_u32(vt + 0xf8, FAKE_NOTIFY);
-            let listener = e.mem.alloc(8);
-            e.mem.set_u32(listener, vt);
-            e.mem.set_u32(LIGHT_LISTENER, listener);
-        } else {
-            e.mem.set_u32(LIGHT_LISTENER, 0);
-        }
-        let this = e.mem.alloc(0xf0);
-        if with_delete {
-            vec![this, c.word(0) & 1]
-        } else {
-            vec![this]
-        }
+fn setup_destruct(
+    e: &mut Engine,
+    c: &engine_core::typed::diff::Case,
+    with_delete: bool,
+) -> Vec<u32> {
+    object_world(e);
+    pool_world(e, 1);
+    e.register(LIST_REMOVE_ALL, |_, _| Ret::default());
+    e.register(AV_DESTRUCT, |_, _| Ret::default());
+    e.register(NI_SIZED_DELETE, |_, _| Ret::default());
+    e.register(FAKE_NOTIFY, |_, _| Ret::default());
+    if c.word(0) & 2 != 0 {
+        let vt = e.mem.alloc(0x100);
+        e.mem.set_u32(vt + 0xf8, FAKE_NOTIFY);
+        let listener = e.mem.alloc(8);
+        e.mem.set_u32(listener, vt);
+        e.mem.set_u32(LIGHT_LISTENER, listener);
+    } else {
+        e.mem.set_u32(LIGHT_LISTENER, 0);
     }
+    let this = e.mem.alloc(0xf0);
+    if with_delete {
+        vec![this, c.word(0) & 1]
+    } else {
+        vec![this]
+    }
+}
 
+#[test]
+fn light_destructors() {
     Diff::new(entry!(0x00a7_2010, light::destruct(Ptr)))
         .family(&NIMAIN)
         .goes_by_address(&[LIST_REMOVE_ALL, AV_DESTRUCT])

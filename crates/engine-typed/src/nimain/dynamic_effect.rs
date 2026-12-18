@@ -190,6 +190,10 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00a69030
 pub fn destruct(e: &mut Engine, this: Ptr) {
+    destruct_body(e, this);
+}
+
+fn destruct_body(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, DYNAMIC_EFFECT_VTABLE);
     typed_call!(super::FAMILY, 0x00a6_8e30, clear_unaffected_nodes(e, this));
@@ -301,7 +305,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00a69390
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    destruct(e, this);
+    destruct_body(e, this);
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), DYNAMIC_EFFECT_SIZE);
     }

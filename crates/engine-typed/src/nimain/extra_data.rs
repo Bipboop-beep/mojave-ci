@@ -93,6 +93,10 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00a7b300
 pub fn destruct(e: &mut Engine, this: Ptr) {
+    destruct_body(e, this);
+}
+
+fn destruct_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EXTRA_DATA_VTABLE);
     let name = e.mem.u32(this.addr() + EXTRA_DATA_NAME);
     name_release(e, name);
@@ -139,7 +143,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 
 // Typed from 00a7b400
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    destruct(e, this);
+    destruct_body(e, this);
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), EXTRA_DATA_SIZE);
     }

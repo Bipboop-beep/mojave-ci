@@ -25,7 +25,7 @@ const FIELD_COLOR: u32 = 0x20;
 const ENABLE_BIT: u8 = 1;
 const FUNCTION_MASK_BYTE: u8 = 6;
 const KEEP_NON_FUNCTION_MASK: u16 = 0xfff9;
-const LOW_THREE_BITS: u32 = 7;
+const LOW_THREE_BITS: u16 = 7;
 
 /// `NiStream` offsets and version thresholds.
 const STREAM_FILE_VERSION: u32 = 0xd8;
@@ -195,19 +195,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.with_stack(4, |e, size_slot| {
         let version = e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION));
         if version < OWN_FLAGS_VERSION {
-            let flags = u32::from(e.mem.u16(stream.addr().wrapping_add(STREAM_PROPERTY_FLAGS)));
-            e.mem.set_u16(base + FIELD_FLAGS, flags as u16);
+            let flags = e.mem.u16(stream.addr().wrapping_add(STREAM_PROPERTY_FLAGS));
+            e.mem.set_u16(base + FIELD_FLAGS, flags);
             if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) < NEW_FLAGS_VERSION {
                 let enable = (flags >> 1) & 1;
                 let function = (flags >> 3) & 3;
                 e.mem.set_u16(base + FIELD_FLAGS, 0);
-                e.mem.set_u16(base + FIELD_FLAGS, enable as u16);
+                e.mem.set_u16(base + FIELD_FLAGS, enable);
                 let kept = e.mem.u16(base + FIELD_FLAGS) & KEEP_NON_FUNCTION_MASK;
-                e.mem
-                    .set_u16(base + FIELD_FLAGS, kept | (function * 2) as u16);
+                e.mem.set_u16(base + FIELD_FLAGS, kept | (function * 2));
             } else {
-                e.mem
-                    .set_u16(base + FIELD_FLAGS, (flags & LOW_THREE_BITS) as u16);
+                e.mem.set_u16(base + FIELD_FLAGS, flags & LOW_THREE_BITS);
             }
         } else {
             stream_io_one(e, stream, false, base + FIELD_FLAGS, 2, size_slot.addr(), 2);

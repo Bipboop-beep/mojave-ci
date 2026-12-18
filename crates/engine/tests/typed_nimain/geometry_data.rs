@@ -355,25 +355,28 @@ fn geometry_data_locks_and_locked_streams() {
     })
     .run()
     .assert_same();
+}
 
-    fn stream_setup(e: &mut Engine, mode: u32, flags: u32) -> (u32, u32) {
-        let vt = make_gd_vtable(e);
-        let this = e.mem.alloc(0x40);
-        e.mem.set_u32(this + 0x20, 0x1111);
-        e.mem.set_u32(this + 0x24, 0x2222);
-        e.mem.set_u32(this + 0x28, 0x3333);
-        e.mem.set_u32(this + 0x2c, 0x4444);
-        if mode >= 1 {
-            e.mem.set_u8(this + 0x3a, 1);
-        }
-        if mode >= 2 {
-            let agd = make_agd(e, vt, mode >= 3, flags, mode == 4);
-            e.mem.set_u32(this + 0x30, agd);
-        }
-        let out = e.mem.alloc(0x10);
-        (this, out)
+fn stream_setup(e: &mut Engine, mode: u32, flags: u32) -> (u32, u32) {
+    let vt = make_gd_vtable(e);
+    let this = e.mem.alloc(0x40);
+    e.mem.set_u32(this + 0x20, 0x1111);
+    e.mem.set_u32(this + 0x24, 0x2222);
+    e.mem.set_u32(this + 0x28, 0x3333);
+    e.mem.set_u32(this + 0x2c, 0x4444);
+    if mode >= 1 {
+        e.mem.set_u8(this + 0x3a, 1);
     }
+    if mode >= 2 {
+        let agd = make_agd(e, vt, mode >= 3, flags, mode == 4);
+        e.mem.set_u32(this + 0x30, agd);
+    }
+    let out = e.mem.alloc(0x10);
+    (this, out)
+}
 
+#[test]
+fn geometry_data_locked_stream_accessors() {
     Diff::new(entry!(
         0x00a6_7410,
         geometry_data::get_locked_vertices(Ptr, Ptr)

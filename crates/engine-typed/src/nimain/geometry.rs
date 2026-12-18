@@ -9,6 +9,7 @@ use super::helpers::{
 };
 use super::quaternion::{fst, ld};
 use super::{av_object, geometry_data, matrix3, object, object_net};
+use crate::geometry::{low_byte, low_half};
 use crate::native::{float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -103,8 +104,8 @@ const TEXT_SKIN_PARTITIONS: u32 = 0x0109_e13c;
 /// Multiplies a 3x3 matrix by a 3-vector in the exe's x87 order: `(m[1]*y + m[0]*x) + m[2]*z`.
 fn rows_times<R: Real>(e: &Engine, matrix: u32, vector: u32) -> [R; 3] {
     let mut out = [R::ZERO; 3];
-    for (row, slot) in out.iter_mut().enumerate() {
-        let m = matrix + 12 * row as u32;
+    for (row, slot) in (0u32..).zip(&mut out) {
+        let m = matrix + 12 * row;
         let a = ld::<R>(e, m + 4) * ld::<R>(e, vector + 4);
         let b = ld::<R>(e, m) * ld::<R>(e, vector);
         let sum = a + b;
@@ -169,7 +170,9 @@ fn apply_transform_in<R: Real>(
 ) {
     let t = this.addr();
     let data = e.mem.u32(t + FIELD_MODEL_DATA);
-    let count = u32::from(e.vcall(data, SLOT_DATA_VERTEX_COUNT, &args![]).u32() as u16);
+    let count = u32::from(low_half(
+        e.vcall(data, SLOT_DATA_VERTEX_COUNT, &args![]).u32(),
+    ));
     let data = e.mem.u32(t + FIELD_MODEL_DATA);
     let vertices = e.mem.u32(data + MODEL_DATA_VERTICES);
     let normals = e.mem.u32(data + MODEL_DATA_NORMALS);
@@ -177,7 +180,7 @@ fn apply_transform_in<R: Real>(
     let v = translation.addr();
     e.with_stack(0x88, |e, frame| {
         let f = frame.addr();
-        if model_space as u8 == 0 {
+        if low_byte(model_space) == 0 {
             if vertices != 0 {
                 for index in 0..count {
                     let p = vertices + 12 * index;
@@ -233,8 +236,8 @@ fn apply_transform_in<R: Real>(
                 matrix3::transpose_times(e, Ptr::new(rotate), Ptr::new(f + 0x40), product.cast())
             );
             let moved = rows_times::<R>(e, m, t + FIELD_LOCAL_TRANSLATE);
-            for (i, value) in moved.into_iter().enumerate() {
-                fst(e, f + 0x1c + 4 * i as u32, value);
+            for (i, value) in (0u32..).zip(moved) {
+                fst(e, f + 0x1c + 4 * i, value);
             }
             for i in 0..3u32 {
                 let sum = ld::<R>(e, v + 4 * i) + ld::<R>(e, f + 0x1c + 4 * i);
@@ -607,7 +610,7 @@ pub fn set_selective_update_flags(
             e,
             this,
             selective_update,
-            selective_update_transforms as u8 != 0,
+            crate::word_as(selective_update_transforms),
             rigid
         );
         registers this, selective_update, selective_update_transforms, rigid
@@ -641,7 +644,7 @@ pub fn calculate_consistency(e: &mut Engine, this: Ptr, force: u32) {
         let partitions = e.mem.u32(skin + SKIN_PARTITIONS);
         if partitions == 0 {
             consistency = 0;
-        } else if force as u8 == 0 {
+        } else if low_byte(force) == 0 {
             let listener = e.mem.u32(LIGHT_LISTENER_GLOBAL);
             if listener != 0
                 && e.vcall(listener, SLOT_LISTENER_CAPS, &args![]).u32() & HARDWARE_SKINNING_CAP_BIT
