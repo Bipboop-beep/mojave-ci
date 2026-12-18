@@ -1481,14 +1481,14 @@ fn dx9_purge_geometry_free_bone_and_prepare_streams() {
     .assert_same();
 }
 
+fn texture_world(e: &mut Engine, allocate: bool) {
+    init_dx9_env(e);
+    super::d3d_shaders_core::setup_base(e);
+    install_heap(e, allocate);
+}
+
 #[test]
 fn dx9_texture_data_and_dynamic_lock_unlock() {
-    fn texture_world(e: &mut Engine, allocate: bool) {
-        init_dx9_env(e);
-        super::d3d_shaders_core::setup_base(e);
-        install_heap(e, allocate);
-    }
-
     Diff::new(entry!(
         0x00e6_dc80,
         dx9::create_rendered_texture_data(Ptr<_>, Ptr, u32) -> bool
