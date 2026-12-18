@@ -156,7 +156,7 @@ fn construction_from_00c1a660() {
     )
     .family(&DISPATCH)
     .with_method(&[Object(0x84), Word, Word], &[], &[0x00e8_a260], false)
-    .goes_by_address(&[0x00a7_4480])
+    .goes_by_address(&[0x00a7_4480, 0x00e8_a260])
     .run()
     .assert_same();
     Diff::new(entry!(0x00ec_3093, lifecycle::out_of_range_ctor(Ptr, u32) -> Ptr))

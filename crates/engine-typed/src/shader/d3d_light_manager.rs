@@ -2,6 +2,7 @@
 //! `run_00e89ed0`).
 
 use super::d3d_geometry_buffers::{delete_map, destruct_map};
+use super::d3d_vb_blocks::copy_x87_float;
 use crate::nimain::helpers::{ni_alloc, ni_new, ni_sized_delete};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{
@@ -102,11 +103,6 @@ fn clear_light_bit(e: &mut Engine, base: u32, index: u32) {
     let word = base.wrapping_add(0x3c).wrapping_add((index >> 5) * 4);
     let bits = e.mem.u32(word);
     e.mem.set_u32(word, bits & !(1u32 << (index & 0x1f)));
-}
-
-fn copy_quiet_f32(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
 }
 
 fn ambient_byte(value: f64) -> u32 {
@@ -238,7 +234,7 @@ pub fn light_entry_update(e: &mut Engine, this: Ptr, light: u32) -> bool {
             let angle = x87_mul(angle, f64::from_bits(e.mem.u64(PI_DOUBLE_GLOBAL)));
             let angle = x87_div(angle, f64::from_bits(e.mem.u64(NINETY_DOUBLE_GLOBAL)));
             e.mem.set_u32(base.wrapping_add(0x64), x87_store32(angle));
-            copy_quiet_f32(e, light.wrapping_add(0x110), base.wrapping_add(0x50));
+            copy_x87_float(e, light.wrapping_add(0x110), base.wrapping_add(0x50));
             true
         }
         _ => false,
@@ -251,7 +247,7 @@ pub fn light_entry_update(e: &mut Engine, this: Ptr, light: u32) -> bool {
                 base.wrapping_add(0x54 + 4 * i),
             );
         }
-        copy_quiet_f32(e, LIGHT_RANGE_GLOBAL, base.wrapping_add(0x4c));
+        copy_x87_float(e, LIGHT_RANGE_GLOBAL, base.wrapping_add(0x4c));
     }
     let dimmer = x87_load32(x87_quiet_bits(e.mem.u32(light.wrapping_add(0xc4))));
     let mut products = [0u32; 9];

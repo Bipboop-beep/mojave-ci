@@ -1286,7 +1286,11 @@ pub fn ni_dx9_source_texture_data_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SOURCE_TEXTURE_DATA_VTABLE);
     let palette = e.mem.u32(this.byte_add(M_SP_PALETTE).addr());
     component_release_2(e, palette);
-    e.call(0x00e8_a2b0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_a2b0,
+        crate::shader::d3d_texture_data::texture_data_destruct(e, this)
+    );
 }
 
 // Typed from 00e68ea0
@@ -1297,7 +1301,11 @@ pub fn ni_dx9_source_texture_data_destruct_2(e: &mut Engine, this: Ptr, flags: u
     e.mem.set_u32(this.addr(), SOURCE_TEXTURE_DATA_VTABLE);
     let palette = e.mem.u32(this.byte_add(M_SP_PALETTE).addr());
     component_release_2(e, palette);
-    e.call(0x00e8_a2b0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_a2b0,
+        crate::shader::d3d_texture_data::texture_data_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

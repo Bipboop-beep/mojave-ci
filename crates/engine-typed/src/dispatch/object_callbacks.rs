@@ -3022,7 +3022,11 @@ pub fn test_device_check(e: &mut Engine, this: Ptr) -> bool {
     }
     e.call(0x00e7_4120, &args![this]);
     let object = e.mem.u32(this.addr().wrapping_add(OBJECT_8C8));
-    e.call(0x00e8_b560, &args![object]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_b560,
+        crate::shader::d3d_light_manager::light_manager_disable_all(e, Ptr::new(object))
+    );
     let device = e.mem.u32(this.addr().wrapping_add(DEVICE));
     if (i32::from_ne_bytes(e.vcall(device, SLOT, &args![]).u32().to_ne_bytes())) < 0 {
         return false;

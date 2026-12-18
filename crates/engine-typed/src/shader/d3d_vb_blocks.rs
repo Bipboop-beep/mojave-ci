@@ -52,7 +52,7 @@ const DYN_VB_USAGE_DEFAULT: u32 = 0x208;
 const LOCK_APPEND: u32 = 0x1000;
 const LOCK_DISCARD: u32 = 0x2000;
 
-fn copy_x87_float(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_x87_float(e: &mut Engine, from: u32, to: u32) {
     let bits = x87_quiet_bits(e.mem.u32(from));
     e.mem.set_u32(to, bits);
 }

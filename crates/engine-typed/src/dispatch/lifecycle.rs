@@ -1232,7 +1232,16 @@ pub fn ni_dx9_source_texture_data_construct(
     const M_UI_LEVELS_SKIPPED: u32 = 0x78;
     const M_UI_SOURCE_REV_ID: u32 = 0x7c;
     const M_UI_PAL_REV_ID: u32 = 0x80;
-    e.call(0x00e8_a260, &args![this, texture, renderer]);
+    let _: Ptr = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_a260,
+        crate::shader::d3d_texture_data::texture_data_construct(
+            e,
+            this,
+            texture.addr(),
+            renderer.addr(),
+        )
+    );
     e.mem.set_u8(this.addr() + M_B_REPLACEMENT_DATA, 0);
     e.mem.set_u8(this.addr() + M_B_MIPMAP, 0);
     e.mem.set_u32(this.addr() + M_UI_FORMATTED_SIZE, 0);
