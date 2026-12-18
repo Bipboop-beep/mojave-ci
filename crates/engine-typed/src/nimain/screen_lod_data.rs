@@ -46,8 +46,6 @@ const EMPTY_BOUND: u32 = 0x011f_4288;
 const DISTANCE_EPSILON: u32 = 0x0109_59f4;
 const TWO_DOUBLE: u32 = 0x0101_1590;
 const BASE_SAVE_STEP: u32 = 0x00a7_24d0;
-const BOUND_SAVE_BINARY: u32 = 0x00eb_5410;
-const BOUND_LOAD_BINARY: u32 = 0x00a6_9ac0;
 
 const NAME_BOUND: u32 = 0x010a_05d8;
 const NAME_WORLD_BOUND: u32 = 0x010a_05cc;
@@ -294,8 +292,20 @@ pub fn create_clone(e: &mut Engine, this: Ptr, _unused_0: u32) -> Ptr {
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let me = this.addr();
     e.call(BASE_SAVE_STEP, &args![this, stream]);
-    e.call(BOUND_SAVE_BINARY, &args![me + FIELD_BOUND, stream]);
-    e.call(BOUND_SAVE_BINARY, &args![me + FIELD_WORLD_BOUND, stream]);
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00eb_5410,
+        crate::collision::primitives::sphere_save_binary(e, Ptr::new(me + FIELD_BOUND), stream)
+    );
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00eb_5410,
+        crate::collision::primitives::sphere_save_binary(
+            e,
+            Ptr::new(me + FIELD_WORLD_BOUND),
+            stream,
+        )
+    );
     e.with_stack(4, |e, count| {
         let count = count.addr();
         write_u32_stream(e, stream, me + FIELD_NUM_PROPORTIONS, count);
@@ -383,8 +393,20 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a8_8a40,
         crate::animation::forwarding::ni_interpolator_load_binary(e, this, stream)
     );
-    e.call(BOUND_LOAD_BINARY, &args![me + FIELD_BOUND, stream]);
-    e.call(BOUND_LOAD_BINARY, &args![me + FIELD_WORLD_BOUND, stream]);
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00a6_9ac0,
+        crate::collision::primitives::sphere_load_binary(e, Ptr::new(me + FIELD_BOUND), stream)
+    );
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00a6_9ac0,
+        crate::collision::primitives::sphere_load_binary(
+            e,
+            Ptr::new(me + FIELD_WORLD_BOUND),
+            stream,
+        )
+    );
     e.with_stack(8, |e, slots| {
         let argument = slots.addr();
         let count = argument + 4;

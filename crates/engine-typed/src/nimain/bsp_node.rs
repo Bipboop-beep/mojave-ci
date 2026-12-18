@@ -32,8 +32,6 @@ const LABEL_MODEL_PLANE: u32 = 0x0109_fee4;
 const LABEL_WORLD_PLANE: u32 = 0x010a_100c;
 
 const SLOT_APPLY_TRANSFORM: u32 = 0x90;
-const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
-const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
 
 #[inline]
 fn ld<R: Real>(e: &Engine, at: u32) -> R {
@@ -240,9 +238,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_dd40,
         node::load_binary(e, this, stream.addr())
     );
-    e.call(
-        PLANE_LOAD_BINARY,
-        &args![this.addr() + FIELD_MODEL_PLANE, stream],
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00a6_9ac0,
+        crate::collision::primitives::sphere_load_binary(
+            e,
+            Ptr::new(this.addr() + FIELD_MODEL_PLANE),
+            stream,
+        )
     );
 }
 
@@ -253,9 +256,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_e880,
         node::save_binary(e, this, stream.addr())
     );
-    e.call(
-        PLANE_SAVE_BINARY,
-        &args![this.addr() + FIELD_MODEL_PLANE, stream],
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00eb_5410,
+        crate::collision::primitives::sphere_save_binary(
+            e,
+            Ptr::new(this.addr() + FIELD_MODEL_PLANE),
+            stream,
+        )
     );
 }
 

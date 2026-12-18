@@ -31,8 +31,6 @@ const RENDERER: u32 = 0x011f_4748;
 const GET_GROUP_FROM_ID: u32 = 0x00a6_34e0;
 const GROUP_ID: u32 = 0x00a6_34f0;
 const LINK_STEP: u32 = 0x00a6_45b0;
-const SPHERE_LOAD_BINARY: u32 = 0x00a6_9ac0;
-const SPHERE_SAVE_BINARY: u32 = 0x00eb_5410;
 /// `memset` (`00ec61c0`), the vector constructor iterator (`00401050`, `stdcall`: the array, the
 /// element size, the count, the constructor) with the colours' constructor (`004a7800`), the read of
 /// the texture sets past the first into a scratch block (`00a67aa0`, `cdecl`: the stream, the block,
@@ -223,7 +221,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         }
     }
 
-    e.call(SPHERE_LOAD_BINARY, &args![base + 0x10, stream]);
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00a6_9ac0,
+        crate::collision::primitives::sphere_load_binary(e, Ptr::new(base + 0x10), stream)
+    );
 
     if presence(e, s, base + 0x28, 0) {
         let block = if e.vcall(base, SLOT_GET_GROUP, &args![]).u32() != 0 {
@@ -381,7 +383,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         write(e, s, normals, normal_count * 0xc, 4);
     }
 
-    e.call(SPHERE_SAVE_BINARY, &args![base + 0x10, stream]);
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00eb_5410,
+        crate::collision::primitives::sphere_save_binary(e, Ptr::new(base + 0x10), stream)
+    );
 
     let has_colours = e.get(data, GeometryData::m_pkColor) != 0;
     write_byte(e, s, u8::from(has_colours));

@@ -1193,7 +1193,18 @@ pub fn globalfunc_test_pick_set_root(
             0x0070_5fc0,
             crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(object), 0u32)
         );
-        e.call(0x00e9_8e20, &args![object, PICK_STATE, PICK_STATE, 0u32]);
+        engine_core::typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8e20,
+            crate::collision::pick_results::pick_objects(
+                e,
+                crate::word_as(object),
+                PICK_STATE,
+                PICK_STATE,
+                false,
+            );
+            words object, PICK_STATE, PICK_STATE, 0u32
+        );
     }
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_2800, crate::forms::impact_records::pick_children(e, crate::word_as(object), crate::word_as(origin), crate::word_as(direction), crate::word_as(distance), crate::word_as(node)); inline)).bool()
 }

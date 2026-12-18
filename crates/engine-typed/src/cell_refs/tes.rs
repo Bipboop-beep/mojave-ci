@@ -3872,9 +3872,17 @@ pub fn fn_004571c0(
         0x0070_5fc0,
         crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(target), 0u32)
     );
-    e.call(
+    typed_call!(
+        crate::collision::FAMILY,
         0x00e9_8e20,
-        &args![target, NI_POINT3_ZERO, NI_POINT3_ZERO, 0u32],
+        crate::collision::pick_results::pick_objects(
+            e,
+            crate::word_as(target),
+            NI_POINT3_ZERO,
+            NI_POINT3_ZERO,
+            false,
+        );
+        words target, NI_POINT3_ZERO, NI_POINT3_ZERO, 0u32
     );
     let tes = tes_singleton(e);
     if typed_call!(

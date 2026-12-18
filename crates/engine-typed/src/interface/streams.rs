@@ -938,7 +938,16 @@ pub fn forenderedterminal_test_interface_manager(
                 let object = engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
                 camera = engine_core::typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(object)));
             }
-            e.call(0x00e9_8f20, &args![pick, 0u32, ARGUMENT_4]);
+            engine_core::typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8f20,
+                crate::collision::pick_results::pick_construct(
+                    e,
+                    crate::word_as(pick),
+                    0u32,
+                    ARGUMENT_4,
+                )
+            );
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8b30, crate::cell_refs::tes_p2::fn_00458b30(e, crate::word_as(pick), 0u8); words pick, 0u32);
             let button = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
@@ -953,9 +962,18 @@ pub fn forenderedterminal_test_interface_manager(
             let y = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, y))).u32();
             { let arg0 = camera; let arg1 = y; let arg2 = x; let arg3 = origin; let arg4 = direction; let arg5 = 0u32; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1080, crate::nimain::camera::window_point_to_ray(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5)); registers arg0, arg1, arg2, arg3, arg4, arg5) };
             let mut hit = false;
-            if e.call(0x00e9_8e20, &args![pick, origin, direction, 0u32])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8e20,
+                crate::collision::pick_results::pick_objects(
+                    e,
+                    crate::word_as(pick),
+                    crate::word_as(origin),
+                    crate::word_as(direction),
+                    false,
+                );
+                words pick, origin, direction, 0u32
+            ) {
                 let results = engine_core::typed_call!(crate::scripts::FAMILY, 0x0050_0940, crate::scripts::run::plus_18(e, crate::word_as(pick)));
                 let record = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0096_8670, crate::dispatch::refs::array_item(e, crate::word_as(results), 0u32));
                 if record != 0 {
@@ -971,7 +989,11 @@ pub fn forenderedterminal_test_interface_manager(
                     }
                 }
             }
-            e.call(0x00e9_8fa0, &args![pick]);
+            engine_core::typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8fa0,
+                crate::collision::pick_results::pick_destruct(e, crate::word_as(pick))
+            );
             hit
         });
         if hit {

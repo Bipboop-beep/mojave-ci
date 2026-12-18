@@ -363,7 +363,6 @@ const BOOK_GET_CONTROLLER: u32 = 0x00a5_c570;
 const BOOK_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const BOOK_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const BOOK_MODEL_PATH: u32 = 0x0107_689c;
-const BOOK_PICK_OBJECTS: u32 = 0x00e9_8e20;
 const BOOK_PLAYER: u32 = 0x011d_ea3c;
 const BOOK_ROTATION_Z: u32 = 0x0106_503c;
 const BOOK_SCALE: u32 = 0x0101_81bc;
@@ -542,8 +541,6 @@ const MOUSE_AXIS: u32 = 0x00a2_39e0;
 const MOVEMENT_CAP: u32 = 0x0101_7b78;
 const NAME_FORMAT: u32 = 0x0101_2058;
 const NEAR_SETTING: u32 = 0x0120_3144;
-const NI_PICK_CONSTRUCT: u32 = 0x00e9_8f20;
-const NI_PICK_DESTRUCT: u32 = 0x00e9_8fa0;
 const NO_DATA_MESSAGE: u32 = 0x0107_6694;
 const NO_SYMBOLS_MESSAGE: u32 = 0x0107_6700;
 const NUMBERED_FORMAT: u32 = 0x0107_4c4c;
@@ -568,9 +565,6 @@ const FIRST_PAYOUT_SEQUENCE: u32 = 0x0107_6780;
 const PAYOUT_STEP: u32 = 0x0102_90b0;
 const PC_TEXT: u32 = 0x0101_fd24;
 const PERCENT_FORMAT: u32 = 0x0107_7674;
-const PICK_CONSTRUCT: u32 = 0x00e9_8f20;
-const PICK_DESTROY: u32 = 0x00e9_8fa0;
-const PICK_OBJECTS: u32 = 0x00e9_8e20;
 const PLATFORM_FORMAT: u32 = 0x0107_6c94;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -2626,7 +2620,11 @@ fn pick_button(e: &mut Engine, this: Ptr) {
             let pick = origin + 0x18;
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, origin));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
-            e.call(PICK_CONSTRUCT, &args![pick, 0u32, 8u32]);
+            typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8f20,
+                crate::collision::pick_results::pick_construct(e, Ptr::new(pick), 0u32, 8u32)
+            );
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8b30, crate::cell_refs::tes_p2::fn_00458b30(e, crate::word_as(pick), 1u8); words pick, 1u32);
             let buttons = page_array(e, base, false);
             let button = array_item(e, buttons, index);
@@ -2641,9 +2639,18 @@ fn pick_button(e: &mut Engine, this: Ptr) {
             );
             { let arg0 = camera; let arg1 = x; let arg2 = y; let arg3 = origin; let arg4 = direction; let arg5 = 0u32; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1080, crate::nimain::camera::window_point_to_ray(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5)); registers arg0, arg1, arg2, arg3, arg4, arg5) };
             let mut hit = false;
-            if e.call(BOOK_PICK_OBJECTS, &args![pick, origin, direction, 0u32])
-                .bool()
-            {
+            if typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8e20,
+                crate::collision::pick_results::pick_objects(
+                    e,
+                    Ptr::new(pick),
+                    origin,
+                    direction,
+                    false,
+                );
+                words pick, origin, direction, 0u32
+            ) {
                 let results = engine_core::typed_call!(crate::scripts::FAMILY, 0x0050_0940, crate::scripts::run::plus_18(e, crate::word_as(pick)));
                 if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0096_8670, crate::dispatch::refs::array_item(e, crate::word_as(results), 0u32)) != 0 {
                     let buttons = page_array(e, base, false);
@@ -2654,7 +2661,11 @@ fn pick_button(e: &mut Engine, this: Ptr) {
                     hit = true;
                 }
             }
-            e.call(PICK_DESTROY, &args![pick]);
+            typed_call!(
+                crate::collision::FAMILY,
+                0x00e9_8fa0,
+                crate::collision::pick_results::pick_destruct(e, Ptr::new(pick))
+            );
             hit
         });
         if hit {
@@ -8734,14 +8745,27 @@ pub fn surgery_menu_place_decal(e: &mut Engine, _this: Ptr, x: f32, y: f32, good
             let word = e.global::<u32>(DEFAULT_HIT + 4 * i);
             e.mem.set_u32(hit + 4 * i, word);
         }
-        e.call(NI_PICK_CONSTRUCT, &args![pick, 0u32, 8u32]);
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8f20,
+            crate::collision::pick_results::pick_construct(e, Ptr::new(pick), 0u32, 8u32)
+        );
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8b30, crate::cell_refs::tes_p2::fn_00458b30(e, crate::word_as(pick), 0u8); words pick, 0u32);
         let me = e.global::<u32>(SURGERY_MENU_ME);
         let scar = e.mem.u32(me + 0xe8);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5fc0, crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(pick), crate::word_as(scar)));
-        if e.call(PICK_OBJECTS, &args![pick, origin, direction, 0u32])
-            .bool()
-        {
+        if typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8e20,
+            crate::collision::pick_results::pick_objects(
+                e,
+                Ptr::new(pick),
+                origin,
+                direction,
+                false,
+            );
+            words pick, origin, direction, 0u32
+        ) {
             let results = engine_core::typed_call!(crate::scripts::FAMILY, 0x0050_0940, crate::scripts::run::plus_18(e, crate::word_as(pick)));
             let record = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0096_8670, crate::dispatch::refs::array_item(e, crate::word_as(results), 0u32));
             if record != 0 {
@@ -8816,7 +8840,11 @@ pub fn surgery_menu_place_decal(e: &mut Engine, _this: Ptr, x: f32, y: f32, good
         e.mem.set_u8(local(0x15), 0);
         let manager = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0049_fef0, crate::cell_refs::operations::initialize_globals(e)).addr();
         e.call(ADD_DECAL, &args![manager, decal, 1u32, 1u32]);
-        e.call(NI_PICK_DESTRUCT, &args![pick]);
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00e9_8fa0,
+            crate::collision::pick_results::pick_destruct(e, Ptr::new(pick))
+        );
     });
 }
 

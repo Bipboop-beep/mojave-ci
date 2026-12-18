@@ -44,8 +44,6 @@ const VERSION_10_1_0_101: u32 = 0x0a01_0065;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_SET_LAST_ERROR: u32 = 0x00a6_32e0;
-const SPHERE_LOAD_BINARY: u32 = 0x00a6_9ac0;
-const SPHERE_SAVE_BINARY: u32 = 0x00eb_5410;
 const SPRINTF: u32 = 0x00ec_623a;
 
 const EXPECTED_CREATOR: u32 = 0x0109_e680;
@@ -309,7 +307,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 0x00a8_6c80,
                 transform::load_binary(e, Ptr::new(bone), stream)
             );
-            e.call(SPHERE_LOAD_BINARY, &args![bone + BONE_BOUND, stream]);
+            typed_call!(
+                crate::collision::FAMILY,
+                0x00a6_9ac0,
+                crate::collision::primitives::sphere_load_binary(
+                    e,
+                    Ptr::new(bone + BONE_BOUND),
+                    stream,
+                )
+            );
             stream_read(e, stream, bone + BONE_VERTICES, 2, 2);
             if e.mem.u8(weights) != 0 {
                 let verts = u32::from(e.mem.u16(bone + BONE_VERTICES));
@@ -373,7 +379,15 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             0x00a8_6cd0,
             crate::geometry::nimain_objects::transform_save(e, Ptr::new(bone), stream)
         );
-        e.call(SPHERE_SAVE_BINARY, &args![bone + BONE_BOUND, stream]);
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00eb_5410,
+            crate::collision::primitives::sphere_save_binary(
+                e,
+                Ptr::new(bone + BONE_BOUND),
+                stream,
+            )
+        );
         stream_write(e, stream, bone + BONE_VERTICES, 2, 2);
         if weighted {
             let mut vertex = 0u32;

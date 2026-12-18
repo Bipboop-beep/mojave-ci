@@ -1877,7 +1877,17 @@ pub fn fld1_initialize(e: &mut Engine) {
     const ARGUMENT_2: u32 = 0x3f80_0000;
     const ARGUMENT_3: u32 = 0x011f_426c;
     const ARGUMENT_1_2: u32 = 0x00fd_e3c0;
-    e.call(0x00ea_b8a0, &args![ARGUMENT_1, ARGUMENT_2, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00ea_b8a0,
+        crate::collision::sphere_bv::construct(
+            e,
+            Ptr::new(ARGUMENT_1),
+            f32::from_bits(ARGUMENT_2),
+            Ptr::new(ARGUMENT_3),
+        );
+        words ARGUMENT_1, ARGUMENT_2, ARGUMENT_3
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_658f,

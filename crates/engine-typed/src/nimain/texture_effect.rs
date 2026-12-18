@@ -71,8 +71,6 @@ const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const MATRIX_TIMES_FLOAT: u32 = 0x00a8_5520;
-const PLANE_LOAD_BINARY: u32 = 0x00a6_9ac0;
-const PLANE_SAVE_BINARY: u32 = 0x00eb_5410;
 
 /// Viewer-string format strings, extra buffer room and field labels.
 const MODE_STRING_EXTRA: u32 = 0x19;
@@ -630,9 +628,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         stream_io_one(e, stream, false, argument, 1, b, 1);
         let enable = u8::from(e.mem.u8(argument) != 0);
         e.mem.set_u8(base.wrapping_add(FIELD_PLANE_ENABLE), enable);
-        e.call(
-            PLANE_LOAD_BINARY,
-            &args![base.wrapping_add(FIELD_MODEL_PLANE), stream],
+        typed_call!(
+            crate::collision::FAMILY,
+            0x00a6_9ac0,
+            crate::collision::primitives::sphere_load_binary(
+                e,
+                Ptr::new(base.wrapping_add(FIELD_MODEL_PLANE)),
+                stream,
+            )
         );
         let version = e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION));
         if version < VERSION_TWO_OLD_WORDS {
@@ -687,9 +690,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.set_u8(argument, enable);
         stream_io_one(e, stream, true, argument, 1, local, 1);
     });
-    e.call(
-        PLANE_SAVE_BINARY,
-        &args![base.wrapping_add(FIELD_MODEL_PLANE), stream],
+    typed_call!(
+        crate::collision::FAMILY,
+        0x00eb_5410,
+        crate::collision::primitives::sphere_save_binary(
+            e,
+            Ptr::new(base.wrapping_add(FIELD_MODEL_PLANE)),
+            stream,
+        )
     );
 }
 
