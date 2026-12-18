@@ -3951,7 +3951,7 @@ pub fn bhk_simple_shape_phantom_bhk_simple_shape_phantom(
         crate::cell_refs::components::tesobjectrefr_construct(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), VTABLE_BHK_SIMPLE_SHAPE_PHANTOM);
-    e.call(0x00c9_f050, &args![this, cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_f050, crate::havok::shape_queries_and_streams::bhksimpleshapephantom_object::bhk_simple_shape_phantom_init(e,crate::word_as(this),crate::word_as(cinfo)));
     component_bump_counter(e, COUNT_BHK_SIMPLE_SHAPE_PHANTOM);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

@@ -29,8 +29,8 @@ fn save_binary_in_frame(e: &mut Engine, this: Ptr, stream: u32, frame: u32) {
             )
         );
     }
-    e.call(SHAPE_SAVE_BINARY, &args![this, stream]);
-    e.call(0x00cf_0cf0, &args![ stream, Ptr::<()>::new(local)]).u32();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0cf0, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary(e,crate::word_as(stream),crate::word_as(Ptr::<()>::new(local))); registers stream, Ptr::<()>::new(local)).u32();
     e.vcall(me, 0xa4, &args![u32::from(created)]);
     if created == 0 && e.mem.u8(stream + 0x1e4) != 1 {
         let size = e.vcall(me, 0xa8, &args![]).u32();
@@ -58,7 +58,6 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
 
-const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 
 fn allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));

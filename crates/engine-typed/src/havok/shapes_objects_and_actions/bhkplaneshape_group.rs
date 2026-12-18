@@ -2,7 +2,6 @@ use super::BhkPlaneShape;
 use engine_core::prelude::*;
 use crate::havok::FAMILY;
 use engine_core::typed_call;
-const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 
 fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
     for index in 0..12 {
@@ -12,7 +11,6 @@ fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
     }
 }
 
-const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 
 fn enter_context(e: &mut Engine) -> (u32, u32) {
     let word = e.tls() + THREAD_CONTEXT;
@@ -87,7 +85,7 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 // Typed from 00ccb350
 pub fn bhk_plane_shape_load_binary(e: &mut Engine, this: Ptr<BhkPlaneShape>, stream: Ptr) {
-    e.call(SHAPE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
     if e.mem.u8(stream.addr() + 0x1e5) != 1 {
         let cinfo = e.with_stack(4, |e, created| {
             e.vcall(this.addr(), 0xb4, &args![created]).u32()
@@ -104,7 +102,7 @@ pub fn bhk_plane_shape_save_binary(e: &mut Engine, this: Ptr<BhkPlaneShape>, str
     if e.mem.u8(stream.addr() + 0x1e4) != 1 {
         swap_cinfo_words(e, cinfo);
     }
-    e.call(SHAPE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
     if e.mem.u8(stream.addr() + 0x1e4) != 1 {
         swap_cinfo_words(e, cinfo);
     }

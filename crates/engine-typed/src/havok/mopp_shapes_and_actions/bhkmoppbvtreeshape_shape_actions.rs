@@ -84,7 +84,7 @@ pub fn bhk_mopp_bv_tree_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32
     }
     e.call(BV_TREE_SAVE_BINARY, &args![this, stream]);
     let code = e.mem.u32(info + 8);
-    e.call(0x00cf_0dc0, &args![ stream, code]).u32();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0dc0, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary_ov2(e,crate::word_as(stream),crate::word_as(code)); registers stream, code).u32();
     e.vcall(me, 0xa4, &args![created]);
     if created == 0 && e.mem.u8(stream + 0x1e4) != 1 {
         let word = e.mem.u32(info + 0xc);

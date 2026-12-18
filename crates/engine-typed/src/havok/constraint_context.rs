@@ -1219,7 +1219,7 @@ pub fn bhk_shape_collection_get_viewer_strings(e: &mut Engine, this: Ptr, string
     let thread = e.tls();
     let saved = e.mem.u32(thread + SCOPE_WORD);
     e.mem.set_u32(thread + SCOPE_WORD, VALUE);
-    e.call(0x00c8_51c0, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_51c0, crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
     let name = e.mem.u32(CLASS_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
@@ -3851,7 +3851,7 @@ pub fn bhk_height_field_shape_get_viewer_strings(e: &mut Engine, this: Ptr, stri
     let word = e.tls() + SCOPE_WORD;
     let saved = e.mem.u32(word);
     e.mem.set_u32(word, VALUE);
-    e.call(0x00c8_51c0, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_51c0, crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + FIELD_A));

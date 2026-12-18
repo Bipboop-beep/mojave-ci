@@ -21,8 +21,6 @@ use crate::native::Real;
 
 /// `~bhkSimpleShapePhantom` (`00c9eec0`), its `Init` (`00c9f050`) and `GetViewerStrings`
 /// (`00c9f270`).
-const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
-const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
 /// `hkColor::rgbFromChars` (`00cabb00`, cdecl: four bytes) and `bhkWorld::SetDebugObjectColor`
 /// (`00c68e30`, thiscall on the world: the object and the color).
 const COLOR_FROM_CHARS: u32 = 0x00ca_bb00;
@@ -202,7 +200,7 @@ pub fn bhk_collision_box_init(
     controller: Ptr,
 ) {
     e.set(this, BhkCollisionBox::bDisabled, false);
-    e.call(SIMPLE_SHAPE_PHANTOM_INIT, &args![this, cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_f050, crate::havok::shape_queries_and_streams::bhksimpleshapephantom_object::bhk_simple_shape_phantom_init(e,crate::word_as(this),crate::word_as(cinfo)));
     e.set(this, BhkCollisionBox::pCharController, controller);
     if controller.addr() == 0 {
         return;
@@ -239,10 +237,7 @@ pub fn bhk_collision_box_get_viewer_strings(
     strings: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(
-        SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS,
-        &args![this, strings],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_f270, crate::havok::shape_queries_and_streams::bhksimpleshapephantom_object::bhk_simple_shape_phantom_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
     let name = e.mem.u32(COLLISION_BOX_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);

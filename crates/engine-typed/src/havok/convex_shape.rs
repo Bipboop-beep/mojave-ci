@@ -16,9 +16,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
 
-const SPHERE_REP_SHAPE_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
-const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
-const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 /// `NiGetViewerString` for a text (`00a7d330`) and for a float under a name (`00a7d550`).
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 /// The string array's grow (`0096ad30`) and store (`0096ae90`).
@@ -119,7 +116,7 @@ pub fn bhk_convex_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
 /// `bhkConvexShape::LoadBinary`: `bhkShape::LoadBinary`, then, when the stream's byte at
 /// `+0x1E5` is not 1, the Cinfo's radius (`+4`) is byte-swapped.
 pub fn bhk_convex_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(SHAPE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
     if e.mem.u8(stream + 0x1e5) != 1 {
         let cinfo = cinfo_of(e, this);
         let radius = e.mem.u32(cinfo + 4);
@@ -137,7 +134,7 @@ pub fn bhk_convex_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
         let radius = e.mem.u32(cinfo + 4);
         e.mem.set_u32(cinfo + 4, radius.swap_bytes());
     }
-    e.call(SHAPE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
     if e.mem.u8(stream + 0x1e4) != 1 {
         let radius = e.mem.u32(cinfo + 4);
         e.mem.set_u32(cinfo + 4, radius.swap_bytes());
@@ -151,7 +148,7 @@ pub fn bhk_convex_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// radius (see `CopyCinfo`) times the float at `011b15c0`.
 pub fn bhk_convex_shape_get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
     let old = enter_scope(e);
-    e.call(SPHERE_REP_SHAPE_GET_VIEWER_STRINGS, &args![this, list]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_05b0, crate::havok::shape_queries_and_streams::bhksphererepshape_object::bhk_sphere_rep_shape_get_viewer_strings(e,crate::word_as(this),crate::word_as(list)));
     let class_text = e.global::<u32>(CLASS_TEXT);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);

@@ -3986,6 +3986,7 @@ fn shape_bhk_list_shape_save_binary() {
         2 => prepare_save_binary_keeps_its_locals_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_4d50, 0x00cf_0e90])
     .run()
     .assert_same();
 }
@@ -4666,6 +4667,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_save_binary() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_scale_and_the_vector_then_links_the_shape_data(e))
+    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -4702,6 +4704,7 @@ fn shape_bhk_extended_mesh_shape_save_binary() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_scale_the_vector_and_the_data(e))
+    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -5117,6 +5120,7 @@ fn shape_bhk_ni_tri_strips_shape_save_binary() {
         2 => prepare_save_binary_writes_the_links_then_the_words_and_clears_the_info_variant_1(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -5162,6 +5166,7 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_d610])
+    .goes_by_address(&[0x00c8_4d00])
     .run()
     .assert_same();
 }

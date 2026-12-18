@@ -39,7 +39,6 @@ const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
 const MOTOR2_LOAD: u32 = 0x00cf_4400;
 const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
 const MOTOR3_LOAD: u32 = 0x00cf_4600;
-const MOTOR3_SAVE: u32 = 0x00cf_4670;
 /// `NiGetViewerString` overloads (cdecl): `00a7d4d0` `(name, integer)`, `00a7d5e0`
 /// `(name, text)`; both answer the new text.
 const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
@@ -902,7 +901,7 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
             )
         ),
         3 => {
-            e.call(MOTOR3_SAVE, &args![motor, stream]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_4670, crate::havok::shape_queries_and_streams::bhkspringdamperconstraintmotor_state::writes_the_two_words_through_the_output_object(e,crate::word_as(motor),crate::word_as(stream)));
         }
         _ => (),
     };

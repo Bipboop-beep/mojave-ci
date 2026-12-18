@@ -96,6 +96,7 @@ pub mod ragdoll_look_at;
 pub mod ragdoll_templates;
 pub mod rigid_body_updates;
 pub mod rigid_body_serialization;
+pub mod shape_queries_and_streams;
 pub mod hinge_constraints;
 pub mod constraints_and_entities;
 pub mod streams_and_strings;
@@ -1681,6 +1682,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(ragdoll_templates::funcs());
     all.extend(rigid_body_updates::funcs());
     all.extend(rigid_body_serialization::funcs());
+    all.extend(shape_queries_and_streams::funcs());
     all.extend(hinge_constraints::funcs());
     all.extend(constraints_and_entities::funcs());
     all.extend(streams_and_strings::funcs());

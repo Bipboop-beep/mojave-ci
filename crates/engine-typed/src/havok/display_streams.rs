@@ -29,7 +29,6 @@ const NODE_CHILDREN: u32 = 0xa0;
 const NODE_COUNT: u32 = 0xa6;
 const WORD: u32 = 4;
 const BLOCK: i32 = 0x200;
-const BASE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const FORMAT_BUFFER_SIZE: u32 = 0x2728;
 const FORMAT_FLOAT: u32 = 0x0109_4cf0;
@@ -511,7 +510,7 @@ pub fn hk_debug_display_display_geometry(
 pub fn bhk_extended_mesh_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.with_stack(8, |e, locals| {
         let cinfo = e.vcall(this.addr(), 0xb4, &args![locals.addr() + 3]).u32();
-        e.call(BASE_LOAD_BINARY, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
         let reader = e.mem.u32(stream + STREAM_INPUT);
         super::bshavok::stream_transfer(e, reader, READ_SLOT, cinfo + 8, 4, Some(4), 1);
         let reader = e.mem.u32(stream + STREAM_INPUT);

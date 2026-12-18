@@ -47,9 +47,7 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 // Typed from 00cb7d80
 pub fn bhk_multi_sphere_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let (word, saved) = enter_scope(e);
-    e.call(0x00ca_05b0, &args![
-            this,
-            Ptr::<()>::new(strings)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_05b0, crate::havok::shape_queries_and_streams::bhksphererepshape_object::bhk_sphere_rep_shape_get_viewer_strings(e,crate::word_as(this),crate::word_as(Ptr::<()>::new(strings))));
     let class_name = e.global::<u32>(MULTI_SPHERE_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     push_viewer_string(e, strings, text);

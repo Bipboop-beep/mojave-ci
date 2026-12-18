@@ -1,7 +1,6 @@
 use engine_core::prelude::*;
 const LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
 
-const LOAD_TRANSFORM: u32 = 0x00cf_0b00;
 
 const NI_OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 
@@ -98,10 +97,7 @@ pub fn bhk_pose_array_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         let mut done = 0u32;
         while done < e.mem.u32(pose) {
             let transforms = e.mem.u32(pose + 4);
-            e.call(
-                LOAD_TRANSFORM,
-                &args![stream, transforms.wrapping_add(offset)],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0b00, crate::havok::shape_queries_and_streams::bhkstream_dispatch::reads_three_vectors_and_stores_each_after_its_words(e,crate::word_as(stream),crate::word_as(transforms.wrapping_add(offset))));
             offset = offset.wrapping_add(0x30);
             done += 1;
         }
