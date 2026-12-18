@@ -39,7 +39,6 @@ const TRANSFORM_ROTATION_OUT: u32 = 0x0056_dff0;
 const QUATERNION_STEP: u32 = 0x0056_11c0;
 const RECORD_FROM_QUATERNION: u32 = 0x00cb_2d90;
 const TRANSFORM_FROM_RECORD: u32 = 0x0062_4b10;
-const UPDATE_FROM_BLEND: u32 = 0x00c8_de20;
 
 /// The node's world-data refresh (`00a68bf0`, the culling family's).
 fn refresh(e: &mut Engine, node: u32) {
@@ -342,15 +341,6 @@ fn blend_into_node(e: &mut Engine, this: u32, node: u32, hk: u32, flag: bool, so
         }
         let inverse = reciprocal(source);
         let second = if flag { 1.0f32 } else { e.mem.f32(this + 0x1c) };
-        e.call(
-            UPDATE_FROM_BLEND,
-            &args![
-                hk,
-                blended_position,
-                blended_quaternion,
-                inverse.to_bits(),
-                second.to_bits()
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_de20, crate::havok::rigid_body_updates::bhkrigidbody_service::blends_the_velocity_towards_the_target(e,crate::word_as(hk),crate::word_as(blended_position),crate::word_as(blended_quaternion),crate::word_as(inverse.to_bits()),crate::word_as(second.to_bits())));
     });
 }

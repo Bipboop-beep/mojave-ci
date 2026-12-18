@@ -470,7 +470,7 @@ pub fn bhk_rigid_body_copy_cinfo(
         let linear = e.call(GET_MAX_LINEAR_VELOCITY, &args![this]).f32();
         e.mem
             .set_f32(info + BhkRigidBodyCinfo::m_maxLinearVelocity.off, linear);
-        let angular = bhk_rigid_body_get_max_angular_velocity(e, this);
+        let angular = e.call(0x00c8_cd20, &args![this]).f32();
         e.mem
             .set_f32(info + BhkRigidBodyCinfo::m_maxAngularVelocity.off, angular);
     }
@@ -1350,7 +1350,7 @@ pub fn fn_00c8de20(
             angular = multiply(splat(scaled), load_vector(e, axis));
         }
         let length = squared_length(angular).sqrt();
-        let limit = bhk_rigid_body_get_max_angular_velocity(e, this);
+        let limit = e.call(0x00c8_cd20, &args![this]).f32();
         if limit < length {
             let scale = (limit as f64 / length as f64) as f32;
             angular = multiply(splat(scale), angular);
@@ -2510,7 +2510,7 @@ pub fn bhk_rigid_body_get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>
             push_viewer_string(e, array, text);
         }
         let motion = i32::from(e.mem.i8(cinfo + 0xd4));
-        bhk_rigid_body_add_motion_type(e, strings, motion);
+        e.call(0x00c8_ee20, &args![strings, motion]);
         for (name, offset) in [
             (MAX_LINEAR_VELOCITY_NAME, 0xc8),
             (MAX_ANGULAR_VELOCITY_NAME, 0xcc),
@@ -2540,7 +2540,7 @@ pub fn bhk_rigid_body_get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>
         push_viewer_string(e, array, text);
         let text = float_string(e, PENETRATION_DEPTH_NAME, 0xd0);
         push_viewer_string(e, array, text);
-        let quality = bhk_rigid_body_cinfo_get_quality_type_string(e, Ptr::new(cinfo));
+        let quality = e.call(0x00c8_d4a0, &args![cinfo]).u32();
         let text = e
             .call(
                 NI_GET_VIEWER_STRING_TEXT,
@@ -3094,6 +3094,7 @@ mod tests {
                 MOTION_GET_MASS,
                 0x0900_0014,
                 GET_MAX_LINEAR_VELOCITY,
+                0x00c8_cd20,
                 RIGID_BODY_GET_MOTION
             ]
         );

@@ -5194,10 +5194,7 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr<BhkRigidBody>, cinfo: Ptr<BhkRigidBo
         .f32();
         e.mem
             .set_f32(info + BhkRigidBodyCinfo::m_maxLinearVelocity.off, linear);
-        let angular = {
-            let parameters = args![this];
-            e.inline_helper().call(0x00c8_cd20, &parameters).f32()
-        };
+        let angular = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_cd20, crate::havok::rigid_body_updates::bhkrigidbody_dispatch::bhk_rigid_body_get_max_angular_velocity(e, this.cast()));
         e.mem
             .set_f32(info + BhkRigidBodyCinfo::m_maxAngularVelocity.off, angular);
     }
@@ -6154,7 +6151,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>, strings: Ptr)
             push_viewer_string(e, array, text);
         }
         let motion = i32::from(e.mem.i8(cinfo + 0xd4));
-        {let parameters=args![strings, motion]; e.inline_helper().call(0x00c8_ee20,&parameters);};
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_ee20, crate::havok::rigid_body_updates::bhkrigidbody_dispatch::bhk_rigid_body_add_motion_type(e, strings, motion));
         for (name, offset) in [
             (MAX_LINEAR_VELOCITY_NAME, 0xc8),
             (MAX_ANGULAR_VELOCITY_NAME, 0xcc),
@@ -6184,7 +6181,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>, strings: Ptr)
         push_viewer_string(e, array, text);
         let text = float_string(e, PENETRATION_DEPTH_NAME, 0xd0);
         push_viewer_string(e, array, text);
-        let quality = {let parameters=args![Ptr::<()>::new(cinfo)]; e.inline_helper().call(0x00c8_d4a0,&parameters).u32()};
+        let quality = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_d4a0, crate::havok::rigid_body_updates::bhkrigidbody_query::bhk_rigid_body_cinfo_get_quality_type_string(e, Ptr::new(cinfo)));
         let text = e
             .call(
                 NI_GET_VIEWER_STRING_TEXT,

@@ -6124,7 +6124,6 @@ fn motion_create_cinfo() {
         ragdoll_motion::create_cinfo(Ptr<BhkRigidBody>, Ptr) -> Ptr<BhkRigidBodyCinfo>
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cd20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6134,6 +6133,7 @@ fn motion_create_cinfo() {
         2 => prepare_create_cinfo_allocates_an_aligned_cinfo_once(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_cd20])
     .run()
     .assert_same();
 }
@@ -6444,7 +6444,6 @@ fn motion_copy_cinfo() {
     ))
     .goes_by_address(&[0x0057_7b50])
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cd20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6453,6 +6452,7 @@ fn motion_copy_cinfo() {
         1 => prepare_copy_cinfo_reads_the_motion_and_the_velocity_limits(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_cd20])
     .run()
     .assert_same();
 }
@@ -6488,6 +6488,7 @@ fn motion_load_cinfo() {
         1 => prepare_load_cinfo_converts_an_old_cinfo_and_reports_it(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_7710])
     .run()
     .assert_same();
 }
@@ -6909,12 +6910,13 @@ fn motion_get_viewer_strings() {
         ragdoll_motion::get_viewer_strings(Ptr<BhkRigidBody>, Ptr)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cd20, 0x00c8_d0d0, 0x00c8_d4a0, 0x00c8_ee20])
+    .translation_calls_plainly(&[0x00c8_d0d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_describes_the_body_and_its_actions(e))
     .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[0x00c8_ee20, 0x00c8_d4a0])
     .run()
     .assert_same();
 }
