@@ -4,8 +4,6 @@ use engine_core::typed_call;
 
 const REGISTER_TREE_PAIR: u32 = 0x00d2_dc70;
 
-const REGISTER_SPHERE_TRIANGLE: u32 = 0x00d3_dca0;
-
 // Typed from 00cbfc10
 pub fn first_group_clears_the_flag_around_the_registrations(e: &mut Engine, dispatcher: u32) {
     typed_call!(
@@ -130,7 +128,7 @@ pub fn third_group_passes_the_two_extra_words_to_the_second_registration(
         crate::havok::collision_agents::update_frame_bytes_3(e, crate::word_as(dispatcher))
     );
     engine_core::typed_call!(crate::havok::FAMILY,0x00d3_ef70,crate::havok::island_solver::hkpspherecapsuleagent_utility::registration_adds_the_symmetric_then_the_direct_entry(e,crate::word_as(dispatcher)));
-    e.call(REGISTER_SPHERE_TRIANGLE, &args![dispatcher]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_dca0, crate::havok::springs_and_storage::hkpspheretriangleagent_utility::the_other_registration_adds_the_same_entries(e,crate::word_as(dispatcher)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d3_cef0,

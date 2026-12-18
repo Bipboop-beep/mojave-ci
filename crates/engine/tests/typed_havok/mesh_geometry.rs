@@ -6508,6 +6508,7 @@ fn mesh_add_convex_subpart() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
+        .goes_by_address(&[0x00d4_ad60])
         .setup(|e, _| prepare_add_convex_subpart_adds_a_convex_subpart_and_grows_the_box(e))
         .run()
         .assert_same();

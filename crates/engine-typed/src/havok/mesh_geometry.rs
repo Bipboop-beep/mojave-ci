@@ -346,7 +346,6 @@ const REMOVING_TEXT: u32 = 0x010e_b098;
 const RETRY_PARAMETER: u32 = 0x0101_3ea4;
 const ROTATION_FIX: u32 = 0x00cd_4f10;
 const SEGMENT_DISTANCE: u32 = 0x00de_a450;
-const SHAPES_SUBPART_COPY: u32 = 0x00d4_ad60;
 const SIGN_MASK: u32 = 0x010c_44d0;
 const SLAB_TRIANGLES: [[u32; 3]; 8] = [
     [0, 2, 4],
@@ -4745,7 +4744,7 @@ pub fn append_default_subpart(e: &mut Engine, this: Ptr) -> u32 {
 pub fn add_convex_subpart(e: &mut Engine, this: Ptr, subpart: u32) -> i32 {
     let me = this.addr();
     let added = typed_call!(crate::havok::FAMILY, 0x00d5_6880, crate::havok::mesh_geometry::append_default_subpart(e, this); inline);
-    e.call(SHAPES_SUBPART_COPY, &args![added, subpart]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_ad60, crate::havok::springs_and_storage::hkpstorageextendedmeshshape_object::the_common_part_copy_makes_the_reference_array_equal_to_the_sources(e,crate::word_as(added),crate::word_as(subpart)));
     let center = load4(e, me + 0xa0);
     let extents = load4(e, me + 0x90);
     let old_low = extended_zip_with(center, extents, |c, h| c - h);

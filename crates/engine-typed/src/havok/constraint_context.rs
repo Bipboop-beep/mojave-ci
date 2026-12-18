@@ -4197,17 +4197,7 @@ pub fn hkptoicontactpointviewer_invoke_offset(e: &mut Engine, this: Ptr, event: 
     let id = e.mem.u32(event + FIELD_4).wrapping_add(STEP);
     let handler = e.mem.u32(this.addr().wrapping_sub(STEP));
     let tag = e.mem.u32(PROCESS_TAG);
-    e.call(
-        0x00d6_83b0,
-        &args![
-            handler,
-            contact.wrapping_add(STEP),
-            contact,
-            ARROW_COLOR,
-            id,
-            tag
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_83b0, crate::havok::springs_and_storage::hkptoicontactpointviewer_scene::hk_toi_contact_point_viewer_display_arrow(e,crate::word_as(handler),crate::word_as(contact.wrapping_add(STEP)),crate::word_as(contact),crate::word_as(ARROW_COLOR),crate::word_as(id),crate::word_as(tag)));
 }
 
 // Typed from 00d68940

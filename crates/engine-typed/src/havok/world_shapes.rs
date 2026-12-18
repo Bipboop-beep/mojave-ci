@@ -3422,7 +3422,7 @@ pub fn bhk_spring_action_init(e: &mut Engine, this: Ptr, info: u32) {
             e.mem.set_u32(vectors.addr() + VALUE * lane, low);
             e.mem.set_u32(second_vector + VALUE * lane, high);
         }
-        e.call(0x00d4_d410, &args![action, vectors, second_vector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_d410, crate::havok::springs_and_storage::hkpspringaction_agent::hkp_spring_action_set_positions_in_body_space(e,crate::word_as(action),crate::word_as(vectors),crate::word_as(second_vector)));
     });
     e.vcall(me, SLOT, &args![action]);
     e.call(0x00c9_05b0, &args![action]);

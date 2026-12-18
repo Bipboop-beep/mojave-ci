@@ -1694,7 +1694,7 @@ pub fn hkp_havok_snapshot_convert_listener_add_object_callback(
         {
             let object = e.mem.u32(object_slot);
             let block = super::constraint_context::component_havok_allocate(e, ARGUMENT_2);
-            let copy = e.call(0x00d4_aa70, &args![block, object]).u32();
+            let copy = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_aa70, crate::havok::springs_and_storage::hkpstorageextendedmeshshape_object::hkp_storage_extended_mesh_shape_construct_copy(e,crate::word_as(block),crate::word_as(object)); registers block, object).u32();
             component_push_back_pointer(e, list, copy);
             e.mem.set_u32(object_slot, copy);
             e.mem.set_u32(class_slot, REPLACED_B);
@@ -1705,7 +1705,7 @@ pub fn hkp_havok_snapshot_convert_listener_add_object_callback(
             let object = e.mem.u32(object_slot);
             if e.mem.u8(object + FIELD_1D) == LIMIT {
                 let block = super::constraint_context::component_havok_allocate(e, ARGUMENT_3);
-                let copy = e.call(0x00d4_9750, &args![block, object]).u32();
+                let copy = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_9750, crate::havok::springs_and_storage::hkpstoragesampledheightfieldshape_vector::constructor_copies_the_source_and_samples_its_heights(e,crate::word_as(block),crate::word_as(object)); registers block, object).u32();
                 component_push_back_pointer(e, list, copy);
                 e.mem.set_u32(object_slot, copy);
                 e.mem.set_u32(class_slot, REPLACED_C);

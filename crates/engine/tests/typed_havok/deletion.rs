@@ -410,12 +410,12 @@ fn deletion_from_00cfcc30() {
 
 #[test]
 fn deletion_from_00d4aec0() {
-    Diff::new(entry!(0x00d4_aec0,deletion::hkpstorageextendedmeshshape_deleting_destructor_2(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00d4_aec0,deletion::hkpstorageextendedmeshshape_deleting_destructor_2(Ptr,u8) -> Ptr))
 .with_delete(0,
-        Base::Body(0x00d4_9cb0)).run().assert_same();
-    Diff::new(entry!(0x00d4_b120,deletion::hkpstorageextendedmeshshape_deleting_destructor_3(Ptr,u8) -> Ptr)).family(&HAVOK)
+        Base::Native).run().assert_same();
+    Diff::new(entry!(0x00d4_b120,deletion::hkpstorageextendedmeshshape_deleting_destructor_3(Ptr,u8) -> Ptr))
 .with_delete(0,
-        Base::Body(0x00d4_af60)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00d4_bd30,deletion::hkpstoragemeshshape_deleting_destructor(Ptr,u8) -> Ptr))
         .with_delete(0, Base::Native)
         .run()
@@ -535,8 +535,7 @@ fn deletion_from_00d67930() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_8740,deletion::deleting_destructor_26(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d6_8350))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_8910,deletion::deleting_destructor_27(Ptr,u8) -> Ptr))
@@ -1105,9 +1104,9 @@ fn adjustment_from_00ca4510() {
         .with_delete(0x10, Base::Native)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d4_ad50,deletion::hkpstorageextendedmeshshape_delete_from_secondary_base(Ptr,u32) -> u32)).family(&HAVOK)
+    Diff::new(entry!(0x00d4_ad50,deletion::hkpstorageextendedmeshshape_delete_from_secondary_base(Ptr,u32) -> u32))
 .with_delete(0x10,
-        Base::Body(0x00d4_9cb0)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00d4_bdf0,deletion::delete_from_secondary_base_23(Ptr,u32) -> u32))
         .family(&HAVOK)
         .with_delete(0x10, Base::Body(0x00d4_b400))
@@ -1316,15 +1315,14 @@ fn adjustment_from_00d66200() {
         .with_delete(0x30, Base::Body(0x00d6_7fa0))
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d6_8710,deletion::hkptoicontactpointviewer_delete_from_secondary_base_1(Ptr,u32) -> u32)).family(&HAVOK)
+    Diff::new(entry!(0x00d6_8710,deletion::hkptoicontactpointviewer_delete_from_secondary_base_1(Ptr,u32) -> u32))
 .with_delete(0x20,
-        Base::Body(0x00d6_8350)).run().assert_same();
-    Diff::new(entry!(0x00d6_8720,deletion::hkptoicontactpointviewer_delete_from_secondary_base_2(Ptr,u32) -> u32)).family(&HAVOK)
+        Base::Native).run().assert_same();
+    Diff::new(entry!(0x00d6_8720,deletion::hkptoicontactpointviewer_delete_from_secondary_base_2(Ptr,u32) -> u32))
 .with_delete(0x8,
-        Base::Body(0x00d6_8350)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00d6_8730,deletion::delete_from_secondary_base_59(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x28, Base::Body(0x00d6_8350))
+        .with_delete(0x28, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_8830,deletion::delete_from_secondary_base_60(Ptr,u32) -> u32))

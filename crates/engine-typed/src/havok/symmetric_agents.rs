@@ -640,10 +640,7 @@ pub fn sphere_triangle_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper().call(
-            0x00d3_d2a0,
-            &args![this, body_b, body_a, input.addr(), flip],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_d2a0,crate::havok::springs_and_storage::hkpspheretriangleagent_request::hkp_sphere_triangle_agent_get_penetrations(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input.addr()),crate::word_as(flip)));
     });
 }
 
@@ -656,8 +653,17 @@ pub fn sphere_triangle_static_penetrations(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_d3e0, &args![body_b, body_a, input.addr(), flip]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d3_d3e0,
+            crate::havok::springs_and_storage::hkpspheretriangleagent_request::check_penetration(
+                e,
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input.addr()),
+                crate::word_as(flip)
+            )
+        );
     });
 }
 
@@ -671,8 +677,7 @@ pub fn sphere_triangle_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_d6b0, &args![this, body_b, body_a, input, flip]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_d6b0,crate::havok::springs_and_storage::hkpspheretriangleagent_request::hkp_sphere_triangle_agent_get_closest_points(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(flip)));
     });
 }
 
@@ -685,8 +690,17 @@ pub fn sphere_triangle_static_closest_points(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        e.inline_helper()
-            .call(0x00d3_d8c0, &args![body_b, body_a, input, flip]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d3_d8c0,
+            crate::havok::springs_and_storage::hkpspheretriangleagent_request::run_closest(
+                e,
+                crate::word_as(body_b),
+                crate::word_as(body_a),
+                crate::word_as(input),
+                crate::word_as(flip)
+            )
+        );
     });
 }
 
@@ -700,8 +714,7 @@ pub fn sphere_triangle_process_collision(
     output: Ptr,
 ) {
     symmetric_process_collision(e, output.addr(), |e| {
-        e.inline_helper()
-            .call(0x00d3_dd90, &args![this, body_b, body_a, input, output]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x00d3_dd90,crate::havok::springs_and_storage::hkpspheretriangleagent_request::hkp_sphere_triangle_agent_process_collision(e,crate::word_as(this),crate::word_as(body_b),crate::word_as(body_a),crate::word_as(input),crate::word_as(output)));
     });
 }
 

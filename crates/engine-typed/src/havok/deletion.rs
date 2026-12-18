@@ -409,7 +409,8 @@ pub fn hkpstorageextendedmeshshape_deleting_destructor_2(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00d4_9cb0)
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_9cb0,crate::havok::springs_and_storage::hkpstorageextendedmeshshape_dispatch::the_shape_destructor_releases_the_pointers_and_subparts_and_frees_the_arrays(e,this));
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d4b120
@@ -418,7 +419,8 @@ pub fn hkpstorageextendedmeshshape_deleting_destructor_3(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00d4_af60)
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_af60,crate::havok::springs_and_storage::hkpstorageextendedmeshshape_dispatch::the_triangle_storage_destructor_frees_the_arrays_and_destroys_the_names(e,this));
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d4bd30
@@ -597,7 +599,8 @@ pub fn deleting_destructor_25(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d68740
 pub fn deleting_destructor_26(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_8350)
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d6_8350,crate::havok::springs_and_storage::hkptoicontactpointviewer_scene::the_destructor_removes_each_item_and_runs_the_base_destructor(e,this));
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d68910
