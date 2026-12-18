@@ -16,7 +16,6 @@ const BASE_COPY_MEMBERS: u32 = 0x00aa_1000;
 const MAP_SET_AT: u32 = 0x00a6_e980;
 const MAP_REMOVE_AT: u32 = 0x00aa_0250;
 const MAP_REMOVE_ALL: u32 = 0x00aa_01f0;
-const MAP_GET_FIRST_POS: u32 = 0x00ee_8ac0;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const FIXED_STRING_FROM: u32 = 0x00a5_b690;
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
@@ -340,8 +339,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         let (_empty, named) = setup_palette_world(e);
         let found_val = u32::from(c.word(0) == 2);
         e.register(FAKE_GET_AV_OBJECT, move |_, _| found_val.into_ret());
-        let (a, item) = make_palette_with_item(e, named, 0x1111);
-        e.register(MAP_GET_FIRST_POS, move |_, _| item.into_ret());
+        let (a, _) = make_palette_with_item(e, named, 0x1111);
         let pvt = e.mem.alloc(0x94);
         e.mem.set_u32(pvt + 0x8c, FAKE_GET_AV_OBJECT);
         let (b, _) = make_palette_with_item(e, named, 0x1111);

@@ -71,6 +71,8 @@ mod geometry;
 mod geometry_data;
 #[path = "typed_nimain/geometry_group_manager.rs"]
 mod geometry_group_manager;
+#[path = "typed_nimain/gpu_program_cache.rs"]
+mod gpu_program_cache;
 #[path = "typed_nimain/image_converter.rs"]
 mod image_converter;
 #[path = "typed_nimain/integer_extra_data.rs"]

@@ -217,7 +217,7 @@ fn working_directory_ready(e: &mut Engine, this: u32) -> bool {
     if directory == e.mem.u32(EMPTY_FIXED_STRING) {
         return false;
     }
-    if fn_00aa1ab0(e, Ptr::new(directory)) {
+    if e.call(0x00aa_1ab0, &args![directory]).bool() {
         return true;
     }
     let directory = e.mem.u32(this + WORKING_DIRECTORY);
@@ -545,11 +545,7 @@ pub fn fn_00ee8fe0(e: &mut Engine, set: Ptr, index: u32) {
     }
 }
 
-// Translated from 00ee9070 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Unnamed in the engine map; by its vtable the program map base's scalar deleting
-/// destructor (`thiscall`, the flags): the vtable `01101378`, `RemoveAll`, the table freed
-/// (`00aa10f0`), and with bit 0 the map freed through the memory manager. Answers the map.
-pub fn fn_00ee9070(e: &mut Engine, map: Ptr, flags: u32) -> Ptr {
+fn destroy_map_base(e: &mut Engine, map: Ptr, flags: u32) -> Ptr {
     let m = map.addr();
     e.mem.set_u32(m, MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![map]);
@@ -559,6 +555,14 @@ pub fn fn_00ee9070(e: &mut Engine, map: Ptr, flags: u32) -> Ptr {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER, map]);
     }
     map
+}
+
+// Translated from 00ee9070 (decompiled, FalloutNV.exe 1.4.0.525)
+/// Unnamed in the engine map; by its vtable the program map base's scalar deleting
+/// destructor (`thiscall`, the flags): the vtable `01101378`, `RemoveAll`, the table freed
+/// (`00aa10f0`), and with bit 0 the map freed through the memory manager. Answers the map.
+pub fn fn_00ee9070(e: &mut Engine, map: Ptr, flags: u32) -> Ptr {
+    destroy_map_base(e, map, flags)
 }
 
 // Translated from 00ee90b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -573,7 +577,7 @@ pub fn ni_t_fixed_string_map_scalar_deleting_destructor(
 ) -> Ptr {
     e.mem.set_u32(map.addr(), MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![map]);
-    fn_00ee9070(e, map, flags)
+    destroy_map_base(e, map, flags)
 }
 
 // Translated from 00ee90f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -623,7 +627,7 @@ pub fn ni_gpu_program_cache_prune_unused_constants(
         let mut index = used.wrapping_sub(1) as i32;
         while index >= 0 {
             if e.mem.u8(flags.wrapping_add(index as u32)) == 0 {
-                fn_00ee8fe0(e, resources, index as u32);
+                e.call(0x00ee_8fe0, &args![resources, index as u32]);
             }
             index -= 1;
         }
@@ -734,7 +738,7 @@ pub fn ni_gpu_program_cache_load(e: &mut Engine, this: Ptr) -> bool {
             return false;
         }
         for slot in [0x64u32, 0x60, 0x54] {
-            ni_gpu_program_cache_load_string(e, Ptr::new(file), Ptr::new(buffer), 0x200);
+            e.call(0x00ee_92d0, &args![file, buffer, 0x200u32]);
             let mut expected = e.vcall(t, slot, &args![]).u32();
             if slot == 0x54 {
                 expected = e.mem.u32(expected);
@@ -794,14 +798,14 @@ pub fn ni_gpu_program_cache_save(e: &mut Engine, this: Ptr) -> bool {
     });
     write_word(e, file, CACHE_FILE_VERSION);
     let platform = e.vcall(t, 0x64, &args![]).u32();
-    fn_00ee9230(e, Ptr::new(file), Ptr::new(platform));
+    e.call(0x00ee_9230, &args![file, platform]);
     let code = e.vcall(t, 0x60, &args![]).u32();
-    fn_00ee9230(e, Ptr::new(file), Ptr::new(code));
+    e.call(0x00ee_9230, &args![file, code]);
     let profile = e.vcall(t, 0x54, &args![]).u32();
     let profile = e.mem.u32(profile);
-    fn_00ee9230(e, Ptr::new(file), Ptr::new(profile));
+    e.call(0x00ee_9230, &args![file, profile]);
     let map = Ptr::new(t + CACHED_PROGRAMS);
-    let first = fn_00ee8ac0(e, map);
+    let first = e.call(0x00ee_8ac0, &args![map]).u32();
     e.with_stack(0xc, |e, locals| {
         // +0 the key, +4 the value, +8 the position.
         let l = locals.addr();
@@ -810,7 +814,7 @@ pub fn ni_gpu_program_cache_save(e: &mut Engine, this: Ptr) -> bool {
             let empty = e.mem.u32(EMPTY_FIXED_STRING);
             e.mem.set_u32(l, empty);
             e.mem.set_u32(l + 4, 0);
-            fn_00ee8f10(e, map, Ptr::new(l + 8), Ptr::new(l), Ptr::new(l + 4));
+            e.call(0x00ee_8f10, &args![map, l + 8, l, l + 4]);
             let desc = e.mem.u32(l + 4);
             e.vcall(t, 0x88, &args![file, desc, l]);
             let key = e.mem.u32(l);
@@ -825,7 +829,7 @@ pub fn ni_gpu_program_cache_save(e: &mut Engine, this: Ptr) -> bool {
 /// Saves the string whose handle sits at `at` (`00ee9230`).
 fn save_handle(e: &mut Engine, file: Ptr, at: u32) {
     let text = e.mem.u32(at);
-    fn_00ee9230(e, file, Ptr::new(text));
+    e.call(0x00ee_9230, &args![file, text]);
 }
 
 // Translated from 00ee97e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -849,7 +853,7 @@ pub fn ni_gpu_program_cache_save_entry(
         transfer(e, f, WRITE, t + VERSION, 4, size.addr(), 4);
     });
     let handle = e.mem.u32(name.addr());
-    fn_00ee9230(e, file, Ptr::new(handle));
+    e.call(0x00ee_9230, &args![file, handle]);
     let program = e.mem.u32(d + 8);
     if !e.vcall(t, 0x90, &args![file, program]).bool() {
         return false;
@@ -860,9 +864,9 @@ pub fn ni_gpu_program_cache_save_entry(
         let resource = e.mem.u32(e.mem.u32(d + 0xc).wrapping_add(4 * index));
         let at = e.call(RESOURCE_GETTER_00A62660, &args![resource]).u32();
         save_handle(e, file, at);
-        let at = fn_00eea4f0(e, Ptr::new(resource)).addr();
+        let at = e.call(0x00ee_a4f0, &args![resource]).u32();
         save_handle(e, file, at);
-        let at = fn_00eea500(e, Ptr::new(resource)).addr();
+        let at = e.call(0x00ee_a500, &args![resource]).u32();
         save_handle(e, file, at);
         let at = e.call(RESOURCE_GET_VARIABLE, &args![resource]).u32();
         save_handle(e, file, at);
@@ -934,7 +938,7 @@ pub fn ni_t_fixed_string_map_delete_item(e: &mut Engine, _this: Ptr, item: Ptr) 
 pub fn fn_00ee9a60(e: &mut Engine, this: Ptr) {
     let t = this.addr();
     e.mem.set_u32(t, NI_GPU_PROGRAM_CACHE_VTABLE);
-    fn_00ee8e10(e, Ptr::new(t + VALID_TARGETS));
+    e.call(0x00ee_8e10, &args![t + VALID_TARGETS]);
     let strings = e.mem.u32(t + VALID_TARGETS);
     e.call(FREE_STRING_ARRAY_00A644A0, &args![strings]);
     for offset in [
@@ -980,7 +984,7 @@ pub fn ni_gpu_program_cache_find_cached_program(
         e.mem.set_u32(l, handle);
         e.mem.set_u32(l + 4, 0);
         let map = Ptr::new(t + CACHED_PROGRAMS);
-        if !ni_t_fixed_string_map_base_get_at(e, map, Ptr::new(l), Ptr::new(l + 4)) {
+        if !e.call(0x00ee_8e90, &args![map, l, l + 4]).bool() {
             let desc = e.mem.u32(l + 4);
             release_object(e, desc);
             return 0;
@@ -1103,12 +1107,9 @@ pub fn ni_gpu_program_cache_load_entry(e: &mut Engine, this: Ptr, stream: Ptr, f
         }
         e.mem.set_u32(f + 0x18, 0);
         e.mem.set_u32(f + 0x50, t + CACHED_PROGRAMS);
-        if ni_t_fixed_string_map_base_get_at(
-            e,
-            Ptr::new(t + CACHED_PROGRAMS),
-            Ptr::new(f + 0x2c),
-            Ptr::new(f + 0x18),
-        ) {
+        if e.call(0x00ee_8e90, &args![t + CACHED_PROGRAMS, f + 0x2c, f + 0x18])
+            .bool()
+        {
             e.mem.set_u8(f + 0x20, 1);
         }
         let found = e.mem.u32(f + 0x18);

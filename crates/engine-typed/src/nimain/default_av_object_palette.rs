@@ -44,7 +44,6 @@ const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
 const FIXED_STRING_FROM_CHARS: u32 = 0x00a5_b690;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const MAP_REMOVE_AT: u32 = 0x00aa_0250;
-const MAP_GET_FIRST_POS: u32 = 0x00ee_8ac0;
 const SPRINTF: u32 = 0x00ec_623a;
 
 const SLOT_IS_NODE: u32 = 0x0c;
@@ -236,7 +235,11 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         return true;
     }
     let map = base + FIELD_MAP;
-    let first = e.call(MAP_GET_FIRST_POS, &args![map]).u32();
+    let first = typed_call!(
+        super::FAMILY,
+        0x00ee_8ac0,
+        super::gpu_program_cache::map_get_first_pos(e, Ptr::new(map))
+    );
     if first == 0 {
         return true;
     }

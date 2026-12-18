@@ -406,6 +406,39 @@ pub(super) fn cstr_equal(e: &Engine, mut a: u32, mut b: u32) -> bool {
     }
 }
 
+/// Moves `size` bytes through a binary stream channel (`position +4`, `read +8`, `write +0xc`)
+/// with element sizes at `sizes_slot` (`count` entries), advancing its position by the returned count.
+pub(super) fn binary_stream_transfer(
+    e: &mut Engine,
+    channel: u32,
+    write: bool,
+    buffer: u32,
+    size: u32,
+    sizes_slot: u32,
+    count: u32,
+) {
+    let function = e.mem.u32(channel.wrapping_add(if write { 0xc } else { 8 }));
+    let moved = e
+        .call(function, &args![channel, buffer, size, sizes_slot, count])
+        .u32();
+    let position = e.mem.u32(channel.wrapping_add(4)).wrapping_add(moved);
+    e.mem.set_u32(channel.wrapping_add(4), position);
+}
+
+/// Single-element `binary_stream_transfer`, storing `element_size` into `size_slot` first.
+pub(super) fn binary_stream_io_one(
+    e: &mut Engine,
+    channel: u32,
+    write: bool,
+    buffer: u32,
+    size: u32,
+    size_slot: u32,
+    element_size: u32,
+) {
+    e.mem.set_u32(size_slot, element_size);
+    binary_stream_transfer(e, channel, write, buffer, size, size_slot, 1);
+}
+
 /// Moves `size` bytes through `stream`'s binary input (`+0x24c`) or output (`+0x250`) with
 /// element sizes at `sizes_slot` (`count` entries), advancing the binary stream position (+4).
 pub(super) fn stream_io(
@@ -418,12 +451,7 @@ pub(super) fn stream_io(
     count: u32,
 ) {
     let channel = e.mem.u32(stream.addr() + if write { 0x250 } else { 0x24c });
-    let function = e.mem.u32(channel + if write { 0xc } else { 8 });
-    let moved = e
-        .call(function, &args![channel, buffer, size, sizes_slot, count])
-        .u32();
-    let position = e.mem.u32(channel + 4).wrapping_add(moved);
-    e.mem.set_u32(channel + 4, position);
+    binary_stream_transfer(e, channel, write, buffer, size, sizes_slot, count);
 }
 
 /// Single-element `stream_io` storing `element_size` into `size_slot` first.

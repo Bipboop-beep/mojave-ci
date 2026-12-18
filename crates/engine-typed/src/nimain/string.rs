@@ -16,7 +16,7 @@ const NEG_LENGTH: u32 = 0x04;
 /// `"-0"` in `.rdata`, used by `ToFloat` to distinguish explicit zero from parse failure.
 const MINUS_OR_ZERO: u32 = 0x0109_ec00;
 
-fn cstr_len(e: &Engine, text: u32) -> u32 {
+pub(super) fn cstr_len(e: &Engine, text: u32) -> u32 {
     u32::try_from(e.mem.cstr(text).len()).unwrap_or(u32::MAX)
 }
 

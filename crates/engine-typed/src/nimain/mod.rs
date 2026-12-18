@@ -53,6 +53,7 @@ pub mod frustum;
 pub mod geometry;
 pub mod geometry_data;
 pub mod geometry_group_manager;
+pub mod gpu_program_cache;
 pub mod helpers;
 pub mod image_converter;
 pub mod integer_extra_data;
@@ -192,6 +193,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(geometry::funcs());
     all.extend(geometry_data::funcs());
     all.extend(geometry_group_manager::funcs());
+    all.extend(gpu_program_cache::funcs());
     all.extend(image_converter::funcs());
     all.extend(integer_extra_data::funcs());
     all.extend(integers_extra_data::funcs());
