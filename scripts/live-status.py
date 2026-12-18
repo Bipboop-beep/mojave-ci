@@ -63,7 +63,10 @@ def claims():
 
 
 def branches(now):
-    """Fork branches with commits main lacks, newest first, committed in the last RECENT."""
+    """Fork branches with commits main lacks, newest first, committed in the last RECENT. A squash
+    merge leaves its branch's commits off main, so a branch whose head a merged pull request had
+    counts as landed."""
+    merged = {p["head"]["sha"] for p in api(f"repos/{FORK}/pulls?state=closed&per_page=100") if p.get("merged_at")}
     query = """query { repository(owner: "phase-1ne", name: "nv-rs") {
       refs(refPrefix: "refs/heads/", first: 100, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) {
         nodes { name compare(headRef: "main") { behindBy }
@@ -74,7 +77,7 @@ def branches(now):
         c = r["target"]
         # compare(headRef: main) from the branch: behindBy counts the branch's commits main lacks.
         unmerged = (r.get("compare") or {}).get("behindBy", 0)
-        if NOT_WORK.match(r["name"]) or not unmerged or now - when(c["committedDate"]) > RECENT:
+        if NOT_WORK.match(r["name"]) or not unmerged or c["oid"] in merged or now - when(c["committedDate"]) > RECENT:
             continue
         a = c["author"]
         found.append({"name": r["name"], "sha": c["oid"], "t": c["committedDate"], "subject": c["messageHeadline"],
