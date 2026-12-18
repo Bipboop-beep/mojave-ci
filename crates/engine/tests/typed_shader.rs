@@ -33,6 +33,10 @@ mod constant_map;
 mod creators;
 #[path = "typed_shader/d3d_creators_buffers.rs"]
 mod d3d_creators_buffers;
+#[path = "typed_shader/d3d_dx9_render_state.rs"]
+mod d3d_dx9_render_state;
+#[path = "typed_shader/d3d_index_buffers_and_textures.rs"]
+mod d3d_index_buffers_and_textures;
 #[path = "typed_shader/d3d_pass_cache.rs"]
 mod d3d_pass_cache;
 #[path = "typed_shader/d3d_render_state.rs"]
@@ -3323,7 +3327,6 @@ fn render_stand_ins(e: &mut Engine) {
         0x00e6_d780,
         0x00e8_bf90,
         0x00e8_c1e0,
-        0x00e8_f200,
         0x0043_b300,
         0x00a7_b850,
         0x00a7_5f10,
@@ -3396,6 +3399,8 @@ fn render_standard_typed_draw() {
     .setup(|e, c| {
         let w = world_with(e, true);
         render_stand_ins(e);
+        let ib_manager = e.mem.alloc(0x4c);
+        set(e, w.renderer + 0x8c0, ib_manager);
         let vt = vtable(e, &[(0x6c, 0x00e8_12f0)]);
         set(e, w.shader, vt);
         let pass = w.passes[0];

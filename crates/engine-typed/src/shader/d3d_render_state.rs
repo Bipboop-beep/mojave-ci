@@ -54,7 +54,7 @@ fn channel_byte(value: f64) -> u32 {
     i32_to_bits(fistp_chop(value)) & 0xff
 }
 
-fn pack_fog_color(e: &Engine, red_bits: u32, green_bits: u32, blue_bits: u32) -> u32 {
+pub(super) fn pack_fog_color(e: &Engine, red_bits: u32, green_bits: u32, blue_bits: u32) -> u32 {
     let scale = x87_load64(e.mem.u64(COLOUR_SCALE_255));
     let red = x87_mul(x87_load32(red_bits), scale);
     let mut packed = (0xffff_ff00 | channel_byte(red)) << 8;
