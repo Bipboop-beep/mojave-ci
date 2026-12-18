@@ -116,6 +116,7 @@ pub mod texture;
 pub mod texture_codec;
 pub mod texture_effect;
 pub mod texture_transform;
+pub mod texturing_property;
 pub mod time_controller;
 pub mod transform;
 pub mod tri_based_geom;
@@ -242,6 +243,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(texture_codec::funcs());
     all.extend(texture_effect::funcs());
     all.extend(texture_transform::funcs());
+    all.extend(texturing_property::funcs());
     all.extend(time_controller::funcs());
     all.extend(transform::funcs());
     all.extend(tri_based_geom::funcs());

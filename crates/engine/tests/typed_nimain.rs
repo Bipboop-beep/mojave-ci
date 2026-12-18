@@ -193,6 +193,8 @@ mod texture_codec;
 mod texture_effect;
 #[path = "typed_nimain/texture_transform.rs"]
 mod texture_transform;
+#[path = "typed_nimain/texturing_property.rs"]
+mod texturing_property;
 #[path = "typed_nimain/time_controller.rs"]
 mod time_controller;
 #[path = "typed_nimain/transform.rs"]
