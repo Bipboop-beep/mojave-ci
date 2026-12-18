@@ -93,6 +93,7 @@ pub mod state;
 pub mod tall_grass;
 pub mod tasks;
 pub mod textures;
+pub mod tile;
 
 use effects::forward_to_effect_0;
 use geometry::{eye_pos_words, lights_words};
@@ -1050,6 +1051,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_xenon_decl::funcs());
     all.extend(image_space::funcs());
     all.extend(passes_2x::funcs());
+    all.extend(tile::funcs());
     all
 }
 

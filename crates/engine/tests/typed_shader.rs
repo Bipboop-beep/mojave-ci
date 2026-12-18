@@ -106,6 +106,8 @@ mod sky_property;
 mod tall_grass;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
+#[path = "typed_shader/tile.rs"]
+mod tile;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;
