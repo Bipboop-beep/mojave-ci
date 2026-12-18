@@ -45,7 +45,7 @@ const VIEW_PROJECTION: u32 = 0xa00;
 const INVERSE_VIEW: u32 = 0xa40;
 
 /// `FLD dword` then `FSTP dword` of the float at `at`: its bits, a signalling NaN quieted.
-fn copy_float(e: &Engine, at: u32) -> u32 {
+pub(crate) fn copy_float(e: &Engine, at: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(at))
 }
 
@@ -78,7 +78,7 @@ fn invert_transpose(e: &mut Engine, matrix: u32, inverse: bool, transpose: bool)
 }
 
 /// Four float bit patterns at `at`.
-fn store_vector(e: &mut Engine, at: u32, values: [u32; 4]) {
+pub(crate) fn store_vector(e: &mut Engine, at: u32, values: [u32; 4]) {
     for (i, value) in (0u32..).zip(values) {
         e.set_global(at.wrapping_add(4 * i), value);
     }
@@ -86,7 +86,7 @@ fn store_vector(e: &mut Engine, at: u32, values: [u32; 4]) {
 
 /// A 32-bit dimension as `FILD` takes it (2^32 added, `FADD` of the float at `01099378`, when negative as a signed
 /// word), stored as a float.
-fn unsigned_to_float(e: &Engine, word: u32) -> u32 {
+pub(crate) fn unsigned_to_float(e: &Engine, word: u32) -> u32 {
     #[allow(clippy::cast_possible_wrap)]
     let signed = word as i32;
     let mut value = f64::from(signed);

@@ -181,7 +181,7 @@ fn set_data_source(e: &mut Engine, entry: u32, size: u32, source: u32, copy: boo
 fn new_entry(e: &mut Engine) -> u32 {
     let block = e.call(NI_ALLOCATE_00AA13E0, &args![0x38u32]).u32();
     if block != 0 {
-        ni_shader_constant_map_entry_ni_shader_constant_map_entry(e, Ptr::new(block)).addr()
+        e.call(0x00e8_1ba0, &args![block]).u32()
     } else {
         0
     }
@@ -248,7 +248,7 @@ pub fn ni_shader_constant_map_entry_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00e81c00(e, this);
+    e.call(0x00e8_1c00, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0x38u32]);
     }
@@ -417,9 +417,9 @@ pub fn ni_t_array_add_first_empty(e: &mut Engine, this: Ptr, element: Ptr) -> u3
     let size = u32::from(size);
     if size >= u32::from(e.mem.u16(array + 8)) {
         let grow = u32::from(e.mem.u16(array + 0xe));
-        fn_00e87510(e, this, grow + size);
+        e.call(0x00e8_7510, &args![this, grow + size]);
     }
-    ni_t_array_set_at(e, this, size, Ptr::new(element));
+    e.call(0x00e8_6f40, &args![this, size, element]);
     size
 }
 
@@ -435,7 +435,7 @@ fn insert_into(e: &mut Engine, this: Ptr, array: u32, entry: Ptr) -> u32 {
         if entry != 0 {
             interlocked_increment(e, entry + 4);
         }
-        let index = ni_t_array_add_first_empty(e, Ptr::new(base + array), local);
+        let index = e.call(0x00e8_7800, &args![base + array, local]).u32();
         let failed = index == 0xffff_ffff;
         if entry != 0 {
             release_object(e, entry);
@@ -3201,7 +3201,7 @@ pub fn ni_d3d_shader_constant_map_set_constant_constant(
     entry: u32,
     _unused_3: u32,
 ) -> u32 {
-    let data = ni_d3d_shader_constant_map_map_constant_value(e, Ptr::new(entry));
+    let data = e.call(0x00e8_3a90, &args![entry]).u32();
     if data == 0 {
         return 1;
     }
@@ -3243,7 +3243,7 @@ pub fn ni_d3d_shader_constant_map_remove_entry(e: &mut Engine, this: Ptr, key: u
             }
         }
         e.mem.set_u32(slot, 0);
-        ni_t_array_set_at(e, Ptr::new(t.wrapping_add(0xc)), index, Ptr::new(slot));
+        e.call(0x00e8_6f40, &args![t.wrapping_add(0xc), index, slot]);
     });
     e.mem.u32(t.wrapping_add(0x34))
 }
@@ -3434,13 +3434,15 @@ pub fn ni_d3d_shader_constant_map_add_attribute_entry(
     e.mem.set_u32(entry.wrapping_add(0x20), register_count);
     set_fixed_string(e, entry.wrapping_add(0x24), variable);
     if data_source != 0 {
-        fn_00e81ca0(
-            e,
-            Ptr::new(entry),
-            data_size,
-            data_stride,
-            data_source,
-            copy_data,
+        e.call(
+            0x00e8_1ca0,
+            &args![
+                entry,
+                data_size,
+                data_stride,
+                data_source,
+                u32::from(copy_data)
+            ],
         );
     }
     insert_or_delete(e, this.addr(), entry)
@@ -4139,14 +4141,12 @@ pub fn ni_d3d_shader_constant_map_set_attribute_constant(
     let found = if extra != 0 {
         let program_type = e.mem.u32(t.wrapping_add(8));
         let register = e.mem.u32(entry.wrapping_add(0x1c));
-        let next = ni_scm_extra_data_get_next_entry(
-            e,
-            Ptr::new(extra),
-            register,
-            eleventh,
-            program_type,
-            twelfth,
-        );
+        let next = e
+            .call(
+                0x00e8_1b60,
+                &args![extra, register, eleventh, program_type, twelfth],
+            )
+            .u32();
         let matches = next != 0 && {
             let name = e.call(NAME_OF_00A62660, &args![next]).u32();
             e.mem.u32(name) == e.mem.u32(key)
@@ -4169,14 +4169,13 @@ pub fn ni_d3d_shader_constant_map_set_attribute_constant(
         e.call(GET_EXTRA_DATA_00A5BDD0, &args![object, key]).u32()
     };
     let data = if found == 0 {
-        let data = ni_d3d_shader_constant_map_map_constant_value(e, Ptr::new(entry));
+        let data = e.call(0x00e8_3a90, &args![entry]).u32();
         if data == 0 {
             return 0x10;
         }
         data
     } else {
-        let data =
-            ni_d3d_shader_constant_map_map_attribute_value(e, Ptr::new(entry), Ptr::new(found));
+        let data = e.call(0x00e8_3840, &args![entry, found]).u32();
         if data == 0 {
             return 0x40;
         }
@@ -4302,22 +4301,26 @@ pub fn ni_d3d_shader_constant_map_set_object_constant(
         }
         let size = e.mem.u32(first).wrapping_mul(16);
         let mut result = 0u32;
-        let filled = ni_d3d_shader_constant_map_get_dynamic_effect_data(
-            e,
-            Ptr::new(EFFECT_DATA_0126F770),
-            size,
-            mapping,
-            Ptr::new(effect),
-            word_3,
-            word_4,
-            word_5,
-            word_6,
-            word_7,
-            effects,
-            Ptr::new(word_9),
-            Ptr::new(word_10),
-            word_11,
-        );
+        let filled = e
+            .call(
+                0x00e8_4ed0,
+                &args![
+                    EFFECT_DATA_0126F770,
+                    size,
+                    mapping,
+                    effect,
+                    word_3,
+                    word_4,
+                    word_5,
+                    word_6,
+                    word_7,
+                    effects,
+                    word_9,
+                    word_10,
+                    word_11
+                ],
+            )
+            .bool();
         if !filled {
             result = 0x60;
         }
@@ -4407,7 +4410,7 @@ pub fn ni_d3d_shader_constant_map_setup_attribute_constant_value(
     if extra == 0 {
         return 0x10;
     }
-    let data = ni_d3d_shader_constant_map_map_attribute_value(e, Ptr::new(entry), Ptr::new(extra));
+    let data = e.call(0x00e8_3840, &args![entry, extra]).u32();
     let kind = entry_type(e, entry);
     if kind == 3 {
         let value = e.mem.u32(data);
@@ -4433,17 +4436,9 @@ fn set_up_operand(
     let [word_3, word_4, word_5, word_6, word_7, word_8, word_9] = words;
     let kind = e.mem.u32(entry.wrapping_add(0x14)) & 0xf000_0000;
     let attribute = |e: &mut Engine| {
-        ni_d3d_shader_constant_map_setup_attribute_constant_value(
-            e,
-            this,
-            operand,
-            Ptr::new(entry),
-            word_3,
-            word_4,
-            word_5,
-            word_7,
-            word_8,
-            word_9,
+        e.call(
+            0x00e8_6ca0,
+            &args![this, operand, entry, word_3, word_4, word_5, word_7, word_8, word_9],
         );
     };
     match kind {
@@ -4452,28 +4447,19 @@ fn set_up_operand(
             let mapping = e
                 .call(LOOK_UP_PREDEFINED_MAPPING_TYPE_BY_KEY, &args![key])
                 .u32();
-            ni_d3d_shader_constant_map_setup_defined_constant_value(
-                e, this, operand, entry, word_3, word_4, word_5, word_6, word_7, word_8,
+            e.call(
+                0x00e8_5d10,
+                &args![this, operand, entry, word_3, word_4, word_5, word_6, word_7, word_8],
             );
             return Some(mapping);
         }
         0x4000_0000 => {
-            ni_d3d_shader_constant_map_setup_constant_constant_value(
-                e,
-                operand,
-                Ptr::new(entry),
-                word_9,
-            );
+            e.call(0x00e8_6a50, &args![operand, entry, word_9]);
         }
         0x3000_0000 => attribute(e),
         0x1000_0000 => {
             if second {
-                ni_d3d_shader_constant_map_setup_constant_constant_value(
-                    e,
-                    operand,
-                    Ptr::new(entry),
-                    word_9,
-                );
+                e.call(0x00e8_6a50, &args![operand, entry, word_9]);
             } else {
                 attribute(e);
             }
@@ -4544,26 +4530,25 @@ pub fn ni_d3d_shader_constant_map_set_operator_constant(
         );
         return 1;
     }
-    let operator_fn: fn(&mut Engine, u32, u32, u32, u32, u8, u8) -> u32 = match operator {
-        0x1000_0000 => ni_d3d_shader_constant_map_perform_operator_multiply,
-        0x2000_0000 => ni_d3d_shader_constant_map_perform_operator_divide,
-        0x3000_0000 => {
-            |e, p, n, a, b, inv, tr| fn_00e830f0(e, p, n, a, b, u32::from(inv), u32::from(tr))
-        }
-        0x4000_0000 => {
-            |e, p, n, a, b, inv, tr| fn_00e83320(e, p, n, a, b, u32::from(inv), u32::from(tr))
-        }
+    let op_addr = match operator {
+        0x1000_0000 => 0x00e8_2b40,
+        0x2000_0000 => 0x00e8_2e70,
+        0x3000_0000 => 0x00e8_30f0,
+        0x4000_0000 => 0x00e8_3320,
         _ => return 1,
     };
-    operator_fn(
-        e,
-        program,
-        entry,
-        first_type,
-        second_type,
-        inverse,
-        transpose,
+    e.call(
+        op_addr,
+        &args![
+            program,
+            entry,
+            first_type,
+            second_type,
+            u32::from(inverse),
+            u32::from(transpose)
+        ],
     )
+    .u32()
 }
 
 /// CRT `memset` (`00ec61c0`, `cdecl`: destination, value, size).
@@ -4664,13 +4649,15 @@ pub fn ni_d3d_shader_constant_map_setup_defined_constant_value(
             }
             // The flags go as whole stack words whose upper three bytes the code never
             // wrote; the callee reads only their low bytes.
-            ni_d3d_shader_constant_map_setup_texture_transform_matrix(
-                e,
-                Ptr::new(matrix),
-                Ptr::new(source),
-                u8::from(inverse),
-                u8::from(transpose),
-                4,
+            e.call(
+                0x00e8_3550,
+                &args![
+                    matrix,
+                    source,
+                    u32::from(inverse),
+                    u32::from(transpose),
+                    4u32
+                ],
             );
             9u32
         };
@@ -5080,7 +5067,7 @@ pub fn ni_d3d_shader_constant_map_get_dynamic_effect_data(
             true
         };
         let identity_out = |e: &mut Engine| {
-            fn_00e81b00(e, out, Ptr::new(identity));
+            e.call(0x00e8_1b00, &args![out, identity]);
             false
         };
         let zero_one = |e: &mut Engine| {
@@ -5097,7 +5084,7 @@ pub fn ni_d3d_shader_constant_map_get_dynamic_effect_data(
         };
         let light_matrix = |e: &mut Engine, from: u32, with: u32| {
             e.call(LIGHT_MATRIX_00B71A40, &args![second, from, with, ONE]);
-            fn_00e81b00(e, out, Ptr::new(second));
+            e.call(0x00e8_1b00, &args![out, second]);
             true
         };
         let inverted_eye = |e: &mut Engine| {
@@ -5232,7 +5219,7 @@ pub fn ni_d3d_shader_constant_map_get_dynamic_effect_data(
                 } else {
                     e.call(D3D_FROM_NI_00B799A0, &args![identity, l.wrapping_add(0x68)]);
                 }
-                fn_00e81b00(e, out, Ptr::new(identity));
+                e.call(0x00e8_1b00, &args![out, identity]);
                 true
             }
             13 => {
@@ -5255,7 +5242,7 @@ pub fn ni_d3d_shader_constant_map_get_dynamic_effect_data(
                     .u32()
                 };
                 e.call(D3D_FROM_NI_00B799A0, &args![second, product]);
-                fn_00e81b00(e, out, Ptr::new(second));
+                e.call(0x00e8_1b00, &args![out, second]);
                 true
             }
             14 => {

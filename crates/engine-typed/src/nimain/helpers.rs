@@ -56,7 +56,7 @@ pub(crate) fn empty_fixed_string(e: &Engine) -> u32 {
 }
 
 /// Increments a pooled `NiFixedString` handle's count (8 bytes before the characters) unless empty.
-pub(super) fn name_add_ref(e: &mut Engine, handle: u32) {
+pub(crate) fn name_add_ref(e: &mut Engine, handle: u32) {
     if handle != empty_fixed_string(e) {
         e.call(INTERLOCKED_INCREMENT, &args![handle.wrapping_sub(8)]);
     }
@@ -513,7 +513,7 @@ pub(super) fn read_u32_stream(e: &mut Engine, stream: Ptr, destination: u32, cou
 }
 
 /// Copies `count` 32-bit words from `from` to `to` (`REP MOVSD`).
-pub(super) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
+pub(crate) fn copy_words(e: &mut Engine, to: u32, from: u32, count: u32) {
     for i in 0..count {
         let word = e.mem.u32(from.wrapping_add(i.wrapping_mul(4)));
         e.mem.set_u32(to.wrapping_add(i.wrapping_mul(4)), word);
