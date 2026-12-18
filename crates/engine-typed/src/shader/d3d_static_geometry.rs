@@ -41,17 +41,7 @@ const BLOCK_DUMP_GLOBAL: u32 = 0x0126_fa30;
 const UNSHARED_GROUP_INSTANCE: u32 = 0x0126_fa34;
 const POOL_FLAG_GLOBAL: u32 = 0x0126_f0d0;
 
-const GEOMETRY_GROUP_CONSTRUCT: u32 = 0x00e9_86f0;
-const GEOMETRY_GROUP_DESTRUCT: u32 = 0x00e9_8710;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const SET_REGISTER: u32 = 0x00e9_41a0;
-const SET_FIND_BLOCK: u32 = 0x00e9_41d0;
-const SET_INSERT_BLOCK: u32 = 0x00e9_4220;
-const BLOCK_RELEASE: u32 = 0x00e9_42d0;
-const SET_DESTRUCT: u32 = 0x00e9_43c0;
-const SET_NEW_BLOCK: u32 = 0x00e9_4580;
-const BLOCK_FREE_CHIP: u32 = 0x00e9_8500;
-const BLOCK_ALLOCATE_CHIP: u32 = 0x00e9_8660;
 
 const SLOT_DELETE: u32 = 0x00;
 const SLOT_COM_ADD_REF: u32 = 0x04;
@@ -128,7 +118,11 @@ pub fn vb_set_destroy_block(e: &mut Engine, _this: Ptr, block: u32) {
         engine_core::native_draw::release(e, vertex_buffer);
         e.mem.set_u32(block.wrapping_add(FIELD_BLOCK_VB), 0);
     }
-    e.call(BLOCK_RELEASE, &args![block]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_42d0,
+        super::d3d_vb_blocks::vb_block_clear(e, Ptr::new(block))
+    );
     let next = e.mem.u32(block.wrapping_add(FIELD_BLOCK_NEXT));
     let previous = e.mem.u32(block.wrapping_add(FIELD_BLOCK_PREVIOUS));
     if next != 0 {
@@ -158,7 +152,11 @@ pub fn vb_set_free_chip(e: &mut Engine, this: Ptr, index: u32, chip_index: u32) 
         return;
     }
     let free_before = e.mem.u32(block.wrapping_add(FIELD_BLOCK_FREE_BYTES));
-    e.call(BLOCK_FREE_CHIP, &args![block, chip_index]);
+    let _: u32 = typed_call!(
+        super::FAMILY,
+        0x00e9_8500,
+        super::d3d_vb_blocks::vb_block_free_chunk(e, Ptr::new(block), chip_index)
+    );
     if free_before == e.mem.u32(block.wrapping_add(FIELD_BLOCK_FREE_BYTES)) {
         return;
     }
@@ -182,7 +180,11 @@ pub fn vb_set_free_chip(e: &mut Engine, this: Ptr, index: u32, chip_index: u32) 
         );
         return;
     }
-    e.call(SET_INSERT_BLOCK, &args![set, block]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_4220,
+        super::d3d_vb_blocks::vb_set_insert_block_sorted(e, Ptr::new(set), block)
+    );
 }
 
 // Typed from 00e94650
@@ -190,17 +192,33 @@ pub fn vb_set_allocate_chip(e: &mut Engine, this: Ptr, size: u32, new_block: u8)
     let set = this.addr();
     let mut block = 0u32;
     if new_block == 0 {
-        block = e.call(SET_FIND_BLOCK, &args![set, size]).u32();
+        block = typed_call!(
+            super::FAMILY,
+            0x00e9_41d0,
+            super::d3d_vb_blocks::vb_set_take_fitting_block(e, Ptr::new(set), size)
+        );
     }
     if block == 0 {
-        block = e.call(SET_NEW_BLOCK, &args![set, size]).u32();
+        block = typed_call!(
+            super::FAMILY,
+            0x00e9_4580,
+            super::d3d_vb_blocks::vb_set_create_block(e, Ptr::new(set), size)
+        );
         if block == 0 {
             return 0;
         }
     }
-    let chip = e.call(BLOCK_ALLOCATE_CHIP, &args![block, size]).u32();
+    let chip = typed_call!(
+        super::FAMILY,
+        0x00e9_8660,
+        super::d3d_vb_blocks::vb_block_alloc_chunk(e, Ptr::new(block), size)
+    );
     if e.mem.u32(block.wrapping_add(FIELD_BLOCK_FREE_BYTES)) > e.mem.u32(set.wrapping_add(0x30)) {
-        e.call(SET_INSERT_BLOCK, &args![set, block]);
+        typed_call!(
+            super::FAMILY,
+            0x00e9_4220,
+            super::d3d_vb_blocks::vb_set_insert_block_sorted(e, Ptr::new(set), block)
+        );
     }
     chip
 }
@@ -215,7 +233,11 @@ pub fn static_group_purge(e: &mut Engine, this: Ptr) {
         item = map_next(e, map, item);
         map_remove_at(e, map, key);
         if set != 0 {
-            e.call(SET_DESTRUCT, &args![set]);
+            typed_call!(
+                super::FAMILY,
+                0x00e9_43c0,
+                super::d3d_vb_blocks::vb_set_destruct(e, Ptr::new(set))
+            );
             ni_sized_delete(e, set, VB_SET_SIZE);
         }
     }
@@ -265,7 +287,11 @@ pub fn static_group_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
         SET_MAP_VTABLE,
         SET_MAP_BASE_VTABLE,
     );
-    e.call(GEOMETRY_GROUP_DESTRUCT, &args![group]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_8710,
+        super::d3d_vb_blocks::geometry_group_base_destruct(e, Ptr::new(group))
+    );
     if flags & 1 != 0 {
         ni_sized_delete(e, group, STATIC_GROUP_SIZE);
     }
@@ -308,7 +334,11 @@ pub fn block_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 // Typed from 00e94ab0
 pub fn static_group_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let group = this.addr();
-    e.call(GEOMETRY_GROUP_CONSTRUCT, &args![group]);
+    let _: Ptr = typed_call!(
+        super::FAMILY,
+        0x00e9_86f0,
+        super::d3d_vb_blocks::geometry_group_base_construct(e, Ptr::new(group))
+    );
     e.mem.set_u32(group, STATIC_GROUP_VTABLE);
     construct_map(
         e,
@@ -390,7 +420,11 @@ pub fn vb_set_create(
     e.mem.set_u32(set.wrapping_add(4), fvf);
     e.mem.set_u32(set.wrapping_add(8), flags);
     e.mem.set_u32(set, index);
-    e.call(SET_REGISTER, &args![set]);
+    let _: u32 = typed_call!(
+        super::FAMILY,
+        0x00e9_41a0,
+        super::d3d_vb_blocks::vb_set_desc_init_usage(e, set)
+    );
     set
 }
 
@@ -474,7 +508,11 @@ pub fn unshared_group_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
     if base == e.global::<u32>(UNSHARED_GROUP_INSTANCE) {
         e.set_global(UNSHARED_GROUP_INSTANCE, 0u32);
     }
-    e.call(GEOMETRY_GROUP_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_8710,
+        super::d3d_vb_blocks::geometry_group_base_destruct(e, this)
+    );
     if flags & 1 != 0 {
         ni_sized_delete(e, base, UNSHARED_GROUP_SIZE);
     }

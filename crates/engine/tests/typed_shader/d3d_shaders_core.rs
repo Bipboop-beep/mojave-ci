@@ -9,6 +9,7 @@ use engine_typed::shader::{
     d3d_default_shader, d3d_geometry_group, d3d_hlsl_shaders, d3d_shader, SHADER,
 };
 
+const INTERLOCKED_EXCHANGE: u32 = 0x00fd_f0e4;
 const INTERLOCKED_INC: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DEC: u32 = 0x00fd_f1c4;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -34,6 +35,11 @@ pub(super) fn setup_base(e: &mut Engine) -> u32 {
     ] {
         e.map(page, 0x1000);
     }
+    e.register(INTERLOCKED_EXCHANGE, |e, a| {
+        let old = e.mem.u32(a[0]);
+        e.mem.set_u32(a[0], a[1]);
+        old.into_ret()
+    });
     e.register(INTERLOCKED_INC, |e, a| {
         let next = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], next);
@@ -221,14 +227,14 @@ fn default_shader_pass_stages_and_misc() {
     .float_sweep(16)
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e8_8fc0, |_, _| Ret::default());
         let values = e.mem.alloc(0x18);
         for i in 0..6u32 {
             let f = if i % 2 == 0 { c.f32(0) } else { c.f32(1) };
             e.mem.set_u32(values + 4 * i, f.to_bits());
         }
         let stage = e.mem.alloc(0x68);
-        e.mem.set_u32(stage + 0x10, 0x5500);
+        let states = e.mem.alloc(0xb8);
+        e.mem.set_u32(stage + 0x10, states);
         vec![values, stage]
     })
     .run()
@@ -281,7 +287,7 @@ fn default_shader_pass_stages_and_misc() {
         e.mem.set_u32(0x011b_f55c, 8);
         e.mem.set_u32(0x011b_f560, 8);
         e.mem.set_u32(0x0126_f734, 1);
-        for addr in [0x00e8_8fc0, 0x00e8_90c0, 0x00e7_ecd0, 0x00ec_658f] {
+        for addr in [0x00e8_90c0, 0x00e7_ecd0, 0x00ec_658f] {
             e.register(addr, |_, _| Ret::default());
         }
         e.register(0x00c1_d790, |e, a| e.mem.alloc(4 * a[0].max(1)).into_ret());
@@ -296,7 +302,7 @@ fn default_shader_pass_stages_and_misc() {
         e.mem.set_u16(pass + 0x28, 4);
         e.mem.set_u16(pass + 0x2e, 2);
         let stage = e.mem.alloc(0x70);
-        let cache = e.mem.alloc(0x80);
+        let cache = e.mem.alloc(0xb8);
         e.mem.set_u32(stage + 0x10, cache);
         e.mem.set_u32(stage + 0x60, 0);
         let pool = e.mem.alloc(0x18);
@@ -365,13 +371,14 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::shader_constant_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0, 0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e9_89c0, |_, _| Ret::default());
+        e.register(0x00aa_10f0, |_, _| Ret::default());
         e.register(0x00aa_1460, |_, _| Ret::default());
-        vec![0x0e00_1000, c.word(0)]
+        let mgr = e.mem.alloc(0x8c);
+        vec![mgr, c.word(0)]
     })
     .run()
     .assert_same();
@@ -528,7 +535,7 @@ fn geometry_group_manager_all_eleven() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             setup_base(e);
-            for addr in [0x00e9_4290, 0x00aa_10f0, 0x00a7_f820] {
+            for addr in [0x00aa_10f0, 0x00a7_f820] {
                 e.register(addr, |_, _| Ret::default());
             }
             let g = e.mem.alloc(8);
@@ -591,7 +598,7 @@ fn geometry_group_manager_all_eleven() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         setup_base(e);
-        for addr in [0x00e9_4290, 0x00aa_10f0, 0x00a7_f820, 0x00aa_1460] {
+        for addr in [0x00aa_10f0, 0x00a7_f820, 0x00aa_1460] {
             e.register(addr, |_, _| Ret::default());
         }
         let mgr = e.mem.alloc(0x20);
@@ -612,12 +619,16 @@ fn geometry_group_manager_all_eleven() {
         let group = e.mem.alloc(0x20);
         let mode = c.word(1);
         let ret_group = if mode == 0 { 0 } else { group };
-        e.register_double(0x00e9_4d70, move |_, _| ret_group.into_ret());
+        e.mem.set_u32(0x0126_fa34, ret_group);
         e.mem.set_u32(0x0126_fa38, ret_group);
         e.register_double(0x00aa_13e0, move |_, a| {
-            (if a[0] == 0x1c { ret_group } else { 0 }).into_ret()
+            (if a[0] == 0x1c || a[0] == 0x0c {
+                ret_group
+            } else {
+                0
+            })
+            .into_ret()
         });
-        e.register(0x00e9_86f0, |_, a| a[0].into_ret());
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
         e.register(0x00ec_61c0, |e, a| {
             for i in 0..a[2] {
@@ -1325,7 +1336,6 @@ fn d3d_shader_lifecycle_and_setup() {
 fn d3d_shader_matrix_packers_rounding() {
     let setup_matrix_args = |e: &mut Engine, a: f32, b: f32| {
         setup_base(e);
-        e.register(0x00e8_8fc0, |_, _| Ret::default());
         let rotation = e.mem.alloc(0x24);
         for i in 0..9u32 {
             let v = if i % 2 == 0 { a } else { b };
@@ -1345,7 +1355,8 @@ fn d3d_shader_matrix_packers_rounding() {
             }
         }
         let stage = e.mem.alloc(0x68);
-        e.mem.set_u32(stage + 0x10, 0x5555);
+        let states = e.mem.alloc(0xb8);
+        e.mem.set_u32(stage + 0x10, states);
         vec![rotation, translation, stage, 1, matrices]
     };
 

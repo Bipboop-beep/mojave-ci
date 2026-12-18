@@ -7,8 +7,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 const MANAGER_VTABLE: u32 = 0x010e_f718;
 const MANAGER_SIZE: u32 = 0x1c;
-const SHARED_GROUP_CLEANUP: u32 = 0x00e9_4290;
-const MAKE_UNSHARED_GROUP: u32 = 0x00e9_4d70;
 const SET_REALLOC: u32 = 0x00a3_11e0;
 
 const PARTITION_STRIDE: u32 = 0x2c;
@@ -115,7 +113,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
             e.vcall(group, SLOT_GROUP_DELETE, &args![1u32]);
         }
     }
-    e.call(SHARED_GROUP_CLEANUP, &args![]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_4290,
+        super::d3d_vb_blocks::vb_free_pools_shutdown(e)
+    );
     let device = e.mem.u32(base.wrapping_add(0x10));
     if device != 0 {
         e.vcall(device, SLOT_COM_RELEASE, &args![]);
@@ -195,7 +197,11 @@ pub fn create_group(e: &mut Engine, this: Ptr, group_type: u32) -> u32 {
             0x00e9_4c00,
             super::d3d_static_geometry::static_group_create(e)
         ),
-        1 => e.call(MAKE_UNSHARED_GROUP, &args![]).u32(),
+        1 => typed_call!(
+            super::FAMILY,
+            0x00e9_4d70,
+            super::d3d_vb_blocks::unshared_geometry_group_create(e)
+        ),
         2 => typed_call!(
             super::FAMILY,
             0x00e9_5b10,

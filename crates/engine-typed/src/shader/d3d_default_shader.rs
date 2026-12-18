@@ -17,7 +17,6 @@ const RENDER_STATE_SETUP: u32 = 0x00e8_bb70;
 const PASS_LOAD: u32 = 0x00e8_04d0;
 const PASS_MAKE: u32 = 0x00e7_f5d0;
 const PASS_SETUP: u32 = 0x00e7_f430;
-const STAGE_STATE_SET: u32 = 0x00e8_8fc0;
 const UPDATE_PIPELINE_TAIL: u32 = 0x00e7_cac0;
 
 const CURRENT_PASS: u32 = 0x0126_f74c;
@@ -30,12 +29,21 @@ const SAVED_RENDER_STATES_OFFSET: u32 = 0x10;
 const RENDER_STATE_SLOT_SET: u32 = 0x68;
 const SAVED_VALUES_OFFSET: u32 = 0x124;
 
-const CONSTANT_MANAGER_DESTRUCT: u32 = 0x00e9_89c0;
 const CONSTANT_MANAGER_SIZE: u32 = 0x88;
 
 fn set_stage_state(e: &mut Engine, stage: u32, state: u32, value: u32) {
     let states = e.mem.u32(stage + 0x10);
-    e.call(STAGE_STATE_SET, &args![states, state, value, 0u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_8fc0,
+        super::d3d_stage_state_pool::stage_state_set_render_state(
+            e,
+            Ptr::new(states),
+            state,
+            value,
+            0u8
+        )
+    );
 }
 
 // Typed from 00e7c6b0
@@ -130,7 +138,17 @@ pub fn set_texture_transform_matrix(e: &mut Engine, values: Ptr, stage: Ptr) {
     let s = stage.addr();
     let states = e.mem.u32(s + 0x10);
     e.mem.set_u8(s + 0x5e, 1);
-    e.call(STAGE_STATE_SET, &args![states, 0x18u32, 2u32, 0u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_8fc0,
+        super::d3d_stage_state_pool::stage_state_set_render_state(
+            e,
+            Ptr::new(states),
+            0x18u32,
+            2u32,
+            0u8
+        )
+    );
     let v = values.addr();
     let load_quiet = |e: &Engine, i: u32| x87_quiet_bits(e.mem.u32(v + 4 * i));
     for (i, offset) in [(0u32, 0x1cu32), (1, 0x2c), (2, 0x3c)] {
@@ -256,7 +274,17 @@ pub fn default_shader_add_texture_stage(e: &mut Engine, this: Ptr, map: u32, ind
         if texture != 0 {
             let states = e.mem.u32(stage + 0x10);
             e.mem.set_u32(stage + 8, texture);
-            e.call(STAGE_STATE_SET, &args![states, 0xbu32, index, 0u32]);
+            typed_call!(
+                super::FAMILY,
+                0x00e8_8fc0,
+                super::d3d_stage_state_pool::stage_state_set_render_state(
+                    e,
+                    Ptr::new(states),
+                    0xbu32,
+                    index,
+                    0u8
+                )
+            );
             for (state, value) in [(1u32, 2u32), (2, 2), (3, 1), (4, 3), (5, 2)] {
                 set_stage_state(e, stage, state, value);
             }
@@ -282,7 +310,17 @@ pub fn default_shader_add_texture_stage(e: &mut Engine, this: Ptr, map: u32, ind
             if transform == 0 {
                 let states = e.mem.u32(stage + 0x10);
                 e.mem.set_u8(stage + 0x5e, 0);
-                e.call(STAGE_STATE_SET, &args![states, 0x18u32, 0u32, 0u32]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00e8_8fc0,
+                    super::d3d_stage_state_pool::stage_state_set_render_state(
+                        e,
+                        Ptr::new(states),
+                        0x18u32,
+                        0u32,
+                        0u8
+                    )
+                );
             } else {
                 let matrix = typed_call!(
                     crate::nimain::FAMILY,
@@ -374,7 +412,11 @@ pub fn shader_constant_manager_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(CONSTANT_MANAGER_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_89c0,
+        super::d3d_renderer_helpers::constant_desc_base_destruct(e, this)
+    );
     if flags & 1 != 0 {
         ni_sized_delete(e, this.addr(), CONSTANT_MANAGER_SIZE);
     }

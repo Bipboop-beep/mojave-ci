@@ -420,7 +420,7 @@ pub fn fn_00e89560(e: &mut Engine, this: Ptr) {
     }
     let next = e.mem.u32(base.wrapping_add(8));
     if next != 0 {
-        fn_00e89560(e, Ptr::new(next));
+        e.call(0x00e8_9560, &args![next]);
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, next]);
     }
 }
@@ -430,7 +430,7 @@ pub fn fn_00e89560(e: &mut Engine, this: Ptr) {
 /// pool's block, `thiscall` with the flags: `00e89560`, then with bit 0 set the block given back
 /// to the memory manager. Answers `this`.
 pub fn fn_00e89440(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e89560(e, this);
+    e.call(0x00e8_9560, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }
@@ -483,7 +483,7 @@ pub fn fn_00e894b0(e: &mut Engine, this: Ptr, growth: u32) {
         e.mem.set_u32(block + 4, growth);
         e.mem.set_u32(block + 8, 0);
         if growth != 0 {
-            let items = fn_00e89460(e, growth);
+            let items = e.call(0x00e8_9460, &args![growth]).u32();
             e.mem.set_u32(block, items);
         } else {
             e.mem.set_u32(block, 0);
@@ -536,7 +536,7 @@ pub fn fn_00e895a0(e: &mut Engine, this: Ptr) {
         }
         let next = e.mem.u32(chain.wrapping_add(8));
         if next != 0 {
-            fn_00e89440(e, Ptr::new(next), 1);
+            e.call(0x00e8_9440, &args![next, 1u32]);
         }
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, chain]);
     }
@@ -554,7 +554,7 @@ pub fn fn_00e89630(e: &mut Engine) -> u32 {
     let pool = e.mem.u32(ITEM_POOL_0126F9A0);
     if e.mem.u32(pool.wrapping_add(8)) == 0 {
         let growth = e.mem.u32(pool.wrapping_add(0x10));
-        fn_00e894b0(e, Ptr::new(pool), growth);
+        e.call(0x00e8_94b0, &args![pool, growth]);
         let growth = e.mem.u32(pool.wrapping_add(0x10));
         e.mem
             .set_u32(pool.wrapping_add(0x10), growth.wrapping_add(growth));
@@ -577,7 +577,7 @@ pub fn fn_00e89630(e: &mut Engine) -> u32 {
 pub fn fn_00e89740(e: &mut Engine) {
     let pool = e.mem.u32(ITEM_POOL_0126F9A0);
     if pool != 0 {
-        fn_00e895a0(e, Ptr::new(pool));
+        e.call(0x00e8_95a0, &args![pool]);
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, pool]);
     }
 }

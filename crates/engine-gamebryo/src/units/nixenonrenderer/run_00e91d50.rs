@@ -86,7 +86,7 @@ pub fn fn_00e91dc0(e: &mut Engine) {
     }
     e.mem.set_u8(SETUP_STARTED, 1);
     for key in [0x15u32, 0x16, 0x19, 0x18, 0x17] {
-        fn_00e91d50(e, key);
+        e.call(0x00e9_1d50, &args![key]);
     }
     for step in STEPS {
         e.call(step, &args![]);

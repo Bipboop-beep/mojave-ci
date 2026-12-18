@@ -46,7 +46,6 @@ const RENDER_STATE_GROUP_REMOVE: u32 = 0x00e7_f550;
 const STATE_TABLE_GET: u32 = 0x00e7_f7c0;
 const PASS_SET_STATE: u32 = 0x00b7_1a10;
 const PASS_SET_PROGRAM_TYPE_2: u32 = 0x00b8_0600;
-const STAGE_UPDATE: u32 = 0x00e8_d890;
 
 const SLOT_RENDER_STATE_2C: u32 = 0x2c;
 const SLOT_SET_SHADER_DECL: u32 = 0xc0;
@@ -770,7 +769,13 @@ pub fn fragment_shader_update_pipeline(
             let stage = e.mem.u32(stages.wrapping_add(index.wrapping_mul(4)));
             if stage != 0 {
                 let word = e.mem.u32(a4.wrapping_add(0x14));
-                e.call(STAGE_UPDATE, &args![this, stage, word, a5]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00e8_d890,
+                    super::d3d_stage_state_pool::fragment_shader_setup_texture_stage(
+                        e, this, stage, word, a5
+                    )
+                );
             }
             index += 1;
         }

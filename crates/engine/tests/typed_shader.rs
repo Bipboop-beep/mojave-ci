@@ -41,8 +41,12 @@ mod d3d_shader_decl_interface;
 mod d3d_shader_factory;
 #[path = "typed_shader/d3d_shaders_core.rs"]
 mod d3d_shaders_core;
+#[path = "typed_shader/d3d_stage_pool_and_vb.rs"]
+mod d3d_stage_pool_and_vb;
 #[path = "typed_shader/d3d_static_fragment.rs"]
 mod d3d_static_fragment;
+#[path = "typed_shader/d3d_vb_blocks_and_helpers.rs"]
+mod d3d_vb_blocks_and_helpers;
 #[path = "typed_shader/d3d_xenon_misc.rs"]
 mod d3d_xenon_misc;
 #[path = "typed_shader/distant_tree.rs"]

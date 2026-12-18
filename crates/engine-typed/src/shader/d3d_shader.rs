@@ -22,7 +22,6 @@ const GET_SHADER_IMPL: u32 = 0x00cc_0760;
 const RENDERER_RELEASE_SHADER: u32 = 0x00e7_5310;
 const RELEASE_STATE_BLOCK: u32 = 0x00e7_f6b0;
 const RENDERER_SETUP_SKINNED: u32 = 0x00e6_fda0;
-const SET_STAGE_STATE: u32 = 0x00e8_8fc0;
 
 const SHADER_MATRIX_FUNCTIONS: [u32; 5] = [
     0x00e8_0860,
@@ -133,11 +132,32 @@ fn clear_column(e: &mut Engine, stage: u32) {
 }
 
 fn set_texcoord_states(e: &mut Engine, stage: u32, extra: u32, first: u32, flag: u8, second: u32) {
+    let extra_byte = super::low8(extra);
     let target = e.mem.u32(stage.wrapping_add(0x10));
-    e.call(SET_STAGE_STATE, &args![target, 0xbu32, first, extra]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_8fc0,
+        super::d3d_stage_state_pool::stage_state_set_render_state(
+            e,
+            Ptr::new(target),
+            0xbu32,
+            first,
+            extra_byte
+        )
+    );
     let target = e.mem.u32(stage.wrapping_add(0x10));
     e.mem.set_u8(stage.wrapping_add(0x5e), flag);
-    e.call(SET_STAGE_STATE, &args![target, 0x18u32, second, extra]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_8fc0,
+        super::d3d_stage_state_pool::stage_state_set_render_state(
+            e,
+            Ptr::new(target),
+            0x18u32,
+            second,
+            extra_byte
+        )
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -375,13 +395,34 @@ pub fn pack_world_perspective_matrix(
     extra: u32,
     matrices: u32,
 ) {
+    let extra_byte = super::low8(extra);
     let target = e.mem.u32(stage.wrapping_add(0x10));
-    e.call(SET_STAGE_STATE, &args![target, 0xbu32, 0x20000u32, extra]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_8fc0,
+        super::d3d_stage_state_pool::stage_state_set_render_state(
+            e,
+            Ptr::new(target),
+            0xbu32,
+            0x20000u32,
+            extra_byte
+        )
+    );
     let flags = e.mem.u32(TRANSFORM_FLAGS_GLOBAL);
     let flag = u8::from(flags != 0 && flags != 0x100);
     e.mem.set_u8(stage.wrapping_add(0x5e), flag);
     let target = e.mem.u32(stage.wrapping_add(0x10));
-    e.call(SET_STAGE_STATE, &args![target, 0x18u32, flags, extra]);
+    typed_call!(
+        super::FAMILY,
+        0x00e8_8fc0,
+        super::d3d_stage_state_pool::stage_state_set_render_state(
+            e,
+            Ptr::new(target),
+            0x18u32,
+            flags,
+            extra_byte
+        )
+    );
     let (r, m) = (rotation, matrices);
     let elements = [
         (

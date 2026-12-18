@@ -173,7 +173,7 @@ pub fn fn_00e8ceb0(e: &mut Engine, this: Ptr) {
 /// one word (the flags): the destructor `00e8ceb0`, then with bit 0 set the 0x100 bytes freed
 /// (`00aa1460`). Answers `this`.
 pub fn fn_00e8d200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00e8ceb0(e, this);
+    e.call(0x00e8_ceb0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x100u32]);
     }

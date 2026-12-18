@@ -7,17 +7,9 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{d3d_fragment_shader, d3d_static_geometry, SHADER};
 
-const GROUP_CONSTRUCT: u32 = 0x00e9_86f0;
-const GROUP_DESTRUCT: u32 = 0x00e9_8710;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const SET_REGISTER: u32 = 0x00e9_41a0;
-const SET_FIND_BLOCK: u32 = 0x00e9_41d0;
-const SET_INSERT_BLOCK: u32 = 0x00e9_4220;
-const BLOCK_RELEASE: u32 = 0x00e9_42d0;
-const SET_DESTRUCT: u32 = 0x00e9_43c0;
-const SET_NEW_BLOCK: u32 = 0x00e9_4580;
-const BLOCK_FREE_CHIP: u32 = 0x00e9_8500;
-const BLOCK_ALLOCATE_CHIP: u32 = 0x00e9_8660;
+const ARRAY_ADD: u32 = 0x00a6_4330;
+const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 
 const MEM_ALLOC: u32 = 0x00aa_3e40;
 const MEM_FREE: u32 = 0x00aa_4060;
@@ -34,8 +26,11 @@ const IS_KIND_OF: u32 = 0x0043_b300;
 fn setup_static_world(e: &mut Engine) {
     setup_base(e);
     e.map(0x011c_0000, 0x1000);
+    e.map(0x011c_1000, 0x1000);
+    e.mem.set_u32(0x011c_0cdc, 1);
     e.mem.set_u32(0x011c_0ce0, 0x8000);
     e.mem.set_u32(0x011c_0ce4, 0x40);
+    e.mem.set_u32(0x011c_1118, 1);
     e.mem.set_u32(0x011b_f558, 1);
     e.register(MEM_ALLOC, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
     e.register(MEM_FREE, |_, _| Ret::default());
@@ -49,15 +44,11 @@ fn setup_static_world(e: &mut Engine) {
         }
         a[0].into_ret()
     });
-    e.register(GROUP_CONSTRUCT, |_, a| a[0].into_ret());
-    e.register(GROUP_DESTRUCT, |_, _| Ret::default());
     e.register(MAP_REMOVE_AT, |_, _| 1u32.into_ret());
     e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
     e.register(MAP_SET_AT, |_, _| Ret::default());
-    e.register(SET_REGISTER, |_, _| Ret::default());
-    e.register(SET_INSERT_BLOCK, |_, _| Ret::default());
-    e.register(SET_DESTRUCT, |_, _| Ret::default());
-    e.register(BLOCK_RELEASE, |_, _| Ret::default());
+    e.register(ARRAY_ADD, |_, _| 0u32.into_ret());
+    e.register(ARRAY_SET_AT, |_, _| Ret::default());
 }
 
 #[test]
@@ -134,22 +125,27 @@ fn vb_set_list_destroy_free_and_allocate() {
         d3d_static_geometry::vb_set_free_chip(Ptr, u32, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(&[ARRAY_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
         let mode = c.word(0);
-        let delta = if mode <= 1 { 0u32 } else { 0x10 };
-        e.register_double(BLOCK_FREE_CHIP, move |e, a| {
-            let v = e.mem.u32(a[0] + 0x24).wrapping_add(delta);
-            e.mem.set_u32(a[0] + 0x24, v);
-            Ret::default()
-        });
         let set = e.mem.alloc(0x34);
         let blocks = e.mem.alloc(0x10);
         let block = e.mem.alloc(0x44);
+        let chunks = e.mem.alloc(0x10);
+        if mode >= 2 {
+            let chunk = e.mem.alloc(0x20);
+            e.mem.set_u32(chunk + 0x0c, 0x70);
+            e.mem.set_u32(chunk + 0x14, 0x10);
+            e.mem.set_u32(chunks + 12, chunk);
+        }
         e.mem.set_u32(block + 0x0c, 0x100);
+        e.mem.set_u32(block + 0x20, 0x80);
+        e.mem.set_u32(block + 0x24, 0x80);
         e.mem
-            .set_u32(block + 0x28, if mode == 3 { 0x100 } else { 0x80 });
+            .set_u32(block + 0x28, if mode == 3 { 0xf0 } else { 0x70 });
+        e.mem.set_u32(block + 0x30, chunks);
         if mode != 0 {
             e.mem.set_u32(blocks + 4, block);
         }
@@ -167,23 +163,31 @@ fn vb_set_list_destroy_free_and_allocate() {
         d3d_static_geometry::vb_set_allocate_chip(Ptr, u32, u8) -> u32
     ))
     .family(&SHADER)
+    .goes_by_address(&[NI_NEW])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
         let mode = c.word(0);
+        let dev = e.mem.alloc(8);
+        e.mem.set_u32(dev, OBJ_VT);
+        e.register_double(OBJ_SLOT_BASE + 0x68, move |e, a| {
+            if mode == 3 {
+                0x8876_0001u32.into_ret()
+            } else {
+                e.mem.set_u32(a[5], 0x0e0b_0000);
+                Ret::default()
+            }
+        });
         let set = e.mem.alloc(0x34);
+        e.mem.set_u32(set + 0x0c, 0x80);
+        e.mem.set_u32(set + 0x10, dev);
         e.mem.set_u32(set + 0x30, 0x100);
-        let found = e.mem.alloc(0x44);
-        e.mem.set_u32(found + 0x24, 0x200);
-        let fresh = e.mem.alloc(0x44);
-        e.mem.set_u32(fresh + 0x24, 0x80);
-        e.register_double(SET_FIND_BLOCK, move |_, _| {
-            (if mode == 0 { found } else { 0 }).into_ret()
-        });
-        e.register_double(SET_NEW_BLOCK, move |_, _| {
-            (if mode == 3 { 0 } else { fresh }).into_ret()
-        });
-        e.register(BLOCK_ALLOCATE_CHIP, |_, a| (a[0] + 4).into_ret());
+        if mode == 0 {
+            let found = e.mem.alloc(0x44);
+            e.mem.set_u32(found + 0x24, 0x200);
+            e.mem.set_u32(found + 0x28, 0x200);
+            e.mem.set_u32(set + 0x2c, found);
+        }
         vec![set, 0x40, u32::from(mode == 2)]
     })
     .run()
@@ -280,21 +284,24 @@ fn static_group_lifecycle_objects_and_chips() {
         d3d_static_geometry::static_group_release_chip(Ptr, Ptr, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(&[ARRAY_SET_AT])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         setup_static_world(e);
-        e.register(BLOCK_FREE_CHIP, |_, _| Ret::default());
         let set = e.mem.alloc(0x34);
         let blocks = e.mem.alloc(0x10);
         let block = e.mem.alloc(0x44);
+        let chunks = e.mem.alloc(0x10);
         e.mem.set_u32(block, set);
         e.mem.set_u32(block + 4, 1);
+        e.mem.set_u32(block + 0x30, chunks);
         e.mem.set_u32(blocks + 4, block);
         e.mem.set_u32(set + 0x20, blocks);
         let chip_vb = e.mem.alloc(0x20);
         e.mem.set_u32(chip_vb, 2);
         e.mem.set_u32(chip_vb + 4, block);
         e.mem.set_u32(chip_vb + 8, 0x5200);
+        e.mem.set_u32(chunks + 8, chip_vb);
         let chip_empty = e.mem.alloc(0x20);
         let chips = e.mem.alloc(0x0c);
         e.mem.set_u32(chips, chip_vb);
@@ -486,6 +493,12 @@ fn static_group_lifecycle_objects_and_chips() {
         e.mem.set_u32(data + 0x20, if mode == 0 { 2 } else { 1 });
         e.mem.set_u32(data + 0x24, strides);
         let held_set = e.mem.alloc(0x34);
+        let block = e.mem.alloc(0x44);
+        e.mem.set_u32(block + 0x24, 0x2000);
+        e.mem.set_u32(block + 0x28, 0x2000);
+        e.mem.set_u32(held_set + 0x10, dev);
+        e.mem.set_u32(held_set + 0x0c, 0x2000);
+        e.mem.set_u32(held_set + 0x2c, block);
         e.register_double(MAP_GET_AT, move |e, a| {
             if mode == 0 {
                 e.mem.set_u32(a[2], held_set);
@@ -494,12 +507,6 @@ fn static_group_lifecycle_objects_and_chips() {
                 0u32.into_ret()
             }
         });
-        let block = e.mem.alloc(0x44);
-        let chip = e.mem.alloc(0x20);
-        e.mem.set_u32(chip + 0x0c, 0x300);
-        e.register_double(SET_FIND_BLOCK, move |_, _| block.into_ret());
-        e.register_double(SET_NEW_BLOCK, move |_, _| block.into_ret());
-        e.register_double(BLOCK_ALLOCATE_CHIP, move |_, _| chip.into_ret());
         vec![group, data, u32::from(mode == 0)]
     })
     .run()
@@ -1208,20 +1215,26 @@ fn fragment_shader_passes_samplers_and_constants() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
-        e.register(0x00e8_d890, |_, _| Ret::default());
         e.register(0x00a8_f3e0, |_, _| 2u32.into_ret());
         if c.word(0) != 0 {
             let pass = e.mem.alloc(0x68);
             let stages = e.mem.alloc(0x0c);
-            e.mem.set_u32(stages, 0x0e10_0000);
-            e.mem.set_u32(stages + 8, 0x0e10_0100);
+            let s0 = e.mem.alloc(0x68);
+            let s1 = e.mem.alloc(0x68);
+            let c0 = e.mem.alloc(0xb8);
+            let c1 = e.mem.alloc(0xb8);
+            e.mem.set_u32(s0 + 0x10, c0);
+            e.mem.set_u32(s1 + 0x10, c1);
+            e.mem.set_u32(stages, s0);
+            e.mem.set_u32(stages + 8, s1);
             e.mem.set_u32(pass + 0x24, stages);
             e.mem.set_u32(pass + 0x18, 3);
             e.mem.set_u32(0x0126_f74c, pass);
         }
+        let this = e.mem.alloc(0x40);
         let geom = e.mem.alloc(0x18);
         e.mem.set_u32(geom + 0x14, 0x77);
-        vec![0x0e60_0000, 1, 2, 3, geom, 5, 6, 7]
+        vec![this, 1, 2, 3, geom, 5, 6, 7]
     })
     .run()
     .assert_same();

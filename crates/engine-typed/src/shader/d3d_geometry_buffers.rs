@@ -29,8 +29,6 @@ const TRISHAPE_RTTI: u32 = 0x011f_4a88;
 const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
-const GROUP_BASE_CONSTRUCT: u32 = 0x00e9_86f0;
-const GROUP_BASE_DESTRUCT: u32 = 0x00e9_8710;
 
 const BUFFER_DATA_SIZE: u32 = 0x54;
 const BUFFER_RECORD_SIZE: u32 = 0x18;
@@ -113,7 +111,13 @@ fn purge_buffer_map(e: &mut Engine, map: u32) {
     }
 }
 
-fn take_from_array(e: &mut Engine, data: u32, size: u32, count: u32, index: u32) -> Option<u32> {
+pub(super) fn take_from_array(
+    e: &mut Engine,
+    data: u32,
+    size: u32,
+    count: u32,
+    index: u32,
+) -> Option<u32> {
     if index >= u32::from(e.mem.u16(size)) {
         return None;
     }
@@ -196,7 +200,7 @@ pub(super) fn destruct_map(e: &mut Engine, map: u32, table: u32, base_table: u32
     ni_free(e, buckets);
 }
 
-fn delete_map(e: &mut Engine, this: Ptr, flags: u32, tables: &[u32]) -> Ptr {
+pub(super) fn delete_map(e: &mut Engine, this: Ptr, flags: u32, tables: &[u32]) -> Ptr {
     for &table in tables {
         map_level_down(e, this, table);
     }
@@ -659,7 +663,11 @@ pub fn record_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00e957b0
 pub fn dynamic_group_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(GROUP_BASE_CONSTRUCT, &args![base]);
+    let _: Ptr = typed_call!(
+        super::FAMILY,
+        0x00e9_86f0,
+        super::d3d_vb_blocks::geometry_group_base_construct(e, Ptr::new(base))
+    );
     e.mem.set_u32(base, DYNAMIC_GROUP_VTABLE);
     construct_map(
         e,
@@ -753,7 +761,11 @@ pub fn dynamic_group_destruct(e: &mut Engine, this: Ptr) {
         BUFFER_MAP_VTABLE,
         BUFFER_MAP_BASE_VTABLE,
     );
-    e.call(GROUP_BASE_DESTRUCT, &args![base]);
+    typed_call!(
+        super::FAMILY,
+        0x00e9_8710,
+        super::d3d_vb_blocks::geometry_group_base_destruct(e, Ptr::new(base))
+    );
 }
 
 // Typed from 00e95b10

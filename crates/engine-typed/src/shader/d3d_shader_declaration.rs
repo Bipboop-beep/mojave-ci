@@ -181,7 +181,11 @@ pub(super) fn packer_array_delete_with(e: &mut Engine, this: Ptr, flags: u32, vt
     this
 }
 
-pub(super) fn new_pool_block(e: &mut Engine, growth: u32, maker: u32) -> u32 {
+pub(super) fn new_pool_block(
+    e: &mut Engine,
+    growth: u32,
+    make_elements: impl FnOnce(&mut Engine, u32) -> u32,
+) -> u32 {
     let block = e
         .call(
             MEMORY_MANAGER_ALLOCATE,
@@ -192,7 +196,7 @@ pub(super) fn new_pool_block(e: &mut Engine, growth: u32, maker: u32) -> u32 {
         e.mem.set_u32(block.wrapping_add(4), growth);
         e.mem.set_u32(block.wrapping_add(8), 0);
         if growth != 0 {
-            let elements = e.call(maker, &args![growth]).u32();
+            let elements = make_elements(e, growth);
             e.mem.set_u32(block, elements);
         } else {
             e.mem.set_u32(block, 0);
@@ -558,7 +562,7 @@ pub fn packer_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00e7eb50
 pub fn stage_pool_grow(e: &mut Engine, this: Ptr, growth: u32) {
-    let block = new_pool_block(e, growth, NEW_STAGES);
+    let block = new_pool_block(e, growth, |e, n| e.call(NEW_STAGES, &args![n]).u32());
     pool_add_block(e, this.addr(), growth, block, STAGE_SIZE);
 }
 

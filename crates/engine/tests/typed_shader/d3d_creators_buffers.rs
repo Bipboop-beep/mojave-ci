@@ -867,7 +867,6 @@ fn dynamic_geometry_group_methods() {
     .goes_by_address(&[0x00aa_1070])
     .setup(|e, _| {
         setup_base(e);
-        e.register(0x00e9_86f0, |_, _| Ret::default());
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         vec![e.mem.alloc(0x50)]
     })
@@ -884,7 +883,6 @@ fn dynamic_geometry_group_methods() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_base(e);
-        e.register(0x00e9_86f0, |_, _| Ret::default());
         e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
         let mode = c.word(0);
         let alloc_vt = e.mem.alloc(0xc);
@@ -912,13 +910,7 @@ fn dynamic_geometry_group_methods() {
 
     let setup_populated_group = |e: &mut Engine| -> u32 {
         setup_base(e);
-        for addr in [
-            0x00e9_1fd0,
-            0x00aa_1460,
-            0x00b6_01a0,
-            0x00aa_10f0,
-            0x00e9_8710,
-        ] {
+        for addr in [0x00e9_1fd0, 0x00aa_1460, 0x00b6_01a0, 0x00aa_10f0] {
             e.register(addr, |_, _| Ret::default());
         }
         e.register(OBJ_SLOT_BASE + 4, |_, a| a[1].into_ret());
