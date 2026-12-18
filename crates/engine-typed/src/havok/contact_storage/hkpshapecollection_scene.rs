@@ -1,0 +1,116 @@
+use engine_core::prelude::*;
+const LABEL_END: u32 = 0x010c_41f8;
+
+const LABEL_GET_AABB: u32 = 0x010c_e208;
+
+const MAXIMUM_FLOAT: u32 = 0x0104_da48;
+
+const MINIMUM_FLOAT: u32 = 0x0104_e148;
+
+const NO_KEY: u32 = 0xffff_ffff;
+
+fn profile_record(e: &mut Engine, label: u32) {
+    let index: u32 = e.global(MONITOR_SLOT);
+    let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
+    let cursor = e.mem.u32(stream + 4);
+    if cursor < e.mem.u32(stream + 0xc) {
+        e.mem.set_u32(cursor, label);
+        e.mem.set_u32(cursor + 4, time_stamp_low());
+        e.mem.set_u32(stream + 4, cursor + 12);
+    }
+}
+
+const MONITOR_SLOT: u32 = 0x0126_835c;
+
+const TLS_GET_VALUE: u32 = 0x00fd_f044;
+
+fn time_stamp_low() -> u32 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| {
+            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
+        })
+        .unwrap_or(0)
+}
+
+fn maxps(dst: f32, src: f32) -> f32 {
+    if dst > src {
+        dst
+    } else {
+        src
+    }
+}
+
+fn minps(dst: f32, src: f32) -> f32 {
+    if dst < src {
+        dst
+    } else {
+        src
+    }
+}
+
+// Typed from 00d215d0
+pub fn hkp_shape_collection_get_aabb_impl(
+    e: &mut Engine,
+    this: Ptr,
+    transform: Ptr,
+    tolerance: f32,
+    out: Ptr,
+) {
+    let container = this.addr() + 0x10;
+    let transform = transform.addr();
+    let out = out.addr();
+    profile_record(e, LABEL_GET_AABB);
+    let start_min: u32 = e.global(MAXIMUM_FLOAT);
+    store_bits(e, out, [start_min; 4]);
+    let start_max: u32 = e.global(MINIMUM_FLOAT);
+    store_bits(e, out + 0x10, [start_max; 4]);
+    let tolerance = x87_quiet_bits(tolerance.to_bits());
+    // The exe keeps the box of a child (0x20 bytes) and the scratch buffer on its stack.
+    e.with_stack(0x240, |e, frame| {
+        let child_box = frame.addr() + 0x10;
+        let buffer = frame.addr() + 0x30;
+        let mut key = e.vcall(container, 8, &args![]).u32();
+        while key != NO_KEY {
+            let child = e.vcall(container, 0x14, &args![key, buffer]).u32();
+            e.vcall(child, 0x1c, &args![transform, tolerance, child_box]);
+            let minimum = zip_with(load_vec(e, out), load_vec(e, child_box), minps);
+            store_vec(e, out, minimum);
+            let maximum = zip_with(
+                load_vec(e, out + 0x10),
+                load_vec(e, child_box + 0x10),
+                maxps,
+            );
+            store_vec(e, out + 0x10, maximum);
+            key = e.vcall(container, 0xc, &args![key]).u32();
+        }
+    });
+    profile_record(e, LABEL_END);
+}
+
+type Vec4 = [f32; 4];
+
+fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    for (lane, value) in v.into_iter().enumerate() {
+        e.mem
+            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
+    }
+}
+
+fn load_vec(e: &Engine, addr: u32) -> Vec4 {
+    std::array::from_fn(|lane| {
+        e.mem
+            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
+    })
+}
+
+fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
+    std::array::from_fn(|lane| f(a[lane], b[lane]))
+}
+
+fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
+    for (lane, value) in v.into_iter().enumerate() {
+        e.mem
+            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
+    }
+}

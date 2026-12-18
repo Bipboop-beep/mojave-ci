@@ -372,7 +372,7 @@ pub fn hk_quaternion_decompose_rest_axis(
 ) {
     let q = load_vec(e, this.addr());
     store_vec(e, rest.addr(), q);
-    hk_quaternion_remove_axis_component(e, rest, axis);
+    e.call(0x00cb_2a50, &engine_core::args![rest, axis]);
     let signs = load_vec(e, VECTOR_SIGN_BITS);
     let rest_value = load_vec(e, rest.addr());
     let conjugate: Vec4 = std::array::from_fn(|lane| {

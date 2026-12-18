@@ -47,7 +47,6 @@ const SET_VECTOR4: u32 = 0x004b_4d50;
 /// Heightfield cinfo helpers: the constructor of the 0x10-byte object `Init` takes, and the
 /// routine that works out the minimum and maximum height of the extents object.
 const SHAPE_CINFO_CONSTRUCT: u32 = 0x0062_2490;
-const EXTENTS_UPDATE_RANGE: u32 = 0x00ca_fef0;
 /// `00622470`: nonzero when the array at `this + 8` has entries.
 const HAS_ENTRIES: u32 = 0x0062_2470;
 const REMOVE_BODY: u32 = 0x0053_80d0;
@@ -265,7 +264,7 @@ pub fn cell_mopp_create(
             e.mem.set_u32(ebp.wrapping_sub(0x120), form);
             e.mem
                 .set_u32(ebp.wrapping_sub(0x11c), x87_quiet_bits(scale.to_bits()));
-            e.call(EXTENTS_UPDATE_RANGE, &args![extents]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_fef0, crate::havok::triangle_and_weapon_shapes::support_21_a_missing_array_changes_nothing_object::a_missing_array_changes_nothing(e,crate::word_as(extents)));
 
             let shape_memory = typed_call!(
                 crate::crt::FAMILY,

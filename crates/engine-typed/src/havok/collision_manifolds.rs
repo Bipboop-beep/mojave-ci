@@ -84,7 +84,6 @@ const AGENT3_TYPES: u32 = 0xeb0;
 const AGENT3_TYPES_PRED: u32 = 0x12b0;
 const AGENTS: u32 = 0x0c;
 const ANY_TYPE: i32 = -1;
-const ARRAY_REDUCE: u32 = 0x00c9_09d0;
 const CD_MOTION: u32 = 0x08;
 const CD_PARENT: u32 = 0x0c;
 const CD_SHAPE: u32 = 0x00;
@@ -175,7 +174,6 @@ const COLLISION_QUALITY_PAIRS: [(u32, u8); 81] = [
     (88, 3),
 ];
 const COLLISION_QUALITY_TABLE: u32 = 0x1bb0;
-const CONTACT_CONSTRAINT_DATA_CONSTRUCT: u32 = 0x00d9_2f20;
 const CONTACT_MGR_FACTORY_COUNT: u32 = 64;
 const CONTACT_MGR_FACTORY_NAME: u32 = 0x010c_c790;
 const DEFAULT_AGENT2_FUNCS: [u32; 4] = [0x00d1_0790, 0x00d1_0770, 0x00d1_0760, 0x00d1_0780];
@@ -190,7 +188,6 @@ const FLIPPED_CAST_VTABLE: u32 = 0x010c_e80c;
 const FRAME_SIZE: u32 = 0x100;
 const FUNCTIONS: u32 = 0x9a0;
 const GET_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
-const GET_SHAPE_TYPE_NAME: u32 = 0x00d4_64f0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const HAS_ALTERNATE_TYPE: u32 = 0x110;
 const KEEP_CONTACT_FLOAT_A: u32 = 0x010c_c78c;
@@ -212,7 +209,6 @@ const MINUS_TWO_DOUBLE: u32 = 0x0106_d4c8;
 const MINUS_TWO_FIFTHS_FLOAT: u32 = 0x0104_fd30;
 const MONITOR_SLOT: u32 = 0x0126_835c;
 const MOTION: u32 = 0x30;
-const MOTION_STATE_COPY: u32 = 0x00d4_31b0;
 const NO_BEST_TIME: u32 = 0x0104_da48;
 const ONE_TWENTY_EIGHT: u32 = 0x0102_e430;
 const OPTIMIZE_CAPACITY: u32 = 0x00d9_2740;
@@ -251,7 +247,6 @@ const SPHERE: u32 = 0x10;
 const SPHERE_RADIUS: u32 = 0x10;
 const SPHERE_TYPE: u32 = 0x0c;
 const STRING_SNPRINTF: u32 = 0x00cb_0f60;
-const SWEPT_LERP2: u32 = 0x00cf_1510;
 const TABLE_AGENT: u32 = 0x1a0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TRANSFORM: u32 = 0x20;
@@ -274,7 +269,6 @@ const TYPE_COUNT: u32 = 32;
 const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 const UNSET_DISTANCE: u32 = 0x0104_e148;
 const UNSET_PRIORITY: u8 = 100;
-const UPDATE_FATHER_OF_MOVED_ATOM: u32 = 0x00d2_75a0;
 const WARP_MISMATCH_TIME: u32 = 0x0101_2054;
 
 struct Placement {
@@ -353,7 +347,7 @@ fn agent_function(
 
 fn build_locals(e: &mut Engine, frame: u32, body_a: u32) {
     let motion = e.mem.u32(body_a + 8);
-    e.call(MOTION_STATE_COPY, &args![frame + MOTION, motion]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(frame + MOTION),crate::word_as(motion)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cd_8160,
@@ -409,16 +403,10 @@ fn drop_last_entry_slot(e: &mut Engine, track: u32) {
     let wanted = rounded_capacity(e.mem.i32(sectors + 4));
     if wanted < 1 {
         let allocator = router_allocator(e);
-        e.call(
-            ARRAY_REDUCE,
-            &args![allocator, sectors, 4u32, sectors + 0xc, 1u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(sectors),crate::word_as(4u32),crate::word_as(sectors + 0xc),crate::word_as(1u32)));
     } else if wanted < (capacity & 0x3fff_ffff) as i32 {
         let allocator = router_allocator(e);
-        e.call(
-            ARRAY_REDUCE,
-            &args![allocator, sectors, 4u32, 0u32, wanted as u32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(sectors),crate::word_as(4u32),crate::word_as(0u32),crate::word_as(wanted as u32)));
     }
 }
 
@@ -657,10 +645,10 @@ pub(crate) fn flip_contacts(e: &mut Engine, result: u32, first_point: u32, saved
 fn format_override_warning(e: &mut Engine, entry: u32, type_a: i32, type_b: i32) {
     let registered_a = e.mem.i8(entry) as i32;
     let registered_b = e.mem.i8(entry + 1) as i32;
-    let name_registered_a = e.call(GET_SHAPE_TYPE_NAME, &args![registered_a]).u32();
-    let name_registered_b = e.call(GET_SHAPE_TYPE_NAME, &args![registered_b]).u32();
-    let name_a = e.call(GET_SHAPE_TYPE_NAME, &args![type_a]).u32();
-    let name_b = e.call(GET_SHAPE_TYPE_NAME, &args![type_b]).u32();
+    let name_registered_a = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(registered_a)); registers registered_a).u32();
+    let name_registered_b = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(registered_b)); registers registered_b).u32();
+    let name_a = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(type_a)); registers type_a).u32();
+    let name_b = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_64f0, crate::havok::simple_contacts::scalar_havok::hk_get_shape_type_name(e,crate::word_as(type_b)); registers type_b).u32();
     e.with_stack(0x400, |e, buffer| {
         e.call(
             STRING_SNPRINTF,
@@ -732,11 +720,11 @@ fn prepare_at_time(e: &mut Engine, base: u32, entry: u32, ctx: u32) {
     e.mem.set_u32(base + 0x128, 0);
     let motion_a = e.mem.u32(first + 8) + 0x40;
     let time = x87_quiet_bits(e.mem.u32(ctx + 0x50));
-    e.call(SWEPT_LERP2, &args![motion_a, time, base + 0xa0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(motion_a),crate::word_as(time),crate::word_as(base + 0xa0)));
     let second = e.mem.u32(base + 4);
     let motion_b = e.mem.u32(second + 8) + 0x40;
     let time = x87_quiet_bits(e.mem.u32(e.mem.u32(base + 0xc) + 0x50));
-    e.call(SWEPT_LERP2, &args![motion_b, time, base + 0xe0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(motion_b),crate::word_as(time),crate::word_as(base + 0xe0)));
     let word = e.mem.u32(base + 0x10);
     e.mem.set_u32(base + 0x130, word);
     let (first_words, second_words) = (
@@ -1934,10 +1922,7 @@ pub fn hkp_simple_contact_constraint_data_free_contact_point(
             let current = e.mem.u32(data + 0x28);
             let atom_size = u32::from(e.mem.u16(current + 2));
             let constraint = e.mem.u32(data + 0x24);
-            e.call(
-                UPDATE_FATHER_OF_MOVED_ATOM,
-                &args![constraint, old_atom, current, atom_size],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_75a0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_update_father_of_moved_atom(e,crate::word_as(constraint),crate::word_as(old_atom),crate::word_as(current),crate::word_as(atom_size)));
             let current = e.mem.u32(data + 0x28);
             e.mem
                 .set_u32(data + 0x2c, u32::from(e.mem.u16(current + 2)));
@@ -1961,10 +1946,7 @@ pub fn construct_contact_manager(
     e.mem.set_u16(base + 6, 1);
     e.mem.set_u32(base + 8, 0);
     e.mem.set_u32(base, 0x010c_c984);
-    e.call(
-        CONTACT_CONSTRAINT_DATA_CONSTRUCT,
-        &args![base + 0x14, base + 0x44, body_a, body_b],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2f20, crate::havok::simple_contacts::hkpsimplecontactconstraintdata_sdk::the_constructor_allocates_the_atom_and_sizes_it_from_the_bodies(e,crate::word_as(base + 0x14),crate::word_as(base + 0x44),crate::word_as(body_a),crate::word_as(body_b)));
     engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_3f40, crate::havok::lifecycle::construct_empty_instance(e, crate::word_as(base + 0x44), 1u8); words base + 0x44, 1u32);
     e.mem.set_u32(base + 0x58, body_a);
     e.mem.set_u16(base + 0x12, 0);
@@ -2560,10 +2542,7 @@ pub fn hk_agent_nn_machine_destroy_agent(
         let allocator = router_allocator(e);
         let wanted = rounded_capacity(e.mem.i32(array + 4));
         if wanted < (e.mem.u32(array + 8) & 0x3fff_ffff) as i32 {
-            e.call(
-                ARRAY_REDUCE,
-                &args![allocator, array, 8u32, 0u32, wanted as u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(array),crate::word_as(8u32),crate::word_as(0u32),crate::word_as(wanted as u32)));
         }
     }
     typed_call!(

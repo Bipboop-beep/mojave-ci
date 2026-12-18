@@ -472,7 +472,7 @@ pub fn hkp_symmetric_agent_linear_cast_sphere_box_agent_process_collision(
 ) {
     let saved = x87_quiet(e.mem.f32(out + 0x3030));
     let start = e.mem.u32(out);
-    hkp_sphere_box_agent_process_collision(e, this, b, a, c, out);
+    e.call(0x00d3_c5b0, &engine_core::args![this, b, a, c, out]);
     let negate = load_bits(e, NEGATE_XYZ_MASK);
     let mut contact = start;
     while contact < e.mem.u32(out) {

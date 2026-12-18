@@ -19,14 +19,10 @@ const DEFAULT_PROPERTY_KEY: u32 = 0x011f_4280;
 const GET_PROPERTY: u32 = 0x00c6_d840;
 /// `hkpWorldObject::removeProperty` (`00cd2a50`, `this` = the Havok object, `(out, key)`) and
 /// `addProperty` (`00cd2be0`, `(key, value, 0)`), Xbox PDB names.
-const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
 /// The vtable `bhkSerializable` stores, its live-object counter and its destructor body
 /// (`00c877b0`), which `~bhkWorldObject` runs.
 const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
 /// `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream, no further argument) as
 /// `LinkObject` calls it, and the dynamic-cast test `00653290` (`this` = an object, `(rtti)`,
@@ -212,7 +208,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, context: u32) {
         e.mem.set_u32(cinfo + 4, value);
     }
     e.mem.set_u16(cinfo + 2, 0);
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, context]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(context)));
     leave_scope(e, saved);
 }
 
@@ -359,14 +355,14 @@ pub fn set_av_object(e: &mut Engine, this: Ptr, object: u32, key: u32) {
         let found = count > 0 && (0..count as u32).any(|i| e.mem.u32(table + 0x10 * i) == key);
         if found {
             e.with_stack(8, |e, out| {
-                e.call(REMOVE_PROPERTY, &args![havok, out, key]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(havok),crate::word_as(out),crate::word_as(key)));
             });
         }
     }
     if object != 0 {
         let havok = e.mem.u32(this.addr() + 8);
         if havok != 0 {
-            e.call(ADD_PROPERTY, &args![havok, key, object, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(havok),crate::word_as(key),crate::word_as(object),crate::word_as(0u32)));
         }
     }
 }
@@ -553,7 +549,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             0
         };
         e.vcall(stream.addr(), 0x30, &args![value]);
-        e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
         e.vcall(this.addr(), 0xa4, &args![created]);
     });
     leave_scope(e, saved);

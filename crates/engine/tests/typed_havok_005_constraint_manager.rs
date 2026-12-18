@@ -61,7 +61,7 @@ mod constraint_manager {
             0x00cf_4790,
             cm::bhk_constraint_manager_get_type_name(u32) -> u32
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[
             0u32,
             1,
@@ -88,7 +88,7 @@ mod constraint_manager {
     #[test]
     fn fn_00cf4820_initialises_the_type_3_cinfo() {
         Diff::new(entry!(0x00cf_4820, cm::fn_00cf4820(Ptr) -> Ptr))
-            .family(&engine_typed::havok::HAVOK)
+            .family_with_doubles(&engine_typed::havok::HAVOK)
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 let object = e.mem.alloc(0x14);
@@ -107,7 +107,7 @@ mod constraint_manager {
             0x00cf_4840,
             cm::bhk_constraint_manager_get_info(u32) -> Ptr
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 3, 4, 5, 11, 14, 0xffff_ffff])])
         .setup(|e, c| {
             let thread = e.tls();
@@ -127,7 +127,7 @@ mod constraint_manager {
             0x00cf_4a30,
             cm::bhk_constraint_manager_clone(Ptr, Ptr) -> Ptr
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 4])])
         .setup(|e, c| {
             let thread = e.tls();
@@ -157,7 +157,7 @@ mod constraint_manager {
             0x00cf_4af0,
             cm::bhk_constraint_manager_load_binary(Ptr) -> Ptr
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 5])])
         .setup(|e, c| {
             let thread = e.tls();

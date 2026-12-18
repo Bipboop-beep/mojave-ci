@@ -24,7 +24,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `strstr` (`00ec7750`), `hkString::strCasecmp` (`00cb0fe0`), `hkString::strRchr`
 /// (`00cb1150`) and `hkString::strDup` (`00cb1410`), all cdecl.
 const STRSTR: u32 = 0x00ec_7750;
-const STR_CASECMP: u32 = 0x00cb_0fe0;
 
 /// `"TES4"` and `"tes4"`: the folder the engine's source tree is rooted at.
 const TES4_UPPER: u32 = 0x0101_c664;
@@ -798,7 +797,7 @@ pub fn havok_error_is_report_enabled(
                 .ptr::<HkFileLine>();
             let report_file = e.get(element, HkFileLine::m_file);
             let report_line = e.get(element, HkFileLine::m_line);
-            let same_file = e.call(STR_CASECMP, &args![name, report_file]).i32() == 0;
+            let same_file = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(name),crate::word_as(report_file)); registers name, report_file).i32() == 0;
             if same_file && line == report_line as u32 {
                 return false;
             }
@@ -825,7 +824,7 @@ pub fn havok_error_enable_report(e: &mut Engine, this: Ptr<HavokError>, file: Pt
                 .ptr::<HkFileLine>();
             let report_file = e.get(element, HkFileLine::m_file);
             let report_line = e.get(element, HkFileLine::m_line);
-            let same_file = e.call(STR_CASECMP, &args![name, report_file]).i32() == 0;
+            let same_file = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(name),crate::word_as(report_file)); registers name, report_file).i32() == 0;
             if same_file && line == report_line as u32 {
                 typed_call!(FAMILY, 0x0062_6760, fn_00626760(e, report_file));
                 typed_call!(FAMILY, 0x0062_6680, fn_00626680(e, reports, index as u32));

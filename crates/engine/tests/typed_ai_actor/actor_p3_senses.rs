@@ -153,7 +153,7 @@ fn actor_p3_head_tracking_and_dialogue() {
         actor_p3::fn_008a2fa0(Ptr<Actor>, Ptr) -> u32
     ))
     .in_world(0x008a_2fa0, &[Arg::This, Arg::Ptr])
-    .goes_by_address(&[0x004a_b230])
+    .goes_by_address(&[0x004a_b230, 0x00c7_57b0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_30f0, actor_p3::fn_008a30f0() -> u32))

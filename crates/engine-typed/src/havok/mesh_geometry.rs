@@ -222,7 +222,6 @@ const ABS_MASK_UTILITY: u32 = 0x0101_7d10;
 const BOX_FACTOR: u32 = 0x010d_1020;
 const BOX_START: u32 = 0x0126_7e30;
 const BUILD_INDICES_FLOAT: u32 = 0x0106_ea1c;
-const CALC_AABB: u32 = 0x00cb_eb70;
 const CENTRE: u32 = 0x10;
 const CHECK_POINT_INSIDE_TRIANGLE: u32 = 0x00de_a6b0;
 const CLIP_SEPARATOR: u32 = 0x0106_3cd8;
@@ -283,7 +282,6 @@ const INERTIA_HULL_BUILD: u32 = 0x00d7_7200;
 const INERTIA_IDENTITY_TRANSFORM: ([Vec4; 3], Vec4) = (IDENTITY_ROWS, [0.0; 4]);
 const INERTIA_THIRD: u32 = 0x0109_9ee0;
 const INVALID_TRIANGLES_TEXT: u32 = 0x010e_b0a4;
-const IS_DEGENERATE: u32 = 0x00ce_b8d0;
 const JACOBI_THRESHOLD: u32 = 0x010c_b428;
 const JITTER_SCALE: u32 = 0x0101_3ea4;
 const LANE_MASK: u32 = 0x010c_4c10;
@@ -293,7 +291,6 @@ const LINE_SHAPE_VTABLE: u32 = 0x010e_ad94;
 const MARGIN_SEED: u32 = 0x011b_153c;
 const MASS: u32 = 4;
 const MATRIX_ADD: u32 = 0x00cd_5140;
-const MATRIX_SET_PRODUCT: u32 = 0x00de_8da0;
 const MATRIX_SCALE: u32 = 0x00cd_4c70;
 const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
 const MATRIX_SUB: u32 = 0x00cd_5180;
@@ -339,15 +336,12 @@ const PROJECTION_DIVISORS: [(u32, u32); 9] = [
 ];
 const QUARTER_D: u32 = 0x0102_90b0;
 const QUERY_NEAREST: u32 = 0x00d1_dbb0;
-const QUERY_TREE_COLLISION: u32 = 0x00d1_d5a0;
-const QUERY_TREE_COLLISION_POINTERS: u32 = 0x00d1_d890;
 const REFERENCED_OBJECT_ADD: u32 = 0x00c9_0510;
 const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
 const REMOVING_TEXT: u32 = 0x010e_b098;
 const RETRY_PARAMETER: u32 = 0x0101_3ea4;
 const ROTATION_FIX: u32 = 0x00cd_4f10;
 const SEGMENT_DISTANCE: u32 = 0x00de_a450;
-const SHAPES_SUBPART_COPY: u32 = 0x00d4_ad60;
 const SIGN_MASK: u32 = 0x010c_44d0;
 const SLAB_TRIANGLES: [[u32; 3]; 8] = [
     [0, 2, 4],
@@ -379,8 +373,6 @@ const THREE_EIGHTHS_D: u32 = 0x010c_bf68;
 const THREE_FLOAT: u32 = 0x0101_7718;
 const TINY_AREA: u32 = 0x010c_bf78;
 const TOLERANCE: u32 = 0x0101_7d00;
-const TREE_BUILD: u32 = 0x00d9_d650;
-const TREE_CONSTRUCTOR: u32 = 0x00d9_c110;
 const TREE_VTABLE_AFTER: u32 = 0x010d_40a4;
 const TRIANGLES_INTERSECT: u32 = 0x00de_ab10;
 const TRIANGLE_INDEX: u32 = 0x30;
@@ -1622,17 +1614,11 @@ fn init_triangles_subpart(e: &mut Engine, at: u32) {
 
 fn is_degenerate(e: &mut Engine, triangle: u32, result: u32) -> bool {
     let tolerance = x87_quiet_bits(e.mem.u32(DEGENERACY_TOLERANCE));
-    let flag = e
-        .call(
-            IS_DEGENERATE,
-            &args![
-                result,
+    let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_b8d0, crate::havok::transform_and_triangle::hkptriangleutil_scene::hkp_triangle_util_is_degenerate(e,crate::word_as(result),crate::word_as(triangle + 0x20),crate::word_as(triangle + 0x30),crate::word_as(triangle + 0x40),crate::word_as(tolerance)); registers result,
                 triangle + 0x20,
                 triangle + 0x30,
                 triangle + 0x40,
-                tolerance
-            ],
-        )
+                tolerance)
         .u32();
     e.mem.u8(flag) != 0
 }
@@ -4746,7 +4732,7 @@ pub fn append_default_subpart(e: &mut Engine, this: Ptr) -> u32 {
 pub fn add_convex_subpart(e: &mut Engine, this: Ptr, subpart: u32) -> i32 {
     let me = this.addr();
     let added = typed_call!(crate::havok::FAMILY, 0x00d5_6880, crate::havok::mesh_geometry::append_default_subpart(e, this); inline);
-    e.call(SHAPES_SUBPART_COPY, &args![added, subpart]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_ad60, crate::havok::springs_and_storage::hkpstorageextendedmeshshape_object::the_common_part_copy_makes_the_reference_array_equal_to_the_sources(e,crate::word_as(added),crate::word_as(subpart)));
     let center = load4(e, me + 0xa0);
     let extents = load4(e, me + 0x90);
     let old_low = extended_zip_with(center, extents, |c, h| c - h);
@@ -7353,7 +7339,7 @@ pub fn mesh_split_geometry(
                     );
                 }
                 array_push_triangle(e, pieces, corners);
-                e.call(CALC_AABB, &args![corners, 3u32, bounds]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(corners),crate::word_as(3u32),crate::word_as(bounds)));
                 let padding = e.mem.f32(0x0101_1d78);
                 let maximum = load4(e, bounds + 0x10);
                 store4(e, bounds + 0x10, add4([padding; 4], maximum));
@@ -8852,26 +8838,34 @@ pub fn mesh_clip_triangles(
                 }
                 if first_ok && second_ok {
                     {
-                        let parameters = args![
-                            mesh_a,
-                            Ptr::<()>::new(out),
-                            triangle_a,
-                            i,
-                            Ptr::<()>::new(split_point),
-                            0
-                        ];
-                        e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                        typed_call!(
+                            crate::havok::FAMILY,
+                            0x00e1_91a0,
+                            crate::havok::mesh_pools::split_edge_at_position(
+                                e,
+                                mesh_a,
+                                Ptr::<()>::new(out),
+                                triangle_a,
+                                i,
+                                Ptr::<()>::new(split_point),
+                                0
+                            )
+                        )
                     };
                     {
-                        let parameters = args![
-                            mesh_b,
-                            Ptr::<()>::new(out),
-                            triangle_b,
-                            j,
-                            Ptr::<()>::new(split_point),
-                            0
-                        ];
-                        e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                        typed_call!(
+                            crate::havok::FAMILY,
+                            0x00e1_91a0,
+                            crate::havok::mesh_pools::split_edge_at_position(
+                                e,
+                                mesh_b,
+                                Ptr::<()>::new(out),
+                                triangle_b,
+                                j,
+                                Ptr::<()>::new(split_point),
+                                0
+                            )
+                        )
                     };
                     let along_bits = x87_quiet_bits(e.mem.u32(parameter_s));
                     let across_bits = x87_quiet_bits(e.mem.u32(parameter_t));
@@ -8920,15 +8914,19 @@ pub fn mesh_clip_triangles(
                         .st0;
                     if fcom_ah(tol2, distance) & 0x41 == 0 {
                         {
-                            let parameters = args![
-                                edge_mesh,
-                                Ptr::<()>::new(out),
-                                edge_triangle,
-                                edge,
-                                Ptr::<()>::new(at),
-                                0
-                            ];
-                            e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                            typed_call!(
+                                crate::havok::FAMILY,
+                                0x00e1_91a0,
+                                crate::havok::mesh_pools::split_edge_at_position(
+                                    e,
+                                    edge_mesh,
+                                    Ptr::<()>::new(out),
+                                    edge_triangle,
+                                    edge,
+                                    Ptr::<()>::new(at),
+                                    0
+                                )
+                            )
                         };
                         report_message(e, &[ReportPiece::Text(0x010e_b028)], 0x8b7);
                         return 1;
@@ -9021,15 +9019,19 @@ pub fn mesh_clip_triangles(
                     continue;
                 }
                 {
-                    let parameters = args![
-                        meshes[r],
-                        Ptr::<()>::new(s + 0x70),
-                        other_triangle,
-                        i,
-                        Ptr::<()>::new(split_point),
-                        0
-                    ];
-                    e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e1_91a0,
+                        crate::havok::mesh_pools::split_edge_at_position(
+                            e,
+                            meshes[r],
+                            Ptr::<()>::new(s + 0x70),
+                            other_triangle,
+                            i,
+                            Ptr::<()>::new(split_point),
+                            0
+                        )
+                    )
                 };
                 {
                     let parameters =
@@ -9219,7 +9221,7 @@ pub fn mesh_split_parts(e: &mut Engine, this: Ptr, first_part: u32, second_part:
                 e.inline_helper().call(0x00e1_5e50, &parameters);
             };
             e.mem.set_u32(pairs + 4, 0);
-            e.call(QUERY_TREE_COLLISION, &args![t + 0x40, t + 0x40, pairs]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d5a0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_uint(e,crate::word_as(t + 0x40),crate::word_as(t + 0x40),crate::word_as(pairs)));
             let mut index = 0u32;
             if e.mem.i32(pairs + 4) > 0 {
                 loop {
@@ -9332,15 +9334,19 @@ pub fn mesh_split_parts(e: &mut Engine, this: Ptr, first_part: u32, second_part:
                             let this_mesh = this;
                             let split_at =
                                 |e: &mut Engine, out: u32, triangle: u32, edge: u32, point: u32| {
-                                    let parameters = args![
-                                        this_mesh,
-                                        Ptr::<()>::new(out),
-                                        triangle,
-                                        edge,
-                                        Ptr::<()>::new(point),
-                                        0
-                                    ];
-                                    e.inline_helper().call(0x00e1_91a0, &parameters).ptr::<()>()
+                                    typed_call!(
+                                        crate::havok::FAMILY,
+                                        0x00e1_91a0,
+                                        crate::havok::mesh_pools::split_edge_at_position(
+                                            e,
+                                            this_mesh,
+                                            Ptr::<()>::new(out),
+                                            triangle,
+                                            edge,
+                                            Ptr::<()>::new(point),
+                                            0
+                                        )
+                                    )
                                 };
                             match mask {
                                 0 => {}
@@ -9905,7 +9911,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             let parameters = args![clone, 3, 1.0f32];
             e.inline_helper().call(0x00e1_1d80, &parameters);
         };
-        e.call(TREE_CONSTRUCTOR, &args![tree]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c110, crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(e,crate::word_as(tree)));
         if e.mem.u32(collector + 12) != 0 {
             e.mem.set_u32(triangles, 0);
             e.mem.set_u32(triangles + 4, 0);
@@ -9916,7 +9922,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             let mut triangle = e.mem.u32(c + MESH_TRIANGLE_HEAD);
             while triangle != 0 {
                 offset_prism_points(e, triangle, points);
-                e.call(CALC_AABB, &args![points, 6u32, bounds]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(points),crate::word_as(6u32),crate::word_as(bounds)));
                 let allocator = memory_allocator(e);
                 let capacity = e.mem.u32(boxes + 8) & 0x3fff_ffff;
                 if e.mem.u32(boxes + 4) == capacity {
@@ -9949,7 +9955,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             let aabbs = e.mem.u32(boxes);
             let words = e.mem.u32(triangles);
             let count = e.mem.u32(boxes + 4);
-            e.call(TREE_BUILD, &args![tree, aabbs, words, count, remap]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d650, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb_uint_build(e,crate::word_as(tree),crate::word_as(aabbs),crate::word_as(words),crate::word_as(count),crate::word_as(remap)));
             let allocator = memory_allocator(e);
             e.mem.set_u32(remap + 4, 0);
             array_free_storage(e, allocator, remap, 4);
@@ -9979,7 +9985,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
                     vertex = e.mem.u32(vertex + ELEMENT_NEXT);
                 }
                 if e.mem.u32(collector + 12) != 0 {
-                    e.call(QUERY_TREE_COLLISION_POINTERS, &args![tree, tree, collector]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d890, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::hk_aabb_tree_query_utils_query_tree_collision_ov2_uint(e,crate::word_as(tree),crate::word_as(tree),crate::word_as(collector)));
                 }
                 let mut vertex = e.mem.u32(c + MESH_VERTEX_HEAD);
                 while vertex != 0 {
@@ -10063,7 +10069,7 @@ pub fn mesh_append_from_geometry(
         e.mem.set_u32(vertex_map, 0);
         e.mem.set_u32(vertex_map + 4, 0);
         e.mem.set_u32(vertex_map + 8, 0x8000_0000);
-        e.call(TREE_CONSTRUCTOR, &args![tree]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c110, crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(e,crate::word_as(tree)));
         e.mem.set_u32(buckets + 8, 0x8000_0000);
         e.mem.set_u32(buckets, 0);
         e.mem.set_u32(buckets + 4, 0);
@@ -12023,7 +12029,16 @@ pub fn fit_grid(e: &mut Engine, this: Ptr, points: Ptr, matrix: Ptr, flag: u8, s
                 x87_mul(second, x87_m32(minimum[1].to_bits())),
             )),
         );
-        e.call(MATRIX_SET_PRODUCT, &args![t + 0x6a0, out, matrix]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_8da0,
+            crate::havok::matrix_four::product_four(
+                e,
+                crate::word_as(t + 0x6a0),
+                crate::word_as(out),
+                crate::word_as(matrix)
+            )
+        );
     });
     engine_core::typed_call!(
         crate::havok::FAMILY,

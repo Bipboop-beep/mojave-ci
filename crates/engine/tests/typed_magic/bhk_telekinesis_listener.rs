@@ -5,6 +5,7 @@
 //! helper. The walk reaches its unit's own functions, so its test names the magic family and
 //! lets them run natively.
 
+use super::telekinesis::REMOVE_LISTENERS;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::magic::{self, bhk_telekinesis_listener as listener};
@@ -27,7 +28,7 @@ fn make_listener(e: &mut Engine, reference: u32) -> u32 {
     let vtable = e.mem.alloc(0x20);
     e.mem.set_u32(vtable + 0xc, 0x0300_000c);
     e.register(0x0300_000c, ok);
-    for addr in [0x00c9_c140, 0x00c9_c670, 0x00c9_c0f0] {
+    for addr in REMOVE_LISTENERS {
         e.register(addr, ok);
     }
     let this = e.mem.alloc(0x1c);
@@ -44,8 +45,8 @@ fn finish_restores_the_filter_and_the_fade_node() {
         0x0080_7a10,
         listener::bhk_telekinesis_listener_finish(Ptr<BhkTelekinesisListener>, u32)
     ))
-    .goes_by_address(&[0x00c9_c0f0, 0x00c9_c140, 0x00c9_c670])
     .family(&magic::MAGIC)
+    .goes_by_address(&REMOVE_LISTENERS)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let reference = {
@@ -75,14 +76,8 @@ fn remove_finishes_each_listener_and_restarts_at_one() {
         listener::bhk_telekinesis_listener_remove_telekinesis_listeners(u32)
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[
-        0x004a_e750,
-        0x0062_9ab0,
-        0x0096_a350,
-        0x00c9_c0f0,
-        0x00c9_c140,
-        0x00c9_c670,
-    ])
+    .goes_by_address(&REMOVE_LISTENERS)
+    .goes_by_address(&[0x004a_e750, 0x0062_9ab0, 0x0096_a350])
     .setup(|e, _| {
         let owner = e.mem.alloc(0x220);
         let array = e.mem.alloc(0x10);

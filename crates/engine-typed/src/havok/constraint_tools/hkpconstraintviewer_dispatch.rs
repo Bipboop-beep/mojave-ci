@@ -14,7 +14,7 @@ const VTABLE_VIEWER: u32 = 0x010d_21c4;
 // Typed from 00d698b0
 pub fn construct_viewer(e: &mut Engine, this: Ptr, contexts: Ptr) -> Ptr {
     let at = this.addr();
-    e.call(0x00dd_ccb0, &args![this, contexts]).ptr::<()>();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ccb0, crate::havok::world_utilities::hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(e,crate::word_as(this),crate::word_as(contexts)); registers this, contexts).ptr::<()>();
     let listener = at + 0x28;
     e.mem.set_u32(at + 0x28, VTABLE_LISTENER_BASE);
     e.mem.set_u32(at, VTABLE_VIEWER);

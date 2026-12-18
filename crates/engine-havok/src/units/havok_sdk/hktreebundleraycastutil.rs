@@ -470,7 +470,7 @@ fn place_ray(
                             end_at_b,
                             direction_at_b,
                             x87_quiet(abs_cos),
-                            x87_quiet(limit)
+                            x87_quiet(limit),
                         ],
                     )
                     .bool();
@@ -519,16 +519,18 @@ fn finish_bundles(
         e.mem.set_u32(array.addr() + 4, build.made as u32);
         e.mem.set_u32(array.addr() + 8, capacity_word);
         e.mem.set_u32(array.addr() + 0xc, build.buffer);
-        fn_00e29a10(
-            e,
-            array,
-            starts,
-            ends,
-            Ptr::new(outputs[0]),
-            Ptr::new(outputs[1]),
-            Ptr::new(outputs[2]),
-            Ptr::new(outputs[3]),
-            Ptr::new(outputs[4]),
+        e.call(
+            0x00e2_9a10,
+            &args![
+                array,
+                starts,
+                ends,
+                Ptr::<()>::new(outputs[0]),
+                Ptr::<()>::new(outputs[1]),
+                Ptr::<()>::new(outputs[2]),
+                Ptr::<()>::new(outputs[3]),
+                Ptr::<()>::new(outputs[4]),
+            ],
         );
     });
     let router_now = router(e);
@@ -865,15 +867,17 @@ pub fn hk_tree_bundle_ray_cast_util_start_world_ray_cast_with_auto_bundle_jobs(
             array = array.wrapping_add(12);
         }
         let counts = frame + COUNTS_AT;
-        hk_tree_bundle_ray_cast_util_split_to_octant(
-            e,
-            Ptr::new(first),
-            Ptr::new(second),
-            count as i32,
-            Ptr::new(directions),
-            Ptr::new(lengths),
-            Ptr::new(octants),
-            Ptr::new(counts),
+        e.call(
+            0x00e2_9b80,
+            &args![
+                first,
+                second,
+                count as i32,
+                directions,
+                lengths,
+                octants,
+                counts,
+            ],
         );
         // Two scratch buffers of eight words the exe never reads.
         let allocator = router_allocator(e);

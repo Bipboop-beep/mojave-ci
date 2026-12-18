@@ -247,17 +247,11 @@ fn build_triangle_display(e: &mut Engine, shape: u32, transform: u32, out: u32, 
     let (vertex_a, vertex_b, vertex_c) = (shape + 0x20, shape + 0x30, shape + 0x40);
     let epsilon = engine_core::x87::x87_quiet_bits(e.mem.u32(TRIANGLE_EPSILON));
     let degenerate = e.with_stack(1, |e, flag| {
-        let result = e
-            .call(
-                0x00ce_b8d0,
-                &args![
-                    Ptr::<()>::new(flag.addr()),
+        let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_b8d0, crate::havok::transform_and_triangle::hkptriangleutil_scene::hkp_triangle_util_is_degenerate(e,crate::word_as(Ptr::<()>::new(flag.addr())),crate::word_as(Ptr::<()>::new(vertex_a)),crate::word_as(Ptr::<()>::new(vertex_b)),crate::word_as(Ptr::<()>::new(vertex_c)),crate::word_as(f32::from_bits(epsilon))); registers Ptr::<()>::new(flag.addr()),
                     Ptr::<()>::new(vertex_a),
                     Ptr::<()>::new(vertex_b),
                     Ptr::<()>::new(vertex_c),
-                    f32::from_bits(epsilon)
-                ],
-            )
+                    f32::from_bits(epsilon))
             .ptr::<()>()
             .addr();
         e.mem.u8(result) != 0

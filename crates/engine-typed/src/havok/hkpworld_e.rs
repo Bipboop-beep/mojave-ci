@@ -28,7 +28,6 @@ use engine_core::{args, typed_call, Engine};
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The simulation's finish.
-const SIMULATION_FINISH_MT_STEP: u32 = 0x00d0_3290;
 /// The kd-tree manager's two calls the world makes around a step.
 const KD_TREE_NOTIFY_TWO: u32 = 0x00c9_1270;
 const KD_TREE_NOTIFY_NONE: u32 = 0x00c9_1250;
@@ -39,8 +38,6 @@ const ACTIVATE_BODY: u32 = 0x00c9_c1d0;
 /// The constraint instance's constructor and the world's constraint adder.
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 const ADD_CONSTRAINT: u32 = 0x00c9_7d30;
-
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
 /// `hkpWorld`'s fields this module reads.
 const SIMULATION: u32 = 0x08;
@@ -274,8 +271,7 @@ pub fn step_delta_time(e: &mut Engine, this: Ptr, delta_time: f32) -> u32 {
 /// auto-update byte is set, else `00c91250`) and 0 is returned.
 pub fn finish_mt_step(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     let simulation = e.mem.u32(this.addr() + SIMULATION);
-    let result = e
-        .call(SIMULATION_FINISH_MT_STEP, &args![simulation, first, second])
+    let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_3290, crate::havok::multi_shape::hkpmultithreadedsimulation_threaded_steps::finish_mt_step(e,crate::word_as(simulation),crate::word_as(first),crate::word_as(second)); registers simulation, first, second)
         .u32();
     if result != 0 {
         return result;
@@ -517,7 +513,7 @@ pub fn add_entity_action(e: &mut Engine, this: Ptr, action: u32, entity: u32) {
     e.mem.set_u16(list + 4, size.wrapping_add(1));
     let island = e.mem.u32(action + 0xc);
     if e.mem.u16(island + 0x20) == 0xffff && e.mem.u8(entity + 0xe8) != 5 {
-        e.call(ISLAND_REMOVE_ACTION, &args![island, action]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(island),crate::word_as(action)));
         let entity_island = e.mem.u32(entity + 0xcc);
         typed_call!(
             crate::havok::FAMILY,

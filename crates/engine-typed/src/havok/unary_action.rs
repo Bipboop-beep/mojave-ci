@@ -10,8 +10,6 @@ use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result unused
 /// by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -123,7 +121,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
             e.mem.set_u32(cinfo + 4, target);
         }
     }
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, source, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(source),crate::word_as(process)));
 }
 
 // Typed from 00c86870
@@ -154,7 +152,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
         0
     };
     e.vcall(stream, 0x30, &args![object]);
-    e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
 }
 
 // Typed from 00c868f0

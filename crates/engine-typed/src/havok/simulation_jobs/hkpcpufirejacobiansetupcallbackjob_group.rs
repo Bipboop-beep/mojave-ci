@@ -3,7 +3,6 @@ use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const FIRE_CALLBACKS: u32 = 0x00d9_2900;
 
 const LABEL_ST_CONSTRAINT_CALLBACKS: u32 = 0x010d_3edc;
 
@@ -55,7 +54,7 @@ pub fn hk_cpu_fire_jacobian_setup_callback_job(
                     while e.mem.u16(atoms) >= 0x17 {
                         atoms = e.mem.u32(atoms + 0x14);
                     }
-                    e.call(FIRE_CALLBACKS, &args![object, input, atoms, 2u32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2900, crate::havok::simple_contacts::hkpsimplecontactconstraintdata_contact_callbacks::hk_simple_contact_constraint_data_fire_callbacks(e,crate::word_as(object),crate::word_as(input),crate::word_as(atoms),crate::word_as(2u32)));
                     let after = e.mem.u32(e.mem.u32(item) + 0x10);
                     if before != after {
                         let list = e.mem.u32(set + 0x70);

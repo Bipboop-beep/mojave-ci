@@ -237,7 +237,12 @@ fn finish_from_00dfb390() {
         0x00df_b430,
         finish::hk_memory_resource_container_finish_loaded_object(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e2_ebc0))
+    .family(&HAVOK)
+    .inputs(&[Input::Flag, Input::Flag])
+    .setup(|e, c| {
+        let object = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x30) };
+        vec![object, c.word(1)]
+    })
     .run()
     .assert_same();
     Diff::new(entry!(0x00df_b950, finish::finish_loaded_3(Ptr, u32)))
@@ -1081,7 +1086,7 @@ fn probe_from_00d1f1a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_b460, finish::hk_memory_resource_container_probe_vtable() -> u32))
-        .with_probe(Some(0x00e2_ebc0))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_ba80, finish::hka_mesh_binding_probe_vtable() -> u32))
@@ -1233,4 +1238,59 @@ fn probe_from_00e020f0() {
         .with_probe(None)
         .run()
         .assert_same();
+}
+
+#[test]
+fn restore_vtable_and_fields_ov4() {
+    Diff::new(entry!(
+        0x00e0_0120,
+        finish::restore_vtable_and_fields_ov4(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn restore_vtable_and_fields_ov5() {
+    Diff::new(entry!(
+        0x00e0_02f0,
+        finish::restore_vtable_and_fields_ov5(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn restore_vtable_and_fields_ov6() {
+    Diff::new(entry!(
+        0x00e0_0450,
+        finish::restore_vtable_and_fields_ov6(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn hkp_thin_box_motion_finish_loaded() {
+    Diff::new(entry!(
+        0x00df_fde0,
+        finish::hkp_thin_box_motion_finish_loaded(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn hkp_sphere_motion_finish_loaded() {
+    Diff::new(entry!(
+        0x00df_fe80,
+        finish::hkp_sphere_motion_finish_loaded(Ptr, u32)
+    ))
+    .with_finish(2, None)
+    .run()
+    .assert_same();
 }

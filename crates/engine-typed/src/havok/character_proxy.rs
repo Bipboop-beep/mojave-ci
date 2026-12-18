@@ -23,11 +23,8 @@ use super::FAMILY;
 /// Sets the cinfo on the Havok proxy (`00cac9a0`, one stack argument).
 /// `hkpEntity` / `hkpPhantom` listener removal (`00c9c670`, `00d07c10`): the listener
 /// is the single stack argument.
-const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 /// `NiStream` helpers: `00a645b0` (called on the stream first by `LoadBinary`) and
 /// `NiStream::GetObjectFromLinkID` (`00a63430`).
 const STREAM_BEFORE_LOAD: u32 = 0x00a6_45b0;
@@ -250,7 +247,7 @@ pub fn bhk_character_proxy_save_binary(e: &mut Engine, this: Ptr<BhkCharacterPro
         }
     }
     e.vcall(stream, 0x30, &args![owner]);
-    e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7850, crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(e,crate::word_as(this),crate::word_as(stream)));
 }
 
 // Typed from 00cac120
@@ -287,7 +284,15 @@ pub fn fn_00cac150(e: &mut Engine, this: Ptr<AhkpCharacterProxy>) {
     while index < e.get(this, AhkpCharacterProxy::m_phantomsSize) {
         let phantoms = e.get(this, AhkpCharacterProxy::m_phantoms).addr();
         let phantom = e.mem.u32(phantoms + 4 * index as u32);
-        e.call(PHANTOM_REMOVE_LISTENER, &args![phantom, this.addr() + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7c10,
+            crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(this.addr() + 0xc)
+            )
+        );
         index += 1;
     }
     e.set(this, AhkpCharacterProxy::m_phantomsSize, 0);
@@ -324,7 +329,7 @@ pub fn bhk_character_proxy_create_clone(
         )
         .addr();
     }
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(cloning)));
     typed_call!(
         crate::dispatch::FAMILY,
         0x00c8_7700,

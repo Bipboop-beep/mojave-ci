@@ -37,18 +37,14 @@ const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-
 /// The plain ray cast's stacked caster object and its cast.
 const SIMPLE_RAY_CASTER_VTABLE: u32 = 0x010c_647c;
-const SIMPLE_RAY_CASTER_CAST_RAY: u32 = 0x00cf_ab30;
 /// The profiling labels of the plain cast and the end of a section.
 const PROFILE_CAST_RAY: u32 = 0x010c_64a8;
 const PROFILE_END: u32 = 0x010c_41f8;
 
 /// `hkpPhysicsSystem`'s entity, phantom, action and constraint adders.
 const ADD_ENTITY: u32 = 0x00c9_14d0;
-const ADD_ENTITY_BATCH: u32 = 0x00c9_4bd0;
 const ADD_PHANTOM: u32 = 0x00c9_36a0;
 const ADD_PHANTOM_BATCH: u32 = 0x00c9_54e0;
 const ADD_CONSTRAINT: u32 = 0x00c9_7d30;
@@ -242,10 +238,7 @@ pub fn cast_ray_ov2(e: &mut Engine, this: Ptr, input: u32, output: u32) {
             e.mem.set_u32(at, SIMPLE_RAY_CASTER_VTABLE);
             e.mem.set_u32(at.wrapping_add(0x30), 0);
             e.mem.set_u32(at.wrapping_add(0x34), 0);
-            e.call(
-                SIMPLE_RAY_CASTER_CAST_RAY,
-                &args![at, broad_phase, input, filter, 0u32, output],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_ab30, crate::havok::simple_contacts::hkpsimpleworldraycaster_dispatch::hkp_simple_world_ray_caster_cast_ray_ov2(e,crate::word_as(at),crate::word_as(broad_phase),crate::word_as(input),crate::word_as(filter),crate::word_as(0u32),crate::word_as(output)));
         });
     }
     agents::profile_record(e, PROFILE_END);
@@ -418,7 +411,7 @@ pub fn remove_action_immediately(e: &mut Engine, this: Ptr, action: u32) {
             index += 1;
         }
         let island = e.mem.u32(action.wrapping_add(0xc));
-        e.call(ISLAND_REMOVE_ACTION, &args![island, action]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(island),crate::word_as(action)));
         e.mem.set_u32(action.wrapping_add(8), 0);
         e.call(REMOVE_REFERENCE, &args![action]);
         let owner = e.mem.u32(island.wrapping_add(0x18));
@@ -450,9 +443,16 @@ pub fn add_physics_system(e: &mut Engine, this: Ptr, system: u32) {
         if first_null.is_none() {
             let data = e.mem.u32(system.wrapping_add(8));
             let mode = i32::from(e.mem.u8(system.wrapping_add(0x40)) != 0);
-            e.call(
-                ADD_ENTITY_BATCH,
-                &args![this, data, count as u32, mode as u32],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_4bd0,
+                crate::havok::hkpworld_l::add_entity_batch(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(data),
+                    crate::word_as(count as u32),
+                    crate::word_as(mode as u32)
+                )
             );
         } else {
             let mut index = 0i32;

@@ -1135,11 +1135,13 @@ mod hkpagentregisterutil_dispatch {
     #[test]
     fn third_group_passes_the_two_extra_words_to_the_second_registration() {
         Diff::new(entry!(0x00cb_fcb0, hkpagentregisterutil_dispatch::third_group_passes_the_two_extra_words_to_the_second_registration(u32)))
-
+            .goes_by_address(&[REGISTER_00D389F0, REGISTER_00D377D0])
             .goes_by_address(&[0x00d4_1710,0x00d4_0910,0x00d4_0130,0x00d3_fd00,0x00d3_cef0,0x00d3_c010,0x00d3_abc0,0x00d3_9840,0x00d4_1fd0]).allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0x1234,0xabcd])]).goes_by_address(&[0x00d4_1f00, REGISTER_00D2E760])
-            .setup(|e,case| {
+            .goes_by_address(&[0x00d3_ef70])
+.goes_by_address(&[0x00d3_dca0])
+.setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 for address in CALLEES {
                     e.register_double(address, |_, _| Ret::default());
@@ -2455,6 +2457,7 @@ mod hkpagentregisterutil_service {
         .max_calls(2000)
         .inputs(&[Input::Of(&[0x1234, 0xabcd])])
         .goes_by_address(&[0x00d4_5f80])
+        .goes_by_address(&[0x00d4_3120])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             for address in CALLEES {

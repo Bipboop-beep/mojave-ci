@@ -828,6 +828,7 @@ fn actor_core_construction() {
         .goes_by_address(&[0x0082_2a40])
         .max_cases(24)
         .integer_only()
+        .goes_by_address(&[0x00ca_0dc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_d890, actor_core::init_fields(Ptr, u8)))
@@ -837,6 +838,7 @@ fn actor_core_construction() {
         })
         .max_cases(24)
         .goes_by_address(&[0x005f_65d0])
+        .goes_by_address(&[0x00ca_0dc0])
         .run()
         .assert_same();
 }

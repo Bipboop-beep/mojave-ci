@@ -17,7 +17,6 @@ use engine_core::{args, layout, typed_call, Engine};
 use super::FAMILY;
 
 /// `~bhkShapePhantom` (`00c9eb30`) and its `GetViewerStrings` (`00c9ed30`).
-const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -428,7 +427,7 @@ pub fn bhk_caching_shape_phantom_get_viewer_strings(
     strings: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(SHAPE_PHANTOM_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_ed30, crate::havok::shape_queries_and_streams::bhkshapephantom_service::bhk_shape_phantom_get_viewer_strings(e,crate::word_as(this),crate::word_as(strings)));
     let name = e.mem.u32(CACHING_SHAPE_PHANTOM_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);

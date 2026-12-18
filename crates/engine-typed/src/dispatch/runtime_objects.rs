@@ -3888,7 +3888,7 @@ pub fn update_compute_planes(e: &mut Engine, source: Ptr) -> u32 {
         e.mem.set_u32(d + FIELD_4, radius);
         let mut shape = 0u32;
         if (e.mem.u32(source.addr() + FIELD_4)) != 0 {
-            e.call(0x00d5_a510, &args![source, d + FIELD_14, d + FIELD_8]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_a510, crate::havok::constraints_and_entities::bhkgeometryutil_sdk::bhk_geometry_util_compute_planes_from_vertices(e,crate::word_as(source),crate::word_as(d + FIELD_14),crate::word_as(d + FIELD_8)));
             let block = engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00aa_13e0,

@@ -389,7 +389,11 @@ pub fn hkp_simple_contact_constraint_data_allocate_contact_point(
             e.mem
                 .set_u32(data + 0x2c, u32::from(e.mem.u16(new_atom + 2)));
         }
-        hkp_dynamics_cp_id_mgr_new_id(e, Ptr::new(data + 0xc), count as u8)
+        e.call(
+            0x00d9_3140,
+            &engine_core::args![Ptr::<()>::new(data + 0xc), count as u8],
+        )
+        .i32()
     })
 }
 

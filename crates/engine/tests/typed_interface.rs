@@ -5878,6 +5878,13 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry while its script command
     // runs: the interface family goes by address while that runs.
     ("interface", 0x0070_52f0),
+    // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
+    ("havok", 0x00c9_03a0),
+    ("havok", 0x00c9_03b0),
+    ("havok", 0x00c9_0510),
+    ("havok", 0x00c9_05b0),
+    ("havok", 0x00c9_0670),
+    ("havok", 0x00c9_0740),
 ];
 
 /// A wrap an extender registers over a member of a family (its WRAPS rows, the game patches'
@@ -6257,6 +6264,35 @@ const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
     ),
 ];
 
+/// Passing a slot as the entire target of Engine::call dispatches it unconditionally.
+/// A comparison or another use of the same word is still scanned separately.
+fn dispatches_slot(before: &str, after: &str) -> bool {
+    let Some(receiver) = before.trim_end().strip_suffix(".call(") else {
+        return false;
+    };
+    let receiver = receiver.trim_end();
+    let (name, start) = scan_ident_before(receiver, receiver.len());
+    name == "e"
+        && !receiver[..start].trim_end().ends_with('.')
+        && after.trim_start().starts_with(',')
+}
+
+#[test]
+fn slot_dispatch_requires_the_engine_and_the_complete_target_argument() {
+    assert!(dispatches_slot("e.call(", ", &args![])"));
+    assert!(dispatches_slot("let value = e\n .call(  ", " , &words)"));
+    for (before, after) in [
+        ("other.call(", ", &words)"),
+        ("state.e.call(", ", &words)"),
+        ("e.call(other, ", ", &words)"),
+        ("e.call(", " == TARGET, &words)"),
+        ("e.call(", ".wrapping_add(4), &words)"),
+        ("if ", " != TARGET {"),
+    ] {
+        assert!(!dispatches_slot(before, after));
+    }
+}
+
 /// The scan of the typed sources for [`bodies_answered_in_place`].
 struct SlotScan<'a> {
     files: &'a [(String, String)],
@@ -6543,12 +6579,7 @@ impl SlotScan<'_> {
             }
         }
         let before = text[..at].trim_end();
-        // Dispatch through a saved slot compares no address. Follow all other uses of the word.
-        if after.starts_with(", &args![")
-            && before
-                .strip_suffix(".call(")
-                .is_some_and(|receiver| scan_ident_before(receiver, receiver.len()).0 == "e")
-        {
+        if dispatches_slot(before, after) {
             return;
         }
         if before.ends_with("==") || before.ends_with("!=") {
@@ -7066,6 +7097,9 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
         // ITR can replace the character proxy listener notification and manifold update.
         ("havok", 0x00ca_d480),
         ("havok", 0x00ca_f4d0),
+        // ITR can replace simple shape phantom overlap removal and addition.
+        ("havok", 0x00d1_f5a0),
+        ("havok", 0x00d1_f690),
         ("havok", 0x0062_3cb0),
         ("pathing", 0x0068_f320),
         ("havok", 0x00d4_cca0),

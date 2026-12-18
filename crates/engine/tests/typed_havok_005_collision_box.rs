@@ -51,7 +51,7 @@ mod collision_box {
             0x00cb_e880,
             cb::bhk_collision_box_destructor(Ptr<cb::BhkCollisionBox>)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word])
         .setup(|e, _| {
             const SIMPLE_PHANTOM: u32 = 0x0103_05dc;
@@ -72,7 +72,7 @@ mod collision_box {
             0x00cb_e890,
             cb::bhk_collision_box_add(Ptr<cb::BhkCollisionBox>, Ptr) -> u8
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .setup(|e, c| {
             let scenario = c.word(0);
@@ -104,7 +104,7 @@ mod collision_box {
             0x00cb_e8d0,
             cb::bhk_collision_box_update(Ptr<cb::BhkCollisionBox>)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x00a2_9680])
         .goes_by_address(&[
             0x0044_ddc0,
@@ -179,7 +179,7 @@ mod collision_box {
             0x00cb_e9f0,
             cb::bhk_collision_box_init(Ptr<cb::BhkCollisionBox>, Ptr, Ptr)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .setup(|e, c| {
             let scenario = c.word(0);
@@ -207,7 +207,7 @@ mod collision_box {
             0x00cb_ea40,
             cb::bhk_collision_box_get_viewer_strings(Ptr<cb::BhkCollisionBox>, Ptr)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {

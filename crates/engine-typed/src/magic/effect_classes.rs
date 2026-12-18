@@ -114,7 +114,7 @@ pub fn character_listener_spell_construct(
     base_argument: u32,
     owner: u32,
 ) -> Ptr {
-    e.call(0x00c7_41e0, &args![this, base_argument]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_41e0, crate::havok::triangle_and_weapon_shapes::support_21_constructs_a_character_controller_sweep::constructs_a_character_controller(e,crate::word_as(this),crate::word_as(base_argument)));
     let base = this.addr();
     e.mem.set_u32(base, 0x0107_95e4);
     e.mem.set_u32(base.wrapping_add(0x3e0), 0x0107_95d4);

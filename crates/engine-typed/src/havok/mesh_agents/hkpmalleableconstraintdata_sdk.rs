@@ -1,7 +1,5 @@
 use engine_core::prelude::*;
 
-const BUILD_JACOBIAN_ATOM_0X16: u32 = 0x00d7_2190;
-
 // Typed from 00cdf7c0
 pub fn hkp_malleable_constraint_data_build_jacobian(
     e: &mut Engine,
@@ -23,7 +21,7 @@ pub fn hkp_malleable_constraint_data_build_jacobian(
         e.vcall(wrapped, 0x3c, &args![info]);
         let atoms = e.mem.u32(info + 0x10);
         if e.mem.u16(atoms) == 0x16 {
-            e.call(BUILD_JACOBIAN_ATOM_0X16, &args![atoms, copy, 1u32, word]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(atoms),crate::word_as(copy),crate::word_as(1u32),crate::word_as(word)));
         } else {
             let size = e.mem.u32(info + 0x14);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e,crate::word_as(atoms),crate::word_as(size),crate::word_as(copy),crate::word_as(word)));

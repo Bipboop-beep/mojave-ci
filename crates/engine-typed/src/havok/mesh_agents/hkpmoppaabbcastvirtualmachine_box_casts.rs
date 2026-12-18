@@ -599,7 +599,7 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_aabb_cast(
 ) {
     let me = this.addr();
     if e.mem.u8(LICENSE_FLAG) == 0 {
-        e.call(0x00df_22f0, &args![Ptr::<()>::new(LICENSE_FLAG)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_22f0, crate::havok::island_solver::hkpsolvercheck_dispatch::hkp_process_flying_colors(e,crate::word_as(Ptr::<()>::new(LICENSE_FLAG))); registers Ptr::<()>::new(LICENSE_FLAG))
             .u32();
         if e.mem.u8(LICENSE_FLAG) == 0 {
             return;

@@ -186,6 +186,7 @@ const COLLISION_CALLS: &[u32] = &[
     0x00cf_e820,
     0x00cf_eca0,
     0x00d0_6f80,
+    0x00d2_75a0,
     0x00d4_43e0,
     0x00d4_46f0,
     0x00d4_47f0,
@@ -3090,6 +3091,7 @@ fn collision_hk_agent_nn_machine_internal_deallocate_entry() {
         2 => prepare_deallocate_entry_shrinks_an_owned_sector_array(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }
@@ -3406,6 +3408,7 @@ fn collision_hkp_multi_sphere_agent_linear_cast() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_linear_cast_uses_the_first_entrys_agent_for_every_sphere(e))
     .run()
     .assert_same();
@@ -3421,6 +3424,7 @@ fn collision_hkp_multi_sphere_agent_get_closest_points() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_get_closest_points_sets_only_the_translation(e))
     .run()
     .assert_same();
@@ -3436,6 +3440,7 @@ fn collision_hkp_multi_sphere_agent_process_collision() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_process_collision_places_each_sphere_and_calls_its_agent(e))
     .run()
     .assert_same();
@@ -3495,6 +3500,7 @@ fn collision_hkp_multi_sphere_agent_get_penetrations() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_get_penetrations_stops_when_the_collector_says_so(e, 0),
         1 => prepare_get_penetrations_stops_when_the_collector_says_so(e, 1),
@@ -3514,6 +3520,7 @@ fn collision_sphere_closest_points() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_closest_points_goes_through_the_dispatcher_table(e))
     .run()
     .assert_same();
@@ -3529,6 +3536,7 @@ fn collision_sphere_linear_cast() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_linear_cast_passes_the_early_out_word(e))
     .run()
     .assert_same();
@@ -3586,6 +3594,7 @@ fn collision_sphere_penetrations() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_31b0])
     .setup(|e, _| prepare_static_get_penetrations_stops_when_the_collector_says_so(e))
     .run()
     .assert_same();
@@ -3795,6 +3804,7 @@ fn collision_construct_contact_manager() {
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
+       .goes_by_address(&[0x00d9_2f20])
        .setup(|e,_| prepare_the_contact_manager_constructor_sets_its_fields(e))
        .run().assert_same();
 }
@@ -3853,6 +3863,7 @@ fn collision_hk_agent_nn_machine_destroy_agent() {
         1 => prepare_destroy_agent_of_an_unknown_type_only_unlinks(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c9_09d0])
     .run()
     .assert_same();
 }
@@ -3897,6 +3908,7 @@ fn collision_hkp_collision_dispatcher_internal_register_collision_agent() {
     .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
+    .goes_by_address(&[0x00d4_64f0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_register_collision_agent_fills_the_pair(e),
         1 => prepare_register_collision_agent_wildcard_covers_every_type(e),

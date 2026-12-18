@@ -5798,11 +5798,7 @@ pub fn bhk_shape_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c86380
 pub fn hkp_motion_set_center_of_mass_in_local(e: &mut Engine, this: Ptr, centre: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_MOTION_SET_CENTER_OF_MASS_IN_LOCAL_TARGET: u32 = 0x00cf_14a0;
-    e.call(
-        HKP_MOTION_SET_CENTER_OF_MASS_IN_LOCAL_TARGET,
-        &args![centre, this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_14a0, crate::havok::strings_and_transforms::hkswepttransformutil_sdk::hk_swept_transform_util_set_centre_of_rotation_local(e,crate::word_as(centre),crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00c863a0
@@ -5836,11 +5832,7 @@ pub fn hkp_motion_set_rotation(e: &mut Engine, this: Ptr, rotation: u32) {
 // Typed from 00c86400
 pub fn hkp_motion_set_transform(e: &mut Engine, this: Ptr, transform: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_MOTION_SET_TRANSFORM_TARGET: u32 = 0x00cf_2020;
-    e.call(
-        HKP_MOTION_SET_TRANSFORM_TARGET,
-        &args![transform, this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_2020, crate::havok::strings_and_transforms::hkswepttransformutil_sdk::hk_swept_transform_util_warp_to_ov2(e,crate::word_as(transform),crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00c876d0
@@ -6363,11 +6355,7 @@ pub fn bhk_mopp_bv_tree_shape_is_equal(e: &mut Engine, this: Ptr, other: u32) ->
 // Typed from 00cd2460
 pub fn hkpphysicscontext_adjust_and_forward(e: &mut Engine, this: Ptr, world: u32) {
     const BASE_ADJUSTMENT: u32 = 0x58;
-    const HKPPHYSICSCONTEXT_ADJUST_AND_FORWARD_TARGET: u32 = 0x00cd_2260;
-    e.call(
-        HKPPHYSICSCONTEXT_ADJUST_AND_FORWARD_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2260, crate::havok::physics_context::hkpphysicscontext_listener::removing_a_world_tells_the_listeners_and_unhooks_it(e,crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),crate::word_as(world)));
 }
 
 // Typed from 00cd8040
@@ -6462,11 +6450,7 @@ pub fn hkaskeletonutils_forward_array_insert(
 // Typed from 00ce18d0
 pub fn hkaragdollinstance_forward_pose_from_rigid_bodies(e: &mut Engine, this: Ptr, out: Ptr) {
     const ROOT_TRANSFORM: u32 = 0x0126_8700;
-    const HKARAGDOLLINSTANCE_FORWARD_POSE_FROM_RIGID_BODIES_TARGET: u32 = 0x00ce_1760;
-    e.call(
-        HKARAGDOLLINSTANCE_FORWARD_POSE_FROM_RIGID_BODIES_TARGET,
-        &args![this, out, ROOT_TRANSFORM, 0u32],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_1760, crate::havok::animation_and_ragdoll::hkaragdollinstance_vector::the_pose_takes_bodies_where_there_are_and_composes_the_rest_from_the_parent(e,crate::word_as(this),crate::word_as(out),crate::word_as(ROOT_TRANSFORM),crate::word_as(0u32)));
 }
 
 // Typed from 00ce2f30
@@ -6478,11 +6462,7 @@ pub fn hkaskeletonmapper_forward_place_pose(
     count: i32,
     out: Ptr,
 ) {
-    const HKASKELETONMAPPER_FORWARD_PLACE_POSE_TARGET: u32 = 0x00ce_2d10;
-    e.call(
-        HKASKELETONMAPPER_FORWARD_PLACE_POSE_TARGET,
-        &args![a, b, parents, count, out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_2d10, crate::havok::animation_and_ragdoll::hkaskeletonmapper_state::without_parents_every_transform_is_put_on_the_one_of_the_same_index(e,crate::word_as(a),crate::word_as(b),crate::word_as(parents),crate::word_as(count),crate::word_as(out)));
 }
 
 // Typed from 00cf87a0
@@ -6514,11 +6494,7 @@ pub fn hkpsimulation_forward(
     word: u32,
 ) {
     const ARGUMENT_5: u32 = 0x00cf_92c0;
-    const HKPSIMULATION_FORWARD_TARGET: u32 = 0x00cf_9480;
-    e.call(
-        HKPSIMULATION_FORWARD_TARGET,
-        &args![this, entities, count, collision_input, ARGUMENT_5, word],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_9480, crate::havok::simple_contacts::hkpsimulation_vector::collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(e,crate::word_as(this),crate::word_as(entities),crate::word_as(count),crate::word_as(collision_input),crate::word_as(ARGUMENT_5),crate::word_as(word)));
 }
 
 // Typed from 00d043b0
@@ -6558,11 +6534,12 @@ pub fn hkpcontinuoussimulation_forward_base_simulation_callback_function(
     third: u32,
 ) {
     const ARGUMENT_5: u32 = 0x00d0_daa0;
-    const HKPCONTINUOUSSIMULATION_FORWARD_BASE_SIMULATION_CALLBACK_FUNCTION_TARGET: u32 =
-        0x00cf_9480;
-    e.call(
-        HKPCONTINUOUSSIMULATION_FORWARD_BASE_SIMULATION_CALLBACK_FUNCTION_TARGET,
-        &args![this, first, second, third, ARGUMENT_5, 0u32],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_9480,
+        crate::havok::simple_contacts::hkpsimulation_vector::collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_storage(
+            e, this, first, crate::word_as(second), third, ARGUMENT_5, 0
+        )
     );
 }
 
@@ -6807,8 +6784,7 @@ pub fn hkp_symmetric_agent_linear_cast_shape_collection_agent_update_shape_colle
     third: u32,
     fourth: u32,
 ) {
-    const HKP_SYMMETRIC_AGENT_LINEAR_CAST_SHAPE_COLLECTION_AGENT_UPDATE_SHAPE_COLLECTION_FILTER_TARGET:u32=0x00d4_3f10;
-    e.call(HKP_SYMMETRIC_AGENT_LINEAR_CAST_SHAPE_COLLECTION_AGENT_UPDATE_SHAPE_COLLECTION_FILTER_TARGET, &args![this, body_b, body_a, third, fourth]);
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d4_3f10,crate::havok::contact_storage::hkpshapecollectionagent_scene::hkp_shape_collection_agent_update_shape_collection_filter(e,this,body_b,body_a,Ptr::new(third),fourth));
 }
 
 // Typed from 00d2f3d0
@@ -7217,11 +7193,7 @@ pub fn hkstringbuf_forward_array_splice(
 // Typed from 00d65fb0
 pub fn adjust_and_forward_world_added(e: &mut Engine, this: Ptr, world: Ptr) {
     const BASE_ADJUSTMENT: u32 = 0x20;
-    const ADJUST_AND_FORWARD_WORLD_ADDED_TARGET: u32 = 0x00d6_5970;
-    e.call(
-        ADJUST_AND_FORWARD_WORLD_ADDED_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_5970, crate::havok::contact_storage::hkpshapedisplayviewer_utility::registration_registers_the_listeners_and_announces_the_bodies(e,crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),crate::word_as(world)));
 }
 
 // Typed from 00d73380
@@ -7397,17 +7369,22 @@ pub fn hk_export_impulses_and_rhs(
     word_3: u32,
     word_4: u32,
 ) {
-    const HK_EXPORT_IMPULSES_AND_RHS_TARGET: u32 = 0x00de_f570;
-    e.call(
-        HK_EXPORT_IMPULSES_AND_RHS_TARGET,
-        &args![word_1, word_2, word_3, word_4],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_f570,
+        crate::havok::island_solver::solver_output::export_rows(
+            e,
+            crate::word_as(word_1),
+            crate::word_as(word_2),
+            crate::word_as(word_3),
+            crate::word_as(word_4)
+        )
     );
 }
 
 // Typed from 00dfb980
 pub fn forward_42(e: &mut Engine, object: Ptr) -> u32 {
-    const FORWARD_42_TARGET: u32 = 0x00ce_5370;
-    e.call(FORWARD_42_TARGET, &args![object]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5370, crate::havok::runtime_helpers::support_90_initialiser_writes_the_defaults_sdk::destructor_frees_owned_arrays_and_releases_the_pointers(e,crate::word_as(object)); registers object).u32()
 }
 
 // Typed from 00dfbc20
@@ -7436,14 +7413,12 @@ pub fn call_slot_0_3(e: &mut Engine, object: u32) -> u32 {
 
 // Typed from 00dfc3a0
 pub fn jmp_forward_4(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_4_TARGET: u32 = 0x00e0_5c20;
-    e.call(JMP_FORWARD_4_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_5c20, crate::havok::serialized_blocks::release_tree(e,crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfc3b0
 pub fn jmp_forward_5(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_5_TARGET: u32 = 0x00e0_5c20;
-    e.call(JMP_FORWARD_5_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_5c20, crate::havok::serialized_blocks::release_tree(e,crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfcdb0
@@ -7508,11 +7483,7 @@ pub fn hk_monitor_stream_color_table_color_pair_cleanup_loaded_object(e: &mut En
 
 // Typed from 00dfdfd0
 pub fn hk_monitor_stream_string_map_cleanup_loaded_object(e: &mut Engine, object: Ptr) {
-    const HK_MONITOR_STREAM_STRING_MAP_CLEANUP_LOADED_OBJECT_TARGET: u32 = 0x00dd_c870;
-    e.call(
-        HK_MONITOR_STREAM_STRING_MAP_CLEANUP_LOADED_OBJECT_TARGET,
-        &args![object],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_c870, crate::havok::serialization_and_statistics::hkstatisticsprocess_sweep::hk_monitor_stream_string_map_destructor(e,crate::word_as(object)));
 }
 
 // Typed from 00dfe0c0
@@ -7626,10 +7597,14 @@ pub fn wheel_collide_callback(
 
 // Typed from 00e392f0
 pub fn hkp_vehicle_instance_apply_action(e: &mut Engine, this: Ptr, step_info: u32) {
-    const HKP_VEHICLE_INSTANCE_APPLY_ACTION_TARGET: u32 = 0x00e3_9190;
-    e.call(
-        HKP_VEHICLE_INSTANCE_APPLY_ACTION_TARGET,
-        &args![this, step_info],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_9190,
+        crate::havok::vehicle_instance::hkpvehicleinstance_group::hkp_vehicle_instance_step_vehicle(
+            e,
+            crate::word_as(this),
+            crate::word_as(step_info)
+        )
     );
 }
 
@@ -7670,11 +7645,7 @@ pub fn forward_splice_elements(
     items: u32,
     count: u32,
 ) {
-    const FORWARD_SPLICE_ELEMENTS_TARGET: u32 = 0x00e4_aaa0;
-    e.call(
-        FORWARD_SPLICE_ELEMENTS_TARGET,
-        &args![this, allocator, index, 0u32, items, count],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_aaa0, crate::havok::geometry_support::array_insert::insert_shifts_the_tail_and_copies_the_new_elements(e,crate::word_as(this),crate::word_as(allocator),crate::word_as(index),crate::word_as(0u32),crate::word_as(items),crate::word_as(count)));
 }
 
 // Typed from 00e4e3f0
@@ -7689,11 +7660,7 @@ pub fn forward_memory_router(e: &mut Engine) -> u32 {
 // Typed from 00e5c650
 pub fn forward_find_attribute_object(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     const GROUP_NAME: u32 = 0x0126_ea38;
-    const FORWARD_FIND_ATTRIBUTE_OBJECT_TARGET: u32 = 0x00e5_c540;
-    e.call(
-        FORWARD_FIND_ATTRIBUTE_OBJECT_TARGET,
-        &args![this, name, GROUP_NAME],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_c540, crate::havok::scene_attributes::hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(e,crate::word_as(this),crate::word_as(name),crate::word_as(GROUP_NAME)); registers this, name, GROUP_NAME)
     .u32()
 }
 
@@ -7704,11 +7671,7 @@ pub fn hkxattributegroup_forward_find_attribute_object_by_name(
     name: u32,
 ) -> u32 {
     const QUATERNION_CLASS: u32 = 0x0126_ea80;
-    const HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_TARGET: u32 = 0x00e5_c540;
-    e.call(
-        HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_TARGET,
-        &args![this, name, QUATERNION_CLASS],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_c540, crate::havok::scene_attributes::hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(e,crate::word_as(this),crate::word_as(name),crate::word_as(QUATERNION_CLASS)); registers this, name, QUATERNION_CLASS)
     .u32()
 }
 
@@ -7719,11 +7682,7 @@ pub fn hkxattributegroup_forward_find_attribute_object_by_name_2(
     name: u32,
 ) -> u32 {
     const MATRIX_CLASS: u32 = 0x0126_eac8;
-    const HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_2_TARGET: u32 = 0x00e5_c540;
-    e.call(
-        HKXATTRIBUTEGROUP_FORWARD_FIND_ATTRIBUTE_OBJECT_BY_NAME_2_TARGET,
-        &args![this, name, MATRIX_CLASS],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_c540, crate::havok::scene_attributes::hkxattributeholder_link::hkx_attribute_holder_find_attribute_object_by_name(e,crate::word_as(this),crate::word_as(name),crate::word_as(MATRIX_CLASS)); registers this, name, MATRIX_CLASS)
     .u32()
 }
 

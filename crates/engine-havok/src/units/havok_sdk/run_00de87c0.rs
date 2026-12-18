@@ -232,7 +232,10 @@ pub fn fn_00de8910(e: &mut Engine, this: Ptr, tolerance: f32) -> u32 {
         for (index, bits) in out.iter().enumerate() {
             e.mem.set_u32(cofactors + 4 * index as u32, *bits);
         }
-        fn_00de88a0(e, this, Ptr::new(scalar), Ptr::new(cofactors));
+        e.call(
+            0x00de_88a0,
+            &engine_core::args![this, Ptr::<()>::new(scalar), Ptr::<()>::new(cofactors)],
+        );
     });
     0
 }
@@ -392,7 +395,11 @@ fn inverted_copy(e: &mut Engine, temporary: u32, source: u32) {
         store(e, temporary + 0x10 * row, values);
     }
     let tolerance = x87_quiet(e.global::<f32>(TOLERANCE));
-    fn_00de8910(e, Ptr::new(temporary), tolerance);
+    e.call(
+        0x00de_8910,
+        &engine_core::args![Ptr::<()>::new(temporary), tolerance],
+    )
+    .u32();
 }
 
 // Translated from 00de9140 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -434,7 +441,10 @@ pub fn fn_00de9270(e: &mut Engine, this: Ptr, first: Ptr, other: Ptr) {
     e.with_stack(0x60, |e, frame| {
         let t = frame.addr();
         inverted_copy(e, t, other.addr());
-        fn_00de8da0(e, this, first, Ptr::new(t));
+        e.call(
+            0x00de_8da0,
+            &engine_core::args![this, first, Ptr::<()>::new(t)],
+        );
     });
 }
 

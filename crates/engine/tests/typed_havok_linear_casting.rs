@@ -190,6 +190,7 @@ mod hkplinkedcollidable_dispatch {
             fill_entries(e, collidable, &[(a, 0), (b, 0), (c, 0)]);
             args![collidable].to_vec()
         })
+        .goes_by_address(&[0x00d0_4200])
         .run()
         .assert_same();
     }

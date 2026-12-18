@@ -121,10 +121,7 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
         e.mem.set_f32(second + 0x2c, big);
         e.mem.set_f32(second + 4, big);
         let source_motion = e.mem.u32(a1 + 8);
-        e.call(
-            0x00d4_31b0,
-            &args![Ptr::<()>::new(motion), Ptr::<()>::new(source_motion)],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(source_motion))); registers Ptr::<()>::new(motion), Ptr::<()>::new(source_motion))
         .ptr::<()>();
         let body_record = f + 0x44;
         let first_word = e.mem.u32(a1);
@@ -283,10 +280,7 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
         let big = store_float(x87_load32(e.mem.u32(NO_HIT)));
         e.mem.set_u32(second + 0x2c, big);
         e.mem.set_u32(second + 4, big);
-        e.call(
-            0x00d4_31b0,
-            &args![Ptr::<()>::new(motion), Ptr::<()>::new(source_motion)],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(source_motion))); registers Ptr::<()>::new(motion), Ptr::<()>::new(source_motion))
         .ptr::<()>();
         let first_word = e.mem.u32(p1);
         e.mem.set_u32(body_record + 0xc, p1);

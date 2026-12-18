@@ -6,7 +6,6 @@ use super::{
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_havok::units::havok_sdk::hkpworldcallbackutil;
 use engine_typed::havok::{listeners, HAVOK};
 
 const WORD: u32 = 4;
@@ -474,13 +473,6 @@ fn compact_short_lists() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_0320, listeners::compact_island_list(Ptr)))
-        .translation(
-            entry!(
-                0x00d0_0320,
-                hkpworldcallbackutil::world_callback_util_cleanup_null_pointers(Ptr)
-            )
-            .1,
-        )
         .compaction(ListKind::Short)
         .run()
         .assert_same();
@@ -567,13 +559,6 @@ fn entity_contacts() {
 #[test]
 fn compact_world_lists() {
     Diff::new(entry!(0x00d0_0370, listeners::compact_world_list(Ptr)))
-        .translation(
-            entry!(
-                0x00d0_0370,
-                hkpworldcallbackutil::world_callback_util_cleanup_null_pointers_ov2(Ptr)
-            )
-            .1,
-        )
         .compaction(ListKind::Full)
         .run()
         .assert_same();

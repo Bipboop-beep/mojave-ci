@@ -184,6 +184,9 @@ const DICTIONARY_CALLS: &[u32] = &[
     0x00c8_5750,
     0x00c9_08c0,
     0x00c9_0940,
+    0x00cb_0fa0,
+    0x00cb_0fe0,
+    0x00cb_10d0,
     0x00cb_1260,
     0x00cb_1280,
     0x00cb_13c0,
@@ -4904,6 +4907,7 @@ fn dictionary_hk_data_class_dict_is_super_class() {
         0x00dc_ac80,
         data_objects::hk_data_class_dict_is_super_class(Ptr<HkDataClassDict>, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -4943,6 +4947,7 @@ fn dictionary_object_tracker_track_class() {
         0x00dc_a820,
         data_objects::object_tracker_track_class(u32, u32)
     ))
+    .goes_by_address(&[0x00d8_7580, 0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5164,6 +5169,7 @@ fn dictionary_hk_data_class_dict_get_member_index_by_name() {
         0x00dc_ada0,
         data_objects::hk_data_class_dict_get_member_index_by_name(Ptr<HkDataClassDict>, u32) -> i32
     ))
+    .goes_by_address(&[0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5380,6 +5386,7 @@ fn dictionary_hk_monitor_stream_analyzer_node_set_timers() {
 #[test]
 fn dictionary_object_tracker_intern_class_name_handle() {
     Diff::new(entry!(0x00dc_8d70, data_objects::object_tracker_intern_class_name_handle(u32, u32, u32) -> u32))
+       .goes_by_address(&[0x00d8_74d0])
        .goes_by_address(DICTIONARY_CALLS)
 
 
@@ -5769,7 +5776,7 @@ fn dictionary_hk_build_size_per_name() {
         0x00e0_f880,
         data_objects::hk_build_size_per_name(Ptr, u32)
     ))
-    .goes_by_address(&[0x00d8_7800, 0x00e0_d000])
+    .goes_by_address(&[0x00d8_7800, 0x00e0_d000, 0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5927,7 +5934,7 @@ fn dictionary_hk_data_world_dict_new_class() {
         0x00dc_80c0,
         data_objects::hk_data_world_dict_new_class(Ptr<HkDataWorldDict>, u32) -> u32
     ))
-    .goes_by_address(&[0x00dc_abb0])
+    .goes_by_address(&[0x00dc_abb0, 0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5946,6 +5953,7 @@ fn dictionary_hk_data_world_dict_rename_class_member() {
         0x00dc_73f0,
         data_objects::hk_data_world_dict_rename_class_member(Ptr<HkDataWorldDict>, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6119,7 +6127,7 @@ fn dictionary_release_reference_tracker() {
         0x00dc_7750,
         data_objects::release_reference_tracker(Ptr<ObjectTracker>)
     ))
-    .goes_by_address(&[0x00cc_0280])
+    .goes_by_address(&[0x00cc_0280, 0x00d8_7480])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6138,7 +6146,7 @@ fn dictionary_print_statistics_by_type() {
         0x00e0_fc50,
         data_objects::print_statistics_by_type(u32, Ptr, f32)
     ))
-    .goes_by_address(&[0x00e0_bfe0, QUICK_SORT])
+    .goes_by_address(&[0x00e0_bfe0, QUICK_SORT, 0x00d8_7480])
     .goes_by_address(DICTIONARY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -6194,7 +6202,7 @@ fn dictionary_hk_data_world_dict_wrap_class() {
         0x00dc_8270,
         data_objects::hk_data_world_dict_wrap_class(Ptr<HkDataWorldDict>, u32) -> u32
     ))
-    .goes_by_address(&[0x00dc_1c50, 0x00dc_abb0])
+    .goes_by_address(&[0x00dc_1c50, 0x00dc_abb0, 0x00d8_74d0])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

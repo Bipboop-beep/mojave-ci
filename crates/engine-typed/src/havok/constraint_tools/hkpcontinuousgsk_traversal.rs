@@ -6,7 +6,6 @@ use crate::havok::data_objects::load_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const INTERPOLATE_TRANSFORM: u32 = 0x00cf_1710;
 
 fn add_lanes(a: f32, b: f32) -> f32 {
     a + b
@@ -36,15 +35,9 @@ pub fn collide_init_matrices(e: &mut Engine, state: Ptr, fraction: u32, out: Ptr
     let span_value = rounded(x87_load32(e.mem.u32(times + 8)) * x87_load32(fraction));
     let span = x87_quiet_bits(store_float(span_value));
     let start = x87_quiet_bits(e.mem.u32(times));
-    e.call(
-        INTERPOLATE_TRANSFORM,
-        &args![first_body + 0x40, start, span, out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(first_body + 0x40),crate::word_as(start),crate::word_as(span),crate::word_as(out)));
     let second_body = e.mem.u32(state + 4);
-    e.call(
-        INTERPOLATE_TRANSFORM,
-        &args![second_body + 0x40, start, span, out + 0x40],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(second_body + 0x40),crate::word_as(start),crate::word_as(span),crate::word_as(out + 0x40)));
     typed_call!(
         FAMILY,
         0x00cb_22f0,

@@ -24,7 +24,6 @@ const SLOT_CAST: u32 = 0x20;
 const SLOT_ADD_HIT: u32 = 0;
 /// `hkpSampledHeightFieldShape::castRayInternal` (`00d24b50`, `thiscall`, five words) and the
 /// collector it is given on the stack (vtable `010ce310`).
-const CAST_RAY_INTERNAL: u32 = 0x00d2_4b50;
 const NORMAL_COLLECTOR_VTABLE: u32 = 0x010c_e310;
 /// The phantom's profiling labels: `castRay` and the end.
 const LABEL_RAY: u32 = 0x010c_9538;
@@ -184,9 +183,18 @@ pub fn field_cast(e: &mut Engine, this: Ptr, ray: Ptr, body: u32, hits: Ptr) {
         e.mem.set_u32(at, NORMAL_COLLECTOR_VTABLE);
         e.mem.set_u32(at + 4, fraction);
         e.mem.set_u32(at + 8, hits.addr());
-        e.call(
-            CAST_RAY_INTERNAL,
-            &args![this, ray, body, 0u32, 0u32, collector],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_4b50,
+            crate::havok::contact_storage::terrain_cast_havok::cast(
+                e,
+                crate::word_as(this),
+                crate::word_as(ray),
+                crate::word_as(body),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(collector)
+            )
         );
     });
 }

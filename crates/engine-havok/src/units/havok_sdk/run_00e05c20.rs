@@ -33,7 +33,7 @@ pub fn fn_00e05c20(e: &mut Engine, this: Ptr) {
         while (index as i32) < (e.mem.u32(base + 0x10) as i32) {
             let element = e.mem.u32(e.mem.u32(base + 0xc) + index * 4);
             if element != 0 {
-                fn_00e05c20(e, Ptr::new(element));
+                e.call(0x00e0_5c20, &engine_core::args![Ptr::<()>::new(element)]);
                 let heap = allocator(e);
                 e.vcall(heap, 8, &args![element, 0x20u32]);
             }

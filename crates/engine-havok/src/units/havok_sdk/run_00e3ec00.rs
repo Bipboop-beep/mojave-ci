@@ -24,7 +24,9 @@ pub fn fn_00e3ec00(e: &mut Engine, this: Ptr) -> u32 {
     loop {
         let children = e.mem.u32(this.wrapping_add(0x28));
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-        let below = fn_00e3ec00(e, Ptr::new(child));
+        let below = e
+            .call(0x00e3_ec00, &engine_core::args![Ptr::<()>::new(child)])
+            .u32();
         index += 1;
         total = total.wrapping_add(below as i32);
         if (index as i32) >= e.mem.i32(this.wrapping_add(0x2c)) {
@@ -63,7 +65,12 @@ pub fn fn_00e3ed00(e: &mut Engine, this: Ptr, target: u32, path: u32) -> u32 {
         loop {
             let children = e.mem.u32(this.wrapping_add(0x28));
             let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-            result = fn_00e3ed00(e, Ptr::new(child), target, path);
+            result = e
+                .call(
+                    0x00e3_ed00,
+                    &engine_core::args![Ptr::<()>::new(child), target, path],
+                )
+                .u32();
             if result == 0 {
                 return 0;
             }

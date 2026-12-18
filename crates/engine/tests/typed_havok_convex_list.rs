@@ -556,7 +556,7 @@ mod hkpconvexlistagent_link {
                 Ptr, Ptr, Ptr, u32, u32
             )
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[CAST_FORWARD, 0x00da_f8e0, 0x00d3_4810])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -624,7 +624,8 @@ mod hkpconvexlistagent_link {
 
         let input = input(e);
 args![0x11u32, 0x22u32, input, 0x33u32, case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d4_3b90])
+.run().assert_same();
     }
 }
 mod hkpconvexlistagent_list_agents {

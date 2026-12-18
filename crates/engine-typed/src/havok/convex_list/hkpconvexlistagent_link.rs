@@ -21,8 +21,6 @@ const FAR_DISTANCE: u32 = 0x0104_da48;
 
 const CAST_COLLECTOR_VTABLE: u32 = 0x010c_e80c;
 
-const CAST_FORWARD: u32 = 0x00d4_3b90;
-
 const SIGN_MASK: u32 = 0x010c_44d0;
 
 // Typed from 00d33ca0
@@ -92,9 +90,6 @@ pub fn forwarding_cast_builds_one_or_two_collectors_and_negates_the_vector(
         } else {
             0
         };
-        e.call(
-            CAST_FORWARD,
-            &args![second, first, frame + 0x68, frame + 8, second_collector],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_3b90, crate::havok::contact_storage::hkpshapecollectionagent_collection::the_filtered_keys_are_dispatched_through_the_table(e,crate::word_as(second),crate::word_as(first),crate::word_as(frame + 0x68),crate::word_as(frame + 8),crate::word_as(second_collector)));
     });
 }

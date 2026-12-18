@@ -3821,6 +3821,7 @@ fn mesh_hkgp_mesh_prism_shape_get_bounding_box() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_hkgp_mesh_prism_shape_get_bounding_box_boxes_the_six_points(e))
+    .goes_by_address(&[0x00cb_eb70])
     .run()
     .assert_same();
 }
@@ -4184,6 +4185,7 @@ fn mesh_hkgp_mesh_constructor() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_hkgp_mesh_constructor_sets_up_the_empty_mesh(e))
+        .goes_by_address(&[0x00d9_c110])
         .run()
         .assert_same();
 }
@@ -4206,6 +4208,37 @@ fn mesh_sort_triangles() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn mesh_split_edge_at_position() {
+    Diff::new(entry!(0x00e1_91a0, mesh_pools::split_edge_at_position(Ptr, Ptr, u32, u32, Ptr, u32) -> Ptr))
+        .goes_by_address(MESH_CALLS)
+        .goes_by_address(&[0x00e1_8ed0])
+        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 0x1234_5600])])
+        .max_calls(4096)
+        .setup(|e, c: &Case| {
+            engine(e);
+            install_heap(e);
+            let positions = [
+                [0.0, 0.0, 0.0, 1.0],
+                [2.0, 0.0, 0.0, 1.0],
+                [0.0, 2.0, 0.0, 1.0],
+                [0.0, -2.0, 0.0, 1.0],
+            ];
+            let (mesh, _, triangles) = pooled_mesh(e, &positions, &[[0,1,2], [1,0,3]]);
+            let triangle = triangles[0];
+            if c.word(0) != 0 {
+                e.mem.set_u32(triangle + 0x14, triangles[1]);
+                e.mem.set_u32(triangles[1] + 0x14, triangle);
+            }
+            let out = e.mem.alloc(8);
+            let position = e.mem.alloc(0x10);
+            put_vec(e, position, [1.0, 0.0, 0.0, 1.0]);
+            args![mesh, out, triangle, 0u32, position, c.word(1)].to_vec()
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -4256,6 +4289,7 @@ fn mesh_mesh_enumerate_triangle_overlaps() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mesh_enumerate_triangle_overlaps_collects_the_triangles_that_overlap(e))
+    .goes_by_address(&[0x00cb_eb70])
     .run()
     .assert_same();
 }
@@ -4378,6 +4412,7 @@ fn mesh_get_loop_surface_area() {
             1 => prepare_get_loop_surface_area_sums_the_extent_of_the_edge_positions(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cb_eb70])
         .run()
         .assert_same();
 }
@@ -4736,6 +4771,7 @@ fn mesh_weighted_vertex_normals() {
         0x00e1_1e10,
         mesh_pools::weighted_vertex_normals(Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4770,11 +4806,13 @@ fn mesh_mesh_rebuild_triangles_tree() {
         0x00e1_5e50,
         mesh_pools::mesh_rebuild_triangles_tree(Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_mesh_rebuild_triangles_tree_builds_the_tree_from_padded_boxes(e))
+    .goes_by_address(&[0x00cb_ebf0, 0x00d9_d650])
     .run()
     .assert_same();
 }

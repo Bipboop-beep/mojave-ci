@@ -94,7 +94,9 @@ pub fn fn_00ca4ac0(e: &mut Engine, this: Ptr, key: u32) -> u32 {
         if ((key >> 20) as i32) >= e.mem.i32(this.addr() + 0x90) {
             return u32::MAX;
         }
-        let degenerate = fn_00ca4520(e, Ptr::new(this.addr().wrapping_sub(0x10)), key);
+        let degenerate = e
+            .call(0x00ca_4520, &args![this.addr().wrapping_sub(0x10), key])
+            .bool();
         if !degenerate {
             return key;
         }
@@ -354,7 +356,7 @@ pub fn hk_ni_tri_strips_shape_hk_ni_tri_strips_shape(e: &mut Engine, this: u32, 
         let used = e.mem.u32(array + 0xc);
         if used >= e.mem.u32(array + 8) {
             let step = e.mem.u32(array + 0x14);
-            ni_t_large_array_hk_ni_tri_strips_data_set_size(e, array, step.wrapping_add(used));
+            e.call(0x00ca_47f0, &args![array, step.wrapping_add(used)]);
         }
         e.inline_helper()
             .call(0x00ca_49a0, &args![array, used, entry]);

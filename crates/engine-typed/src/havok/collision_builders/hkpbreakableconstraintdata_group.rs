@@ -98,7 +98,7 @@ pub fn hkp_breakable_constraint_data_build_jacobian(
         let size = e.mem.u32(info.addr() + 0x14);
         if e.mem.u16(atoms) == CONTACT_ATOM_TYPE {
             let marked = (params_address & 0xffff_ff00) | 1;
-            e.call(0x00d7_2190, &args![ Ptr::<()>::new(atoms), params, marked.to_le_bytes()[0], Ptr::<()>::new(third)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(atoms)),crate::word_as(params),crate::word_as(marked.to_le_bytes()[0]),crate::word_as(Ptr::<()>::new(third))));
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(atoms), size, params, Ptr::new(third)));
         }

@@ -55,7 +55,7 @@ pub fn hk_cpu_build_jacobians_job(e: &mut Engine, owner: Ptr, second: u32, job: 
             if e.mem.u16(atoms) == 0x16 {
                 e.mem.set_u8(flag_cell, 1);
                 let flag = e.mem.u32(flag_cell);
-                e.call(0x00d7_2190, &args![ Ptr::<()>::new(atoms), Ptr::<()>::new(input), flag.to_le_bytes()[0], Ptr::<()>::new(cursor_cell)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(atoms)),crate::word_as(Ptr::<()>::new(input)),crate::word_as(flag.to_le_bytes()[0]),crate::word_as(Ptr::<()>::new(cursor_cell))));
             } else {
                 typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(atoms), value, Ptr::new(input), Ptr::new(cursor_cell)));
             }

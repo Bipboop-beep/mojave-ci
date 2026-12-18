@@ -339,7 +339,13 @@ pub fn fn_00db7e70(e: &mut Engine, target: u32, node: u32, multimap: Ptr, visite
         if target == child {
             return 1;
         }
-        if fn_00db7e70(e, target, child, multimap, visited) != 0 {
+        if e.call(
+            0x00db_7e70,
+            &engine_core::args![target, child, multimap, visited],
+        )
+        .u32()
+            != 0
+        {
             return 1;
         }
         let entries = e.mem.u32(multimap.addr());
@@ -1358,8 +1364,7 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             {
                 let first = e.call(MULTI_MAP_FIRST, &args![multimap_names, name]).i32();
                 if first != -1 {
-                    let last =
-                        hk_version_patch_manager_find_last_patch_index_for_uid(e, this, uid, 0);
+                    let last = e.call(0x00db_7de0, &engine_core::args![this, uid, 0]).i32();
                     let target = if last == -1 {
                         let known = e
                             .call(
@@ -1421,7 +1426,17 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             e.call(MAP_RESERVE, &args![visited, allocator, 0u32]);
             let value = multimap_entry(e, multimap_late, link, 0);
             e.mem.set_u32(late_value_slot, value);
-            let reached = fn_00db7e70(e, key, value, Ptr::new(multimap_all), Ptr::new(visited));
+            let reached = e
+                .call(
+                    0x00db_7e70,
+                    &engine_core::args![
+                        key,
+                        value,
+                        Ptr::<()>::new(multimap_all),
+                        Ptr::<()>::new(visited)
+                    ],
+                )
+                .u32();
             if reached == 0 {
                 e.call(
                     0x00dc_9ec0,

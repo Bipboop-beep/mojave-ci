@@ -944,7 +944,7 @@ mod hkpbroadphaseborder_group {
             0x00d0_b630,
             hkpbroadphaseborder_group::collected_entities_are_sorted_handled_and_freed(Ptr, u32)
         ))
-        .family(&engine_typed::havok::HAVOK)
+        .family_with_doubles(&engine_typed::havok::HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[1, 2, 3])])

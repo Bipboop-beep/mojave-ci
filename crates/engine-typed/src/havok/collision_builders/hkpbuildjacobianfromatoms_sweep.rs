@@ -933,7 +933,7 @@ pub fn the_lowering_modifier_scales_the_info_copy_and_caps_the_node_entries(
         let next = e.mem.u32(atom + 0x14);
         if e.mem.u16(next) == 0x16 {
             let flag = (count & 0xff00) | 1;
-            e.call(0x00d7_2190, &args![next, copy, flag, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(copy),crate::word_as(flag),crate::word_as(cursor)); words next, copy, flag, cursor);
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(next), id, Ptr::new(copy), cursor));
         }
@@ -974,7 +974,7 @@ pub fn the_scaling_modifier_wraps_the_jacobian_between_two_vector_records(
         e.call(0x00dc_ed90, &args![ copy_a + 0x30, copy_b + 0x30, cursor.addr()]);
         if e.mem.u16(next) == 0x16 {
             let flag = (id & 0xffff_ff00) | 1;
-            e.call(0x00d7_2190, &args![next, info_copy, flag, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(info_copy),crate::word_as(flag),crate::word_as(cursor)); words next, info_copy, flag, cursor);
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(next), id, Ptr::new(info_copy), cursor));
         }
@@ -1049,7 +1049,7 @@ pub fn build_jacobian_from_center_of_mass_changer_modifier(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ee10, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::hk_set_center_of_mass_build_jacobian(e,crate::word_as(scaled_1),crate::word_as(scaled_2),crate::word_as(cursor.addr())));
         if e.mem.u16(next) == 0x16 {
             let flag = (id & 0xffff_ff00) | 1;
-            e.call(0x00d7_2190, &args![next, info_copy, flag, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(info_copy),crate::word_as(flag),crate::word_as(cursor)); words next, info_copy, flag, cursor);
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(next), id, Ptr::new(info_copy), cursor));
         }
@@ -1116,7 +1116,7 @@ pub fn build_jacobian_from_moving_surface_modifier(
                 let pushed = load_vec(e, vector.addr());
                 store_vec(e, buffer_address + 0x10, add_lanes(body_vector, pushed));
                 let flag = identifier & 0xffff_ff00;
-                e.call(0x00d7_2190, &args![node, copy, flag, cursor]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(node),crate::word_as(copy),crate::word_as(flag),crate::word_as(cursor)); words node, copy, flag, cursor);
                 let pushed = load_vec(e, vector.addr());
                 let opposite = negate(e, pushed);
                 store_vec(e, vector.addr(), opposite);

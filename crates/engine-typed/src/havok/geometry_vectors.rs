@@ -901,7 +901,17 @@ pub fn sub_solve(e: &mut Engine, state: Ptr, flag: u32) {
             let solver = e.mem.u32(at + FIELD_4);
             let third = e.mem.u32(at + FIELD_C);
             let fourth = e.mem.u32(at + FIELD_40);
-            e.call(0x00d8_aac0, &args![solver, start, third, fourth]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d8_aac0,
+                crate::havok::island_solver::solver::solve_step_jacobians(
+                    e,
+                    crate::word_as(solver),
+                    crate::word_as(start),
+                    crate::word_as(third),
+                    crate::word_as(fourth)
+                )
+            );
         }
     }
     let first = e.mem.u32(at + FIELD_28);
@@ -1273,7 +1283,7 @@ pub fn hk_data_class_native_is_super_class(e: &mut Engine, this: Ptr, out: Ptr, 
     while candidate != 0 {
         let own_name = e.vcall(this.addr(), SLOT, &args![]).u32();
         let candidate_name = e.vcall(candidate, SLOT, &args![]).u32();
-        let difference = e.call(0x00cb_0fa0, &args![candidate_name, own_name]).u32();
+        let difference = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(candidate_name),crate::word_as(own_name)); registers candidate_name, own_name).u32();
         if difference == 0 {
             e.mem.set_u8(out.addr(), 1);
             return out;
@@ -1980,7 +1990,7 @@ pub fn update_subtract_wrapper(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr, c: Ptr
             return 1;
         }
         let edges = e.mem.u32(edge_word);
-        let closed = e.call(0x00e2_d1b0, &args![a, count, edges, c]).u32();
+        let closed = engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_d1b0, crate::havok::mesh_support::hole_faces::closing_a_hole_builds_a_ring_of_faces(e,crate::word_as(a),crate::word_as(count),crate::word_as(edges),crate::word_as(c)); registers a, count, edges, c).u32();
         if closed != 0 {
             e.mem.set_u32(d.addr(), VALUE_2);
             return 1;
@@ -2087,7 +2097,7 @@ pub fn hkp_packfile_data_get_contents_pointer(
                 let key = e.mem.u32(at);
                 let created = e.vcall(source, SLOT, &args![key, value]).u32();
                 if created != 0 {
-                    e.call(0x00d8_74d0, &args![base + FIELD_1C, value, created]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(base + FIELD_1C),crate::word_as(value),crate::word_as(created)));
                 } else {
                     failed = true;
                 }
@@ -2493,10 +2503,7 @@ pub fn hkgpmesh_install_table_and_call(
         super::sdk::store4(e, c + FIELD_20, super::sdk::sub4(end, start));
         e.mem.set_u32(c + FIELD_30, 0);
         e.mem.set_f32(c + FIELD_34, 1.0f32);
-        e.call(
-            0x00d1_d0b0,
-            &args![this.addr() + FIELD_40, from, to, collector, 1.0f32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_d0b0, crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_ray_wide(e,crate::word_as(this.addr() + FIELD_40),crate::word_as(from),crate::word_as(to),crate::word_as(collector),crate::word_as(1.0f32)));
         let fraction = engine_core::x87::x87_quiet(e.mem.f32(c + FIELD_34));
         if hit_out != 0 {
             let hit = e.mem.u32(c + FIELD_30);
@@ -2538,7 +2545,7 @@ pub fn mesh_check_triangle_overlap(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr, c:
         super::capsule_triangle_agent::copy_vec(e, a.addr(), collector + FIELD_10);
         super::capsule_triangle_agent::copy_vec(e, b.addr(), collector + FIELD_20);
         super::capsule_triangle_agent::copy_vec(e, c.addr(), collector + FIELD_30);
-        e.call(0x00cb_eb70, &args![collector + FIELD_10, ARGUMENT, aabb]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(collector + FIELD_10),crate::word_as(ARGUMENT),crate::word_as(aabb)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d1_d570,
@@ -2812,7 +2819,7 @@ pub fn hkgp_mesh_triangle_shape_get_bounding_box(e: &mut Engine, this: Ptr, out:
                 local.addr() + VALUE_2 * slot,
             );
         }
-        e.call(0x00cb_eb70, &args![local, ARGUMENT, out]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_eb70, crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(e,crate::word_as(local),crate::word_as(ARGUMENT),crate::word_as(out)));
     });
     out
 }
@@ -3115,7 +3122,7 @@ pub fn hkgpmesh_update_frame_bytes_2(
         e.mem.set_u32(axis + FIELD_4, zero);
         e.mem.set_u32(axis + FIELD_8, one);
         e.mem.set_u32(axis + FIELD_C, 0);
-        e.call(0x00cd_9d10, &args![s + FIELD_50, direction, axis]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_9d10, crate::havok::runtime_helpers::support_90_quaternion_identity_and_half_turn_link::quaternion_identity_and_half_turn(e,crate::word_as(s + FIELD_50),crate::word_as(direction),crate::word_as(axis)));
         super::capsule_triangle_agent::copy_vec(e, FIELD_1268370, s + FIELD_20);
         super::capsule_triangle_agent::copy_vec(e, FIELD_1268380, s + FIELD_40);
         super::capsule_triangle_agent::copy_vec(e, FIELD_1268390, s + FIELD_30);
@@ -3234,15 +3241,13 @@ pub fn hka_spline_compressed_animation_sample_individual_float_tracks(
                     .wrapping_add(u32::from_ne_bytes(i32::from(number).to_ne_bytes()));
                 let table = e.mem.u32(this + FIELD_68);
                 let value = e.mem.u32(table.wrapping_add(entry.wrapping_mul(STRIDE_2)));
-                let cursor = e
-                    .call(0x00e5_2fa0, &args![data, offsets, block, value])
+                let cursor = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(value)); registers data, offsets, block, value)
                     .u32();
                 e.mem.set_u32(cursor_at, cursor);
                 let transform_tracks = e.mem.u32(this + FIELD_10);
                 let flag_value = (u32::from_ne_bytes(i32::from(number).to_ne_bytes()))
                     .wrapping_add(transform_tracks.wrapping_mul(STRIDE_2));
-                let flag_at = e
-                    .call(0x00e5_2fa0, &args![data, offsets, block, flag_value])
+                let flag_at = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(flag_value)); registers data, offsets, block, flag_value)
                     .u32();
                 let byte = e.mem.u8(flag_at);
                 let fraction = engine_core::x87::x87_quiet(e.mem.f32(fraction_at));
@@ -3702,7 +3707,16 @@ pub fn hk_array_construct(e: &mut Engine, this: Ptr, source: u32, value: u32) ->
         let aabb = aabb.addr();
         super::sdk::store4(e, aabb, [minimum; 4]);
         super::sdk::store4(e, aabb.wrapping_add(STEP_4), [maximum; 4]);
-        e.call(0x00e5_d040, &args![source, aabb, this.wrapping_add(STEP_2)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e5_d040,
+            crate::havok::mopp_queries::query_frames::modify_aabb(
+                e,
+                crate::word_as(source),
+                crate::word_as(aabb),
+                crate::word_as(this.wrapping_add(STEP_2))
+            )
+        );
     });
     e.mem.set_u32(this.wrapping_add(STEP_7), 0);
     this

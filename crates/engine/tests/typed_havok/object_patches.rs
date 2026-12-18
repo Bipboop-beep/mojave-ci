@@ -247,6 +247,7 @@ const PATCH_CALLS: &[u32] = &[
     0x00c9_08c0,
     0x00c9_0940,
     0x00cb_0c00,
+    0x00cb_0fa0,
     0x00cb_1140,
     0x00cb_1260,
     0x00cb_1280,
@@ -5152,9 +5153,9 @@ fn patch_hk_serialize_multi_map_u64_insert() {
 #[test]
 fn patch_hk_version_patch_manager_recompute_patch_dependencies() {
     Diff::new(entry!(0x00db_8670, object_patches::hk_version_patch_manager_recompute_patch_dependencies(Ptr) -> u32))
-       .goes_by_address(&[0x00cb_1c60, 0x00cb_1e00, 0x00d9_ec10])
+       .goes_by_address(&[0x00cb_1c60, 0x00cb_1e00, 0x00d9_ec10, 0x00d8_74d0])
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00db_7de0, 0x00db_7e70])
+       .goes_by_address(&[0x00db_7de0, 0x00db_7e70])
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
        .max_calls(4096)
@@ -5215,7 +5216,7 @@ fn patch_hk_version_patch_manager_uid_from_class_version_destructor() {
         0x00db_7f50,
         object_patches::hk_version_patch_manager_uid_from_class_version_destructor(Ptr)
     ))
-    .goes_by_address(&[0x00c8_56c0])
+    .goes_by_address(&[0x00c8_56c0, 0x00d8_7480])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5313,7 +5314,7 @@ fn patch_get_next_job() {
 fn patch_hk_version_patch_manager_apply_patches() {
     Diff::new(entry!(0x00db_a0d0, object_patches::hk_version_patch_manager_apply_patches(Ptr, Ptr, Ptr) -> u32))
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00db_7de0, 0x00db_7e70])
+       .goes_by_address(&[0x00db_7de0, 0x00db_7e70])
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -5331,6 +5332,7 @@ fn patch_hk_data_world_native_destructor() {
         0x00db_b3f0,
         object_patches::hk_data_world_native_destructor(Ptr<HkDataWorldNative>)
     ))
+    .goes_by_address(&[0x00d8_7480])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5787,7 +5789,7 @@ fn patch_hk_version_patch_manager_prepare_patches() {
 6=>prepare_prepare_patches_undoes_the_patches_it_collected_on_the_scratch_world(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0, 0x00cb_1c60, 0x00cc_0280, 0x00dc_8870])
+       .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0, 0x00cb_1c60, 0x00cc_0280, 0x00dc_8870, 0x00d8_74d0, 0x00d8_7480])
        .run().assert_same();
 }
 
@@ -6047,3 +6049,57 @@ const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
 const STRING_MAP_GET_VALUE: u32 = 0x00d8_7440;
 const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_IS_VALID: u32 = 0x00d8_74b0;
+
+#[test]
+fn patch_last_index_stops_at_rename_or_terminal_version() {
+    Diff::new(entry!(0x00db_7de0,object_patches::last_patch_index(Ptr,u64,u32)->i32))
+        .goes_by_address(PATCH_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let mut rig = Rig::new(e);
+            let cache = rig.cache();
+            let (a, b, z) = (rig.name(), rig.name(), rig.name());
+            let first = rig.patch(a, a, 1, 2, &[]);
+            let rename = rig.patch(a, b, 2, 3, &[]);
+            let last = rig.patch(b, b, 3, NONE, &[]);
+            let manager = rig.manager(cache, &[first, rename, last]);
+            let start = rig.uid(cache, a, 1);
+            let middle = rig.uid(cache, a, 2);
+            let end = rig.uid(cache, b, 3);
+            let missing = rig.uid(cache, z, 1);
+            rig.set_map_value(manager + 0x18, start, 0);
+            rig.set_map_value(manager + 0x18, middle, 1);
+            rig.set_map_value(manager + 0x18, end, 2);
+            let uid = match c.word(0) {
+                0 => start,
+                1 => end,
+                _ => missing,
+            };
+            args![manager, uid, c.word(1)].to_vec()
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn patch_reachability_checks_branches_cycles_and_visited_nodes() {
+    Diff::new(entry!(0x00db_7e70,object_patches::patch_reachable(u32,u32,Ptr,Ptr)->u32))
+        .goes_by_address(PATCH_CALLS)
+        .goes_by_address(&[0x00db_7e70])
+        .inputs(&[Input::Of(&[3, 4, 9]), Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let mut rig = Rig::new(e);
+            let map = rig.multimap();
+            rig.link(map, 1, 2);
+            rig.link(map, 2, 3);
+            rig.link(map, 1, 4);
+            rig.link(map, 2, 1);
+            let seen = rig.record(&[0, 0, 3]);
+            if c.word(1) != 0 {
+                rig.set_map_value(seen, 1, 0);
+            }
+            args![c.word(0), 1u32, map, seen].to_vec()
+        })
+        .run()
+        .assert_same();
+}

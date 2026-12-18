@@ -269,11 +269,8 @@ const SOURCE_FILE: u32 = 0x010d_6c24;
 const SOURCE_FILE_NAME: u32 = 0x010d_6394;
 const STREAM_APPEND_STRING_PTR: u32 = 0x00cc_05a0;
 const STRING_BUFFER_CONSTRUCT: u32 = 0x00cb_bd80;
-const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
-const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_GET_OR_INSERT: u32 = 0x00d8_7600;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 const TEXT_CANNOT_FIND_MEMBER: u32 = 0x010e_b1ac;
 const TEXT_CANNOT_PARENT: u32 = 0x010e_b23c;
 const TEXT_CANNOT_SET_CONTENTS: u32 = 0x010d_6544;
@@ -299,7 +296,6 @@ const UTILITY_CLASS_GET_NUM_MEMBERS: u32 = 0x00d4_6f00;
 const UTILITY_CLASS_HAS_VTABLE: u32 = 0x00d4_70f0;
 const UTILITY_MEMBER_GET_ATTRIBUTE: u32 = 0x00d8_6960;
 const UTILITY_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const UTILITY_STRING_COMPARE: u32 = 0x00cb_0fa0;
 const WORLD_VTABLE: u32 = 0x010d_6518;
 
 fn add_reference_if_set(e: &mut Engine, object: u32) {
@@ -1089,7 +1085,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
         let data = e.mem.u32(found);
         let class = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
         let name = e.vcall(class, 8, &args![]).u32();
-        e.call(STRING_MAP_INSERT, &args![by_name, name, class]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(by_name),crate::word_as(name),crate::word_as(class)));
         index += 1;
     }
     let mut index: i32 = 0;
@@ -1116,7 +1112,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
         }
         index += 1;
     }
-    let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![by_name]).u32();
+    let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(by_name)); registers by_name).u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_74b0,
@@ -1140,7 +1136,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
         let name = e.vcall(class, 8, &args![]).u32();
         let arg0 = s + 0x3c;
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_85a0, crate::havok::data_objects::hk_data_world_dict_copy_class_from_world(e, crate::word_as(world), crate::word_as(name), crate::word_as(arg0)); registers world, name, arg0);
-        iterator = e.call(STRING_MAP_GET_NEXT, &args![by_name, iterator]).u32();
+        iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(by_name),crate::word_as(iterator)); registers by_name, iterator).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d8_74b0,
@@ -1508,7 +1504,7 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             let new_name = e.mem.u32(patch + 4);
             if new_version == 0xffff_ffff
                 || (new_name != 0
-                    && e.call(UTILITY_STRING_COMPARE, &args![old_name, new_name])
+                    && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(old_name),crate::word_as(new_name)); registers old_name, new_name)
                         .i32()
                         != 0)
             {
@@ -1684,10 +1680,11 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                     )
                 );
                 if first != -1 {
-                    let last = {
-                        let parameters = args![this, uid, 0];
-                        e.inline_helper().call(0x00db_7de0, &parameters).i32()
-                    };
+                    let last = typed_call!(
+                        crate::havok::FAMILY,
+                        0x00db_7de0,
+                        crate::havok::object_patches::last_patch_index(e, this, uid, 0u32)
+                    );
                     let target = if last == -1 {
                         let known = e
                             .call(
@@ -1699,7 +1696,7 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                             release_recompute_locals(e, s, true);
                             return 1;
                         }
-                        e.call(STRING_MAP_INSERT, &args![string_map, name, k as u32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(string_map),crate::word_as(name),crate::word_as(k as u32)));
                         multimap_all
                     } else {
                         multimap_late
@@ -1758,15 +1755,17 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             e.call(MAP_RESERVE, &args![visited, allocator, 0u32]);
             let value = multimap_entry(e, multimap_late, link, 0);
             e.mem.set_u32(late_value_slot, value);
-            let reached = {
-                let parameters = args![
+            let reached = typed_call!(
+                crate::havok::FAMILY,
+                0x00db_7e70,
+                crate::havok::object_patches::patch_reachable(
+                    e,
                     key,
                     value,
-                    Ptr::<()>::new(multimap_all),
-                    Ptr::<()>::new(visited)
-                ];
-                e.inline_helper().call(0x00db_7e70, &parameters).u32()
-            };
+                    Ptr::new(multimap_all),
+                    Ptr::new(visited)
+                )
+            );
             if reached == 0 {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -3738,6 +3737,78 @@ pub fn hk_job_queue_hw_setup_operator_(e: &mut Engine, this: Ptr, other: Ptr) ->
     this
 }
 
+// Typed from 00db7de0
+pub fn last_patch_index(e: &mut Engine, this: Ptr, mut uid: u64, follow_renames: u32) -> i32 {
+    let base = this.addr();
+    loop {
+        let index = e
+            .call(U64_MAP_GET_WITH_DEFAULT, &args![base + 0x18, uid, u64::MAX])
+            .i32();
+        if index == -1 {
+            return -1;
+        }
+        let patches = e.mem.u32(base + 0xc);
+        let patch = e
+            .mem
+            .u32(patches.wrapping_add((index as u32).wrapping_mul(4)));
+        let version = e.mem.u32(patch + 0xc);
+        if version == u32::MAX {
+            return index;
+        }
+        if follow_renames == 0 {
+            let name = e.mem.u32(patch + 4);
+            if name != 0 {
+                let old = e.mem.u32(patch);
+                if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(old),crate::word_as(name)); registers old, name).i32() != 0 {
+                    return index;
+                }
+            }
+        }
+        let name = e.mem.u32(patch + 4);
+        let cache = e.mem.u32(base + 8);
+        uid = typed_call!(
+            crate::havok::FAMILY,
+            0x00db_7d60,
+            crate::havok::object_patches::hk_version_patch_manager_uid_from_class_version_get(
+                e,
+                Ptr::new(cache),
+                name,
+                version
+            )
+        );
+    }
+}
+
+// Typed from 00db7e70
+pub fn patch_reachable(e: &mut Engine, target: u32, node: u32, multimap: Ptr, visited: Ptr) -> u32 {
+    let map = visited.addr();
+    let index = e.call(0x00cb_18f0, &args![map, node]).i32();
+    if index <= e.mem.i32(map + 8) {
+        return 0;
+    }
+    let allocator = router_allocator(e);
+    e.call(POINTER_MAP_INSERT, &args![map, allocator, node, 0u32]);
+    let mut link = typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_8e30,
+        crate::havok::hkdataobjectdict_h::fn_00dc8e30(e, multimap.addr(), node)
+    );
+    while link != -1 {
+        let child = multimap_entry(e, multimap.addr(), link, 0);
+        if child == target
+            || typed_call!(
+                crate::havok::FAMILY,
+                0x00db_7e70,
+                crate::havok::object_patches::patch_reachable(e, target, child, multimap, visited)
+            ) != 0
+        {
+            return 1;
+        }
+        link = multimap_entry(e, multimap.addr(), link, 4) as i32;
+    }
+    0
+}
+
 // Typed from 00db7d60
 pub fn hk_version_patch_manager_uid_from_class_version_get(
     e: &mut Engine,
@@ -3776,7 +3847,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_destructor(e: &mut Engine
     let base = this.addr();
     let map = base + 0x1c;
     e.with_stack(4, |e, valid| {
-        let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![map]).u32();
+        let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d8_74b0,
@@ -3807,7 +3878,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_destructor(e: &mut Engine
                     crate::word_as(value)
                 )
             );
-            iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
+            iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00d8_74b0,
@@ -3882,7 +3953,7 @@ pub fn apply_patches_finally(e: &mut Engine, world: Ptr, patches: Ptr) -> u32 {
             let old_name = e.mem.u32(patch);
             if old_name != 0
                 && new_name != 0
-                && e.call(UTILITY_STRING_COMPARE, &args![old_name, new_name])
+                && engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(old_name),crate::word_as(new_name)); registers old_name, new_name)
                     .i32()
                     != 0
             {
@@ -4638,7 +4709,7 @@ pub fn hk_data_world_native_destructor(e: &mut Engine, this: Ptr<HkDataWorldNati
     let me = this.addr();
     let map = me + 0x10;
     e.mem.set_u32(me, WORLD_VTABLE);
-    let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![map]).u32();
+    let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
     let mut valid = map_iterator_is_valid(e, map, iterator);
     while valid {
         let value = engine_core::typed_call!(
@@ -4653,7 +4724,7 @@ pub fn hk_data_world_native_destructor(e: &mut Engine, this: Ptr<HkDataWorldNati
         if value != 0 {
             e.vcall(value, 0, &args![1u32]);
         }
-        iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
+        iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
         valid = map_iterator_is_valid(e, map, iterator);
     }
     engine_core::typed_call!(
@@ -5750,7 +5821,7 @@ pub fn copier_get_member_class_and_check(
             0x00d4_6d40,
             crate::havok::fields::hk_class_get_name(e, crate::word_as(member_class))
         );
-        if e.call(UTILITY_STRING_COMPARE, &args![member_class_name, name])
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(member_class_name),crate::word_as(name)); registers member_class_name, name)
             .u32()
             == 0
         {
@@ -6765,7 +6836,7 @@ pub fn hk_memory_resource_handle_remove_external_link(e: &mut Engine, this: Ptr,
             .mem
             .u32(table.wrapping_add((index as u32).wrapping_mul(8)))
             & 0xffff_fffe;
-        if e.call(UTILITY_STRING_COMPARE, &args![link_name, name])
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(link_name),crate::word_as(name)); registers link_name, name)
             .i32()
             == 0
         {
@@ -7157,6 +7228,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d0_57f0, prepend_ring(Ptr, Ptr)),
         entry!(0x00d0_5840, hk_job_queue_find_job_internal(Ptr, i32, Ptr, u32, Ptr) -> u32),
         entry!(0x00d0_5b50, hk_job_queue_hw_setup_operator_(Ptr, Ptr) -> Ptr),
+        entry!(0x00db_7de0, last_patch_index(Ptr,u64,u32) -> i32),
+        entry!(0x00db_7e70, patch_reachable(u32,u32,Ptr,Ptr) -> u32),
         entry!(0x00db_7d60, hk_version_patch_manager_uid_from_class_version_get(Ptr, u32, u32) -> u64),
         entry!(0x00db_7dd0, hk_version_patch_manager_get_uid(Ptr, u32, u32) -> u64),
         entry!(

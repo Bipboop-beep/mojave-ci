@@ -407,7 +407,7 @@ pub fn hk_statistics_collector_util_add_homogeneous_array_contents(
         {
             e.mem.set_u32(frame + 0x14 + slot as u32 * 4, word);
         }
-        let at = hk_statistics_collector_util_is_class_simple(e, result, class);
+        let at = e.call(0x00cf6380, &engine_core::args![result, class]).u32();
         if e.mem.u8(at) != 0 {
             return None;
         }
@@ -464,21 +464,19 @@ pub fn hk_statistics_collector_util_add_array_contents(
             }
             for index in 0..count as u32 {
                 let object = e.mem.u32(data.wrapping_add(index.wrapping_mul(4)));
-                let mut name = find_object_name(e, class, object);
+                let mut name = e.call(0x00cf6210, &engine_core::args![class, object]).u32();
                 if name == 0 {
                     name = e.mem.u32(member);
                 }
                 let object = e.mem.u32(data.wrapping_add(index.wrapping_mul(4)));
-                hk_statistics_collector_util_add_object(e, name, object, class, collector);
+                e.call(0x00cf6030, &engine_core::args![name, object, class, collector]);
             }
         }
         MEMBER_STRUCT => {
             let class = e.call(MEMBER_GET_STRUCT_CLASS, &args![member]).u32();
             if class != 0 {
                 let name = e.mem.u32(member);
-                hk_statistics_collector_util_add_homogeneous_array_contents(
-                    e, name, class, data, count, collector,
-                );
+                e.call(0x00cf63c0, &engine_core::args![name, class, data, count, collector]);
             }
         }
         MEMBER_CSTRING => {
@@ -524,13 +522,7 @@ fn add_member_contents(
             let offset = u32::from(e.mem.u16(member + 0x12));
             let address = offset.wrapping_add(object);
             let struct_class = e.call(MEMBER_GET_STRUCT_CLASS, &args![member]).u32();
-            hk_statistics_collector_util_add_object_contents(
-                e,
-                name,
-                address,
-                struct_class,
-                collector,
-            );
+            e.call(0x00cf60d0, &engine_core::args![name, address, struct_class, collector]);
         }
         MEMBER_POINTER => {
             if e.mem.u8(member + 0xd) != MEMBER_STRUCT {
@@ -540,7 +532,7 @@ fn add_member_contents(
             let offset = u32::from(e.mem.u16(member + 0x12));
             let pointer = e.mem.u32(offset.wrapping_add(object));
             let struct_class = e.call(MEMBER_GET_STRUCT_CLASS, &args![member]).u32();
-            hk_statistics_collector_util_add_object(e, name, pointer, struct_class, collector);
+            e.call(0x00cf6030, &engine_core::args![name, pointer, struct_class, collector]);
         }
         MEMBER_VARIANT => {
             let offset = u32::from(e.mem.u16(member + 0x12));
@@ -554,7 +546,7 @@ fn add_member_contents(
                 return;
             }
             let name = e.mem.u32(member);
-            hk_statistics_collector_util_add_object(e, name, pointer, class_word, collector);
+            e.call(0x00cf6030, &engine_core::args![name, pointer, class_word, collector]);
         }
         MEMBER_CSTRING => {
             let accessor = frame + 0x24;
@@ -621,13 +613,7 @@ fn add_member_contents(
                 ],
             );
             let data = e.mem.u32(array);
-            hk_statistics_collector_util_add_array_contents(
-                e,
-                member,
-                data,
-                size as i32,
-                collector,
-            );
+            e.call(0x00cf6460, &engine_core::args![member, data, size as i32, collector]);
             if pointer_array {
                 e.vcall(collector, SLOT_END_GROUP, &args![]);
             }
@@ -651,7 +637,7 @@ fn add_member_contents(
                 0x00cf_6080,
                 &engine_core::args![name, data, size, size, element_size, collector],
             );
-            hk_statistics_collector_util_add_array_contents(e, member, data, size, collector);
+            e.call(0x00cf6460, &engine_core::args![member, data, size, collector]);
             e.vcall(collector, SLOT_END_GROUP, &args![]);
         }
         MEMBER_HOMOGENEOUS_ARRAY => {
@@ -675,9 +661,7 @@ fn add_member_contents(
                 &engine_core::args![name, data, size, size, element_size, collector],
             );
             let name = e.mem.u32(member);
-            hk_statistics_collector_util_add_homogeneous_array_contents(
-                e, name, class, data, size, collector,
-            );
+            e.call(0x00cf63c0, &engine_core::args![name, class, data, size, collector]);
             e.vcall(collector, SLOT_END_GROUP, &args![]);
         }
         _ => {}

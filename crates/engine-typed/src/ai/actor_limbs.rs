@@ -629,7 +629,7 @@ fn piece_in_frame(
             crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(handle))
         );
         let actor_root = e.vcall(this, 0x1d0, &args![]).u32();
-        e.call(0x00ca_2ad0, &args![sibling, actor_root, value]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(sibling),crate::word_as(actor_root),crate::word_as(value)));
     }
     typed_call!(
         crate::cell_refs::FAMILY,

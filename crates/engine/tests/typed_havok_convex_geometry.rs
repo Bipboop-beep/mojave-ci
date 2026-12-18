@@ -571,14 +571,7 @@ mod hkpconvexpenetrationutil_convex_pairs {
 
             args![matrix, reference, shapes, count as i32, transform, outputs].to_vec()
         })
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00df_9fe0,
-            0x00df_af80,
-            0x00df_9b50,
-            0x00df_9c90,
-            0x00df_9d90,
-        ])
+        .goes_by_address(&[0x00c8_5750, 0x00df_9fe0, 0x00df_af80, 0x00df_9b50, 0x00df_9c90, 0x00df_9d90, 0x00e2_d6c0])
         .run()
         .assert_same();
     }

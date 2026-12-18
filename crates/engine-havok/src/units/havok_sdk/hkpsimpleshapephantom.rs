@@ -101,9 +101,7 @@ pub fn hk_algorithm_quick_sort_recursive_collision_detail_order_by_uid(
             }
         }
         if low < right {
-            hk_algorithm_quick_sort_recursive_collision_detail_order_by_uid(
-                e, array, low, right, order,
-            );
+            e.call(0x00cf_2ed0, &engine_core::args![array, low, right, order]);
         }
         if left >= high {
             break;

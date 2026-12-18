@@ -3594,7 +3594,7 @@ pub fn bhk_world_update(e: &mut Engine, this: Ptr<BhkWorld>) -> bool {
         let factor = e.global::<f32>(GLOBAL_STEP_FACTOR) as f64;
         e.set_global(GLOBAL_STEP_DELTA, (scale * factor) as f32);
         let step_time = e.global::<f32>(GLOBAL_STEP_TIME);
-        bhk_world_update_actions(e, this, step_time);
+        e.call(0x00c6_a540, &args![this, step_time]);
         e.call(0x00c6_6a00, &args![this.cast::<()>()]);
         hk_world(e, this.cast());
         if e.mem.u32(world + 0x94) == 0 && e.mem.u8(world + 0x9c) == 0 {
@@ -3808,7 +3808,7 @@ pub fn bhk_world_add_ov2(e: &mut Engine, this: Ptr<BhkWorld>, constraint: Ptr) {
         e.call(WORLD_ADD_CONSTRAINT, &args![world, constraint]);
     } else {
         if e.get(this, BhkWorld::iConstraintInstanceBatchCount) >= 200 {
-            fn_00c68a40(e, this);
+            e.call(0x00c6_8a40, &args![this]);
             flush_pending_batches(e, this);
         }
         e.call(HAVOK_ADD_REFERENCE, &args![constraint]);

@@ -20,7 +20,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 /// `hkReferencedObject::addReference` (`00c90510`) and `removeReference` (`00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
 /// `LinkObject`, `00a64670` reads the link ids.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -40,7 +39,6 @@ const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
 const MOTOR2_LOAD: u32 = 0x00cf_4400;
 const MOTOR3_CONSTRUCT: u32 = 0x00cf_45d0;
 const MOTOR3_LOAD: u32 = 0x00cf_4600;
-const MOTOR3_SAVE: u32 = 0x00cf_4670;
 /// `NiGetViewerString` overloads (cdecl): `00a7d4d0` `(name, integer)`, `00a7d5e0`
 /// `(name, text)`; both answer the new text.
 const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
@@ -324,7 +322,7 @@ pub fn bhk_constraint_copy_members(e: &mut Engine, this: Ptr, source: u32, proce
             e.set(cinfo, HkConstraintCinfo::pEntityB, Ptr::new(stored));
         }
     }
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, source, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(source),crate::word_as(process)));
 }
 
 // Typed from 00c89810
@@ -903,7 +901,7 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
             )
         ),
         3 => {
-            e.call(MOTOR3_SAVE, &args![motor, stream]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_4670, crate::havok::shape_queries_and_streams::bhkspringdamperconstraintmotor_state::writes_the_two_words_through_the_output_object(e,crate::word_as(motor),crate::word_as(stream)));
         }
         _ => (),
     };

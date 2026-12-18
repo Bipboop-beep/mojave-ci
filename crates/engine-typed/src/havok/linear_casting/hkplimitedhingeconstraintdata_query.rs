@@ -6,28 +6,16 @@ pub fn hkp_limited_hinge_constraint_data_is_valid(e: &mut Engine, this: Ptr, res
     let me = this.addr();
     let tolerance = x87_quiet_bits(e.global::<u32>(ORTHONORMAL_TOLERANCE));
     let valid = e.with_stack(4, |e, flags| {
-        let first = e
-            .call(
-                0x00cb_2e70,
-                &args![
-                    Ptr::<()>::new(me + 0x20),
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(Ptr::<()>::new(me + 0x20)),crate::word_as(flags.addr() + 2),crate::word_as(f32::from_bits(tolerance))); registers Ptr::<()>::new(me + 0x20),
                     flags.addr() + 2,
-                    f32::from_bits(tolerance)
-                ],
-            )
+                    f32::from_bits(tolerance))
             .u32();
         if e.mem.u8(first) == 0 {
             return false;
         }
-        let second = e
-            .call(
-                0x00cb_2e70,
-                &args![
-                    Ptr::<()>::new(me + 0x60),
+        let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(Ptr::<()>::new(me + 0x60)),crate::word_as(flags.addr() + 3),crate::word_as(f32::from_bits(tolerance))); registers Ptr::<()>::new(me + 0x60),
                     flags.addr() + 3,
-                    f32::from_bits(tolerance)
-                ],
-            )
+                    f32::from_bits(tolerance))
             .u32();
         if e.mem.u8(second) == 0 {
             return false;

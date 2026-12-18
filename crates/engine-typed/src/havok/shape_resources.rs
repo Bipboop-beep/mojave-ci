@@ -68,9 +68,6 @@ struct PartSource {
     triangles: u32,
 }
 const ACTION_RTTI: u32 = 0x0126_8420;
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
-const ARRAY_CLEAR: u32 = 0x00ca_4b20;
-const ARRAY_SET_SIZE: u32 = 0x00ca_47f0;
 const ARRAY_VTABLE: u32 = 0x010c_7600;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CINFO_FLOAT: u32 = 0x010c_72c0;
@@ -112,7 +109,6 @@ const GRAVITY_FLAG: u32 = 0x0126_842c;
 const GRAVITY_SCALE_A: u32 = 0x011b_218c;
 const GRAVITY_SCALE_B: u32 = 0x011b_217c;
 const HALF_FLOAT: u32 = 0x0101_6248;
-const HAVOK_COPY_CINFO: u32 = 0x00ca_3b20;
 const HK_SHAPE_CONSTRUCT: u32 = 0x00d5_69c0;
 const HK_SHAPE_FLOAT: u32 = 0x011b_153c;
 const INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
@@ -123,7 +119,6 @@ const LIST_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIST_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LOGGER: u32 = 0x0126_8360;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MESH_SHAPE_CONSTRUCT: u32 = 0x00ca_4bc0;
 const NAME_ACTIVE: u32 = 0x010c_4418;
 const NAME_COUNT: u32 = 0x010c_41b0;
 const NAME_FACE_DOWN: u32 = 0x010c_43e4;
@@ -144,7 +139,6 @@ const NI_TRI_STRIPS_RTTI: u32 = 0x011f_4a70;
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const LIQUID_ACTION_POOL: u32 = 0x011f_6238;
 const PROPERTY_ID: u32 = 0x0126_7b70;
-const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
 const RIGID_BODY_NAME_STATIC: u32 = 0x0126_81c0;
 const RTTI_CONVEX_LIST: u32 = 0x0126_86a0;
 const RTTI_CONVEX_LIST_OTHER: u32 = 0x0126_8264;
@@ -157,7 +151,6 @@ const STICK_DECAY_DOUBLE: u32 = 0x0106_b9e8;
 const STICK_DIRECTION: u32 = 0x011a_9484;
 const STREAM_FINISH_BINARY: u32 = 0x00a6_45b0;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const STREAM_SAVE_ARRAY: u32 = 0x00cf_0e90;
 const STRIPS_CLASS_RTTI: u32 = 0x0126_82e8;
 const STRIPS_DISPLAY_NAME: u32 = 0x010c_3fdc;
 const STRIPS_HAVOK_RELEASE: u32 = 0x00c9_05b0;
@@ -167,8 +160,6 @@ const STRIPS_NAME_PART: u32 = 0x010c_7700;
 const STRIPS_NAME_SUBPARTS: u32 = 0x010c_7708;
 const STRIPS_NI_GET_VIEWER_STRING_MATERIAL: u32 = 0x00a7_d4d0;
 const STRIPS_NI_GET_VIEWER_STRING_NUMBER: u32 = 0x00a7_d510;
-const STRIPS_SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
-const STRIPS_SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 const STRIPS_STRINGS_GROW: u32 = 0x0096_ad30;
 const SUBPART_CONSTRUCTOR: u32 = 0x00e4_6e80;
 const SUBPART_DESTRUCTOR: u32 = 0x00cc_bb50;
@@ -1022,8 +1013,8 @@ fn save_binary_in_frame(e: &mut Engine, this: Ptr, stream: u32, frame: u32) {
         let shape = if entry != 0 { e.mem.u32(entry + 8) } else { 0 };
         e.vcall(stream, 0x30, &args![shape]);
     }
-    e.call(STRIPS_SHAPE_SAVE_BINARY, &args![this, stream]);
-    e.call(STREAM_SAVE_ARRAY, &args![stream, local]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0e90, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary_ov3(e,crate::word_as(stream),crate::word_as(local)));
     if e.mem.u8(stream + 0x1e4) != 1 {
         let size = e.vcall(me, 0xa8, &args![]).u32();
         engine_core::typed_call!(
@@ -1768,10 +1759,7 @@ pub fn bhk_ni_collision_object_set_world_object(
         if havok_object != 0 {
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words current);
             e.with_stack(8, |e, removed| {
-                e.call(
-                    REMOVE_PROPERTY,
-                    &args![havok_object, removed, COLLISION_CLASS_RTTI],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2a50, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(e,crate::word_as(havok_object),crate::word_as(removed),crate::word_as(COLLISION_CLASS_RTTI)));
             });
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words current);
         }
@@ -1789,10 +1777,7 @@ pub fn bhk_ni_collision_object_set_world_object(
         let havok_object = e.mem.u32(attached.addr() + 8);
         if havok_object != 0 {
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words attached);
-            e.call(
-                ADD_PROPERTY,
-                &args![havok_object, COLLISION_CLASS_RTTI, this, 0u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(havok_object),crate::word_as(COLLISION_CLASS_RTTI),crate::word_as(this),crate::word_as(0u32)));
             engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words attached);
         }
     }
@@ -2466,7 +2451,7 @@ pub fn bhk_packed_ni_tri_strips_shape_copy_cinfo(
     if !this.is_null() {
         let havok = e.get(this, BhkPackedNiTriStripsShape::phkObject);
         if !havok.is_null() {
-            e.call(HAVOK_COPY_CINFO, &args![havok, destination]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_3b20, crate::havok::triangle_and_weapon_shapes::hkpackednitristripsshape_state::hk_packed_ni_tri_strips_shape_copy_cinfo(e,crate::word_as(havok),crate::word_as(destination)));
             return;
         }
     }
@@ -2623,7 +2608,7 @@ pub fn bhk_packed_ni_tri_strips_shape_save_binary(
         e.mem.u8(created.addr())
     });
     let havok = e.mem.u32(this.addr() + 8);
-    e.call(STRIPS_SHAPE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
     let scale = x87_quiet_bits(e.mem.u32(havok + 0xa0));
     e.with_stack(4, |e, copy| {
         e.mem.set_u32(copy.addr(), scale);
@@ -2793,7 +2778,7 @@ pub fn bhk_ni_tri_strips_shape_get_sub_material_var_type(
 pub fn bhk_ni_tri_strips_shape_init(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, argument: u32) {
     let (word, saved) = enter_scope(e);
     let block = strips_allocate_aligned(e, 0xc0);
-    let strips_shape = e.call(MESH_SHAPE_CONSTRUCT, &args![block, argument]).u32();
+    let strips_shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4bc0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_link::hk_ni_tri_strips_shape_hk_ni_tri_strips_shape(e,crate::word_as(block),crate::word_as(argument)); registers block, argument).u32();
     e.vcall(this.addr(), 0x8c, &args![strips_shape]);
     e.call(STRIPS_HAVOK_RELEASE, &args![strips_shape]);
     e.vcall(this.addr(), 0xbc, &args![argument]);
@@ -2991,7 +2976,7 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
         let size = e.mem.u32(local + 0xc);
         if size >= e.mem.u32(local + 8) {
             let step = e.mem.u32(local + 0x14);
-            e.call(ARRAY_SET_SIZE, &args![local, step + size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(local),crate::word_as(step + size)));
         }
         typed_call!(
             super::FAMILY,
@@ -3002,15 +2987,15 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
         );
     }
     let array = cinfo + 8;
-    e.call(ARRAY_CLEAR, &args![array]);
-    e.call(ARRAY_SET_SIZE, &args![array, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4b20, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_dispatch::ni_t_large_array_hk_ni_tri_strips_data_remove_all(e,crate::word_as(array)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(0u32)));
     let constant = x87_quiet_bits(e.mem.u32(CINFO_FLOAT));
     e.mem.set_u32(cinfo + 4, constant);
     let swap = e.mem.u8(stream_addr + 0x1e4) != 1;
     if swap {
         swap_cinfo_words(e, cinfo);
     }
-    e.call(STRIPS_SHAPE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
     write_stream_word(e, stream_addr, count as u32);
     for index in 0..count {
         let object = e.mem.u32(e.mem.u32(local + 4) + index as u32 * 8);
@@ -3049,7 +3034,7 @@ pub fn bhk_ni_tri_strips_shape_load_binary(
     if version < 2 {
         load_old_mesh_shape(e, this, stream_addr, cinfo);
     } else {
-        e.call(STRIPS_SHAPE_LOAD_BINARY, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d00, crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(e,crate::word_as(this),crate::word_as(stream)));
         e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
         let io = e.mem.u32(stream_addr + 0x24c);
         let (count, read) = e.with_stack(8, |e, cells| {
@@ -3089,7 +3074,7 @@ pub fn bhk_ni_tri_strips_shape_load_binary(
             let size = e.mem.u32(array + 0xc);
             if size >= e.mem.u32(array + 8) {
                 let step = e.mem.u32(array + 0x14);
-                e.call(ARRAY_SET_SIZE, &args![array, step + size]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(step + size)));
             }
             let leftover = e.with_stack(8, |e, entry| {
                 e.mem.set_u32(entry.addr(), first);
@@ -3916,7 +3901,7 @@ pub fn bhk_extended_mesh_shape_save_binary(e: &mut Engine, this: Ptr, stream: u3
         let locals = locals.addr();
         e.vcall(me, 0xb4, &args![locals + 4]);
         let shape = e.mem.u32(me + 8);
-        e.call(STRIPS_SHAPE_SAVE_BINARY, &args![this, stream]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_4d50, crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(e,crate::word_as(this),crate::word_as(stream)));
         let scale = x87_quiet_bits(e.mem.u32(shape + 0xe4));
         e.mem.set_u32(locals, scale);
         let writer = e.mem.u32(stream + 0x250);

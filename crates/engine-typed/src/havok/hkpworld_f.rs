@@ -29,8 +29,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 const QUEUE_OPERATION: u32 = 0x00c9_1160;
 const FLUSH_PENDING_OPERATIONS: u32 = 0x00c9_1120;
 const FLUSH_PENDING_BODY_OPERATIONS: u32 = 0x00c9_1140;
-const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
 /// The profiling stream: its TLS index global and the `TlsGetValue` import.
 const PROFILE_SLOT: u32 = 0x0126_835c;
@@ -71,7 +69,7 @@ fn profile_record(e: &mut Engine, label: u32) {
 
 /// Appends the 16-byte profiling record that names a second label: `label` at +0, the time stamp
 /// at +4, `second` at +0xC.
-fn profile_record_pair(e: &mut Engine, label: u32, second: u32) {
+pub(super) fn profile_record_pair(e: &mut Engine, label: u32, second: u32) {
     let slot = e.mem.u32(PROFILE_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream + 4);
@@ -84,26 +82,26 @@ fn profile_record_pair(e: &mut Engine, label: u32, second: u32) {
 }
 
 /// `m_criticalOperationsLockCount != 0`: the request has to be queued.
-fn operations_locked(e: &Engine, this: Ptr) -> bool {
+pub(super) fn operations_locked(e: &Engine, this: Ptr) -> bool {
     e.mem.i32(this.addr() + CRITICAL_OPERATIONS_LOCK_COUNT) != 0
 }
 
 /// The phantom functions queue when the two lock counts (+0x94, +0x98) add up to non-zero.
-fn phantom_operations_locked(e: &Engine, this: Ptr) -> bool {
+pub(super) fn phantom_operations_locked(e: &Engine, this: Ptr) -> bool {
     e.mem
         .i32(this.addr() + PHANTOM_OPERATIONS_LOCK_COUNT)
         .wrapping_add(e.mem.i32(this.addr() + CRITICAL_OPERATIONS_LOCK_COUNT))
         != 0
 }
 
-fn begin_critical_section(e: &mut Engine, this: Ptr) {
+pub(super) fn begin_critical_section(e: &mut Engine, this: Ptr) {
     let at = this.addr() + CRITICAL_OPERATIONS_LOCK_COUNT;
     let lock = e.mem.i32(at).wrapping_add(1);
     e.mem.set_i32(at, lock);
 }
 
 /// Counts the lock down and, when it reaches 0, flushes the pending operations.
-fn end_critical_section(e: &mut Engine, this: Ptr) {
+pub(super) fn end_critical_section(e: &mut Engine, this: Ptr) {
     let at = this.addr() + CRITICAL_OPERATIONS_LOCK_COUNT;
     let lock = e.mem.i32(at).wrapping_sub(1);
     e.mem.set_i32(at, lock);
@@ -131,7 +129,7 @@ fn leave_critical_section(e: &mut Engine, this: Ptr) {
 }
 
 /// Hands an operation record (kind byte first, then `fill`'s fields) to the pending queue.
-fn queue_operation(
+pub(super) fn queue_operation(
     e: &mut Engine,
     this: Ptr,
     kind: u8,
@@ -150,24 +148,25 @@ fn offset_by_byte(e: &Engine, base: u32, at: u32) -> u32 {
 }
 
 /// The entry `index` of the `hkArray` whose data pointer is `data`.
-fn array_entry(e: &Engine, data: u32, index: i32) -> u32 {
+pub(super) fn array_entry(e: &Engine, data: u32, index: i32) -> u32 {
     e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)))
 }
 
-/// The outlined piece of the phantom filter update (`00c90f40`): the pair is asked of the
-/// filter, the phantom's overlap callbacks follow, and when the other owner is a phantom its
-/// callbacks are called too so that both sides agree. It is outlined from a bigger function and
-/// takes registers the uniform ABI has no form for, so it is not callable by address and its
-/// body is repeated here.
-fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
+// Typed from 00c90f40
+/// Update both overlap lists when the other collidable belongs to a phantom.
+pub fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
     e.with_stack(8, |e, frame| {
         let flag = frame.addr();
         let scratch = frame.addr() + 4;
         e.mem.set_u32(scratch, filter);
         e.vcall(phantom, 0x20, &args![flag, other]);
-        let collidable = phantom + 0x10;
+        let collidable = phantom.wrapping_add(0x10);
         let answer = e
-            .vcall(filter + 8, 4, &args![scratch, collidable, other])
+            .vcall(
+                filter.wrapping_add(8),
+                4,
+                &args![scratch, collidable, other],
+            )
             .u32();
         let accepted = e.mem.u8(answer) != 0;
         let was_overlapping = e.mem.u8(flag) != 0;
@@ -178,8 +177,8 @@ fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
         } else if was_overlapping {
             e.vcall(phantom, 0x24, &args![other]);
         }
-        if e.mem.u8(other + 0x18) == 2 {
-            let body = offset_by_byte(e, other, other + 0x10);
+        if e.mem.u8(other.wrapping_add(0x18)) == 2 {
+            let body = offset_by_byte(e, other, other.wrapping_add(0x10));
             e.vcall(body, 0x20, &args![scratch, collidable]);
             let overlapping = e.mem.u8(scratch) != 0;
             if accepted {
@@ -340,7 +339,14 @@ pub fn add_phantom(e: &mut Engine, this: Ptr, phantom: u32) -> u32 {
         0x00d0_0780,
         super::listeners::world_phantom_added(e, this, phantom)
     );
-    e.call(PHANTOM_AFTER_ADD, &args![phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7b90,
+        crate::havok::physics_context::hkpphantom_service::hkp_phantom_fire_phantom_added(
+            e,
+            crate::word_as(phantom)
+        )
+    );
     end_critical_section(e, this);
     phantom
 }
@@ -383,7 +389,7 @@ pub fn update_collision_filter_on_phantom(e: &mut Engine, this: Ptr, phantom: u3
             if collidable != phantom + 0x24 {
                 let owner = offset_by_byte(e, collidable, collidable + 5);
                 let filter = e.mem.u32(world + COLLISION_FILTER);
-                filter_pair(e, phantom, owner, filter);
+                typed_call!(FAMILY, 0x00c9_0f40, filter_pair(e, phantom, owner, filter));
             }
             index += 1;
         }
@@ -444,7 +450,7 @@ pub fn move_action_to_island(e: &mut Engine, action: u32, entity: u32) {
         }
         let action_island = e.mem.u32(action + 0xc);
         if picked != action_island {
-            e.call(ISLAND_REMOVE_ACTION, &args![action_island, action]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7130, crate::havok::island_solver::hkpsimulationisland_group::remove_action_nulls_its_slot_and_flags_the_island(e,crate::word_as(action_island),crate::word_as(action)));
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00d0_7470,

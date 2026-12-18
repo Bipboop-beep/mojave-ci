@@ -1027,7 +1027,6 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
 }
 
 /// `hkpWorldObject::addProperty` (`00cd2be0`, `(key, value low, value high)`).
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
 
 // Typed from 00c6e050
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
@@ -1045,7 +1044,7 @@ pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     if hk != 0 {
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
         let high = (value >> 31) as u32;
-        e.call(ADD_PROPERTY, &args![hk, key, value as u32, high]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2be0, crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(e,crate::word_as(hk),crate::word_as(key),crate::word_as(value as u32),crate::word_as(high)));
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
     }
 }
@@ -2827,7 +2826,6 @@ pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<
 /// get `controller + 0x410` as `this`.
 const LISTENER: u32 = 0x410;
 /// The triangle preparation (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
-const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 /// `double` 3.0.
 const DOUBLE_THREE: u32 = 0x0102_1928;
 
@@ -3054,7 +3052,7 @@ fn capsule_against_triangle(
         });
         store4(e, f + 0xc0 + 0x10 * k, out);
     }
-    e.call(TRIANGLE_PREPARE, &args![f + 0xc0, f + 0x3c]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_72a0, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(e,crate::word_as(f + 0xc0),crate::word_as(f + 0x3c)));
     let contact = load4(e, f + 0xb0);
     store4(e, f + 0x80, contact);
     store4(e, f + 0x90, contact);

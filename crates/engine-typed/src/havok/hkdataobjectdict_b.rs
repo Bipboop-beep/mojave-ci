@@ -8,12 +8,10 @@ use super::hkdataobjectdict_a::{array_reserve, router_allocator, word_array_set_
 use super::{world, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `hkCachedHashMap` iteration (the string map): `getIterator`, `getValue`, `getNext` and
 /// `isValid(out, iterator)`.
-const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
-const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 
 /// First half of `hkArray::pushBack`: when `size` equals the capacity the array grows through
 /// `hkArrayUtil` with the router's allocator.
@@ -59,7 +57,7 @@ fn string_map_is_valid(e: &mut Engine, map: u32, iterator: u32) -> bool {
 /// The iteration loop the exe inlines: `getIterator`, then while `isValid` calls `body` on the
 /// entry's `getValue` and moves on with `getNext`.
 fn string_map_for_each(e: &mut Engine, map: u32, mut body: impl FnMut(&mut Engine, u32)) {
-    let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![map]).u32();
+    let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
     while string_map_is_valid(e, map, iterator) {
         let value = typed_call!(
             crate::havok::FAMILY,
@@ -71,7 +69,7 @@ fn string_map_for_each(e: &mut Engine, map: u32, mut body: impl FnMut(&mut Engin
             )
         );
         body(e, value);
-        iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
+        iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
     }
 }
 

@@ -72,7 +72,7 @@ pub fn add_to_process_list(e: &mut Engine, item: u32) {
 /// vtables and the arrow. Returns `this`.
 pub fn construct_listener(e: &mut Engine, this: Ptr, base_argument: u32, arrow: u32) -> Ptr {
     let at = this.addr();
-    e.call(0x00c7_41e0, &args![this, base_argument]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_41e0, crate::havok::triangle_and_weapon_shapes::support_21_constructs_a_character_controller_sweep::constructs_a_character_controller(e,crate::word_as(this),crate::word_as(base_argument)));
     e.mem.set_u32(at, LISTENER_VTABLE);
     e.mem.set_u32(at + 0x3e0, LISTENER_VTABLE_2);
     e.mem.set_u32(at + 0x410, LISTENER_VTABLE_3);

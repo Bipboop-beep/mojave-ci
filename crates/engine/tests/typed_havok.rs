@@ -48,9 +48,9 @@ use engine_typed::havok::{
     hkdataobjectdict_g, hkdataobjectdict_h, hkdataobjectdict_i, hkdataobjectdict_j,
     hkdataobjectdict_k, hkdataobjectdict_l, hkp_caching_shape_phantom, hkp_capsule_shape,
     hkpworld_a, hkpworld_b, hkpworld_c, hkpworld_d, hkpworld_e, hkpworld_f, hkpworld_g, hkpworld_h,
-    hkpworld_i, hkpworld_j, hkpworld_k, island_activation, keyframe, maths, mopp, motion, objects,
-    ragdoll, raycast_jobs, reorient_action, rigid_body, run_0061fba0, shapes, solver,
-    transform_shape, triangle_shape, unary_action, velocity_constraint_motor, viewers,
+    hkpworld_i, hkpworld_j, hkpworld_k, hkpworld_l, island_activation, keyframe, maths, mopp,
+    motion, objects, ragdoll, raycast_jobs, reorient_action, rigid_body, run_0061fba0, shapes,
+    solver, transform_shape, triangle_shape, unary_action, velocity_constraint_motor, viewers,
     water_phantom, wheel_constraint, wind_listener, world, world_m, world_object, zone_target,
 };
 use std::cell::Cell;
@@ -267,7 +267,7 @@ trait Hk {
 
 impl Hk for Diff {
     fn hk(self) -> Diff {
-        self.family(&havok::HAVOK)
+        self.family_with_doubles(&havok::HAVOK)
             .goes_by_address(&[
                 0x004a_4840,
                 0x0055_45f0,
@@ -3142,7 +3142,7 @@ fn havok_process_agent() {
             .allow_nan_payloads()
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
-            .goes_by_address(&[0x00cb_22f0, 0x00d2_d890, 0x00d4_1a30, 0x00cf_e1d0])
+            .goes_by_address(&[0x00cb_22f0, 0x00d2_d890, 0x00d4_1a30, 0x00cf_e1d0, 0x00cf_1510])
             .control_words(&[word])
             .inputs(&inputs(&[
                 &[
@@ -3243,7 +3243,7 @@ fn cast_slot(e: &mut Engine, a: &[u32]) -> Ret {
 /// hitting or not), the terrain's tree (`00d26b30`, its collection's height field `00d260d0`) or a
 /// stand-in; the hit's normal and fraction from the floats at `f`.
 fn cast_shape(e: &mut Engine, c: &Case, kind: u32, f: usize) -> u32 {
-    let field = object(e, 0x20, &[(0x24, 0x00d2_60d0)], &[0x7f]);
+    let field = object(e, 0x80, &[(0x24, 0x00d2_60d0)], &[0x7f]);
     let collection = block(e, 0x20, &[0x5555_5555; 8]);
     e.mem.set_u32(collection + 0x18, field);
     let (slots, hit): (&[(u32, u32)], u32) = match kind {
@@ -3252,10 +3252,15 @@ fn cast_shape(e: &mut Engine, c: &Case, kind: u32, f: usize) -> u32 {
         2 => (&[(0x24, 0x00d2_6b30)], 0),
         _ => (&[], 0),
     };
-    let shape = object(e, 0x40, slots, &[hit]);
+    let shape = object(e, 0x80, slots, &[hit]);
     e.mem.set_u32(shape + 0x18, collection);
     words(e, shape + 0x20, &played_n(c, f, 0, 4));
     e.mem.set_u32(shape + 0x30, played(c, f, 4));
+    for at in [shape, field] {
+        e.mem.set_u32(at + 16, 2);
+        e.mem.set_u32(at + 20, 2);
+        words(e, at + 48, &[1f32.to_bits(); 4]);
+    }
     shape
 }
 
@@ -3283,8 +3288,60 @@ fn collector(e: &mut Engine, real: bool, fraction: u32) -> u32 {
 fn cast_world(e: &mut Engine) {
     body_world(e);
     agent_bits(e);
+    e.map(0x011b_1000, 0x1000);
+    for lane in 0..4 {
+        e.set_global(HF_BIAS + 4 * lane, 196_608.0f32);
+    }
     e.register(VT_FN + 0x80, cast_slot);
-    e.register(0x00d2_4b50, words_slot);
+    e.register(VT_FN + 0x38, |e, a| {
+        e.mem.set_u8(a[1], 0);
+        ret(0)
+    });
+    for (at, bits) in [
+        (0x010c_e358, 0x3800_0000u32),
+        (0x0104_da48, 0x7f7f_ffee),
+        (0x0104_e148, 0xff7f_ffee),
+    ] {
+        e.mem.set_u32(at, bits);
+    }
+    for (at, x) in [
+        (0x0101_2054, -1.),
+        (0x0101_2068, 1.),
+        (0x0101_7718, 3.),
+        (0x0101_6248, 0.5),
+    ] {
+        e.mem.set_f32(at, x);
+    }
+    for i in 0..4 {
+        e.mem.set_f32(0x010e_c7f0 + 4 * i, 1.);
+    }
+    e.mem.set_f64(0x0101_2070, 1.);
+    e.mem.set_u32(0x010c_e310, VT_FN + 0x94);
+    e.register(VT_FN + 0x94, |e, a| {
+        e.mem.set_u32(a[0] + 4, e.mem.u32(a[2] + 16));
+        ret(0)
+    });
+}
+
+// Keep terrain rays in cell coordinates. The field's signed cell conversion
+// is only defined for a bounded grid. Preserve the float sweep on other shapes.
+fn grid_ray(e: &mut Engine, from: u32, to: u32, body: u32, sample: u32) {
+    let transform = e.mem.u32(body + 8);
+    for lane in 0..16 {
+        e.mem
+            .set_f32(transform + 4 * lane, if lane % 5 == 0 { 1. } else { 0. });
+    }
+    let x = 0.125 + (sample & 0xff) as f32 / 1024.;
+    words(
+        e,
+        from,
+        &[x.to_bits(), 2f32.to_bits(), 0.25f32.to_bits(), 0],
+    );
+    words(
+        e,
+        to,
+        &[0.875f32.to_bits(), (-2f32).to_bits(), 0.625f32.to_bits(), 0],
+    );
 }
 
 /// The casts' inputs: the shape's kind; the collector real or not; the parent chain; the floats.
@@ -3302,6 +3359,9 @@ fn havok_add_broad_phase_handle() {
         casts::add_broad_phase_handle(Ptr, Ptr, u32) -> f32
     ))
     .hk()
+    .local_at(VT_FN + 0x38, 1, 1)
+    // The translated frame reuses the words after the 0x50-byte ray output.
+    .local_at(VT_FN + 0x94, 2, 0x50)
     .inputs(&inputs(&[
         &[
             Input::Of(&[0, 1, 2, 3]),
@@ -3334,6 +3394,9 @@ fn havok_add_broad_phase_handle() {
         let answer = block(e, 4, &[c.word(3)]);
         let filter = object(e, 0x10, &[], &[answer]);
         let rays = block(e, 0x60, &played_n(c, 6, 2, 24));
+        if c.word(0) == 2 {
+            grid_ray(e, rays, rays + 0x40, source, played(c, 6, 2));
+        }
         words(e, rays + 0x50, &[0x1234, 0x5678]);
         // Ray 1's result: the collector, 0x80 past the results' base.
         let result = collector(e, c.word(1) == 1, played(c, 6, 5));
@@ -3350,6 +3413,9 @@ fn havok_phantom_cast_ray() {
     // flag and the world's filter; the floats.
     Diff::new(entry!(0x00cf_2510, casts::phantom_cast_ray(Ptr, Ptr, u32)))
         .hk()
+        .local_at(VT_FN + 0x38, 1, 1)
+        // The translated frame reuses the words after the 0x50-byte ray output.
+        .local_at(VT_FN + 0x94, 2, 0x50)
         .inputs(&inputs(&[
             &CAST_KINDS,
             &[
@@ -3375,6 +3441,9 @@ fn havok_phantom_cast_ray() {
             e.mem.set_u32(phantom + 0xd0, list);
             e.mem.set_u32(phantom + 0xd4, c.word(5));
             let input = block(e, 0x28, &played_n(c, 6, 3, 8));
+            if c.word(0) == 2 {
+                grid_ray(e, input, input + 0x10, a, played(c, 6, 3));
+            }
             e.mem.set_u8(input + 0x20, c.word(3) as u8);
             e.mem.set_u32(input + 0x24, 0x0001_0203);
             let collector = collector(e, c.word(1) == 1, played(c, 6, 6));
@@ -3387,14 +3456,26 @@ fn havok_phantom_cast_ray() {
 /// The shapes' casts with a collector: the shape's kind, the collector, the body's chain; the
 /// floats.
 fn shape_cast(diff: Diff) -> Diff {
+    shape_cast_inputs(diff, false)
+}
+fn terrain_inputs(diff: Diff) -> Diff {
+    shape_cast_inputs(diff, true)
+}
+fn shape_cast_inputs(diff: Diff, terrain: bool) -> Diff {
     diff.hk()
+        .local_at(VT_FN + 0x38, 1, 1)
+        // The translated frame reuses the words after the 0x50-byte ray output.
+        .local_at(VT_FN + 0x94, 2, 0x50)
         .inputs(&inputs(&[&CAST_KINDS, &SWEPT8]))
         .max_cases(150)
-        .setup(|e, c| {
+        .setup(move |e, c| {
             cast_world(e);
             let shape = cast_shape(e, c, c.word(0), 3);
             let body = cast_collidable(e, c, shape, 3, c.word(2));
             let input = block(e, 0x28, &played_n(c, 3, 2, 10));
+            if terrain {
+                grid_ray(e, input, input + 0x10, body, played(c, 3, 2));
+            }
             let collector = collector(e, c.word(1) == 1, played(c, 3, 6));
             vec![shape, input, body, collector]
         })
@@ -3403,7 +3484,7 @@ fn shape_cast(diff: Diff) -> Diff {
 #[test]
 fn havok_tree_cast() {
     Diff::new(entry!(0x00d2_6b30, casts::tree_cast(Ptr, u32, u32, u32)))
-        .with(shape_cast)
+        .with(terrain_inputs)
         .run()
         .assert_same();
 }
@@ -3411,7 +3492,7 @@ fn havok_tree_cast() {
 #[test]
 fn havok_field_cast() {
     Diff::new(entry!(0x00d2_60d0, casts::field_cast(Ptr, Ptr, u32, Ptr)))
-        .with(shape_cast)
+        .with(terrain_inputs)
         .run()
         .assert_same();
 }
@@ -5276,9 +5357,6 @@ const SOLVER_IN_PLACE: [u32; 8] = [
 /// special values' paths).
 const SOLVER_ROOT: [u32; 5] = [SQRT, 0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb];
 
-/// The license check's answer the stand-in sets the flag to.
-const LICENSE_ANSWER: u32 = LOG + 0x3ffc;
-
 /// Where the solver test's floats start among its inputs.
 const SF: usize = 8;
 
@@ -5314,20 +5392,25 @@ const SOLVER_PATTERNS: [&[u8]; 13] = [
 /// The element types of the four elements (a type 3 ends them).
 const SOLVER_KINDS: [[u8; 4]; 4] = [[0, 1, 2, 0], [2, 2, 2, 2], [0, 0, 0, 0], [1, 2, 0, 1]];
 
-/// `hkpProcessFlyingColors`' stand-in: logs the flag's address and sets the flag to the answer.
-fn license_check(e: &mut Engine, a: &[u32]) -> Ret {
-    log(e, 0x22f0, a[0]);
-    let answer = e.mem.u8(LICENSE_ANSWER);
-    e.mem.set_u8(a[0], answer);
-    ret(u32::from(answer))
-}
-
 /// The solver's constants as the exe holds them (the zero vector, the sign mask, the velocity
-/// limit, the accumulator table), an acceleration and a reset vector in `.data`, and the license
-/// check's stand-in.
+/// limit and accumulator table), an acceleration and a reset vector in .data.
 fn solver_world(e: &mut Engine) {
+    e.map(0x00fd_f000, 0x1000);
+    const FILE_TIME: u32 = 0x00ff_ab10;
+    e.mem.set_u32(0x00fd_f184, FILE_TIME);
+    e.register(FILE_TIME, |e, a| {
+        // Unix epoch in 100-nanosecond intervals since 1601.
+        e.mem.set_u64(a[0], 116_444_736_000_000_000);
+        ret(0)
+    });
     world(e);
-    for page in [0x0101_7000, 0x010d_3000, 0x011b_9000, 0x0126_9000] {
+    for page in [
+        0x010c_3000,
+        0x0101_7000,
+        0x010d_3000,
+        0x011b_9000,
+        0x0126_9000,
+    ] {
         e.map(page, 0x1000);
     }
     words(e, 0x0101_7d10, &[0x7fff_ffff; 4]);
@@ -5346,7 +5429,7 @@ fn solver_world(e: &mut Engine) {
     e.mem.set_u64(0x010c_9300, 0x3e80_0000_0000_0000);
     e.mem.set_u64(0x010d_5288, 0x3ff0_cccc_c000_0000);
     words(e, 0x0126_8370, &[0x3dcc_cccd, 0, 0xbdcc_cccd, ONE]);
-    e.register(0x00df_22f0, license_check);
+    e.register(0x00cb_1750, |_, _| ret(0));
 }
 
 /// The solver test's float number `k`: the case's eight in turn (in play when the comparison
@@ -5401,7 +5484,6 @@ fn solver_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
     };
     let license = c.word(5);
     e.mem.set_u8(0x0126_9204, u8::from(license == 1));
-    e.mem.set_u8(LICENSE_ANSWER, u8::from(license == 0));
     let info = e.mem.alloc(0x200);
     words(e, info, &[0; 0x80]);
     let limit = next() & 0x7fff_ffff;
@@ -5591,6 +5673,7 @@ fn solver_inputs(patterns: &'static [u32], ties: &'static [u32]) -> Vec<Input> {
 fn solver_steps(d: Diff) -> Diff {
     d.hk()
         .goes_by_address(&SOLVER_ROOT)
+        .goes_by_address(&[0x00ec_adda])
         .ignore_calls(&SOLVER_IN_PLACE)
         // The helper overwrites its output byte before reading it.
         .local_at(0x00d9_21c0, 0, 0)
@@ -8862,11 +8945,14 @@ fn hkpworld_c_remove_action_diff() {
                 vec![this, 0x1234]
             } else {
                 e.register(0x00c9_0510, answer_zero);
-                e.register(0x00d0_7130, answer_zero);
                 e.register(0x00c9_05b0, answer_zero);
                 router_world(e);
-                let island = block(e, 0x30, &[0; 0xc]);
+                let owner = hw_owner(e, 0, 4);
+                let island = hw_island(e, true, owner);
                 let action = object(e, 0x20, &[], &[0, 0, island]);
+                let slots = e.mem.u32(island + 0x38);
+                e.mem.set_u32(slots, action);
+                e.mem.set_u32(island + 0x3c, 1);
                 vec![this, action]
             }
         })
@@ -9375,22 +9461,6 @@ fn hk_island(e: &mut Engine, count: u32) -> u32 {
     island
 }
 
-/// A callee that logs its words and answers the word at `KNOBS`.
-fn knob_slot(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xfff0, *w);
-    }
-    ret(e.mem.u32(KNOBS))
-}
-
-/// A callee that logs its words and answers the word at `KNOBS + 4`.
-fn knob_slot_second(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xfff1, *w);
-    }
-    ret(e.mem.u32(KNOBS + 4))
-}
-
 /// A broad phase's box query (slot 0x44, `(aabb, &found)`): fills `found` with the table at
 /// `KNOBS + 0x100` and the count at `KNOBS`.
 fn overlaps_slot(e: &mut Engine, a: &[u32]) -> Ret {
@@ -9520,6 +9590,33 @@ fn havok_step_delta_time() {
     .assert_same();
 }
 
+fn step_simulation(e: &mut Engine, world: u32) -> u32 {
+    e.map(0x0126_9000, 0x1000);
+    e.mem.set_u32(OUT_OF_MEMORY_FLAG, 1);
+    let router = hk_router(e);
+    for at in [0x00fd_f05c, 0x00fd_f100, 0x00fd_f04c] {
+        e.register(at, answer_zero);
+    }
+    let heap = object(e, 0x20, &[], &[1]);
+    e.mem.set_u32(router + 0x10, heap);
+    let guard = object(e, 0x20, &[(0x20, VT_FN + 0x90)], &[0]);
+    e.register(VT_FN + 0x90, |_, _| ret(1));
+    let lock = e.mem.alloc(0x40);
+    e.mem.set_u32(0x0126_81d4, lock);
+    e.mem.set_u32(router + 0x18, guard);
+    let integrator = e.mem.alloc(0x100);
+    let state = e.mem.alloc(0x200);
+    e.mem.set_u32(world + 0x74, state);
+    let violations = e.mem.alloc(8);
+    let owner = object(e, 0x40, &[], &[0]);
+    e.mem.set_u32(world + 0x78, integrator);
+    e.mem.set_u32(world + 0x4c, owner);
+    e.mem.set_u32(world + 0x1b8, violations);
+    let simulation = e.mem.alloc(0x300);
+    e.mem.set_u32(simulation + 0xc, world);
+    simulation
+}
+
 #[test]
 fn havok_finish_mt_step() {
     // The simulation's result (none, some); the kd-tree manager (none, in use, not in use); the
@@ -9532,15 +9629,14 @@ fn havok_finish_mt_step() {
     .inputs(&[
         Input::Of(&[0, 0x1234]),
         Input::Of(&[0, 1, 2]),
-        Input::Word,
-        Input::Word,
+        Input::Of(&[0, 1]),
+        Input::Of(&[0, 1]),
     ])
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
         e.mem.set_u32(KNOBS, c.word(0));
-        e.register(0x00d0_3290, knob_slot);
-        let world = hk_world(e);
+        let world = e.mem.alloc(0x500);
         let tree = match c.word(1) {
             0 => 0,
             k => object(e, 0x40, &[], &[k - 1]),
@@ -9548,9 +9644,23 @@ fn havok_finish_mt_step() {
         e.mem.set_u32(world + W_KD_TREE, tree);
         e.mem
             .set_u8(world + W_AUTO_UPDATE, u8::from(c.word(1) == 1));
-        let simulation = object(e, 0x40, &[], &[0x66]);
+        let simulation = step_simulation(e, world);
         e.mem.set_u32(world + W_SIMULATION, simulation);
-        vec![world, c.word(2), c.word(3)]
+        let queue = e.mem.alloc(0x1b0);
+        let shared = e.mem.alloc(0x170);
+        e.mem.set_u32(queue + 0x18, shared);
+        e.mem.set_u8(queue + 0x90, 0xff);
+        let pool = object(e, 0x40, &[], &[0x88]);
+        e.mem.set_u32(simulation + 0x28, c.word(0));
+        vec![
+            world,
+            if c.word(2) == 0 && c.word(3) == 0 {
+                0
+            } else {
+                queue
+            },
+            if c.word(3) == 0 { 0 } else { pool },
+        ]
     })
     .run()
     .assert_same();
@@ -9776,7 +9886,6 @@ fn havok_add_entity_action() {
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
-        e.register(0x00d0_7130, words_slot);
         let world = e.mem.alloc(0x350);
         let entity_island = hw_island(e, true, 0);
         let action_island = hw_island(e, true, 0);
@@ -9823,8 +9932,6 @@ fn havok_step_multithreaded() {
         batch_world(e);
         e.mem.set_u32(KNOBS, c.word(0));
         e.mem.set_u32(KNOBS + 4, c.word(2));
-        e.register(0x00d0_22b0, knob_slot);
-        e.register(0x00d0_3290, knob_slot_second);
         e.register(ENTER_CRITICAL_SECTION, answer_zero);
         e.register(LEAVE_CRITICAL_SECTION, answer_zero);
         let queue = e.mem.alloc(0x1b0);
@@ -9832,7 +9939,7 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(queue + 0x18, shared);
         e.mem.set_u8(queue + 0x90, 0xff);
         e.mem.set_u32(0x0126_87c8, 0);
-        let world = hk_world(e);
+        let world = e.mem.alloc(0x500);
         e.mem.set_u32(world + 0x50, 0);
         let tree = match c.word(1) {
             0 => 0,
@@ -9841,7 +9948,7 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(world + W_KD_TREE, tree);
         e.mem
             .set_u8(world + W_AUTO_UPDATE, u8::from(c.word(1) == 1));
-        let simulation = object(e, 0x40, &[], &[0x66]);
+        let simulation = step_simulation(e, world);
         e.mem.set_u32(world + W_SIMULATION, simulation);
         let listener = object(e, 0x40, &[], &[0x88]);
         vec![world, queue, listener, eight(c, 3, 0)]
@@ -10079,6 +10186,7 @@ fn havok_create_and_add_constraint_instance() {
         hkpworld_e::create_and_add_constraint_instance(Ptr, u32, u32, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00d2_7f50])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         crate::members::reference_calls(e);
@@ -10258,7 +10366,6 @@ fn havok_add_phantom() {
             agent_world(e);
             e.register(HP_MADE, words_slot);
             e.register(0x00c9_0510, words_slot);
-            e.register(0x00d0_7b90, words_slot);
             e.register(0x00cf_7690, words_slot);
             e.register(0x00cf_7c10, words_slot);
             e.register(0x00cf_7ae0, words_slot);
@@ -10387,7 +10494,6 @@ fn havok_move_action_to_island() {
         e.map(0, 0x1000);
         e.mem.set_u16(0x20, 0);
         e.register(HP_ACTION_ENTITIES, hp_action_entities);
-        e.register(0x00d0_7130, words_slot);
         let main_island = block(e, 0x48, &[0x5555_5555; 18]);
         e.mem.set_u8(main_island + 0x25, 0x02);
         let action_island = if c.word(5) == 1 {
@@ -10455,8 +10561,6 @@ fn havok_move_action_to_island() {
 const LINEAR_CASTER_LINEAR_CAST: u32 = 0x00cf_aed0;
 
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
-
-const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
 const FLUSH_PENDING: u32 = 0x00cf_7c10;
 
@@ -10790,7 +10894,6 @@ fn havok_hkp_world_remove_constraint() {
         world(e);
         agent_bits(e);
         e.register(QUEUE_ENQUEUE, enqueue);
-        e.register(ISLAND_REMOVE_ACTION, |_, _| ret(0));
         e.register(0x00d2_7820, words_slot);
         e.register(0x00c9_05b0, words_slot);
         e.register(FLUSH_PENDING, |_, _| ret(0));
@@ -10817,6 +10920,10 @@ fn havok_hkp_world_remove_constraint() {
             if c.word(2) == 0 { world } else { LOG + 0x2900 },
         );
         e.mem.set_u32(action + 0xc, island);
+        reserve_island_actions(e, island);
+        let slots = e.mem.u32(island + 0x38);
+        e.mem.set_u32(slots, action);
+        e.mem.set_u32(island + 0x3c, 1);
         let constraint = object(e, 0x60, &[(0x18, 0x00ff_4200)], &[0, 0, 0, 0]);
         e.mem.set_u32(constraint + 8, island);
         e.register(0x00ff_4200, constraint_kind);
@@ -11120,14 +11227,8 @@ fn havok_hkpworld_init_mt_step() {
             e.register(0x00fd_f05c, |_, _| ret(0));
             e.register(0x00fd_f100, |_, _| ret(0));
             e.register(0x00fd_f04c, |_, _| ret(0));
-            // The step's beginning answers a word of its own, which `initMtStep` returns.
-            e.register(0x00d0_22b0, |e, a| {
-                let _ = words_slot(e, a);
-                ret(0x22b0_0001)
-            });
             let world_block = e.mem.alloc(0x350);
-            let simulation = e.mem.alloc(0x100);
-            e.mem.set_u32(simulation + 0xc, world_block);
+            let simulation = step_simulation(e, world_block);
             let watchdog = object(e, 0x20, &[], &[0]);
             e.mem.set_u32(
                 world_block + W_WATCHDOG,
@@ -11216,6 +11317,7 @@ fn havok_hkpworld_add_constraint() {
     // entity in a real island).
     Diff::new(entry!(0x00c9_7d30, hkpworld_h::add_constraint(Ptr, u32) -> u32))
         .hk()
+        .goes_by_address(&[0x00d2_7f50])
         .local_at(HW_ENTITIES_SLOT, 1, 0x20)
         .inputs(&[
             Input::Of(&[0, 1]),
@@ -11421,7 +11523,6 @@ fn world_islands(e: &mut Engine, world: u32, islands: &[u32]) {
     let fixed = hw_island(e, false, world);
     e.mem.set_u32(world + W_FIXED_ISLAND, fixed);
     dirty_island_list(e, world, fixed);
-    e.register(0x00d0_7180, words_slot);
 }
 
 /// An island's owner (0x60 bytes) with its action list at +0x40: `data`, `size`, `capacity`.
@@ -11486,7 +11587,6 @@ fn havok_hkp_world_cast_ray_ov2() {
     // The kd-tree manager (none, not in use, in use); the input and output.
     Diff::new(entry!(0x00c9_2040, hkpworld_i::cast_ray_ov2(Ptr, u32, u32)))
         .hk()
-        .local_at(0x00cf_ab30, 0, 4)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0x1111_1111, 0x2222_2222]),
@@ -11498,7 +11598,7 @@ fn havok_hkp_world_cast_ray_ov2() {
             let world = hw_world(e);
             let filter = block(e, 0x20, &[0x5555_5555; 8]);
             e.mem.set_u32(world.wrapping_add(0x7c), filter);
-            let broad = object(e, 0x20, &[], &[]);
+            let broad = object(e, 0x20, &[(0x5c, HW_TREE_SLOT)], &[]);
             e.mem.set_u32(world.wrapping_add(0x58), broad);
             let tree = match c.word(0) {
                 0 => 0,
@@ -11507,8 +11607,11 @@ fn havok_hkp_world_cast_ray_ov2() {
             };
             e.mem.set_u32(world.wrapping_add(0x5c), tree);
             e.register(HW_TREE_SLOT, hw_slot);
-            e.register(0x00cf_ab30, hw_slot);
-            vec![world, c.word(1), c.word(2)]
+            let stream = block(e, 0x20, &[0; 8]);
+            e.register_double(0x00fd_f044, move |_, _| ret(stream));
+            let input = block(e, 0x30, &[c.word(1); 12]);
+            e.mem.set_u8(input + 0x20, (c.word(1) & 1) as u8);
+            vec![world, input, c.word(2)]
         })
         .run()
         .assert_same();
@@ -11621,13 +11724,7 @@ fn havok_hkp_world_remove_action_immediately() {
         let entity = hw_entity(e, 0, &entries, size, 4);
         e.mem.set_u32(HW_ENTITIES, entity);
         e.mem.set_i32(HW_ENTITY_COUNT, 1);
-        for addr in [
-            0x00c9_0510,
-            0x00c9_05b0,
-            0x00d0_7130,
-            0x00cf_7c10,
-            0x00cf_7ae0,
-        ] {
+        for addr in [0x00c9_0510, 0x00c9_05b0, 0x00cf_7c10, 0x00cf_7ae0] {
             e.register(addr, hw_slot);
         }
         vec![world, action]
@@ -11644,7 +11741,10 @@ fn havok_hkp_world_add_physics_system() {
         0x00c9_7f80,
         hkpworld_i::add_physics_system(Ptr, u32)
     ))
-    .hk()
+    .allow_nan_payloads()
+    .max_calls(MAX_CALLS)
+    .float_sweep(FLOAT_SWEEP)
+    .goes_by_address(&[0x00c9_4bd0])
     .local_at(HW_ENTITIES_SLOT, 1, 0x20)
     .local_at(0x00cf_7690, 1, 0x10)
     .inputs(&[
@@ -11656,7 +11756,10 @@ fn havok_hkp_world_add_physics_system() {
         Input::Of(&[0, 1]),
     ])
     .max_cases(64)
+    .goes_by_address(&[0x00c9_7370])
     .setup(|e, c| {
+        e.map(0x011b_6000, 0x1000);
+        words(e, 0x011b_6d70, &[0x4eff_fc00; 4]);
         batch_world(e);
         e.map(HW_ENTITIES, 0x1000);
         e.register(HW_ENTITIES_SLOT, hw_entities_slot);
@@ -11696,10 +11799,10 @@ fn havok_hkp_world_add_physics_system() {
         e.mem
             .set_i32(system.wrapping_add(0xc), entities.len() as i32);
         let phantom_data = block(e, 0x20, &[0; 8]);
-        let phantom_a = object(e, 0x40, &[], &[0x4444_4444; 0xf]);
+        let phantom_a = object(e, 0xb0, &[], &[0x4444_4444; 0xf]);
         let made_a = e.mem.alloc(0x10);
         e.mem.set_u32(phantom_a.wrapping_add(0x18), made_a);
-        let phantom_b = object(e, 0x40, &[], &[0x5555_5555; 0xf]);
+        let phantom_b = object(e, 0xb0, &[], &[0x5555_5555; 0xf]);
         let made_b = e.mem.alloc(0x10);
         e.mem.set_u32(phantom_b.wrapping_add(0x18), made_b);
         let phantoms: Vec<u32> = match c.word(1) {
@@ -11775,11 +11878,9 @@ fn havok_hkp_world_add_physics_system() {
         for addr in [
             0x00c9_4bd0,
             0x00c9_0510,
-            0x00d0_7b90,
             0x00cf_7690,
             0x00cf_7c10,
             0x00cf_7ae0,
-            0x00d0_7950,
         ] {
             e.register(addr, hw_slot);
         }
@@ -11890,6 +11991,8 @@ fn havok_world_add_phantom_batch() {
         Input::Of(&[0, 1]),
     ])
     .setup(|e, c| {
+        e.map(0x011b_6000, 0x1000);
+        words(e, 0x011b_6d70, &[0x4eff_fc00; 4]);
         batch_world(e);
         let w = book_world(e, c.word(0) as i32, 0);
         // The bump cursor points into mapped memory (the knobs' page).
@@ -11908,7 +12011,7 @@ fn havok_world_add_phantom_batch() {
         let count = c.word(1);
         let mut phantoms = Vec::new();
         for k in 0..count.max(1) {
-            let p = object(e, 0x40, &[], &[0x4444_4444; 0xf]);
+            let p = object(e, 0xb0, &[], &[0x4444_4444; 0xf]);
             if c.word(2) == 1 || k != 0 {
                 let made = e.mem.alloc(0x10);
                 e.mem.set_u32(p + 0x18, made);
@@ -11916,7 +12019,7 @@ fn havok_world_add_phantom_batch() {
             phantoms.push(p);
         }
         let data = block(e, 0x10, &phantoms);
-        for at in [0x00d0_7950, 0x00c9_0510, 0x00d0_7b90, 0x00cf_7690] {
+        for at in [0x00c9_0510, 0x00cf_7690] {
             e.register(at, words_slot);
         }
         vec![w, data, count]
@@ -12022,7 +12125,7 @@ fn havok_world_remove_all() {
             let phantom_data = block(e, 0x10, &[phantom, 0, 0, 0]);
             e.mem.set_u32(w + 0x110, phantom_data);
             e.mem.set_i32(w + 0x114, c.word(2) as i32);
-            for at in [0x00c9_0510, 0x00c9_05b0, 0x00d0_7b50] {
+            for at in [0x00c9_0510, 0x00c9_05b0] {
                 e.register(at, words_slot);
             }
             vec![w]
@@ -12212,8 +12315,6 @@ const WORLD_K_QUEUE_ENQUEUE: u32 = 0x00cf_7690;
 
 const WORLD_K_SORT_CONSTRAINT_SLAVES: u32 = 0x00c9_c860;
 
-const WORLD_K_REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
-
 const WORLD_K_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 
 const WORLD_K_REMOVE_ALL: u32 = 0x00c9_3580;
@@ -12379,7 +12480,6 @@ fn world_k_filter_entity(
     e.mem.set_u32(KNOBS + 0x24, entries);
     filter_removal(e, island, Some(entries));
     e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
-    e.register(WORLD_K_REMOVE_DUPLICATE_PAIRS, words_slot);
     entity
 }
 
@@ -12391,6 +12491,7 @@ fn havok_world_update_collision_filter_on_entity() {
         0x00c9_46e0,
         hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)
     ))
+    .goes_by_address(&[0x00c9_0f40])
     .goes_by_address(&[0x00d0_81e0, 0x00cf_7080])
     .allow_nan_payloads()
     .goes_by_address(&[0x00cc_1160, 0x00cf_eba0])
@@ -12405,6 +12506,7 @@ fn havok_world_update_collision_filter_on_entity() {
         Input::Of(&[0, 1]),
     ])
     .goes_by_address(&[0x00d0_8210])
+    .goes_by_address(&[0x00cf_7130])
     .setup(|e, c| {
         let w = world_k_filter_world(e, c.word(0) as i32);
         let entity =
@@ -16362,31 +16464,6 @@ fn closest_lines(e: &mut Engine, a: &[u32]) -> Ret {
     }
 }
 
-/// A sphere ray cast as `hkpSphereUtil::castRayUtil` does: the rays hold the start and the end
-/// relative to the sphere's centre; a segment that comes within the radius updates the output's
-/// hit fraction and answers a hit in the result byte.
-fn sphere_cast(e: &mut Engine, a: &[u32]) -> Ret {
-    let (result, radius, rays, output) = (a[0], f32::from_bits(a[1]), a[2], a[3]);
-    let start = [0, 4, 8].map(|k| f64::from(e.mem.f32(rays + k)));
-    let end = [0, 4, 8].map(|k| f64::from(e.mem.f32(rays + 0x10 + k)));
-    let d = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
-    let r = f64::from(radius);
-    let a2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    let b = 2.0 * (start[0] * d[0] + start[1] * d[1] + start[2] * d[2]);
-    let c = start[0] * start[0] + start[1] * start[1] + start[2] * start[2] - r * r;
-    let discriminant = b * b - 4.0 * a2 * c;
-    let mut hit = false;
-    if a2 != 0.0 && discriminant >= 0.0 {
-        let t = (-b - discriminant.sqrt()) / (2.0 * a2);
-        if (0.0..=1.0).contains(&t) && t < f64::from(e.mem.f32(output + 0x10)) {
-            e.mem.set_f32(output + 0x10, t as f32);
-            hit = true;
-        }
-    }
-    e.mem.set_u8(result, u8::from(hit));
-    ret(result)
-}
-
 #[test]
 fn havok_capsule_shape_cast_ray() {
     // The capsule's two vertices, the ray's from and to, the radius, the output's hit
@@ -16407,7 +16484,6 @@ fn havok_capsule_shape_cast_ray() {
     .setup(|e, c| {
         capsule_world(e);
         e.register(0x00d2_31b0, closest_lines);
-        e.register(0x00cd_85c0, sphere_cast);
         e.register(0x00ec_6040, |_, a| {
             let bits = u64::from(a[0]) | (u64::from(a[1]) << 32);
             Ret {
@@ -17295,9 +17371,13 @@ fn havok_world_m_wrap() {
 #[test]
 fn havok_world_m_bounds() {
     Diff::new(entry!(0x00c9_a1f0, world_m::bounds(Ptr, u32) -> bool))
-        .hk()
+        .allow_nan_payloads()
+        .max_calls(MAX_CALLS)
+        .float_sweep(FLOAT_SWEEP)
+        .goes_by_address(&[0x00c6_6c00])
         .inputs(&inputs(&[&[Input::Of(&[0, 1, 2, 3])], &SWEPT8]))
         .max_cases(150)
+        .goes_by_address(&[0x00c9_a070])
         .setup(|e, c| {
             world(e);
             e.map(WORLD_M_ABSOLUTE_MASK, 0x10);
@@ -17379,6 +17459,7 @@ fn havok_world_m_get_viewer_strings() {
             vec![this, strings]
         })
         .goes_by_address(&[
+            0x0040_6d00,
             0x00a7_d330,
             0x00a7_d370,
             0x00a7_d510,
@@ -19121,13 +19202,6 @@ fn phantom_world(e: &mut Engine) {
     e.map(0x0104_d000, 0x1000);
     e.mem.set_f64(0x0101_1588, 0.5);
     e.mem.set_f32(0x0104_da4c, f32::from_bits(0x3400_0000));
-    e.register(0x00d0_7ec0, |e, a| {
-        log(e, 0x7ec0, a[0]);
-        for k in 0..8u32 {
-            log(e, 0x7ec1, e.mem.u32(a[1] + 4 * k));
-        }
-        ret(0)
-    });
 }
 
 /// A phantom ready for the linear casts: the owner record, the shape owner and the two
@@ -19138,7 +19212,11 @@ fn cast_phantom(e: &mut Engine, agents: &[u32]) -> u32 {
         e.mem.set_u32(record + 4 * word, 0x6000 + word);
     }
     e.mem.set_f32(record + 8, 1.5);
-    let shape_owner = e.mem.alloc(0x80);
+    let shape_owner = e.mem.alloc(0x400);
+    e.register(QUEUE_ENQUEUE, words_slot);
+    let queue = e.mem.alloc(0x40);
+    e.mem.set_u32(shape_owner + 0x88, queue);
+    e.mem.set_u32(shape_owner + 0x94, 1);
     e.mem.set_u32(shape_owner + 0x78, record);
     let entries: Vec<(u32, u32)> = agents
         .iter()
@@ -27178,7 +27256,7 @@ fn warped_world(e: &mut Engine, locked: u32) -> u32 {
     let island = block(e, 0x40, &[0; 0x10]);
     e.mem.set_u8(island + 0x26, 4);
     e.mem.set_u32(this + 0xcc, island);
-    for address in [0x00cf_9c60, 0x00fd_f04c, 0x00fd_f05c, 0x00fd_f100] {
+    for address in [0x00fd_f04c, 0x00fd_f05c, 0x00fd_f100] {
         e.register_double(address, |_, _| Ret::default());
     }
     // The thread's memory router (a TLS read) with an allocator that grants what it is asked.
@@ -27191,6 +27269,13 @@ fn warped_world(e: &mut Engine, locked: u32) -> u32 {
     let allocator = e.mem.alloc(0x10);
     e.mem.set_u32(allocator, allocator_table);
     let router = e.mem.alloc(0x20);
+    e.mem.set_u32(0x0126_835c, 9);
+    let stack = e.mem.alloc(0x400);
+    e.mem.set_u32(router, stack);
+    let broad_phase = object(e, 0x20, &[(0x2c, 0x0077_002c)], &[]);
+    e.mem.set_u32(world + 0x58, broad_phase);
+    e.mem.set_u32(world + 0x33c, 4);
+    e.register_double(0x0077_002c, |_, _| Ret::default());
     e.mem.set_u32(router + 0x10, allocator);
     e.mem.set_u32(LOG + 0x3f00, router);
     e.register_double(0x00fd_f044, move |e, a| {
@@ -27875,6 +27960,21 @@ fn havok_viewers_construct_and_destruct() {
         .assert_same();
 }
 
+fn viewer_factory(e: &mut Engine, name: u32, id: u32) {
+    // Pre-register the name so the real factory finds the existing viewer.
+    let factory = e.mem.alloc(0x20);
+    let entry = e.mem.alloc(12);
+    e.mem.set_u32(entry, name);
+    e.mem.set_u32(entry + 8, id);
+    e.mem.set_u32(factory + 0xc, entry);
+    e.mem.set_u32(factory + 0x10, 1);
+    e.mem.set_u32(factory + 0x14, 1);
+    e.set_global(0x0126_9cd0, factory);
+    e.register(ENTER_CRITICAL_SECTION, answer_zero);
+    e.register(LEAVE_CRITICAL_SECTION, answer_zero);
+    e.register(0x00cb_0fa0, |_, a| ret(u32::from(a[0] != a[1])));
+}
+
 #[test]
 fn havokers_viewers_register_and_create() {
     Diff::new(entry!(
@@ -27884,8 +27984,7 @@ fn havokers_viewers_register_and_create() {
     .hk()
     .setup(|e, _c| {
         e.map(0x0126_8000, 0x2000);
-        e.set_global(0x0126_9cd0, 0xfac0u32);
-        e.register_double(0x00dd_9380, |_, _| ret(0x4a));
+        viewer_factory(e, 0x010d_21f0, 0x4a);
         vec![]
     })
     .run()
@@ -27894,8 +27993,7 @@ fn havokers_viewers_register_and_create() {
         .hk()
         .setup(|e, _c| {
             e.map(0x0126_8000, 0x2000);
-            e.set_global(0x0126_9cd0, 0xfac0u32);
-            e.register_double(0x00dd_9380, |_, _| ret(0x4b));
+            viewer_factory(e, 0x010d_1d10, 0x4b);
             vec![]
         })
         .run()
@@ -28256,3 +28354,449 @@ mod symmetric_agents;
 mod vector_geometry;
 #[path = "typed_havok/world_shapes.rs"]
 mod world_shapes;
+
+#[test]
+fn filter_phantom_pair() {
+    Diff::new(entry!(0x00c9_0f40, hkpworld_f::filter_pair(u32, u32, u32)))
+        .hk()
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            agent_world(e);
+            e.register(VT_FN + 0x1c, words_slot);
+            e.register(VT_FN + 0x24, words_slot);
+            e.register(HP_FILTER_ANSWER, hp_filter_answer);
+            e.register(HP_OVERLAP, hp_overlap);
+            let phantom = object(e, 0x60, &[(0x20, HP_OVERLAP)], &[]);
+            let other = object(e, 0x40, &[(0x20, HP_OVERLAP)], &[]);
+            let filter = e.mem.alloc(0x20);
+            let vt = vtable(e, &[(4, HP_FILTER_ANSWER)]);
+            e.mem.set_u32(filter + 8, vt);
+            e.mem.set_u8(filter + 0x18, c.word(0) as u8);
+            e.mem.set_u8(other + 0x10, 0);
+            e.mem.set_u8(other + 0x18, 2 * c.word(1) as u8);
+            e.mem.set_u8(HP_OVERLAP_VALUE, c.word(2) as u8);
+            vec![phantom, other, filter]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn havok_world_construct() {
+    const CTOR_LEVEL_LOW_FACTOR: u32 = 0x0104_da4c;
+    const CTOR_STEP_DOUBLE: u32 = 0x010c_6838;
+    const CTOR_EIGHT: u32 = 0x0102_40b0;
+    const CTOR_FOUR: u32 = 0x0101_db80;
+    const CTOR_FRAME_FACTOR: u32 = 0x010c_6858;
+    const CTOR_TENTH: u32 = 0x0101_ffa0;
+    const CTOR_SIGN_MASK: u32 = 0x010c_44d0;
+    const CTOR_EXTENT_INVERSE_SCALE: u32 = 0x010c_6840;
+    const CTOR_EXTENT_SCALE: u32 = 0x010c_6844;
+    const CTOR_LANE_FILLER: u32 = 0x0101_1d78;
+    const CTOR_STEP_TIME: u32 = 0x010c_42e8;
+    const CTOR_NO_THRESHOLD: u32 = 0x010c_6848;
+    const CTOR_DEFAULT_GRAVITY: u32 = 0x010c_6860;
+    const CTOR_MULTI_THREAD_CHECK_DISABLE: u32 = 0x00cf_6d20;
+    const CTOR_AABB_TREE_MANAGER: u32 = 0x00d0_8cf0;
+    const CTOR_KD_TREE_MANAGER: u32 = 0x00d0_a2d0;
+    const CTOR_COLLISION_CALLBACKS: u32 = 0x00d0_b040;
+    const CTOR_MAINTENANCE_MGR: u32 = 0x00d0_b250;
+    const CTOR_BROAD_PHASE_BORDER: u32 = 0x00d0_b710;
+    const CTOR_RIGID_BODY: u32 = 0x00ca_8c90;
+    const CTOR_RIGID_BODY_CINFO: u32 = 0x00cf_5ea0;
+    const CTOR_ARRAY_GROW: u32 = 0x00c9_0940;
+    const CTOR_SIMULATION_ISLAND: u32 = 0x00d0_7830;
+    const CTOR_COLLISION_QUALITY: u32 = 0x00cf_b570;
+    const CTOR_CRITICAL_SECTION: u32 = 0x00cf_6da0;
+    const CTOR_MULTI_THREADED_SIMULATION: u32 = 0x00d0_2c80;
+    const CTOR_CONTINUOUS_SIMULATION: u32 = 0x00d0_d020;
+    const CTOR_SIMULATION: u32 = 0x00cf_87c0;
+    const CTOR_DEFAULT_COLLISION_FILTER: u32 = 0x00cb_fba0;
+    const CTOR_COLLISION_DISPATCHER: u32 = 0x00cf_c030;
+    const CTOR_CONTACT_MGR_FACTORY: u32 = 0x00cf_d450;
+    const CTOR_ENTITY_ENTITY_LISTENER: u32 = 0x00d1_07d0;
+    const CTOR_BROAD_PHASE_DISPATCHER: u32 = 0x00cf_6f90;
+    const CTOR_SOLVER_TABLES: u32 = 0x00d1_0890;
+    const CTOR_OPERATION_QUEUE: u32 = 0x00cf_75c0;
+    const CTOR_ERROR_STREAM_DESTRUCT: u32 = 0x00cc_00e0;
+    const CTOR_STREAM_APPEND_SECOND_INT: u32 = 0x00cc_02d0;
+    const CTOR_STREAM_APPEND_FIRST_INT: u32 = 0x00cc_0280;
+    const CTOR_STREAM_APPEND_TEXT: u32 = 0x00cc_01c0;
+    const CTOR_ERROR_STREAM_CONSTRUCT: u32 = 0x00cb_1600;
+    const CTOR_ERROR_REPORTER: u32 = 0x0126_8360;
+    const CTOR_CREATE_BROAD_PHASE: u32 = 0x011b_37a0;
+    const HALF: u32 = 0x0101_1588;
+    const REGISTER_HELPER: u32 = 0x00cf_b240;
+    const MAKE_HELPER_SECOND: u32 = 0x00cf_ca20;
+    const FIRE_ENTITY_ADDED: u32 = 0x00cf_fa00;
+    const FIRE_WORLD_ENTITY_ADDED: u32 = 0x00d0_0500;
+    const ADD_ENTITY_BP: u32 = 0x00cb_59f0;
+    const ADD_ENTITY_SI: u32 = 0x00cb_4640;
+    const SET_TIME_INFORMATION: u32 = 0x00cf_1480;
+    const SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
+    const MEMORY_ROUTER: u32 = 0x00c8_5750;
+    const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
+    const ALLOCATE: u32 = 0x0900_0201;
+    const CREATE_BROAD_PHASE_DOUBLE: u32 = 0x0900_0202;
+    const BROAD_PHASE_SET_EXTENTS: u32 = 0x0900_0203;
+    const MANAGER_INIT: u32 = 0x0900_0204;
+    const REPORT: u32 = 0x0900_0205;
+
+    const FLOATS: [(u32, u32); 15] = [
+        (CTOR_LEVEL_LOW_FACTOR, 0x3400_0000),
+        (0x0101_3ea4, 0x3c23_d70a),
+        (0x010c_6850, 0x3da3_d70a),
+        (0x010c_684c, 0x3c8b_4396),
+        (0x0101_df44, 0x3e4c_cccd),
+        (0x0102_d934, 0x3ca3_d70a),
+        (0x0101_7870, 0x3e99_999a),
+        (0x0103_13d4, 0x3ccc_cccd),
+        (0x0102_31a8, 0x3ecc_cccd),
+        (CTOR_NO_THRESHOLD, 0x7d7f_ffee),
+        (CTOR_LANE_FILLER, 0),
+        (CTOR_EXTENT_SCALE, 0x4eff_fc00),
+        (CTOR_EXTENT_INVERSE_SCALE, 0x3000_0200),
+        (CTOR_STEP_TIME, 0x3c88_8889),
+        (CTOR_DEFAULT_GRAVITY, 0x411c_f5c3),
+    ];
+    const DOUBLES: [(u32, u64); 6] = [
+        (CTOR_TENTH, 0x3fb9_9999_a000_0000),
+        (CTOR_FRAME_FACTOR, 0x3f90_624d_e000_0000),
+        (CTOR_FOUR, 0x4010_0000_0000_0000),
+        (CTOR_EIGHT, 0x4020_0000_0000_0000),
+        (CTOR_STEP_DOUBLE, 0x3f91_1111_2000_0000),
+        (HALF, 0x3fe0_0000_0000_0000),
+    ];
+
+    /// The callees that only return their `this` (constructors).
+    const CONSTRUCTORS: [u32; 14] = [
+        CTOR_OPERATION_QUEUE,
+        CTOR_BROAD_PHASE_DISPATCHER,
+        CTOR_ENTITY_ENTITY_LISTENER,
+        CTOR_CONTACT_MGR_FACTORY,
+        CTOR_COLLISION_DISPATCHER,
+        CTOR_DEFAULT_COLLISION_FILTER,
+        CTOR_SIMULATION,
+        CTOR_CONTINUOUS_SIMULATION,
+        CTOR_MULTI_THREADED_SIMULATION,
+        CTOR_CRITICAL_SECTION,
+        CTOR_RIGID_BODY_CINFO,
+        CTOR_BROAD_PHASE_BORDER,
+        CTOR_KD_TREE_MANAGER,
+        CTOR_AABB_TREE_MANAGER,
+    ];
+    /// The callees that do nothing here.
+    const SILENT: [u32; 21] = [
+        CTOR_SOLVER_TABLES,
+        ADD_REFERENCE,
+        REMOVE_REFERENCE,
+        CTOR_COLLISION_QUALITY,
+        CTOR_COLLISION_CALLBACKS,
+        CTOR_MULTI_THREAD_CHECK_DISABLE,
+        MAKE_HELPER_SECOND,
+        REGISTER_HELPER,
+        SET_CACHED_SHAPE_DATA,
+        SET_TIME_INFORMATION,
+        ADD_ENTITY_SI,
+        ADD_ENTITY_BP,
+        FIRE_WORLD_ENTITY_ADDED,
+        FIRE_ENTITY_ADDED,
+        BROAD_PHASE_SET_EXTENTS,
+        MANAGER_INIT,
+        CTOR_ERROR_STREAM_CONSTRUCT,
+        CTOR_STREAM_APPEND_TEXT,
+        CTOR_STREAM_APPEND_FIRST_INT,
+        CTOR_STREAM_APPEND_SECOND_INT,
+        CTOR_ERROR_STREAM_DESTRUCT,
+    ];
+
+    Diff::new(entry!(0x00c9_5a80,hkpworld_l::construct(Ptr,Ptr,u32)->Ptr))
+        .allow_nan_payloads()
+        .max_calls(MAX_CALLS)
+        .float_sweep(24)
+        .goes_by_address(&[0x00c9_12e0, 0x00c8_5750])
+        .inputs(&[
+            Input::Of(&[0x111d4, 0]),
+            Input::Of(&[0, 0x204]),
+            Input::Of(&[0, 1]),
+        ])
+        .goes_by_address(&[
+            0x00cf_75c0,
+            0x00c9_0e60,
+            0x00d1_07d0,
+            0x00cf_d450,
+            0x00cf_c030,
+            0x00cb_fba0,
+            0x00cf_87c0,
+            0x00cf_6da0,
+            0x00cf_b570,
+            0x00cf_5ea0,
+            0x00ca_8c90,
+            0x00c9_14d0,
+            0x00d0_b710,
+            0x00d0_b250,
+            0x00cf_6d20,
+            0x00cb_1600,
+            0x00cc_01c0,
+            0x00cc_0280,
+            0x00cc_02d0,
+            0x00cc_00e0,
+        ])
+        .goes_by_address(&[0x00d0_7830])
+        .setup(|e, c| {
+            let fail = c.word(1);
+
+            for page in [
+                0x0101_1000u32,
+                0x0101_3000,
+                0x0101_7000,
+                0x0101_d000,
+                0x0101_f000,
+                0x0102_3000,
+                0x0102_4000,
+                0x0102_d000,
+                0x0103_1000,
+                0x0104_d000,
+                0x010c_4000,
+                0x010c_6000,
+                0x011b_3000,
+                0x0126_8000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            for (address, bits) in FLOATS {
+                e.set_global(address, bits);
+            }
+            for (address, bits) in DOUBLES {
+                e.set_global(address, bits);
+            }
+            for lane in 0..4 {
+                e.set_global(CTOR_SIGN_MASK + 4 * lane, 0x8000_0000u32);
+            }
+            // The memory router and its allocator (slot 4 allocates; sizes in `failing` fail).
+            e.register_double(ALLOCATE, move |e, a| Ret {
+                eax: if fail == a[1] { 0 } else { e.mem.alloc(a[1]) },
+                ..Ret::default()
+            });
+            let table = e.mem.alloc(0x10);
+            e.mem.set_u32(table + 4, ALLOCATE);
+            let allocator = e.mem.alloc(8);
+            e.mem.set_u32(allocator, table);
+            let router = e.mem.alloc(0x20);
+            e.mem.set_u32(router + 0x10, allocator);
+            e.register_double(MEMORY_ROUTER, move |_, _| Ret {
+                eax: router,
+                ..Ret::default()
+            });
+            for address in CONSTRUCTORS {
+                e.register(address, |_, a| Ret {
+                    eax: a[0],
+                    ..Ret::default()
+                });
+            }
+            for address in SILENT {
+                e.register(address, |_, a| Ret {
+                    eax: a.first().copied().unwrap_or(0),
+                    ..Ret::default()
+                });
+            }
+            // The fixed islands come with all flags of byte +0x26 set.
+            e.register(CTOR_SIMULATION_ISLAND, |e, a| {
+                e.mem.set_u8(a[0] + 0x26, 0xff);
+                Ret {
+                    eax: a[0],
+                    ..Ret::default()
+                }
+            });
+            // The rigid body keeps the mass and motion type it was given and has a motion.
+            e.register(CTOR_RIGID_BODY, |e, a| {
+                let mass = e.mem.u32(a[1] + 0x90);
+                let motion_type = e.mem.u8(a[1] + 0xb4);
+                e.mem.set_u32(a[0] + 0x200, mass);
+                e.mem.set_u8(a[0] + 0x204, motion_type);
+                e.mem.set_u32(a[0] + 0x18, 1);
+                Ret {
+                    eax: a[0],
+                    ..Ret::default()
+                }
+            });
+            // The maintenance manager gets a vtable whose slot +0xc is `MANAGER_INIT`.
+            let manager_table = e.mem.alloc(0x10);
+            e.mem.set_u32(manager_table + 0xc, MANAGER_INIT);
+            e.register_double(CTOR_MAINTENANCE_MGR, move |e, a| {
+                e.mem.set_u32(a[0], manager_table);
+                Ret {
+                    eax: a[0],
+                    ..Ret::default()
+                }
+            });
+            // The array growth gives the island array room for four entries.
+            e.register(CTOR_ARRAY_GROW, |e, a| {
+                let data = e.mem.alloc(0x10);
+                e.mem.set_u32(a[1], data);
+                e.mem.set_u32(a[1] + 8, 4);
+                Ret::default()
+            });
+            // The broad phase made by the creator: slot +0x70 is `BROAD_PHASE_SET_EXTENTS`.
+            let broad_phase_table = e.mem.alloc(0x80);
+            e.mem
+                .set_u32(broad_phase_table + 0x70, BROAD_PHASE_SET_EXTENTS);
+            let broad_phase = e.mem.alloc(0x10);
+            e.mem.set_u32(broad_phase, broad_phase_table);
+            e.register_double(CREATE_BROAD_PHASE_DOUBLE, move |_, _| Ret {
+                eax: broad_phase,
+                ..Ret::default()
+            });
+            e.set_global(CTOR_CREATE_BROAD_PHASE, CREATE_BROAD_PHASE_DOUBLE);
+            // The error reporter answers the word in `answer`.
+            e.register(REPORT, |_, _| Ret::default());
+            let reporter_table = e.mem.alloc(0x10);
+            e.mem.set_u32(reporter_table + 0xc, REPORT);
+            let reporter = e.mem.alloc(8);
+            e.mem.set_u32(reporter, reporter_table);
+            e.set_global(CTOR_ERROR_REPORTER, reporter);
+            let world = e.mem.alloc(0x350);
+            // A cinfo: gravity (0, -10, 0), world AABB (-100, -50, -200) to (100, 50, 200),
+            // 4 solver iterations, 1 micro step, single-threaded with simulation islands.
+            let cinfo = e.mem.alloc(0xf0);
+            e.mem.set_f32(cinfo + 0x14, -10.0);
+            for (lane, (low, high)) in [(-100.0f32, 100.0f32), (-50.0, 50.0), (-200.0, 200.0)]
+                .into_iter()
+                .enumerate()
+            {
+                e.mem
+                    .set_f32(cinfo + 0x30 + 4 * u32::try_from(lane).unwrap(), low);
+                e.mem
+                    .set_f32(cinfo + 0x40 + 4 * u32::try_from(lane).unwrap(), high);
+            }
+            e.mem.set_u32(cinfo + 0x20, (-7i32) as u32);
+            e.mem.set_f32(cinfo + 0x24, 1.5);
+            e.mem.set_f32(cinfo + 0x54, 0.25);
+            e.mem.set_f32(cinfo + 0x60, 200.0);
+            e.mem.set_u32(cinfo + 0x64, 0x30);
+            e.mem.set_f32(cinfo + 0x68, 0.125);
+            e.mem.set_u32(cinfo + 0x70, 0x40);
+            e.mem.set_u8(cinfo + 0x74, 1);
+            e.mem.set_f32(cinfo + 0x78, 0.5);
+            e.mem.set_f32(cinfo + 0x7c, 1.0);
+            e.mem.set_u32(cinfo + 0x80, 4);
+            e.mem.set_u32(cinfo + 0x84, 1);
+            e.mem.set_f32(cinfo + 0x88, 3.0);
+            e.mem.set_f32(cinfo + 0x90, 0.75);
+            e.mem.set_f32(cinfo + 0x94, 0.625);
+            e.mem.set_f32(cinfo + 0x9c, 0.0625);
+            e.mem.set_u32(cinfo + 0xa0, 9);
+            e.mem.set_f32(cinfo + 0xa8, 0.5);
+            e.mem.set_u8(cinfo + 0xd0, 1);
+            e.mem.set_u8(cinfo + 0xd1, 1);
+            e.mem.set_u8(cinfo + 0xd2, 1);
+            e.mem.set_u32(cinfo + 0xd4, 77);
+            e.call_log = Some(vec![]);
+
+            e.mem.set_u8(cinfo + 0xd0, c.word(2).to_le_bytes()[0]);
+            vec![world, cinfo, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn havok_world_add_entity_batch() {
+    Diff::new(entry!(
+        0x00c9_4bd0,
+        hkpworld_l::add_entity_batch(Ptr, u32, i32, i32)
+    ))
+    .allow_nan_payloads()
+    .max_calls(MAX_CALLS)
+    .float_sweep(FLOAT_SWEEP)
+    .inputs(&[Input::Of(&[0, 3, 65537]), Input::Of(&[0, 1, 257])])
+    .setup(|e, c| {
+        batch_world(e);
+        e.register(0x00cf_7690, words_slot);
+        let w = book_world(e, 1, 0);
+        vec![w, 0x4000, c.word(0), c.word(1)]
+    })
+    .run()
+    .assert_same();
+}
+#[test]
+fn havok_world_remove_phantom_batch() {
+    Diff::new(entry!(
+        0x00c9_5800,
+        hkpworld_l::remove_phantom_batch(Ptr, u32, i32)
+    ))
+    .allow_nan_payloads()
+    .max_calls(MAX_CALLS)
+    .float_sweep(FLOAT_SWEEP)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[1, 2])])
+    .goes_by_address(&[0x00d0_0820, 0x00d0_7b50, 0x00cf_70f0])
+    .setup(|e, c| {
+        batch_world(e);
+        let w = book_world(e, c.word(0) as i32, 0);
+        e.mem.set_u32(LOG + 0x3f00, KNOBS + 0x400);
+        e.mem.set_u32(w + 0x338, 4);
+        let bp = object(e, 0x10, &[], &[0]);
+        e.mem.set_u32(w + 0x58, bp);
+        let a = object(e, 0x40, &[], &[0; 15]);
+        let b = object(e, 0x40, &[], &[0; 15]);
+        let list = block(e, 16, &[a, b, 0x21]);
+        words(e, w + 0x110, &[list, 3, 0x8000_0004]);
+        for at in [0x00cf_7690, 0x00d0_7b50, 0x00cf_70f0, 0x00c9_05b0] {
+            e.register(at, words_slot);
+        }
+        vec![w, block(e, 8, &[a, b]), c.word(1)]
+    })
+    .goes_by_address(&[0x00c8_5750])
+    .run()
+    .assert_same();
+}
+#[test]
+fn havok_world_shift_broad_phase() {
+    Diff::new(entry!(
+        0x00c9_6a20,
+        hkpworld_l::shift_broad_phase(Ptr, u32, u32, u32)
+    ))
+    .allow_nan_payloads()
+    .max_calls(MAX_CALLS)
+    .float_sweep(FLOAT_SWEEP)
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
+    .goes_by_address(&[0x00cf_7080, 0x00d1_a330])
+    .setup(|e, c| {
+        batch_world(e);
+        let w = book_world(e, 0, 0);
+        let router = hk_router(e);
+        const ALLOCATE: u32 = 0x00ff_ab90;
+        const FREE: u32 = 0x00ff_ab94;
+        let heap = object(e, 8, &[(0xc, ALLOCATE), (0x10, FREE)], &[0]);
+        e.mem.set_u32(router + 0x10, heap);
+        e.register(ALLOCATE, |e, a| ret(e.mem.alloc(e.mem.u32(a[1]))));
+        e.register(FREE, |_, _| ret(0));
+        let bp = object(e, 0x10, &[], &[0]);
+        e.mem.set_u32(w + 0x58, bp);
+        let input = e.mem.alloc(0x100);
+        e.mem.set_u32(w + 0x78, input);
+        let fixed = e.mem.alloc(0x100);
+        e.mem.set_u32(w + 0x20, fixed);
+        for off in [0x2c, 0x38, 0x7c, 0x1bc] {
+            e.mem.set_u32(w + off, 0);
+        }
+        if c.word(0) != 0 {
+            let border = e.mem.alloc(0x60);
+            e.mem.set_u32(w + 0x1bc, border);
+            for i in 0..6 {
+                let item = object(e, 0xf0, &[], &[ONE; 59]);
+                e.mem.set_u32(border + 0x18 + 4 * i, item);
+            }
+        }
+        e.register(0x00cf_7080, words_slot);
+        vec![
+            w,
+            e.mem.alloc(0x20),
+            block(e, 16, &[ONE, HALF, 0, 0xbf80_0000]),
+            c.word(1),
+        ]
+    })
+    .goes_by_address(&[0x00c8_5750])
+    .run()
+    .assert_same();
+}

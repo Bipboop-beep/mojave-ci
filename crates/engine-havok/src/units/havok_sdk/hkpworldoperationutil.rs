@@ -1939,12 +1939,14 @@ pub fn hkp_world_operation_util_split_simulation_island_ov2(
     let flags = e.mem.u8(island + ISLAND_FLAGS_25);
     e.mem.set_u8(island + ISLAND_FLAGS_25, flags & 0xfc);
     let old_size = e.mem.u32(list + 4);
-    hkp_world_operation_util_split_simulation_island(
-        e,
-        Ptr::new(island),
-        Ptr::new(world),
-        Ptr::new(list),
-        Ptr::NULL,
+    e.call(
+        0x00cb_6060,
+        &engine_core::args![
+            Ptr::<()>::new(island),
+            Ptr::<()>::new(world),
+            Ptr::<()>::new(list),
+            Ptr::<()>::NULL
+        ],
     );
     let wanted_state = (e.mem.u8(island + ISLAND_FLAGS_26) >> 2) & 3;
     let mut index = old_size;

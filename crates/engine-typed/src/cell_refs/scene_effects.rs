@@ -7375,10 +7375,10 @@ pub fn set_node_direction(e: &mut Engine, _unused_0: Ptr, node: Ptr) {
             }
         }
         if first_kind != 0 {
-            e.call(0x00ca_4120, &args![first_kind, havok_transform]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_4120, crate::havok::triangle_and_weapon_shapes::support_21_transform_strip_bounds_strip_transforms::transform_strip_bounds(e,crate::word_as(first_kind),crate::word_as(havok_transform)));
         }
         if second_kind != 0 {
-            e.call(0x00ca_36a0, &args![second_kind, havok_transform]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_36a0, crate::havok::triangle_and_weapon_shapes::hkpackednitristripsshape_state::the_transform_setter_copies_the_transform_and_grows_the_box_over_the_vertices(e,crate::word_as(second_kind),crate::word_as(havok_transform)));
         }
     }
     e.mem.free(direction);

@@ -1680,7 +1680,7 @@ pub fn apply_constr_template(e: &mut Engine, this: Ptr, node: u32) -> bool {
         );
         let target = e.vcall(object, 0x9c, &args![key]).u32();
         if target != 0 {
-            e.call(0x00cb_a6f0, &args![element, target, scale]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_a6f0, crate::havok::ragdoll_templates::bhkragdolltemplate_link::rebuilds_the_body_and_the_constraints_from_the_template(e,crate::word_as(element),crate::word_as(target),crate::word_as(scale)));
         }
         index += 1;
     }

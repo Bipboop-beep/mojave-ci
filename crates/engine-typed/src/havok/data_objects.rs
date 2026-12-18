@@ -145,21 +145,11 @@ const SCALE_FACTOR: u32 = 0x0106_b9e8;
 const SCALE_INFO_FACTOR: u32 = 0x0108_e058;
 const SCALE_INFO_FLOOR: u32 = 0x0101_2060;
 const SCALE_INFO_NUMERATOR: u32 = 0x010e_a5c8;
-const SIZE_MAP_INSERT: u32 = 0x00d8_74d0;
-const SIZE_MAP_ITERATOR: u32 = 0x00d8_7410;
-const SIZE_MAP_NEXT: u32 = 0x00d8_7480;
 const SNPRINTF: u32 = 0x00cb_0f60;
 const SORT_COMPARE: u32 = 0x00e1_0740;
 const SPLIT_LANE_FILL: u32 = 0x0101_1d78;
 const START_TIME: u32 = 0x40;
-const STRING_MAP_FIND_ITERATOR: u32 = 0x00d8_7580;
-const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
-const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
-const STR_CASE_CMP: u32 = 0x00cb_0fe0;
-const STR_CMP: u32 = 0x00cb_0fa0;
-const STR_LEN: u32 = 0x00cb_10d0;
 const TEXT_ABOUT_TO_BE_REMOVED: u32 = 0x010d_7310;
 const TEXT_FROM_OUTSIDE_THE_WORLD: u32 = 0x010d_7378;
 const TEXT_SOURCE_FILE: u32 = 0x010d_72d4;
@@ -512,7 +502,7 @@ fn find_node_by_name(e: &mut Engine, array: u32, name: u32) -> Option<u32> {
             .u32(array)
             .wrapping_add((index as u32).wrapping_mul(NODE_SIZE));
         let element_name = e.mem.u32(element + NODE_NAME);
-        if e.call(STR_CMP, &args![name, element_name]).u32() == 0 {
+        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(name),crate::word_as(element_name)); registers name, element_name).u32() == 0 {
             return Some(element);
         }
         index -= 1;
@@ -596,7 +586,7 @@ pub fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
             crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
         ))
         .u32();
-        e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(map),crate::word_as(interned),crate::word_as(interned)));
     }
     interned
 }
@@ -872,7 +862,7 @@ fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
 }
 
 pub fn string_map_for_each(e: &mut Engine, map: u32, mut body: impl FnMut(&mut Engine, u32)) {
-    let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![map]).u32();
+    let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
     while string_map_is_valid(e, map, iterator) {
         let value = engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -884,7 +874,7 @@ pub fn string_map_for_each(e: &mut Engine, map: u32, mut body: impl FnMut(&mut E
             )
         );
         body(e, value);
-        iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
+        iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
     }
 }
 
@@ -2329,7 +2319,7 @@ pub fn object_tracker_intern_class_name_handle(
         e.mem.set_u16(record + 6, 1);
         e.mem.set_u32(record, 0x010d_6da0);
         e.mem.set_u32(record + 8, interned);
-        e.call(STRING_MAP_INSERT, &args![handles, interned, record]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(handles),crate::word_as(interned),crate::word_as(record)));
     }
     e.call(ADD_REFERENCE, &args![record]);
     let held = e.mem.u32(out);
@@ -2920,10 +2910,10 @@ pub fn struct_array_implementation_add_member_impl(
 pub fn object_tracker_track_class(e: &mut Engine, this: u32, class: u32) {
     let parent = e.vcall(class, 0x10, &args![]).u32();
     let name = e.vcall(class, 8, &args![]).u32();
-    let iterator = e.call(STRING_MAP_FIND_ITERATOR, &args![this, name]).u32();
+    let iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7580, crate::havok::strings_and_transforms::hkstringmap_native_data::find_existing_string(e,crate::word_as(this),crate::word_as(name)); registers this, name).u32();
     if !string_map_is_valid(e, this, iterator) {
         let name = e.vcall(class, 8, &args![]).u32();
-        e.call(STRING_MAP_INSERT, &args![this, name, class]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this),crate::word_as(name),crate::word_as(class)));
         if parent != 0 {
             e.with_stack(4, |e, held| {
                 e.mem.set_u32(held.addr(), class);
@@ -5626,7 +5616,7 @@ pub fn hk_monitor_stream_analyzer_find_max_timer_name_indent(
 ) -> i32 {
     let node = node.addr();
     let name = e.mem.u32(node + NODE_NAME);
-    let length = e.call(STR_LEN, &args![name]).u32();
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(name)); registers name).u32();
     let mut best = length
         .wrapping_add(depth.wrapping_mul(width))
         .wrapping_add(8) as i32;
@@ -6413,7 +6403,7 @@ pub fn draw_statistics(
                             let table = e.mem.u32(names + 8);
                             let candidate =
                                 e.mem.u32(table.wrapping_add(pair.wrapping_mul(8))) & 0xffff_fffe;
-                            if e.call(STR_CASE_CMP, &args![candidate, name]).u32() == 0 {
+                            if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fe0, crate::havok::streams_and_strings::hkstring_sdk::hk_string_str_casecmp(e,crate::word_as(candidate),crate::word_as(name)); registers candidate, name).u32() == 0 {
                                 color = e.mem.u32(table.wrapping_add(pair.wrapping_mul(8)) + 4);
                                 matched = true;
                                 break;
@@ -6786,7 +6776,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     let top = top_record(e, stack_b);
                     if e.mem.u8(name) != 0 {
                         let top_name = e.mem.u32(top) + 2;
-                        if e.call(STR_CMP, &args![top_name, name]).u32() != 0 {
+                        if engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(top_name),crate::word_as(name)); registers top_name, name).u32() != 0 {
                             break 'commands;
                         }
                     }
@@ -7297,7 +7287,7 @@ pub fn hk_build_size_per_name(e: &mut Engine, node: Ptr, map: u32) {
             entry = block;
         }
         e.mem.set_u32(entry.wrapping_add(NODE_NAME), name);
-        e.call(SIZE_MAP_INSERT, &args![map, name, entry]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(map),crate::word_as(name),crate::word_as(entry)));
     }
     merge_values(e, entry, node, true);
     let mut index = 0u32;
@@ -7365,7 +7355,7 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
         );
         let allocator = e.mem.u32(router + 0xc);
         reserve_at_least(e, allocator, array, entries, 4);
-        let mut iterator = e.call(SIZE_MAP_ITERATOR, &args![map]).u32();
+        let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d8_74b0,
@@ -7390,7 +7380,7 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
             e.mem
                 .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
             e.mem.set_u32(array + 4, size.wrapping_add(1));
-            iterator = e.call(SIZE_MAP_NEXT, &args![map, iterator]).u32();
+            iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00d8_74b0,

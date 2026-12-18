@@ -78,27 +78,37 @@ fn cast_bundles(e: &mut Engine, job: u32, b: u32) {
         e.mem.set_u32(output + 0x10, world);
     }
     let data = e.mem.u32(b + 0x20);
-    let args = args![
-        e.mem.u32(job + 0x38),
-        data,
-        rays,
-        world,
-        b + 0x130,
-        scratch,
-        count
-    ];
-    e.call(CAST_BUNDLES_FIRST, &args);
+    let first = e.mem.u32(job + 0x38);
+    typed_call!(
+        FAMILY,
+        0x00e2_c8a0,
+        crate::havok::mesh_support::ray_packets::cast_float(
+            e,
+            first,
+            data,
+            rays,
+            world,
+            b + 0x130,
+            scratch,
+            count as u32
+        )
+    );
     let data = e.mem.u32(b + 0x20);
-    let args = args![
-        e.mem.u32(job + 0x3c),
-        data,
-        rays,
-        world,
-        b + 0x130,
-        scratch,
-        count
-    ];
-    e.call(CAST_BUNDLES_SECOND, &args);
+    let second = e.mem.u32(job + 0x3c);
+    typed_call!(
+        FAMILY,
+        0x00e2_cc30,
+        crate::havok::mesh_support::ray_packets::cast_packed(
+            e,
+            second,
+            data,
+            rays,
+            world,
+            b + 0x130,
+            scratch,
+            count as u32
+        )
+    );
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.set_u32(router, scratch);
     for k in (0..4).rev() {
@@ -283,10 +293,6 @@ const CAST_BLOCK_FIRST: u32 = 0x00e2_b070;
 const CAST_BLOCK_KD_TREE: u32 = 0x00e2_acf0;
 
 const CAST_BLOCK_SECOND: u32 = 0x00e2_b510;
-
-const CAST_BUNDLES_FIRST: u32 = 0x00e2_c8a0;
-
-const CAST_BUNDLES_SECOND: u32 = 0x00e2_cc30;
 
 const COLLECTOR_VTABLE: u32 = 0x010d_bb04;
 

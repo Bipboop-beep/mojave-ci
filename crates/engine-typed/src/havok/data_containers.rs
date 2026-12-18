@@ -621,7 +621,17 @@ pub fn hk_cpu_split_simulation_island_job_update_island_call(
             crate::havok::callbacks::hkpsimulationisland_empty_callback(e, crate::word_as(island))
         );
         let world = e.mem.u32(island.wrapping_add(STEP_2));
-        e.call(0x00cb_6060, &args![island, world, argument, array]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_6060,
+            crate::havok::island_partition::split::split_simulation_island(
+                e,
+                crate::word_as(island),
+                crate::word_as(world),
+                crate::word_as(argument),
+                crate::word_as(array)
+            )
+        );
     });
 }
 
@@ -1214,11 +1224,8 @@ pub fn write_class_name(e: &mut Engine, _unused_0: u32, context: u32, class: u32
         crate::havok::fields::hk_class_get_name(e, crate::word_as(class))
     );
     let position = e.vcall(stream, SLOT_2, &args![]).u32();
-    e.call(
-        0x00d8_74d0,
-        &args![context + FIELD_30, name, position.wrapping_sub(base)],
-    );
-    let length = e.call(0x00cb_10d0, &args![name]).u32();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(context + FIELD_30),crate::word_as(name),crate::word_as(position.wrapping_sub(base))));
+    let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(name)); registers name).u32();
     let stream = e.mem.u32(context + FIELD_1C);
     e.vcall(stream, SLOT, &args![name, length.wrapping_add(1)]);
 }
@@ -1743,7 +1750,7 @@ pub fn hkp_save_contact_points_util_load_contact_points(
     const LOAD_SELECTOR_VTABLE: u32 = 0x010d_77c0;
     e.with_stack(FRAME_BYTES, |e, selector| {
         e.mem.set_u32(selector.addr(), LOAD_SELECTOR_VTABLE);
-        e.call(0x00dc_ea10, &args![converter, group, world, selector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ea10, crate::havok::contact_storage::hkpsavecontactpointsutil_saved_contacts::hkp_save_contact_points_util_load_contact_points_internal(e,crate::word_as(converter),crate::word_as(group),crate::word_as(world),crate::word_as(selector)));
     });
 }
 
