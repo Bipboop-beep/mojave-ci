@@ -77,6 +77,10 @@
     "mohammed aladwan": "abusager13",
     "mohammed ibrahim aladwan": "abusager13"
   },
+  "github_names": {
+    "5omeOtherGuy": "dangerouslyskippermissions",
+    "ampagent": "Amp agents"
+  },
   "links": {
     "repo": "https://github.com/phase-1ne/nv-rs",
     "playtest": "https://github.com/slaterain/nv-rs/releases/latest",

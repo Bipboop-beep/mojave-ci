@@ -22,6 +22,7 @@
   <a class="brand" href="#top"><img src="logo.png" alt="" width="32" height="32"><span>nv-rs</span></a>
   <nav>
     <a href="#top">Progress</a>
+    <a class="nav-live" href="#live"><i class="live-dot"></i>Live</a>
     <a href="#milestones">Milestones</a>
     <a href="#credits">Credits</a>
     <a class="nav-cta" href="#help">Playtest</a>
@@ -62,6 +63,7 @@
       </div>
 
       <div class="chips" id="hero-chips"></div>
+      <a class="live-pill" id="live-pill" href="#live"><i class="live-dot"></i><b>Live</b><span id="live-pill-text">Checking what's happening now…</span></a>
 
       <div class="hero-cta">
         <a class="btn primary big" href="#help">Help us playtest</a>
@@ -127,6 +129,43 @@
       <p class="panel-note">Tests compare each function with the original. Some bugs only show up when the game runs. These four did. Your save could turn up another.</p>
       <div class="stories" id="finds"></div>
     </div>
+  </section>
+
+  <section id="live" class="section">
+    <div class="section-head reveal">
+      <p class="eyebrow"><i class="live-dot"></i> Live</p>
+      <h2>Happening right now</h2>
+      <p class="sub">Who's converting what, what waits for review, what's landing on main and what just landed. The board refreshes by itself.</p>
+    </div>
+    <div class="live-bar" id="live-bar">
+      <span class="live-state"><i class="live-dot"></i><b id="live-mode">Connecting</b></span>
+      <span class="live-when" id="live-when">Asking GitHub what's going on…</span>
+      <span class="live-totals" id="live-totals"></span>
+    </div>
+    <div class="flow" id="flow">
+    <div class="lane" data-lane="work">
+      <header class="lane-head"><span class="lane-icon"><span aria-hidden="true">✎</span><b class="lane-n">·</b></span><h3>Working on</h3></header>
+      <p class="lane-sub">Claimed batches, open branches and drafts</p>
+      <div class="lane-cards"><div class="lcard skel"></div><div class="lcard skel"></div><div class="lcard skel short"></div></div>
+    </div>
+    <div class="lane" data-lane="review">
+      <header class="lane-head"><span class="lane-icon"><span aria-hidden="true">◎</span><b class="lane-n">·</b></span><h3>In review</h3></header>
+      <p class="lane-sub">Pull requests waiting on a look or a fix</p>
+      <div class="lane-cards"><div class="lcard skel"></div><div class="lcard skel"></div><div class="lcard skel short"></div></div>
+    </div>
+    <div class="lane" data-lane="landing">
+      <header class="lane-head"><span class="lane-icon"><span aria-hidden="true">⇣</span><b class="lane-n">·</b></span><h3>Landing</h3></header>
+      <p class="lane-sub">Checked as a bundle, then pushed to main</p>
+      <div class="lane-cards"><div class="lcard skel"></div><div class="lcard skel"></div><div class="lcard skel short"></div></div>
+    </div>
+    <div class="lane" data-lane="landed">
+      <header class="lane-head"><span class="lane-icon"><span aria-hidden="true">✓</span><b class="lane-n">·</b></span><h3>Landed</h3></header>
+      <p class="lane-sub">The newest pushes to main</p>
+      <div class="lane-cards"><div class="lcard skel"></div><div class="lcard skel"></div><div class="lcard skel short"></div></div>
+    </div>
+    </div>
+    <p class="panel-note live-note" id="live-note"></p>
+    <div class="live-toast" id="live-toast" role="status" hidden></div>
   </section>
 
   <section id="climb" class="section">

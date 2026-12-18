@@ -3,8 +3,11 @@
 
     python3 -I scripts/progress-page.py [REF]     (REF defaults to origin/main)
 
-Run it from the repository's top folder after each landing, then commit docs/data/progress.json.
-It reads only the Rust sources' markers in git history, never the game's files.
+Run it from the repository's top folder with the `upstream` remote (slaterain/nv-rs) fetched. The
+site-data workflow (.github/workflows/site-data.yml) runs it whenever main, upstream's main or the
+newest release moves, and publishes the result on the `site-data` branch, which the page reads
+first; the copy committed on main is only the page's fallback. It reads only the Rust sources'
+markers in git history, never the game's files.
 
 The counts follow `native-batches summary` (crates/nvinspect/src/native_batches.rs): a translated
 function is a `// Translated from <address>` comment in `crates/*/src` (not nvinspect, not in a
@@ -20,6 +23,7 @@ the page then shows only the name it maps to, and commit subjects get that name 
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -454,8 +458,11 @@ def latest_release(repo_url, blobs):
     repo = repo_url.removeprefix("https://github.com/")
 
     def get(path):
-        request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
-                                         headers={"Accept": "application/vnd.github+json"})
+        headers = {"Accept": "application/vnd.github+json"}
+        # A runner shares its address with other jobs, so it asks with the workflow's token.
+        if os.environ.get("GITHUB_TOKEN"):
+            headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+        request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}", headers=headers)
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
     # Not releases/latest: GitHub leaves pre-releases out of it, and playtest builds are pre-releases.

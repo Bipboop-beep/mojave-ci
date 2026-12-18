@@ -47,12 +47,17 @@ function el(tag, attrs = {}, ...kids) {
   return node;
 }
 
+// The page's own copy of the data, or the newer one the site-data workflow published, which
+// follows main within minutes of each landing.
 async function load() {
-  const [data, config] = await Promise.all([
+  const published = fetchTimed(SITE_DATA + "progress.json", { cache: "no-cache" }, 5000)
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [data, config, fresh] = await Promise.all([
     fetch("data/progress.json", { cache: "no-cache" }).then((r) => r.json()),
     fetch("config.json", { cache: "no-cache" }).then((r) => r.json()),
+    published,
   ]);
-  return { data, config };
+  return { data: fresh && fresh.generated > data.generated && fresh.points ? fresh : data, config };
 }
 
 function wireLinks(config) {
@@ -920,6 +925,474 @@ function badgeWall(badges) {
   $("#badge-wall").replaceChildren(...section("person", "Contributors"), ...section("agent", "Agents"));
 }
 
+/* ---------- Live board ---------- */
+
+// The board has two sources. live.json on the site-data branch, which .github/workflows/site-data.yml
+// rewrites every 15 minutes, holds every fact it shows. The visitor's browser also asks GitHub's API
+// for the open pull requests and the Actions runs, which arrive in the same shape. GitHub allows 60
+// such requests an hour per network, so the browser asks two at a time at most every LIVE_EVERY,
+// shares answers between tabs, and shows the snapshot when the limit runs out.
+const REPO = "phase-1ne/nv-rs";
+const SITE_DATA = `https://raw.githubusercontent.com/${REPO}/site-data/`;
+const API = `https://api.github.com/repos/${REPO}/`;
+// The workflows that check the code; scripts/live-status.py keeps the same list.
+const CHECKS = [".github/workflows/ci.yml", ".github/workflows/other-systems.yml", ".github/workflows/play-sh.yml"];
+const LIVE_EVERY = 180e3;
+const SNAPSHOT_EVERY = 300e3;
+const SAVED = "nv-rs-live";
+// The label on the pull request whose bundle is being checked for main.
+const LANDING_LABEL = "landing";
+// The hour-long check before a landing; the board estimates its progress from it.
+const LANDING_CHECK = 3600e3;
+const BATCH = /\b[a-z]+(?:[-_][a-z]+)*-\d{3}\b/g;
+// ?live=loading, ?live=limited or ?live=offline holds the board in that state, to check how it looks.
+const liveDebug = new URLSearchParams(location.search).get("live");
+const live = { snap: null, api: null, apiAt: 0, limitedUntil: 0, drawn: "", seen: null };
+
+async function fetchTimed(url, options = {}, ms = 8000) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, { ...options, signal: ctl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const trimPull = (p) => ({
+  number: p.number, title: p.title, html_url: p.html_url, draft: p.draft, created_at: p.created_at, updated_at: p.updated_at,
+  user: p.user && { login: p.user.login, avatar_url: p.user.avatar_url }, labels: (p.labels || []).map((l) => ({ name: l.name })),
+  head: { ref: p.head.ref, sha: p.head.sha }, base: { ref: p.base.ref },
+});
+const trimRun = (r) => ({
+  id: r.id, name: r.name, path: r.path, event: r.event, head_branch: r.head_branch, head_sha: r.head_sha, status: r.status,
+  conclusion: r.conclusion, run_started_at: r.run_started_at, updated_at: r.updated_at, html_url: r.html_url,
+  head_commit: { message: ((r.head_commit && r.head_commit.message) || "").split("\n")[0], timestamp: r.head_commit && r.head_commit.timestamp },
+});
+
+function savedLive() {
+  try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; }
+}
+
+function saveLive(value) {
+  try { localStorage.setItem(SAVED, JSON.stringify(value)); } catch { /* private mode: each tab asks for itself */ }
+}
+
+async function askGitHub() {
+  if (liveDebug === "limited" || liveDebug === "offline") {
+    live.limitedUntil = Date.now() + 30 * 60e3;
+    return;
+  }
+  const saved = savedLive();
+  if (saved.limitedUntil > Date.now()) live.limitedUntil = saved.limitedUntil;
+  if (saved.api && saved.at > live.apiAt) { live.api = saved.api; live.apiAt = saved.at; }
+  if (live.limitedUntil > Date.now() || Date.now() - live.apiAt < LIVE_EVERY - 5e3) return;
+  const get = async (path) => {
+    const r = await fetchTimed(API + path);
+    const left = Number(r.headers.get("x-ratelimit-remaining") || 60);
+    const reset = Number(r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 15 * 60e3;
+    if (r.status === 403 || r.status === 429) throw Object.assign(new Error("rate limited"), { reset });
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    return { body: await r.json(), left, reset };
+  };
+  try {
+    const [pulls, runs] = await Promise.all([get("pulls?state=open&per_page=50"), get("actions/runs?per_page=50")]);
+    live.api = { pulls: pulls.body.map(trimPull), runs: runs.body.workflow_runs.map(trimRun) };
+    live.apiAt = Date.now();
+    // Stop before the last few requests, so a reload still gets an answer.
+    if (Math.min(pulls.left, runs.left) < 4) live.limitedUntil = Math.max(pulls.reset, runs.reset);
+  } catch (e) {
+    if (e.reset) live.limitedUntil = e.reset;
+  }
+  saveLive({ api: live.api, at: live.apiAt, limitedUntil: live.limitedUntil });
+}
+
+async function readSnapshot() {
+  if (liveDebug === "offline") return;
+  try {
+    const r = await fetchTimed(SITE_DATA + "live.json", { cache: "no-cache" });
+    if (r.ok) live.snap = await r.json();
+  } catch { /* keep the last snapshot */ }
+}
+
+const toMs = (iso) => (iso ? Date.parse(iso) : 0);
+
+function ago(t) {
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return `${Math.round(s)} s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 2 * DAY) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / DAY)} d ago`;
+}
+
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const minutes = (t) => `${Math.max(1, Math.round(t / 60e3))} min`;
+
+// The newest run of each workflow for one commit.
+function runsFor(runs, sha) {
+  const by = new Map();
+  for (const r of runs) if (r.head_sha === sha && !by.has(r.name)) by.set(r.name, r);
+  return [...by.values()];
+}
+
+const waiting = (r) => r.status !== "completed" && r.status !== "in_progress";
+
+// One word for a set of runs: running, waiting, failed, passed or cancelled.
+function ciState(runs) {
+  if (!runs.length) return null;
+  if (runs.some((r) => r.status === "in_progress")) return "running";
+  if (runs.some(waiting)) return "waiting";
+  if (runs.some((r) => ["failure", "timed_out"].includes(r.conclusion))) return "failed";
+  if (runs.every((r) => ["success", "skipped", "neutral"].includes(r.conclusion))) return "passed";
+  return "cancelled";
+}
+
+// What each landing added: the native gain of its commits, and the commit that added the most.
+function landingGain(landing, points) {
+  const at = new Map(points.map((p, i) => [p.c, i]));
+  const hits = landing.commits.map((c) => at.get(c.sha)).filter((i) => i != null);
+  if (!hits.length) return { gain: 0, subject: landing.subject };
+  const lo = Math.min(...hits), hi = Math.max(...hits);
+  const gainAt = (i) => points[i].n - (i > 0 ? points[i - 1].n : 0);
+  const best = hits.reduce((a, b) => (gainAt(b) > gainAt(a) ? b : a));
+  return { gain: points[hi].n - (lo > 0 ? points[lo - 1].n : 0), subject: gainAt(best) > 0 ? points[best].s : landing.subject };
+}
+
+// The board's lanes from the facts, with no drawing.
+function liveBoard(data) {
+  const s = live.snap || {};
+  const useApi = live.api && live.apiAt > toMs(s.generated);
+  const pulls = (useApi ? live.api.pulls : s.pulls || []).filter((p) => p.base.ref === "main");
+  const runs = (useApi ? live.api.runs : s.runs || []).filter((r) => CHECKS.includes(r.path));
+  const notes = s.pull_notes || {};
+  const now = Date.now();
+
+  const landingPulls = pulls.filter((p) => p.labels.some((l) => l.name === LANDING_LABEL));
+  const open = pulls.filter((p) => !landingPulls.includes(p));
+  const inPulls = new Set(pulls.map((p) => `${p.title} ${p.head.ref}`).join(" ").match(BATCH) || []);
+  const work = [
+    ...(s.claims || []).filter((c) => !(c.title.match(BATCH) || []).some((b) => inPulls.has(b)))
+      .map((c) => ({ kind: "claim", t: toMs(c.updated_at), item: c })),
+    ...open.filter((p) => p.draft).map((p) => ({ kind: "draft", t: toMs(p.updated_at), item: p })),
+    ...(s.branches || []).filter((b) => !pulls.some((p) => p.head.ref === b.name) && now - toMs(b.t) < 7 * DAY * 1000)
+      .map((b) => ({ kind: "branch", t: toMs(b.t), item: b })),
+  ].sort((a, b) => b.t - a.t);
+
+  const review = open.filter((p) => !p.draft).map((p) => {
+    const note = notes[p.number] || {};
+    const said = note.last_comment;
+    const pushedSince = note.head_sha && note.head_sha !== p.head.sha;
+    const withAuthor = !pushedSince && said && said.login !== p.user.login && toMs(said.t) > toMs(note.head_t);
+    return { p, withAuthor, ci: runsFor(runs, p.head.sha) };
+  });
+
+  const landing = landingPulls.map((p) => ({ p, since: toMs((notes[p.number] || {}).landing_since) || null }));
+
+  // Main's checks: per workflow its newest push run, or the run still going before it.
+  const mainRuns = runs.filter((r) => r.event === "push" && r.head_branch === "main");
+  const mainCI = [];
+  for (const r of mainRuns) {
+    if (mainCI.some((m) => m.run.name === r.name)) continue;
+    const going = waiting(r) && mainRuns.find((o) => o.name === r.name && o.status === "in_progress");
+    mainCI.push({ run: going || r, next: going ? r : null });
+  }
+
+  let landed = (s.landed || []).map((l) => ({ ...l, t: toMs(l.t) }));
+  for (const r of mainRuns) {
+    const t = toMs(r.run_started_at || r.updated_at);
+    if (!landed.some((l) => l.sha === r.head_sha) && (!landed.length || t > landed[0].t)) {
+      landed.unshift({ sha: r.head_sha, t, subject: r.head_commit.message, commits: [{ sha: r.head_sha.slice(0, 9), subject: r.head_commit.message }] });
+    }
+  }
+  if (!landed.length) {
+    landed = data.points.slice(-8).reverse().map((p) => ({ sha: p.c, t: p.t * 1000, subject: p.s, commits: [{ sha: p.c, subject: p.s }] }));
+  }
+  landed = landed.slice(0, 6).map((l) => ({ ...l, ...landingGain(l, data.points) }));
+
+  return { work, review, landing, mainCI, landed, typical: s.typical || {}, jobs: s.jobs || {}, useApi };
+}
+
+function liveMode() {
+  if (live.api && Date.now() - live.apiAt < 2 * LIVE_EVERY + 60e3) return "live";
+  if (live.snap) return "snapshot";
+  return "resting";
+}
+
+/* Drawing */
+
+function avatarOf(u, config) {
+  const login = (u && u.login) || "?";
+  const name = who(u, config);
+  const node = el("span", { class: "lav", title: name });
+  const letter = name.slice(0, 1).toUpperCase();
+  if (!u || u.avatar_url === null) {
+    node.textContent = letter;
+    return node;
+  }
+  const img = el("img", { src: `https://github.com/${login}.png?size=56`, alt: "", loading: "lazy" });
+  img.addEventListener("error", () => img.replaceWith(letter));
+  node.append(img);
+  return node;
+}
+
+const who = (u, config) => ((config.github_names || {})[u && u.login] || (u && u.login) || "someone");
+const agoSpan = (t) => el("span", { class: "ago", "data-t": t, text: ago(t) });
+const chip = (text, cls = "") => el("span", { class: `lchip ${cls}`, text });
+
+function lcard({ key, href, cls = "", avatar, title, meta, extra }) {
+  return el("a", { class: `lcard ${cls}`, href, target: "_blank", rel: "noopener", "data-key": key },
+    el("div", { class: "lcard-top" }, avatar, el("span", { class: "lcard-title", text: title })),
+    el("div", { class: "lcard-meta" }, meta),
+    extra);
+}
+
+// A bar that fills from `start` toward `typical`, redrawn by the ticker; it never claims to finish.
+function progressBar(start, typical, cls = "") {
+  return el("div", { class: `lbar ${cls}`, "data-start": start, "data-typical": typical }, el("i"));
+}
+
+function ciChip(runs) {
+  const state = ciState(runs);
+  if (!state) return chip("no CI yet", "dim");
+  if (state === "running") {
+    const start = Math.min(...runs.filter((r) => r.status === "in_progress").map((r) => toMs(r.run_started_at)));
+    return el("span", { class: "lchip run" }, "CI running ", el("span", { class: "elapsed", "data-start": start }));
+  }
+  return chip(`CI ${state}`, { waiting: "dim", failed: "bad", passed: "good", cancelled: "dim" }[state]);
+}
+
+function pips(jobs, run) {
+  if (!jobs || !jobs.length) return null;
+  return el("span", { class: "pips" }, jobs.map((j) => {
+    const done = j.status === "completed" ? j.conclusion : run.status === "completed" ? run.conclusion : j.status;
+    return el("i", { class: `pip ${done}`, title: `${j.name}: ${done.replace("_", " ")}` });
+  }));
+}
+
+function ciRow({ run, next }, board) {
+  const state = ciState([run]);
+  const typical = (board.typical[run.name] || 3600) * 1000;
+  const sha = run.head_sha.slice(0, 7);
+  const word = {
+    running: el("span", {}, "running ", el("span", { class: "elapsed", "data-start": toMs(run.run_started_at) }), ` of about ${minutes(typical)}`),
+    waiting: "waiting for a runner",
+    passed: el("span", {}, "passed ", agoSpan(toMs(run.updated_at))),
+    failed: el("span", {}, "failed ", agoSpan(toMs(run.updated_at))),
+    cancelled: el("span", {}, "cancelled ", agoSpan(toMs(run.updated_at))),
+  }[state];
+  return el("a", { class: `ci-row ${state}`, href: run.html_url, target: "_blank", rel: "noopener" },
+    el("div", { class: "ci-top" }, el("b", { text: run.name }), el("span", { class: "ci-sha", text: sha }), pips(board.jobs[run.id], run)),
+    el("div", { class: "ci-word" }, word, next ? el("span", { class: "ci-next", text: ` · ${next.head_sha.slice(0, 7)} waits its turn` }) : null),
+    state === "running" ? progressBar(toMs(run.run_started_at), typical, "ci") : null);
+}
+
+function workCard(w, config) {
+  const { kind, item } = w;
+  if (kind === "claim") {
+    return lcard({ key: `claim-${item.number}`, href: item.html_url, cls: "claim", avatar: avatarOf(item.user, config),
+      title: item.title.replace(/^native:\s*/i, ""),
+      meta: [chip("claim", "violet"), item.branch ? chip(item.branch, "mono") : null, el("span", {}, who(item.user, config), " · ", agoSpan(toMs(item.created_at)))] });
+  }
+  if (kind === "draft") {
+    return lcard({ key: `pr-${item.number}`, href: item.html_url, cls: "draft", avatar: avatarOf(item.user, config), title: item.title,
+      meta: [chip(`draft #${item.number}`, "violet"), el("span", {}, who(item.user, config), " · ", agoSpan(toMs(item.updated_at)))] });
+  }
+  return lcard({ key: `branch-${item.name}`, href: `https://github.com/${REPO}/tree/${item.name}`, cls: "branch", avatar: avatarOf(item.user, config),
+    title: item.subject,
+    meta: [chip(item.name, "mono"), chip(`${item.unmerged} new`, "violet"), el("span", {}, who(item.user, config), " · ", agoSpan(toMs(item.t)))] });
+}
+
+function reviewCard({ p, withAuthor, ci }, board, config) {
+  return lcard({ key: `pr-${p.number}`, href: p.html_url, cls: withAuthor ? "author" : "ready", avatar: avatarOf(p.user, config), title: p.title,
+    meta: [chip(`#${p.number}`, "mono"), el("span", {}, who(p.user, config), " · opened ", agoSpan(toMs(p.created_at)))],
+    extra: el("div", { class: "lcard-status" },
+      el("span", { class: `state ${withAuthor ? "wait" : "go"}`, text: withAuthor ? "Back with the author" : "Waiting for review" }),
+      ciChip(ci)) });
+}
+
+function landingCard({ p, since }, config) {
+  const steps = ["Merged together", "Full check, about an hour", "Pushed to main", "CI on main"];
+  return lcard({ key: `landing-${p.number}`, href: p.html_url, cls: "landing-now", avatar: avatarOf(p.user, config), title: p.title,
+    meta: [chip(`#${p.number}`, "mono"), since ? el("span", {}, "landing since ", agoSpan(since)) : "landing now"],
+    extra: el("div", {},
+      el("ol", { class: "steps-live" }, steps.map((s, i) => el("li", { class: i === 0 ? "done" : i === 1 ? "now" : "" }, s))),
+      since ? progressBar(since, LANDING_CHECK, "landing") : null) });
+}
+
+function landedCard(l, config, data) {
+  const fresh = Date.now() - l.t < 6 * 3600e3;
+  return lcard({ key: `landed-${l.sha}`, href: `https://github.com/${REPO}/commit/${l.sha}`, cls: `landed-item ${fresh ? "new" : ""}`,
+    avatar: el("span", { class: `gain ${l.gain ? "" : "zero"}`, title: l.gain ? "functions made native" : null, text: l.gain ? `+${fmt(l.gain)}` : "✓" }),
+    title: l.subject,
+    meta: [chip(l.sha.slice(0, 7), "mono"), l.commits.length > 1 ? chip(`${l.commits.length} commits`) : null, agoSpan(l.t), fresh ? chip("new", "good") : null] });
+}
+
+function emptyCard(text, link) {
+  return el("div", { class: "lcard empty" }, el("span", { text }), link ? el("a", { href: link.href, target: "_blank", rel: "noopener", text: link.text }) : null);
+}
+
+// A count of null means the board doesn't know it yet.
+function setLane(key, count, cards, more) {
+  const lane = $(`.lane[data-lane="${key}"]`);
+  const n = lane.querySelector(".lane-n");
+  const from = Number(n.dataset.n || 0);
+  n.dataset.n = count || 0;
+  if (count == null) n.textContent = "–";
+  else countTo(n, from, count);
+  lane.classList.toggle("busy", count > 0);
+  const box = lane.querySelector(".lane-cards");
+  box.replaceChildren(...cards, more || []);
+  box.querySelectorAll(".lcard").forEach((c, i) => {
+    c.style.animationDelay = `${i * 70}ms`;
+    if (live.seen && c.dataset.key && !live.seen.has(c.dataset.key)) c.classList.add("fresh");
+  });
+}
+
+function countTo(node, from, to) {
+  if (reduced || from === to) { node.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 900);
+    node.textContent = fmt(from + (to - from) * ease(k));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const MAX_CARDS = 5;
+
+function moreLink(total, href, text) {
+  return total > MAX_CARDS ? el("a", { class: "lane-more", href, target: "_blank", rel: "noopener", text: `+${total - MAX_CARDS} more ${text}` }) : null;
+}
+
+function drawLive(data, config) {
+  const board = liveBoard(data);
+  const mode = liveMode();
+  const drawn = JSON.stringify([board, mode]);
+  if (drawn !== live.drawn) {
+    live.drawn = drawn;
+    const links = config.links;
+    const known = Boolean(live.snap || live.api);
+    setLane("work", live.snap ? board.work.length : null,
+      board.work.length ? board.work.slice(0, MAX_CARDS).map((w) => workCard(w, config))
+        : [emptyCard(live.snap ? "No open claims or branches right now." : "Claims and branches arrive with the next snapshot.", { href: links.batches, text: "Claim a batch →" })],
+      moreLink(board.work.length, links.claims, "on GitHub"));
+    setLane("review", known ? board.review.length : null,
+      board.review.length ? board.review.slice(0, MAX_CARDS).map((r) => reviewCard(r, board, config))
+        : [emptyCard(known ? "Nothing is waiting for review." : "Pull requests arrive with the next answer from GitHub.", { href: links.pulls, text: "Open pull requests →" })],
+      moreLink(board.review.length, links.pulls, "pull requests"));
+    const lastLanded = board.landed[0];
+    setLane("landing", board.landing.length, [
+      ...(board.landing.length ? board.landing.map((l) => landingCard(l, config))
+        : [el("div", { class: "lcard idle" },
+          el("div", { class: "idle-head" }, el("i", { class: "idle-dot" }), el("b", { text: "No bundle landing right now" })),
+          lastLanded ? el("p", {}, "Main last moved ", agoSpan(lastLanded.t), ".") : null)]),
+      board.mainCI.length ? el("div", { class: "lcard ci-card" },
+        el("div", { class: "ci-head" }, el("b", { text: "CI on main" }), el("span", { text: "runs after each push; landings don't wait for it" })),
+        board.mainCI.map((m) => ciRow(m, board))) : null,
+    ].filter(Boolean));
+    setLane("landed", board.landed.length, board.landed.map((l) => landedCard(l, config, data)));
+    live.seen = new Set([...document.querySelectorAll("#flow .lcard[data-key]")].map((c) => c.dataset.key));
+
+    const mainRunning = board.mainCI.find((m) => m.run.status === "in_progress");
+    const mainWord = mainRunning ? "main CI running" : board.mainCI.length ? `main CI ${ciState(board.mainCI.map((m) => m.run))}` : null;
+    const parts = known
+      ? [`${board.work.length} at work`, `${board.review.length} in review`, board.landing.length ? `${board.landing.length} landing` : "landing idle", mainWord].filter(Boolean)
+      : [lastLanded ? `main moved ${ago(lastLanded.t)}` : "showing what landed"];
+    $("#live-totals").textContent = parts.join(" · ");
+    $("#live-pill-text").textContent = parts.join(" · ");
+    document.documentElement.dataset.live = mode;
+    $("#live-mode").textContent = { live: "Live", snapshot: "Snapshot", resting: "Resting" }[mode];
+    $("#live-note").replaceChildren(...liveNote(mode, config));
+  }
+  tickLive();
+}
+
+function liveNote(mode, config) {
+  const snapAt = live.snap && toMs(live.snap.generated);
+  const landingHow = "A bundle shows under Landing while its pull request carries the landing label. Its hour-long check runs off GitHub, so only the push to main and the CI after it appear here.";
+  if (mode === "live") {
+    return [`Your browser asked GitHub at ${clock(live.apiAt)} and asks again every ${LIVE_EVERY / 60e3} minutes while this tab is open.`,
+      snapAt ? ` Claims and branches come from the site's snapshot of ${clock(snapAt)}.` : "", " ", landingHow];
+  }
+  if (mode === "snapshot") {
+    const why = live.limitedUntil > Date.now()
+      ? `GitHub's hourly limit for live requests from your network is used up until ${clock(live.limitedUntil)}`
+      : "GitHub didn't answer your browser just now";
+    return [`${why}, so the board shows the site's snapshot from ${clock(snapAt)}. The site refreshes it every 15 minutes. `, landingHow];
+  }
+  return ["GitHub didn't answer just now, so the board shows only what landed. It tries again in a few minutes. Meanwhile, see the ",
+    el("a", { href: config.links.pulls, target: "_blank", rel: "noopener", text: "open pull requests" }), " and the ",
+    el("a", { href: config.links.claims, target: "_blank", rel: "noopener", text: "claims" }), " on GitHub."];
+}
+
+// Clocks, elapsed times and progress bars, every second, without redrawing the cards.
+function tickLive() {
+  const now = Date.now();
+  document.querySelectorAll("#live .ago, #live-when .ago").forEach((n) => { n.textContent = ago(Number(n.dataset.t)); });
+  document.querySelectorAll("#live .elapsed").forEach((n) => { n.textContent = minutes(now - Number(n.dataset.start)); });
+  document.querySelectorAll("#live .lbar").forEach((b) => {
+    const k = (now - Number(b.dataset.start)) / Number(b.dataset.typical);
+    b.firstChild.style.width = `${Math.round(100 * Math.min(0.96, Math.max(0.03, k)))}%`;
+    b.classList.toggle("over", k > 1);
+  });
+  const mode = document.documentElement.dataset.live;
+  const when = $("#live-when");
+  if (mode === "live") when.replaceChildren("updated ", agoSpan(Math.max(live.apiAt, toMs(live.snap && live.snap.generated))));
+  else if (mode === "snapshot") when.replaceChildren("from ", agoSpan(toMs(live.snap.generated)),
+    live.limitedUntil > now ? ` · live again at ${clock(live.limitedUntil)}` : "");
+  else if (mode === "resting") when.textContent = "trying again shortly";
+}
+
+async function refreshLive(data, config) {
+  await Promise.all([readSnapshot(), askGitHub()]);
+  try {
+    drawLive(data, config);
+  } catch (e) {
+    // A surprise in the data must not leave the board half drawn: show only what landed.
+    console.error(e);
+    live.snap = null;
+    live.api = null;
+    live.drawn = "";
+    drawLive(data, config);
+  }
+}
+
+// Newer progress data than the page shows: a landing happened while it was open.
+async function watchProgress(data) {
+  try {
+    const r = await fetchTimed(SITE_DATA + "progress.json", { cache: "no-cache" }, 15000);
+    const fresh = r.ok && (await r.json());
+    if (!fresh || fresh.commit === data.commit || fresh.generated <= data.generated) return;
+    const toast = $("#live-toast");
+    const gain = fresh.native - data.native;
+    toast.replaceChildren(el("b", { text: "Main moved." }),
+      ` ${fmt(fresh.native)} functions native now${gain > 0 ? ` (+${fmt(gain)})` : ""}. `,
+      el("button", { class: "btn primary", type: "button", text: "Show it" }));
+    toast.querySelector("button").addEventListener("click", () => location.reload());
+    toast.hidden = false;
+  } catch { /* try again next time */ }
+}
+
+function startLive(data, config) {
+  if (liveDebug === "loading") return;
+  let last = 0;
+  const run = () => {
+    last = Date.now();
+    refreshLive(data, config);
+  };
+  run();
+  setInterval(() => {
+    if (document.hidden) return;
+    if (Date.now() - last >= Math.min(LIVE_EVERY, SNAPSHOT_EVERY)) run();
+    tickLive();
+  }, 1000);
+  setInterval(() => { if (!document.hidden) watchProgress(data); }, SNAPSHOT_EVERY);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() - last >= LIVE_EVERY) run();
+  });
+}
+
 /* ---------- Scroll reveal and stars ---------- */
 
 const watchers = new Map();
@@ -1003,7 +1476,9 @@ function stars() {
   downloads(data, config);
   tabs();
   reveal();
-  $("#foot-data").textContent = `Counts from ${data.ref} at ${data.commit}, ${date(data.commit_time, { day: "numeric", month: "long", year: "numeric" })}. ` +
+  startLive(data, config);
+  $("#foot-data").textContent = `Counts from ${data.ref} at ${data.commit}, ${date(data.commit_time, { day: "numeric", month: "long", year: "numeric" })}, ` +
+    `refreshed ${date(Date.parse(data.generated) / 1000, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} UTC. ` +
     "The repository's native-batches tool counts a function as native when typed Rust code registers its address.";
   let width = innerWidth;
   addEventListener("resize", () => {
