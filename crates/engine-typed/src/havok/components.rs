@@ -5646,7 +5646,7 @@ pub fn hkversionpatchmanager_query_string_map_get_with_default(
             0x00cb_1410,
             crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(text))
         );
-        e.call(0x00d8_74d0, &args![map, interned, interned]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(map),crate::word_as(interned),crate::word_as(interned)));
     }
     interned
 }
@@ -5787,7 +5787,7 @@ pub fn hk_data_world_native_find_class(e: &mut Engine, this: Ptr, name: u32) -> 
         (Ptr::<()>::new(class)).addr(),
     );
     e.mem.set_u32(created.byte_add(WORLD).addr(), this.addr());
-    e.call(0x00d8_74d0, &args![me + FIELD_10, name, object]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(me + FIELD_10),crate::word_as(name),crate::word_as(object)));
     created
 }
 
@@ -6272,8 +6272,8 @@ pub fn writer_constructor(e: &mut Engine, this: Ptr, stream: Ptr, listener: Ptr)
             crate::word_as(listener)
         )
     );
-    e.call(0x00d8_74d0, &args![classes, EMPTY_STRING, 0u32]);
-    e.call(0x00d8_74d0, &args![strings, EMPTY_STRING, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(classes),crate::word_as(EMPTY_STRING),crate::word_as(0u32)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(strings),crate::word_as(EMPTY_STRING),crate::word_as(0u32)));
     this
 }
 
@@ -6536,7 +6536,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_cache(
             0x00cb_1410,
             crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(text))
         );
-        e.call(0x00d8_74d0, &args![map, interned, interned]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(map),crate::word_as(interned),crate::word_as(interned)));
     }
     e.mem.set_u32(out.addr(), interned);
     out

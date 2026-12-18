@@ -3240,13 +3240,7 @@ fn hk_visual_debugger_create_client() {
             0x00cd_1440,
             hkvisualdebugger_service::hk_visual_debugger_create_client(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[
-            0x00c8_5750,
-            0x00c9_08c0,
-            0x00d6_0f30,
-            0x00d6_0d80,
-            0x00cd_0e00,
-        ])
+        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0, 0x00d6_0f30, 0x00d6_0d80, 0x00cd_0e00, 0x00d6_1290])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

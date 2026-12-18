@@ -21,7 +21,6 @@ const HK_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const HK_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const HK_MAP_INSERT: u32 = 0x00cb_1870;
 const HK_MAP_RESERVE: u32 = 0x00cb_1fe0;
-const IS_NORMALIZED_3: u32 = 0x00c7_f520;
 const LARGEST_FLOAT: u32 = 0x0104_da48;
 const LOCATE_MESSAGE: u32 = 0x010e_afd4;
 const LOCATE_SOURCE_FILE: u32 = 0x010e_af60;
@@ -541,8 +540,7 @@ fn hk_map_init(e: &mut Engine, map: u32) {
 }
 
 pub(crate) fn is_normalized_3(e: &mut Engine, vector: u32, flag: u32, tolerance: u32) -> bool {
-    let at = e
-        .call(IS_NORMALIZED_3, &args![vector, flag, tolerance])
+    let at = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f520, crate::havok::strings_and_transforms::hkvector4_map_storage::hk_vector4_is_normalized3(e,crate::word_as(vector),crate::word_as(flag),crate::word_as(tolerance)); registers vector, flag, tolerance)
         .u32();
     e.mem.u8(at) != 0
 }

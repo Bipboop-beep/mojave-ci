@@ -5033,6 +5033,7 @@ fn hull_expand_by_planar_margin() {
         0x00d7_7be0,
         convex_hulls::expand_by_planar_margin(Ptr<HkgpConvexHull>, f32) -> bool
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(HULL_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -5099,6 +5100,7 @@ fn hull_impl_build_indices() {
         0x00d7_d2a0,
         convex_hulls::impl_build_indices(Ptr<HkgpConvexHullImpl>)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(HULL_CALLS)
     .translation_calls_plainly(&[0x00d7_b270])
     .control_words(ROUNDING_BY_THREAD)

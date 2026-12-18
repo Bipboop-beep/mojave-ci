@@ -3464,7 +3464,7 @@ mod hkpcontinuousgsk_traversal {
             put(e, out + 0x20, [9.0, 10.0, 11.0, 12.0]);
             args![s.state, ((case.word(0) as f32 + 1.0) * 0.5).to_bits(), out].to_vec()
         })
-        .goes_by_address(&[0x00cb_22f0, 0x00c7_f700, 0x00c7_f640, 0x004b_4ab0])
+        .goes_by_address(&[0x00cb_22f0, 0x00c7_f700, 0x00c7_f640, 0x004b_4ab0, 0x00cf_1710])
         .run()
         .assert_same();
     }

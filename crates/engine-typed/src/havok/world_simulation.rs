@@ -36,7 +36,6 @@ layout! {
 const ABORT_FLAG: u32 = 0x0126_9200;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const ADD_REFERENCES: u32 = 0x00c9_0670;
-const BACK_STEP_MOTION_STATE: u32 = 0x00cf_1b10;
 const COLLIDABLE_OWNER_OFFSET: u32 = 0x10;
 const COLLISION_INPUT_STEP_INFO: u32 = 0x50;
 const COMPARE_CONSTRAINTS: u32 = 0x00d0_bc80;
@@ -49,7 +48,6 @@ const CONTINUOUS_ENTITY_COLLIDABLE: u32 = 0x10;
 const CONTINUOUS_ENTITY_MOTION_STATE: u32 = 0xf0;
 const CONTINUOUS_ENTITY_MOTION_TYPE: u32 = 0xe8;
 const CONTINUOUS_ENTITY_WORLD: u32 = 8;
-const CONTINUOUS_FREEZE_MOTION_STATE: u32 = 0x00cf_1d50;
 const CONTINUOUS_ISLAND_ENTITY_COUNT: u32 = 0x4c;
 const CONTINUOUS_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const CONTINUOUS_WORLD_ACTIVE_ISLANDS: u32 = 0x28;
@@ -108,13 +106,11 @@ const EVENT_PROPERTIES: u32 = 0x18;
 const EVENT_QUALITY_BYTE: u32 = 8;
 const EVENT_SEPARATING_VELOCITY: u32 = 4;
 const EVENT_TIME: u32 = 0;
-const FREEZE_MOTION_STATE: u32 = 0x00cf_1d50;
 const INSTANCE_DATA: u32 = 0xc;
 const INSTANCE_INTERNAL: u32 = 0x30;
 const INSTANCE_PRIORITY: u32 = 0x1c;
 const INTERNAL_ENTITY_A: u32 = 4;
 const INTERNAL_ENTITY_B: u32 = 8;
-const INTERPOLATE_MOTION_STATE: u32 = 0x00cf_1510;
 const INVALIDATE_TIM: u32 = 0x00cc_0ea0;
 const ISLAND_AGENT_TRACK: u32 = 0x58;
 const ISLAND_ARRAY_38: u32 = 0x38;
@@ -183,7 +179,6 @@ const TOI_EVENT_SIZE: u32 = 0x70;
 const TOI_QUEUE_FULL_TEXT: u32 = 0x010c_cc70;
 const TOI_TIME_NOT_SET: u32 = 0x0104_da48;
 const TOI_TIME_SENTINEL: u32 = 0x0104_e138;
-const UNION_FIND_REINDEX: u32 = 0x00d2_82c0;
 const WARP_TIME: u32 = 0x00cc_0ed0;
 const WORLD_ACTIVE_ISLANDS: u32 = 0x28;
 const WORLD_BLOCK_EXECUTING_PENDING_OPERATIONS: u32 = 0x9c;
@@ -770,14 +765,7 @@ fn toi_visit_constraint(
     let address = state_address(e);
     if e.mem.u8(address) == 0 {
         e.mem.set_u8(address, 1);
-        e.call(
-            INTERPOLATE_MOTION_STATE,
-            &args![
-                other + ENTITY_SWEPT_TRANSFORM,
-                x87_quiet(time),
-                other + CONTINUOUS_ENTITY_MOTION_STATE
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(other + ENTITY_SWEPT_TRANSFORM),crate::word_as(x87_quiet(time)),crate::word_as(other + CONTINUOUS_ENTITY_MOTION_STATE)));
     }
     let address = state_address(e);
     e.mem.set_u8(address, 2);
@@ -1088,10 +1076,7 @@ pub fn replace_motion_object(
                         let start = e.mem.f32(copy + 0x5c);
                         crate::native::to_float(1.0f64 / rate as f64 + start as f64)
                     };
-                    e.call(
-                        FREEZE_MOTION_STATE,
-                        &args![time.to_bits(), new_motion + 0x10],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1d50, crate::havok::strings_and_transforms::hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(e,crate::word_as(time.to_bits()),crate::word_as(new_motion + 0x10)));
                 }
             } else {
                 new_motion = if motion != 0 {
@@ -1385,7 +1370,7 @@ pub fn number_marked_groups(
     if (next as i32) <= count {
         let restored = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), marks);
-            e.call(UNION_FIND_REINDEX, &args![union_find, slot, next, parents]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_82c0, crate::havok::strings_and_transforms::hkunionfind_link::hk_union_find_reindex(e,crate::word_as(union_find),crate::word_as(slot),crate::word_as(next),crate::word_as(parents)));
             e.mem.u32(slot.addr())
         });
         let router = engine_core::typed_call!(
@@ -1506,10 +1491,7 @@ pub fn merge_light_groups(
     }
     let restored = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), marks);
-        e.call(
-            UNION_FIND_REINDEX,
-            &args![union_find, slot, next_group as u32, parents],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_82c0, crate::havok::strings_and_transforms::hkunionfind_link::hk_union_find_reindex(e,crate::word_as(union_find),crate::word_as(slot),crate::word_as(next_group as u32),crate::word_as(parents)));
         e.mem.u32(slot.addr())
     });
     let router = engine_core::typed_call!(
@@ -1949,10 +1931,7 @@ pub fn internal_deactivate_island(e: &mut Engine, world: Ptr, island: Ptr) {
         let entities = e.mem.u32(island + ISLAND_ENTITIES);
         let entity = e.mem.u32(entities.wrapping_add(index * 4));
         let island_time = x87_quiet_bits(e.mem.u32(island + ISLAND_TIME));
-        e.call(
-            FREEZE_MOTION_STATE,
-            &args![island_time, entity + ENTITY_MOTION_STATE],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1d50, crate::havok::strings_and_transforms::hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(e,crate::word_as(island_time),crate::word_as(entity + ENTITY_MOTION_STATE)));
         e.vcall(
             entity + ENTITY_MOTION,
             0x40,
@@ -2640,10 +2619,7 @@ pub fn set_rigid_body_motion_type(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_f290, crate::havok::collision_manifolds::hk_agent_nn_machine_append_track(e, crate::word_as(arg0), crate::word_as(track)); registers arg0, track);
         if new_type == MOTION_FIXED {
             let step_time = x87_quiet_bits(e.mem.u32(world + WORLD_STEP_TIME));
-            e.call(
-                FREEZE_MOTION_STATE,
-                &args![step_time, entity_addr + ENTITY_MOTION_STATE],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1d50, crate::havok::strings_and_transforms::hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(e,crate::word_as(step_time),crate::word_as(entity_addr + ENTITY_MOTION_STATE)));
             add_word(e, world + WORLD_LOCK_COUNT, 1);
             e.mem.set_u32(frame + 0xd0, entity_addr);
             let simulation = e.mem.u32(world + WORLD_SIMULATION);
@@ -3215,10 +3191,7 @@ pub fn hk_ls_backstep_and_freeze_entire_island(
             .mem
             .u32(e.mem.u32(island + ISLAND_ENTITY_DATA) + 4 * i as u32);
         let motion_state = body + CONTINUOUS_ENTITY_MOTION_STATE;
-        e.call(
-            BACK_STEP_MOTION_STATE,
-            &args![x87_quiet(time), motion_state],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1b10, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(e,crate::word_as(x87_quiet(time)),crate::word_as(motion_state)));
         let state_slot = e.mem.u32(flags) + i as u32;
         if e.mem.u8(state_slot) != 0x10 {
             push_word_grow(e, added, body);
@@ -3502,14 +3475,7 @@ pub fn hk_ls_collect_agent_entries_to_process(
                         collect = false;
                     } else if state == 0 {
                         e.mem.set_u8(slot, 1);
-                        e.call(
-                            INTERPOLATE_MOTION_STATE,
-                            &args![
-                                other + ENTITY_SWEPT_TRANSFORM,
-                                x87_quiet(time),
-                                other + CONTINUOUS_ENTITY_MOTION_STATE
-                            ],
-                        );
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(other + ENTITY_SWEPT_TRANSFORM),crate::word_as(x87_quiet(time)),crate::word_as(other + CONTINUOUS_ENTITY_MOTION_STATE)));
                     }
                 }
                 if collect {
@@ -4052,10 +4018,7 @@ pub fn handle_simple_toi(
             let body = e.mem.u32(event + slot);
             if e.mem.u8(body + ENTITY_QUALITY_TYPE) == 3 {
                 let event_time = x87_quiet(e.mem.f32(event + EVENT_TIME));
-                e.call(
-                    CONTINUOUS_FREEZE_MOTION_STATE,
-                    &args![event_time, body + CONTINUOUS_ENTITY_MOTION_STATE],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1d50, crate::havok::strings_and_transforms::hkswepttransformutil_motion_freeze::hk_swept_transform_util_freeze_motion_state(e,crate::word_as(event_time),crate::word_as(body + CONTINUOUS_ENTITY_MOTION_STATE)));
                 let collision_input = e.mem.u32(world + CONTINUOUS_WORLD_COLLISION_INPUT);
                 e.call(INVALIDATE_TIM, &args![body, collision_input]);
                 let mut i = e.get(this, HkpContinuousSimulation::event_count) - 1;
@@ -4137,14 +4100,7 @@ pub fn hk_ls_toi_activate_entities_and_check_constraints(
             let slot = e.mem.u32(flags) + e.mem.u16(body + ENTITY_STORAGE_INDEX) as u32;
             if e.mem.u8(slot) == 0 {
                 e.mem.set_u8(slot, 1);
-                e.call(
-                    INTERPOLATE_MOTION_STATE,
-                    &args![
-                        body + ENTITY_SWEPT_TRANSFORM,
-                        x87_quiet(time),
-                        body + CONTINUOUS_ENTITY_MOTION_STATE
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(body + ENTITY_SWEPT_TRANSFORM),crate::word_as(x87_quiet(time)),crate::word_as(body + CONTINUOUS_ENTITY_MOTION_STATE)));
             }
             let slot = e.mem.u32(flags) + e.mem.u16(body + ENTITY_STORAGE_INDEX) as u32;
             e.mem.set_u8(slot, 8);
@@ -4509,14 +4465,7 @@ pub fn hk_ls_localized_solve_toi(
                 let size = e.mem.u32(solve_bodies + 4);
                 e.mem.set_u32(e.mem.u32(solve_bodies) + 4 * size, body);
                 e.mem.set_u32(solve_bodies + 4, size + 1);
-                e.call(
-                    INTERPOLATE_MOTION_STATE,
-                    &args![
-                        body + ENTITY_SWEPT_TRANSFORM,
-                        x87_quiet(event_time),
-                        body + CONTINUOUS_ENTITY_MOTION_STATE
-                    ],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(body + ENTITY_SWEPT_TRANSFORM),crate::word_as(x87_quiet(event_time)),crate::word_as(body + CONTINUOUS_ENTITY_MOTION_STATE)));
                 set_body_state(e, flags, body, 2);
             }
         }
@@ -4824,10 +4773,7 @@ pub fn hk_ls_localized_solve_toi(
         while e.mem.i32(bodies + 4) > k {
             let body = e.mem.u32(e.mem.u32(bodies) + 4 * k as u32);
             let event_time = x87_quiet(e.mem.f32(event + EVENT_TIME));
-            e.call(
-                BACK_STEP_MOTION_STATE,
-                &args![event_time, body + CONTINUOUS_ENTITY_MOTION_STATE],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1b10, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(e,crate::word_as(event_time),crate::word_as(body + CONTINUOUS_ENTITY_MOTION_STATE)));
             k += 1;
         }
         let data = e.mem.u32(bodies);
@@ -4896,10 +4842,7 @@ pub fn reintegrate_and_recollide_entities(
                 let body = e.mem.u32(entities + 4 * i as u32);
                 if e.mem.u8(body + CONTINUOUS_ENTITY_MOTION_TYPE) != 5 {
                     let current = x87_quiet(e.get(this, HkpContinuousSimulation::float_14));
-                    e.call(
-                        BACK_STEP_MOTION_STATE,
-                        &args![current, body + CONTINUOUS_ENTITY_MOTION_STATE],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1b10, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(e,crate::word_as(current),crate::word_as(body + CONTINUOUS_ENTITY_MOTION_STATE)));
                 }
             }
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8680, crate::havok::contact_storage::hkprigidmotionutil_scene::hk_rigid_motion_util_step(e,crate::word_as(step_block.addr()),crate::word_as(entities),crate::word_as(count),crate::word_as(0xe0u32)));

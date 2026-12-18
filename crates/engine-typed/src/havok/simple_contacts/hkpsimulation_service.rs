@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const BACK_STEP_MOTION_STATE: u32 = 0x00cf_1b10;
 
 fn make_step_info(start: f32, end: f32) -> [u32; 4] {
     let start = x87_quiet(start);
@@ -85,7 +84,7 @@ pub fn hkp_simulation_reintegrate_and_recollide_entities(
                     0x00c9_1020,
                     crate::havok::hkpworld_a::current_time(e, Ptr::new(world))
                 );
-                e.call(BACK_STEP_MOTION_STATE, &args![time, entity + 0xf0]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1b10, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_back_step_motion_state(e,crate::word_as(time),crate::word_as(entity + 0xf0)));
             }
         }
         e.with_stack(0x10, |e, step| {

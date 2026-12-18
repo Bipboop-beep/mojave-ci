@@ -5798,11 +5798,7 @@ pub fn bhk_shape_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c86380
 pub fn hkp_motion_set_center_of_mass_in_local(e: &mut Engine, this: Ptr, centre: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_MOTION_SET_CENTER_OF_MASS_IN_LOCAL_TARGET: u32 = 0x00cf_14a0;
-    e.call(
-        HKP_MOTION_SET_CENTER_OF_MASS_IN_LOCAL_TARGET,
-        &args![centre, this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_14a0, crate::havok::strings_and_transforms::hkswepttransformutil_sdk::hk_swept_transform_util_set_centre_of_rotation_local(e,crate::word_as(centre),crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00c863a0
@@ -5836,11 +5832,7 @@ pub fn hkp_motion_set_rotation(e: &mut Engine, this: Ptr, rotation: u32) {
 // Typed from 00c86400
 pub fn hkp_motion_set_transform(e: &mut Engine, this: Ptr, transform: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_MOTION_SET_TRANSFORM_TARGET: u32 = 0x00cf_2020;
-    e.call(
-        HKP_MOTION_SET_TRANSFORM_TARGET,
-        &args![transform, this.addr().wrapping_add(OFFSET)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_2020, crate::havok::strings_and_transforms::hkswepttransformutil_sdk::hk_swept_transform_util_warp_to_ov2(e,crate::word_as(transform),crate::word_as(this.addr().wrapping_add(OFFSET))));
 }
 
 // Typed from 00c876d0

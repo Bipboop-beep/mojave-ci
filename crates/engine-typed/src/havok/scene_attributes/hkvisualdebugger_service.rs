@@ -1,7 +1,6 @@
 use engine_core::prelude::*;
 use crate::havok::FAMILY;
 use engine_core::typed_call;
-const SEND_VERSION_INFORMATION: u32 = 0x00d6_1290;
 
 fn router_allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -43,7 +42,7 @@ pub fn hk_visual_debugger_create_client(
 ) {
     let base = this.addr();
     if version_target != 0 {
-        e.call(SEND_VERSION_INFORMATION, &args![version_target]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1290, crate::havok::strings_and_transforms::hkversionreporter_scene::hk_version_reporter_send_version_information(e,crate::word_as(version_target)));
     }
     let array = base + 0x10;
     let allocator = router_allocator(e);

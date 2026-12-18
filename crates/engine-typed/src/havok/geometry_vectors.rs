@@ -2097,7 +2097,7 @@ pub fn hkp_packfile_data_get_contents_pointer(
                 let key = e.mem.u32(at);
                 let created = e.vcall(source, SLOT, &args![key, value]).u32();
                 if created != 0 {
-                    e.call(0x00d8_74d0, &args![base + FIELD_1C, value, created]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(base + FIELD_1C),crate::word_as(value),crate::word_as(created)));
                 } else {
                     failed = true;
                 }

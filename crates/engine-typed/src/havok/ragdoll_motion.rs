@@ -224,7 +224,6 @@ const TEXT_CLOSE: u32 = 0x010c_4db0;
 const TEXT_NOT_ALIGNED: u32 = 0x010c_4d90;
 const TICK_FACTOR: u32 = 0x011a_c39c;
 const TIMER_SECONDS: u32 = 0x011b_02e8;
-const TRANSFORM_POINT_INVERSE: u32 = 0x00c7_f840;
 const UNIT_QUATERNION: u32 = 0x010c_71b0;
 const UPDATE_SYNC_TRANSFORM: u32 = 0x00c7_aa60;
 const VECTOR_FILL: u32 = 0x0101_1d78;
@@ -253,7 +252,7 @@ fn adjust_current_target_body(
     offset_at: u32,
 ) {
     let (transform, target) = (base + 0x10, base + 0xd0);
-    e.call(TRANSFORM_POINT_INVERSE, &args![point, transform, target]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f840, crate::havok::strings_and_transforms::hkvector4_conversion::undoes_the_transform_of(e,crate::word_as(point),crate::word_as(transform),crate::word_as(target)));
     let normalised = refined_normal(e, load4(e, point));
     store4(e, point, normalised);
     let along_y = dot_xyz(mul4([0.0, 1.0, 0.0, 0.0], normalised));
@@ -294,10 +293,7 @@ fn adjust_current_target_body(
         let moved = add4(load4(e, offset_at), scaled);
         store4(e, target, moved);
     } else if below {
-        e.call(
-            TRANSFORM_POINT_INVERSE,
-            &args![second_point, transform, target],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f840, crate::havok::strings_and_transforms::hkvector4_conversion::undoes_the_transform_of(e,crate::word_as(second_point),crate::word_as(transform),crate::word_as(target)));
         let positive = e.mem.u32(TARGET_OFFSET_POSITIVE);
         let negative = e.mem.u32(TARGET_OFFSET_NEGATIVE);
 
@@ -1277,10 +1273,7 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
     );
     let reference_direction = refined_normal(e, rotated);
     store4(e, input + 0x20, reference_direction);
-    e.call(
-        TRANSFORM_POINT_INVERSE,
-        &args![target, transform, base + 0xd0],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f840, crate::havok::strings_and_transforms::hkvector4_conversion::undoes_the_transform_of(e,crate::word_as(target),crate::word_as(transform),crate::word_as(base + 0xd0)));
     if e.mem.u8(base + 0x190) != 0 && index == 1 {
         let object = e.mem.u32(base + 0xf0);
         let vector = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a8e0, crate::havok::animation_tracks::hka_pose_access_bone_local_space(e, crate::word_as(object), crate::word_as(1u32)); registers object, 1u32).u32();
@@ -2132,7 +2125,6 @@ pub fn get_capsule_bone_shape_info(e: &mut Engine, handle: u32) -> u32 {
 
 // Typed from 00c751f0
 pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
-    const TRANSFORM_VECTOR: u32 = 0x00c7_f840;
     const SOLVE: u32 = 0x00cd_bae0;
     const RATE: u32 = 0x0126_7dfc;
     const RELEASE_BELOW: u32 = 0x0101_3ea4;
@@ -2186,7 +2178,7 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
             continue;
         }
         e.with_stack(0x10, |e, result| {
-            e.call(TRANSFORM_VECTOR, &args![result, transform, entry + 0x10]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f840, crate::havok::strings_and_transforms::hkvector4_conversion::undoes_the_transform_of(e,crate::word_as(result),crate::word_as(transform),crate::word_as(entry + 0x10)));
             e.with_stack(0x90, |e, record| {
                 let r = record.addr();
                 {

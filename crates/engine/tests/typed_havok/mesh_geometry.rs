@@ -7125,6 +7125,7 @@ fn mesh_fit_grid() {
 #[test]
 fn mesh_group_regions() {
     Diff::new(entry!(0x00e1_3b00, mesh_geometry::group_regions(Ptr, f32, f32, u8) -> u32))
+        .goes_by_address(&[0x00c7_f520])
         .goes_by_address(MESH_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
@@ -7419,6 +7420,7 @@ fn mesh_filter_sample_edges() {
         0x00e1_75b0,
         mesh_geometry::filter_sample_edges(Ptr, f32, Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7493,6 +7495,7 @@ fn mesh_sample_edges() {
         0x00e1_7010,
         mesh_geometry::sample_edges(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -7514,7 +7517,7 @@ fn mesh_mesh_clip_triangles() {
         entry!(0x00e1_9d60, mesh_geometry::mesh_clip_triangles(Ptr, u32, Ptr, u32, f32) -> u8),
     )
     .goes_by_address(MESH_CALLS)
-    .goes_by_address(&[0x00e1_91a0])
+    .goes_by_address(&[0x00e1_91a0, 0x00c7_f520])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7649,7 +7652,7 @@ fn mesh_mesh_append_from_geometry() {
         0x00e1_ce10,
         mesh_geometry::mesh_append_from_geometry(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d9_d110])
+    .goes_by_address(&[0x00d9_d110, 0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

@@ -5762,7 +5762,7 @@ fn motion_solve_bone_axis() {
             16 => prepare_the_look_at_pull_needs_the_byte_and_the_second_record(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00cd_a8e0, 0x00cd_ad80])
+        .goes_by_address(&[0x00cd_a8e0, 0x00cd_ad80, 0x00c7_f840])
         .run()
         .assert_same();
 }
@@ -5788,7 +5788,7 @@ fn motion_adjust_current_target() {
         7 => prepare_the_locals_sit_in_one_aligned_frame_at_the_exe_offsets(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00cd_a180, 0x00cd_a8e0, 0x00c7_f7a0])
+    .goes_by_address(&[0x00cd_a180, 0x00cd_a8e0, 0x00c7_f7a0, 0x00c7_f840])
     .run()
     .assert_same();
 }
@@ -6678,6 +6678,7 @@ fn motion_set_sg_pose_local_space() {
 #[test]
 fn motion_do_grab_ik() {
     Diff::new(entry!(0x00c7_51f0, ragdoll_motion::do_grab_ik(Ptr, u32)))
+        .goes_by_address(&[0x00c7_f840])
         .goes_by_address(MOTION_CALLS)
         .translation_calls_plainly(&[0x00c7_4ed0])
         .control_words(ROUNDING_BY_THREAD)

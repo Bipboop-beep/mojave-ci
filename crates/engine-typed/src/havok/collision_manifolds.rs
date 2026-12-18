@@ -248,7 +248,6 @@ const SPHERE: u32 = 0x10;
 const SPHERE_RADIUS: u32 = 0x10;
 const SPHERE_TYPE: u32 = 0x0c;
 const STRING_SNPRINTF: u32 = 0x00cb_0f60;
-const SWEPT_LERP2: u32 = 0x00cf_1510;
 const TABLE_AGENT: u32 = 0x1a0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TRANSFORM: u32 = 0x20;
@@ -729,11 +728,11 @@ fn prepare_at_time(e: &mut Engine, base: u32, entry: u32, ctx: u32) {
     e.mem.set_u32(base + 0x128, 0);
     let motion_a = e.mem.u32(first + 8) + 0x40;
     let time = x87_quiet_bits(e.mem.u32(ctx + 0x50));
-    e.call(SWEPT_LERP2, &args![motion_a, time, base + 0xa0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(motion_a),crate::word_as(time),crate::word_as(base + 0xa0)));
     let second = e.mem.u32(base + 4);
     let motion_b = e.mem.u32(second + 8) + 0x40;
     let time = x87_quiet_bits(e.mem.u32(e.mem.u32(base + 0xc) + 0x50));
-    e.call(SWEPT_LERP2, &args![motion_b, time, base + 0xe0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(motion_b),crate::word_as(time),crate::word_as(base + 0xe0)));
     let word = e.mem.u32(base + 0x10);
     e.mem.set_u32(base + 0x130, word);
     let (first_words, second_words) = (

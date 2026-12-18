@@ -799,14 +799,7 @@ pub fn hkp_motion_set_mass_inv(e: &mut Engine, this: Ptr, inverse_mass: u32) {
 // Typed from 00c86490
 pub fn hkp_motion_approx_transform_at(e: &mut Engine, this: Ptr, time: u32, transform: u32) {
     const FIELD_50: u32 = 0x50;
-    e.call(
-        0x00cf_22d0,
-        &args![
-            this.addr() + FIELD_50,
-            engine_core::x87::x87_quiet_bits(time),
-            transform
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_22d0, crate::havok::strings_and_transforms::hkswepttransform_vector::hk_swept_transform_approx_transform_at(e,crate::word_as(this.addr() + FIELD_50),crate::word_as(engine_core::x87::x87_quiet_bits(time)),crate::word_as(transform)));
 }
 
 // Typed from 00c87650
@@ -7465,7 +7458,7 @@ pub fn hk_dynamic_class_name_registry_register_class(
     } else {
         name
     };
-    e.call(0x00d8_74d0, &args![this.addr() + FIELD_C, name, class]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this.addr() + FIELD_C),crate::word_as(name),crate::word_as(class)));
 }
 
 // Typed from 00d47fa0
@@ -11188,7 +11181,7 @@ pub fn invoke_map_find_key(e: &mut Engine, this: u32, key: u32, map: u32, extra:
     const FIELD_8: u32 = 8;
     let found = e.call(0x00cb_18f0, &args![map, key]).i32();
     if found > e.mem.i32(map + FIELD_8) {
-        e.call(0x00dc_1960, &args![key, this, map, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1960, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::retarget_class_inplace(e,crate::word_as(key),crate::word_as(this),crate::word_as(map),crate::word_as(extra)));
     }
 }
 

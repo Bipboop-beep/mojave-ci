@@ -4541,6 +4541,7 @@ fn simulation_hk_ls_backstep_and_freeze_entire_island() {
         0x00d0_cde0,
         world_simulation::hk_ls_backstep_and_freeze_entire_island(f32, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00cf_1b10])
     .goes_by_address(SIMULATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4676,7 +4677,7 @@ fn simulation_hk_ls_collect_agent_entries_to_process() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d0_8260])
+    .goes_by_address(&[0x00d0_8260, 0x00cf_1510])
     .setup(|e, _| prepare_d2c0_collects_the_agent_entries_that_have_to_be_processed(e))
     .run()
     .assert_same();
@@ -4777,6 +4778,7 @@ fn simulation_number_marked_groups() {
         0x00cb_4890,
         world_simulation::number_marked_groups(u32, u32, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00d2_82c0])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4872,6 +4874,7 @@ fn simulation_internal_deactivate_island() {
         0x00cb_5310,
         world_simulation::internal_deactivate_island(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00cf_1d50])
     .goes_by_address(SIMULATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -4901,7 +4904,7 @@ fn simulation_reintegrate_and_recollide_entities() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
-    .goes_by_address(&[0x00d1_a330])
+    .goes_by_address(&[0x00d1_a330, 0x00cf_1b10])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_fed0_puts_the_bodies_back_at_the_step_and_collides_them_again(e),
         1 => prepare_fed0_runs_the_narrow_phase_through_the_base_simulation_for_mode_4(e),
@@ -4919,6 +4922,7 @@ fn simulation_handle_simple_toi() {
         0x00d0_e210,
         world_simulation::handle_simple_toi(Ptr<HkpContinuousSimulation>, u32, u32, u32, f32)
     ))
+    .goes_by_address(&[0x00cf_1d50])
     .goes_by_address(SIMULATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4974,6 +4978,7 @@ fn simulation_merge_light_groups() {
         0x00cb_49e0,
         world_simulation::merge_light_groups(u32, u32, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00d2_82c0])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5101,6 +5106,7 @@ fn simulation_hk_ls_toi_activate_entities_and_check_constraints() {
             u32, i32, f32, u32, u32, u32, u32
         )
     ))
+    .goes_by_address(&[0x00cf_1510])
     .goes_by_address(SIMULATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -5149,7 +5155,7 @@ fn simulation_replace_motion_object() {
         0x00cb_4230,
         world_simulation::replace_motion_object(Ptr, u32, u32, u32, Ptr)
     ))
-    .goes_by_address(&[0x00c8_6610, 0x00c8_6660])
+    .goes_by_address(&[0x00c8_6610, 0x00c8_6660, 0x00cf_1d50])
     .goes_by_address(SIMULATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -5186,7 +5192,7 @@ fn simulation_set_rigid_body_motion_type() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
-    .goes_by_address(&[0x00c9_c860])
+    .goes_by_address(&[0x00c9_c860, 0x00cf_1d50])
     .goes_by_address(&[0x00d0_8210, 0x00d0_8260])
     .goes_by_address(&[0x00cf_9c60])
     .goes_by_address(&[0x00cb_3ee0])
@@ -5250,7 +5256,7 @@ fn simulation_internal_merge_two_islands() {
 #[test]
 fn simulation_hk_ls_localized_solve_toi() {
     Diff::new(entry!(0x00d0_f300, world_simulation::hk_ls_localized_solve_toi(u32, u32, u32, u32, u32, u32, u32, f32) -> u32))
-       .goes_by_address(&[0x00d8_8340])
+       .goes_by_address(&[0x00d8_8340, 0x00cf_1510, 0x00cf_1b10])
        .goes_by_address(SIMULATION_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])

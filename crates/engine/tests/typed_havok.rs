@@ -3142,7 +3142,7 @@ fn havok_process_agent() {
             .allow_nan_payloads()
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)
-            .goes_by_address(&[0x00cb_22f0, 0x00d2_d890, 0x00d4_1a30, 0x00cf_e1d0])
+            .goes_by_address(&[0x00cb_22f0, 0x00d2_d890, 0x00d4_1a30, 0x00cf_e1d0, 0x00cf_1510])
             .control_words(&[word])
             .inputs(&inputs(&[
                 &[

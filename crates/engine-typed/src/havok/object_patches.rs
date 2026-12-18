@@ -269,11 +269,8 @@ const SOURCE_FILE: u32 = 0x010d_6c24;
 const SOURCE_FILE_NAME: u32 = 0x010d_6394;
 const STREAM_APPEND_STRING_PTR: u32 = 0x00cc_05a0;
 const STRING_BUFFER_CONSTRUCT: u32 = 0x00cb_bd80;
-const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
-const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_GET_OR_INSERT: u32 = 0x00d8_7600;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 const TEXT_CANNOT_FIND_MEMBER: u32 = 0x010e_b1ac;
 const TEXT_CANNOT_PARENT: u32 = 0x010e_b23c;
 const TEXT_CANNOT_SET_CONTENTS: u32 = 0x010d_6544;
@@ -1089,7 +1086,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
         let data = e.mem.u32(found);
         let class = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
         let name = e.vcall(class, 8, &args![]).u32();
-        e.call(STRING_MAP_INSERT, &args![by_name, name, class]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(by_name),crate::word_as(name),crate::word_as(class)));
         index += 1;
     }
     let mut index: i32 = 0;
@@ -1116,7 +1113,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
         }
         index += 1;
     }
-    let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![by_name]).u32();
+    let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(by_name)); registers by_name).u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_74b0,
@@ -1140,7 +1137,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
         let name = e.vcall(class, 8, &args![]).u32();
         let arg0 = s + 0x3c;
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_85a0, crate::havok::data_objects::hk_data_world_dict_copy_class_from_world(e, crate::word_as(world), crate::word_as(name), crate::word_as(arg0)); registers world, name, arg0);
-        iterator = e.call(STRING_MAP_GET_NEXT, &args![by_name, iterator]).u32();
+        iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(by_name),crate::word_as(iterator)); registers by_name, iterator).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d8_74b0,
@@ -1700,7 +1697,7 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                             release_recompute_locals(e, s, true);
                             return 1;
                         }
-                        e.call(STRING_MAP_INSERT, &args![string_map, name, k as u32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(string_map),crate::word_as(name),crate::word_as(k as u32)));
                         multimap_all
                     } else {
                         multimap_late
@@ -3851,7 +3848,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_destructor(e: &mut Engine
     let base = this.addr();
     let map = base + 0x1c;
     e.with_stack(4, |e, valid| {
-        let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![map]).u32();
+        let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d8_74b0,
@@ -3882,7 +3879,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_destructor(e: &mut Engine
                     crate::word_as(value)
                 )
             );
-            iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
+            iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00d8_74b0,
@@ -4713,7 +4710,7 @@ pub fn hk_data_world_native_destructor(e: &mut Engine, this: Ptr<HkDataWorldNati
     let me = this.addr();
     let map = me + 0x10;
     e.mem.set_u32(me, WORLD_VTABLE);
-    let mut iterator = e.call(STRING_MAP_GET_ITERATOR, &args![map]).u32();
+    let mut iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7410, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_iterator(e,crate::word_as(map)); registers map).u32();
     let mut valid = map_iterator_is_valid(e, map, iterator);
     while valid {
         let value = engine_core::typed_call!(
@@ -4728,7 +4725,7 @@ pub fn hk_data_world_native_destructor(e: &mut Engine, this: Ptr<HkDataWorldNati
         if value != 0 {
             e.vcall(value, 0, &args![1u32]);
         }
-        iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
+        iterator = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7480, crate::havok::strings_and_transforms::hkstringmap_dispatch::hk_cached_hash_map_get_next(e,crate::word_as(map),crate::word_as(iterator)); registers map, iterator).u32();
         valid = map_iterator_is_valid(e, map, iterator);
     }
     engine_core::typed_call!(

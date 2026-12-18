@@ -900,7 +900,7 @@ pub fn hk_thread_memory_scalar_deleting_destructor(
 ) -> Ptr {
     const THREAD_MEMORY_VTABLE: u32 = 0x010c_acd0;
     e.mem.set_u32(this.addr(), THREAD_MEMORY_VTABLE);
-    e.call(0x00d2_c7a0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_c7a0, crate::havok::strings_and_transforms::hkthreadmemory_thread_cache::hk_thread_memory_release_cached_memory(e,crate::word_as(this)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cb_f1a0,
@@ -2069,7 +2069,7 @@ pub fn construct_array_stream_writer(e: &mut Engine, this: Ptr, track: u32, owns
 pub fn hk_type_info_registry_register_type_info(e: &mut Engine, this: Ptr, type_info: u32) {
     const OFFSET_8: u32 = 8;
     let name = e.mem.u32(type_info);
-    e.call(0x00d8_74d0, &args![this.addr() + OFFSET_8, name, type_info]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this.addr() + OFFSET_8),crate::word_as(name),crate::word_as(type_info)));
 }
 
 // Typed from 00d47c40

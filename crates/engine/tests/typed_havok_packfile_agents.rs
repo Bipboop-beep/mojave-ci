@@ -285,7 +285,7 @@ mod hkpackfilewriter_agent {
     #[test]
     fn hkp_packfile_writer_not_duplicate_meta_data() {
         Diff::new(entry!(0x00db_db70, hkpackfilewriter_agent::hkp_packfile_writer_not_duplicate_meta_data(Ptr, u32, u32) -> u32))
-            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0])
+            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0, 0x00d8_74d0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1713,7 +1713,7 @@ mod hkpagent1nmachineprocess_dispatch {
             0x00da_49b0,
             hkpagent1nmachineprocess_dispatch::hk_agent1n_machine_init_input_at_time(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_22f0])
+        .goes_by_address(&[0x00cb_22f0, 0x00cf_1510])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 0x1234])])

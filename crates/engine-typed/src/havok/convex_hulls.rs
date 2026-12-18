@@ -140,7 +140,6 @@ const SUPPORT_BUILD: u32 = 0x00de_dcf0;
 const SUPPORT_QUERY: u32 = 0x00de_a810;
 const THIRD_DOUBLE: u32 = 0x0109_9ee0;
 const TOLERANCE_FLOAT: u32 = 0x0101_41cc;
-const VECTOR4_IS_NORMALIZED3: u32 = 0x00c7_f520;
 const VOLUME_DIVISOR: u32 = 0x0103_4208;
 const WIDTH_MARGIN_DOUBLE: u32 = 0x010d_37d8;
 const WIDTH_MINIMUM_FLOAT: u32 = 0x010d_1018;
@@ -3423,8 +3422,7 @@ pub fn expand_by_planar_margin(e: &mut Engine, this: Ptr<HkgpConvexHull>, margin
                     typed_call!(crate::havok::FAMILY, 0x00d7_5b80, crate::havok::convex_hulls::triangle_plane(e, this, Ptr::new(plane_at), Ptr::new(triangle)); inline);
                     let tolerance = x87_quiet_bits(e.mem.u32(TOLERANCE_FLOAT));
                     let flag_at = frame + 0x27;
-                    let answer = e
-                        .call(VECTOR4_IS_NORMALIZED3, &args![plane_at, flag_at, tolerance])
+                    let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f520, crate::havok::strings_and_transforms::hkvector4_map_storage::hk_vector4_is_normalized3(e,crate::word_as(plane_at),crate::word_as(flag_at),crate::word_as(tolerance)); registers plane_at, flag_at, tolerance)
                         .u32();
                     if e.mem.u8(answer) != 0 {
                         for corner in 0..3u32 {
@@ -5328,8 +5326,7 @@ pub fn impl_build_indices(e: &mut Engine, this: Ptr<HkgpConvexHullImpl>) {
                                 .u32();
                             let plane = found.wrapping_shl(4).wrapping_add(e.mem.u32(planes));
                             let tolerance = x87_quiet_bits(e.mem.u32(TOLERANCE_FLOAT));
-                            let answer = e
-                                .call(VECTOR4_IS_NORMALIZED3, &args![plane, flag, tolerance])
+                            let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f520, crate::havok::strings_and_transforms::hkvector4_map_storage::hk_vector4_is_normalized3(e,crate::word_as(plane),crate::word_as(flag),crate::word_as(tolerance)); registers plane, flag, tolerance)
                                 .u32();
                             let merge = if e.mem.u8(answer) == 0 {
                                 true

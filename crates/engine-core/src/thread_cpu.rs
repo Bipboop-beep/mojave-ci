@@ -306,6 +306,24 @@ const MONOTONIC_BASE: u64 = 1_000_000_000;
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The stand-in off x86-64: starts above zero, never goes back, and runs at 1 GHz (a 20 ms
+    /// sleep reads as at least 20,000,000 ticks and, allowing a slow machine, under 2 seconds'
+    /// worth).
+    #[test]
+    fn the_stand_in_counter_rises_at_a_nanosecond_a_tick() {
+        let first = monotonic_nanoseconds();
+        assert!(first >= MONOTONIC_BASE);
+        let mut last = first;
+        for _ in 0..1000 {
+            let now = monotonic_nanoseconds();
+            assert!(now >= last);
+            last = now;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let after = monotonic_nanoseconds();
+        assert!(after - first >= 20_000_000, "{}", after - first);
+        assert!(after - first < 2_000_000_000, "{}", after - first);
+    }
 
     /// A thread that works shows its processor time growing, read from another thread; one that sleeps does not
     /// (on the systems that tell it; elsewhere nothing is known and nothing is claimed).

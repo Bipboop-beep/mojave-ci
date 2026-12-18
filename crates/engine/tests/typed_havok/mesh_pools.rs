@@ -4767,6 +4767,7 @@ fn mesh_weighted_vertex_normals() {
         0x00e1_1e10,
         mesh_pools::weighted_vertex_normals(Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4801,6 +4802,7 @@ fn mesh_mesh_rebuild_triangles_tree() {
         0x00e1_5e50,
         mesh_pools::mesh_rebuild_triangles_tree(Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

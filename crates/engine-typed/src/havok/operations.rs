@@ -212,14 +212,14 @@ pub fn bhk_ragdoll_controller_enable_ragdoll_feedback(e: &mut Engine, this: Ptr,
 // Typed from 00c7f4e0
 pub fn hk_vector4_is_ok3(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     const ARGUMENT_2: i32 = 3;
-    e.call(0x00c7_f4a0, &args![out, ARGUMENT_2, this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f4a0, crate::havok::strings_and_transforms::hkvector4_dispatch::the_finite_check_stops_at_the_first_infinity_or_nan(e,crate::word_as(out),crate::word_as(ARGUMENT_2),crate::word_as(this)));
     out
 }
 
 // Typed from 00c7f500
 pub fn hkvector4_query_argument_2(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     const ARGUMENT_2: i32 = 4;
-    e.call(0x00c7_f4a0, &args![out, ARGUMENT_2, this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f4a0, crate::havok::strings_and_transforms::hkvector4_dispatch::the_finite_check_stops_at_the_first_infinity_or_nan(e,crate::word_as(out),crate::word_as(ARGUMENT_2),crate::word_as(this)));
     out
 }
 
@@ -957,14 +957,7 @@ pub fn invoke_2(e: &mut Engine, this: Ptr, out: Ptr) {
 // Typed from 00cf2160
 pub fn hk_swept_transform_util_warp_to_rotation(e: &mut Engine, rotation: Ptr, motion_state: Ptr) {
     const STEP: u32 = 0x30;
-    e.call(
-        0x00cf_1f80,
-        &args![
-            Ptr::<()>::new(motion_state.addr().wrapping_add(STEP)),
-            rotation,
-            motion_state
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1f80, crate::havok::strings_and_transforms::hkswepttransformutil_dispatch::hk_swept_transform_util_warp_to(e,crate::word_as(Ptr::<()>::new(motion_state.addr().wrapping_add(STEP))),crate::word_as(rotation),crate::word_as(motion_state)));
 }
 
 // Typed from 00cf4d80
@@ -3692,7 +3685,7 @@ pub fn hkp_packfile_writer_set_section_for_class(e: &mut Engine, this: Ptr, clas
         0x00d4_6d40,
         crate::havok::fields::hk_class_get_name(e, crate::word_as(class))
     );
-    e.call(0x00d8_74d0, &args![this.addr() + FIELD_A8, name, index]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(this.addr() + FIELD_A8),crate::word_as(name),crate::word_as(index)));
 }
 
 // Typed from 00dbe950
@@ -3763,7 +3756,7 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
             )
         );
         let count = e.mem.u32(strings + FIELD_4);
-        e.call(0x00d8_74d0, &args![strings, string, count.wrapping_add(1)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(strings),crate::word_as(string),crate::word_as(count.wrapping_add(1))));
     } else {
         let negated = number.wrapping_neg();
         e.call(
