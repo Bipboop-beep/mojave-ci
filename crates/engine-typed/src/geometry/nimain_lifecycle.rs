@@ -588,8 +588,8 @@ pub fn shutdown_module(e: &mut Engine) {
         0x00a8_1590,
         crate::geometry::nimain_objects::shade_property_release(e)
     );
-    e.call(0x00a6_f4d0, &[]);
-    e.call(0x00a6_a6f0, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_f4d0, crate::nimain::stencil_property::sdm_shutdown(e); registers);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_a6f0, crate::nimain::texturing_property::sdm_shutdown(e); registers);
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_f620, crate::nimain::culling_property::sdm_shutdown(e); registers);
     typed_call!(
         crate::nimain::FAMILY,

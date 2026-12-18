@@ -107,9 +107,6 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
 /// string, `ToFloat` and destructor.
 const STRNCMP: u32 = 0x00ec_8a19;
 const STRNCPY: u32 = 0x00ec_c7b0;
-const NI_STRING_CONSTRUCTOR: u32 = 0x00a8_8b80;
-const NI_STRING_TO_FLOAT: u32 = 0x00a8_8c00;
-const NI_STRING_DESTRUCTOR: u32 = 0x00a8_8bc0;
 /// The strings the text key is matched with: `"GrabIK"`, `"Start"`, `"Stop"`.
 const GRAB_IK_TEXT: u32 = 0x0109_7dc4;
 const START_TEXT: u32 = 0x0104_77f4;
@@ -153,14 +150,13 @@ pub fn parse_text_key(e: &mut Engine, this: Ptr, key: Ptr) -> bool {
             return false;
         }
         e.call(STRNCPY, &args![local, text.wrapping_add(9), 4u32]);
-        e.call(NI_STRING_CONSTRUCTOR, &args![argument, local]);
-        if !e
-            .call(NI_STRING_TO_FLOAT, &args![argument, object + GAIN])
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8b80, crate::nimain::string::construct(e, crate::word_as(argument), crate::word_as(local)); registers);
+        if !engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8c00, crate::nimain::string::to_float(e, crate::word_as(argument), crate::word_as(object + GAIN)); registers)
             .bool()
         {
             answer = false;
         }
-        e.call(NI_STRING_DESTRUCTOR, &args![argument]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_8bc0, crate::nimain::string::destruct(e, crate::word_as(argument)); registers);
         if !answer || e.mem.u8(text.wrapping_add(0xd)) != b' ' {
             return answer;
         }

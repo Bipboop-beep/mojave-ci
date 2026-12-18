@@ -4136,8 +4136,7 @@ pub fn bs_file_forward_bsfile_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00860e00
 pub fn tessaveloadgame_forward_strpbrk(e: &mut Engine, text: Ptr, set: Ptr) -> Ptr {
-    const TESSAVELOADGAME_FORWARD_STRPBRK_TARGET: u32 = 0x00ec_bf20;
-    e.call(TESSAVELOADGAME_FORWARD_STRPBRK_TARGET, &args![text, set])
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(text), crate::word_as(set)); registers)
         .ptr()
 }
 

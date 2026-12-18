@@ -4131,7 +4131,7 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             )
         );
         let texturing = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x30, |e, block| {
-            e.call(0x00a6_aa40, &args![block]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(block)); registers).u32()
         });
         let held = pointer_get(e, SCREEN_TEXTURE_HOLDER);
         let texture = typed_call!(

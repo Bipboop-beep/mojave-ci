@@ -89,7 +89,6 @@ const MEMCPY: u32 = 0x00ec_44d0;
 const MEMSET: u32 = 0x00ec_61c0;
 const MEMMOVE_S: u32 = 0x00ec_7ce3;
 const STRCHR: u32 = 0x00ec_7690;
-const STRPBRK: u32 = 0x00ec_bf20;
 const SPRINTF: u32 = 0x00ec_623a;
 const FTOL2: u32 = 0x00ec_62c0;
 const EXIT: u32 = 0x00ec_cec5;
@@ -3426,18 +3425,16 @@ pub fn path_after_root(e: &mut Engine, path: u32) -> u32 {
         }
     }
     let mut rest = 0u32;
-    let separator = e.call(STRPBRK, &args![from, TEXT_SEPARATORS]).u32();
+    let separator = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(from), crate::word_as(TEXT_SEPARATORS)); registers).u32();
     if separator != 0 {
         rest = separator.wrapping_add(1);
         if rest == path.wrapping_add(1)
-            && e.call(STRPBRK, &args![rest, TEXT_SEPARATORS]).u32() == rest
+            && engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest), crate::word_as(TEXT_SEPARATORS)); registers).u32() == rest
         {
-            rest = e
-                .call(STRPBRK, &args![rest.wrapping_add(1), TEXT_SEPARATORS])
+            rest = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest.wrapping_add(1)), crate::word_as(TEXT_SEPARATORS)); registers)
                 .u32();
             if rest != 0 {
-                rest = e
-                    .call(STRPBRK, &args![rest.wrapping_add(1), TEXT_SEPARATORS])
+                rest = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(rest.wrapping_add(1)), crate::word_as(TEXT_SEPARATORS)); registers)
                     .u32();
             }
             if rest != 0 {

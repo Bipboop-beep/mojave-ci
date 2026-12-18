@@ -26,7 +26,6 @@ const GET_CURRENT_DIRECTORY_A: u32 = 0x00fd_f0c0;
 const GET_LAST_ERROR: u32 = 0x00fd_f094;
 /// `strpbrk` (`00ecbf20`), `strrchr` (`00ec6e30`), `_mbsicmp` (`00ec858a`), `__calloc_crt`
 /// (`00ed0d24`) and `free` (`00ecd291`, overridable), cdecl.
-const STRPBRK: u32 = 0x00ec_bf20;
 const STRRCHR: u32 = 0x00ec_6e30;
 const CALLOC_CRT: u32 = 0x00ed_0d24;
 const FREE: u32 = 0x00ec_d291;
@@ -119,7 +118,7 @@ pub fn mbspbrk_l(e: &mut Engine, string: Ptr, control: Ptr, locale: u32) -> Ptr 
         locale_update(e, update, locale);
         let mbc = mbcinfo(e, update);
         if e.mem.u32(mbc.wrapping_add(MBC_IS_MULTIBYTE)) == 0 {
-            let found = e.call(STRPBRK, &args![string, control]).u32();
+            let found = engine_core::typed_call!(crate::nimain::FAMILY, 0x00ec_bf20, crate::nimain::string::strpbrk(e, crate::word_as(string), crate::word_as(control)); registers).u32();
             release(e, update);
             return Ptr::new(found);
         }

@@ -116,8 +116,6 @@ const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-const TEXTURE_MAP_CONSTRUCT: u32 = 0x00a6_9e00;
-const TEXTURING_PROPERTY_CONSTRUCT: u32 = 0x00a6_aa40;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
@@ -599,10 +597,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
             0
         } else {
             let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, diffuse));
-            e.call(
-                TEXTURE_MAP_CONSTRUCT,
-                &args![memory, texture, 0u32, 3u32, 5u32, 0u32],
-            )
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9e00, crate::nimain::texturing_property::map_construct(e, crate::word_as(memory), crate::word_as(texture), crate::word_as(0u32), crate::word_as(3u32), crate::word_as(5u32), crate::word_as(0u32)); registers)
             .u32()
         };
         let memory = typed_call!(
@@ -613,7 +608,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         let property = if memory == 0 {
             0
         } else {
-            e.call(TEXTURING_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_aa40, crate::nimain::texturing_property::construct(e, crate::word_as(memory)); registers).u32()
         };
         typed_call!(
             crate::scene::FAMILY,
