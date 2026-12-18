@@ -111,7 +111,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));
@@ -311,7 +311,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     if interpolator != 0 {
         release(e, interpolator);
     }
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

@@ -314,7 +314,7 @@ fn build_subpart_geometry(
     let data = if memory == 0 {
         0
     } else {
-        e.call(TRI_SHAPE_DATA_CONSTRUCT, &args![memory]).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_DATA_CONSTRUCT, crate::nimain::tri_shape_data::construct_default(e, crate::word_as(memory)); registers memory).u32()
     };
     let vertex_count = u32::from(e.mem.u16(record + 4));
     let bytes = vertex_count.saturating_mul(12);
@@ -373,7 +373,7 @@ fn build_subpart_geometry(
             crate::word_as(used * 2)
         )
     );
-    e.call(SET_TRIANGLES, &args![data, triangle_count, indices]);
+    engine_core::typed_call!(crate::nimain::FAMILY, SET_TRIANGLES, crate::nimain::tri_shape_data::set_triangles(e, crate::word_as(data), crate::word_as(triangle_count), crate::word_as(indices)); registers data, triangle_count, indices);
     let memory = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -382,7 +382,7 @@ fn build_subpart_geometry(
     let display = if memory == 0 {
         0
     } else {
-        e.call(TRI_SHAPE_CONSTRUCT, &args![memory, data]).u32()
+        engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(memory), crate::word_as(data)); registers memory, data).u32()
     };
     let handle = e
         .call(COLLISION_FIXED_STRING_CREATE, &args![DISPLAY_NAME])
@@ -2077,7 +2077,7 @@ pub fn bhk_ni_collision_object_add_viewer_strings(
             FORMAT_TEXT,
             &args![buffer, 0x20u32, FORMAT_WORLD_OBJECT, body],
         );
-        e.call(NI_GET_VIEWER_STRING_TEXT, &args![NAME_WORLD_OBJECT, buffer])
+        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(NAME_WORLD_OBJECT), crate::word_as(buffer)); registers NAME_WORLD_OBJECT, buffer)
             .u32()
     });
     push_viewer_string(e, array, text);
@@ -2416,7 +2416,7 @@ pub fn bhk_list_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32
         )
     );
     let name = e.mem.u32(NAME_GLOBAL);
-    let text = e.call(COLLISION_NI_GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, COLLISION_NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     push_viewer_string(e, strings, text);
     let count = child_count(e, this.addr());
     let text = e
@@ -2822,7 +2822,7 @@ pub fn bhk_ni_tri_strips_shape_build_display_geometry(
             crate::crt::ni_file::allocate(e, 0xc4u32)
         );
         let display = if memory != 0 {
-            e.call(NI_TRI_STRIPS_CONSTRUCT, &args![memory, data]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_STRIPS_CONSTRUCT, crate::nimain::tri_strips::construct_with_data(e, crate::word_as(memory), crate::word_as(data)); registers memory, data).u32()
         } else {
             0
         };

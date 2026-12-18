@@ -173,7 +173,7 @@ pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         )
     );
     let class_name = e.global::<u32>(ACTION_CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     if size >= u32::from(e.mem.u16(strings.addr() + 8)) {
         let step = u32::from(e.mem.u16(strings.addr() + 0xe));
@@ -490,7 +490,7 @@ pub fn bhk_binary_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: 
         bhk_action_get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(BINARY_ACTION_CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     let capacity = u32::from(e.mem.u16(strings.addr() + 8));
     if size >= capacity {
@@ -796,7 +796,7 @@ pub fn bhk_angular_dashpot_action_get_viewer_strings(e: &mut Engine, this: Ptr, 
         bhk_binary_action_get_viewer_strings(e, this, strings)
     );
     let class_name = e.global::<u32>(DASHPOT_CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     let capacity = u32::from(e.mem.u16(strings.addr() + 8));
     if size >= capacity {

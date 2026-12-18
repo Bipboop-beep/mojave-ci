@@ -867,7 +867,7 @@ pub fn bhk_serializable_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
     e.mem.set_u32(thread + SCOPE_WORD, VALUE);
     e.call(0x00c8_7de0, &args![this, strings]);
     let name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(0x00a7_d330, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
     let size = u32::from(e.mem.u16(array + FIELD_A));
     if size >= u32::from(e.mem.u16(array + FIELD_8)) {
@@ -2529,7 +2529,7 @@ pub fn bhk_sp_collision_object_add_viewer_strings(e: &mut Engine, this: Ptr, str
     e.mem.set_u32(thread + SCOPE_WORD, VALUE);
     e.call(0x00c8_82c0, &args![this, strings]);
     let name = e.mem.u32(CLASS_RTTI);
-    let text = e.call(0x00a7_d330, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
     let size = u32::from(e.mem.u16(array + FIELD_A));
     if size >= u32::from(e.mem.u16(array + FIELD_8)) {
@@ -2755,7 +2755,7 @@ pub fn bhk_force_controller_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
-    e.call(0x00a6_d290, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if ((flags & 1) != 0) && (this.addr() != 0) {
         let distance = u32::from(e.mem.u8(this.addr().wrapping_sub(1)));
         let block = this.addr().wrapping_sub(distance);

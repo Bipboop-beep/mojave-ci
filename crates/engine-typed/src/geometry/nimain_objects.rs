@@ -216,7 +216,7 @@ pub fn tri_strips_data_construct(
 /// lengths and the strip lists cleared and the vtable. Answers `this`.
 pub fn tri_strips_data_default(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(TRI_BASED_GEOM_DATA_DEFAULT, &args![base]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_BASED_GEOM_DATA_DEFAULT, crate::nimain::tri_based_geom_data::construct(e, crate::word_as(base)); registers base);
     e.mem.set_u16(base.wrapping_add(STRIPS), 0);
     e.mem.set_u32(base.wrapping_add(STRIP_LENGTHS), 0);
     e.mem.set_u32(base.wrapping_add(STRIP_LISTS), 0);
@@ -369,7 +369,7 @@ const BASE_COPY_MEMBERS: u32 = 0x00a6_8d40;
 /// copy (`00a68d40`), then the float at +0xC4 through the x87 stack (`FLD`/`FSTP`, a
 /// signalling NaN comes out quiet) and the words +0xC8 to +0xE8 as they are.
 pub fn light_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BASE_COPY_MEMBERS, crate::nimain::dynamic_effect::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning)); registers this, clone, cloning);
     let source = this.addr();
     let target = clone.addr();
     let first = engine_core::x87::x87_quiet_bits(e.mem.u32(source + 0xc4));

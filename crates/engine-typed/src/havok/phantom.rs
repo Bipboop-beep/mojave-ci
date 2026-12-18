@@ -201,7 +201,7 @@ pub fn bhk_aabb_phantom_get_viewer_strings(e: &mut Engine, this: Ptr, strings: P
     let (word, saved) = enter_scope(e);
     e.call(PHANTOM_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.global::<u32>(CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
     let capacity = u32::from(e.mem.u16(strings.addr() + 8));
     if size >= capacity {

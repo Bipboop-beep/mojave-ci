@@ -234,10 +234,10 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let gain = engine_core::x87::x87_quiet_bits(e.mem.u32(object + GAIN));
-        let made = e.call(VIEWER_STRING_FLOAT, &args![GAIN_NAME, gain]).u32();
+        let made = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(GAIN_NAME), crate::word_as(gain)); registers GAIN_NAME, gain).u32();
         append_viewer_string(e, strings, slot, made);
         let text = |e: &mut Engine, value: u32| {
-            let made = e.call(VIEWER_STRING_TEXT, &args![STATE_NAME, value]).u32();
+            let made = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(STATE_NAME), crate::word_as(value)); registers STATE_NAME, value).u32();
             append_viewer_string(e, strings, slot, made);
         };
         let state = e.mem.u32(object + STATE);

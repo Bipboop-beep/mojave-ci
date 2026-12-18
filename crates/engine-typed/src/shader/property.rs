@@ -326,26 +326,26 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let base = this.addr();
     e.call(GET_VIEWER_STRINGS, &args![base, strings]);
     let rtti = e.mem.u32(PROPERTY_RTTI);
-    let string = e.call(VIEWER_STRING, &args![rtti]).u32();
+    let string = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(rtti)); registers rtti).u32();
     add_viewer_string(e, strings, string);
     let value = e.mem.u32(base + ShaderProperty::word_60.off);
-    let string = e.call(VIEWER_STRING_INT, &args![LABEL_60, value]).u32();
+    let string = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_INT, crate::nimain::viewer_strings::i32_value(e, crate::word_as(LABEL_60), crate::word_as(value)); registers LABEL_60, value).u32();
     add_viewer_string(e, strings, string);
     let reference = e.mem.u32(base + ShaderProperty::reference.off);
     if reference != 0 {
         let name = e.call(TEXTURE_NAME, &args![reference]).u32();
         let string = if name != 0 {
-            e.call(VIEWER_STRING_TEXT, &args![LABEL_REFERENCE, name])
+            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(LABEL_REFERENCE), crate::word_as(name)); registers LABEL_REFERENCE, name)
                 .u32()
         } else {
             let reference = e.mem.u32(base + ShaderProperty::reference.off);
-            e.call(VIEWER_STRING_POINTER, &args![LABEL_REFERENCE, reference])
+            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_POINTER, crate::nimain::viewer_strings::ptr_value(e, crate::word_as(LABEL_REFERENCE), crate::word_as(reference)); registers LABEL_REFERENCE, reference)
                 .u32()
         };
         add_viewer_string(e, strings, string);
     }
     if e.vcall(base, 0xcc, &args![]).u32() == 0 {
-        let string = e.call(VIEWER_STRING_FLAG, &args![LABEL_FLAG, 1u32]).u32();
+        let string = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLAG, crate::nimain::viewer_strings::bool_value(e, crate::word_as(LABEL_FLAG), crate::word_as(1u32)); registers LABEL_FLAG, 1u32).u32();
         add_viewer_string(e, strings, string);
     }
     let value = e.mem.u32(base + ShaderProperty::flag_98.off);

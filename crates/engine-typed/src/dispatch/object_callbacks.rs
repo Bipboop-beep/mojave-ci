@@ -223,7 +223,7 @@ fn component_controller_viewer_strings(e: &mut Engine, this: u32, strings: u32, 
         )
     );
     let name = e.mem.u32(rtti);
-    let text = e.call(0x00a7_d330, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     component_append_viewer_string(e, strings, text)
 }
 
@@ -1639,7 +1639,7 @@ pub fn volumetric_fog_shader_property_update_shader_property_viewer_strings(
     const FOG_COLOR_LABEL: u32 = 0x010b_abec;
     e.call(0x00ba_9890, &args![this, strings]);
     let name = e.mem.u32(FOG_RTTI);
-    let text = e.call(0x00a7_d330, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     component_append_viewer_string(e, strings, text);
     let text = e
         .call(0x00a6_9720, &args![this.addr() + FIELD_60, FOG_COLOR_LABEL])
@@ -1728,7 +1728,7 @@ pub fn tall_grass_tri_strips_update_strips_get_viewer_strings(
     const INSTANCE_COUNT_LABEL: u32 = 0x010b_cd98;
     {
         let grass_viewer_strings_this = this.addr();
-        e.call(0x00a7_1e70, &args![grass_viewer_strings_this, strings]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1e70, crate::nimain::tri_strips::get_viewer_strings(e, crate::word_as(grass_viewer_strings_this), crate::word_as(strings)); registers grass_viewer_strings_this, strings);
         let text = e
             .call(
                 0x00a7_fb20,
@@ -1756,7 +1756,7 @@ pub fn tall_grass_tri_shape_update_shape_get_viewer_strings(
     const INSTANCE_COUNT_LABEL: u32 = 0x010b_cd98;
     {
         let grass_viewer_strings_this = this.addr();
-        e.call(0x00a7_4690, &args![grass_viewer_strings_this, strings]);
+        engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4690, crate::nimain::tri_shape::get_viewer_strings(e, crate::word_as(grass_viewer_strings_this), crate::word_as(strings)); registers grass_viewer_strings_this, strings);
         let text = e
             .call(
                 0x00a7_fb20,

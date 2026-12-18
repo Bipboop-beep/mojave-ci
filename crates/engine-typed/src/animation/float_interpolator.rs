@@ -442,7 +442,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let t = this.addr();
     let s = strings.addr();
     let class_name = e.mem.u32(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, s, text);
     let value = x87_quiet_bits(e.mem.u32(t.wrapping_add(VALUE)));
     let text = e

@@ -306,6 +306,6 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         bspline_color::get_viewer_strings(e, this, strings)
     );
     let class_name: u32 = e.global(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
 }

@@ -337,21 +337,7 @@ fn quad_shape(e: &mut Engine, arrays: [u32; 5]) -> u32 {
         return 0;
     }
     let [points, normals, colors, coordinates, triangles] = arrays;
-    e.call(
-        TRI_SHAPE_CONSTRUCT,
-        &args![
-            block,
-            4u32,
-            points,
-            normals,
-            colors,
-            coordinates,
-            1u32,
-            0u32,
-            2u32,
-            triangles
-        ],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(points), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, points, normals, colors, coordinates, 1u32, 0u32, 2u32, triangles)
     .u32()
 }
 

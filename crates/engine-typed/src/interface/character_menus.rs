@@ -5875,7 +5875,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
             activate_on(e, manager, lever);
         }
         let machine = e.get(this, SlotMachineMenu::pSlotMachineGeometry);
-        e.call(SLOTS_START_ANIMATIONS, &args![machine]);
+        engine_core::typed_call!(crate::nimain::FAMILY, SLOTS_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(machine)); registers machine);
     }
     let mut managers = [0u32; 3];
     for (reel, manager) in managers.iter_mut().enumerate() {
@@ -5905,7 +5905,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
             activate_on(e, manager, sequence);
         }
         let geometry = e.mem.u32(base + REEL_GEOMETRY + 4 * reel);
-        e.call(SLOTS_START_ANIMATIONS, &args![geometry]);
+        engine_core::typed_call!(crate::nimain::FAMILY, SLOTS_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(geometry)); registers geometry);
     }
     reset_model_translate(e);
     let camera = typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, this.cast()); inline);
@@ -6747,7 +6747,7 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
         }
     }
     let geometry = e.mem.u32(base + BOOK_GEOMETRY);
-    e.call(BOOK_START_ANIMATIONS, &args![geometry]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BOOK_START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(geometry)); registers geometry);
     while node != 0 {
         if engine_core::typed_call!(
             crate::dispatch::FAMILY,

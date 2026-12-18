@@ -445,7 +445,7 @@ pub fn bhk_collision_object_add_viewer_strings(
         super::shape_resources::bhk_ni_collision_object_add_viewer_strings(e, this.cast(), strings)
     );
     let name = e.mem.u32(COLLISION_OBJECT_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     let flags = e.get(this, BhkCollisionObject::m_uFlags);
     let value = u32::from(flags & 0x20 != 0 && (flags >> 6) & 1 == 0);

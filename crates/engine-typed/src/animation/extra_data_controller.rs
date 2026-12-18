@@ -233,7 +233,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     if interpolator != 0 {
         release(e, interpolator);
     }
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BASE_DESTRUCTOR, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a57330
@@ -247,7 +247,7 @@ pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
         release(e, extra);
         e.mem.set_u32(at.wrapping_add(EXTRA_DATA), 0);
     }
-    e.call(BASE_SET_TARGET, &args![this, target]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BASE_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     if e.mem.u32(at.wrapping_add(TARGET)) != 0 {
         fn_00a57240(e, this);
     }
@@ -319,7 +319,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     let strings = strings.addr();
     e.call(BASE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     add_viewer_string(e, strings, text);
     let extra_name = e.mem.u32(this.addr().wrapping_add(EXTRA_DATA_NAME));
     let text = e

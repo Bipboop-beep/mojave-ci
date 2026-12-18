@@ -635,7 +635,7 @@ pub fn bhk_convex_transform_shape_get_viewer_strings(e: &mut Engine, this: Ptr, 
         super::convex_shape::bhk_convex_shape_get_viewer_strings(e, this, list)
     );
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = e.call(VIEWER_STRING, &args![class_text]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     let source = transform_of(e, this);
     e.with_stack(0x30, |e, local| {

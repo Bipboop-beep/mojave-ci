@@ -765,21 +765,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     let shape = if block == 0 {
         0
     } else {
-        e.call(
-            NI_TRI_SHAPE_CONSTRUCT,
-            &args![
-                block,
-                LOCAL_MAP_VERTEX_COUNT & 0xffff,
-                positions,
-                normals,
-                colours,
-                uvs,
-                1u32,
-                0u32,
-                (LOCAL_MAP_QUAD_COUNT << 1) as u32,
-                indices
-            ],
-        )
+        engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(LOCAL_MAP_VERTEX_COUNT & 0xffff), crate::word_as(positions), crate::word_as(normals), crate::word_as(colours), crate::word_as(uvs), crate::word_as(1u32), crate::word_as(0u32), crate::word_as((LOCAL_MAP_QUAD_COUNT << 1) as u32), crate::word_as(indices)); registers block, LOCAL_MAP_VERTEX_COUNT & 0xffff, positions, normals, colours, uvs, 1u32, 0u32, (LOCAL_MAP_QUAD_COUNT << 1) as u32, indices)
         .u32()
     };
     e.vcall(frame.node, NODE_ATTACH_CHILD_SLOT, &args![shape, 1u32]);

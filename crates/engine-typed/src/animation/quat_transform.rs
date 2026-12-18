@@ -164,7 +164,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(8, |e, slots| {
         let local = slots.addr();
         let argument = local.wrapping_add(4);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![CLASS_NAME_TEXT]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(CLASS_NAME_TEXT)); registers CLASS_NAME_TEXT).u32();
         append_viewer_string(e, strings, local, text);
         if !unset_at(e, t) {
             let text = e

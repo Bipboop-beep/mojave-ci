@@ -363,10 +363,7 @@ fn new_quad_shape(
     if block == 0 {
         return 0;
     }
-    e.call(
-        NI_TRI_SHAPE_CONSTRUCTOR,
-        &args![block, 4u32, vertices, normals, colors, uvs, 1u32, 0u32, 2u32, triangles],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCTOR, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(4u32), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(uvs), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(2u32), crate::word_as(triangles)); registers block, 4u32, vertices, normals, colors, uvs, 1u32, 0u32, 2u32, triangles)
     .u32()
 }
 

@@ -6104,7 +6104,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>, strings: Ptr)
     let array = strings.addr();
     e.call(ENTITY_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.global::<u32>(RIGID_BODY_CLASS_NAME);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, array, text);
     e.with_stack(0x200, |e, area| {
         let cinfo = area.addr();
@@ -6139,7 +6139,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>, strings: Ptr)
         push_viewer_string(e, array, text);
         let float_string = |e: &mut Engine, name: u32, offset: u32| {
             let bits = x87_quiet_bits(e.mem.u32(cinfo + offset));
-            e.call(NI_GET_VIEWER_STRING_FLOAT, &args![name, bits]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(bits)); registers name, bits).u32()
         };
         for (name, offset) in [
             (MASS_NAME, 0xb0),

@@ -403,7 +403,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: This, strings: Ptr<NiTArray>) {
         let buffer = frame.addr() + 4;
         e.call(SKIN_GET_VIEWER_STRINGS, &args![this, strings]);
         let class_name = e.global::<u32>(CLASS_NAME);
-        let text = e.call(VIEWER_STRING_NAME, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_NAME, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let count = e.get(this, DismemberSkinInstance::uiPartitionDataArraySize);
@@ -444,7 +444,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: This, strings: Ptr<NiTArray>) {
                     change
                 ],
             );
-            let text = e.call(VIEWER_STRING_NAME, &args![buffer]).u32();
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_NAME, crate::nimain::viewer_strings::class_name(e, crate::word_as(buffer)); registers buffer).u32();
             let at = e.get(strings, NiTArray::m_usSize);
             if at >= e.get(strings, NiTArray::m_usMaxSize) {
                 let grow = u32::from(e.get(strings, NiTArray::m_usGrowBy));

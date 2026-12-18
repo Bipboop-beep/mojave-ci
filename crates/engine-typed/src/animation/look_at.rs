@@ -1063,7 +1063,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let slot = slot.addr();
         e.mem.set_u32(slot, strings);
         let class_name = e.mem.u32(NI_LOOK_AT_INTERPOLATOR_RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let look_at = e.mem.u32(object.wrapping_add(LOOK_AT));

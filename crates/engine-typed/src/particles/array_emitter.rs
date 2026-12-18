@@ -364,7 +364,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.with_stack(0xc, |e, slots| {
         let first = slots.addr().wrapping_add(8);
         let name = e.global::<u32>(RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
         e.mem.set_u32(first, text);
         typed_call!(
             crate::ai::FAMILY,

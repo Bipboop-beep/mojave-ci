@@ -1047,7 +1047,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         e.mem.set_u32(local, this.addr());
         e.mem.set_u32(argument, strings.addr());
         let class_name = e.mem.u32(NI_BLEND_INTERPOLATOR_RTTI);
-        let text = e.call(VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_viewer_string(e, strings, argument, text);
         let size = u32::from(byte(e, this, ARRAY_SIZE));
         let text = e
@@ -1145,7 +1145,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
                         (0x0109_6a68, ITEM_EASE_SPINNER),
                     ] {
                         let value = x87_quiet_bits(e.mem.u32(entry(e) + field));
-                        let text = e.call(VIEWER_STRING_FLOAT, &args![name, value]).u32();
+                        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value).u32();
                         append_viewer_string(e, strings, local, text);
                     }
                     let interpolator = e.mem.u32(entry(e));

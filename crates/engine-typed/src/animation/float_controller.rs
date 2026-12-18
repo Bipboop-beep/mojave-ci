@@ -81,7 +81,7 @@ fn assign_float_data(e: &mut Engine, controller: u32, new: u32) {
 /// `NiFloatController::LoadBinary` (Xbox PDB): `NiTimeController::LoadBinary`, then the float
 /// data's link ID read from the stream.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.call(STREAM_READ_LINK_ID, &args![stream]);
 }
 
@@ -102,7 +102,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     if data != 0 {
         release(e, data);
     }
-    e.call(BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BASE_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a579f0
@@ -130,7 +130,7 @@ pub fn get_anim(e: &mut Engine, this: Ptr, num_keys: Ptr, key_type: Ptr, key_siz
 /// `NiFloatController::ProcessClone` (Xbox PDB): `NiTimeController::ProcessClone`, then the
 /// float data's `ProcessClone` (slot +0x68) when there is float data.
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
-    e.call(TIME_CONTROLLER_PROCESS_CLONE, &args![this, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     let data = e.mem.u32(this.addr().wrapping_add(FLOAT_DATA));
     if data != 0 {
         e.vcall(data, SLOT_PROCESS_CLONE, &args![cloning]);
@@ -142,7 +142,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
 /// linked object (`NiStream::GetObjectFromLinkID`) becomes the float data (counted, the old one
 /// released, when they differ).
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let data = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     assign_float_data(e, this.addr(), data);
 }
@@ -167,7 +167,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// `NiFloatController::SaveBinary` (Xbox PDB): `NiTimeController::SaveBinary`, then the stream's
 /// `SaveLinkID` (slot +0x30) of the float data.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(TIME_CONTROLLER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let data = e.mem.u32(this.addr().wrapping_add(FLOAT_DATA));
     e.vcall(stream.addr(), SLOT_SAVE_LINK_ID, &args![data]);
 }
@@ -176,7 +176,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 /// `NiFloatController::IsEqual` (Xbox PDB): `NiTimeController::IsEqual`, then the float data's
 /// `IsEqual` (slot +0x5C, with no null check) on the other's float data.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(TIME_CONTROLLER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let data = e.mem.u32(this.addr().wrapping_add(FLOAT_DATA));
@@ -190,10 +190,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 /// clone (`CreateClone`, slot +0x48) becomes the destination's float data (counted, the old one
 /// released, when they differ).
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: Ptr) {
-    e.call(
-        TIME_CONTROLLER_COPY_MEMBERS,
-        &args![this, destination, cloning],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(cloning)); registers this, destination, cloning);
     let data = e.mem.u32(this.addr().wrapping_add(FLOAT_DATA));
     if data == 0 {
         return;
@@ -209,9 +206,9 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: Ptr) {
 /// (+0xA) has reached the capacity (+0x8) the array is grown by the step (+0xE) plus the size
 /// first, then the string is stored at the old size.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, PARENT_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name: u32 = e.global(CLASS_NAME_POINTER);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
     if size >= u32::from(e.mem.u16(strings.addr().wrapping_add(8))) {
         let step = u32::from(e.mem.u16(strings.addr().wrapping_add(0xe)));

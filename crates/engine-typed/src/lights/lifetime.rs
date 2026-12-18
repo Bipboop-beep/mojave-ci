@@ -159,7 +159,7 @@ pub fn set_up_fence(e: &mut Engine, this: Ptr<ShadowSceneLight>) {
             crate::crt::ni_file::allocate(e, 0xc4u32)
         );
         let shape = if block != 0 {
-            e.call(TRI_SHAPE_CONSTRUCT, &args![block, 0u32]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(block), crate::word_as(0u32)); registers block, 0u32).u32()
         } else {
             0
         };

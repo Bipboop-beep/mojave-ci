@@ -247,7 +247,7 @@ pub fn bhk_blend_controller_is_equal(
     this: Ptr<BhkBlendController>,
     other: Ptr<BhkBlendController>,
 ) -> bool {
-    if !e.call(TIME_CONTROLLER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     let count = e.mem.u32(this.addr() + 0x48);
@@ -508,7 +508,7 @@ pub fn fn_00c9ad60(e: &mut Engine, this: Ptr<BhkBlendController>) {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(base))
     );
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00c9add0
@@ -540,7 +540,7 @@ pub fn bhk_blend_controller_clear_force_controller(
 // Typed from 00c9aeb0
 pub fn bhk_blend_controller_construct(e: &mut Engine, this: Ptr<BhkBlendController>) -> Ptr {
     let me = this.addr();
-    e.call(TIME_CONTROLLER_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     let marker = f32::from_bits(x87_quiet_bits(e.mem.u32(MINUS_ONE)));
     e.mem.set_u32(me, 0x010c_6b14);
     e.mem.set_u32(me + 0x40, 0);
@@ -582,7 +582,7 @@ pub fn bhk_blend_controller_save_binary(
     this: Ptr<BhkBlendController>,
     stream: Ptr,
 ) {
-    e.call(TIME_CONTROLLER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let count = e.mem.u32(this.addr() + 0x48);
     // The exe's frame: 0x28 bytes, `this` at +0x10, the size word at +0xc, one key at +0x14
     // and the count in the `stream` argument's own slot at +0x24.
@@ -1132,10 +1132,7 @@ pub fn fn_00c9b970(
     process: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(
-        TIME_CONTROLLER_COPY_MEMBERS,
-        &args![this, destination, process],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(process)); registers this, destination, process);
     let last_index = e.get(this, BhkBlendController::iLastIndex);
     e.set(destination, BhkBlendController::iLastIndex, last_index);
     let count = e.mem.u32(this.addr() + 0x48);
@@ -1169,7 +1166,7 @@ pub fn bhk_blend_controller_load_binary(
     stream: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     // The exe's frame: 0x40 bytes, the size word at +0x18, the key at +0x20 and the count in
     // the `stream` argument's own slot at +0x3c.
     e.with_stack(0x40, |e, frame| {
@@ -1274,7 +1271,7 @@ pub fn bhk_blend_controller_get_viewer_strings(
     strings: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(TIME_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     // The exe's frame: 0xc4 bytes below the 64-byte boundary, the string slot at +0x28 and
     // the 64-byte print buffer at +0x3c, which sits on that boundary.
     e.with_stack(0xc4 + 0x40, |e, raw| {
@@ -1282,7 +1279,7 @@ pub fn bhk_blend_controller_get_viewer_strings(
         let slot = frame + 0x28;
         let buffer = frame + 0x3c;
         let name = e.mem.u32(BLEND_CONTROLLER_RTTI);
-        let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
         e.mem.set_u32(slot, text);
         store_text(e, strings.addr(), slot);
         let count = e.mem.u32(this.addr() + 0x48);

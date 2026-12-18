@@ -38,28 +38,28 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 /// `NiPSysResetOnLoopCtlr::RegisterStreamables`: a jump to `NiTimeController::RegisterStreamables`
 /// (`00a6d0f0`) with the same words.
 pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
-    e.call(0x00a6_d0f0, &args![this, stream]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d0f0, crate::nimain::time_controller::register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).bool()
 }
 
 // Typed from 00c27120
 /// `NiPSysResetOnLoopCtlr::SaveBinary`: a jump to `NiTimeController::SaveBinary` (`00a6d730`) with
 /// the same words.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a6_d730, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d730, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00c283e0
 /// `NiPSysResetOnLoopCtlr::LoadBinary`: a jump to `NiTimeController::LoadBinary` (`00a6d5e0`) with
 /// the same words.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(0x00a6_d5e0, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d5e0, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
 }
 
 // Typed from 00c283f0
 /// `NiPSysResetOnLoopCtlr::IsEqual`: a jump to `NiTimeController::IsEqual` (`00a6cc80`) with the
 /// same words.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    e.call(0x00a6_cc80, &args![this, other]).bool()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cc80, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool()
 }
 
 // Typed from 00c28400
@@ -72,7 +72,7 @@ pub fn get_rtti(_e: &mut Engine) -> u32 {
 /// `NiPSysResetOnLoopCtlr::_scalar_deleting_destructor_`: the time controller's destructor body,
 /// then, with bit 0 of `flags`, the sized delete of 0x38 bytes. Answers `this`.
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(TIME_CONTROLLER_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCTOR, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -95,12 +95,12 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x38u32)
     );
     if block != 0 {
-        e.call(TIME_CONTROLLER_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCTOR, crate::nimain::time_controller::construct(e, crate::word_as(block)); registers block);
         let no_time = super::data::quiet(e.global::<u32>(NO_TIME_FLOAT));
         e.mem.set_u32(block + LAST_SCALED_TIME, no_time);
         e.mem.set_u32(block, VTABLE);
     }
-    e.call(TIME_CONTROLLER_COPY_MEMBERS, &args![this, block, process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(block), crate::word_as(process)); registers this, block, process);
     Ptr::new(block)
 }
 
@@ -162,8 +162,8 @@ pub fn target_is_required_type(e: &mut Engine, this: Ptr<NiTimeController>) -> b
 /// `NiPSysResetOnLoopCtlr::GetViewerStrings`: the time controller's strings, then the class name
 /// appended.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(TIME_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
 }

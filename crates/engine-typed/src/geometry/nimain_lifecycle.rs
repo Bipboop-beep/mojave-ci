@@ -27,7 +27,7 @@ const INSTANCE_SLOT: u32 = 0x011f_4ab4;
 // Typed from 00a7e930
 /// Stores what the builder `00a59b50` answers in `011f4aa8`.
 pub fn build_object(e: &mut Engine) {
-    let result = e.call(BUILD_OBJECT, &args![]).u32();
+    let result = engine_core::typed_call!(crate::nimain::FAMILY, BUILD_OBJECT, crate::nimain::point3_xenon::build_sqrt_table(e); registers).u32();
     e.mem.set_u32(BUILT_OBJECT_SLOT, result);
 }
 
@@ -568,7 +568,7 @@ pub fn shutdown_module(e: &mut Engine) {
         e.call(UNREGISTER_NAME, &args![name]);
     }
     e.call(0x00a9_fda0, &[]);
-    e.call(0x00a9_28b0, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_28b0, crate::nimain::texture_effect::sdm_shutdown(e); registers);
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_cf60, crate::nimain::alpha_property::release_default(e); registers);
     typed_call!(
         crate::nimain::FAMILY,
@@ -590,8 +590,8 @@ pub fn shutdown_module(e: &mut Engine) {
         0x00a7_6b30,
         crate::nimain::image_converter::shutdown_default(e)
     );
-    e.call(0x00a6_32b0, &[]);
-    e.call(0x00a6_2ae0, &[]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_32b0, crate::nimain::misc::destroy_shutdown_objects(e); registers);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_2ae0, crate::nimain::misc::clear_renderer_instance(e); registers);
     e.call(0x00a9_1930, &[]);
     e.call(0x00a6_2280, &[]);
     typed_call!(

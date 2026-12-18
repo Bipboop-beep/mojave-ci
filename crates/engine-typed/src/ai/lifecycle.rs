@@ -553,7 +553,7 @@ pub fn message_pool_base_constructor(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bsplayerdistancecheckcontroller_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0108_67fc;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x00a6_d290, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 008d1720
@@ -606,7 +606,7 @@ pub fn bsplayerdistancecheckcontroller_invoke_get_callback(
             crate::word_as(check_distance)
         )
     );
-    e.call(0x00a6_cfe0, &args![this, clone, cloning_process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_cfe0, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(clone), crate::word_as(cloning_process)); registers this, clone, cloning_process);
 }
 
 // Typed from 008d43a0

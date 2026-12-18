@@ -154,7 +154,7 @@ pub fn bhk_convex_shape_get_viewer_strings(e: &mut Engine, this: Ptr, list: u32)
     let old = enter_scope(e);
     e.call(SPHERE_REP_SHAPE_GET_VIEWER_STRINGS, &args![this, list]);
     let class_text = e.global::<u32>(CLASS_TEXT);
-    let text = e.call(VIEWER_STRING, &args![class_text]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);
     let radius = f32::from_bits(radius_bits(e, this));
     let scaled = radius * e.global::<f32>(RADIUS_SCALE);

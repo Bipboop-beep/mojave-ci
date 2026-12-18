@@ -292,7 +292,7 @@ pub fn bhk_bv_tree_shape_get_viewer_strings(
     let scope = enter_scope(e);
     e.call(SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
     let name = e.mem.u32(BV_TREE_SHAPE_RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     store_text(e, strings.addr(), text);
     let wrapped = wrapped_shape(e, this.addr());
     if wrapped != 0 {

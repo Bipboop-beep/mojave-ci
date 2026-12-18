@@ -793,7 +793,7 @@ pub fn c_filter_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             .u32();
         store_text(e, array, slot);
     } else if (info >> 0xf) & 1 != 0 {
-        slot = e.call(VIEWER_STRING_OF_INT, &args![LABEL_PART, part]).u32();
+        slot = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_OF_INT, crate::nimain::viewer_strings::u32_value(e, crate::word_as(LABEL_PART), crate::word_as(part)); registers LABEL_PART, part).u32();
         store_text(e, array, slot);
     }
     for (label, shift) in [(LABEL_NO_COLLISION, 0xe), (LABEL_SCALED, 0xd)] {

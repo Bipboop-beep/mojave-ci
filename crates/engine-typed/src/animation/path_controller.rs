@@ -182,7 +182,7 @@ fn flags_byte(e: &Engine, this: Ptr) -> u8 {
 /// `NiTimeController::ProcessClone`, then the path and percentage data's own (slot +0x68) when
 /// present.
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
-    e.call(TIME_CONTROLLER_PROCESS_CLONE, &args![this, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     for field in [PATH_DATA, PERCENT_DATA] {
         let object = e.mem.u32(this.addr().wrapping_add(field));
         if object != 0 {
@@ -260,7 +260,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) -> u32 {
             release(e, object);
         }
     }
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00a49e10
@@ -345,7 +345,7 @@ pub fn length(e: &mut Engine, this: Ptr, first: u32, second: u32, ratio: f32) ->
 /// 0 and 1, the bank direction, flag bits 2 to 5, the bank angle, the smoothing, the follow axis
 /// and flag bit 6 (floats by `FUCOMPP`: a NaN is never equal).
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(TIME_CONTROLLER_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_IS_EQUAL, crate::nimain::time_controller::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).bool() {
         return false;
     }
     for field in [PATH_DATA, PERCENT_DATA] {
@@ -671,7 +671,7 @@ pub fn segment(
 /// objects (`00a645b0`, twice). The count word is the stream argument's own stack slot.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let t = this.addr();
-    e.call(TIME_CONTROLLER_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LOAD_BINARY, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.with_stack(8, |e, slots| {
         let local = slots.addr();
         let count = local + 4;
@@ -701,7 +701,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// `m_fMaxCurvature`.
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let t = this.addr();
-    e.call(TIME_CONTROLLER_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_LINK_OBJECT, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let path = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     assign_counted(e, t + PATH_DATA, path);
     let percentage = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
@@ -738,7 +738,7 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
 /// the percentage data.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let t = this.addr();
-    e.call(TIME_CONTROLLER_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SAVE_BINARY, crate::nimain::time_controller::save_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.with_stack(4, |e, count| {
         let count = count.addr();
         transfer(e, WRITE, stream, t + FLAGS, (2, count));
@@ -856,10 +856,7 @@ pub fn update(e: &mut Engine, this: Ptr, update: u32) {
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
     let from = this.addr();
     let to = destination.addr();
-    e.call(
-        TIME_CONTROLLER_COPY_MEMBERS,
-        &args![this, destination, cloning],
-    );
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_COPY_MEMBERS, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(destination), crate::word_as(cloning)); registers this, destination, cloning);
     let flags = e.mem.u16(from + FLAGS);
     e.mem.set_u16(to + FLAGS, flags);
     for (offset, field) in [(PATH_DATA, PATH_DATA), (PERCENT_DATA, PERCENT_DATA)] {
@@ -927,7 +924,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
 /// smoothing and curvature 0, flags 3, total length -1 (`01012054`), indices 0, bank direction
 /// 1, follow axis 0, no partial lengths.
 fn init_path_controller(e: &mut Engine, object: u32) {
-    e.call(TIME_CONTROLLER_CONSTRUCT, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_CONSTRUCT, crate::nimain::time_controller::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object, VTABLE);
     e.mem.set_u32(object + PATH_DATA, 0);
     e.mem.set_u32(object + PERCENT_DATA, 0);
@@ -968,9 +965,9 @@ pub fn create(e: &mut Engine) -> Ptr {
 /// record at `011f3f80`) appended: the array grown by its step when full, then `SetAt` at the old
 /// size with the address of the string's stack word.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    e.call(TIME_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_GET_VIEWER_STRINGS, crate::nimain::time_controller::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings + 0xa));
     if size >= u32::from(e.mem.u16(strings + 8)) {
         let step = u32::from(e.mem.u16(strings + 0xe));

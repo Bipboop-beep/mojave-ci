@@ -214,7 +214,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         shape::get_viewer_strings(e, this.cast(), strings)
     );
     let type_name = e.mem.u32(TYPE_NAME_WORD);
-    let first = e.call(GET_VIEWER_STRING, &args![type_name]).u32();
+    let first = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name).u32();
     add_viewer_string(e, strings, first);
     let second = e
         .call(

@@ -480,7 +480,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, strings
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let class_name = e.global::<u32>(RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         append_string(e, strings, slot, text);
         let count = e.get(this, NiTextKeyExtraData::m_uiNumKeys);
         let text = e

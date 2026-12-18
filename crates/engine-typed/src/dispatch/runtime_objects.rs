@@ -1044,7 +1044,7 @@ pub fn get_viewer_strings_update_base_get_viewer_strings(
     const FRAME_BYTES: u32 = 4;
     e.call(0x00b6_90d0, &args![this, strings]);
     let name = e.mem.u32(SPEEDTREE_BILLBOARD_RTTI);
-    let text = e.call(0x00a7_d330, &args![name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let size = u32::from(e.mem.u16(strings.byte_add(M_US_SIZE).addr()));
     let max = u32::from(e.mem.u16(strings.byte_add(M_US_MAX_SIZE).addr()));
     if size >= max {
@@ -3742,7 +3742,7 @@ pub fn bs_attach_points_get_viewer_strings(e: &mut Engine, this: Ptr, list: Ptr)
         let text = locals.addr();
         let buffer = text + FIELD_8;
         let class_name = e.mem.u32(CLASS_NAME_WORD);
-        let line = e.call(0x00a7_d330, &args![class_name]).u32();
+        let line = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(text, line);
         engine_core::typed_call!(
             crate::ai::FAMILY,

@@ -1052,7 +1052,7 @@ pub fn get_rtti_get_ptr(_e: &mut Engine) -> Ptr {
 // Typed from 00c1a480
 pub fn ni_tri_strips_ov2(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
     const VTABLE: u32 = 0x010b_cc90;
-    e.call(0x00a7_1cc0, &args![this, data]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_1cc0, crate::nimain::tri_strips::construct_with_data(e, crate::word_as(this), crate::word_as(data)); registers this, data);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -1072,7 +1072,7 @@ pub fn tall_grass_tri_shape_get_grass_shape_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00c1a660
 pub fn tall_grass_tri_shape_construct(e: &mut Engine, this: Ptr, data: u32) -> Ptr {
     const GRASS_SHAPE_VTABLE: u32 = 0x010b_cdc8;
-    e.call(0x00a7_4480, &args![this, data]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_4480, crate::nimain::tri_shape::construct_with_data(e, crate::word_as(this), crate::word_as(data)); registers this, data);
     e.mem.set_u32(this.addr(), GRASS_SHAPE_VTABLE);
     this
 }

@@ -270,7 +270,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(0x011f_3ec8);
-    let text = e.call(VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         let size = u32::from(e.mem.u16(strings.addr().wrapping_add(0xa)));
@@ -292,7 +292,7 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     if interpolator != 0 {
         release(e, interpolator);
     }
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

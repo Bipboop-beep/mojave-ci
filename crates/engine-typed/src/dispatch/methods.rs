@@ -568,7 +568,7 @@ pub fn ni_interp_controller_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_8: u32 = 8;
     const MASK: u16 = 0xffdf;
     const NI_INTERP_CONTROLLER_VTABLE: u32 = 0x0109_632c;
-    e.call(0x00a6_d220, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d220, crate::nimain::time_controller::construct(e, crate::word_as(this)); registers this);
     let flags = (e.mem.u16(this.addr() + FIELD_8)) & MASK;
     e.mem.set_u16(this.addr() + FIELD_8, flags);
     e.mem.set_u32(this.addr(), NI_INTERP_CONTROLLER_VTABLE);
@@ -932,7 +932,7 @@ pub fn ni_tri_strips_data_install_table_and_call(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(0x00a8_a970, &args![block]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_a970, crate::nimain::tri_based_geom_data::construct(e, crate::word_as(block)); registers block);
     e.mem.set_u16(block + FIELD_44, 0);
     e.mem.set_u32(block + FIELD_48, 0);
     e.mem.set_u32(block + FIELD_4C, 0);
@@ -957,7 +957,7 @@ pub fn ni_tri_shape_data_create_object(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::<()>::NULL;
     }
-    e.call(0x00a8_a970, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a8_a970, crate::nimain::tri_based_geom_data::construct(e, crate::word_as(object)); registers object);
     e.mem.set_u32(object + TRI_LIST_LENGTH, 0);
     e.mem.set_u32(object + TRI_LIST, 0);
     e.mem.set_u32(object + SHARED_NORMALS, 0);
@@ -981,7 +981,7 @@ pub fn ni_tri_shape_dynamic_data_install_table_and_call(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    e.call(0x00a7_b690, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_b690, crate::nimain::tri_shape_data::construct_default(e, crate::word_as(object)); registers object);
     e.mem.set_u16(object + SHORT_58, 0);
     e.mem.set_u32(object, TRI_SHAPE_DYNAMIC_DATA_VTABLE);
     e.mem.set_u16(object + SHORT_5A, 0);
@@ -1792,7 +1792,7 @@ pub fn interlocked_decrement_destruct_2(e: &mut Engine, this: Ptr) -> u32 {
             e.vcall(object, SLOT, &args![]);
         }
     }
-    e.call(0x00a6_d290, &args![this]).u32()
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d290, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 00c65710

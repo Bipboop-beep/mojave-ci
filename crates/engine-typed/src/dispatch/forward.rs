@@ -5460,7 +5460,7 @@ pub fn filetime_forward_to_member_import_compare_file_time(
 // Typed from 00a2f8a0
 pub fn forward_27(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
     const FORWARD_27_TARGET: u32 = 0x00a6_cfe0;
-    e.call(FORWARD_27_TARGET, &args![this, first, second]);
+    engine_core::typed_call!(crate::nimain::FAMILY, FORWARD_27_TARGET, crate::nimain::time_controller::copy_members(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); registers this, first, second);
 }
 
 // Typed from 00a57620
@@ -5596,17 +5596,14 @@ pub fn tall_grass_tri_strips_forward_strips_create_clone(
     process: u32,
 ) -> u32 {
     const TALL_GRASS_TRI_STRIPS_FORWARD_STRIPS_CREATE_CLONE_TARGET: u32 = 0x00a7_1db0;
-    e.call(
-        TALL_GRASS_TRI_STRIPS_FORWARD_STRIPS_CREATE_CLONE_TARGET,
-        &args![this, process],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, TALL_GRASS_TRI_STRIPS_FORWARD_STRIPS_CREATE_CLONE_TARGET, crate::nimain::tri_strips::create_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process)
     .u32()
 }
 
 // Typed from 00c1a630
 pub fn forward_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     const FORWARD_SHAPE_CREATE_CLONE_TARGET: u32 = 0x00a7_4640;
-    e.call(FORWARD_SHAPE_CREATE_CLONE_TARGET, &args![this, process])
+    engine_core::typed_call!(crate::nimain::FAMILY, FORWARD_SHAPE_CREATE_CLONE_TARGET, crate::nimain::tri_shape::create_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process)
         .u32()
 }
 

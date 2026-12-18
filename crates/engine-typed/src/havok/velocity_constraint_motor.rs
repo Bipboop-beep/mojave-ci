@@ -44,7 +44,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn get_viewer_strings(e: &mut Engine, _this: u32, list: u32) {
     let old = enter_scope(e);
     let description = e.global::<u32>(VIEWER_TYPE);
-    let text = e.call(VIEWER_STRING, &args![description]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(description)); registers description).u32();
     add_viewer_string(e, list, text);
     leave_scope(e, old);
 }

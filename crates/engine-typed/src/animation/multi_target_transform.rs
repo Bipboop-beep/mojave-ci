@@ -286,7 +286,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(targets))
     );
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![object]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(object)); registers object);
 }
 
 // Typed from 00a2fd40
@@ -580,7 +580,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, process: Ptr) {
 /// its target is set, the target's clone from the same map (or 0 when not found) is stored at the
 /// same index of the clone's target table. The lookup's result word is kept between targets.
 pub fn process_clone(e: &mut Engine, this: Ptr, process: Ptr) {
-    e.call(TIME_CONTROLLER_PROCESS_CLONE, &args![this, process]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(process)); registers this, process);
     e.with_stack(4, |e, found| {
         let map = e.mem.u32(process.addr());
         e.call(CLONE_MAP_GET_AT, &args![map, this, found]);
@@ -857,7 +857,7 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(INTERP_CONTROLLER_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.mem.u32(RTTI);
-    let text = e.call(GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     append_viewer_string(e, strings.addr(), text);
     let count = u32::from(e.mem.u16(this.addr().wrapping_add(COUNT)));
     let text = e

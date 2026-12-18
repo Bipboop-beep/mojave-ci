@@ -390,7 +390,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, target: u32, value: Ptr) -> 
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(0x00a3_8080, &args![this, strings]);
     let class_name: u32 = e.global(RTTI);
-    let text = e.call(0x00a7_d330, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let text = e
         .call(

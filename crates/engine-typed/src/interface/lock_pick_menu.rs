@@ -1486,7 +1486,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
             );
         }
-        e.call(START_ANIMATIONS, &args![lock]);
+        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(lock)); registers lock);
     }
     let pick_manager = e
         .call(GET_CONTROLLER, &args![pick, CONTROLLER_MANAGER_TYPE])
@@ -1529,7 +1529,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
             );
         }
-        e.call(START_ANIMATIONS, &args![pick]);
+        engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(pick)); registers pick);
     }
     let camera = typed_call!(
         super::FAMILY,

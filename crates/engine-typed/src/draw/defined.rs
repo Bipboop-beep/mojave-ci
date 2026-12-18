@@ -223,7 +223,7 @@ fn defined_constant_now(
             if map != 0 {
                 let transform = e.global::<u32>(map.wrapping_add(0xc));
                 if transform != 0 {
-                    matrix = e.call(UPDATE_MATRIX, &args![transform]).u32();
+                    matrix = engine_core::typed_call!(crate::nimain::FAMILY, UPDATE_MATRIX, crate::nimain::texture_transform::update_matrix(e, crate::word_as(transform)); registers transform).u32();
                     (inverse, transpose) = flags(first);
                 }
             }

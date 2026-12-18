@@ -4980,7 +4980,7 @@ pub fn surgery_menu_set_animation(e: &mut Engine, this: Ptr, animation: u32) {
     }
     let me = e.mem.u32(SURGERY_MENU_ME);
     let frame = e.mem.u32(me + FIELD_E0);
-    e.call(0x00a6_d2d0, &args![frame]);
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d2d0, crate::nimain::time_controller::start_animations(e, crate::word_as(frame)); registers frame);
 }
 
 // Typed from 007e6320

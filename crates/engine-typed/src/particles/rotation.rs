@@ -278,15 +278,15 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     e.call(MODIFIER_GET_VIEWER_STRINGS, &args![this, strings]);
     let class_name = e.global::<u32>(RTTI);
-    let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+    let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     push_viewer_string(e, strings, text);
     let float_string = |e: &mut Engine, name: u32, value: u32| {
         let value = super::data::quiet(value);
-        e.call(NI_GET_VIEWER_STRING_FLOAT, &args![name, value])
+        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_FLOAT, crate::nimain::viewer_strings::f32_value(e, crate::word_as(name), crate::word_as(value)); registers name, value)
             .u32()
     };
     let bool_string = |e: &mut Engine, name: u32, value: u8| {
-        e.call(NI_GET_VIEWER_STRING_BOOL, &args![name, u32::from(value)])
+        engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING_BOOL, crate::nimain::viewer_strings::bool_value(e, crate::word_as(name), crate::word_as(u32::from(value))); registers name, u32::from(value))
             .u32()
     };
     for (name, field) in [(NAME_SPEED, SPEED), (NAME_SPEED_VARIATION, SPEED_VAR)] {

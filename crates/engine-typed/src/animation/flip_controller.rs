@@ -453,7 +453,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     if interpolator != 0 {
         release(e, interpolator);
     }
-    e.call(BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, BASE_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a4f5e0

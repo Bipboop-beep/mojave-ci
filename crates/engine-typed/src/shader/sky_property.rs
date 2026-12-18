@@ -408,11 +408,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         let element = frame.addr();
         let buffer = frame.addr() + 4;
         let name = word(e, RTTI);
-        let text = e.call(VIEWER_STRING_NAME, &args![name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_NAME, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
         add_viewer_string(e, strings, element, text);
 
         let kind = word(e, base + SkyShaderProperty::so_type.off);
-        let text = e.call(VIEWER_STRING_INT, &args![SO_TYPE_LABEL, kind]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_INT, crate::nimain::viewer_strings::i32_value(e, crate::word_as(SO_TYPE_LABEL), crate::word_as(kind)); registers SO_TYPE_LABEL, kind).u32();
         add_viewer_string(e, strings, element, text);
 
         let blend = word(e, base + SkyShaderProperty::blend_texture.off);
@@ -437,11 +437,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         let map = word(e, base + SkyShaderProperty::sp_base_map.off);
         let map_name = e.call(GET_TEXTURE_NAME, &args![map]).u32();
         let text = if map_name != 0 {
-            e.call(VIEWER_STRING_TEXT, &args![BASE_TEXTURE_LABEL, map_name])
+            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(BASE_TEXTURE_LABEL), crate::word_as(map_name)); registers BASE_TEXTURE_LABEL, map_name)
                 .u32()
         } else {
             let map = word(e, base + SkyShaderProperty::sp_base_map.off);
-            e.call(VIEWER_STRING_POINTER, &args![BASE_TEXTURE_LABEL, map])
+            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_POINTER, crate::nimain::viewer_strings::ptr_value(e, crate::word_as(BASE_TEXTURE_LABEL), crate::word_as(map)); registers BASE_TEXTURE_LABEL, map)
                 .u32()
         };
         add_viewer_string(e, strings, element, text);

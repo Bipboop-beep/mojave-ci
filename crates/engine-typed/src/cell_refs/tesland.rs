@@ -2646,23 +2646,7 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
         let colors = e.mem.u32(data.wrapping_add(LoadedLandData::ppColorsA.off));
         let colors = element(e, colors, block);
         let strip_length = u32::from(e.mem.u16(lengths));
-        e.call(
-            TRI_STRIPS_CONSTRUCT,
-            &args![
-                memory,
-                QUADRANT_VERTICES,
-                vertices,
-                normals,
-                colors,
-                coordinates,
-                1u32,
-                0u32,
-                strip_length.wrapping_sub(2),
-                1u32,
-                lengths,
-                indices
-            ],
-        )
+        engine_core::typed_call!(crate::nimain::FAMILY, TRI_STRIPS_CONSTRUCT, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(memory), crate::word_as(QUADRANT_VERTICES), crate::word_as(vertices), crate::word_as(normals), crate::word_as(colors), crate::word_as(coordinates), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(strip_length.wrapping_sub(2)), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers memory, QUADRANT_VERTICES, vertices, normals, colors, coordinates, 1u32, 0u32, strip_length.wrapping_sub(2), 1u32, lengths, indices)
         .u32()
     };
     e.with_stack(12, |e, offset| {

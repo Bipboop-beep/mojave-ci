@@ -192,8 +192,8 @@ pub fn transform_construct(
 /// and the dirty byte set.
 pub fn transform_load(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(POINT_LOAD, &args![base, stream]);
-    e.call(POINT_LOAD, &args![base + SCALE, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, POINT_LOAD, crate::nimain::misc::load_point2_binary(e, crate::word_as(base), crate::word_as(stream)); registers base, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, POINT_LOAD, crate::nimain::misc::load_point2_binary(e, crate::word_as(base + SCALE), crate::word_as(stream)); registers base + SCALE, stream);
     e.with_stack(8, |e, locals| {
         let size = locals.addr();
         let method = locals.addr() + 4;
@@ -209,7 +209,7 @@ pub fn transform_load(e: &mut Engine, this: Ptr, stream: Ptr) {
         let value = e.mem.u32(method);
         e.mem.set_u32(base + METHOD, value);
     });
-    e.call(POINT_LOAD, &args![base + CENTER, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, POINT_LOAD, crate::nimain::misc::load_point2_binary(e, crate::word_as(base + CENTER), crate::word_as(stream)); registers base + CENTER, stream);
     e.mem.set_u8(base + MATRIX_DIRTY, 1);
 }
 
@@ -251,8 +251,8 @@ pub fn transform_differs(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
 /// argument's own word), then the center through the point saver.
 pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
     let base = this.addr();
-    e.call(POINT_SAVE, &args![base, stream]);
-    e.call(POINT_SAVE, &args![base + SCALE, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, POINT_SAVE, crate::nimain::misc::save_point2_binary(e, crate::word_as(base), crate::word_as(stream)); registers base, stream);
+    engine_core::typed_call!(crate::nimain::FAMILY, POINT_SAVE, crate::nimain::misc::save_point2_binary(e, crate::word_as(base + SCALE), crate::word_as(stream)); registers base + SCALE, stream);
     e.with_stack(4, |e, count| {
         let count = count.addr();
         e.mem.set_u32(count, stream.addr());
@@ -267,7 +267,7 @@ pub fn transform_save(e: &mut Engine, this: Ptr, stream: Ptr) {
             e.mem.set_u32(output + 4, position.wrapping_add(done));
         }
     });
-    e.call(POINT_SAVE, &args![base + CENTER, stream]);
+    engine_core::typed_call!(crate::nimain::FAMILY, POINT_SAVE, crate::nimain::misc::save_point2_binary(e, crate::word_as(base + CENTER), crate::word_as(stream)); registers base + CENTER, stream);
 }
 
 // Typed from 00a74cb0

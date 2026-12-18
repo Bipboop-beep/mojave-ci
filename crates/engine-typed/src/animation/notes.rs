@@ -212,7 +212,7 @@ pub fn note_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d6e0, crate::nimain::object::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings)); registers this, strings);
     e.with_stack(4, |e, slot| {
         let time = x87_quiet_bits(e.mem.u32(this.addr().wrapping_add(TIME)));
-        let text = e.call(0x00a7_d550, &args![0x0109_7e74u32, time]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e, crate::word_as(0x0109_7e74u32), crate::word_as(time)); registers 0x0109_7e74u32, time).u32();
         append_string(e, strings, slot, text);
         if e.mem.u32(this.addr().wrapping_add(8)) == 1 {
             let grab = e

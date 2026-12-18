@@ -1745,21 +1745,7 @@ fn new_tri_shape(
     if block == 0 {
         return 0;
     }
-    e.call(
-        NI_TRI_SHAPE_CONSTRUCT,
-        &args![
-            block,
-            vertex_count,
-            vertices,
-            0u32,
-            colors,
-            0u32,
-            0u32,
-            0u32,
-            triangle_count,
-            triangles
-        ],
-    )
+    engine_core::typed_call!(crate::nimain::FAMILY, NI_TRI_SHAPE_CONSTRUCT, crate::nimain::tri_shape::construct_from_arrays(e, crate::word_as(block), crate::word_as(vertex_count), crate::word_as(vertices), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(triangle_count), crate::word_as(triangles)); registers block, vertex_count, vertices, 0u32, colors, 0u32, 0u32, 0u32, triangle_count, triangles)
     .u32()
 }
 

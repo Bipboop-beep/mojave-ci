@@ -919,7 +919,7 @@ pub fn hk_constraint_cinfo_get_viewer_strings(
     ] {
         let text = e.with_stack(0x20, |e, buffer| {
             e.call(FORMAT_TEXT, &args![buffer, 0x20u32, 0x010c_4430u32, entity]);
-            e.call(VIEWER_STRING_TEXT, &args![label, buffer]).u32()
+            engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING_TEXT, crate::nimain::viewer_strings::str_value(e, crate::word_as(label), crate::word_as(buffer)); registers label, buffer).u32()
         });
         add_viewer_string(e, list, text);
     }

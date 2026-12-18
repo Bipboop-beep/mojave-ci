@@ -2298,7 +2298,7 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
             );
             let model = e.mem.u32(base + set.model);
-            e.call(START_ANIMATIONS, &args![model]);
+            engine_core::typed_call!(crate::nimain::FAMILY, START_ANIMATIONS, crate::nimain::time_controller::start_animations(e, crate::word_as(model)); registers model);
         }
         update_table_model_at(e, ebp - 0x1c);
     });

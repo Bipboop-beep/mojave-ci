@@ -434,10 +434,10 @@ pub fn queue_update_task(e: &mut Engine, this: Ptr, task: u32, priority: u32) ->
 /// with morph data, slot `0xec` runs and the bound-calculated flag (+0x43) is set.
 pub fn set_target(e: &mut Engine, this: Ptr, target: Ptr) {
     if e.vcall(target.addr(), SLOT_TARGET_CHECK, &args![]).u32() == 0 {
-        e.call(TIME_CONTROLLER_SET_TARGET, &args![this, 0u32]);
+        engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(0u32)); registers this, 0u32);
         return;
     }
-    e.call(TIME_CONTROLLER_SET_TARGET, &args![this, target]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_SET_TARGET, crate::nimain::time_controller::set_target(e, crate::word_as(this), crate::word_as(target)); registers this, target);
     if e.mem.u32(this.addr().wrapping_add(MORPH_DATA)) != 0 {
         e.vcall(this.addr(), SLOT_AFTER_DATA, &args![]);
         e.mem.set_u8(this.addr().wrapping_add(BOUND_CALCULATED), 1);
@@ -692,7 +692,7 @@ pub fn calculate_morph_bound(e: &mut Engine, this: Ptr) {
 /// each item's interpolator's process clone (slot `0x68`) for the items up to the interpolator
 /// count (a 16-bit index).
 pub fn process_clone(e: &mut Engine, this: Ptr, cloning: u32) {
-    e.call(TIME_CONTROLLER_PROCESS_CLONE, &args![this, cloning]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_PROCESS_CLONE, crate::nimain::time_controller::process_clone(e, crate::word_as(this), crate::word_as(cloning)); registers this, cloning);
     let this = this.addr();
     let mut counter = 0u32;
     if interpolator_count(e, this) == 0 {
@@ -883,7 +883,7 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
     if data != 0 {
         release(e, data);
     }
-    e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(crate::nimain::FAMILY, TIME_CONTROLLER_DESTRUCT, crate::nimain::time_controller::destruct(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a3afe0
@@ -1129,7 +1129,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
         let value_word = frame + 0x2c;
         let buffer = frame + 0x38;
         let class_name = e.mem.u32(NI_GEOM_MORPHER_CONTROLLER_RTTI);
-        let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, NI_GET_VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
         e.mem.set_u32(slot, text);
         add_viewer_string(e, strings, slot);
         let data = e.mem.u32(this.wrapping_add(MORPH_DATA));

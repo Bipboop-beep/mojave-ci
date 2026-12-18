@@ -283,7 +283,7 @@ const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     e.call(PP_LIGHTING_VIEWER_STRINGS, &args![this, strings]);
     let rtti = e.mem.u32(RTTI);
-    let string = e.call(VIEWER_STRING, &args![rtti]).u32();
+    let string = engine_core::typed_call!(crate::nimain::FAMILY, VIEWER_STRING, crate::nimain::viewer_strings::class_name(e, crate::word_as(rtti)); registers rtti).u32();
     let index = u32::from(e.mem.u16(strings + 0xa));
     if index >= u32::from(e.mem.u16(strings + 8)) {
         let grow = u32::from(e.mem.u16(strings + 0xe));

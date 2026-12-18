@@ -5016,23 +5016,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
         let geometry = if strips_block == 0 {
             0
         } else {
-            e.call(
-                TRI_STRIPS_CONSTRUCT,
-                &args![
-                    strips_block,
-                    SPHERE_VERTICES,
-                    points,
-                    0u32,
-                    colors,
-                    0u32,
-                    0u32,
-                    0u32,
-                    0x6eu32,
-                    1u32,
-                    lengths,
-                    indices
-                ],
-            )
+            engine_core::typed_call!(crate::nimain::FAMILY, TRI_STRIPS_CONSTRUCT, crate::nimain::tri_strips::construct_with_arrays(e, crate::word_as(strips_block), crate::word_as(SPHERE_VERTICES), crate::word_as(points), crate::word_as(0u32), crate::word_as(colors), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0x6eu32), crate::word_as(1u32), crate::word_as(lengths), crate::word_as(indices)); registers strips_block, SPHERE_VERTICES, points, 0u32, colors, 0u32, 0u32, 0u32, 0x6eu32, 1u32, lengths, indices)
             .u32()
         };
         let property_block = engine_core::typed_call!(
