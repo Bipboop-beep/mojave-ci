@@ -63,7 +63,7 @@ pub fn builds_the_height_field_constants(e: &mut Engine, this: Ptr, info: Ptr, f
             bits,
         );
     }
-    let factor = f32::from_bits(store_float(f64::from(e.call(0x00d9_7440, &args![]).f32())));
+    let factor = f32::from_bits(store_float(f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_7440, crate::havok::counted_block_helpers::support_97_the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay_below_0xb_object::the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay_below_0xb(e); registers ).f32())));
     let kept = [0u32, 1, 2, 3].map(|lane| e.mem.f32(me + 0x20 + lane * 4));
     for lane in 0..4 {
         let value = if lane == 1 {

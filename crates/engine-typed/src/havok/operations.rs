@@ -3236,7 +3236,7 @@ pub fn query_offset(e: &mut Engine, this: Ptr, arg: u32) -> f32 {
     const FIELD_20: u32 = 0x20;
     const FIELD_1C: u32 = 0x1c;
     let word = e.mem.u32(arg + FIELD_20);
-    e.call(0x00d9_a070, &args![this, word]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_a070, crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction(e,crate::word_as(this),crate::word_as(word)));
     f32::from_bits(engine_core::x87::x87_quiet_bits(
         e.mem.u32(this.addr() + FIELD_1C),
     ))
@@ -3248,10 +3248,7 @@ pub fn query_offset_2(e: &mut Engine, this: Ptr, arg: u32) -> f32 {
     const STEP: u32 = 4;
     const FIELD_18: u32 = 0x18;
     let word = e.mem.u32(arg + FIELD_C);
-    e.call(
-        0x00d9_a070,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), word],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_a070, crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(word)));
     f32::from_bits(engine_core::x87::x87_quiet_bits(
         e.mem.u32(this.addr() + FIELD_18),
     ))
@@ -3263,10 +3260,7 @@ pub fn query_offset_3(e: &mut Engine, this: Ptr, arg: u32) -> f32 {
     const STEP: u32 = 4;
     const FIELD_4: u32 = 4;
     let word = e.mem.u32(arg + FIELD_C);
-    e.call(
-        0x00d9_a410,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), word],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_a410, crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::the_dispatching_callback_calls_the_function_the_table_picks(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(word)));
     let holder = e.mem.u32(this.addr() + FIELD_C);
     f32::from_bits(engine_core::x87::x87_quiet_bits(
         e.mem.u32(holder + FIELD_4),
@@ -3279,7 +3273,7 @@ pub fn query_offset_4(e: &mut Engine, this: Ptr, arg: u32) -> f32 {
     const FIELD_10: u32 = 0x10;
     const FIELD_4: u32 = 4;
     let word = e.mem.u32(arg + FIELD_20);
-    e.call(0x00d9_a410, &args![this, word]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_a410, crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::the_dispatching_callback_calls_the_function_the_table_picks(e,crate::word_as(this),crate::word_as(word)));
     let holder = e.mem.u32(this.addr() + FIELD_10);
     f32::from_bits(engine_core::x87::x87_quiet_bits(
         e.mem.u32(holder + FIELD_4),

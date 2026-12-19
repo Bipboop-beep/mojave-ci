@@ -1,0 +1,61 @@
+//! Havok counted block helpers in FalloutNV.exe 1.4.0.525.
+use engine_core::prelude::*;
+pub mod quantized_rays_havok;
+pub mod scalar_havok;
+pub mod support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk;
+pub mod support_97_an_element_is_appended_with_the_running_counter_sdk;
+pub mod support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch;
+pub mod support_97_close_vertices_are_welded_into_the_first_of_their_group_geometry;
+pub mod support_97_kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job_link;
+pub mod support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk;
+pub mod support_97_the_elements_end_up_ordered_by_first_second_and_signed_fourth_word_dispatch;
+pub mod support_97_the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay_below_0xb_object;
+pub mod support_97_the_first_cast_records_the_query_and_hands_the_box_utility;
+pub mod support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric;
+pub mod support_97_the_pairs_are_sorted_by_key_and_stay_stable_sdk;
+pub mod support_97_the_parent_takes_larger_first_words_and_smaller_second_words_dispatch;
+pub mod support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch;
+pub mod support_97_the_second_bisection_compares_the_rounded_middle_with_the_step_limit_numeric;
+pub mod support_97_the_sign_test_wants_each_difference_all_negative_zero_or_positive_on_the_masked_lanes_link;
+pub mod support_97_the_tracer_cleans_up_the_library_and_restores_the_base_vtable_dispatch;
+pub mod support_97_the_triple_product_of_three_vectors_vector;
+pub mod support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link;
+pub mod support_97_write_simulation_job_simulation_records;
+pub fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+entry!(0x00d9_65b0,support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::the_counted_block_frees_each_pointer_and_then_itself(Ptr)),
+entry!(0x00d9_6600,support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::the_callback_copies_the_record_and_looks_up_the_table_entry(u32, u32, u32, u32) -> u32),
+entry!(0x00d9_67a0,support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::splits_kind_0xd_by_the_part_size(u32, u32, u32, u32) -> u32),
+entry!(0x00d9_6870,support_97_write_simulation_job_simulation_records::write_simulation_job(u32, u32, u32) -> u32),
+entry!(0x00d9_68e0,support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::answers_one_for_other_kinds_and_for_a_shared_count_above_one(u32, u32, u32, u32) -> u32),
+entry!(0x00d9_6970,support_97_the_counted_block_frees_each_pointer_and_then_itself_sdk::the_queue_helper_builds_the_kind_5_record(u32, u32, u32, u32)),
+entry!(0x00d9_69e0,support_97_kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job_link::kind_4_with_the_flag_byte_makes_a_kind_6_record_and_queues_a_job(u32, u32, u32, u32) -> u32),
+entry!(0x00d9_7440,support_97_the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay_below_0xb_object::the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay_below_0xb() -> f32),
+entry!(0x00d9_74f0,support_97_the_second_bisection_compares_the_rounded_middle_with_the_step_limit_numeric::the_second_bisection_compares_the_rounded_middle_with_the_step_limit() -> f32),
+entry!(0x00d9_84b0,support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_first_cast_records_the_query_and_hands_the_box(Ptr, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
+entry!(0x00d9_8630,support_97_the_sign_test_wants_each_difference_all_negative_zero_or_positive_on_the_masked_lanes_link::the_sign_test_wants_each_difference_all_negative_zero_or_positive_on_the_masked_lanes(u32, u32, u32, u32) -> u32),
+entry!(0x00d9_86c0,support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric::the_loop_walk_finds_what_the_recursive_walk_finds(u32, u32, u32, u32, u32, u32, u32, f32, f32, f32, u32)),
+entry!(0x00d9_8ca0,quantized_rays_havok::cast(u32, u32, u32, u32, u32) ->u32),
+entry!(0x00d9_9570,quantized_rays_havok::packet(u32, u32, u32, u32, u32, u32) ->u32),
+entry!(0x00d9_9fc0,support_97_the_sign_test_wants_each_difference_all_negative_zero_or_positive_on_the_masked_lanes_link::the_wrapper_scans_with_the_bounds_of_its_object(u32, u32, u32, f32, f32, f32, u32)),
+entry!(0x00d9_a070,support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction(Ptr, u32)),
+entry!(0x00d9_a2a0,support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_second_cast_shifts_the_fields_and_ends_in(Ptr, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
+entry!(0x00d9_a410,support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::the_dispatching_callback_calls_the_function_the_table_picks(Ptr, u32)),
+entry!(0x00d9_af30,support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::an_inner_node_takes_the_union_of_its_children_and_tags_them(Ptr, u32, u32, u32)),
+entry!(0x00d9_b450,support_97_the_parent_takes_larger_first_words_and_smaller_second_words_dispatch::the_parent_takes_larger_first_words_and_smaller_second_words(Ptr, u32, u32, u32)),
+entry!(0x00d9_e2b0,scalar_havok::equal_triplet(Ptr, u32, u32) -> u32),
+entry!(0x00d9_e3f0,support_97_an_element_is_appended_with_the_running_counter_sdk::an_element_is_appended_with_the_running_counter(Ptr, u32, u32, u32)),
+entry!(0x00d9_ec40,support_97_the_elements_end_up_ordered_by_first_second_and_signed_fourth_word_dispatch::the_elements_end_up_ordered_by_first_second_and_signed_fourth_word(u32, i32, i32, u32)),
+entry!(0x00da_0010,support_97_the_pairs_are_sorted_by_key_and_stay_stable_sdk::the_pairs_are_sorted_by_key_and_stay_stable(u32, i32, u32)),
+entry!(0x00da_08e0,scalar_havok::hkp_keyframed_rigid_motion_finish_loaded_object(Ptr, u32)),
+entry!(0x00da_0920,scalar_havok::hkp_max_size_motion_finish_loaded_object(Ptr, u32)),
+entry!(0x00da_0c30,support_97_the_triple_product_of_three_vectors_vector::the_signed_volume_of_a_tetrahedron_is_a_sixth_and_an_empty_mesh_is_zero(u32) -> f32),
+entry!(0x00da_0ce0,support_97_the_triple_product_of_three_vectors_vector::the_points_are_moved_by_the_transform_in_place(u32, u32)),
+entry!(0x00da_0d50,support_97_the_triple_product_of_three_vectors_vector::points_snap_to_a_grid_inside_their_bounding_box(u32, i32)),
+entry!(0x00da_0f10,support_97_close_vertices_are_welded_into_the_first_of_their_group_geometry::close_vertices_are_welded_into_the_first_of_their_group(u32, u32, u32, f32)),
+entry!(0x00da_12b0,support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link::weld_rewrites_the_vertices_and_drops_degenerate_triangles(u32, f32, u8, u32, u32)),
+entry!(0x00da_25a0,support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk::a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped(u32, u32) -> u32),
+entry!(0x00da_2840,support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk::the_library_is_loaded_and_its_entry_points_stored_in_order(u32)),
+entry!(0x00da_2930,support_97_the_tracer_cleans_up_the_library_and_restores_the_base_vtable_dispatch::the_tracer_cleans_up_the_library_and_restores_the_base_vtable(u32)),
+]
+}

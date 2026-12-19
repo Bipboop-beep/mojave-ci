@@ -3028,7 +3028,7 @@ pub fn hk_stack_tracer_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(base + OFFSET_6, 1);
     e.mem.set_u32(base, STACK_TRACER_VTABLE);
     e.mem.set_u32(base + OFFSET_8, STACK_TRACER_LOADER_STATE);
-    e.call(0x00da_2840, &args![STACK_TRACER_LOADER_STATE]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_2840, crate::havok::counted_block_helpers::support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skipped_sdk::the_library_is_loaded_and_its_entry_points_stored_in_order(e,crate::word_as(STACK_TRACER_LOADER_STATE)));
     this
 }
 

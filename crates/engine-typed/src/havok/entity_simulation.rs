@@ -3003,10 +3003,7 @@ pub fn hkpaabbtreeworldmanager_destruct(
             e.mem.set_u32(q, RECORD);
             e.mem.set_u32(q + FIELD_24, 0);
             e.mem.set_u32(q + FIELD_80, margin);
-            e.call(
-                0x00d9_84b0,
-                &args![q, tree, word_1, word_2, word_3, word_4, word_5, word_6, word_7],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_84b0, crate::havok::counted_block_helpers::support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_first_cast_records_the_query_and_hands_the_box(e,crate::word_as(q),crate::word_as(tree),crate::word_as(word_1),crate::word_as(word_2),crate::word_as(word_3),crate::word_as(word_4),crate::word_as(word_5),crate::word_as(word_6),crate::word_as(word_7)));
         }
         if e.mem.u8(base + FIELD_24) != 0 {
             let margin = engine_core::x87::x87_quiet_bits(e.mem.u32(QUERY_MARGIN));
@@ -3015,20 +3012,7 @@ pub fn hkpaabbtreeworldmanager_destruct(
             e.mem.set_u32(q, RECORD_2);
             e.mem.set_u32(q + FIELD_4, RECORD_3);
             e.mem.set_u32(q + FIELD_24, 0);
-            e.call(
-                0x00d9_a2a0,
-                &args![
-                    q,
-                    inactive_tree,
-                    word_1,
-                    word_2,
-                    word_3,
-                    word_4,
-                    word_5,
-                    word_6,
-                    word_7
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_a2a0, crate::havok::counted_block_helpers::support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_second_cast_shifts_the_fields_and_ends_in(e,crate::word_as(q),crate::word_as(inactive_tree),crate::word_as(word_1),crate::word_as(word_2),crate::word_as(word_3),crate::word_as(word_4),crate::word_as(word_5),crate::word_as(word_6),crate::word_as(word_7)));
         }
     });
 }
@@ -3061,10 +3045,7 @@ pub fn install_table_and_call(e: &mut Engine, this: Ptr, first: u32, second: u32
         let field = e.mem.u32(this.addr() + FIELD_10);
         e.with_stack(FRAME_BYTES_2, |e, slot| {
             e.mem.set_u32(slot.addr(), third);
-            e.call(
-                0x00d9_8ca0,
-                &args![slot, field, first, first.wrapping_add(STEP_2), local],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_8ca0, crate::havok::counted_block_helpers::quantized_rays_havok::cast(e,crate::word_as(slot),crate::word_as(field),crate::word_as(first),crate::word_as(first.wrapping_add(STEP_2)),crate::word_as(local)));
         });
     });
 }
@@ -3107,16 +3088,7 @@ pub fn install_table_and_call_2(e: &mut Engine, this: Ptr, first: u32, second: u
         let field = e.mem.u32(this.addr() + FIELD_10);
         e.mem.set_u32(s + FIELD_68, 0);
         e.mem.set_u32(s + FIELD_78, 0);
-        e.call(
-            0x00d9_8ca0,
-            &args![
-                s + FIELD_F,
-                field,
-                first,
-                first.wrapping_add(STEP_2),
-                s + FIELD_10
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_8ca0, crate::havok::counted_block_helpers::quantized_rays_havok::cast(e,crate::word_as(s + FIELD_F),crate::word_as(field),crate::word_as(first),crate::word_as(first.wrapping_add(STEP_2)),crate::word_as(s + FIELD_10)));
     });
 }
 
@@ -3146,10 +3118,7 @@ pub fn install_table_and_call_3(
         let field = e.mem.u32(this.addr() + FIELD_10);
         e.mem.set_u32(s, RECORD);
         e.mem.set_u32(s + FIELD_24, 0);
-        e.call(
-            0x00d9_84b0,
-            &args![frame, field, a1, a2, a3, a4, a5, a6, a7],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_84b0, crate::havok::counted_block_helpers::support_97_the_first_cast_records_the_query_and_hands_the_box_utility::the_first_cast_records_the_query_and_hands_the_box(e,crate::word_as(frame),crate::word_as(field),crate::word_as(a1),crate::word_as(a2),crate::word_as(a3),crate::word_as(a4),crate::word_as(a5),crate::word_as(a6),crate::word_as(a7)));
     });
 }
 

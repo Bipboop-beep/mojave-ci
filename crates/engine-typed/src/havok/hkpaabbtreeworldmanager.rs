@@ -17,8 +17,6 @@ use engine_core::typed_call;
 
 type Vec4 = [f32; 4];
 
-const KD_TREE_CAST_RAY: u32 = 0x00d9_8ca0;
-
 const LABEL_ACTIVE_TREE_SPLIT: u32 = 0x010c_d004;
 
 const LABEL_CAST_RAY: u32 = 0x010c_d014;
@@ -425,7 +423,18 @@ pub fn cast_ray(e: &mut Engine, this: Ptr, ray: u32, filter_source: u32, collect
             e.mem.set_u32(object + 4, ray);
             e.mem.set_u32(object + 8, second);
             e.mem.set_u32(object + 0xc, first);
-            e.call(KD_TREE_CAST_RAY, &args![out, tree, ray, ray + 0x10, object]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d9_8ca0,
+                crate::havok::counted_block_helpers::quantized_rays_havok::cast(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(tree),
+                    crate::word_as(ray),
+                    crate::word_as(ray + 0x10),
+                    crate::word_as(object)
+                )
+            );
         }
         profile_record(e, LABEL_INACTIVE_TREE_SPLIT);
         if e.mem.u8(base + 0x24) != 0 {

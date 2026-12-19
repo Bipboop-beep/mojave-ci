@@ -28,8 +28,7 @@ fn drop_matching_items(e: &mut Engine, entries: u32, items: u32, element_size: u
             let mut entry = e.mem.u32(entries);
             let mut position = 0;
             while position < entry_count {
-                let at = e
-                    .call(0x00d9_e2b0, &args![Ptr::<()>::new(entry), found, item])
+                let at = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_e2b0, crate::havok::counted_block_helpers::scalar_havok::equal_triplet(e,crate::word_as(Ptr::<()>::new(entry)),crate::word_as(found),crate::word_as(item)); registers Ptr::<()>::new(entry), found, item)
                     .u32();
                 if e.mem.u8(at) != 0 {
                     matched = Some(position);
@@ -291,10 +290,7 @@ pub fn hkp_end_of_step_callback_util_post_simulation_callback(
         let count = e.mem.i32(me + 0x1c);
         if count > 1 {
             let data = e.mem.u32(sixteen);
-            e.call(
-                0x00d9_ec40,
-                &args![data, 0u32 as i32, count.wrapping_sub(1), 0u32],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_ec40, crate::havok::counted_block_helpers::support_97_the_elements_end_up_ordered_by_first_second_and_signed_fourth_word_dispatch::the_elements_end_up_ordered_by_first_second_and_signed_fourth_word(e,crate::word_as(data),crate::word_as(0u32 as i32),crate::word_as(count.wrapping_sub(1)),crate::word_as(0u32)));
         }
         typed_call!(
             FAMILY,
