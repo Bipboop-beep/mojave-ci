@@ -4184,13 +4184,8 @@ pub fn query_offset_5(e: &mut Engine, this: Ptr, node: Ptr) -> f32 {
     const FIELD_20: u32 = 0x20;
     const STEP: u32 = 8;
     let inner = e.mem.u32(node.addr() + FIELD_20);
-    e.call(
-        0x00df_7230,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP)),
-            Ptr::<()>::new(inner)
-        ],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_7230, crate::havok::sweep_record_helpers::support_102_null_record_returns_the_float_only_scene::null_record_returns_the_float_only(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(Ptr::<()>::new(inner))); registers Ptr::<()>::new(this.addr().wrapping_sub(STEP)),
+            Ptr::<()>::new(inner))
     .f32()
 }
 
@@ -4199,23 +4194,15 @@ pub fn query_offset_6(e: &mut Engine, this: Ptr, node: Ptr) -> f32 {
     const FIELD_C: u32 = 0xc;
     const STEP: u32 = 0xc;
     let inner = e.mem.u32(node.addr() + FIELD_C);
-    e.call(
-        0x00df_7230,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP)),
-            Ptr::<()>::new(inner)
-        ],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_7230, crate::havok::sweep_record_helpers::support_102_null_record_returns_the_float_only_scene::null_record_returns_the_float_only(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(Ptr::<()>::new(inner))); registers Ptr::<()>::new(this.addr().wrapping_sub(STEP)),
+            Ptr::<()>::new(inner))
     .f32()
 }
 
 // Typed from 00df7300
 pub fn initialize(e: &mut Engine, this: Ptr, out: Ptr, node: Ptr) -> Ptr {
     const STEP: u32 = 4;
-    e.call(
-        0x00df_7230,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), node],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_7230, crate::havok::sweep_record_helpers::support_102_null_record_returns_the_float_only_scene::null_record_returns_the_float_only(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(node)));
     e.mem.set_u8(out.addr(), 1);
     out
 }
@@ -4227,7 +4214,7 @@ pub fn query_offset_7(e: &mut Engine, this: Ptr, object: Ptr, _unused_1: u32) ->
     let node = object
         .addr()
         .wrapping_add(u32::from_ne_bytes(offset.to_ne_bytes()));
-    e.call(0x00df_7230, &args![this, Ptr::<()>::new(node)])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_7230, crate::havok::sweep_record_helpers::support_102_null_record_returns_the_float_only_scene::null_record_returns_the_float_only(e,crate::word_as(this),crate::word_as(Ptr::<()>::new(node))); registers this, Ptr::<()>::new(node))
         .f32()
 }
 

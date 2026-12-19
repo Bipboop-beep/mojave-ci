@@ -80,28 +80,12 @@ pub fn hk_calc_multi_penetration_depth(
                 e.mem.set_u32(record + 0x64, record + 0xb0);
                 e.mem.set_u32(record + 0x68, record + 0xf0);
                 store_lanes(e, record + 0x40, [radius; 4]);
-                let settled = e
-                    .call(
-                        0x00df_9fe0,
-                        &args![
-                            Ptr::<()>::new(record),
-                            Ptr::<()>::new(frame + 0x70),
-                            Ptr::<()>::new(frame + 0x28)
-                        ],
-                    )
+                let settled = engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9fe0, crate::havok::sweep_record_helpers::support_102_more_than_four_points_end_the_round_with_status_three_link::more_than_four_points_end_the_round_with_status_three(e,crate::word_as(Ptr::<()>::new(record)),crate::word_as(Ptr::<()>::new(frame + 0x70)),crate::word_as(Ptr::<()>::new(frame + 0x28))))
                     .bool();
                 if settled {
                     count -= 1;
                 } else {
-                    e.call(
-                        0x00df_af80,
-                        &args![
-                            Ptr::<()>::new(record + 0x140),
-                            Ptr::<()>::new(record + 0x70),
-                            Ptr::<()>::new(record + 0xb0),
-                            Ptr::<()>::new(record + 0xf0)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_af80, crate::havok::sweep_record_helpers::support_102_fill_copies_the_columns_to_their_slots_object::fill_copies_the_columns_to_their_slots(e,crate::word_as(Ptr::<()>::new(record + 0x140)),crate::word_as(Ptr::<()>::new(record + 0x70)),crate::word_as(Ptr::<()>::new(record + 0xb0)),crate::word_as(Ptr::<()>::new(record + 0xf0))));
                     record += RECORD_SIZE;
                 }
                 index += 1;
@@ -144,14 +128,7 @@ pub fn hk_calc_multi_penetration_depth(
                     e.mem.set_i32(header_count, vertices.wrapping_add(1));
                     e.mem.set_u32(vertex + 0x30, 0);
                     let direction = e.mem.u32(header_count + 0x2ea8);
-                    e.call(
-                        0x00df_9b50,
-                        &args![
-                            Ptr::<()>::new(state),
-                            Ptr::<()>::new(direction),
-                            Ptr::<()>::new(vertex)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9b50, crate::havok::sweep_record_helpers::support_102_the_support_point_of_the_difference_uses_both_shapes_vector::the_support_point_of_the_difference_uses_both_shapes(e,crate::word_as(Ptr::<()>::new(state)),crate::word_as(Ptr::<()>::new(direction)),crate::word_as(Ptr::<()>::new(vertex))));
                     let direction = e.mem.u32(header_count + 0x2ea8);
                     let decided = typed_call!(
                         FAMILY,
@@ -197,15 +174,7 @@ pub fn hk_calc_multi_penetration_depth(
         for _ in 0..count {
             let state = state_cursor - 0x134;
             let direction = e.mem.u32(state_cursor + 0x2ebc);
-            e.call(
-                0x00df_9d90,
-                &args![
-                    Ptr::<()>::new(state),
-                    Ptr::<()>::new(state_cursor + 0xc),
-                    Ptr::<()>::new(direction),
-                    Ptr::<()>::new(frame + 0x70)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9d90, crate::havok::sweep_record_helpers::support_102_the_completion_adds_one_and_releases_the_semaphore_group_257_sdk::the_closest_face_is_found_without_walking(e,crate::word_as(Ptr::<()>::new(state)),crate::word_as(Ptr::<()>::new(state_cursor + 0xc)),crate::word_as(Ptr::<()>::new(direction)),crate::word_as(Ptr::<()>::new(frame + 0x70))));
             let rows = [0, 0x10, 0x20, 0x30].map(|row| load_lanes(e, matrix + row));
             let output = e.mem.u32(state_cursor);
             let turned = lanes_op(
