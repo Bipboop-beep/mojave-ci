@@ -14,7 +14,6 @@ const ELEMENT_NEXT: u32 = 0;
 const ELEMENT_PREVIOUS: u32 = 4;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 const GET_DETERMINANT: u32 = 0x00cd_51c0;
-const GSK_CLOSEST_POINT: u32 = 0x00e4_c730;
 const HK_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const HK_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const HK_MAP_INSERT: u32 = 0x00cb_1870;
@@ -41,7 +40,6 @@ const POOL_MESSAGE_TEXT: u32 = 0x010d_365c;
 const POOL_SOURCE_FILE: u32 = 0x010d_35f0;
 const PROJECTION_SCALE: u32 = 0x0104_a494;
 const SMALLEST_FLOAT: u32 = 0x0104_e148;
-const SQUARE_TO_DIRECTION: u32 = 0x00de_9650;
 const THIRD: u32 = 0x0106_c2e0;
 const TRIANGLE_INDEX: u32 = 0x30;
 const TRIANGLE_LINK_0: u32 = 0x14;
@@ -2099,7 +2097,7 @@ pub fn fit_plane(e: &mut Engine, this: Ptr, out: Ptr) -> f32 {
                     e.mem.set_u32(point + 4, x87_quiet_bits(v));
                     e.mem.set_u32(point + 8, 0);
                     e.mem.set_u32(point + 0xc, 0);
-                    e.call(SQUARE_TO_DIRECTION, &args![point, normal]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_9650, crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::square_to_direction(e,crate::word_as(point),crate::word_as(normal)));
                     let along = sum_of_three(mul_ps(load_vec(e, normal), load_vec(e, direction)));
                     let offset = e.mem.f32(ZERO_LANES) - along;
                     e.mem
@@ -2356,7 +2354,7 @@ pub fn mesh_enumerate_triangle_overlaps(
                 let vertex = e.mem.u32(leaf + 8 + 4 * slot);
                 super::ragdoll::copy_vec(e, vertex + VERTEX_POSITION, candidate + 0x10 * slot);
             }
-            let hit = e.call(0x00de_ab10, &args![query, candidate]).u32();
+            let hit = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_ab10, crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::hk_geometry_processing_check_triangles_intersection(e,crate::word_as(query),crate::word_as(candidate)); registers query, candidate).u32();
             if hit != 0 {
                 let leaf = e.mem.u32(e.mem.u32(collector + 4) + 4 * index as u32);
                 array_push_word(e, out.addr(), leaf);
@@ -3505,11 +3503,7 @@ pub fn convex_overlap_impl_distance(
         e.mem.set_u32(s + 0x68, 0);
         e.mem.set_u32(s + 0x6c, 0);
         e.mem.set_u32(s + 0xa8, u32::from(flag == 0));
-        let found = e
-            .call(
-                GSK_CLOSEST_POINT,
-                &args![s + 0x90, s + 0x10, 0u32, s + 0x70],
-            )
+        let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_c730, crate::havok::geometry_and_allocators::convex_pair_havok::closest(e,crate::word_as(s + 0x90),crate::word_as(s + 0x10),crate::word_as(0u32),crate::word_as(s + 0x70)); registers s + 0x90, s + 0x10, 0u32, s + 0x70)
             .u32();
         if found == 0 {
             x87_quiet(e.mem.f32(s + 0x7c))

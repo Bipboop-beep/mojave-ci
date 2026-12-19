@@ -927,7 +927,7 @@ pub fn hk_free_list_memory_system_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    e.call(0x00cd_09d0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_09d0, crate::havok::geometry_and_allocators::hkfreelistmemorysystem_dispatch::hk_free_list_memory_system_destructor(e,crate::word_as(this)));
     this
 }
 
@@ -2581,7 +2581,7 @@ pub fn hk_free_list_allocator_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    e.call(0x00d5_ffd0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_ffd0, crate::havok::geometry_and_allocators::hkfreelistallocator_link::hk_free_list_allocator_destructor(e,crate::word_as(this)));
     this
 }
 

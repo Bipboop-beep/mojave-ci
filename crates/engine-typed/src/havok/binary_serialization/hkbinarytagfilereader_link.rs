@@ -174,10 +174,7 @@ pub fn read_bitfield(e: &mut Engine, this: u32, bit_count: i32, array: u32) {
     e.mem.set_u32(array + 4, padded as u32);
     e.with_stack(0x44, |e, frame| {
         let buffer = frame.addr() + 4;
-        e.call(
-            0x00dd_8fe0,
-            &args![Ptr::<()>::new(this), buffer, 1u32, byte_count],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(buffer),crate::word_as(1u32),crate::word_as(byte_count)));
         for index in 0..byte_count {
             let index = index as u32;
             let byte = e.mem.u8(buffer + index);
@@ -286,11 +283,7 @@ fn visit_read_array_items(e: &mut Engine, this: u32, array: u32, count: i32) {
                 let allocator = router_allocator_at(e, 0xc);
                 grow_to(e, allocator, f, count, 1);
                 let data = e.mem.u32(f);
-                e.call(0x00dd_8fe0, &args![
-                        Ptr::<()>::new(this),
-                        data,
-                        1u32,
-                        count]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(data),crate::word_as(1u32),crate::word_as(count)));
                 let data = e.mem.u32(f);
                 typed_call!(
                     FAMILY,
@@ -358,11 +351,7 @@ fn visit_read_array_items(e: &mut Engine, this: u32, array: u32, count: i32) {
                 grow_to(e, allocator, f, count, 4);
                 e.mem.set_u32(f + 4, count as u32);
                 let data = e.mem.u32(f);
-                e.call(0x00dd_8fe0, &args![
-                        Ptr::<()>::new(this),
-                        data,
-                        4u32,
-                        count]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(data),crate::word_as(4u32),crate::word_as(count)));
                 let data = e.mem.u32(f);
                 let size = e.mem.u32(f + 4);
                 typed_call!(
@@ -379,11 +368,7 @@ fn visit_read_array_items(e: &mut Engine, this: u32, array: u32, count: i32) {
                     e.mem.set_u32(f + 0x1c + word * 4, 0);
                 }
                 for index in 0..count {
-                    e.call(0x00dd_8fe0, &args![
-                            Ptr::<()>::new(this),
-                            f + 0x1c,
-                            4u32,
-                            width as i32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(f + 0x1c),crate::word_as(4u32),crate::word_as(width as i32)));
                     let element = typed_call!(
                         FAMILY,
                         0x00db_ab90,
@@ -417,11 +402,7 @@ fn visit_read_array_items(e: &mut Engine, this: u32, array: u32, count: i32) {
                 .wrapping_sub(12) as i32;
                 for index in 0..count {
                     for float in 0..floats {
-                        e.call(0x00dd_8fe0, &args![
-                                Ptr::<()>::new(this),
-                                f + 0x14,
-                                4u32,
-                                1u32 as i32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(f + 0x14),crate::word_as(4u32),crate::word_as(1u32 as i32)));
                         let bits = x87_quiet_bits(e.mem.u32(f + 0x14));
                         e.mem.set_u32(f + 0x6c + float as u32 * 4, bits);
                     }
@@ -738,11 +719,7 @@ pub fn read_binary_value(
         }
         match flags.wrapping_sub(1) {
             0 => {
-                e.call(0x00dd_8fe0, &args![
-                        Ptr::<()>::new(this),
-                        slot,
-                        1u32,
-                        1u32 as i32]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(slot),crate::word_as(1u32),crate::word_as(1u32 as i32)));
                 let byte = e.mem.u8(slot);
                 typed_call!(
                     FAMILY,
@@ -788,11 +765,7 @@ pub fn read_binary_value(
             3 | 5 | 6 => {
                 let floats = flags.wrapping_mul(4).wrapping_sub(12) as i32;
                 for float in 0..floats {
-                    e.call(0x00dd_8fe0, &args![
-                            Ptr::<()>::new(this),
-                            slot,
-                            4u32,
-                            1u32 as i32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(slot),crate::word_as(4u32),crate::word_as(1u32 as i32)));
                     let bits = x87_quiet_bits(e.mem.u32(slot));
                     e.mem.set_u32(f + 0x18 + float as u32 * 4, bits);
                 }

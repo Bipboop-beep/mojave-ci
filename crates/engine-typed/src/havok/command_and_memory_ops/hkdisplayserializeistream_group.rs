@@ -31,10 +31,7 @@ fn quiet_float(e: &Engine, address: u32) -> f32 {
 }
 
 fn read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
-    e.call(
-        0x00dd_8fe0,
-        &args![this.cast::<()>(), buffer, size, count as i32],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this.cast::<()>()),crate::word_as(buffer),crate::word_as(size),crate::word_as(count as i32)));
 }
 
 fn router_allocator(e: &mut Engine) -> u32 {

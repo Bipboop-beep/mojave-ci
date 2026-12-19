@@ -4103,7 +4103,7 @@ pub fn hkp_mouse_picking_viewer_consume_command(e: &mut Engine, this: Ptr, comma
                     )
                 );
                 let stream = e.mem.u32(interface + FIELD_8);
-                e.call(0x00dd_8fe0, &args![stream, f + FIELD_10, ARGUMENT, 1u32]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(stream),crate::word_as(f + FIELD_10),crate::word_as(ARGUMENT),crate::word_as(1u32)));
                 let stream = e.mem.u32(interface + FIELD_8);
                 let ok = engine_core::typed_call!(
                     crate::havok::FAMILY,

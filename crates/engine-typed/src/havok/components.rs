@@ -1304,7 +1304,7 @@ fn component_heap_allocator_3(e: &mut Engine) -> u32 {
 }
 
 pub(super) fn component_read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
-    e.call(0x00dd_8fe0, &args![this, buffer, size, count]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this),crate::word_as(buffer),crate::word_as(size),crate::word_as(count)));
 }
 
 fn component_has_room(e: &mut Engine, this: Ptr) -> bool {

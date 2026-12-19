@@ -135,8 +135,6 @@ const SEARCH_START_NEAREST: u32 = 0x0104_da48;
 const SEGMENT_ONES: u32 = 0x010e_c7f0;
 const SIGN_MASK: u32 = 0x010c_44d0;
 const SPLIT_TOLERANCE: u32 = 0x0106_c288;
-const SUPPORT_BUILD: u32 = 0x00de_dcf0;
-const SUPPORT_QUERY: u32 = 0x00de_a810;
 const THIRD_DOUBLE: u32 = 0x0109_9ee0;
 const TOLERANCE_FLOAT: u32 = 0x0101_41cc;
 const VOLUME_DIVISOR: u32 = 0x0103_4208;
@@ -641,7 +639,7 @@ fn build_support_if_missing(e: &mut Engine, implementation: u32) {
             destination = destination.wrapping_add(0x10);
             node = e.mem.u32(node);
         }
-        e.call(SUPPORT_BUILD, &args![array, implementation + 0x60]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00de_dcf0, crate::havok::geometry_and_allocators::hkgeometryprocessing_link::vectors_are_transposed_four_to_a_block(e,crate::word_as(array),crate::word_as(implementation + 0x60)));
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c8_5750,
@@ -2669,7 +2667,7 @@ pub fn fetch_planes(e: &mut Engine, this: Ptr<HkgpConvexHull>, array: Ptr) {
 pub fn support_point(e: &mut Engine, this: Ptr<HkgpConvexHull>, input: Ptr, out: Ptr) {
     let implementation = e.get(this, HkgpConvexHull::implementation).addr();
     build_support_if_missing(e, implementation);
-    e.call(SUPPORT_QUERY, &args![implementation + 0x60, input, out]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_a810, crate::havok::geometry_and_allocators::hkgeometryprocessing_link::the_support_search_finds_the_vertex_with_the_largest_dot_product(e,crate::word_as(implementation + 0x60),crate::word_as(input),crate::word_as(out)));
 }
 
 // Typed from 00d76410
@@ -4923,15 +4921,9 @@ pub fn directional_width(
             e.with_stack(0x10, |e, second| {
                 store_vec(e, opposite.addr(), negated);
                 build_support_if_missing(e, implementation);
-                e.call(
-                    SUPPORT_QUERY,
-                    &args![implementation + 0x60, direction, first],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00de_a810, crate::havok::geometry_and_allocators::hkgeometryprocessing_link::the_support_search_finds_the_vertex_with_the_largest_dot_product(e,crate::word_as(implementation + 0x60),crate::word_as(direction),crate::word_as(first)));
                 build_support_if_missing(e, implementation);
-                e.call(
-                    SUPPORT_QUERY,
-                    &args![implementation + 0x60, opposite, second],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00de_a810, crate::havok::geometry_and_allocators::hkgeometryprocessing_link::the_support_search_finds_the_vertex_with_the_largest_dot_product(e,crate::word_as(implementation + 0x60),crate::word_as(opposite),crate::word_as(second)));
                 let high = sum3(mul(
                     load_vec(e, direction.addr()),
                     load_vec(e, first.addr()),

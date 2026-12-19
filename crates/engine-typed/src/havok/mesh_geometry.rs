@@ -341,7 +341,6 @@ const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
 const REMOVING_TEXT: u32 = 0x010e_b098;
 const RETRY_PARAMETER: u32 = 0x0101_3ea4;
 const ROTATION_FIX: u32 = 0x00cd_4f10;
-const SEGMENT_DISTANCE: u32 = 0x00de_a450;
 const SIGN_MASK: u32 = 0x010c_44d0;
 const SLAB_TRIANGLES: [[u32; 3]; 8] = [
     [0, 2, 4],
@@ -358,7 +357,6 @@ const SPHERE_EPSILON: u32 = 0x0107_18c0;
 const SPHERE_VOLUME_FACTOR: u32 = 0x010c_bf40;
 const SPLIT_PARTS_MESSAGE: u32 = 0x010e_b080;
 const SPLIT_TOLERANCE: u32 = 0x0107_18c0;
-const SQUARE_TO_DIRECTION: u32 = 0x00de_9650;
 const START_MAXIMUM: u32 = 0x010d_1010;
 const START_MINIMUM: u32 = 0x010d_1014;
 const STOP_STEP: u32 = 0x010d_1018;
@@ -374,7 +372,6 @@ const THREE_FLOAT: u32 = 0x0101_7718;
 const TINY_AREA: u32 = 0x010c_bf78;
 const TOLERANCE: u32 = 0x0101_7d00;
 const TREE_VTABLE_AFTER: u32 = 0x010d_40a4;
-const TRIANGLES_INTERSECT: u32 = 0x00de_ab10;
 const TRIANGLE_INDEX: u32 = 0x30;
 const TRIANGLE_LINK_0: u32 = 0x14;
 const TRIANGLE_PART: u32 = 0x34;
@@ -7367,7 +7364,7 @@ pub fn mesh_split_geometry(
                                 e.mem.set_u32(other + 0x10 * corner + 4 * word, value);
                             }
                         }
-                        let hit = e.call(TRIANGLES_INTERSECT, &args![corners, other]).u32();
+                        let hit = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_ab10, crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::hk_geometry_processing_check_triangles_intersection(e,crate::word_as(corners),crate::word_as(other)); registers corners, other).u32();
                         if hit == 0 {
                             let last = e.mem.i32(collector + 8).wrapping_sub(1);
                             e.mem.set_i32(collector + 8, last);
@@ -8802,19 +8799,7 @@ pub fn mesh_clip_triangles(
                 let q1 = corner_position(e, triangle_b, next_corner(j));
                 store4(e, segment_q0, q0);
                 store4(e, segment_q1, q1);
-                let distance = e
-                    .call(
-                        SEGMENT_DISTANCE,
-                        &args![
-                            segment_p0,
-                            segment_p1,
-                            segment_q0,
-                            segment_q1,
-                            parameter_s,
-                            parameter_t
-                        ],
-                    )
-                    .st0;
+                let distance = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_a450, crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::segment_distance(e,crate::word_as(segment_p0),crate::word_as(segment_p1),crate::word_as(segment_q0),crate::word_as(segment_q1),crate::word_as(parameter_s),crate::word_as(parameter_t)); registers segment_p0, segment_p1, segment_q0, segment_q1, parameter_s, parameter_t).st0;
                 if fcom_ah(tolerance_q, distance) & 0x41 != 0 {
                     continue;
                 }
@@ -9267,8 +9252,7 @@ pub fn mesh_split_parts(e: &mut Engine, this: Ptr, first_part: u32, second_part:
                                 e.mem.u32(second_triangle + TRIANGLE_VERTEX_0 + 4 * corner);
                             copy_vec(e, corners_second + 0x10 * corner, vertex + VERTEX_POSITION);
                         }
-                        let hit = e
-                            .call(TRIANGLES_INTERSECT, &args![corners_first, corners_second])
+                        let hit = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_ab10, crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::hk_geometry_processing_check_triangles_intersection(e,crate::word_as(corners_first),crate::word_as(corners_second)); registers corners_first, corners_second)
                             .u32();
                         if hit != 0 {
                             let plane = load4(e, first_triangle + TRIANGLE_PLANE);
@@ -10982,7 +10966,7 @@ pub fn mesh_fill_holes(e: &mut Engine, this: Ptr, config: Ptr) {
                 let count = e.mem.u32(directions + 4);
                 let slot = (count << 4).wrapping_add(e.mem.u32(directions));
                 e.mem.set_u32(directions + 4, count.wrapping_add(1));
-                e.call(SQUARE_TO_DIRECTION, &args![point, slot]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00de_9650, crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::square_to_direction(e,crate::word_as(point),crate::word_as(slot)));
             }
         }
         if e.mem.u32(cfg + 4) != 0 {

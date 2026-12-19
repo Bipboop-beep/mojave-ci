@@ -6738,6 +6738,7 @@ fn mesh_hkp_inertia_tensor_computer_compute_box_surface_mass_properties() {
 3=>prepare_a_hollow_box_is_the_outer_box_less_the_inner_one_00cece50(e, 3),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cd_5180])
        .run().assert_same();
 }
 
@@ -6747,7 +6748,6 @@ fn mesh_optimize_box_basis() {
         entry!(0x00d5_b990, mesh_geometry::optimize_box_basis(u32, u32, u32, u32, u32, i32) -> f32),
     )
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00d5_b0c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6790,6 +6790,7 @@ fn mesh_hkp_inertia_tensor_computer_compute_cylinder_volume_mass_properties() {
 4=>prepare_a_cylinder_has_the_tensor_of_a_solid_cylinder_00cef6d0(e, 4),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cd_4c70])
        .run().assert_same();
 }
 
@@ -6884,7 +6885,6 @@ fn mesh_volume_gradient() {
         mesh_geometry::volume_gradient(u32, u32, u32, u32, f32, u32)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00d5_b0c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6906,6 +6906,7 @@ fn mesh_hkp_inertia_tensor_computer_combine_mass_properties() {
 2=>prepare_two_spheres_are_combined_with_the_parallel_axis_shift_00ced090(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cd_5140])
        .run().assert_same();
 }
 
@@ -6923,6 +6924,7 @@ fn mesh_hkp_inertia_tensor_computer_compute_convex_hull_mass_properties() {
 2=>prepare_convex_hull_properties_come_from_the_hull_builder_and_the_margin_loop_00cebbb0(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cd_4c70])
        .run().assert_same();
 }
 
@@ -6956,6 +6958,7 @@ fn mesh_diagonalize_symmetric_matrix() {
     .setup(|e, _| {
         prepare_a_symmetric_matrix_is_diagonalised_and_its_axes_are_orthonormal_00cec880(e)
     })
+    .goes_by_address(&[0x00cd_55b0])
     .run()
     .assert_same();
 }
@@ -7066,6 +7069,7 @@ fn mesh_plate_mass() {
             3 => prepare_the_faces_of_a_plate_share_the_mass_by_area_00cefb90(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_5140])
         .run()
         .assert_same();
 }
@@ -7083,6 +7087,7 @@ fn mesh_hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties() {
 3=>prepare_a_capsule_is_a_cylinder_and_two_hemispheres_00ceeca0(e, 3),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cd_4c70])
        .run().assert_same();
 }
 
@@ -7090,7 +7095,6 @@ _=>unreachable!(),
 fn mesh_minimize_along_line() {
     Diff::new(entry!(0x00d5_b640, mesh_geometry::minimize_along_line(u32, u32, u32, u32, f32, u32, i32) -> f32))
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00d5_b0c0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -7153,6 +7157,7 @@ fn mesh_mesh_segregate_vertices_based_on_part_id() {
             e,
         )
     })
+    .goes_by_address(&[0x00cb_1fe0, 0x00cb_1930, 0x00cb_1870])
     .run()
     .assert_same();
 }
@@ -7250,7 +7255,6 @@ fn mesh_hk_geometry_utility_calc_obb() {
         mesh_geometry::hk_geometry_utility_calc_obb(u32, u32, u32, i32)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00d5_ad90, 0x00d5_b0c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7449,6 +7453,7 @@ fn mesh_mesh_explode_parts() {
             2 => prepare_mesh_explode_parts_00e1b820_makes_one_mesh_per_part(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cb_1fe0, 0x00cb_1930, 0x00cb_1870])
         .run()
         .assert_same();
 }
@@ -7468,6 +7473,7 @@ fn mesh_mesh_split_parts() {
         prepare_mesh_split_parts_00e1aec0_splits_the_second_part_where_the_first_cuts_it(e)
     })
     .goes_by_address(&[0x00d1_d5a0])
+    .goes_by_address(&[0x00de_ab10])
     .run()
     .assert_same();
 }
@@ -7530,6 +7536,7 @@ fn mesh_mesh_clip_triangles() {
         3 => prepare_mesh_clip_triangles_00e19d60_splits_at_the_first_contact(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00de_a450])
     .run()
     .assert_same();
 }
@@ -7538,7 +7545,6 @@ fn mesh_mesh_clip_triangles() {
 fn mesh_get_is_box_geometry() {
     Diff::new(entry!(0x00d5_c6d0, mesh_geometry::get_is_box_geometry(u32, u32, u32, f32) -> bool))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00d5_ad90])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7548,6 +7554,7 @@ fn mesh_get_is_box_geometry() {
             2 => prepare_other_than_eight_points_on_the_sphere_is_not_a_box(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_4f10])
         .run()
         .assert_same();
 }
@@ -7591,6 +7598,7 @@ fn mesh_mesh_split_geometry() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00cb_eb70])
+    .goes_by_address(&[0x00de_ab10])
     .run()
     .assert_same();
 }
@@ -7645,6 +7653,7 @@ fn mesh_mesh_fill_holes() {
         2 => prepare_mesh_fill_holes_00e1f4e0_fills_open_rings_and_closes_what_is_left(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00de_9650])
     .run()
     .assert_same();
 }
@@ -7719,6 +7728,7 @@ fn mesh_mesh_cut_and_cap() {
             2 => prepare_mesh_cut_and_cap_00e1de00_joins_the_vertices_where_two_rings_touch(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
         .run()
         .assert_same();
 }

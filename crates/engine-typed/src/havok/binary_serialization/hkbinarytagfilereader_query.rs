@@ -24,10 +24,7 @@ const SHIFT_LEFT_64: u32 = 0x00ec_7810;
 
 fn read_byte(e: &mut Engine, this: u32) -> u8 {
     e.with_stack(4, |e, buffer| {
-        e.call(
-            0x00dd_8fe0,
-            &args![Ptr::<()>::new(this), buffer.addr(), 1u32, 1u32 as i32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(buffer.addr()),crate::word_as(1u32),crate::word_as(1u32 as i32)));
         e.mem.u8(buffer.addr())
     })
 }

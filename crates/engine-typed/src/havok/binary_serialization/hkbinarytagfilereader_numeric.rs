@@ -35,8 +35,8 @@ const SOURCE_FILE: u32 = 0x010d_6cf8;
 pub fn read_object_tree(e: &mut Engine, this: u32, out: u32) -> u32 {
     e.with_stack(0x214, |e, frame| {
         let f = frame.addr();
-        e.call(0x00dd_8fe0, &args![ Ptr::<()>::new(this), f + 0x10, 4u32, 1u32 as i32]);
-        e.call(0x00dd_8fe0, &args![ Ptr::<()>::new(this), f, 4u32, 1u32 as i32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(f + 0x10),crate::word_as(4u32),crate::word_as(1u32 as i32)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(f),crate::word_as(4u32),crate::word_as(1u32 as i32)));
         if e.mem.u32(f + 0x10) == 0xcab0_0d1e && e.mem.u32(f) == 0xd011_face {
             let mut tag = typed_call!(FAMILY,0x00dc_5bd0, crate::havok::binary_serialization::hkbinarytagfilereader_query::read_int_32(e, this)) as i32;
             loop {

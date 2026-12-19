@@ -1611,7 +1611,7 @@ pub fn read_float(e: &mut Engine, this: u32) -> f32 {
     const FRAME_BYTES: u32 = 4;
     const ARGUMENT: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, buffer| {
-        e.call(0x00dd_8fe0, &args![this, buffer, ARGUMENT, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this),crate::word_as(buffer),crate::word_as(ARGUMENT),crate::word_as(1u32)));
         engine_core::x87::x87_quiet(e.mem.f32(buffer.addr()))
     })
 }

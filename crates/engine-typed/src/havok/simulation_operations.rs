@@ -1364,18 +1364,12 @@ pub fn hkgp_mesh_nearest_feature_policy_add_leaf(e: &mut Engine, this: Ptr, node
     let v1 = e.mem.u32(triangle + FIELD_C);
     let v0 = e.mem.u32(triangle + FIELD_8);
     e.with_stack(FRAME_BYTES, |e, locals| {
-        let result = e
-            .call(
-                0x00de_9f10,
-                &args![
-                    t + FIELD_10,
+        let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_9f10, crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::hk_geometry_processing_squared_distance_from_point_to_triangle(e,crate::word_as(t + FIELD_10),crate::word_as(v0 + VERTEX_POSITION),crate::word_as(v1 + VERTEX_POSITION),crate::word_as(v2 + VERTEX_POSITION),crate::word_as(locals),crate::word_as(locals.addr() + FIELD_10)); registers t + FIELD_10,
                     v0 + VERTEX_POSITION,
                     v1 + VERTEX_POSITION,
                     v2 + VERTEX_POSITION,
                     locals,
-                    locals.addr() + FIELD_10
-                ],
-            )
+                    locals.addr() + FIELD_10)
             .f32();
         let result = engine_core::x87::x87_quiet(result);
         let best = engine_core::x87::x87_quiet(e.mem.f32(t + FIELD_20));

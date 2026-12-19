@@ -53,7 +53,7 @@ pub fn hk_command_router_consume_commands(e: &mut Engine, this: Ptr, out: Ptr, a
         // storage (+0x4C).
         e.mem.set_u32(f + 0x20, this.addr());
         loop {
-            e.call(0x00dd_8fe0, &args![ archive.cast::<()>(), f + 0x24, 1u32, 1i32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(archive.cast::<()>()),crate::word_as(f + 0x24),crate::word_as(1u32),crate::word_as(1i32)));
             let command = e.mem.u32(f + 0x24);
             let command_byte = command.to_le_bytes()[0];
             if command_byte != 0xf0 {
@@ -66,7 +66,7 @@ pub fn hk_command_router_consume_commands(e: &mut Engine, this: Ptr, out: Ptr, a
                 } else {
                     if command_byte == 0xb0 {
                         typed_call!(FAMILY,0x00dd_ac60, crate::havok::components::hk_display_serialize_i_stream_read_quad_vector4(e, archive, Ptr::new(f + 0x30)));
-                        e.call(0x00dd_8fe0, &args![ archive.cast::<()>(), f + 0x28, 8u32, 1i32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(archive.cast::<()>()),crate::word_as(f + 0x28),crate::word_as(8u32),crate::word_as(1i32)));
                     } else if command_byte == 0xb1 {
                         typed_call!(FAMILY,0x00dd_ac60, crate::havok::components::hk_display_serialize_i_stream_read_quad_vector4(e, archive, Ptr::new(f + 0x30)));
                     }

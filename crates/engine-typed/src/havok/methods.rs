@@ -5168,18 +5168,7 @@ pub fn hk_display_capsule_build_geometry(e: &mut Engine, this: Ptr) {
     let radius = engine_core::x87::x87_quiet(e.mem.f32(capsule + FIELD_80));
     let count_88 = e.mem.u32(capsule + FIELD_88);
     let count_84 = e.mem.u32(capsule + FIELD_84);
-    e.call(
-        0x00da_16d0,
-        &args![
-            capsule + FIELD_60,
-            capsule + FIELD_70,
-            radius.to_bits(),
-            count_88,
-            count_84,
-            capsule + FIELD_10,
-            capsule + FIELD_8
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_16d0, crate::havok::geometry_and_allocators::hkgeometryutils_link::hk_geometry_utils_create_capsule_geometry(e,crate::word_as(capsule + FIELD_60),crate::word_as(capsule + FIELD_70),crate::word_as(radius.to_bits()),crate::word_as(count_88),crate::word_as(count_84),crate::word_as(capsule + FIELD_10),crate::word_as(capsule + FIELD_8)));
 }
 
 // Typed from 00d26210

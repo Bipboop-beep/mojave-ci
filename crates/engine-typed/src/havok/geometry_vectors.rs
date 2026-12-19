@@ -2875,7 +2875,7 @@ pub fn hkgp_mesh_internals_triangle_overlap_add_leaf(e: &mut Engine, this: Ptr, 
                 local.addr() + VALUE_2 * slot,
             );
         }
-        e.call(0x00de_ab10, &args![t + FIELD_10, local]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00de_ab10, crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::hk_geometry_processing_check_triangles_intersection(e,crate::word_as(t + FIELD_10),crate::word_as(local)); registers t + FIELD_10, local).u32()
     });
     let flag = u32::from(hit != 0);
     let word = e.mem.u32(t + FIELD_4) | flag;

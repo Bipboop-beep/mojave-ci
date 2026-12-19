@@ -2832,7 +2832,7 @@ pub fn bhk_world_init_system(e: &mut Engine) {
                 )
             );
             e.mem.set_u32(frame.addr(), 0);
-            let system = e.call(0x00cd_0a60, &args![MEMORY_SYSTEM_STORAGE]).u32();
+            let system = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_0a60, crate::havok::geometry_and_allocators::hkfreelistmemorysystem_object::hk_free_list_memory_system_hk_free_list_memory_system(e,crate::word_as(MEMORY_SYSTEM_STORAGE)); registers MEMORY_SYSTEM_STORAGE).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00cd_06c0,
