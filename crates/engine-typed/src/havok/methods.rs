@@ -9037,7 +9037,7 @@ pub fn hkpsimulationislandviewer_update_in_order(e: &mut Engine, process_context
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let object = e.call(0x00d6_4a50, &args![block, process_contexts]).u32();
+    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_4a50, crate::havok::world_slot_helpers::support_95_keeps_a_record_and_replays_every_entity_scene::sets_up_the_island_viewer_and_registers_with_each_world(e,crate::word_as(block),crate::word_as(process_contexts)); registers block, process_contexts).u32();
     if object != 0 {
         object.wrapping_add(STEP)
     } else {

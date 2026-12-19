@@ -2617,10 +2617,7 @@ pub fn hk_oarchive_write_array_float32(e: &mut Engine, this: Ptr, data: Ptr, cou
 // Typed from 00d647f0
 pub fn invoke_step(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
-    e.call(
-        0x00d6_4650,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_4650, crate::havok::world_slot_helpers::support_95_keeps_a_record_and_replays_every_entity_scene::keeps_a_record_and_replays_every_entity(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(world)));
 }
 
 // Typed from 00d64950
@@ -2637,7 +2634,7 @@ pub fn invoke_find_world_record(e: &mut Engine, this: Ptr, world: Ptr) {
         )
     );
     if index >= 0 {
-        e.call(0x00d6_4800, &args![whole, index]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_4800, crate::havok::world_slot_helpers::support_95_keeps_a_record_and_replays_every_entity_scene::takes_a_record_down_and_moves_the_last_into_the_hole(e,crate::word_as(whole),crate::word_as(index)));
     }
 }
 
@@ -2647,26 +2644,20 @@ pub fn invoke_find_world_record_2(e: &mut Engine, this: Ptr, world: Ptr) {
     let whole = Ptr::<()>::new(this.addr().wrapping_sub(STEP));
     let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_55e0, crate::havok::contact_storage::hkpshapedisplayviewer_utility::list_index_finds_the_entry_with_the_key(e,crate::word_as(whole),crate::word_as(world)); registers whole, world).i32();
     if index >= 0 {
-        e.call(0x00d6_5fc0, &args![whole, index]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_5fc0, crate::havok::world_slot_helpers::support_95_runs_for_each_world_on_this_minus_8_group_22_utility::takes_a_record_down_through(e,crate::word_as(whole),crate::word_as(index)));
     }
 }
 
 // Typed from 00d66370
 pub fn invoke_step_2(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
-    e.call(
-        0x00d6_6250,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_6250, crate::havok::world_slot_helpers::support_95_removes_the_listeners_and_notifies_slot_8_dispatch::removes_the_listeners_and_notifies_slot_8(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(world)));
 }
 
 // Typed from 00d66380
 pub fn invoke_step_3(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
-    e.call(
-        0x00d6_62c0,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_62c0, crate::havok::world_slot_helpers::support_95_removes_the_listeners_and_notifies_slot_8_dispatch::adds_the_listeners_and_notifies_slot_4(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(world)));
 }
 
 // Typed from 00d66cb0
@@ -2711,19 +2702,13 @@ pub fn hkpmousepickingviewer_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 00d67150
 pub fn invoke_step_4(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
-    e.call(
-        0x00d6_6f30,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_6f30, crate::havok::world_slot_helpers::support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispatch::removes_the_listeners_and_notifies_slot_8_for_every_entity(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(world)));
 }
 
 // Typed from 00d67160
 pub fn invoke_step_5(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
-    e.call(
-        0x00d6_7020,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_7020, crate::havok::world_slot_helpers::support_95_removes_the_listeners_and_notifies_slot_8_for_every_entity_dispatch::adds_the_listeners_and_notifies_slot_4_and_skips_a_null_island(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(world)));
 }
 
 // Typed from 00d69000
