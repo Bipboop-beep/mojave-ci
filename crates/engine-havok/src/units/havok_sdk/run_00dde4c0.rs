@@ -264,7 +264,7 @@ pub fn fn_00dde760(e: &mut Engine, arg_1: u32, arg_2: u32, arg_3: u32, arg_4: u3
             .wrapping_mul(0x50)
             .wrapping_add(e.mem.u32(f + 0x10));
         if slot != 0 {
-            fn_00ddea00(e, Ptr::new(slot), Ptr::new(f + 0x20));
+            e.call(0x00dd_ea00, &args![slot, f + 0x20]);
         }
         let size = e.mem.u32(f + 0x14);
         e.mem.set_u32(f + 0x14, size.wrapping_add(1));

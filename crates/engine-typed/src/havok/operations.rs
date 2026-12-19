@@ -4153,10 +4153,7 @@ pub fn hk_debug_display_process_ctor(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00ddecb0
 pub fn invoke_3(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32, count: i32) {
-    e.call(
-        0x00dd_eab0,
-        &args![this, allocator, index, 0i32, source, count],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_eab0, crate::havok::display_construction_helpers::support_101_the_record_copy_moves_seventeen_words_and_returns_this_dispatch::splicing_replaces_elements_and_moves_the_tail(e,crate::word_as(this),crate::word_as(allocator),crate::word_as(index),crate::word_as(0i32),crate::word_as(source),crate::word_as(count)));
 }
 
 // Typed from 00ddecd0

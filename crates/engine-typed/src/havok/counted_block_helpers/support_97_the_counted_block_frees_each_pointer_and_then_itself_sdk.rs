@@ -7,7 +7,6 @@ fn router_free(e: &mut Engine, block: u32, size: u32) {
     e.vcall(allocator, 8, &args![block, size]);
 }
 
-const TABLE_FALLBACK: u32 = 0x00df_2640;
 
 fn start_record(e: &mut Engine, out: u32, ty: u8, flag: u8, size: u16, source: u32) -> u32 {
     let record = out.wrapping_add(0x10);
@@ -179,8 +178,7 @@ pub fn the_callback_copies_the_record_and_looks_up_the_table_entry(
             }
             0
         }
-        12 => e
-            .call(TABLE_FALLBACK, &args![source, table_start, destination])
+        12 => engine_core::typed_call!(crate::havok::FAMILY, 0x00df_2640, crate::havok::display_construction_helpers::support_101_the_owners_pointers_move_into_the_scene_array_and_the_list_is_freed_scene::the_owners_pointers_move_into_the_scene_array_and_the_list_is_freed(e,crate::word_as(source),crate::word_as(table_start),crate::word_as(destination)); registers source, table_start, destination)
             .u32(),
         _ => 0,
     }

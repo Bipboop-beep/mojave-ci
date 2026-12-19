@@ -221,7 +221,7 @@ pub fn construct_ragdoll_drawer(e: &mut Engine, this: Ptr) -> Ptr {
         crate::havok::methods::hkp_constraint_viewer_construct(e, crate::word_as(this))
     );
     for offset in [FIELD_D0, FIELD_160, FIELD_1F0] {
-        e.call(0x00de_5450, &args![at + offset]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00de_5450, crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_group_244_sdk::the_default_constructor_zeroes_the_parameters(e,crate::word_as(at + offset)));
     }
     engine_core::typed_call!(crate::havok::FAMILY, 0x00de_4ff0, crate::havok::command_and_memory_ops::hkdisplayplane_vector::builds_the_header_and_zeroes_the_vectors(e,crate::word_as(at + FIELD_280)));
     this

@@ -98,7 +98,7 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 let shape = allocate_object(e, 0x90);
                 let (angle, scale) = (quiet_float(e, b + 0xc), quiet_float(e, b + 0x10));
                 let sides = e.mem.u32(b + 0x18);
-                let shape = e.call(0x00de_53b0, &args![ Ptr::<()>::new(shape), angle, scale, sides, Ptr::<()>::new(b + 0x30), Ptr::<()>::new(b + 0x20)]).ptr::<()>().addr();
+                let shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_53b0, crate::havok::display_construction_helpers::support_101_the_setter_copies_the_vectors_and_the_parameters_group_49_vector::the_parameter_constructor_builds_the_block_and_copies_the_vectors(e,crate::word_as(Ptr::<()>::new(shape)),crate::word_as(angle),crate::word_as(scale),crate::word_as(sides),crate::word_as(Ptr::<()>::new(b + 0x30)),crate::word_as(Ptr::<()>::new(b + 0x20))); registers Ptr::<()>::new(shape), angle, scale, sides, Ptr::<()>::new(b + 0x30), Ptr::<()>::new(b + 0x20)).ptr::<()>().addr();
                 e.mem.set_u32(out.addr(), shape);
             }
             4 => {
@@ -116,7 +116,7 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                     quiet_float(e, b + 0x10),
                     e.mem.u32(b + 0x18),
                 );
-                let shape = e.call(0x00de_49b0, &args![ Ptr::<()>::new(shape), Ptr::<()>::new(b + 0x40), Ptr::<()>::new(b + 0x30), Ptr::<()>::new(b + 0x20), words.0, words.1, words.2, words.3]).ptr::<()>().addr();
+                let shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_49b0, crate::havok::display_construction_helpers::support_101_the_setter_copies_the_vectors_and_the_parameters_vector::the_parameter_constructor_builds_the_block_and_copies_the_vectors(e,crate::word_as(Ptr::<()>::new(shape)),crate::word_as(Ptr::<()>::new(b + 0x40)),crate::word_as(Ptr::<()>::new(b + 0x30)),crate::word_as(Ptr::<()>::new(b + 0x20)),crate::word_as(words.0),crate::word_as(words.1),crate::word_as(words.2),crate::word_as(words.3)); registers Ptr::<()>::new(shape), Ptr::<()>::new(b + 0x40), Ptr::<()>::new(b + 0x30), Ptr::<()>::new(b + 0x20), words.0, words.1, words.2, words.3).ptr::<()>().addr();
                 e.mem.set_u32(out.addr(), shape);
             }
             6 => {

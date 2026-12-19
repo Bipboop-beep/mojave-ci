@@ -384,7 +384,7 @@ pub fn default_welding_angle(e: &mut Engine, this: Ptr) -> f32 {
         let count = e.mem.u32(me + 8) as i32;
         if count > 1 {
             let data = e.mem.u32(me + 4);
-            e.call(0x00dd_eb70, &args![data, 0i32, count - 1, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_eb70, crate::havok::display_construction_helpers::support_101_a_degenerate_triangle_clears_the_word_and_answers_true_link::the_quicksort_orders_records_by_their_third_float(e,crate::word_as(data),crate::word_as(0i32),crate::word_as(count - 1),crate::word_as(0u32)));
         }
         let count = e.mem.u32(me + 8) as i32;
         e.mem.set_u32(array, 0);

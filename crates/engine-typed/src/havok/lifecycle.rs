@@ -2825,7 +2825,7 @@ pub fn construct_one_geometry_drawer(e: &mut Engine, this: Ptr) -> Ptr {
         0x00de_4470,
         crate::havok::methods::hkp_constraint_viewer_construct(e, crate::word_as(this))
     );
-    e.call(0x00de_4a80, &args![this.addr() + FIELD_D0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_4a80, crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_sdk::the_default_constructor_zeroes_the_parameters(e,crate::word_as(this.addr() + FIELD_D0)));
     this
 }
 

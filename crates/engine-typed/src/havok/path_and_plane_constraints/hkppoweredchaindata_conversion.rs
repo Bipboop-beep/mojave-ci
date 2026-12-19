@@ -345,7 +345,7 @@ pub fn powered_chain_build_jacobian(e: &mut Engine, this: Ptr, input: u32, outpu
         e.mem.set_f32(block + 0x28, 0.0);
         e.mem.set_u32(block + 0x2c, flags_base);
         e.mem.set_u32(block + 0x30, motor_cursor);
-        e.call(0x00df_21c0, &args![ Ptr::<()>::new(block), input, Ptr::<()>::new(output)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_21c0, crate::havok::display_construction_helpers::support_101_the_forward_pass_alternates_the_apply_helper_with_the_row_subtraction_agent::a_chain_block_is_written_into_the_output_buffer(e,crate::word_as(Ptr::<()>::new(block)),crate::word_as(input),crate::word_as(Ptr::<()>::new(output))));
         release_array(e, row_array, 0x40);
         release_array(e, index_array, 4);
     });

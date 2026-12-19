@@ -12492,7 +12492,7 @@ pub fn query_query(e: &mut Engine, this: Ptr, object: Ptr, _unused_2: u32) -> f3
     let adjusted = object
         .addr()
         .wrapping_add(u32::from_ne_bytes(shift.to_ne_bytes()));
-    e.call(0x00df_6a60, &args![this, adjusted]).f32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_6a60, crate::havok::display_construction_helpers::support_101_a_vetted_slot_runs_the_handler_the_table_selects_scene::a_vetted_slot_runs_the_handler_the_table_selects(e,crate::word_as(this),crate::word_as(adjusted)); registers this, adjusted).f32()
 }
 
 // Typed from 00df6b10
@@ -12500,14 +12500,14 @@ pub fn query_query_2(e: &mut Engine, this: Ptr, object: Ptr) -> f32 {
     const STEP: u32 = 0xc;
     const STEP_2: u32 = 4;
     let slot = e.mem.u32(object.addr().wrapping_add(STEP));
-    e.call(0x00df_6a60, &args![this.addr().wrapping_sub(STEP_2), slot])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_6a60, crate::havok::display_construction_helpers::support_101_a_vetted_slot_runs_the_handler_the_table_selects_scene::a_vetted_slot_runs_the_handler_the_table_selects(e,crate::word_as(this.addr().wrapping_sub(STEP_2)),crate::word_as(slot)); registers this.addr().wrapping_sub(STEP_2), slot)
         .f32()
 }
 
 // Typed from 00df6b30
 pub fn initialize_2(e: &mut Engine, this: Ptr, out: Ptr, slot: Ptr) -> Ptr {
     const STEP: u32 = 8;
-    e.call(0x00df_6a60, &args![this.addr().wrapping_sub(STEP), slot]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_6a60, crate::havok::display_construction_helpers::support_101_a_vetted_slot_runs_the_handler_the_table_selects_scene::a_vetted_slot_runs_the_handler_the_table_selects(e,crate::word_as(this.addr().wrapping_sub(STEP)),crate::word_as(slot)));
     e.mem.set_u8(out.addr(), 0);
     out
 }

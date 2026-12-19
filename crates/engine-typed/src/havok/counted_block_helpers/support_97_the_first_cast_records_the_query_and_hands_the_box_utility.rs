@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-const CAST_FIRST: u32 = 0x00df_2750;
 
 struct CastArguments {
     arg1: u32,
@@ -178,16 +177,11 @@ pub fn the_first_cast_records_the_query_and_hands_the_box(
         let frame = frame.addr();
         cast_setup(e, this, 0, &arguments, frame);
         let ray_float = x87_quiet_bits(e.mem.u32(a5));
-        e.call(
-            CAST_FIRST,
-            &args![
-                frame + 0x17,
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_2750, crate::havok::display_construction_helpers::quantized_rays_havok::sweep(e,crate::word_as(frame + 0x17),crate::word_as(a0),crate::word_as(frame + 0x50),crate::word_as(this),crate::word_as(f32::from_bits(ray_float))); registers frame + 0x17,
                 a0,
                 frame + 0x50,
                 this,
-                f32::from_bits(ray_float)
-            ],
-        )
+                f32::from_bits(ray_float))
         .u32()
     })
 }

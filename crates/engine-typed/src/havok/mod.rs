@@ -310,6 +310,7 @@ pub mod axis_selection_helpers;
 pub mod counted_block_helpers;
 pub mod object_dispatch_helpers;
 pub mod debug_display_helpers;
+pub mod display_construction_helpers;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1826,5 +1827,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(counted_block_helpers::funcs());
     all.extend(object_dispatch_helpers::funcs());
     all.extend(debug_display_helpers::funcs());
+    all.extend(display_construction_helpers::funcs());
     all
 }
