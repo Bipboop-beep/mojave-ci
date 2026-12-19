@@ -4602,7 +4602,11 @@ pub fn main_init_sky(e: &mut Engine) {
             0x004e_3270,
             crate::game_update::image_space::image_space_manager(e)
         );
-        e.call(0x00b8_b200, &args![target, setting as u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_b200,
+            crate::shader::image_space::set_effect_option(e, Ptr::new(target), setting as u32)
+        );
         if setting_byte(e, 0x011d_eadc) != 0 {
             let block = typed_call!(
                 crate::crt::FAMILY,

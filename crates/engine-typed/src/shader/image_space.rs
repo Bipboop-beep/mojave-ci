@@ -210,8 +210,179 @@ pub fn render(e: &mut Engine, effect: Ptr, geometry: u32, _unused: u32, param: u
     }
 }
 
+// Typed from 00b8b190
+pub fn depth_texture(e: &mut Engine, this: Ptr) -> u32 {
+    let depth = this.byte_add(0x204);
+    if e.call(0x00ba_3780, &args![depth]).u32() == 0 {
+        e.call(0x00ba_3840, &args![depth, 0x21u32]);
+    }
+    typed_call!(
+        scene::FAMILY,
+        0x00ba_3770,
+        scene::frame::rendered_texture_of(e, depth)
+    )
+}
+
+// Typed from 00b8b1e0
+pub fn set_screen_pair(e: &mut Engine, _this: u32, pair: u32) {
+    for offset in [0, 4] {
+        let value = e.mem.u32(pair.wrapping_add(offset));
+        e.mem.set_u32(0x0120_23f4 + offset, value);
+    }
+}
+
+// Typed from 00b8b200
+pub fn set_effect_option(e: &mut Engine, _this: Ptr, value: u32) {
+    e.set_global::<u8>(0x0120_23f0, value.to_le_bytes()[0]);
+}
+
+fn effect_at(e: &Engine, base: u32, index: u32) -> u32 {
+    let array = e.mem.u32(base + 8);
+    e.mem.u32(array.wrapping_add(index.wrapping_mul(4)))
+}
+
+// Typed from 00b8b2e0
+pub fn clear_effects(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.with_stack(4, |e, empty| {
+        for index in 0..0x74 {
+            let effect = effect_at(e, base, index);
+            if effect == 0 {
+                continue;
+            }
+            e.vcall(effect, 0xc, &[]);
+            e.vcall(effect, 0, &args![1u32]);
+            e.mem.set_u32(empty.addr(), 0);
+            typed_call!(
+                scene::FAMILY,
+                0x00ba_3aa0,
+                scene::frame::texture_array_set_at(e, this.byte_add(4), index, empty)
+            );
+        }
+    });
+    let mut index = 0u16;
+    while index < e.mem.u16(base + 0xe) {
+        let array = e.mem.u32(base + 8);
+        e.mem.set_u32(array + 4 * u32::from(index), 0);
+        index += 1;
+    }
+    e.mem.set_u16(base + 0xe, 0);
+    e.mem.set_u16(base + 0x10, 0);
+}
+
+// Typed from 00b8b360
+pub fn setup_effects(e: &mut Engine, this: Ptr) {
+    for index in 0..0x22 {
+        let effect = effect_at(e, this.addr(), index);
+        if effect != 0 {
+            e.vcall(effect, 8, &args![this, 0u32]);
+        }
+    }
+}
+
+// Typed from 00b8b390
+pub fn effect_status(e: &mut Engine, this: Ptr, index: u32) -> u8 {
+    let effect = effect_at(e, this.addr(), index);
+    if effect == 0 {
+        0
+    } else {
+        e.vcall(effect, 0x18, &[]).u32().to_le_bytes()[0]
+    }
+}
+
+// Typed from 00b8b3b0
+pub fn reload_effects(e: &mut Engine, this: Ptr) {
+    for index in 0x22..0x74 {
+        let slot = e.mem.u32(this.addr() + 8).wrapping_add(4 * index);
+        if e.mem.u32(slot) != 0 {
+            let effect = e.mem.u32(slot);
+            let shader = if effect == 0 {
+                0
+            } else {
+                effect.wrapping_sub(0x6c)
+            };
+            e.vcall(shader, 0x120, &[]);
+        }
+    }
+}
+
+// Typed from 00b8b3f0
+pub fn count_active(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.mem.set_u32(base + 0x1ec, u32::MAX);
+    e.mem.set_u32(base + 0x1e8, 0);
+    if e.global::<u8>(0x011a_d884) == 0 {
+        return;
+    }
+    for index in 0..13 {
+        let effect = effect_at(e, base, index);
+        if effect != 0 && e.vcall(effect, 0x18, &[]).u32().to_le_bytes()[0] != 0 {
+            let count = e.mem.u32(base + 0x1e8);
+            e.mem.set_u32(base + 0x1e8, count.wrapping_add(1));
+            e.mem.set_u32(base + 0x1ec, index);
+        }
+    }
+}
+
+// Typed from 00b8bda0
+pub fn enabled_byte(e: &mut Engine, this: Ptr) -> u8 {
+    e.mem.u8(this.addr() + 4)
+}
+
+// Typed from 00b8c690
+pub fn release_geometry(e: &mut Engine, this: Ptr) {
+    for offset in [0x1f0, 0x1f8, 0x1f4, 0x200] {
+        let slot = this.addr() + offset;
+        let held = e.mem.u32(slot);
+        if held != 0 {
+            release_reference(e, held);
+            e.mem.set_u32(slot, 0);
+        }
+    }
+}
+
+fn store_override(e: &mut Engine, slot: u32, value: u32) {
+    let context = e.tls().wrapping_add(0x2b4);
+    let saved = e.mem.u32(context);
+    e.mem.set_u32(slot, value);
+    e.mem.set_u32(context, saved);
+}
+
+// Typed from 00b8cad0
+pub fn set_primary_override(e: &mut Engine, this: Ptr, value: u32) {
+    store_override(e, this.addr() + 0xac, value);
+}
+
+// Typed from 00b8cb00
+pub fn set_image_override(e: &mut Engine, this: Ptr, value: u32) {
+    store_override(e, this.addr() + 0xb0, value);
+}
+
+// Typed from 00b8d440
+pub fn has_fog_texture(e: &mut Engine, this: Ptr) -> u32 {
+    let third = e.mem.u32(this.addr() + 0x2c).wrapping_add(8);
+    if e.mem.u32(third) == 0 {
+        return 0;
+    }
+    let texture = e.mem.u32(third);
+    u32::from(e.call(0x00ba_3780, &args![texture]).u32() != 0)
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00b8_b190, depth_texture(Ptr) -> u32),
+        entry!(0x00b8_b1e0, set_screen_pair(u32, u32)),
+        entry!(0x00b8_b200, set_effect_option(Ptr, u32)),
+        entry!(0x00b8_b2e0, clear_effects(Ptr)),
+        entry!(0x00b8_b360, setup_effects(Ptr)),
+        entry!(0x00b8_b390, effect_status(Ptr, u32) -> u8),
+        entry!(0x00b8_b3b0, reload_effects(Ptr)),
+        entry!(0x00b8_b3f0, count_active(Ptr)),
+        entry!(0x00b8_bda0, enabled_byte(Ptr) -> u8),
+        entry!(0x00b8_c690, release_geometry(Ptr)),
+        entry!(0x00b8_cad0, set_primary_override(Ptr, u32)),
+        entry!(0x00b8_cb00, set_image_override(Ptr, u32)),
+        entry!(0x00b8_d440, has_fog_texture(Ptr) -> u32),
         entry!(0x00c0_3a20, destroy(Ptr)),
         entry!(0x00c0_3ae0, load(Ptr, u32, u32, u32, u32, u32)),
         entry!(0x00c0_3c80, set_vs_constants(Ptr)),

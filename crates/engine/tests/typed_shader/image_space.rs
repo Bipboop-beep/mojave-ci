@@ -185,3 +185,132 @@ fn draw_and_restore_target() {
     .run()
     .assert_same();
 }
+
+trait Manager {
+    fn manager(self, argument: Option<u32>) -> Diff;
+}
+
+impl Manager for Diff {
+    fn manager(self, argument: Option<u32>) -> Diff {
+        self.common()
+            .family(&scene::SCENE)
+            .inputs(&[Input::Flag, Input::Flag])
+            .setup(move |e, c| {
+                e.map(0x011a_d000, 0x1000);
+                e.mem.set_u8(0x011a_d884, c.word(0) as u8);
+                e.map(0x0120_2000, 0x1000);
+                set(e, 0x0120_23f0, 0xaabb_ccdd);
+                set(e, 0x0120_23f4, 0x1122_3344);
+                set(e, 0x0120_23f8, 0xdead_beef);
+                loaders::counted_objects(e);
+                let manager = e.mem.alloc(0x320);
+                let array = e.mem.alloc(0x1d4);
+                set(e, manager + 4, 0x1234_5687);
+                set(e, manager + 8, array);
+                set(e, manager + 0x2c, array);
+                set(e, manager + 0x1e8, 0x5555);
+                set(e, manager + 0x1ec, 0x6666);
+                let vt = vtable(e, &[]);
+                if c.word(1) != 0 {
+                    for index in [0, 2, 12, 13, 33, 34, 115, 116] {
+                        let shader = obj(e, 0xd0, vt);
+                        set(e, shader + 0x6c, vt);
+                        set(e, shader + 0x70, if index == 2 { 0x100 } else { 0x1ab });
+                        set(e, array + index * 4, shader + 0x6c);
+                    }
+                    e.mem.set_u16(manager + 0xe, 117);
+                    e.mem.set_u16(manager + 0x10, 8);
+                    for (offset, count) in [(0x1f0, 1), (0x1f4, 2), (0x200, 1)] {
+                        let held = loaders::counted(e, count);
+                        set(e, manager + offset, held);
+                    }
+                }
+                for slot in [0, 8, 12, 0x120] {
+                    e.register(VT_FN + slot, |_, _| Ret::default());
+                }
+                e.register(VT_FN + 0x18, |e, a| ret(e.mem.u32(a[0] + 4)));
+                let present = c.word(0) != 0;
+                e.register_double(0x00ba_3780, move |_, _| {
+                    ret(if present { 0x100 } else { 0 })
+                });
+                e.register(0x00ba_3840, |e, a| {
+                    assert_eq!(a[1], 0x21);
+                    e.mem.set_u8(a[0] + 1, 1);
+                    set(e, a[0] + 4, 0x7654);
+                    Ret::default()
+                });
+                let tls = e.tls();
+                set(e, tls + 0x2b4, 0x4567);
+                if let Some(value) = argument {
+                    vec![manager, value]
+                } else {
+                    vec![manager]
+                }
+            })
+    }
+}
+
+#[test]
+fn manager_effects() {
+    Diff::new(entry!(0x00b8_b190, image_space::depth_texture(Ptr) -> u32))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_b1e0, image_space::set_screen_pair(u32, u32)))
+        .manager(Some(0x0120_23f0))
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00b8_b200,
+        image_space::set_effect_option(Ptr, u32)
+    ))
+    .manager(Some(0x87ab_cdef))
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00b8_b2e0, image_space::clear_effects(Ptr)))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_b360, image_space::setup_effects(Ptr)))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_b390, image_space::effect_status(Ptr, u32) -> u8))
+        .manager(Some(12))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_b3b0, image_space::reload_effects(Ptr)))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_b3f0, image_space::count_active(Ptr)))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_bda0, image_space::enabled_byte(Ptr) -> u8))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_c690, image_space::release_geometry(Ptr)))
+        .manager(None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00b8_cad0,
+        image_space::set_primary_override(Ptr, u32)
+    ))
+    .manager(Some(0x87ab_cdef))
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00b8_cb00,
+        image_space::set_image_override(Ptr, u32)
+    ))
+    .manager(Some(0x87ab_cdef))
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00b8_d440, image_space::has_fog_texture(Ptr) -> u32))
+        .manager(None)
+        .run()
+        .assert_same();
+}

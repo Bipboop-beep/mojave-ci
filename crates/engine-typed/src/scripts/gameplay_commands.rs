@@ -222,7 +222,11 @@ pub fn script_set_image_space_override(e: &mut Engine, a: ScriptArgs) -> bool {
         0x004e_3270,
         crate::game_update::image_space::image_space_manager(e)
     );
-    e.call(0x00b8_cb00, &args![manager, value]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_cb00,
+        crate::shader::image_space::set_image_override(e, Ptr::new(manager), value)
+    );
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004e_3270,

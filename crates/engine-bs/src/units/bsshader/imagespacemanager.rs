@@ -7104,8 +7104,8 @@ const NI_FREE_00AA10F0: u32 = 0x00aa_10f0;
 pub fn fn_00b97690(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u8(base + INITIALIZED) != 0 {
-        fn_00b8b2e0(e, this);
-        fn_00b8c690(e, this);
+        e.call(0x00b8_b2e0, &args![this]);
+        e.call(0x00b8_c690, &args![this]);
         e.call(SHADER_PARAM_00B8A7E0, &args![CONSTANT_MAP_01202410]);
         let texture = e.mem.u32(base + 0x318);
         e.mem.set_u8(base + INITIALIZED, 0);

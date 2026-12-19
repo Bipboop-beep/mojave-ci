@@ -1459,7 +1459,11 @@ pub fn initialize_globals_4(e: &mut Engine) {
 pub fn read_global(e: &mut Engine) -> u32 {
     const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
     let manager = e.mem.u32(IMAGE_SPACE_MANAGER);
-    e.call(0x00b8_b190, &args![manager]).u32()
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_b190,
+        crate::shader::image_space::depth_texture(e, Ptr::new(manager))
+    )
 }
 
 // Typed from 00b4f570
