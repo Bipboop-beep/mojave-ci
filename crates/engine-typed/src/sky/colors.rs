@@ -149,8 +149,62 @@ pub fn cloud_colors(
     );
 }
 
+// Typed from 0063c690
+/// Mix four packed colors, then limit a lightning flash to the active weather's RGB caps.
+pub fn flash_color(e: &mut Engine, sky: u32, dest: u32, source: u32, lightning: f32) {
+    let scale = e.global::<f64>(0x0102_31e8);
+    for channel in 0..3 {
+        let mut sum = 0.0f32;
+        for sample in 0..4 {
+            let byte = (e.mem.u32(source + 4 * sample) >> (8 * channel)) & 255;
+            let weight = e.mem.f32(source + 16 + 4 * sample);
+            sum = to_float(f64::from(byte) * f64::from(weight) + f64::from(sum));
+        }
+        e.mem
+            .set_f32(dest + 4 * channel, to_float(f64::from(sum) * scale));
+    }
+    let flash = typed_call!(
+        draw_f::FAMILY,
+        0x0040_ebd0,
+        draw_f::helpers::float_min(e, 1.0, lightning)
+    );
+    if f64::from(flash) > e.global::<f64>(0x0101_2060) {
+        e.with_stack(12, |e, tint| {
+            typed_call!(
+                engine_core::typed::leaf::FAMILY,
+                0x0041_6870,
+                engine_core::typed::leaf::point3_new(e, tint, flash, flash, flash)
+            );
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0063_c8a0,
+                crate::pathing::point::add_to(e, Ptr::new(dest), tint.cast())
+            );
+        });
+        let weather = e.mem.u32(sky + 0x10);
+        if weather != 0 {
+            for channel in 0..3 {
+                let limit = super::wind::fraction(e, weather, 12 + channel);
+                let address = dest + 4 * channel;
+                typed_call!(
+                    game_update::FAMILY,
+                    0x0053_30e0,
+                    game_update::image_space::clamp(e, address, 0, limit.to_bits())
+                );
+            }
+            return;
+        }
+    }
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_9690,
+        crate::nimain::misc::clamp_color_to_one(e, Ptr::new(dest))
+    );
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_c690, flash_color(u32, u32, u32, f32)),
         entry!(0x0063_b9b0,dawn(u32)->f32),
         entry!(0x0063_ba30,dusk(u32)->f32),
         entry!(0x0063_bc60,cloud_sample(u32,i32,i32)->u32),

@@ -7950,7 +7950,7 @@ fn cf_standins(e: &mut Engine) {
 /// The family's set-up for these Diffs.
 fn cf_common(diff: Diff) -> Diff {
     diff.common()
-        .goes_by_address(&[0x0063_bab0])
+        .goes_by_address(&[0x0063_bab0, 0x0063_c690])
         .goes_by_address(CF_OTHER)
         .goes_by_address(&[0x0045_1010])
         .goes_by_address(CELL_WORLD_SPACE)

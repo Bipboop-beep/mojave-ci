@@ -975,7 +975,7 @@ pub fn sky_update(e: &mut Engine, this: Ptr<Sky>, delta: f32) {
         e.call(SKY_UPDATE_TRANSITION, &args![this]);
         fn_0063b120(e, this);
         fn_0063bce0(e, this);
-        fn_0063c490(e, this);
+        e.call(0x0063_c490, &args![this]);
         e.call(SKY_UPDATE_UNKNOWN, &args![this]);
         for field in [Sky::pAtmosphere, Sky::pStars, Sky::pClouds, Sky::pSun] {
             update_component(e, this, field, delta);
@@ -1171,12 +1171,14 @@ pub fn fn_0063b120(e: &mut Engine, this: Ptr<Sky>) {
                     lightning = lightning_scaled(e, flash, LIGHTNING_SCALE_COLOR_3);
                 }
             }
-            fn_0063c690(
-                e,
-                this,
-                Ptr::new(sky + 0x3c + color * SKY_COLOR_STRIDE),
-                Ptr::new(sample),
-                lightning,
+            e.call(
+                0x0063_c690,
+                &args![
+                    this,
+                    sky + 0x3c + color * SKY_COLOR_STRIDE,
+                    sample,
+                    lightning
+                ],
             );
         }
         if !clouds.is_null() {
@@ -1204,7 +1206,7 @@ pub fn fn_0063b120(e: &mut Engine, this: Ptr<Sky>) {
                     0x0041_6870,
                     leaf::point3_new(e, temp, 0.0f32, 0.0f32, 0.0f32)
                 );
-                fn_0063c690(e, this, Ptr::new(temp), Ptr::new(sample), lightning);
+                e.call(0x0063_c690, &args![this, temp, sample, lightning]);
                 e.call(0x0063_b600, &args![clouds, layer, temp]);
                 layer += 1;
             }
@@ -1623,7 +1625,10 @@ fn fog_from_water(e: &mut Engine, this: Ptr<Sky>, water: u32, camera_height: f32
         e.mem.set_f32(sample.addr() + 0x14, depth);
         e.mem.set_f32(sample.addr() + 0x18, 0.0);
         e.mem.set_f32(sample.addr() + 0x1c, 0.0);
-        fn_0063c690(e, this, Ptr::new(this.addr() + 0x48), sample, 0.0);
+        e.call(
+            0x0063_c690,
+            &args![this, this.addr() + 0x48, sample, 0.0f32],
+        );
     });
     let mode = e.get(this, Sky::eMode);
     if mode == 3 || mode == 2 {
@@ -1813,7 +1818,7 @@ pub fn fn_0063c490(e: &mut Engine, this: Ptr<Sky>) {
     let hour_seconds: f64 = e.global(0x0101_2640);
     let two_pi: f64 = e.global(0x0104_eea0);
     let phase = (seconds / hour_seconds * two_pi * fifteen as f64) as f32;
-    let sine = fn_0063c600(e, phase);
+    let sine = e.call(0x0063_c600, &args![phase]).f32();
     let x = (sine as f64 * fifteen as f64) as f32;
     let factor: f64 = e.global(0x0104_ee98);
     let shifted = (phase as f64 * factor) as f32;
@@ -1884,7 +1889,7 @@ pub fn fn_0063c690(e: &mut Engine, this: Ptr<Sky>, dest: Ptr, source: Ptr, light
                 0x0041_6870,
                 leaf::point3_new(e, tint, lightning, lightning, lightning)
             );
-            fn_0063c8a0(e, dest, tint);
+            e.call(0x0063_c8a0, &args![dest, tint]);
         });
         let weather = e.get(this, Sky::pCurrentWeather);
         if !weather.is_null() {
@@ -2672,7 +2677,7 @@ pub fn fn_0063d5e0(e: &mut Engine, this: Ptr<Sky>) {
             if e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool() {
                 let other = other_weather(e, this, sound);
                 let form_id = e.get(sound, SkySound::uiFormID);
-                if !fn_0063e060(e, this, form_id, other) {
+                if !e.call(0x0063_e060, &args![this, form_id, other]).bool() {
                     e.call(SOUND_HANDLE_STOP, &args![sound]);
                 }
             }
@@ -2781,7 +2786,7 @@ fn blended_weather_sound(e: &mut Engine, this: Ptr<Sky>, sound: Ptr<SkySound>) {
     }
     let other = other_weather(e, this, sound);
     let form_id = e.get(sound, SkySound::uiFormID);
-    if !fn_0063e060(e, this, form_id, other) || other_volume <= volume {
+    if !e.call(0x0063_e060, &args![this, form_id, other]).bool() || other_volume <= volume {
         sky_sound_play(e, sound, volume);
     }
 }

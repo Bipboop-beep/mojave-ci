@@ -178,6 +178,28 @@ pub fn delete_sound(e: &mut Engine, sound: Ptr, flags: u32) -> Ptr {
     sound
 }
 
+fn sound_item(e: &mut Engine, node: u32) -> u32 {
+    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+    e.mem.u32(slot)
+}
+
+// Typed from 0063e060
+/// Find a matching sound and weather before the first empty list entry.
+pub fn has_sound(e: &mut Engine, sky: u32, form: u32, weather: u32) -> bool {
+    let mut node = e.mem.u32(sky + 0xfc);
+    while node != 0 && sound_item(e, node) != 0 {
+        let sound = sound_item(e, node);
+        if e.mem.u32(sound + 0x14) == form {
+            let same_form = sound_item(e, node);
+            if e.mem.u32(same_form + 0xc) == weather {
+                return true;
+            }
+        }
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+    }
+    false
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0063_e940,record_size(u32)->u16),
@@ -187,6 +209,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_e860, accelerate(u32, bool)),
         entry!(0x0063_c440,cloud_node(u32,i32)->Ptr),
         entry!(0x0063_e290, detach_stars(u32)),
+        entry!(0x0063_e060,has_sound(u32,u32,u32)->bool),
         entry!(0x0063_9c90,advance_sound(Ptr,u32)->bool),
         entry!(0x0063_a3c0,delete_sound(Ptr,u32)->Ptr),
     ]

@@ -4572,3 +4572,176 @@ mod sky_colors {
         .assert_same();
     }
 }
+
+mod wind_and_flash {
+    use super::*;
+    use engine_typed::{
+        cell_refs::CELL_REFS,
+        game_update::GAME_UPDATE,
+        nimain::NIMAIN,
+        pathing::PATHING,
+        sky::{colors, wind},
+    };
+
+    fn record(e: &mut Engine, size: u32, fields: &[(u32, u32)]) -> u32 {
+        let base = e.mem.alloc(size);
+        for &(offset, value) in fields {
+            e.mem.set_u32(base + offset, value);
+        }
+        base
+    }
+    fn angle_data(e: &mut Engine) {
+        for page in [0x011c_c000, 0x0102_8000, 0x011f_5000] {
+            e.map(page, 0x1000);
+        }
+        e.mem.set_f32(0x011c_cc50, 2.0);
+        e.mem.set_f64(TABLE_NUMERATOR_01028338, 512.0);
+        for i in 0..512 {
+            e.mem.set_u32(TABLE_011F52E0 + 4 * i, 0x3f00_0000 + i);
+        }
+    }
+
+    #[test]
+    fn wind_table_wraps_both_directions() {
+        Diff::new(entry!(0x0063_c600,wind::wind_sample(f32)->f32))
+            .family(&SKY)
+            .family(&CRT)
+            .inputs(&[Input::Of(&[
+                0,
+                0x3f80_0000,
+                0xbb80_0000,
+                0x4000_4000,
+                0x7fc0_0000,
+            ])])
+            .setup(|e, c| {
+                angle_data(e);
+                c.words()
+            })
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn wind_modes_and_transitions() {
+        Diff::new(entry!(0x0063_c490, wind::update_wind(u32)))
+            .family(&SKY)
+            .family(&CRT)
+            .family(&CELL_REFS)
+            .goes_by_address(&[0x0045_2e70, 0x0057_e960])
+            .inputs(&[
+                Input::Of(&[1, 2, 3]),
+                Input::Of(&[0, 1, 2]),
+                Input::Of(&[0, 0x3ec0_0000, 0x3f80_0000]),
+            ])
+            .max_cases(27)
+            .setup(|e, c| {
+                angle_data(e);
+                for page in [
+                    0x011a_9000,
+                    0x011f_9000,
+                    0x011a_d000,
+                    0x011f_d000,
+                    0x0101_e000,
+                    0x0101_2000,
+                    0x0104_e000,
+                    0x0102_3000,
+                ] {
+                    e.map(page, 0x1000);
+                }
+                e.mem.set_f64(0x0102_31e8, 1.0 / 255.0);
+                e.mem.set_u32(0x011a_9b50, 17);
+                e.mem.set_u32(0x011a_9b54, 42);
+                e.mem.set_f32(0x0101_e580, 15.0);
+                e.mem.set_f64(0x0101_2640, 3600.0);
+                e.mem.set_f64(0x0104_eea0, std::f64::consts::TAU);
+                e.mem.set_f64(0x0104_ee98, 0.75);
+                e.register(0x0045_2e70, |_, _| 42.5f32.into_ret());
+                e.register(0x0057_e960, |_, a| f32::from_bits(a[0]).into_ret());
+                let sky = record(
+                    e,
+                    0x140,
+                    &[(0xf8, c.word(0)), (0xf4, c.word(2)), (0xcc, 0xdead_beef)],
+                );
+                for i in 0..c.word(1) {
+                    let weather = e.mem.alloc(0x100);
+                    e.mem.set_u8(weather + 0xe0, if i == 0 { 52 } else { 190 });
+                    e.mem.set_u32(sky + 16 + 4 * i, weather);
+                }
+                vec![sky]
+            })
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn lightning_caps_and_unlit_colors() {
+        Diff::new(entry!(0x0063_c690, colors::flash_color(u32, u32, u32, f32)))
+            .family(&SKY)
+            .family(&leaf::LEAVES)
+            .family(&DRAW_F)
+            .family(&CELL_REFS)
+            .family(&GAME_UPDATE)
+            .family(&NIMAIN)
+            .family(&PATHING)
+            .inputs(&[
+                Input::Of(&[0, 1]),
+                Input::Of(&[0, 0x3e80_0000, 0x4000_0000, 0xbf80_0000]),
+            ])
+            .max_cases(8)
+            .setup(|e, c| {
+                e.map(0x0102_3000, 0x1000);
+                e.map(0x0101_2000, 0x1000);
+                e.mem.set_f64(0x0102_31e8, 1.0 / 255.0);
+                let weather = if c.word(0) == 0 {
+                    0
+                } else {
+                    record(e, 0x100, &[(0xec, 0x00ff_7030)])
+                };
+                let sky = record(e, 0x140, &[(16, weather)]);
+                let src = record(
+                    e,
+                    32,
+                    &[
+                        (0, 0xff20_4080),
+                        (4, 0x0010_80ff),
+                        (8, 0x0001_0203),
+                        (12, 0xff00_ff00),
+                        (16, 0x3f40_0000),
+                        (20, 0x3f00_0000),
+                        (24, 0x3e00_0000),
+                        (28, 0x3e80_0000),
+                    ],
+                );
+                vec![sky, e.mem.alloc(12), src, c.word(1)]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn sound_match_requires_weather_and_stops_at_empty_items() {
+        use engine_typed::sky::state;
+        Diff::new(entry!(0x0063_e060,state::has_sound(u32,u32,u32)->bool))
+            .family(&SKY)
+            .family(&leaf::LEAVES)
+            .inputs(&[
+                Input::Of(&[0, 1, 2]),
+                Input::Of(&[7, 8, 9]),
+                Input::Of(&[10, 20]),
+            ])
+            .max_cases(18)
+            .setup(|e, c| {
+                let first = record(e, 32, &[(12, 10), (20, 7)]);
+                let second = record(e, 32, &[(12, 20), (20, 8)]);
+                let tail = record(e, 8, &[(0, second)]);
+                let head = record(
+                    e,
+                    8,
+                    &[(0, if c.word(0) == 1 { 0 } else { first }), (4, tail)],
+                );
+                let sky = record(e, 0x140, &[(0xfc, if c.word(0) == 0 { 0 } else { head })]);
+                vec![sky, c.word(1), c.word(2)]
+            })
+            .run()
+            .assert_same();
+    }
+}
