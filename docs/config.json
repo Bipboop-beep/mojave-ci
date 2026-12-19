@@ -96,24 +96,6 @@
     "legal": "https://github.com/phase-1ne/nv-rs/blob/main/LEGAL.md",
     "kofi": "https://ko-fi.com/slater41n"
   },
-  "upcoming": [
-    {
-      "what": "Havok batches, fork PR #38",
-      "who": "Bipboop-beep",
-      "adds": 971,
-      "system": "havok",
-      "status": "In review",
-      "url": "https://github.com/phase-1ne/nv-rs/pull/38"
-    },
-    {
-      "what": "NiStream, fork PR #43",
-      "who": "Lau5555",
-      "adds": 86,
-      "system": "gamebryo",
-      "status": "In review",
-      "url": "https://github.com/phase-1ne/nv-rs/pull/43"
-    }
-  ],
   "milestones": [
     {
       "date": "2026-10-03",
@@ -281,7 +263,7 @@
     },
     "Lau5555": {
       "github": "Lau5555",
-      "role": "Native batches, with Gamebryo's NiStream in review."
+      "role": "Native batches, such as Gamebryo's NiStream."
     },
     "pt3r-dot-dev": {
       "github": "pt3r-dot-dev",
