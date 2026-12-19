@@ -499,7 +499,7 @@ fn reverse_search() {
 
 #[test]
 fn append_self_or_another_string() {
-    Diff::new(entry!(0x00a0_c430, text::append_text(u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00a0_c430, text::append_text_range(u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
         .goes_by_address(BATCH_NATIVES)
         .inputs(&[
@@ -563,7 +563,7 @@ fn append_reports_invalid_ranges() {
         })
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a0_c430, text::append_text(u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00a0_c430, text::append_text_range(u32, u32, u32) -> u32))
         .family(&facegen::FACEGEN)
         .goes_by_address(BATCH_NATIVES)
         .setup(|e, _| {

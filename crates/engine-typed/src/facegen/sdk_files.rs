@@ -451,13 +451,13 @@ pub fn fut_get_last_error_message(e: &mut Engine, string: u32) -> bool {
         typed_call!(
             FAMILY,
             0x00a0_c430,
-            super::text::append_text(e, string, TEXT_SEPARATOR, length)
+            super::text::append_text_range(e, string, TEXT_SEPARATOR, length)
         );
         let length = e.call(STRLEN, &args![LAST_ERROR_MESSAGE]).u32();
         typed_call!(
             FAMILY,
             0x00a0_c430,
-            super::text::append_text(e, string, LAST_ERROR_MESSAGE, length)
+            super::text::append_text_range(e, string, LAST_ERROR_MESSAGE, length)
         );
     }
     false
@@ -3533,7 +3533,7 @@ pub fn without_unsafe_characters(e: &mut Engine, result: u32, source: u32) -> u3
                 typed_call!(
                     FAMILY,
                     0x00a0_c430,
-                    super::text::append_text(e, kept, character, count)
+                    super::text::append_text_range(e, kept, character, count)
                 );
             }
             i += 1;

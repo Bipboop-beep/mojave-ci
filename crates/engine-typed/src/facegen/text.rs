@@ -235,7 +235,7 @@ pub fn find_last_text(e: &mut Engine, string: u32, needle: u32, pos: u32, count:
 }
 
 // Typed from 00a0c430
-pub fn append_text(e: &mut Engine, string: u32, text: u32, count: u32) -> u32 {
+pub fn append_text_range(e: &mut Engine, string: u32, text: u32, count: u32) -> u32 {
     if typed_call!(
         crate::forms::FAMILY,
         0x0044_ab90,
@@ -920,7 +920,7 @@ fn split_csv_line(e: &mut Engine, row: u32, line: u32, character: u32) -> bool {
                     typed_call!(
                         super::FAMILY,
                         0x00a0_c430,
-                        append_text(e, field, character, length)
+                        append_text_range(e, field, character, length)
                     );
                 }
                 cursor = cursor.wrapping_add(1);
@@ -2998,7 +2998,7 @@ pub fn concat_text(e: &mut Engine, out: u32, left: u32, text: u32) -> u32 {
         typed_call!(
             super::FAMILY,
             0x00a0_c430,
-            append_text(e, copy, text, length)
+            append_text_range(e, copy, text, length)
         )
     })
 }
@@ -3423,7 +3423,7 @@ pub fn table_uninitialized_copy(
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00a0_c300, find_last_text(u32, u32, u32, u32) -> u32),
-        entry!(0x00a0_c430, append_text(u32, u32, u32) -> u32),
+        entry!(0x00a0_c430, append_text_range(u32, u32, u32) -> u32),
         entry!(0x00a0_c570, append_substring(u32, u32, u32, u32) -> u32),
         entry!(0x00aa_deb0, append_fill(Ptr, u32, u8) -> Ptr),
         entry!(0x00aa_e180, chassign(Ptr, u32, u32, u8)),
