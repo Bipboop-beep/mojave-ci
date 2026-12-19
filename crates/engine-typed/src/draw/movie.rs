@@ -38,8 +38,8 @@ const LETTERBOX: u32 = 0x011f_9426;
 const LOCK_RENDERER: u32 = 0x20;
 const LOG: u32 = 0x005b_5e40;
 const MAIN_THREAD_ID: u32 = 0x3c;
-const MAP_BASE_DESTRUCT: u32 = 0x0043_8af0;
 const MAP_BASE_VTABLE: u32 = 0x010f_1cc4;
+const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_ROOT_VTABLE: u32 = 0x010f_1ca4;
 const MAP_VTABLE_010F1D04: u32 = 0x010f_1d04;
 const MOVIE_CONTEXT: u32 = 0x14;
@@ -89,10 +89,10 @@ fn destroy_buckets(e: &mut Engine, this: Ptr, derived: bool) {
     let map = this.addr();
     if derived {
         e.mem.set_u32(map, MAP_BASE_VTABLE);
-        e.call(MAP_BASE_DESTRUCT, &args![map]);
+        e.call(MAP_REMOVE_ALL, &args![map]);
     }
     e.mem.set_u32(map, MAP_ROOT_VTABLE);
-    e.call(MAP_BASE_DESTRUCT, &args![map]);
+    e.call(MAP_REMOVE_ALL, &args![map]);
     let buckets = e.mem.u32(map + 8);
     ni_free_bytes(e, buckets);
 }
@@ -205,7 +205,7 @@ pub fn free_paths(e: &mut Engine, this: Ptr) {
             deallocate(e, value);
         }
     });
-    e.call(MAP_BASE_DESTRUCT, &args![map]);
+    e.call(MAP_REMOVE_ALL, &args![map]);
 }
 
 // Typed from 00ec2d80

@@ -929,7 +929,7 @@ fn movie_frames() {
         Input::Of(&[6, 0, 2, 3]),
         Input::Flag,
         Input::Flag,
-        Input::Of(&[0x3c23_d70a, 0]),
+        Input::Of(&[0x3c23_d70a, 0, 0x7fc0_0001]),
     ])
     .setup(|e, c| {
         let (_, m) = playback(e, c.word(0));

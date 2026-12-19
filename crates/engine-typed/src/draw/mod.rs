@@ -5,6 +5,8 @@
 //! The secondary scenes (water reflections, menus, the world pass's extra scenes) reach the same
 //! functions through their own draw ([`drivers::scene_draw`]), so these are typed once for every caller.
 //!
+//! - [`movie`]: movie playback and tiled drawing, including work on the sequence thread (`00ec16b0`)
+//!   and loader thread (`00ec2ca0`);
 //! - [`drivers`]: the halves, the slots, render mode 0's halves, the pass type range draw, the
 //!   register group draw, the alpha sort, the active list clears;
 //! - [`alpha`]: the alpha group draw with its distances and clears, a holder's draw, the shadow types'
