@@ -195,29 +195,30 @@ fn list(e: &mut Engine, c: &Case) -> u32 {
 const ICON_TABLE: u32 = 0x0109_527c;
 const PRINT_TABLE: u32 = 0x0109_504c;
 
-fn icon_array(e: &mut Engine, size: u32, capacity: u32) -> u32 {
+fn simple_array(e: &mut Engine, vtable: u32, size: u32, capacity: u32) -> u32 {
+    let stride = if vtable == PRINT_TABLE { 4 } else { 32 };
     for table in [ICON_TABLE, PRINT_TABLE] {
         e.map(table, 16);
         e.mem.set_u32(table + 4, 0x0550_1004);
         e.mem.set_u32(table + 8, 0x0550_1008);
         e.mem.set_u32(table + 12, 0x0550_100c);
     }
-    e.register(0x0550_1004, |e, a| ret(e.mem.alloc(32 * a[1])));
+    e.register_double(0x0550_1004, move |e, a| ret(e.mem.alloc(stride * a[1])));
     e.register(0x0550_1008, |e, a| {
         e.mem.set_u32(a[1], 0xdead_beef);
         ret(0)
     });
-    e.register(0x0550_100c, |e, a| {
-        let bytes = e.mem.bytes(a[1], 32 * e.mem.u32(a[0] + 8));
-        let moved = e.mem.alloc(32 * a[2]);
+    e.register_double(0x0550_100c, move |e, a| {
+        let bytes = e.mem.bytes(a[1], stride * e.mem.u32(a[0] + 8));
+        let moved = e.mem.alloc(stride * a[2]);
         e.mem.write(moved, &bytes);
         ret(moved)
     });
     let array = e.mem.alloc(16);
-    e.mem.set_u32(array, ICON_TABLE);
+    e.mem.set_u32(array, vtable);
     if capacity != 0 {
-        let items = e.mem.alloc(32 * capacity);
-        for i in 0..8 * size {
+        let items = e.mem.alloc(stride * capacity);
+        for i in 0..stride / 4 * size {
             e.mem.set_u32(items + 4 * i, 0x3400 + i);
         }
         e.mem.set_u32(array + 4, items);
@@ -235,7 +236,7 @@ fn dirty_array(e: &mut Engine, _: &Case) -> Vec<u32> {
 
 fn destroy_array(e: &mut Engine, c: &Case) -> Vec<u32> {
     let n = c.word(0);
-    let array = icon_array(e, n, n);
+    let array = simple_array(e, ICON_TABLE, n, n);
     e.mem.set_u32(array, 0x6b6b_6b6b);
     vec![array]
 }
@@ -270,7 +271,7 @@ fn print_and_icon_lifetimes() {
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 0x100, 0xff])])
         .setup(|e, c| {
             let n = c.word(0);
-            vec![icon_array(e, n, n), c.word(1)]
+            vec![simple_array(e, ICON_TABLE, n, n), c.word(1)]
         })
         .run()
         .assert_same();
@@ -283,7 +284,7 @@ fn icon_storage() {
         .inputs(&[Input::Of(&[0, 3, 1024, 1025]), Input::Flag])
         .setup(|e, c| {
             let size = c.word(0);
-            vec![icon_array(e, size, size + c.word(1))]
+            vec![simple_array(e, ICON_TABLE, size, size + c.word(1))]
         })
         .run()
         .assert_same();
@@ -310,7 +311,7 @@ fn icon_storage() {
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
     .setup(|e, c| {
         let n = c.word(0);
-        vec![icon_array(e, n, n + c.word(1)), 8, n]
+        vec![simple_array(e, ICON_TABLE, n, n + c.word(1)), 8, n]
     })
     .run()
     .assert_same();
@@ -330,4 +331,21 @@ fn icon_storage() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn append_print_pointer() {
+    Diff::new(entry!(0x00a1_1d20, menu_arrays::append_pointer(Ptr, Ptr) -> u32))
+        .family(&DISPATCH)
+        .family(&CRT)
+        .inputs(&[Input::Of(&[0, 2, 1025]), Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let size = c.word(0);
+            let array = simple_array(e, PRINT_TABLE, size, size + c.word(1));
+            let item = e.mem.alloc(4);
+            e.mem.set_u32(item, c.word(2) * 0x4050);
+            vec![array, item]
+        })
+        .run()
+        .assert_same();
 }

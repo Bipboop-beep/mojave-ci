@@ -1410,7 +1410,7 @@ pub fn fn_00a0f730(e: &mut Engine, this: Ptr<DebugText>, text: u32, index: i32) 
         e.set(print_data, SPrintData::eType, 0);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), print_block);
-            fn_00a11d20(e, queue, slot);
+            e.call(0x00a1_1d20, &args![queue, slot]);
         });
     }
     index
@@ -1478,7 +1478,7 @@ pub fn debug_text_print(
         e.set(print_data, SPrintData::iFont, font);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), print_block);
-            fn_00a11d20(e, queue, slot);
+            e.call(0x00a1_1d20, &args![queue, slot]);
         });
     }
     0

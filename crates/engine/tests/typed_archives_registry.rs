@@ -83,7 +83,6 @@ const TEXT_BACKSLASH: u32 = 0x010a_445c;
 const VALID_FILE: u32 = 0x00af_b2a0;
 const ON_DISK: u32 = 0x00af_b190;
 const HASH_ARRAY_CONSTRUCTOR: u32 = 0x00af_cce0;
-const ARRAY_ADD: u32 = 0x00a1_1d20;
 /// The trim and the path hash, which the setup runs translated to key the archives' tables.
 const TRIM: u32 = 0x00b0_14b0;
 const HASH_PATH: u32 = 0x00af_d270;
@@ -625,11 +624,18 @@ fn pointer_rows(e: &mut Engine, world: &[u32], mask: u32) {
     }
 }
 
+fn hash_array_table(e: &mut Engine) -> u32 {
+    let table = e.mem.alloc(16);
+    e.mem.set_u32(table, DELETING_DESTRUCTOR);
+    e.mem.set_u32(table + 4, 0x00ff_1018);
+    e.mem.set_u32(table + 12, 0x00ff_101c);
+    table
+}
+
 /// A hash array object with `count` blocks (its vtable's slot 0 the deleting destructor).
 fn hash_array(e: &mut Engine, count: u32) -> u32 {
     let array = e.mem.alloc(0x10);
-    let vtable = e.mem.alloc(4);
-    e.mem.set_u32(vtable, DELETING_DESTRUCTOR);
+    let vtable = hash_array_table(e);
     let buffer = e.mem.alloc((4 * count).max(4));
     for i in 0..count {
         e.mem.set_u32(buffer + 4 * i, 0xb10c_0000 + i);
@@ -909,39 +915,19 @@ fn invalidation_file(e: &mut Engine, lines: u32, opens: u32) {
     });
     e.register(HASH_ARRAY_CONSTRUCTOR, |e, a| {
         log(e, 34, a[0], 0);
+        let table = hash_array_table(e);
+        e.mem.set_u32(a[0], table);
         for i in 1..4 {
             e.mem.set_u32(a[0] + 4 * i, 0);
         }
         ret(a[0])
     });
-    // `00a11d20`: grows a full array (to 4, doubling up to 0x400, then by 0x400) and stores the
-    // element at the end.
-    e.register(ARRAY_ADD, |e, a| {
-        log(e, 36, a[0], e.mem.u32(a[1]));
-        // A null array (its allocation failed) would fault in the exe; nothing is added.
-        if a[0] == 0 {
-            return ret(0);
-        }
-        let size = e.mem.u32(a[0] + 8);
-        let capacity = e.mem.u32(a[0] + 0xc);
-        if size == capacity {
-            let grown = match capacity {
-                0 => 4,
-                c if c > 0x400 => c + 0x400,
-                c => 2 * c,
-            };
-            let buffer = e.mem.alloc(4 * grown);
-            let old = e.mem.u32(a[0] + 4);
-            for i in 0..size {
-                e.mem.set_u32(buffer + 4 * i, e.mem.u32(old + 4 * i));
-            }
-            e.mem.set_u32(a[0] + 4, buffer);
-            e.mem.set_u32(a[0] + 0xc, grown);
-        }
-        let buffer = e.mem.u32(a[0] + 4);
-        e.mem.set_u32(buffer + 4 * size, e.mem.u32(a[1]));
-        e.mem.set_u32(a[0] + 8, size + 1);
-        ret(size)
+    e.register(0x00ff_1018, |e, a| ret(e.mem.alloc(4 * a[1])));
+    e.register(0x00ff_101c, |e, a| {
+        let words = e.mem.bytes(a[1], 4 * e.mem.u32(a[0] + 8));
+        let buffer = e.mem.alloc(4 * a[2]);
+        e.mem.write(buffer, &words);
+        ret(buffer)
     });
 }
 
@@ -957,8 +943,16 @@ fn read_invalidation_file() {
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 5]),
             Input::Flag,
-            Input::Of(&[0, 1, 2, 3, 6]),
+            Input::Of(&[0, 1, 2, 3, 4, 6]),
         ])
+        .goes_by_address(&[0x00a1_1d20])
+        // The game calls Add even when allocation of the directory or file array failed.
+        .expect_stops(|case| {
+            case.word(0) == 3
+                && case.word(2) == 0
+                && ((case.word(1) > 0 && case.word(3) == 1)
+                    || (case.word(1) == 5 && case.word(3) == 4))
+        })
         .setup(|e, case| {
             world(e, case.word(1));
             let opens = if case.word(0) == 2 { 0x100 } else { 1 };
@@ -1268,7 +1262,12 @@ fn loop_counts() {
     let path = put_string(&mut e, "ArchiveInvalidation.txt");
     invalidation::read_file(&mut e, Ptr::new(path));
     assert_eq!(logged(&e, 32), 5, "a byte read after each line");
-    assert_eq!(logged(&e, 36), 5, "each line's hash added");
+    assert_eq!(e.mem.u32(e.mem.u32(FILE_HASHES) + 8), 2, "file hashes");
+    assert_eq!(
+        e.mem.u32(e.mem.u32(DIRECTORY_HASHES) + 8),
+        3,
+        "directory hashes"
+    );
     assert_eq!(logged(&e, 34), 2, "each array made once");
 
     let mut e = counted();

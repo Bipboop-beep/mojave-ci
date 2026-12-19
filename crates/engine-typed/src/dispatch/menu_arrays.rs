@@ -207,7 +207,7 @@ pub fn reserve_trait(e: &mut Engine, this: Ptr) -> u32 {
     index
 }
 
-fn write_trait(e: &mut Engine, array: u32, index: u32, item: u32) {
+fn write_pointer(e: &mut Engine, array: u32, index: u32, item: u32) {
     let base = e.mem.u32(array + 4);
     let value = e.mem.u32(item);
     e.mem.set_u32(base.wrapping_add(4 * index), value);
@@ -216,7 +216,7 @@ fn write_trait(e: &mut Engine, array: u32, index: u32, item: u32) {
 // Typed from 00a0cf00
 pub fn append_trait(e: &mut Engine, this: Ptr, item: u32) -> u32 {
     let index = typed_call!(FAMILY, 0x00a0_d000, reserve_trait(e, this));
-    write_trait(e, this.addr(), index, item);
+    write_pointer(e, this.addr(), index, item);
     index
 }
 
@@ -256,7 +256,7 @@ pub fn insert_trait(e: &mut Engine, this: Ptr, index: u32, item: u32) {
     }
     let size = e.mem.u32(array + 8);
     e.mem.set_u32(array + 8, size.wrapping_add(1));
-    write_trait(e, array, index, item);
+    write_pointer(e, array, index, item);
 }
 
 const ICONS: u32 = 0x0109_527c;
@@ -271,6 +271,17 @@ pub fn init_prints(e: &mut Engine, this: Ptr) -> Ptr {
         crate::archives::finder::array_construct(e, this, 0u32, 0u32)
     );
     this
+}
+
+// Typed from 00a11d20
+pub fn append_pointer(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
+    let index = typed_call!(
+        FAMILY,
+        0x00a1_1ee0,
+        super::methods::bs_simple_array_update_array_resize(e, this)
+    );
+    write_pointer(e, this.addr(), index, item.addr());
+    index
 }
 
 // Typed from 00a1bef0
@@ -360,6 +371,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00a1_1cd0, init_prints(Ptr) -> Ptr),
         entry!(0x00a1_1d00, destroy_prints(Ptr)),
+        entry!(0x00a1_1d20, append_pointer(Ptr,Ptr) -> u32),
         entry!(0x00a1_bef0, init_icons(Ptr) -> Ptr),
         entry!(0x00a1_bf80, destroy_icons(Ptr)),
         entry!(0x00a1_bfa0, clear_icons(Ptr, u8)),
