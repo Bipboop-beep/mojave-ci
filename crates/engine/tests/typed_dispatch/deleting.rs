@@ -35,6 +35,19 @@ fn object(body: Option<u32>) -> impl Fn(&mut Engine, &Case) -> Vec<u32> {
     }
 }
 
+fn extra_data(e: &mut Engine, c: &Case) -> Vec<u32> {
+    let args = object(None)(e, c);
+    e.map(0x0109_b000, 0x1000);
+    e.map(0x011f_4000, 0x1000);
+    e.mem.set_u32(0x011f_4400, 7);
+    e.register(0x00fd_f1c4, |e, a| {
+        let next = e.mem.u32(a[0]).wrapping_sub(1);
+        e.mem.set_u32(a[0], next);
+        ret(next)
+    });
+    args
+}
+
 #[test]
 fn menu() {
     Diff::new(entry!(0x00a0_bde0, deleting::delete_tile_3d(Ptr, u32) -> Ptr))
@@ -577,8 +590,7 @@ fn scene_and_tasks() {
         .family(&CRT)
         .inputs(FLAGS)
         .family(&engine_typed::nimain::NIMAIN)
-        .goes_by_address(&[0x00a7_b300])
-        .setup(object(Some(0x00a7_b300)))
+        .setup(extra_data)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_f820, deleting::delete_portal_shared_node(Ptr, u32) -> Ptr))
@@ -621,13 +633,9 @@ fn scene_and_tasks() {
         .family(&CRT)
         .inputs(FLAGS)
         .family(&engine_typed::particles::PARTICLES)
-        .goes_by_address(&[0x00a7_b300])
+        .family(&engine_typed::nimain::NIMAIN)
         .setup(|e, c| {
-            let args = object(None)(e, c);
-            e.register(0x00a7_b300, |e, a| {
-                assert_eq!(e.mem.u32(a[0] + 0x10), 0);
-                Ret::default()
-            });
+            let args = extra_data(e, c);
             let values = e.mem.alloc(8);
             e.mem.set_u32(args[0] + 0x10, values);
             e.register_double(ni_allocator::FREE, move |e, a| {

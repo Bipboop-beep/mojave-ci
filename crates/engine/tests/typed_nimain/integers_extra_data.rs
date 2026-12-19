@@ -492,10 +492,8 @@ fn flag_values() {
     Diff::new(entry!(0x00c4_30b0, flags::copy_members(Ptr, Ptr, Ptr)))
         .family(&NIMAIN)
         .family(&engine_typed::dispatch::DISPATCH)
-        .goes_by_address(&[CLONE_MAP_SET_AT])
         .setup(|e, _| {
             tag_world(e);
-            e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
             let cloning = e.mem.alloc(0x10);
             let map = super::math_world::make_pointer_map(e, &[]);
             e.mem.set_u32(cloning, map);

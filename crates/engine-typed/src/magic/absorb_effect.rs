@@ -43,7 +43,6 @@ const BOLT_READY: u32 = 0x00bc_2360;
 /// `0043fa80` (`RET 4`).
 const MENU_MODE_BYTE: u32 = 0x011d_b9f4;
 const DEFAULT_POINT: u32 = 0x011f_426c;
-const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const BOLT_SET_821620: u32 = 0x0082_1620;
 const BOLT_SET_507780: u32 = 0x0050_7780;
 const BOLT_SET_5077A0: u32 = 0x0050_77a0;
@@ -608,7 +607,12 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
             crate::crt::ni_file::allocate(e, 0x10u32)
         );
         flags = if block != 0 {
-            e.call(BSX_FLAGS_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(block))
+            )
+            .addr()
         } else {
             0
         };
