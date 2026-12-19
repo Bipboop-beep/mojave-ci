@@ -128,11 +128,13 @@ fn loose_file(e: &mut Engine) {
     e.mem.set_u32(FILE_FINDER, PAGE + 0x1a00);
     e.mem.set_u32(FILE_VTABLE, FILE_DELETE);
     e.mem.set_u32(FILE_VTABLE + OPEN_SLOT, FILE_OPEN);
-    e.register(0x00b0_1bc0, |e, _| {
-        ret(u32::from(e.mem.u32(OPEN_ANSWER) != 0))
+    e.register(0x00fd_f160, |e, _| {
+        ret(if e.mem.u32(OPEN_ANSWER) == 0 {
+            u32::MAX
+        } else {
+            0
+        })
     });
-    e.register(0x00b0_1be0, |_, _| ret(0));
-    e.register(0x00fd_f160, |_, _| ret(0));
     e.register(0x00aa_3e40, |_, a| {
         ret(if a[1] == FILE_SIZE {
             FILE

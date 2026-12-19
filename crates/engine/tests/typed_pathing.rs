@@ -18340,6 +18340,7 @@ const OPEN_QUEUE_POP: &[u32] = &[0x0099_6ce0];
 /// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
 /// differential tests are in `typed_lockfree.rs`.
 const LOCKFREE_HELPERS: &[u32] = &[
+    0x00b0_0ec0,
     0x0044_ccd0,
     0x0044_cd00,
     0x0044_d580,

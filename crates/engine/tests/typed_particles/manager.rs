@@ -367,6 +367,7 @@ fn task_data() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_15d0, manager::delete_task(Ptr, u32) -> u32))
+        .goes_by_address(&[0x00b0_0ec0])
         .family(&PARTICLES)
         .family_with_doubles(&CRT)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 7]), Input::Of(&[0, 3])])

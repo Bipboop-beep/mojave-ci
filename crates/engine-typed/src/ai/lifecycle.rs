@@ -206,7 +206,11 @@ pub fn bs_xenon_tasklet_data_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(this.addr() + FIELD_1C)
         )
     );
-    e.call(0x00b0_0ec0, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0ec0,
+        crate::archives::file_cache::destroy_tasklet_data(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008c8450

@@ -2829,7 +2829,11 @@ pub fn startmenu_invoke_close_message_menu(
             crate::interface::components::startmenu_invoke_list_count(e, crate::word_as(menu))
         );
     } else {
-        let wide_name = e.call(0x00b0_08d0, &args![name]).u32();
+        let wide_name = engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_08d0,
+            crate::archives::file_cache::package_name(e, crate::word_as(name))
+        );
         e.with_stack(FRAME_BYTES, |e, narrow| {
             engine_core::typed_call!(
                 crate::crt::FAMILY,

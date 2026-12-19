@@ -203,12 +203,14 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00b0_1c20)))
+        .goes_by_address(&[0x00b0_1c20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b0_2640, deleting::delete_tasklet_manager(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00b0_1f00])
         .setup(object(Some(0x00b0_1f00)))
         .run()
         .assert_same();
@@ -216,6 +218,7 @@ fn files() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00b0_2860])
         .setup(object(Some(0x00b0_2860)))
         .run()
         .assert_same();

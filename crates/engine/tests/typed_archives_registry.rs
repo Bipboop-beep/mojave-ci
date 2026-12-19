@@ -62,8 +62,6 @@ const TOLOWER: u32 = 0x00ec_67aa;
 const SPLITPATH: u32 = 0x00ec_7f1e;
 const ACCESS: u32 = 0x00ec_bf05;
 /// The file finder's tests of whether it looks in loose files and in its search paths.
-const LOOKS_IN_LOOSE_FILES: u32 = 0x00b0_1bc0;
-const LOOKS_IN_SEARCH_PATHS: u32 = 0x00b0_1be0;
 /// A finder object (never read: the search paths are not looked in).
 const FINDER: u32 = 0xf1d0_0000;
 /// The file cache singleton (`011f81e8`) and its construction guard (bit 0 at `011f824c`).
@@ -397,16 +395,7 @@ fn stand_ins(e: &mut Engine) {
         log(e, 17, a[0], a[1]);
         ret(a[0])
     });
-    // The finder looks in loose files, not in its search paths; `_access` finds a path unless the
-    // knob says.
-    e.register(LOOKS_IN_LOOSE_FILES, |e, a| {
-        log(e, 18, a[0], a[1] ^ a[2]);
-        ret(1)
-    });
-    e.register(LOOKS_IN_SEARCH_PATHS, |e, a| {
-        log(e, 19, a[0], a[1] ^ a[2]);
-        ret(0)
-    });
+    e.map(FINDER, 0x1000);
     e.register(ACCESS, |e, a| {
         log(e, 29, a[0], a[1]);
         ret(if knob(e, ACCESS_FAILS) != 0 {

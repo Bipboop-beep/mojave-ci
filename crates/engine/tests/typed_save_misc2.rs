@@ -420,6 +420,7 @@ fn memory_008784b0_stores_the_interface_vtable() {
 #[test]
 fn memory_008784d0_destroys_the_file_manager() {
     Diff::new(entry!(0x008784d0, memory::fn_008784d0(Ptr)))
+        .goes_by_address(&[0x00b0_0950])
         .goes_by_address(&[0x0087_8430])
         .setup(|e, _| {
             e.register_double(0x00b0_0950, |_, _| Ret::default());

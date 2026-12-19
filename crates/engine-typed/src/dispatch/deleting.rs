@@ -176,19 +176,31 @@ pub fn delete_hash_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b01d20
 pub fn delete_file_cache(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b0_1c20, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_1c20,
+        crate::archives::file_cache::destroy_win32_cache(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00b02640
 pub fn delete_tasklet_manager(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b0_1f00, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_1f00,
+        crate::archives::tasklets::destroy_manager(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00b02970
 pub fn delete_task_group(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b0_2860, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_2860,
+        crate::archives::tasklets::destroy_group(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

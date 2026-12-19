@@ -63,7 +63,6 @@ const IO_MANAGER_OPEN: u32 = 0x00c3_e310;
 const IO_MANAGER_CLOSE: u32 = 0x00c3_e340;
 /// The object at `011c3b3c` and its call `00449030`.
 const SOUND_SYSTEM: u32 = 0x011c_3b3c;
-const AUDIO_SYSTEM_UPDATE: u32 = 0x00b0_1130;
 
 // Typed from 0086a020
 pub fn fn_0086a020(e: &mut Engine) -> u32 {
@@ -546,7 +545,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
         0x00af_f100,
         crate::archives::search_paths::file_cache_singleton(e)
     );
-    e.call(AUDIO_SYSTEM_UPDATE, &args![instance]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_1130,
+        crate::archives::file_cache::stop_worker(e, crate::word_as(instance))
+    );
     let instance = typed_call!(
         crate::archives::FAMILY,
         0x00af_f100,

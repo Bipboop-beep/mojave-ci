@@ -925,7 +925,16 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x00af_f100,
         crate::archives::search_paths::file_cache_singleton(e)
     );
-    e.call(0x00b0_12f0, &args![system, other_text, text]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_12f0,
+        crate::archives::file_cache::set_paths(
+            e,
+            crate::word_as(system),
+            crate::word_as(other_text),
+            crate::word_as(text)
+        )
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,

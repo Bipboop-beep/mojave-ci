@@ -471,6 +471,7 @@ fn misc_arrays_window_procedure() {
         .assert_same();
     // 00869f30: kinds other than 2 do nothing; kind 2 runs the whole shut-down.
     Diff::new(entry!(0x0086_9f30, misc_arrays::arrays::fn_00869f30(u32)))
+        .goes_by_address(&[0x00b0_1130])
         .family(&misc_arrays::MISC_ARRAYS)
         .goes_by_address(&[
             0x0044_9030,

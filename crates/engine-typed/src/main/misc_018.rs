@@ -277,8 +277,6 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const LOOKUP_040C: u32 = 0x00a0_9030;
 /// A call on the object with one word.
 const OBJECT_ACTION: u32 = 0x0065_0a30;
-/// Opens the file (thiscall on `this + 4`: the name and three constants).
-const FILE_OPEN: u32 = 0x00b0_0900;
 /// The vtable the file object installs.
 const FILE_VTABLE: u32 = 0x0108_3ae8;
 /// The range at most this long is small.
@@ -385,9 +383,17 @@ pub fn fn_008783c0(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
         crate::save::memory::fn_008784b0(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), FILE_VTABLE);
-    e.call(
-        FILE_OPEN,
-        &args![this.addr().wrapping_add(4), name, 1u32, 2u32, 0u32],
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0900,
+        crate::archives::file_cache::construct_system_file(
+            e,
+            crate::word_as(this.addr().wrapping_add(4)),
+            crate::word_as(name),
+            1u32,
+            2u32,
+            0u32
+        )
     );
     this
 }
@@ -426,9 +432,6 @@ const CREATED_MESSAGE: u32 = 0x0108_3ce8;
 /// The screenshot index setting and the base name setting.
 const SCREEN_SHOT_INDEX: u32 = 0x011d_f124;
 const SCREEN_SHOT_BASE_NAME: u32 = 0x011d_f0f8;
-/// The system file's constructor, destructor and write.
-const SYSTEM_FILE_CONSTRUCT: u32 = 0x00b0_0900;
-const SYSTEM_FILE_DESTRUCT: u32 = 0x00b0_0950;
 /// The interface message and its float (2.0).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_SECONDS: u32 = 0x0101_62c0;
@@ -642,9 +645,17 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
                 &args![file_name, 0x104u32, NAME_FORMAT, base_name, index],
             );
         }
-        e.call(
-            SYSTEM_FILE_CONSTRUCT,
-            &args![file, file_name, 2u32, 2u32, 0u32],
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0900,
+            crate::archives::file_cache::construct_system_file(
+                e,
+                crate::word_as(file),
+                crate::word_as(file_name),
+                2u32,
+                2u32,
+                0u32
+            )
         );
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, file)) != 0 {
             e.call(LOG, &args![CANNOT_CREATE_MESSAGE, file_name]);
@@ -682,7 +693,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         if pixel_data != 0 {
             e.vcall(pixel_data, 0, &args![1u32]);
         }
-        e.call(SYSTEM_FILE_DESTRUCT, &args![file]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0950,
+            crate::archives::file_cache::close_system_file(e, crate::word_as(file))
+        );
     });
 }
 

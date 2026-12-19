@@ -201,7 +201,7 @@ pub fn fn_00b007d0(e: &mut Engine, this: Ptr) -> u32 {
 /// Unnamed in the engine map (`thiscall`, no stack words): [`fn_00b007d0`] on `this`, its
 /// answer left in `EAX`.
 pub fn fn_00b00860(e: &mut Engine, this: Ptr) -> u32 {
-    fn_00b007d0(e, this)
+    e.call(0x00b0_07d0, &args![this]).u32()
 }
 
 /// The lock around the callback at `011f8250`: a critical section (`011f8254`), the
