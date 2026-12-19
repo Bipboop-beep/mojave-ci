@@ -86,6 +86,7 @@ mod effects;
 mod image_space;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
+mod materials;
 #[path = "typed_shader/misc.rs"]
 mod misc;
 #[path = "typed_shader/particle_property.rs"]

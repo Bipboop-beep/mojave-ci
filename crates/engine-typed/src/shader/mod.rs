@@ -79,6 +79,7 @@ pub mod image_space;
 pub mod layout;
 pub mod lighting;
 pub mod loaders;
+pub mod materials;
 pub mod misc;
 pub mod particle_property;
 pub mod passes_1x;
@@ -1077,6 +1078,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_xenon_decl::funcs());
     all.extend(decal::funcs());
     all.extend(image_space::funcs());
+    all.extend(materials::funcs());
     all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());
     all.extend(shader_data::funcs());

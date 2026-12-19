@@ -43,7 +43,7 @@ const STAGE_RELEASE_DEL: u32 = 0x00e7_ecd0;
 const PASS_LOAD: u32 = 0x00e8_04d0;
 const SCM_EXTRA_CONSTRUCT: u32 = 0x00ee_8910;
 
-fn setup_sys(e: &mut Engine) -> u32 {
+pub(super) fn setup_sys(e: &mut Engine) -> u32 {
     let empty = setup_base(e);
     e.map(0x0110_1000, 0x1000);
     e.map(0x011b_f000, 0x1000);
