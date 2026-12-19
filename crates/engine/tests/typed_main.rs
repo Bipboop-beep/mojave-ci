@@ -1877,6 +1877,7 @@ fn main_world(e: &mut Engine) {
 /// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
+    0x0062_6f10,
     0x0062_2bc0,
     0x0044_6e10,
     0x0044_8420,

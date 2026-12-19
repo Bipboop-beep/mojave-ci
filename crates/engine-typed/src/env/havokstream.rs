@@ -62,11 +62,6 @@ const HK_BOOL_CONSTRUCT: u32 = 0x0062_2570;
 /// `(index)` (`00626660`), constructor, destructor, append (`this`, allocator, element), element
 /// destructor and element copy; the map's constructor, insert, lookup, clear and
 /// clear-and-deallocate.
-const ARRAY_ELEMENT: u32 = 0x0062_6660;
-const ARRAY_APPEND: u32 = 0x0062_66f0;
-const ARRAY_ELEMENT_COPY: u32 = 0x0062_67c0;
-const MAP_CONSTRUCT: u32 = 0x0062_6560;
-const MAP_INSERT: u32 = 0x0062_65c0;
 const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const MAP_CLEAR: u32 = 0x00cb_1a60;
 /// Release of a Havok singleton's reference (`00c903b0`).
@@ -764,9 +759,11 @@ pub fn fn_00625bf0(e: &mut Engine, _this: Ptr, array: Ptr) {
             .into_ret()
             .i32()
     {
-        let element = e
-            .call(ARRAY_ELEMENT, &args![array, index])
-            .ptr::<HkFileLine>();
+        let element = Ptr::<HkFileLine>::new(typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6660,
+            crate::havok::report_entries::element(e, crate::word_as(array), index as u32)
+        ));
         let file = e.get(element, HkFileLine::m_file);
         typed_call!(FAMILY, 0x0062_6760, fn_00626760(e, file));
         index += 1;
@@ -793,9 +790,11 @@ pub fn havok_error_is_report_enabled(
                 .into_ret()
                 .i32()
         {
-            let element = e
-                .call(ARRAY_ELEMENT, &args![reports, index])
-                .ptr::<HkFileLine>();
+            let element = Ptr::<HkFileLine>::new(typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6660,
+                crate::havok::report_entries::element(e, crate::word_as(reports), index as u32)
+            ));
             let report_file = e.get(element, HkFileLine::m_file);
             let report_line = e.get(element, HkFileLine::m_line);
             let same_file = e.call(STR_CASECMP, &args![name, report_file]).i32() == 0;
@@ -820,9 +819,11 @@ pub fn havok_error_enable_report(e: &mut Engine, this: Ptr<HavokError>, file: Pt
                 .into_ret()
                 .i32()
         {
-            let element = e
-                .call(ARRAY_ELEMENT, &args![reports, index])
-                .ptr::<HkFileLine>();
+            let element = Ptr::<HkFileLine>::new(typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6660,
+                crate::havok::report_entries::element(e, crate::word_as(reports), index as u32)
+            ));
             let report_file = e.get(element, HkFileLine::m_file);
             let report_line = e.get(element, HkFileLine::m_line);
             let same_file = e.call(STR_CASECMP, &args![name, report_file]).i32() == 0;
@@ -1171,18 +1172,30 @@ pub fn fn_00626420(e: &mut Engine, this: Ptr, value: u32) {
             )
         )
     });
-    e.call(ARRAY_APPEND, &args![this, allocator, value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_66f0,
+        crate::havok::report_entries::append(e, this, allocator, value)
+    );
 }
 
 // Typed from 00626450
 pub fn fn_00626450(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MAP_CONSTRUCT, &args![this, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6560,
+        crate::havok::report_entries::construct_map(e, this, 0u32)
+    );
     this
 }
 
 // Typed from 00626470
 pub fn fn_00626470(e: &mut Engine, this: Ptr, key: u32, value: u32) {
-    e.call(MAP_INSERT, &args![this, key, value]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_65c0,
+        crate::havok::report_entries::insert(e, this, key, value)
+    );
 }
 
 // Typed from 00626490
@@ -1232,12 +1245,14 @@ pub fn fn_00626680(e: &mut Engine, this: Ptr, index: u32) {
     e.mem.set_u32(this.addr() + 4, size);
     if size != index {
         let data = e.mem.u32(this.addr());
-        e.call(
-            ARRAY_ELEMENT_COPY,
-            &args![
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_67c0,
+            crate::havok::report_entries::copy_entry(
+                e,
                 data.wrapping_add(index.wrapping_mul(8)),
                 data.wrapping_add(size.wrapping_mul(8))
-            ],
+            )
         );
     }
 }

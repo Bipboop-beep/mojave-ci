@@ -196,6 +196,7 @@ pub mod lifecycle;
 pub mod linear_casting;
 pub mod listeners;
 pub mod maths;
+pub mod melee_casters;
 pub mod mesh_agents;
 pub mod mesh_geometry;
 pub mod mesh_pools;
@@ -215,6 +216,7 @@ pub mod ray_collector;
 pub mod raycast_jobs;
 pub mod records;
 pub mod reorient_action;
+pub mod report_entries;
 pub mod rigid_body;
 pub mod run_0061fba0;
 pub(crate) mod sdk;
@@ -701,6 +703,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_a120,arrays::clear_words(Ptr)),
         entry!(0x0062_a160,arrays::free_words(Ptr,u32,u32)),
         entry!(0x0062_a190, ray_collector::construct_query(Ptr,u32,u32)->Ptr),
+        entry!(0x0062_6560, report_entries::construct_map(Ptr, u32) -> Ptr),
+        entry!(0x0062_65c0, report_entries::insert(Ptr, u32, u32)),
+        entry!(0x0062_6600, report_entries::reserve_map(Ptr, u32)),
+        entry!(0x0062_6630, report_entries::empty_map(Ptr) -> Ptr),
+        entry!(0x0062_6660, report_entries::element(Ptr, u32) -> u32),
+        entry!(0x0062_66f0, report_entries::append(Ptr, u32, u32)),
+        entry!(0x0062_67c0, report_entries::copy_entry(u32, u32)),
+        entry!(0x0062_6800, report_entries::fill(u32, i32, u32)),
+        entry!(0x0062_6da0,melee_casters::reset_layer(Ptr)),
+        entry!(0x0062_6dd0,melee_casters::lookup(u32,u8)->u32),
+        entry!(0x0062_6f10,melee_casters::clear()),
+        entry!(0x0062_6fa0,melee_casters::delete(Ptr,u32)->Ptr),
         entry!(0x0062_a290, ray_collector::reset_collector(Ptr)),
         entry!(0x0062_a2b0, ray_collector::reset_pick(Ptr)),
         entry!(0x0062_a2d0, ray_collector::reset_hit(Ptr)),

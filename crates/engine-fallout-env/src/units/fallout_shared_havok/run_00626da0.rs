@@ -103,7 +103,7 @@ pub fn fn_00626f10(e: &mut Engine) {
     for cache in [SECOND_CASTER, FIRST_CASTER] {
         let caster = e.mem.u32(cache);
         if caster != 0 {
-            fn_00626fa0(e, Ptr::new(caster), 1);
+            e.call(0x0062_6fa0, &args![caster, 1u32]);
         }
         e.mem.set_u32(cache, 0);
     }

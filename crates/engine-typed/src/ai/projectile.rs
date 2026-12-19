@@ -7073,7 +7073,15 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                     .into_ret()
                     .i32()
         {
-            let hit = e.call(0x0062_6660, &args![collector, index]).u32();
+            let hit = typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6660,
+                crate::havok::report_entries::element(
+                    e,
+                    crate::word_as(collector),
+                    crate::word_as(index)
+                )
+            );
             let object = e.mem.u32(hit + 4);
             let collidable = typed_call!(
                 super::FAMILY,

@@ -1723,7 +1723,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0062_2bc0,
         crate::havok::decal_caster::clear_cached_casters(e)
     );
-    e.call(0x0062_6f10, &args![]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6f10,
+        crate::havok::melee_casters::clear(e)
+    );
     if setting_byte(e, 0x011d_73e4) != 0 {
         let obstacles = typed_call!(
             crate::pathing::FAMILY,

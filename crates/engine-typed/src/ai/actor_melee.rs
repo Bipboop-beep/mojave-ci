@@ -658,7 +658,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
     let mut hit_anything = false;
     let cell = parent_cell(e, actor);
     let physics_cell = if cell == 0 { 0 } else { havok_world(e, cell) };
-    let hit_caster = e.call(0x0062_6dd0, &args![0u32, 1u32]).u32();
+    let hit_caster = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_6dd0,
+        crate::havok::melee_casters::lookup(e, 0, 1)
+    );
     let held = if process(e, actor) == 0 {
         0
     } else {

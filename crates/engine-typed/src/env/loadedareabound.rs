@@ -806,6 +806,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_9930, fn_00629930(Ptr, Ptr) -> u32),
         entry!(0x0062_99a0, fn_006299a0(Ptr) -> Ptr),
         entry!(0x0062_99c0, fn_006299c0(Ptr, Ptr)),
+        entry!(0x0062_6fd0, construct_bound(Ptr, f32, f32, f32, f32) -> Ptr),
         entry!(0x0062_99f0, fn_006299f0(Ptr, u32) -> Ptr),
         entry!(0x0062_9a20, fn_00629a20(Ptr, i32)),
         entry!(0x0062_9a50, ni_t_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
@@ -835,4 +836,41 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x0062_a080, fn_0062a080(Ptr)),
     ]
+}
+
+// Typed from 00626fd0
+pub fn construct_bound(e: &mut Engine, this: Ptr, a: f32, b: f32, c: f32, d: f32) -> Ptr {
+    let base = this.addr();
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_68b0,
+        crate::dispatch::refs::ref_object_new(e, this.cast())
+    );
+    e.mem.set_u32(base, 0x0104_e130);
+    let pointers = base.wrapping_add(8);
+    e.call(
+        0x00ec_782f,
+        &args![pointers, 4u32, 6u32, 0x0066_94e0u32, 0x0045_cec0u32],
+    );
+    e.mem.set_u32(base.wrapping_add(0x20), 0);
+    typed_call!(
+        crate::env::FAMILY,
+        0x0062_99f0,
+        fn_006299f0(e, Ptr::new(base.wrapping_add(0x24)), 0x25)
+    );
+    for (offset, value) in [(0x34, a), (0x38, b), (0x3c, c), (0x40, d)] {
+        e.mem.set_u32(
+            base.wrapping_add(offset),
+            engine_core::x87::x87_quiet_bits(value.to_bits()),
+        );
+    }
+    for index in 0..6 {
+        let pointer = Ptr::new(pointers.wrapping_add(index * 4));
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(e, pointer, Ptr::NULL)
+        );
+    }
+    this
 }

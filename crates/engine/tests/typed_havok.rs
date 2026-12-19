@@ -28251,3 +28251,9 @@ mod ray_collector;
 
 #[path = "typed_havok/word_arrays.rs"]
 mod word_arrays;
+
+#[path = "typed_havok/report_entries.rs"]
+mod report_entries;
+
+#[path = "typed_havok/melee_casters.rs"]
+mod melee_casters;
