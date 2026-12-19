@@ -64,8 +64,10 @@ fn write_rgb(e: &mut Engine, packed: u32, out: u32) {
     let scale: f64 = e.global(0x0101_e568);
     let [red, green, blue, _] = packed.to_le_bytes();
     for (offset, byte) in [(0, red), (4, green), (8, blue)] {
-        e.mem
-            .set_f32(out.wrapping_add(offset), (f64::from(byte) / scale) as f32);
+        e.mem.set_f32(
+            out.wrapping_add(offset),
+            crate::native::to_float(f64::from(byte) / scale),
+        );
     }
 }
 
