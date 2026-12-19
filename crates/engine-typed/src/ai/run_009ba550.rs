@@ -317,7 +317,15 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
                 )
             );
             let value = e.mem.u32(filter.addr());
-            e.call(0x0062_6cb0, &args![body, value]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6cb0,
+                crate::havok::melee_casters::apply_filter(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(value)
+                )
+            );
         });
     }
     if !skip_reposition {

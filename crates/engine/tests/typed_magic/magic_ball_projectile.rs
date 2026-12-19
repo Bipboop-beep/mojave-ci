@@ -418,6 +418,7 @@ fn collision_filter_set_on_the_slot_object() {
     ))
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 0x9000]), Input::Word])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         let this = e.mem.alloc(0x600);
         e.mem.set_u32(this + 0x594, case.word(0));
@@ -1196,6 +1197,7 @@ fn finish_init_load_game_sets_the_collision_filter() {
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .goes_by_address(&[0x0091_85e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         world(e);
         let word = case.word(0);

@@ -169,3 +169,138 @@ pub fn create_phantom(e: &mut Engine, this: Ptr, radius: f32, filter: u32) {
         );
     });
 }
+
+// Typed from 00626b30
+pub fn cast(e: &mut Engine, this: Ptr, from: u32, direction: u32, length: f32) -> bool {
+    use engine_core::args;
+    use engine_core::typed::leaf;
+    e.with_stack(0x60, |e, frame| {
+        let base = frame.addr();
+        let scaled = base.wrapping_add(0x4c);
+        let end = base.wrapping_add(0x40);
+        let start_record = base.wrapping_add(0x30);
+        let end_record = base.wrapping_add(0x10);
+        let distance = engine_core::x87::x87_quiet(length);
+        let offset = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_bb20,
+            crate::dispatch::math::times(e, Ptr::new(direction), Ptr::new(scaled), distance)
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0043_9e90,
+            crate::pathing::point::add(e, Ptr::new(from), Ptr::new(end), offset)
+        );
+        typed_call!(FAMILY, 0x0062_6da0, reset_layer(e, this));
+        let pointer = this.addr().wrapping_add(PHANTOM);
+        if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer)) == 0 {
+            e.vcall(this.addr(), 8, &args![]);
+            return false;
+        }
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, start_record));
+        typed_call!(
+            FAMILY,
+            0x0062_1290,
+            super::camera_caster::linear_cast_input_init(e, end_record)
+        );
+        let tolerance = x87_quiet_bits(e.mem.u32(0x0101_3ea4));
+        e.mem.set_u32(end_record.wrapping_add(0x14), tolerance);
+        e.mem.set_u32(end_record.wrapping_add(0x10), tolerance);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, Ptr::new(start_record), Ptr::new(from))
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_3e00,
+            crate::dispatch::math::havok_vector(e, Ptr::new(end_record), Ptr::new(end))
+        );
+        e.vcall(this.addr(), 8, &args![]);
+        let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+        typed_call!(
+            FAMILY,
+            0x00c9_eba0,
+            super::camera_caster::world_linear_cast(
+                e,
+                phantom,
+                start_record,
+                end_record,
+                this.addr(),
+                0
+            )
+        );
+        let result = typed_call!(
+            FAMILY,
+            0x0062_1210,
+            super::camera_caster::has_hits(e, this.addr(), base.wrapping_add(0xf))
+        );
+        let hit = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_09f0,
+            crate::cell_refs::fields::tesobjectrefr_read_i8(e, Ptr::new(result))
+        );
+        if hit {
+            typed_call!(
+                FAMILY,
+                0x00ca_bad0,
+                super::entity_simulation::hkp_all_cd_point_collector_sort_hits(e, this)
+            );
+        }
+        hit
+    })
+}
+
+// Typed from 00626c50
+pub fn update_filter(e: &mut Engine, this: Ptr, filter: u32) {
+    use engine_core::typed::leaf;
+    let pointer = this.addr().wrapping_add(PHANTOM);
+    e.with_stack(4, |e, record| {
+        let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4f0,
+            crate::dispatch::scene::loaded_3d(e, Ptr::new(phantom), record)
+        );
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0059_ce80,
+            crate::scripts::conditions::fn_0059ce80(e, record, filter)
+        );
+        e.mem.set_u32(this.addr().wrapping_add(0x3a8), filter);
+        let word = e.mem.u32(record.addr());
+        let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+        typed_call!(FAMILY, 0x0062_6cb0, apply_filter(e, Ptr::new(target), word));
+    });
+}
+
+// Typed from 00626cb0
+pub fn apply_filter(e: &mut Engine, this: Ptr, held: u32) {
+    use engine_core::{args, typed::leaf};
+    let proxy = typed_call!(
+        crate::scene::FAMILY,
+        0x004a_e700,
+        crate::scene::containers::proxy_field(e, this)
+    );
+    if proxy != 0 {
+        let value = e.with_stack(4, |e, word| {
+            e.mem.set_u32(word.addr(), held);
+            typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, word))
+        });
+        typed_call!(
+            FAMILY,
+            0x0062_6d00,
+            write_proxy_filter(e, Ptr::new(proxy), value)
+        );
+    }
+    e.vcall(this.addr(), 0xc4, &args![]);
+}
+
+// Typed from 00626d00
+pub fn write_proxy_filter(e: &mut Engine, this: Ptr, value: u32) {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_3550,
+        crate::cell_refs::extra_list::set_next(e, this.addr().wrapping_add(0x14), value)
+    );
+}

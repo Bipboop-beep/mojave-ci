@@ -932,7 +932,14 @@ fn actor_p4_melee_explosion_push() {
 #[test]
 fn actor_p4_melee_swing() {
     Diff::new(entry!(0x008a_e660, actor_melee::melee_swing(Ptr, u8) -> bool))
-        .goes_by_address(&[0x0062_05a0, 0x0062_33c0, 0x0062_2a70, 0x0062_6dd0])
+        .goes_by_address(&[
+            0x0062_05a0,
+            0x0062_33c0,
+            0x0062_2a70,
+            0x0062_6dd0,
+            0x0062_6b30,
+            0x0062_6c50,
+        ])
         .goes_by_address(&[0x0068_90b0])
         .goes_by_address(&[0x004b_5820, 0x0052_4c40, 0x0051_4410, 0x0083_7520])
         .on_world(

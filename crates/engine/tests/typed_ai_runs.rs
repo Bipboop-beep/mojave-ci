@@ -2526,6 +2526,7 @@ fn hit_reference_sticks_into_a_reference() {
     ])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2606,6 +2607,7 @@ fn hit_ground_sets_the_filter() {
     .goes_by_address(&[0x0043_b4f0, 0x0044_0460, 0x0062_2290, 0x0081_0f90])
     .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, _| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_fc9c, 0x42);
@@ -2658,6 +2660,7 @@ fn apply_collision_dispatches_by_type() {
     ])
     .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_fc9c, 0x42);
@@ -2730,6 +2733,7 @@ fn hit_bounce_sends_the_bounce_off() {
         0x00a5_9c60,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);
@@ -2834,6 +2838,7 @@ fn hit_fall_takes_the_actor_controller_group() {
     .goes_by_address(&[0x0057_3ed0])
     .goes_by_address(&[0x004b_5a20])
     .inputs(&[Input::Of(&[0, 1])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         map_arrow_data(e);
         let variant = case.word(0);

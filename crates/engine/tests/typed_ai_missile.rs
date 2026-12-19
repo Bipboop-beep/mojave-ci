@@ -425,6 +425,7 @@ fn impact_handling() {
     .goes_by_address(&[0x0044_4d00, 0x004a_39f0, 0x005d_e0a0])
     .goes_by_address(&[0x004b_5a80, 0x0051_7630])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x0062_6cb0])
     .setup(|e, case| {
         let missing_target = case.word(0) == 1;
         let motion = if case.word(0) == 2 { 4 } else { 5 };

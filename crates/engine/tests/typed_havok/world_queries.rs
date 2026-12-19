@@ -200,6 +200,7 @@ const WORLD_STEP_DONE: u32 = 0x00c9_1060;
 const WORLD_STEP_MULTITHREADED: u32 = 0x00c9_3ae0;
 const WRAPPED_CONSTRAINT_DATA: u32 = 0x00cd_f6c0;
 const WORLD_CALLS: &[u32] = &[
+    SET_FILTER_INFO,
     0x0043_9410,
     0x00cd_25d0,
     0x00cb_f6b0,

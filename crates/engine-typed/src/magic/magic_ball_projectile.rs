@@ -91,7 +91,6 @@ const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
-const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
 /// (the length, `ST0`).
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
@@ -1539,7 +1538,15 @@ pub fn bhk_character_controller_set_collision_filter(e: &mut Engine, this: Ptr, 
     let slot = this.addr().wrapping_add(0x594);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) != 0 {
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        e.call(OBJECT_SET_FILTER, &args![object, filter]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(object),
+                crate::word_as(filter)
+            )
+        );
     }
 }
 

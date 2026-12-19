@@ -596,7 +596,6 @@ const MESSAGE_NO_REFERENCE: u32 = 0x0108_5cf0;
 /// `005ae3d0` (adds an item to the list `004610f0` gives).
 const ADD_LIST_ITEM: u32 = 0x005a_e3d0;
 
-const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 /// `0062ab20`: a rigid body's dynamic mass.
 const DYNAMIC_MASS: u32 = 0x0062_ab20;
 /// `0062a7e0`: applies a velocity to a bone.
@@ -862,7 +861,15 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             );
         }
         let word = e.mem.u32(filter);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(body),
+                crate::word_as(word)
+            )
+        );
         let list = typed_call!(
             crate::forms::FAMILY,
             0x0046_10f0,
@@ -924,7 +931,15 @@ pub fn hit_ground(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             crate::magic::magic_ball_projectile::fn_00810f90(e, crate::word_as(filter), 0u8)
         );
         let word = e.mem.u32(filter);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(body),
+                crate::word_as(word)
+            )
+        );
         let group = typed_call!(FAMILY, 0x008c_ddb0, cached_layer(e));
         let made = typed_call!(
             crate::havok::FAMILY,
@@ -939,7 +954,15 @@ pub fn hit_ground(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         )
         .addr();
         let word = e.mem.u32(made);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_6cb0,
+            crate::havok::melee_casters::apply_filter(
+                e,
+                crate::word_as(body),
+                crate::word_as(word)
+            )
+        );
     });
     true
 }
@@ -1019,7 +1042,7 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
         )
         .addr();
         let word = e.mem.u32(made);
-        e.call(BODY_SET_FILTER, &args![body, word]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_6cb0,crate::havok::melee_casters::apply_filter(e,crate::word_as(body),crate::word_as(word)));
         let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
         if typed_call!(
             crate::draw::FAMILY,
@@ -1273,7 +1296,15 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
             .addr();
             let word = e.mem.u32(made);
-            e.call(BODY_SET_FILTER, &args![body, word]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6cb0,
+                crate::havok::melee_casters::apply_filter(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(word)
+                )
+            );
         } else {
             let group = typed_call!(FAMILY, 0x008c_ddb0, cached_layer(e));
             let made = typed_call!(
@@ -1289,7 +1320,15 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
             .addr();
             let word = e.mem.u32(made);
-            e.call(BODY_SET_FILTER, &args![body, word]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_6cb0,
+                crate::havok::melee_casters::apply_filter(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(word)
+                )
+            );
         }
     });
     let velocity = e.mem.u32(at + COLLISION) + COLLISION_VELOCITY;

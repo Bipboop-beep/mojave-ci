@@ -756,19 +756,9 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         );
         let wanted = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(controller)));
         if typed_call!(FAMILY, 0x008a_fef0, word_3a8(e, Ptr::new(hit_caster))) != wanted {
-            e.call(0x0062_6c50, &args![hit_caster, wanted]);
+            typed_call!(crate::havok::FAMILY,0x0062_6c50,crate::havok::melee_casters::update_filter(e,Ptr::new(hit_caster),wanted));
         }
-        if !e
-            .call(
-                0x0062_6b30,
-                &args![
-                    hit_caster,
-                    eye_position,
-                    eye_direction,
-                    f32::from_bits(range)
-                ],
-            )
-            .bool()
+        if !typed_call!(crate::havok::FAMILY,0x0062_6b30,crate::havok::melee_casters::cast(e,Ptr::new(hit_caster),eye_position,eye_direction,f32::from_bits(range)))
         {
             return;
         }

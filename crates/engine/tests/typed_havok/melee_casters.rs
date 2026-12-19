@@ -187,3 +187,109 @@ fn destroy() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn cast() {
+    Diff::new(entry!(0x0062_6b30,melee_casters::cast(Ptr,u32,u32,f32)->bool))
+        .family(&HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0045_bb20, 0x0043_9e90, 0x004a_3e00, 0x0056_09f0])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0x3f80_0000, 0x7f80_0001]),
+        ])
+        .setup(|e, c| {
+            e.map(0x0101_3000, 4096);
+            e.map(0x0104_d000, 4096);
+            e.map(0x0126_7000, 8192);
+            e.mem.set_f32(0x0101_3ea4, 0.01);
+            let caster = e.mem.alloc(0x3b0);
+            let table = e.mem.alloc(12);
+            e.mem.set_u32(table + 8, 0x0700_0008);
+            e.mem.set_u32(caster, table);
+            let phantom = e.mem.alloc(12);
+            e.mem.set_u32(phantom + 8, 0);
+            e.mem
+                .set_u32(caster + 0x3a0, if c.word(0) == 0 { 0 } else { phantom });
+            e.mem.set_u32(caster + 0x14, c.word(0).saturating_sub(1));
+            e.register(0x00ec_7810, |_, a| (1u64 << a[2]).into_ret());
+            e.register(0x0045_bb20, |_, a| a[1].into_ret());
+            for addr in [0x0043_9e90, 0x004a_3e00, 0x0700_0008, 0x009b_2ed0] {
+                e.register(addr, |_, _| Ret::default());
+            }
+            e.register(0x0062_2570, |e, a| {
+                e.mem.set_u8(a[0], a[1] as u8);
+                a[0].into_ret()
+            });
+            e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
+            vec![caster, e.mem.alloc(12), e.mem.alloc(12), c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+fn filter_object(e: &mut Engine, present: bool) -> u32 {
+    let object = e.mem.alloc(16);
+    let table = e.mem.alloc(0xc8);
+    e.mem.set_u32(object, table);
+    e.mem.set_u32(table + 0xc4, 0x0700_00c4);
+    e.register(0x0700_00c4, |_, _| Ret::default());
+    let proxy = if present { e.mem.alloc(32) } else { 0 };
+    e.register_double(0x004a_e700, move |_, _| proxy.into_ret());
+    e.register(0x0040_3550, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[1]);
+        Ret::default()
+    });
+    object
+}
+#[test]
+fn update_filter() {
+    Diff::new(entry!(0x0062_6c50, melee_casters::update_filter(Ptr, u32)))
+        .family(&HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0043_b4f0, 0x0059_ce80, 0x004a_e700, 0x0040_3550])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let caster = e.mem.alloc(0x3b0);
+            let body = filter_object(e, c.word(0) != 0);
+            e.mem.set_u32(caster + 0x3a0, body);
+            e.register(0x0043_b4f0, |e, a| {
+                e.mem.set_u32(a[1], 0x25);
+                a[1].into_ret()
+            });
+            e.register(0x0059_ce80, |e, a| {
+                e.mem.set_u32(a[0], a[1] << 16 | 0x25);
+                Ret::default()
+            });
+            vec![caster, 0x7ab]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn apply_filter() {
+    Diff::new(entry!(0x0062_6cb0, melee_casters::apply_filter(Ptr, u32)))
+        .family(&HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x004a_e700, 0x0040_3550])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| vec![filter_object(e, c.word(0) != 0), 0x8000_0042])
+        .run()
+        .assert_same();
+}
+#[test]
+fn write_proxy_filter() {
+    Diff::new(entry!(
+        0x0062_6d00,
+        melee_casters::write_proxy_filter(Ptr, u32)
+    ))
+    .family(&HAVOK)
+    .goes_by_address(&[0x0040_3550])
+    .inputs(&[Input::Word])
+    .setup(|e, c| {
+        filter_object(e, true);
+        vec![e.mem.alloc(32), c.word(0)]
+    })
+    .run()
+    .assert_same();
+}
