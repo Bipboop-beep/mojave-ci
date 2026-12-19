@@ -758,8 +758,7 @@ fn read_access_make_array(
     let class_name = e.mem.u32(handle + 8);
     let member_class = e.vcall(world, 0x24, &args![class_name]).u32();
     {
-        let parameters = args![array_type, member_class, tuple_size];
-        e.call(0x00dc_7de0, &parameters).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(e, array_type, member_class, tuple_size))
     }
 }
 
@@ -1671,8 +1670,7 @@ pub fn hk_data_world_dict_new_array(
     };
     let class = e.mem.u32(description + 0xc);
     let array = {
-        let parameters = args![flags, class, tuple_size];
-        e.call(0x00dc_7de0, &parameters).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(e, flags, class, tuple_size))
     };
     e.vcall(array, 0x10, &args![size]);
     let implementation = e.mem.u32(object_handle);
@@ -2898,8 +2896,7 @@ pub fn struct_array_implementation_add_member_impl(
     let member_type = e.mem.u32(description + 0x10);
     let extra = e.mem.u32(description + 0x14);
     let new_array = {
-        let parameters = args![member_type, class_impl, extra];
-        e.call(0x00dc_7de0, &parameters).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(e, member_type, class_impl, extra))
     };
     e.mem.set_u32(record + 4, new_array);
     add_object_reference(e, new_array);
@@ -3491,8 +3488,7 @@ pub fn object_tracker_untrack_class(e: &mut Engine, this: u32, class: u32) {
         0
     };
     {
-        let parameters = args![this, class];
-        e.call(0x00dc_a890, &parameters);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_a890, crate::havok::dictionary_operations::hkdataobjectdict_dictionary::remove_empty_class_tree(e, crate::word_as(this), crate::word_as(class)));
     };
     let registered_parent = e.vcall(registered, 0x10, &args![]).u32();
     if registered_parent != 0 {

@@ -6482,7 +6482,7 @@ pub fn hk_data_world_dict_set_class_parent(
     e.mem.set_u32(parent_field, parent);
     let tracker_address = (Ptr::<()>::new(e.mem.u32(this.byte_add(TRACKER).addr()))).addr();
     let class_address = e.mem.u32(class_handle);
-    e.call(0x00dc_aaf0, &args![tracker_address, answer, class_address]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_aaf0, crate::havok::dictionary_operations::hkdataobjectdict_dictionary::reparent_class(e,crate::word_as(tracker_address),crate::word_as(answer),crate::word_as(class_address)));
 }
 
 // Typed from 00dc8030

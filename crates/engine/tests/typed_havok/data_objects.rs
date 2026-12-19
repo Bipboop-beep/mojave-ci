@@ -5004,6 +5004,7 @@ fn dictionary_hk_data_world_dict_new_array() {
         1 => prepare_new_array_with_the_tuple_flag_gives_a_zero_size(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00dc_7de0])
     .run()
     .assert_same();
 }
@@ -5456,6 +5457,7 @@ fn dictionary_struct_array_implementation_add_member_impl() {
 2=>prepare_struct_array_add_member_without_a_type_adds_nothing(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00dc_7de0])
        .run().assert_same();
 }
 
@@ -5884,6 +5886,7 @@ fn dictionary_hk_data_object_dict_read_access() {
         5 => prepare_read_access_sizes_the_array_of_a_tuple_member_to_the_extra_word(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00dc_7de0])
     .run()
     .assert_same();
 }
@@ -5981,6 +5984,7 @@ fn dictionary_object_tracker_untrack_class() {
         1 => prepare_untrack_class_destroys_the_objects_of_the_class(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00dc_a890])
     .run()
     .assert_same();
 }
