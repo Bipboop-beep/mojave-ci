@@ -22,6 +22,8 @@ mod deleting;
 mod fields;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+#[path = "typed_dispatch/menu_arrays.rs"]
+mod menu_arrays;
 #[path = "typed_dispatch/menu_maps.rs"]
 mod menu_maps;
 /// The word the snapshot steps by.

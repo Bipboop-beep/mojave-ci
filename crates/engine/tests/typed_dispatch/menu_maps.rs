@@ -9,7 +9,7 @@ use engine_typed::{
     dispatch::{menu_maps, DISPATCH},
 };
 
-fn heap(e: &mut Engine) {
+pub(super) fn heap(e: &mut Engine) {
     allocator::install(e, |e, a| {
         let size = allocator::size(e, a);
         let block = e.mem.alloc(size);

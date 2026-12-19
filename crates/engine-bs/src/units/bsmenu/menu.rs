@@ -828,7 +828,7 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
     e.mem.set_u32(header, FINAL_MASTER_VERSION);
     e.mem.set_u32(header + 8, 0);
     e.mem.set_u32(header + 4, 0);
-    fn_00a1e450(e, Ptr::new(storages), 0, 1);
+    e.call(0x00a1_e450, &args![storages, 0u32, 1u32]);
     e.mem.set_u32(storages, VTABLE_XML_PRIMITIVE_ARRAY);
     e.call(STRING_ARRAY_CONSTRUCT, &args![names, 0u32, 1u32]);
     e.mem.set_u32(names, VTABLE_STRING_PRIMITIVE_ARRAY);
@@ -842,7 +842,7 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
             let storage = e.mem.u32(value);
             e.call(TILE_INSERT_INCLUDED_FILES, &args![storage]);
             let index = e.mem.u16(storages + 0xa) as u32;
-            fn_00a1e4d0(e, Ptr::new(storages), index, value);
+            e.call(0x00a1_e4d0, &args![storages, index, value]);
             e.call(STRING_ARRAY_ADD, &args![names, key]);
             let name = e.mem.u32(key);
             let storage = e.mem.u32(value);
@@ -1223,7 +1223,7 @@ pub fn fn_00a1e130(e: &mut Engine, id: i32, tile: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), tile);
-        fn_00a1e680(e, Ptr::new(MENU_LIST), index as u32, value.addr());
+        e.call(0x00a1_e680, &args![MENU_LIST, index, value]);
     });
 }
 
@@ -1344,7 +1344,7 @@ pub fn ni_t_array_xml_storage_scalar_deleting_destructor(
     this: Ptr<NiTArray>,
     flags: u32,
 ) -> Ptr<NiTArray> {
-    fn_00a1e1a0(e, this);
+    e.inline_helper().call(0x00a1_e1a0, &args![this]);
     delete_if(e, this.addr(), flags);
     this
 }
@@ -1381,9 +1381,9 @@ pub fn fn_00a1e450(
 pub fn fn_00a1e4d0(e: &mut Engine, this: Ptr<NiTArray>, index: u32, element: u32) -> u32 {
     if index >= e.get(this, NiTArray::m_usMaxSize) as u32 {
         let grow_by = e.get(this, NiTArray::m_usGrowBy) as u32;
-        fn_00a1e520(e, this, grow_by.wrapping_add(index));
+        e.call(0x00a1_e520, &args![this, grow_by.wrapping_add(index)]);
     }
-    fn_00a1e680(e, this, index, element);
+    e.call(0x00a1_e680, &args![this, index, element]);
     index
 }
 

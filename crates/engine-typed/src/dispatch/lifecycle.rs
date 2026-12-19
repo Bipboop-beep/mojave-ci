@@ -1660,7 +1660,11 @@ pub fn initialize_globals_9(e: &mut Engine) {
     const GLOBAL: u32 = 0x011f_3508;
     const VTABLE: u32 = 0x0109_5684;
     const ARGUMENT_1_2: u32 = 0x00fd_a800;
-    e.call(0x00a1_eeb0, &args![ARGUMENT_1, 0u32, 1u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_eeb0,
+        super::menu_arrays::init_tile_array(e, Ptr::new(ARGUMENT_1), 0u32, 1u32)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     engine_core::typed_call!(
         crate::crt::FAMILY,

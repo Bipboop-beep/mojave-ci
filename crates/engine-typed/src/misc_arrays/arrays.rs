@@ -337,7 +337,14 @@ pub fn fn_00869d40(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_ANIMATIONS, false)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_ANIMATIONS,
+        new_slots,
+    )
 }
 
 // Typed from 00869c90
@@ -384,7 +391,14 @@ pub fn fn_00869e90(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_TEMP_EFFECTS, true)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_TEMP_EFFECTS,
+        |e, max| e.call(POINTER_ARRAY_ALLOCATE, &args![max]).u32(),
+    )
 }
 
 // Typed from 00869a20
@@ -532,6 +546,22 @@ pub fn fn_00869600(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 008696e0
 pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
+    resize_slots(e, this, new_max, new_slots, |e, old| {
+        typed_call!(FAMILY, 0x0086_96c0, fn_008696c0(e, old))
+    });
+}
+
+fn new_slots(e: &mut Engine, count: u32) -> u32 {
+    typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, count))
+}
+
+pub(crate) fn resize_slots(
+    e: &mut Engine,
+    this: Ptr<NiTArray>,
+    new_max: u32,
+    allocate: fn(&mut Engine, u32) -> u32,
+    free: fn(&mut Engine, u32),
+) {
     if new_max == u32::from(e.get(this, NiTArray::m_usMaxSize)) {
         return;
     }
@@ -556,7 +586,7 @@ pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
     e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(new_max));
     if new_max != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let base = typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, max));
+        let base = allocate(e, max);
         e.set(this, NiTArray::m_pBase, base);
         let mut index = 0u16;
         while index < e.get(this, NiTArray::m_usSize) {
@@ -576,7 +606,7 @@ pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
     } else {
         e.set(this, NiTArray::m_pBase, 0);
     }
-    typed_call!(FAMILY, 0x0086_96c0, fn_008696c0(e, old));
+    free(e, old);
 }
 
 // Typed from 00869b40
@@ -599,7 +629,14 @@ pub fn fn_00869aa0(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_REFERENCES, false)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_REFERENCES,
+        new_slots,
+    )
 }
 
 // Typed from 00869cc0
@@ -673,7 +710,14 @@ pub fn fn_00869bf0(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    construct_array(e, this, max_size, grow_by, ARRAY_VTABLE_BIPED_ANIMS, false)
+    construct_array(
+        e,
+        this,
+        max_size,
+        grow_by,
+        ARRAY_VTABLE_BIPED_ANIMS,
+        new_slots,
+    )
 }
 
 // Typed from 00869f00
@@ -807,13 +851,13 @@ pub fn fn_00869ce0(e: &mut Engine, this: Ptr) {
     destruct_array(e, this, ARRAY_VTABLE_ANIMATIONS);
 }
 
-fn construct_array(
+pub(crate) fn construct_array(
     e: &mut Engine,
     this: Ptr<NiTArray>,
     max_size: u32,
     grow_by: u32,
     vtable: u32,
-    pointer_array: bool,
+    allocate: fn(&mut Engine, u32) -> u32,
 ) -> Ptr<NiTArray> {
     e.mem.set_u32(this.addr(), vtable);
     e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(max_size));
@@ -822,11 +866,7 @@ fn construct_array(
     e.set(this, NiTArray::m_usESize, 0);
     if e.get(this, NiTArray::m_usMaxSize) != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let base = if pointer_array {
-            e.call(POINTER_ARRAY_ALLOCATE, &args![max]).u32()
-        } else {
-            typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, max))
-        };
+        let base = allocate(e, max);
         e.set(this, NiTArray::m_pBase, base);
     } else {
         e.set(this, NiTArray::m_pBase, 0);

@@ -30,7 +30,7 @@ fn tail(e: &Engine, this: u32, level: i32) -> u32 {
 
 /// The address of element `index` (`00877a30`, the leaf the exe calls for it: the element block at +4
 /// plus `index` words), computed in line.
-fn element_address(e: &Engine, this: u32, index: u32) -> u32 {
+pub(crate) fn element_address(e: &Engine, this: u32, index: u32) -> u32 {
     e.mem
         .u32(this.wrapping_add(4))
         .wrapping_add(index.wrapping_mul(4))
@@ -63,8 +63,13 @@ pub fn level_tail(e: &mut Engine, this: Ptr, level: u32) -> u32 {
 /// count raises the count to `index + 1` (as a word) and counts a non-null pointer in; below the
 /// count the number of non-null elements follows the element being replaced.
 pub fn set_element(e: &mut Engine, this: Ptr, index: u32, value: Ptr) {
-    let base = this.addr();
     let pointer = e.mem.u32(value.addr());
+    count_pointer(e, this.addr(), index, pointer);
+    let slot = element_address(e, this.addr(), index);
+    e.mem.set_u32(slot, pointer);
+}
+
+pub(crate) fn count_pointer(e: &mut Engine, base: u32, index: u32, pointer: u32) {
     if index >= u32::from(e.mem.u16(base.wrapping_add(0xa))) {
         // The count is a word: the low half of `index + 1`.
         let [low, high, _, _] = index.wrapping_add(1).to_le_bytes();
@@ -87,9 +92,6 @@ pub fn set_element(e: &mut Engine, this: Ptr, index: u32, value: Ptr) {
             e.mem.set_u16(base.wrapping_add(0xc), count.wrapping_sub(1));
         }
     }
-    let elements = e.mem.u32(base.wrapping_add(4));
-    e.mem
-        .set_u32(elements.wrapping_add(index.wrapping_mul(4)), pointer);
 }
 
 // Typed from 0096ab20

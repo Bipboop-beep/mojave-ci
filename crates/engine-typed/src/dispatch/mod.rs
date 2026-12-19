@@ -79,6 +79,7 @@ pub mod layout;
 pub mod lifecycle;
 pub mod loaded_refs;
 pub mod math;
+pub mod menu_arrays;
 pub mod menu_maps;
 pub mod methods;
 pub mod misc_018;
@@ -354,6 +355,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(callbacks::funcs());
     funcs.extend(fields::funcs());
     funcs.extend(deleting::funcs());
+    funcs.extend(menu_arrays::funcs());
     funcs.extend(menu_maps::funcs());
     funcs.extend(components::funcs());
     funcs

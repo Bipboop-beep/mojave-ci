@@ -870,7 +870,7 @@ fn globals_from_00edd4e7() {
         .assert_same();
     Diff::new(entry!(0x00fb_3e60, lifecycle::initialize_globals_9()))
         .family(&DISPATCH)
-        .with_method(&[], &[0x011f_3508], &[0x00a1_eeb0, 0x00ec_658f], false)
+        .with_method(&[], &[0x011f_3508], &[0x00ec_658f], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_41d0, lifecycle::get_tick_count_initialize()))
