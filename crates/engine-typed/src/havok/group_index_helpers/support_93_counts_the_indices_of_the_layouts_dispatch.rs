@@ -40,7 +40,7 @@ pub fn releases_the_pointers_and_the_array_then_the_base(e: &mut Engine, this: P
 // Typed from 00d4ba30
 pub fn points_the_records_at_the_objects_data(e: &mut Engine, this: Ptr, flag: u32) -> Ptr {
     let me = this.addr();
-    e.call(0x00dc_d380, &args![this.addr(), flag]).u32();
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_d380, crate::havok::object_dispatch_helpers::support_98_the_destructor_chain_ends_with_the_mesh_vtables_dispatch::the_destructor_chain_ends_with_the_mesh_vtables(e,crate::word_as(this.addr()),crate::word_as(flag)); registers this.addr(), flag).u32();
     e.mem.set_u32(me, 0x010d_055c);
     e.mem.set_u32(me + 0x10, 0x010d_053c);
     if flag != 0 && e.mem.i32(me + 0x38) > 0 {

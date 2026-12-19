@@ -510,17 +510,11 @@ fn atom_body_scaling(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let scaled_b = mul(load_vec(e, copy_b + 0x30), load_vec(e, fp + 0x330));
     e.mem.set_u32(copy + 0x34, copy_b);
     store_vec(e, copy_b + 0x30, scaled_b);
-    e.call(
-        0x00dc_ed90,
-        &args![copy_a + 0x30, copy_b + 0x30, cursor.addr()],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ed90, crate::havok::object_dispatch_helpers::support_98_a_record_of_two_vectors_is_appended_and_its_first_word_tagged_sdk::a_record_of_two_vectors_is_appended_and_its_first_word_tagged(e,crate::word_as(copy_a + 0x30),crate::word_as(copy_b + 0x30),crate::word_as(cursor.addr())));
     child_jacobian(e, next, id, copy, fp + 0x250, 1, cursor);
     let body_b = e.mem.u32(fp + SCHEMA + 0x34);
     let body_a = e.mem.u32(fp + SCHEMA + 0x30);
-    e.call(
-        0x00dc_ed90,
-        &args![body_a + 0x30, body_b + 0x30, cursor.addr()],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ed90, crate::havok::object_dispatch_helpers::support_98_a_record_of_two_vectors_is_appended_and_its_first_word_tagged_sdk::a_record_of_two_vectors_is_appended_and_its_first_word_tagged(e,crate::word_as(body_a + 0x30),crate::word_as(body_b + 0x30),crate::word_as(cursor.addr())));
 }
 
 fn atom_centre_of_mass(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {

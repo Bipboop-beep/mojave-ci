@@ -119,7 +119,7 @@ pub fn hkp_stiff_spring_chain_data_build_jacobian(
         let setting_28 = x87_quiet_bits(e.mem.u32(this + 0x28));
         let setting_24 = x87_quiet_bits(e.mem.u32(this + 0x24));
         let data = e.mem.u32(index_array);
-        e.call(0x00dd_1180, &args![ links as u32, f32::from_bits(setting_24), f32::from_bits(setting_28), f32::from_bits(setting_2c), data, base, cursor, input, output]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_1180, crate::havok::object_dispatch_helpers::support_98_two_blocks_carry_the_coupling_into_the_second_vector::a_record_is_built_with_its_header_copied_words_and_first_block(e,crate::word_as(links as u32),crate::word_as(f32::from_bits(setting_24)),crate::word_as(f32::from_bits(setting_28)),crate::word_as(f32::from_bits(setting_2c)),crate::word_as(data),crate::word_as(base),crate::word_as(cursor),crate::word_as(input),crate::word_as(output)));
         let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
         let allocator = e.mem.u32(router + 0x10);
         let capacity = e.mem.u32(index_array + 8);

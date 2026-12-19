@@ -18,7 +18,6 @@ fn make_reader(e: &mut Engine, size: u32, constructor: u32, words: &[u32]) -> u3
     e.call(constructor, &arguments).u32()
 }
 
-const SKIP_WHITESPACE: u32 = 0x00dc_c1b0;
 
 fn push_character(e: &mut Engine, array: u32, value: u8) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -62,7 +61,7 @@ pub fn a_word_is_read_up_to_whitespace_and_terminated(e: &mut Engine, this: Ptr,
         )
     );
     let reader = e.mem.u32(this.addr() + 8);
-    e.call(SKIP_WHITESPACE, &args![reader]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_c1b0, crate::havok::object_dispatch_helpers::support_98_the_constructors_and_the_destructor_keep_the_reader_referenced_dispatch::leading_white_space_is_skipped_up_to_the_first_other_byte(e,crate::word_as(reader)));
     e.vcall(reader, 0x1c, &args![1u32]);
     let mut character = typed_call!(
         FAMILY,

@@ -146,7 +146,7 @@ pub fn close_vertices_are_welded_into_the_first_of_their_group(
                     .set_u32(sentinels.wrapping_add(0x20 * sentinel + 4 * word), value);
             }
         }
-        e.call(0x00db_06c0, &args![block, count as u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_06c0, crate::havok::object_dispatch_helpers::support_98_box_corners_become_sortable_integers_sdk::records_are_sorted_by_their_first_word_through_temporary_blocks(e,crate::word_as(block),crate::word_as(count as u32)));
         let tolerance_squared = store_float(rounded(
             x87_load32(tolerance.to_bits()) * x87_load32(tolerance.to_bits()),
         ));

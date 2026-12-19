@@ -3797,10 +3797,7 @@ pub fn hk_default_builtin_type_registry_init(e: &mut Engine) {
         cursor += FIELD_4;
     }
     let vtable_classes = e.mem.u32(VTABLE_CLASS_REGISTRY);
-    e.call(
-        0x00db_78a0,
-        &args![vtable_classes, TYPE_INFO_LIST, VTABLE_LIST],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_78a0, crate::havok::object_dispatch_helpers::support_98_every_object_with_a_word_is_told_its_value_object::every_object_with_a_word_is_told_its_value(e,crate::word_as(vtable_classes),crate::word_as(TYPE_INFO_LIST),crate::word_as(VTABLE_LIST)));
 }
 
 // Typed from 00d47a50

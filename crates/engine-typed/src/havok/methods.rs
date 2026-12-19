@@ -13774,7 +13774,7 @@ pub fn destruct_9(e: &mut Engine, object: Ptr, mode: u32) {
     const VALUE: u32 = 0x17;
     if object.addr() != 0 {
         let base = object.addr();
-        e.call(0x00dc_d380, &args![object, mode]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_d380, crate::havok::object_dispatch_helpers::support_98_the_destructor_chain_ends_with_the_mesh_vtables_dispatch::the_destructor_chain_ends_with_the_mesh_vtables(e,crate::word_as(object),crate::word_as(mode)));
         e.mem.set_u32(base, RECORD);
         e.mem.set_u32(base + FIELD_10, RECORD_2);
         if mode != 0 {

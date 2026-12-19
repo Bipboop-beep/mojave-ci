@@ -227,9 +227,9 @@ pub fn hkp_collection_collection_agent3_process(
         let cell = frame + 0x24;
         e.mem.set_u32(cell, 0);
         let pair_count = if tree == first {
-            e.call(0x00db_00f0, &args![ boxes1, count1, boxes2, count2, pairs, 0xfffu32 as i32, cell]).i32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00db_00f0, crate::havok::object_dispatch_helpers::support_98_a_second_list_query_meets_the_first_lists_groups_geometry::a_second_list_query_meets_the_first_lists_groups(e,crate::word_as(boxes1),crate::word_as(count1),crate::word_as(boxes2),crate::word_as(count2),crate::word_as(pairs),crate::word_as(0xfffu32 as i32),crate::word_as(cell)); registers boxes1, count1, boxes2, count2, pairs, 0xfffu32 as i32, cell).i32()
         } else {
-            e.call(0x00db_00f0, &args![ boxes2, count2, boxes1, count1, pairs, 0xfffu32 as i32, cell]).i32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00db_00f0, crate::havok::object_dispatch_helpers::support_98_a_second_list_query_meets_the_first_lists_groups_geometry::a_second_list_query_meets_the_first_lists_groups(e,crate::word_as(boxes2),crate::word_as(count2),crate::word_as(boxes1),crate::word_as(count1),crate::word_as(pairs),crate::word_as(0xfffu32 as i32),crate::word_as(cell)); registers boxes2, count2, boxes1, count1, pairs, 0xfffu32 as i32, cell).i32()
         }
         ;
         reset_stack_top(e, boxes2);

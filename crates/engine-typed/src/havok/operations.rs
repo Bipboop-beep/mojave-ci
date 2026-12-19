@@ -3841,7 +3841,7 @@ pub fn hkdataobjectutil_invoke_m_num_elems(e: &mut Engine, this: Ptr, allocator:
 pub fn hk_istream_update_offset(e: &mut Engine, this: u32, out: u32) -> u32 {
     const FIELD_8: u32 = 8;
     let reader = e.mem.u32(this + FIELD_8);
-    let value = e.call(0x00dc_c3b0, &args![reader]).f32();
+    let value = engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_c3b0, crate::havok::object_dispatch_helpers::support_98_a_leading_sign_and_point_are_a_number_service::a_leading_sign_and_point_are_a_number(e,crate::word_as(reader)); registers reader).f32();
     e.mem.set_u32(out, value.to_bits());
     this
 }

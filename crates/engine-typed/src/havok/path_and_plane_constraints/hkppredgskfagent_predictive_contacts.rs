@@ -307,7 +307,7 @@ fn contact_points(e: &mut Engine, p: Process) {
         transform_points(e, second_work, count_b, &rows);
     }
     let owner = e.mem.u32(p.this + 8);
-    e.call(0x00da_e3a0, &args![contacts, work, 0u32, p.output, owner]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00da_e3a0, crate::havok::object_dispatch_helpers::support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch::a_segment_entry_that_passes_writes_its_output_record(e,crate::word_as(contacts),crate::word_as(work),crate::word_as(0u32),crate::word_as(p.output),crate::word_as(owner)));
 }
 
 const BLOCK_A: u32 = esp(0x30);

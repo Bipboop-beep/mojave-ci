@@ -2658,17 +2658,7 @@ pub fn hkpgenericconstraintdata_update_four_vector_build(
     e.with_stack(FRAME_BYTES, |e, frame| {
         let block = frame.addr();
         super::allocator_tables::component_copy_float(e, HALF, block + FIELD_1C);
-        e.call(
-            0x00dc_fec0,
-            &args![
-                data.wrapping_add(m.wrapping_add(ARGUMENT) << SHIFT),
-                data.wrapping_add(m.wrapping_add(ARGUMENT_2) << SHIFT),
-                data.wrapping_add(n.wrapping_add(ARGUMENT) << SHIFT),
-                data.wrapping_add(n.wrapping_add(ARGUMENT_2) << SHIFT),
-                block,
-                block + FIELD_18
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fec0, crate::havok::object_dispatch_helpers::support_98_run_group_36_callback::run(e,crate::word_as(data.wrapping_add(m.wrapping_add(ARGUMENT) << SHIFT)),crate::word_as(data.wrapping_add(m.wrapping_add(ARGUMENT_2) << SHIFT)),crate::word_as(data.wrapping_add(n.wrapping_add(ARGUMENT) << SHIFT)),crate::word_as(data.wrapping_add(n.wrapping_add(ARGUMENT_2) << SHIFT)),crate::word_as(block),crate::word_as(block + FIELD_18)));
         let first = e.mem.u32(floats.addr());
         super::allocator_tables::component_copy_float(e, first, block + FIELD_10);
         e.mem.set_u32(floats.addr(), first.wrapping_add(STEP));

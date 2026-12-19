@@ -272,7 +272,7 @@ pub fn hkp_mopp_compiler_compile(
         let count = e.vcall(assembler, 0xc, &args![]).u32();
         let directions = e.vcall(assembler, 0x10, &args![]).u32();
         e.vcall(p, 0xc, &args![directions, count]);
-        let required = e.call(0x00dd_4b80, &args![ this.addr(), p]).i32() as u32 as i32;
+        let required = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_4b80, crate::havok::object_dispatch_helpers::support_98_the_size_uses_the_object_count_and_the_fixed_capacity_flag_sdk::the_size_uses_the_object_count_and_the_fixed_capacity_flag(e,crate::word_as(this.addr()),crate::word_as(p)); registers this.addr(), p).i32() as u32 as i32;
         let scratch = if buffer == 0 || buffer_size < required {
             let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);

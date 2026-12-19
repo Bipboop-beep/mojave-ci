@@ -951,7 +951,7 @@ pub fn the_scaling_modifier_wraps_the_jacobian_between_two_vector_records(
         let scaled_b = mul(load_vec(e, copy_b + 0x30), second_scale);
         store_vec(e, copy_b + 0x30, scaled_b);
         e.mem.set_u32(info_copy + 0x34, copy_b);
-        e.call(0x00dc_ed90, &args![ copy_a + 0x30, copy_b + 0x30, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ed90, crate::havok::object_dispatch_helpers::support_98_a_record_of_two_vectors_is_appended_and_its_first_word_tagged_sdk::a_record_of_two_vectors_is_appended_and_its_first_word_tagged(e,crate::word_as(copy_a + 0x30),crate::word_as(copy_b + 0x30),crate::word_as(cursor.addr())));
         if e.mem.u16(next) == 0x16 {
             let flag = (id & 0xffff_ff00) | 1;
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(info_copy),crate::word_as(flag),crate::word_as(cursor)); words next, info_copy, flag, cursor);
@@ -960,7 +960,7 @@ pub fn the_scaling_modifier_wraps_the_jacobian_between_two_vector_records(
         }
         let body_a = e.mem.u32(info + 0x30);
         let body_b = e.mem.u32(info + 0x34);
-        e.call(0x00dc_ed90, &args![ body_a + 0x30, body_b + 0x30, cursor.addr()]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_ed90, crate::havok::object_dispatch_helpers::support_98_a_record_of_two_vectors_is_appended_and_its_first_word_tagged_sdk::a_record_of_two_vectors_is_appended_and_its_first_word_tagged(e,crate::word_as(body_a + 0x30),crate::word_as(body_b + 0x30),crate::word_as(cursor.addr())));
     });
 }
 
