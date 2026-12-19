@@ -12,6 +12,64 @@ const AREA: u32 = 0x0509_0000;
 const CONTROL: u32 = AREA + 0xff0;
 const COUNT: u32 = AREA + 0xff4;
 
+#[test]
+fn tmain_crt_startup() {
+    Diff::new(entry!(0x00ec_c35d, misc9::tmain_crt_startup() -> u32))
+        .by_address()
+        .goes_by_address(&[0x0086_a850])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag, Input::Flag])
+        .setup(|e, case| {
+            area(e);
+            let valid = case.word(0);
+            let show = case.word(1);
+            let fail = case.word(2) != 0;
+            let base = 0x0040_0000;
+            e.map(base, 0x1000);
+            e.mem.set_u16(base, if valid >= 1 { 0x5a4d } else { 0 });
+            e.mem.set_u32(base + 0x3c, 0x100);
+            e.mem
+                .set_u32(base + 0x100, if valid >= 2 { 0x4550 } else { 0 });
+            e.mem
+                .set_u16(base + 0x118, if valid >= 3 { 0x10b } else { 0x20b });
+            e.mem
+                .set_u32(base + 0x174, if valid >= 4 { 15 } else { 14 });
+            e.mem.set_u32(base + 0x1e8, u32::from(valid == 5));
+            e.register_double(0x00fd_f190, move |e, a| {
+                e.mem.set_u8(a[0] + 0x2c, show as u8 | 2);
+                e.mem.set_u16(a[0] + 0x30, 0x123);
+                ret(0)
+            });
+            for (at, value) in [
+                (0x00ed_db6a, u32::from(!fail)),
+                (0x00ed_1327, u32::from(!fail)),
+                (0x00ec_c334, 0),
+                (0x00ed_db1e, 0),
+                (0x00ec_cc55, 0),
+                (0x00ed_7e18, if fail { u32::MAX } else { 1 }),
+                (0x00fd_f18c, PAGE),
+                (0x00ed_d9e7, OUT),
+                (0x00ed_d92c, if fail { u32::MAX } else { 0 }),
+                (0x00ed_d6b4, if fail { u32::MAX } else { 0 }),
+                (0x00ec_cd14, if fail { 17 } else { 0 }),
+                (0x00ed_d655, PAGE + 9),
+                (0x0086_a850, 0x46),
+                (0x00ec_cec5, 0),
+                (0x00ec_cef1, 0),
+            ] {
+                e.register_double(at, move |e, a| {
+                    log(e, at, value);
+                    for &word in a {
+                        log(e, at, word);
+                    }
+                    ret(value)
+                });
+            }
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+
 fn area(e: &mut Engine) {
     world(e);
     e.map(AREA, 0x1000);

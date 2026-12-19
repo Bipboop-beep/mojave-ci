@@ -4,8 +4,8 @@
 //!
 //! **Native.** Every read, store and call stays the exe's, in its order. Typed calls: this module's
 //! own members. Called by address: the two overridable members (`BSTexMap::Remove`, `00a61890`, and
-//! the entry map's lookup, `00a61a60`, which nv-rs's crash fixes replace; they stay translations and
-//! are not in this module), the spin lock's entry (`0040fbf0`), the memory manager, `tolower`,
+//! the entry map's lookup, `00a61a60`, registered by `wrapped` for nv-rs's crash fixes),
+//! the spin lock's entry (`0040fbf0`), the memory manager, `tolower`,
 //! `memset`, `FindTexturePathOffset`, the vector constructor and the texture's file entry
 //! (`00c5d560`). The texture's virtual calls (its name at 0x9c, its sides at 0x94 and 0x98, its
 //! `DeleteThis` at 4) stay virtual. No extender wraps or patches a member.
@@ -242,6 +242,50 @@ fn entry_bucket(this: u32, file_entry: u32) -> u32 {
 fn count_add(e: &mut Engine, at: u32, step: u32) {
     let count = e.mem.u32(at).wrapping_add(step);
     e.mem.set_u32(at, count);
+}
+
+// Typed from 00a61890
+pub fn tex_map_remove(e: &mut Engine, this: Ptr<BSTexMap>, item: u32) {
+    let (_, key) = texture_key(e, e.mem.u32(item));
+    let bucket: u32 = typed_call!(FAMILY, 0x00a6_1530, key_to_hash_index(e, key));
+    let mut link = this.addr().wrapping_add(bucket.wrapping_mul(4));
+    loop {
+        let current = e.mem.u32(link);
+        if current == 0 {
+            return;
+        }
+        if current == item {
+            break;
+        }
+        link = current.wrapping_add(ITEM_NEXT);
+    }
+    e.mem.set_u32(link, e.mem.u32(item.wrapping_add(ITEM_NEXT)));
+    let held = e.mem.u32(item);
+    if held != 0 {
+        release(e, held);
+    }
+    heap_free(e, item);
+    count_add(e, this.addr().wrapping_add(MAP_COUNT_FIELD), u32::MAX);
+}
+
+// Typed from 00a61a60
+pub fn entry_map_find(
+    e: &mut Engine,
+    this: Ptr<BSEntryMap>,
+    bucket: u32,
+    file_entry: u32,
+    out: u32,
+) -> bool {
+    let mut node = e.mem.u32(this.addr().wrapping_add(bucket.wrapping_mul(4)));
+    while node != 0 {
+        let item = e.mem.u32(node);
+        if e.mem.u32(item.wrapping_add(ITEM_FILE_ENTRY)) == file_entry {
+            take_item_texture(e, out, item);
+            return true;
+        }
+        node = e.mem.u32(node.wrapping_add(NODE_NEXT));
+    }
+    false
 }
 
 // Typed from 00a614d0

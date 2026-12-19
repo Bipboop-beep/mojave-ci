@@ -5857,11 +5857,21 @@ const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
 /// the host's dialogue topic index registers over it (`crates/host/src/topic_index.rs` says the
 /// family then goes by address), JIP LN's dialogue patch wraps it (`patch_rows/dialogue.rs`).
 const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
-    // The host and extenders replace these four entries in the wrapped family.
+    // Keep host and extender replacements separate from the direct CRT and render families.
     ("wrapped", 0x0043_c3b0),
     ("wrapped", 0x0045_12a0),
     ("wrapped", 0x005b_5e40),
     ("wrapped", 0x008d_9300),
+    ("wrapped", 0x00a6_1890),
+    ("wrapped", 0x00a6_1a60),
+    ("wrapped", 0x00aa_14d0),
+    ("wrapped", 0x00aa_15f0),
+    ("wrapped", 0x00aa_16d0),
+    ("wrapped", 0x00ec_89e9),
+    ("wrapped", 0x00ed_0d70),
+    ("wrapped", 0x00ed_0dbe),
+    ("wrapped", 0x00ed_dd7d),
+    ("wrapped", 0x00ee_1700),
     ("topic_search", 0x0061_a310),
     // The families converted since hold addresses that a built-in extender, fix or the
     // host registers over, so their family goes by address while one runs.
@@ -7401,6 +7411,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
     // same extender test as the translation's.
     const KEPT: &[(u32, &str)] = &[
+        (0x00ec_c46b, "crt"),
         // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
         (0x00a6_8d6b, "nimain"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.
@@ -7701,6 +7712,14 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     for &(seam, family) in KEPT {
         let Some(&(_, _, start)) = found.iter().find(|f| (f.0, f.1) == (seam, family)) else {
             panic!("{seam:08x} in `{family}` is no member's seam any more");
+        };
+        // Both the host and CRT enter WinMain. G112 runs at the callee's entry, once.
+        let (family, start) = if seam == 0x00ec_c46b {
+            assert_eq!(start, 0x00ec_c35d);
+            assert_eq!(members.get(&0x0086_a850), Some(&"main"));
+            ("main", 0x0086_a850)
+        } else {
+            (family, start)
         };
         let scan = scans
             .entry(family)

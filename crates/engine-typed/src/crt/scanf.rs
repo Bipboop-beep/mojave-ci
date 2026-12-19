@@ -7,8 +7,7 @@
 //! conversion `%e`/`%f`/`%g` reach through that table: `_fassign_l`, `_atodbl_l`, `_atoflt_l`,
 //! `__strgtold12_l`, `__mtold12`, `_ld12tod` and `_ld12tof` (LIBCMT of MSVC 2008).
 //!
-//! `__recalloc_crt` (`00ed0dbe`) of the same file stays translated: it is overridable
-//! (HeapReplacer), and is called by address, as are `__calloc_crt`, `free`, the
+//! HeapReplacer can replace `__recalloc_crt`, so it is called by address, as are `__calloc_crt`, `free`, the
 //! `MultiByteToWideChar` import, the input routine `_vscan_fn` is handed and the decoded
 //! `_cfltcvt_tab` slot. `_allmul`, `memcpy`, `memset`, `strlen`, `_fileno`, `_getbuf`, `_read`,
 //! `_LocaleUpdate`, `_isleadbyte_l`, `_isctype_l`, the pointer codings and the error routines are

@@ -5,8 +5,8 @@
 //! the access test behind the second, and the processor facts block (`011f6078`).
 //!
 //! **Native.** The exe's order of reads, stores and calls stays. The `NiFile` constructor
-//! (`00aa14d0`), its file size (`00aa15f0`) and its seek (`00aa16d0`) stay translated: a fix
-//! replaces them (`overridable.tsv`), and a family on by default holds no such address; the
+//! (`00aa14d0`), its file size (`00aa15f0`) and its seek (`00aa16d0`) belong to `wrapped`
+//! so direct file access can replace them without slowing the rest of the CRT. The
 //! access test calls the constructor by address. The allocator's methods stay virtual; the CRT's
 //! file calls, `memcpy`, the memory manager and the imports are called by address.
 //!
@@ -224,6 +224,99 @@ pub fn construct_closed(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(this + CURRENT_FILE_POS, 0);
     e.mem.set_u32(this, NI_FILE_VTABLE);
     this
+}
+
+// Typed from 00aa14d0
+pub fn open_buffered_file(e: &mut Engine, this: u32, path: u32, mode: u32, capacity: u32) -> u32 {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1d10,
+        crate::dispatch::lifecycle::ni_mem_stream_construct(e, crate::word_as(this))
+    );
+    e.mem.set_u32(this, NI_FILE_VTABLE);
+    typed_call!(FAMILY, 0x00aa_1b30, set_endian_swap(e, this, 0));
+    e.mem.set_u32(this + CURRENT_FILE_POS, 0);
+    e.mem.set_u32(this + MODE, mode);
+    let text = match mode {
+        0 => 0x0106_e79c,
+        1 => 0x0106_e798,
+        _ => 0x010a_24b0,
+    };
+    let status = typed_call!(
+        FAMILY,
+        0x00ec_9a5e,
+        super::stdio_b::fopen_s(e, Ptr::new(this + FILE), Ptr::new(path), Ptr::new(text))
+    );
+    let good = status == 0 && e.mem.u32(this + FILE) != 0;
+    e.mem.set_u8(this + GOOD, u8::from(good));
+    e.mem.set_u32(this + BUFFER_ALLOC_SIZE, capacity);
+    e.mem.set_u32(this + BUFFER_READ_SIZE, 0);
+    e.mem.set_u32(this + POS, 0);
+    let buffer: Ptr = if good && capacity != 0 {
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, capacity)
+        )
+    } else {
+        Ptr::new(0)
+    };
+    e.mem.set_u32(this + BUFFER, buffer.addr());
+    this
+}
+
+fn tell(e: &mut Engine, this: u32) -> u32 {
+    let file = Ptr::new(e.mem.u32(this + FILE));
+    typed_call!(FAMILY, 0x00ec_b562, super::stdio_b::ftell(e, file))
+}
+
+// Typed from 00aa15f0
+pub fn file_size(e: &mut Engine, this: u32) -> u32 {
+    let saved = tell(e, this);
+    if (saved as i32) < 0 {
+        return 0;
+    }
+    let file = Ptr::new(e.mem.u32(this + FILE));
+    typed_call!(FAMILY, 0x00ec_b65a, super::stdio_b::fseek(e, file, 0, 2));
+    let end = tell(e, this);
+    let file = Ptr::new(e.mem.u32(this + FILE));
+    typed_call!(
+        FAMILY,
+        0x00ec_b65a,
+        super::stdio_b::fseek(e, file, saved, 0)
+    );
+    (end as i32).max(0) as u32
+}
+
+// Typed from 00aa16d0
+pub fn seek(e: &mut Engine, this: u32, mut offset: i32, origin: i32) {
+    const ABSOLUTE: u32 = 4;
+    if e.mem.u8(this + GOOD) == 0 {
+        return;
+    }
+    if origin == 1 {
+        let pos = e.mem.u32(this + POS);
+        let target = pos.wrapping_add_signed(offset) as i32;
+        if target >= 0 && target < e.mem.u32(this + BUFFER_READ_SIZE) as i32 {
+            let absolute = e.mem.u32(this + ABSOLUTE);
+            e.mem
+                .set_u32(this + ABSOLUTE, absolute.wrapping_add_signed(offset));
+            e.mem.set_u32(this + POS, target as u32);
+            return;
+        }
+        if e.mem.u32(this + MODE) == 0 {
+            offset = target.wrapping_sub(e.mem.u32(this + BUFFER_READ_SIZE) as i32);
+        }
+    }
+    typed_call!(FAMILY, 0x00aa_15a0, flush(e, this));
+    let file = e.mem.u32(this + FILE);
+    let good = e.call(0x00aa_85c0, &args![file, offset, origin]).u32() == 0;
+    e.mem.set_u8(this + GOOD, u8::from(good));
+    if good {
+        let pos = tell(e, this);
+        e.mem.set_u32(this + CURRENT_FILE_POS, pos);
+        e.mem.set_u32(this + ABSOLUTE, pos);
+    }
 }
 
 // Typed from 00aa1570
