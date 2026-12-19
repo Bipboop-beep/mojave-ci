@@ -395,16 +395,10 @@ pub fn lit_triangle(e: &mut Engine, a: u32, b: u32, c: u32, argb: u32) {
     let floor = load_vec(e, ZERO_VECTOR);
     let ceiling: f32 = e.global(ONE_F32);
     let clamped: Vec4 = std::array::from_fn(|lane| minps(maxps(lit[lane], floor[lane]), ceiling));
-    let packed = e
-        .call(
-            0x00ca_bb30,
-            &args![
-                x87_quiet(clamped[0]),
+    let packed = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(x87_quiet(clamped[0])),crate::word_as(x87_quiet(clamped[1])),crate::word_as(x87_quiet(clamped[2])),crate::word_as(x87_quiet(alpha))); registers x87_quiet(clamped[0]),
                 x87_quiet(clamped[1]),
                 x87_quiet(clamped[2]),
-                x87_quiet(alpha)
-            ],
-        )
+                x87_quiet(alpha))
         .u32();
     let display = e.mem.u32(DEBUG_DISPLAY_SINGLETON);
     engine_core::typed_call!(

@@ -1500,7 +1500,6 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
 }
 
 const HUNDREDTH: u32 = 0x0101_6408;
-const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
 const DEBUG_ALPHA: u32 = 0x010c_44ac;
 
 /// The world at `+0x350` of the Havok world the phantom is in, or 0.
@@ -1528,8 +1527,7 @@ fn proxy_world(e: &mut Engine, this: Ptr<Ctl>) -> u32 {
 fn set_phantom_debug_color(e: &mut Engine, world: u32, phantom: u32) {
     let alpha = x87_quiet_bits(e.global::<u32>(DEBUG_ALPHA));
     let one = 1.0f32.to_bits();
-    let color = e
-        .call(RGB_FROM_FLOATS, &args![one, one, 0.0f32.to_bits(), alpha])
+    let color = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(one),crate::word_as(one),crate::word_as(0.0f32.to_bits()),crate::word_as(alpha)); registers one, one, 0.0f32.to_bits(), alpha)
         .u32();
     typed_call!(
         crate::havok::FAMILY,

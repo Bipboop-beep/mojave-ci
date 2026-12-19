@@ -75,7 +75,7 @@ fn append_node_box(e: &mut Engine, me: u32, world: u32, node: u32, low: u32, hig
         .wrapping_shl(7)
         .wrapping_add(e.mem.u32(me + 4));
     if slot != 0 {
-        e.call(0x00de_1210, &args![Ptr::<()>::new(slot)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1210, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_construct(e,crate::word_as(Ptr::<()>::new(slot))); registers Ptr::<()>::new(slot))
             .ptr::<()>();
     }
     let grown = e.mem.u32(me + 8).wrapping_add(1);
@@ -83,14 +83,7 @@ fn append_node_box(e: &mut Engine, me: u32, world: u32, node: u32, low: u32, hig
     let display = (size as u32)
         .wrapping_shl(7)
         .wrapping_add(e.mem.u32(me + 4));
-    e.call(
-        0x00de_1170,
-        &args![
-            Ptr::<()>::new(display),
-            Ptr::<()>::new(low),
-            Ptr::<()>::new(high)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1170, crate::havok::command_and_memory_ops::hkdisplayaabb_sdk::hk_display_aabb_set_extents(e,crate::word_as(Ptr::<()>::new(display)),crate::word_as(Ptr::<()>::new(low)),crate::word_as(Ptr::<()>::new(high))));
 }
 
 type Lanes = [f32; 4];

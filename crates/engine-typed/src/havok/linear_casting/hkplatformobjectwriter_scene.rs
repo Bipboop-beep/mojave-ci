@@ -6,7 +6,6 @@ const HOST_RULES: u32 = 0x011b_7b88;
 
 const WRITER_VTABLE: u32 = 0x010e_a370;
 
-const DEEP_COPY: u32 = 0x00e4_afe0;
 
 const DEEP_COPY_TABLE: u32 = 0x0126_cae8;
 
@@ -83,11 +82,7 @@ pub fn hk_platform_object_writer_cache_get(
     if let Some(copy) = found {
         return copy;
     }
-    let copy = e
-        .call(
-            DEEP_COPY,
-            &args![key, DEEP_COPY_TABLE, this, 0u32, 0u32, 0u32],
-        )
+    let copy = engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_afe0, crate::havok::command_and_memory_ops::hkdeepcopier_object_copy::hk_deep_copier_deep_copy(e,crate::word_as(key),crate::word_as(DEEP_COPY_TABLE),crate::word_as(this),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(0u32)); registers key, DEEP_COPY_TABLE, this, 0u32, 0u32, 0u32)
         .u32();
     let array = me + 0x18;
     let pool = allocator(e);

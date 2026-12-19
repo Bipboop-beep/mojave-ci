@@ -25,11 +25,7 @@ fn build_box_display(e: &mut Engine, shape: u32, transform: u32, out: u32, radiu
         store_vec(e, scratch, extents);
         let block = allocate(e, 0x70);
         e.mem.set_u16(block + 4, 0x70);
-        let display = e
-            .call(
-                0x00de_1f50,
-                &args![Ptr::<()>::new(block), Ptr::<()>::new(scratch)],
-            )
+        let display = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1f50, crate::havok::command_and_memory_ops::hkdisplaybox_sdk::hk_display_box_construct(e,crate::word_as(Ptr::<()>::new(block)),crate::word_as(Ptr::<()>::new(scratch))); registers Ptr::<()>::new(block), Ptr::<()>::new(scratch))
             .ptr::<()>()
             .addr();
         engine_core::typed_call!(
@@ -193,18 +189,12 @@ fn build_cylinder_display(e: &mut Engine, shape: u32, transform: u32, out: u32, 
         let block = allocate(e, 0x90);
         e.mem.set_u16(block + 4, 0x90);
         let total = crate::native::to_float(f64::from(radius) + f64::from(cylinder_radius));
-        let display = e
-            .call(
-                0x00d5_8510,
-                &args![
-                    Ptr::<()>::new(block),
+        let display = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_8510, crate::havok::command_and_memory_ops::hkdisplaycylinder_vector::hk_display_cylinder_constructor(e,crate::word_as(Ptr::<()>::new(block)),crate::word_as(Ptr::<()>::new(first)),crate::word_as(Ptr::<()>::new(second)),crate::word_as(total),crate::word_as(9u32 as i32),crate::word_as(1u32 as i32)); registers Ptr::<()>::new(block),
                     Ptr::<()>::new(first),
                     Ptr::<()>::new(second),
                     total,
                     9u32 as i32,
-                    1u32 as i32
-                ],
-            )
+                    1u32 as i32)
             .ptr::<()>()
             .addr();
         engine_core::typed_call!(

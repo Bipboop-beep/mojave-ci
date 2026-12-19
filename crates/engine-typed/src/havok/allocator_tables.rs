@@ -2568,7 +2568,7 @@ pub fn hkpconvexradiusbuilder_update_display_convex_constructor(
         }
         let block = component_allocate(e, ARGUMENT_2);
         e.mem.set_u16(block + FIELD_4, VALUE);
-        let display = e.call(0x00de_1d20, &args![block, geometry]).u32();
+        let display = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(block),crate::word_as(geometry)); registers block, geometry).u32();
         e.mem.set_u32(this + BUILDER_DISPLAY_CONVEX, display);
         component_push_back_pointer(e, list.addr(), display);
     }

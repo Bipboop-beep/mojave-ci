@@ -18,7 +18,6 @@ const BUILD_FAILED_TEXT: u32 = 0x010d_196c;
 
 const DIAGNOSTIC_SINK: u32 = 0x0126_8360;
 
-const DISPLAY_CONVEX_CONSTRUCTOR: u32 = 0x00de_1d20;
 
 const KEY_1135: u32 = 0x1135;
 
@@ -267,8 +266,7 @@ pub fn hkp_shape_display_viewer_entity_added_callback(e: &mut Engine, this: Ptr,
                 } else {
                     first
                 };
-                let convex = e
-                    .call(DISPLAY_CONVEX_CONSTRUCTOR, &args![object, source])
+                let convex = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(object),crate::word_as(source)); registers object, source)
                     .u32();
                 store_bits(e, convex + 0x10, [0; 4]);
                 store_bits(e, convex + 0x20, [0; 4]);

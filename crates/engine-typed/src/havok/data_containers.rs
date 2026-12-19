@@ -223,7 +223,7 @@ pub fn construct_ragdoll_drawer(e: &mut Engine, this: Ptr) -> Ptr {
     for offset in [FIELD_D0, FIELD_160, FIELD_1F0] {
         e.call(0x00de_5450, &args![at + offset]);
     }
-    e.call(0x00de_4ff0, &args![at + FIELD_280]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00de_4ff0, crate::havok::command_and_memory_ops::hkdisplayplane_vector::builds_the_header_and_zeroes_the_vectors(e,crate::word_as(at + FIELD_280)));
     this
 }
 
@@ -2343,7 +2343,7 @@ pub fn hkp_shape_display_builder_get_current_raw_geometry(
             record = allocated;
         }
         let convex = component_allocate_object_2(e, ARGUMENT_2);
-        let made = e.call(0x00de_1d20, &args![convex, record]).u32();
+        let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00de_1d20, crate::havok::command_and_memory_ops::hkdisplayconvex_group::hk_display_convex_constructor(e,crate::word_as(convex),crate::word_as(record)); registers convex, record).u32();
         e.mem.set_u32(this + FIELD_10, made);
         let stored = e.mem.u32(this + FIELD_10);
         component_push_back(e, array, stored);

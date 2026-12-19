@@ -4051,7 +4051,7 @@ pub fn hk_free_list_allocator_buf_alloc(e: &mut Engine, this: Ptr, size: Ptr) ->
         } else {
             taken = e.mem.u32(list + FIELD_20);
             if taken >= e.mem.u32(list + FIELD_24) {
-                taken = e.call(0x00dd_7540, &args![list]).u32();
+                taken = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_7540, crate::havok::command_and_memory_ops::hkfreelist_service::hk_free_list_add_space(e,crate::word_as(list)); registers list).u32();
             } else {
                 let next = e.mem.u32(list + FIELD_4).wrapping_add(taken);
                 e.mem.set_u32(list + FIELD_28, count.wrapping_sub(1));

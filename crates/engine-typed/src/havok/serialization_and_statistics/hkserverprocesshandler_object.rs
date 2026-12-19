@@ -5,7 +5,6 @@ use engine_core::typed_call;
 
 const OARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
 
-const ROUTER_CONSUME_COMMANDS: u32 = 0x00dd_9660;
 
 const COMMAND_ROUTER_VTABLE: u32 = 0x010d_1548;
 
@@ -68,7 +67,7 @@ pub fn steps_the_processes_last_first_then_consumes_commands(e: &mut Engine, thi
         e.with_stack(0x10, |e, frame| {
             let slot = frame.addr() + 0xc;
             e.mem.set_u32(slot, step.to_bits());
-            e.call(ROUTER_CONSUME_COMMANDS, &args![this + 0x18, slot, archive]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9660, crate::havok::command_and_memory_ops::hkcommandrouter_packfile_records::hk_command_router_consume_commands(e,crate::word_as(this + 0x18),crate::word_as(slot),crate::word_as(archive)));
         });
     }
 }

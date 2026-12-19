@@ -27,7 +27,6 @@ use super::FAMILY;
 const COPY_VECTOR: u32 = 0x004b_4db0;
 /// `hkpCylinderShape` constructor (`00d57aa0`, `(block, a, b, radius, padding)`, RET 0x10) and
 /// the constructor `BuildDisplayGeometry` uses (`00d58510`, RET 0x14).
-const DISPLAY_SHAPE_CONSTRUCT: u32 = 0x00d5_8510;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// Reference count decrement of a Havok object (`00c905b0`).
@@ -368,11 +367,7 @@ pub fn bhk_cylinder_shape_build_display_geometry(
                 e.mem.set_u32(end_a + 4 * lane, high);
                 e.mem.set_u32(end_b + 4 * lane, low);
             }
-            let display = e
-                .call(
-                    DISPLAY_SHAPE_CONSTRUCT,
-                    &args![block, end_b, end_a, radius, 9u32, 1u32],
-                )
+            let display = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_8510, crate::havok::command_and_memory_ops::hkdisplaycylinder_vector::hk_display_cylinder_constructor(e,crate::word_as(block),crate::word_as(end_b),crate::word_as(end_a),crate::word_as(radius),crate::word_as(9u32),crate::word_as(1u32)); registers block, end_b, end_a, radius, 9u32, 1u32)
                 .u32();
             e.vcall(display, 0x10, &args![]);
             let inner = e.mem.u32(display + 8);

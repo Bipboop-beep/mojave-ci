@@ -28,7 +28,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 /// Constructor of the capsule's display geometry (`00d22dc0`, thiscall on the new block, five
 /// stack words: the two end points, the radius, 6 and 1; the engine map does not name it).
-const DISPLAY_CAPSULE_CONSTRUCT: u32 = 0x00d2_2dc0;
 /// Reference count decrement of a Havok object (`00c905b0`; the engine map does not name it).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The vector copy (`004b4db0`, thiscall on the destination, one stack word: the source) the
@@ -441,11 +440,7 @@ pub fn bhk_capsule_shape_build_display_geometry(
         let copy_b = base + 0x40;
         copy_words(e, base + CINFO_VERTEX_A, copy_a, 4);
         copy_words(e, base + CINFO_VERTEX_B, copy_b, 4);
-        let display = e
-            .call(
-                DISPLAY_CAPSULE_CONSTRUCT,
-                &args![block, copy_a, copy_b, radius, 6u32, 1u32],
-            )
+        let display = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_2dc0, crate::havok::command_and_memory_ops::hkdisplaycapsule_sdk::hk_display_capsule_construct(e,crate::word_as(block),crate::word_as(copy_a),crate::word_as(copy_b),crate::word_as(radius),crate::word_as(6u32),crate::word_as(1u32)); registers block, copy_a, copy_b, radius, 6u32, 1u32)
             .u32();
         e.vcall(display, 0x10, &args![]);
         e.mem.u32(display + 8)
