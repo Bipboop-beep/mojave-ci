@@ -254,12 +254,14 @@ pub fn fn_00a7b380(e: &mut Engine) -> Ptr {
 
 // Translated from 00a7b3d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `NiExtraData::IsEqual` (Xbox PDB): `NiObject::IsEqual`, then whether the two name
-/// handles (+0x8) are the same.
-pub fn ni_extra_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(OBJECT_IS_EQUAL, &args![this, other]).bool() {
-        return false;
+/// handles (+0x8) are the same. `NiVertWeightsExtraData` keeps the bytes above AL.
+pub fn ni_extra_data_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
+    let base = e.call(OBJECT_IS_EQUAL, &args![this, other]);
+    if !base.bool() {
+        return base.u32();
     }
-    e.mem.u32(this.addr() + 8) == e.mem.u32(other.addr().wrapping_add(8))
+    let name = e.mem.u32(this.addr() + 8);
+    (name & 0xffff_ff00) | u32::from(name == e.mem.u32(other.addr().wrapping_add(8)))
 }
 
 // Translated from 00a7b400 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -304,7 +306,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x00a7_b2c0, ni_extra_data_save_binary(Ptr, Ptr)),
         entry!(0x00a7_b380, fn_00a7b380() -> Ptr),
-        entry!(0x00a7_b3d0, ni_extra_data_is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00a7_b3d0, ni_extra_data_is_equal(Ptr, Ptr) -> u32),
         entry!(
             0x00a7_b400,
             ni_extra_data_scalar_deleting_destructor(Ptr, u32) -> Ptr
@@ -589,11 +591,11 @@ mod n016_tests {
         let other = e.mem.alloc(0xc);
         e.mem.set_u32(this + 8, 0x0e00_0010);
         e.mem.set_u32(other + 8, 0x0e00_0010);
-        assert!(e.call(0x00a7_b3d0, &args![this, other]).bool());
-        e.mem.set_u32(other + 8, 0x0e00_0020);
-        assert!(!e.call(0x00a7_b3d0, &args![this, other]).bool());
-        e.register(OBJECT_IS_EQUAL, |_, _| 0u32.into_ret());
-        assert!(!e.call(0x00a7_b3d0, &args![this, this]).bool());
+        assert_eq!(e.call(0x00a7_b3d0, &args![this, other]).u32(), 0x0e00_0001);
+        e.mem.set_u32(other + 8, 0x1234_5620);
+        assert_eq!(e.call(0x00a7_b3d0, &args![this, other]).u32(), 0x0e00_0000);
+        e.register(OBJECT_IS_EQUAL, |_, _| 0x5678_9a00u32.into_ret());
+        assert_eq!(e.call(0x00a7_b3d0, &args![this, this]).u32(), 0x5678_9a00);
     }
 
     #[test]
