@@ -61,7 +61,9 @@ fn menus() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_bc20, callbacks::clear_text_list(Ptr)))
-        .with_forward(1, 0x00a1_c2d0, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(super::templates::text_nodes)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_c020, callbacks::allocate_button_icons(Ptr, u32) -> u32))

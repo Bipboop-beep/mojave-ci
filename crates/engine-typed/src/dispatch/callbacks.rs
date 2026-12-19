@@ -31,7 +31,11 @@ pub fn destroy_text_list(e: &mut Engine, this: Ptr) {
 
 // Typed from 00a1bc20
 pub fn clear_text_list(e: &mut Engine, this: Ptr) {
-    e.call(0x00a1_c2d0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a1_c2d0,
+        super::templates::clear_text_nodes(e, this)
+    );
 }
 
 // Typed from 00a1c020

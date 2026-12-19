@@ -628,7 +628,7 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
         }
         let removed = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), element);
-            fn_00a11c40(e, list.cast(), slot)
+            e.call(0x00a1_1c40, &args![list, slot]).u32()
         });
         if removed != 0 {
             fn_00a119d0(e, Ptr::new(removed));
@@ -637,7 +637,7 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
     }
     debug_text_unlock(e);
     e.call(0x00a1_1d00, &args![this.at(DebugText::xPrintData)]);
-    nitpointerlist_remove_all(e, list.cast());
+    e.call(0x00a1_c2d0, &args![list]);
     e.call(
         VECTOR_DESTRUCTOR_ITERATOR,
         &args![
@@ -722,7 +722,7 @@ pub fn fn_00a0df80(e: &mut Engine) {
 fn remove_floating_text(e: &mut Engine, list: Ptr<NiTPointerList>, element: Ptr<DebugTextData>) {
     let removed = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), element.addr());
-        fn_00a11c40(e, list.cast(), slot)
+        e.call(0x00a1_1c40, &args![list, slot]).u32()
     });
     if removed != 0 {
         fn_00a119d0(e, Ptr::new(removed));

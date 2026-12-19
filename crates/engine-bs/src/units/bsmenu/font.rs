@@ -1020,7 +1020,7 @@ fn new_text_doc(e: &mut Engine, info: Ptr<ManagerTextData>) -> Ptr<TextDoc> {
     let page_num = e.get(info, ManagerTextData::iPageNum);
     let height = e.get(info, ManagerTextData::iHeight);
     let width = e.get(info, ManagerTextData::iWidth);
-    ni_tpointer_list_text_page_ni_tpointer_list(e, Ptr::new(block));
+    e.call(0x00a1_b940, &args![block]);
     let doc: Ptr<TextDoc> = Ptr::new(block);
     e.set(doc, TextDoc::iPageWidth, width);
     e.set(doc, TextDoc::iPageHeight, height);
@@ -3259,7 +3259,7 @@ pub fn font_manager_create_text(
         let doc = font_manager_prep_text(e, this, copy, info);
         if !doc.is_null() {
             font_manager_text_doc_render(e, doc, out, info);
-            fn_00a1b990(e, doc);
+            e.call(0x00a1_b990, &args![doc]);
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, doc]);
         }
         e.call(BS_STRING_SET, &args![copy, 0u32, 0u32]);
@@ -3634,7 +3634,9 @@ pub fn fn_00a1b970(e: &mut Engine, this: Ptr<CharData>) {
 /// the page list.
 // Translation incomplete: 00a1b990 - C++ exception unwinding (FS:[0] frame) is not translated.
 pub fn fn_00a1b990(e: &mut Engine, this: Ptr<TextDoc>) {
-    delete_list_elements(e, this.addr(), |e, page| fn_00a1ba50(e, Ptr::new(page)));
+    delete_list_elements(e, this.addr(), |e, page| {
+        e.call(0x00a1_ba50, &args![page]);
+    });
 }
 
 // Translated from 00a1ba50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3642,7 +3644,9 @@ pub fn fn_00a1b990(e: &mut Engine, this: Ptr<TextDoc>) {
 /// the line list.
 // Translation incomplete: 00a1ba50 - C++ exception unwinding (FS:[0] frame) is not translated.
 pub fn fn_00a1ba50(e: &mut Engine, this: Ptr<TextPage>) {
-    delete_list_elements(e, this.addr(), |e, line| fn_00a1bb10(e, Ptr::new(line)));
+    delete_list_elements(e, this.addr(), |e, line| {
+        e.call(0x00a1_bb10, &args![line]);
+    });
 }
 
 // Translated from 00a1bb10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4063,7 +4067,7 @@ pub fn font_manager_prep_text(
         if !doc.is_null() {
             store_page_measurements(e, info, doc);
         }
-        fn_00a1b970(e, data);
+        e.call(0x00a1_b970, &args![data]);
     });
     doc
 }
@@ -4743,7 +4747,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
                     });
                     e.mem.set_u32(slot, image);
                     if image != 0 {
-                        ni_tpointer_list_base_add_tail(e, Ptr::new(list), Ptr::new(slot));
+                        e.call(0x00a1_1c00, &args![list, slot]);
                     }
                 }
             }
@@ -4755,7 +4759,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
             }
         }
         while e.mem.u32(list + 8) != 0 {
-            let shape = fn_00a1c080(e, Ptr::new(list));
+            let shape = e.call(0x00a1_c080, &args![list]).u32();
             attach_rendered(e, out, shape);
         }
         let first = manager_font(e, 0);

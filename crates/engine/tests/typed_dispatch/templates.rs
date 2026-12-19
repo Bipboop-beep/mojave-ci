@@ -459,3 +459,161 @@ fn release_templates() {
         .run()
         .assert_same();
 }
+
+fn text_list(e: &mut Engine, count: u32, make: impl Fn(&mut Engine, u32) -> u32) -> u32 {
+    let list = e.mem.alloc(12);
+    let mut previous = 0;
+    for i in 0..count {
+        let node = e.mem.alloc(12);
+        let value = make(e, i);
+        e.mem
+            .set_u32(if previous == 0 { list } else { previous }, node);
+        e.mem.set_u32(node + 4, previous);
+        e.mem.set_u32(node + 8, value);
+        previous = node;
+    }
+    e.mem.set_u32(list + 4, previous);
+    e.mem.set_u32(list + 8, count);
+    list
+}
+
+pub(super) fn text_nodes(e: &mut Engine, c: &Case) -> Vec<u32> {
+    heap(e);
+    vec![text_list(e, c.word(0), |_, i| 0x5210 + i)]
+}
+
+fn document(e: &mut Engine, depth: u32, count: u32) -> u32 {
+    if depth == 0 {
+        let glyph = e.mem.alloc(56);
+        text(e, glyph + 28);
+        return glyph;
+    }
+    text_list(e, count, |e, i| {
+        if i == 1 {
+            0
+        } else {
+            document(e, depth - 1, count)
+        }
+    })
+}
+
+#[test]
+fn text_node_operations() {
+    Diff::new(entry!(0x00a1_b940,templates::init_text_list(Ptr) -> Ptr))
+        .family(&DISPATCH)
+        .setup(|e, _| {
+            let list = e.mem.alloc(12);
+            e.mem.write(list, &[0x6b; 12]);
+            vec![list]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_c2d0, templates::clear_text_nodes(Ptr)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(text_nodes)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_c270, templates::prepend_text_node(Ptr, Ptr)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            let list = text_nodes(e, c)[0];
+            let node = e.mem.alloc(12);
+            e.mem.write(node, &[0x6b; 12]);
+            vec![list, node]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1c00, templates::append_text_item(Ptr, Ptr)))
+        .family(&DISPATCH)
+        .family(&SHADER)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            let list = text_nodes(e, c)[0];
+            let slot = e.mem.alloc(4);
+            e.mem.set_u32(slot, 0x8abc);
+            vec![list, slot]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_c080,templates::pop_text_head(Ptr) -> u32))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[1, 3])])
+        .setup(text_nodes)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1c40,templates::remove_text_item(Ptr, Ptr) -> u32))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let list = text_nodes(e, c)[0];
+            let slot = e.mem.alloc(4);
+            e.mem.set_u32(slot, 0x5210 + c.word(1));
+            vec![list, slot]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn text_teardown() {
+    Diff::new(entry!(0x00a1_b970, templates::destroy_glyph(Ptr)))
+        .family(&DISPATCH)
+        .family(&MAGIC)
+        .family(&DRAW_F)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            list_world(e);
+            let glyph = e.mem.alloc(56);
+            if c.word(0) != 0 {
+                text(e, glyph + 28);
+            }
+            vec![glyph]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_bb10, templates::destroy_text_line(Ptr)))
+        .family(&DISPATCH)
+        .family(&MAGIC)
+        .family(&DRAW_F)
+        .family(&leaf::LEAVES)
+        .family(&SHADER)
+        .family(&GAME_UPDATE)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            list_world(e);
+            vec![document(e, 1, c.word(0))]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_ba50, templates::destroy_text_page(Ptr)))
+        .family(&DISPATCH)
+        .family(&MAGIC)
+        .family(&DRAW_F)
+        .family(&leaf::LEAVES)
+        .family(&SHADER)
+        .family(&GAME_UPDATE)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            list_world(e);
+            vec![document(e, 2, c.word(0))]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_b990, templates::destroy_text_doc(Ptr)))
+        .family(&DISPATCH)
+        .family(&MAGIC)
+        .family(&DRAW_F)
+        .family(&leaf::LEAVES)
+        .family(&SHADER)
+        .family(&GAME_UPDATE)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            list_world(e);
+            vec![document(e, 3, c.word(0))]
+        })
+        .run()
+        .assert_same();
+}

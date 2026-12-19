@@ -196,14 +196,17 @@ pub fn find_template(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
 
 // Typed from 00a0ab70
 pub fn clear_template(e: &mut Engine, this: Ptr) {
-    let list = this.addr() + 8;
+    drain_list(e, this.addr() + 8, discard_item);
+}
+
+fn drain_list(e: &mut Engine, list: u32, discard: fn(&mut Engine, u32)) {
     while e.mem.u32(list + 8) != 0 {
         let item = typed_call!(
             crate::shader::FAMILY,
             0x00ae_7f90,
             pointer_list_remove_head(e, Ptr::new(list))
         );
-        discard_item(e, item);
+        discard(e, item);
     }
 }
 
@@ -242,8 +245,137 @@ pub fn destroy_build(e: &mut Engine, this: Ptr) {
     }
 }
 
+fn reset_list(e: &mut Engine, list: u32) {
+    e.mem.set_u32(list + 8, 0);
+    e.mem.set_u32(list, 0);
+    e.mem.set_u32(list + 4, 0);
+}
+
+fn free_text_node(e: &mut Engine, node: u32) {
+    e.mem.set_u32(node + 8, 0);
+    deallocate(e, node);
+}
+
+// Typed from 00a1b940
+pub fn init_text_list(e: &mut Engine, this: Ptr) -> Ptr {
+    reset_list(e, this.addr());
+    this
+}
+
+// Typed from 00a1c2d0
+pub fn clear_text_nodes(e: &mut Engine, this: Ptr) {
+    let list = this.addr();
+    let mut node = e.mem.u32(list);
+    while node != 0 {
+        let next = e.mem.u32(node);
+        free_text_node(e, node);
+        node = next;
+    }
+    reset_list(e, list);
+}
+
+// Typed from 00a1c270
+pub fn prepend_text_node(e: &mut Engine, this: Ptr, node: Ptr) {
+    crate::forms::inventory_updates::link_list_head(e, this, node);
+}
+
+// Typed from 00a11c00
+pub fn append_text_item(e: &mut Engine, this: Ptr, slot: Ptr) {
+    let node = allocate(e, 12);
+    let value = e.mem.u32(slot.addr());
+    e.mem.set_u32(node + 8, value);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00a1_1db0,
+        crate::shader::d3d_renderer_misc::pointer_list_add_node_tail(e, this, Ptr::new(node))
+    );
+}
+
+// Typed from 00a1c080
+pub fn pop_text_head(e: &mut Engine, this: Ptr) -> u32 {
+    let list = this.addr();
+    let node = e.mem.u32(list);
+    e.mem.set_u32(list, e.mem.u32(node));
+    let head = e.mem.u32(list);
+    if head == 0 {
+        e.mem.set_u32(list + 4, 0);
+    } else {
+        e.mem.set_u32(head + 4, 0);
+    }
+    let value = e.mem.u32(node + 8);
+    free_text_node(e, node);
+    let count = e.mem.u32(list + 8);
+    e.mem.set_u32(list + 8, count.wrapping_sub(1));
+    value
+}
+
+// Typed from 00a11c40
+pub fn remove_text_item(e: &mut Engine, this: Ptr, slot: Ptr) -> u32 {
+    let value = e.mem.u32(slot.addr());
+    let mut node = e.mem.u32(this.addr());
+    while node != 0 {
+        let next = e.mem.u32(node);
+        if e.mem.u32(node + 8) == value {
+            return e.with_stack(4, |e, position| {
+                e.mem.set_u32(position.addr(), node);
+                e.call(0x00a1_1e10, &args![this, position]).u32()
+            });
+        }
+        node = next;
+    }
+    value
+}
+
+// Typed from 00a1b970
+pub fn destroy_glyph(e: &mut Engine, this: Ptr) {
+    clear_text(e, this.addr() + 0x1c);
+}
+
+// Typed from 00a1bb10
+pub fn destroy_text_line(e: &mut Engine, this: Ptr) {
+    drain_list(e, this.addr(), |e, value| {
+        if value != 0 {
+            clear_text(e, value + 0x1c);
+            deallocate(e, value);
+        }
+    });
+    e.call(0x00ae_8370, &args![this]);
+}
+
+// Typed from 00a1ba50
+pub fn destroy_text_page(e: &mut Engine, this: Ptr) {
+    drain_list(e, this.addr(), |e, value| {
+        if value != 0 {
+            typed_call!(FAMILY, 0x00a1_bb10, destroy_text_line(e, Ptr::new(value)));
+            deallocate(e, value);
+        }
+    });
+    e.call(0x00ae_8370, &args![this]);
+}
+
+// Typed from 00a1b990
+pub fn destroy_text_doc(e: &mut Engine, this: Ptr) {
+    drain_list(e, this.addr(), |e, value| {
+        if value != 0 {
+            typed_call!(FAMILY, 0x00a1_ba50, destroy_text_page(e, Ptr::new(value)));
+            deallocate(e, value);
+        }
+    });
+    e.call(0x00ae_8370, &args![this]);
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a1_b940, init_text_list(Ptr) -> Ptr),
+        entry!(0x00a1_c2d0, clear_text_nodes(Ptr)),
+        entry!(0x00a1_c270, prepend_text_node(Ptr, Ptr)),
+        entry!(0x00a1_1c00, append_text_item(Ptr, Ptr)),
+        entry!(0x00a1_c080, pop_text_head(Ptr) -> u32),
+        entry!(0x00a1_1c40, remove_text_item(Ptr, Ptr) -> u32),
+        entry!(0x00a1_b970, destroy_glyph(Ptr)),
+        entry!(0x00a1_bb10, destroy_text_line(Ptr)),
+        entry!(0x00a1_ba50, destroy_text_page(Ptr)),
+        entry!(0x00a1_b990, destroy_text_doc(Ptr)),
         entry!(0x00a0_b8d0, recycle_item(Ptr)),
         entry!(0x00a0_ba50, drain_items()),
         entry!(0x00a0_bb50, clear_atlas_entry(Ptr)),

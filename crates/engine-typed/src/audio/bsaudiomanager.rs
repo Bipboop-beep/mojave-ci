@@ -2680,7 +2680,11 @@ fn replay_queued_messages(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32)
     let queue = sound + SOUND_QUEUED_MESSAGES;
     e.with_stack(12, |e, local| {
         let list = local.addr();
-        e.call(MESSAGE_LIST_CONSTRUCTOR, &args![list]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_b940,
+            crate::dispatch::templates::init_text_list(e, Ptr::new(list))
+        );
         while e.mem.u32(queue + 8) != 0 {
             let message = typed_call!(
                 crate::shader::FAMILY,
