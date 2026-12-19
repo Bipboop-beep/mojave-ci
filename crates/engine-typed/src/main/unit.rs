@@ -401,14 +401,27 @@ fn open_log_files(e: &mut Engine, flag: u32) {
     let first = setting_byte(e, 0x011d_ed74);
     let second = setting_byte(e, 0x011d_ee20);
     let third = setting_byte(e, 0x011d_ec88);
-    e.call(
-        0x00c3_bd30,
-        &args![flag, third, second, first, 0x0086_a580u32],
+    typed_call!(FAMILY,0x00c3_bd30,super::messages::start_logging(e,crate::word_as(flag),crate::word_as(third),crate::word_as(second),crate::word_as(first),0x0086_a580u32); words flag,third,second,first,0x0086_a580u32);
+    typed_call!(
+        FAMILY,
+        0x00c3_bb90,
+        super::messages::set_log_2c50(e, Ptr::new(0x0108_2a38))
     );
-    e.call(0x00c3_bb90, &args![0x0108_2a38u32]);
-    e.call(0x00c3_bbe0, &args![0x0108_2a28u32]);
-    e.call(0x00c3_bc30, &args![0x0108_2a10u32]);
-    e.call(0x00c3_bc80, &args![0x0108_2a00u32]);
+    typed_call!(
+        FAMILY,
+        0x00c3_bbe0,
+        super::messages::set_log_2b48(e, Ptr::new(0x0108_2a28))
+    );
+    typed_call!(
+        FAMILY,
+        0x00c3_bc30,
+        super::messages::set_log_2a40(e, Ptr::new(0x0108_2a10))
+    );
+    typed_call!(
+        FAMILY,
+        0x00c3_bc80,
+        super::messages::set_log_2938(e, Ptr::new(0x0108_2a00))
+    );
 }
 
 /// When the processor-count setting (`011c3ea4`) is 1, makes it 2.

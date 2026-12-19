@@ -524,9 +524,15 @@ pub fn queued_tree_model_cancel(e: &mut Engine, this: Ptr, first: i32, second: u
     const LIMIT: i32 = 4;
     const TREE_MANAGER: u32 = 0x011d_5c48;
     const P_REF: u32 = 0x48;
-    e.call(
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
         0x00c3_cb70,
-        &args![this, u32::from_ne_bytes(first.to_ne_bytes()), second],
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            u32::from_ne_bytes(first.to_ne_bytes()),
+            crate::word_as(second)
+        )
     );
     if first >= LIMIT {
         let manager = e.mem.u32(TREE_MANAGER);
@@ -572,7 +578,11 @@ pub fn queued_file_construct(e: &mut Engine, this: Ptr, npc: Ptr, context: u32) 
     const P_NPC: u32 = 0x28;
     const SP_BIPED_NODE: u32 = 0x2c;
     const SP_SKINNED_NODE: u32 = 0x30;
-    e.call(0x00c3_c590, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c590,
+        crate::lockfree::queued_files::construct(e, crate::word_as(this), crate::word_as(context))
+    );
     e.mem.set_u32(this.addr(), QUEUED_HEAD_VTABLE);
     e.mem.set_u32(this.byte_add(P_NPC).addr(), npc.addr());
     engine_core::typed_call!(
@@ -610,7 +620,11 @@ pub fn queued_file_destruct(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.byte_add(SP_BIPED_NODE)))
     );
-    e.call(0x00c3_c620, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c620,
+        crate::lockfree::queued_files::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0043faf0
@@ -640,7 +654,11 @@ pub fn modelloader_construct(e: &mut Engine, this: Ptr, reference: Ptr, context:
     const SP_MODEL: u32 = 0x30;
     const SP_CLONED3_D: u32 = 0x34;
     const SP_ATTACH_DISTANT3_D_TASK: u32 = 0x38;
-    e.call(0x00c3_c590, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c590,
+        crate::lockfree::queued_files::construct(e, crate::word_as(this), crate::word_as(context))
+    );
     e.mem.set_u32(this.addr(), QUEUED_REFERENCE_VTABLE);
     e.mem.set_u32(this.byte_add(P_REF).addr(), reference.addr());
     engine_core::typed_call!(
@@ -714,7 +732,11 @@ pub fn queued_file_destruct_2(e: &mut Engine, this: Ptr) {
             crate::word_as(this.byte_add(SP_QUEUED_MODEL))
         )
     );
-    e.call(0x00c3_c620, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c620,
+        crate::lockfree::queued_files::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00441420
@@ -737,7 +759,15 @@ pub fn modelloader_construct_2(
     const QUEUED_FILE_LOAD_VTABLE: u32 = 0x0101_6dc4;
     const SP_LOADED_FILE: u32 = 0x30;
     const E_FILE_INDEX: u32 = 0x34;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_FILE_LOAD_VTABLE);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -749,14 +779,22 @@ pub fn modelloader_construct_2(
         )
     );
     e.mem.set_u32(this.byte_add(E_FILE_INDEX).addr(), file_kind);
-    e.call(0x00c3_cee0, &args![this, name]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(name))
+    );
     let kind = e.mem.u32(this.byte_add(E_FILE_INDEX).addr());
     let index = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_9050,
         crate::cell_refs::loader_members::kind_index(e, crate::word_as(kind))
     );
-    e.call(0x00c3_cf60, &args![this, index]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), crate::word_as(index))
+    );
     this
 }
 
@@ -771,7 +809,11 @@ pub fn modelloader_destruct_2(e: &mut Engine, this: Ptr) {
             crate::word_as(this.byte_add(SP_LOADED_FILE))
         )
     );
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00441d80
@@ -780,7 +822,15 @@ pub fn queued_file_entry_construct(e: &mut Engine, this: Ptr, file: Ptr, context
     const SP_LOADED_FILE: u32 = 0x30;
     const E_FILE_INDEX: u32 = 0x34;
     const VALUE: u32 = 3;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_FILE_LOAD_VTABLE);
     let file_slot = this.byte_add(SP_LOADED_FILE);
     engine_core::typed_call!(
@@ -832,9 +882,15 @@ pub fn background_clone_thread_background_clone_thread(
     const ARGUMENT_2: u32 = 0x40;
     const ARGUMENT_3: u32 = 8;
     const P_CLONE_REFERENCES_QUEUE: u32 = 0x38;
-    e.call(
+    let _: u32 = typed_call!(
+        crate::lockfree::FAMILY,
         0x00c4_2dd0,
-        &args![this, ARGUMENT, BACKGROUND_CLONE_THREAD_NAME],
+        crate::lockfree::retirement::new_thread(
+            e,
+            this.addr(),
+            ARGUMENT,
+            BACKGROUND_CLONE_THREAD_NAME
+        )
     );
     e.mem.set_u32(this.addr(), BACKGROUND_CLONE_THREAD_VTABLE);
     e.mem.set_i32(this.byte_add(I_RUNNING_COUNT).addr(), 0);
@@ -866,7 +922,11 @@ pub fn bs_task_thread_destruct(e: &mut Engine, this: Ptr) {
     if !queue.is_null() {
         e.vcall(queue.addr(), SLOT, &args![1u32]);
     }
-    e.call(0x00c4_2f00, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c4_2f00,
+        crate::lockfree::retirement::drop_thread(e, this.addr())
+    );
 }
 
 // Typed from 00443190

@@ -12,9 +12,7 @@ use super::calls::{
     CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
     FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL,
     NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT,
-    PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE,
-    QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
+    PRINT_WARNING, QUEUED_FILE_DONE, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
     SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
     SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
 };
@@ -861,7 +859,11 @@ pub fn construct_load_task(
     _unused: u32,
 ) -> Ptr<BGSDistantTreeBlockLoadTask> {
     let cookie = e.global::<u32>(SECURITY_COOKIE);
-    e.call(QUEUED_FILE_ENTRY_CONSTRUCT, &args![this, BLOCK_FILE_TYPE]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), BLOCK_FILE_TYPE)
+    );
     e.set(this, BGSDistantTreeBlockLoadTask::vtable, TREE_TASK_VTABLE);
     e.set(this, BGSDistantTreeBlockLoadTask::block, block);
     e.set(this, BGSDistantTreeBlockLoadTask::finished_queuing, 0);
@@ -882,14 +884,20 @@ pub fn construct_load_task(
                 y & u32::from(u16::MAX)
             )
         );
-        e.call(
-            QUEUED_FILE_ENTRY_SET_FILE_NAME,
-            &args![this, path.addr() + DATA_PATH_PREFIX_LEN],
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cee0,
+            crate::lockfree::queued_files::set_name(
+                e,
+                crate::word_as(this),
+                crate::word_as(path.addr() + DATA_PATH_PREFIX_LEN)
+            )
         );
     });
-    e.call(
-        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-        &args![this, DEFAULT_ARCHIVE],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), DEFAULT_ARCHIVE)
     );
     e.set(this, BGSDistantTreeBlockLoadTask::file_exists, 0);
     e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
@@ -899,7 +907,11 @@ pub fn construct_load_task(
 // Typed from 006f94a0
 pub fn destroy_load_task(e: &mut Engine, this: Ptr<BGSDistantTreeBlockLoadTask>) {
     e.set(this, BGSDistantTreeBlockLoadTask::vtable, TREE_TASK_VTABLE);
-    e.call(QUEUED_FILE_ENTRY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006f9470
@@ -933,7 +945,11 @@ pub fn check_load_task_finished(e: &mut Engine, this: Ptr<BGSDistantTreeBlockLoa
         let manager = e.global::<u32>(TASK_MANAGER);
         e.vcall(manager, SLOT_TASK_MANAGER_QUEUE, &args![this]);
     } else {
-        e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c930,
+            crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+        );
     }
 }
 
@@ -945,7 +961,16 @@ pub fn cancel_load_task(
     second: u32,
 ) {
     e.set(this, BGSDistantTreeBlockLoadTask::canceled, 1);
-    e.call(QUEUED_FILE_CANCEL, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 006f9570

@@ -1238,13 +1238,25 @@ pub fn lip_task_construct(e: &mut Engine, this: Ptr, manager: u32, mobile: u32, 
     const OFFSET_38: u32 = 0x38;
     const ARGUMENT_2: u32 = 4;
     let base = this.addr();
-    e.call(0x00c3_ce60, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(base, LIP_TASK_VTABLE);
     e.mem.set_u32(base + OFFSET_30, mobile);
     e.mem.set_u32(base + OFFSET_34, 0);
     e.mem.set_u32(base + OFFSET_38, manager);
-    e.call(0x00c3_cee0, &args![this, third]);
-    e.call(0x00c3_cf60, &args![this, ARGUMENT_2]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(third))
+    );
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), ARGUMENT_2)
+    );
     this
 }
 

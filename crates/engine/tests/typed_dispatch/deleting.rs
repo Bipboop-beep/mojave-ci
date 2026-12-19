@@ -541,6 +541,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c3_bda0])
         .setup(object(Some(0x00c3_bda0)))
         .run()
         .assert_same();
@@ -548,6 +549,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c3_c520])
         .setup(object(Some(0x00c3_c520)))
         .run()
         .assert_same();
@@ -555,6 +557,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c3_c570])
         .setup(object(Some(0x00c3_c570)))
         .run()
         .assert_same();
@@ -562,6 +565,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c3_c620])
         .setup(object(Some(0x00c3_c620)))
         .run()
         .assert_same();
@@ -569,6 +573,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c3_cea0])
         .setup(object(Some(0x00c3_cea0)))
         .run()
         .assert_same();
@@ -576,6 +581,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c3_d930])
         .setup(object(Some(0x00c3_d930)))
         .run()
         .assert_same();
@@ -583,6 +589,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c4_2f00])
         .setup(object(Some(0x00c4_2f00)))
         .run()
         .assert_same();

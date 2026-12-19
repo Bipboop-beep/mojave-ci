@@ -382,10 +382,10 @@ pub fn queued_tree_model_get_description(
 
 // Typed from 0043dc50
 pub fn modelloader_forward_queued_file_destruct(e: &mut Engine, this: Ptr) {
-    const MODELLOADER_FORWARD_QUEUED_FILE_DESTRUCT_TARGET: u32 = 0x00c3_c620;
-    e.call(
-        MODELLOADER_FORWARD_QUEUED_FILE_DESTRUCT_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c620,
+        crate::lockfree::queued_files::destroy(e, crate::word_as(this))
     );
 }
 
@@ -465,10 +465,10 @@ pub fn modelloader_forward_kf_iterator_base_destruct(e: &mut Engine, this: Ptr) 
 
 // Typed from 00446a40
 pub fn queued_replacement_kf_list_check_finished(e: &mut Engine, this: Ptr) {
-    const QUEUED_REPLACEMENT_KF_LIST_CHECK_FINISHED_TARGET: u32 = 0x00c3_c930;
-    e.call(
-        QUEUED_REPLACEMENT_KF_LIST_CHECK_FINISHED_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c930,
+        crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
     );
 }
 
@@ -4381,8 +4381,11 @@ pub fn adjust_and_forward_28(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 
 // Typed from 00905c30
 pub fn lipsyncbackgroundmanager_forward(e: &mut Engine, this: Ptr) {
-    const LIPSYNCBACKGROUNDMANAGER_FORWARD_TARGET: u32 = 0x00c3_cea0;
-    e.call(LIPSYNCBACKGROUNDMANAGER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00905e00

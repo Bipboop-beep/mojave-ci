@@ -1915,9 +1915,7 @@ pub fn lip_task_run(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.with_stack(FRAME_BYTES, |e, scope| {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(scope), crate::word_as(ARGUMENT), 1u8, crate::word_as(LIP_SYNC_SOURCE_FILE), crate::word_as(ARGUMENT_2)); words scope, ARGUMENT, 1u32, LIP_SYNC_SOURCE_FILE, ARGUMENT_2);
-        let file = e
-            .call(0x00c3_cff0, &args![this, ARGUMENT_3, ARGUMENT_4])
-            .u32();
+        let file = engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_cff0,crate::lockfree::queued_files::open(e,crate::word_as(this),ARGUMENT_3,ARGUMENT_4));
         if file == 0 {
             let mobile = e.mem.u32(base + FIELD_30);
             let object = engine_core::typed_call!(

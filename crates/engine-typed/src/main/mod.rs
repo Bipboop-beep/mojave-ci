@@ -27,6 +27,7 @@ pub mod destroy;
 pub mod fields;
 pub mod lifecycle;
 pub mod main_p2;
+pub mod messages;
 pub mod methods;
 pub mod misc_018;
 pub mod operations;
@@ -51,6 +52,7 @@ pub static MAIN: Family = Family {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = unit::funcs();
     funcs.extend(main_p2::funcs());
+    funcs.extend(messages::funcs());
     funcs.extend(misc_018::funcs());
     funcs.extend(destroy::funcs());
     funcs.extend(fields::funcs());

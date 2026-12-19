@@ -2367,3 +2367,85 @@ fn scene_node_on_visible() {
 
 #[path = "light_list.rs"]
 mod light_list;
+
+fn room_items(e: &mut Engine, count: u32) -> (u32, Vec<u32>) {
+    let at = block(e, 0xc, &[]);
+    let items = numbered_list(e, at, count);
+    e.register(0x0045_cee0, |e, a| {
+        assert_eq!(e.mem.u32(a[1] + 8), 0);
+        e.mem.set_u32(a[1], 0xbeef);
+        ret(0)
+    });
+    e.register(0x0066_b0d0, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(a[0])
+    });
+    (at, items)
+}
+
+#[test]
+fn remove_room_items() {
+    Diff::new(entry!(0x00c3_a4b0, pointer_list::remove_room_head(Ptr) -> u32))
+        .family(&SCENE_NODE)
+        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
+        .inputs(&[Input::Of(&[1, 3])])
+        .setup(|e, c| {
+            let (at, _) = room_items(e, c.word(0));
+            vec![at]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_a530, pointer_list::remove_room_tail(Ptr) -> u32))
+        .family(&SCENE_NODE)
+        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
+        .inputs(&[Input::Of(&[1, 3])])
+        .setup(|e, c| {
+            let (at, _) = room_items(e, c.word(0));
+            vec![at]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_a2e0, pointer_list::clear_room_list(Ptr)))
+        .family(&SCENE_NODE)
+        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            let (at, _) = room_items(e, c.word(0));
+            vec![at]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_a250, pointer_list::remove_room_element(Ptr, Ptr) -> u32))
+        .family(&SCENE_NODE)
+        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 9])])
+        .setup(|e, c| {
+            let (at, _) = room_items(e, c.word(0));
+            vec![at, block(e, 4, &[0x0e00_0000 + c.word(1)])]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_a3f0, pointer_list::remove_room_at(Ptr, Ptr) -> u32))
+        .family(&SCENE_NODE)
+        .goes_by_address(&[0x0045_cee0, 0x0066_b0d0])
+        .inputs(&[
+            Input::Of(&[1, 3]),
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .setup(|e, c| {
+            let (at, items) = room_items(e, c.word(0));
+            let item = items[(c.word(1) as usize).min(items.len() - 1)];
+            if items.len() == 3 && item == items[1] {
+                if c.word(2) & 1 != 0 {
+                    e.mem.set_u32(item, 0);
+                }
+                if c.word(2) & 2 != 0 {
+                    e.mem.set_u32(item + 4, 0);
+                }
+            }
+            vec![at, block(e, 4, &[item])]
+        })
+        .run()
+        .assert_same();
+}

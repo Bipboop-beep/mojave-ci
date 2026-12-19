@@ -128,7 +128,6 @@ const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
 const HAVOK_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const HAVOK_ADD_REFERENCE: u32 = 0x00c9_0510;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const QUEUED_FILE_CONSTRUCT: u32 = 0x00c3_c590;
 const QUEUE_PRIORITY: u32 = 5;
 
 // ---- Second session: save and Havok data -----------------------------------
@@ -1621,8 +1620,11 @@ fn queue_texture(e: &mut Engine, this: u32, texture: u32) {
         let queued = if memory == 0 {
             0
         } else {
-            e.call(QUEUED_FILE_CONSTRUCT, &args![memory, QUEUE_PRIORITY])
-                .u32()
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c3_c590,
+                crate::lockfree::queued_files::construct(e, crate::word_as(memory), QUEUE_PRIORITY)
+            )
         };
         typed_call!(
             crate::cell_refs::FAMILY,

@@ -190,15 +190,27 @@ pub fn set_name_item(e: &mut Engine, this: Ptr, item: Ptr, key: u32, value: u32)
 // Typed from 00b60640
 pub fn new_loader(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     let base = this.addr();
-    e.call(0x00c3_ce60, &args![base, 2u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(base), 2u32)
+    );
     e.mem.set_u32(base, 0x010a_de6c);
     let stream = base + STREAM;
     e.call(0x00a6_6150, &args![stream]);
     e.mem.set_u32(stream, 0x0101_6904);
     e.mem.set_u32(stream + 0x5c8, 0);
     e.mem.set_u32(stream + 0x5c4, 0);
-    e.call(0x00c3_cee0, &args![base, value]);
-    e.call(0x00c3_cf60, &args![base, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(base), crate::word_as(value))
+    );
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(base), 0u32)
+    );
     this
 }
 
@@ -209,7 +221,11 @@ pub fn destroy_loader(e: &mut Engine, this: Ptr) {
         0x0043_d090,
         cell_refs::operations::bs_stream_destructor(e, Ptr::new(this.addr() + STREAM))
     );
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00b60750

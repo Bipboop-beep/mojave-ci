@@ -4706,6 +4706,7 @@ use engine_typed::extra_data::{self, EXTRA_DATA};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x00c3_c590,
     0x0040_4eb0,
     0x0040_4ee0,
     0x0054_5cb0,

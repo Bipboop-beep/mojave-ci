@@ -2751,6 +2751,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     .goes_by_address(&[0x0040_1680, 0x0054_1540])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x00c3_c590])
     .setup(|e, case| {
         map_unit(e);
         e.register(0x0040_b460, |e, a| {

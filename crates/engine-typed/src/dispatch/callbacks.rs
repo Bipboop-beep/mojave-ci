@@ -237,7 +237,11 @@ pub fn clear_scripts(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c3a1d0
 pub fn clear_counted_list(e: &mut Engine, this: Ptr) {
-    e.call(0x00c3_a2e0, &args![this]);
+    typed_call!(
+        crate::scene_node::FAMILY,
+        0x00c3_a2e0,
+        crate::scene_node::pointer_list::clear_room_list(e, this)
+    );
 }
 
 // Typed from 00c42f50

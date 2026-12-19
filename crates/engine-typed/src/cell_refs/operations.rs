@@ -516,7 +516,15 @@ pub fn modelloader_construct(e: &mut Engine, this: Ptr, file_entry: Ptr, context
     const QUEUED_TEXTURE_VTABLE: u32 = 0x0101_6788;
     const SP_TEXTURE: u32 = 0x30;
     const C_FLAGS: u32 = 0x34;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_TEXTURE_VTABLE);
     let texture = this.byte_add(SP_TEXTURE);
     engine_core::typed_call!(
@@ -529,7 +537,15 @@ pub fn modelloader_construct(e: &mut Engine, this: Ptr, file_entry: Ptr, context
         )
     );
     e.mem.set_u8(this.byte_add(C_FLAGS).addr(), 0);
-    e.call(0x00c3_cf40, &args![this, file_entry]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf40,
+        crate::lockfree::queued_files::set_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(file_entry)
+        )
+    );
     this
 }
 
@@ -538,7 +554,15 @@ pub fn modelloader_construct_2(e: &mut Engine, this: Ptr, texture: Ptr, context:
     const QUEUED_TEXTURE_VTABLE: u32 = 0x0101_6788;
     const SP_TEXTURE: u32 = 0x30;
     const C_FLAGS: u32 = 0x34;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_TEXTURE_VTABLE);
     let slot = this.byte_add(SP_TEXTURE);
     engine_core::typed_call!(
@@ -571,7 +595,11 @@ pub fn modelloader_destruct_2(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(texture))
     );
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0043c0d0
@@ -641,7 +669,15 @@ pub fn modelloader_construct_3(
     const E_LOD_FADE_MULT: u32 = 0x38;
     const C_FLAGS: u32 = 0x3c;
     const MF_OVERRIDDEN_VISUAL_DISTANCE: u32 = 0x40;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_MODEL_VTABLE);
     let model = this.byte_add(SP_MODEL);
     engine_core::typed_call!(
@@ -654,8 +690,16 @@ pub fn modelloader_construct_3(
     e.mem
         .set_u32(this.byte_add(E_LOD_FADE_MULT).addr(), lod_fade_mult);
     e.mem.set_u8(this.byte_add(C_FLAGS).addr(), 0);
-    e.call(0x00c3_cee0, &args![this, name]);
-    e.call(0x00c3_cf60, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(name))
+    );
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), 0u32)
+    );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_c7a0, crate::cell_refs::methods::modelloader_call_member_set_flag_bit_1(e, crate::word_as(this), crate::word_as(first_flag)); words this, first_flag);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_c7d0, crate::cell_refs::methods::modelloader_call_member_set_flag_bit_2(e, crate::word_as(this), crate::word_as(second_flag)); words this, second_flag);
     e.mem
@@ -672,7 +716,11 @@ pub fn modelloader_destruct_3(e: &mut Engine, this: Ptr) {
         0x0040_c110,
         crate::magic::operations::invoke_2(e, crate::word_as(model))
     );
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0043c890
@@ -692,7 +740,15 @@ pub fn tes_model_construct(
     const C_FLAGS: u32 = 0x3c;
     const SLOT: u32 = 0x14;
     const MF_OVERRIDDEN_VISUAL_DISTANCE: u32 = 0x40;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_MODEL_VTABLE);
     let model = this.byte_add(SP_MODEL);
     engine_core::typed_call!(
@@ -706,8 +762,16 @@ pub fn tes_model_construct(
         .set_u32(this.byte_add(E_LOD_FADE_MULT).addr(), lod_fade_mult);
     e.mem.set_u8(this.byte_add(C_FLAGS).addr(), 0);
     let name = e.vcall(tes_model.addr(), SLOT, &args![]).u32();
-    e.call(0x00c3_cee0, &args![this, name]);
-    e.call(0x00c3_cf60, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(name))
+    );
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), 0u32)
+    );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_c7a0, crate::cell_refs::methods::modelloader_call_member_set_flag_bit_1(e, crate::word_as(this), crate::word_as(first_flag)); words this, first_flag);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_c7d0, crate::cell_refs::methods::modelloader_call_member_set_flag_bit_2(e, crate::word_as(this), crate::word_as(second_flag)); words this, second_flag);
     e.mem
@@ -723,7 +787,15 @@ pub fn modelloader_construct_4(e: &mut Engine, this: Ptr, model: Ptr, context: u
     const E_LOD_FADE_MULT: u32 = 0x38;
     const C_FLAGS: u32 = 0x3c;
     const MF_OVERRIDDEN_VISUAL_DISTANCE: u32 = 0x40;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_MODEL_VTABLE);
     let slot = this.byte_add(SP_MODEL);
     engine_core::typed_call!(
@@ -943,7 +1015,15 @@ pub fn queued_kf_queued_kf(e: &mut Engine, this: Ptr, name: u32, context: u32) -
     const QUEUED_KF_VTABLE: u32 = 0x0101_6a48;
     const SP_KF_MODEL: u32 = 0x30;
     const C_FLAGS: u32 = 0x34;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_KF_VTABLE);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -955,8 +1035,16 @@ pub fn queued_kf_queued_kf(e: &mut Engine, this: Ptr, name: u32, context: u32) -
         )
     );
     e.mem.set_u8(this.byte_add(C_FLAGS).addr(), 0);
-    e.call(0x00c3_cee0, &args![this, name]);
-    e.call(0x00c3_cf60, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cee0,
+        crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(name))
+    );
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), 0u32)
+    );
     this
 }
 
@@ -971,7 +1059,11 @@ pub fn queued_file_entry_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(this.byte_add(SP_KF_MODEL))
         )
     );
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0043e210
@@ -979,7 +1071,15 @@ pub fn queued_file_entry_construct(e: &mut Engine, this: Ptr, model: Ptr, contex
     const QUEUED_KF_VTABLE: u32 = 0x0101_6a48;
     const SP_KF_MODEL: u32 = 0x30;
     const C_FLAGS: u32 = 0x34;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_KF_VTABLE);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -1202,7 +1302,16 @@ pub fn queued_anim_idle_post_process(e: &mut Engine, this: Ptr) {
 pub fn queued_anim_idle_cancel(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     const SP_ANIM_IDLE: u32 = 0x3c;
     const FILE_MAP_OWNER: u32 = 0x011c_3b3c;
-    e.call(0x00c3_cb70, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     let idle_slot = this.byte_add(SP_ANIM_IDLE);
     let idle = Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -1388,7 +1497,16 @@ pub fn modelloader_update_task_state_at_least_4(e: &mut Engine, this: Ptr) {
 pub fn queued_replacement_kf_list_cancel(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     const P_ANIM: u32 = 0x28;
     const FILE_MAP_OWNER: u32 = 0x011c_3b3c;
-    e.call(0x00c3_cb70, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     let animation = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ANIM).addr()));
     let loader = e.mem.u32(FILE_MAP_OWNER);
     engine_core::typed_call!(
@@ -1442,7 +1560,11 @@ pub fn queued_head_check_finished(e: &mut Engine, this: Ptr) {
             let queue = e.mem.u32(TASK_QUEUE);
             e.vcall(queue, SLOT, &args![this]);
         } else {
-            e.call(0x00c3_c930, &args![this]);
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c3_c930,
+                crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+            );
         }
     }
 }
@@ -1505,7 +1627,16 @@ pub fn ni_pointer_address_of_offset(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn queued_helmet_cancel(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     const P_REF: u32 = 0x11c;
     const FILE_MAP_OWNER: u32 = 0x011c_3b3c;
-    e.call(0x00c3_cb70, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
     let loader = e.mem.u32(FILE_MAP_OWNER);
     engine_core::typed_call!(
@@ -1608,7 +1739,16 @@ pub fn queued_reference_cancel(e: &mut Engine, this: Ptr, first: u32, second: u3
             crate::cell_refs::loader_members::task_set_state_6(e, crate::word_as(attach_task))
         );
     }
-    e.call(0x00c3_cb70, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     let cloned_slot = this.byte_add(SP_CLONED3_D);
     let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
     if (engine_core::typed_call!(
@@ -2167,7 +2307,15 @@ pub fn modelloader_call_member_task_pointer_assign(e: &mut Engine, this: Ptr, pa
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, slot)
         );
-        e.call(0x00c3_c700, &args![parent, this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c700,
+            crate::lockfree::queued_files::add_child(
+                e,
+                crate::word_as(parent),
+                crate::word_as(this)
+            )
+        );
     }
 }
 
