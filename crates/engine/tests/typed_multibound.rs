@@ -1113,7 +1113,10 @@ fn multibound_sphere_forwarders_and_members() {
         .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
-    // The streaming slots.
+}
+
+#[test]
+fn sphere_streams_center_and_radius() {
     Diff::new(entry!(0x00c4_fc10, sphere::load_binary(Ptr, Ptr)))
         .family(&engine_typed::anim_keys::ANIM_KEYS)
         .family(&engine_typed::nimain::NIMAIN)
@@ -1146,6 +1149,10 @@ fn multibound_sphere_forwarders_and_members() {
         })
         .run()
         .assert_same();
+}
+
+#[test]
+fn sphere_equality_factory_and_bounds() {
     // IsEqual: the shape's answer, then the centres and the radius (a NaN is never equal).
     Diff::new(entry!(0x00c4_fce0, sphere::is_equal(Ptr, Ptr) -> bool))
         .family(&multibound::MULTIBOUND)
