@@ -11,6 +11,7 @@
 use super::bs_shader::assign_pointer;
 use super::bs_shader::release_reference;
 use crate::image;
+use crate::scene::helpers::in_context;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -210,8 +211,6 @@ pub fn copy_into(e: &mut Engine, this: Ptr, target: u32, word: u32) {
     e.mem.set_u32(target + ShaderProperty::word_94.off, value);
 }
 
-/// The thread block's allocation context word (+0x2b4), set while a function makes its parts.
-const TLS_CONTEXT: u32 = 0x2b4;
 /// `BSShaderProperty::GetViewerStrings` (`00ba9890`) and the viewer-string makers: `00a7d330`
 /// (a name), `00a7d4d0` (a label and an int), `00a7d550` (a float), `00a7d5a0` (a pointer),
 /// `00a7d5e0` (a text), `00a7d370` (a label and a flag) and `00a7db60` (a label and a word);
@@ -246,16 +245,6 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
             )
         );
     });
-}
-
-/// The allocation context set around `body`, put back after.
-fn in_context<R>(e: &mut Engine, context: u32, body: impl FnOnce(&mut Engine) -> R) -> R {
-    let tls = e.tls();
-    let saved = e.mem.u32(tls + TLS_CONTEXT);
-    e.mem.set_u32(tls + TLS_CONTEXT, context);
-    let result = body(e);
-    e.mem.set_u32(tls + TLS_CONTEXT, saved);
-    result
 }
 
 // Typed from 00bb0fc0

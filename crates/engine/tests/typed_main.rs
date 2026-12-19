@@ -4014,6 +4014,7 @@ fn main_p2_frame_helpers() {
             .assert_same();
     }
     Diff::new(entry!(0x0087_0610, main_p2::fn_00870610(Ptr)))
+        .goes_by_address(&[0x00a0_d9e0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[

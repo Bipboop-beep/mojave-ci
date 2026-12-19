@@ -537,7 +537,7 @@ pub fn debug_text_instance(e: &mut Engine, create: u8) -> Ptr<DebugText> {
             if block == 0 {
                 Ptr::NULL
             } else {
-                fn_00a0db40(e, Ptr::new(block))
+                e.call(0x00a0_db40, &args![block]).ptr::<DebugText>()
             }
         });
         e.set_global(INSTANCE, created.addr());
@@ -551,7 +551,7 @@ pub fn debug_text_instance(e: &mut Engine, create: u8) -> Ptr<DebugText> {
 pub fn fn_00a0dae0(e: &mut Engine) {
     let instance = Ptr::<DebugText>::new(e.global(INSTANCE));
     if !instance.is_null() {
-        debug_text_destructor(e, instance);
+        e.call(0x00a0_dcc0, &args![instance]);
         free_block(e, instance.addr());
         e.set_global(INSTANCE, 0u32);
     }
@@ -612,7 +612,7 @@ pub fn fn_00a0db40(e: &mut Engine, this: Ptr<DebugText>) -> Ptr<DebugText> {
 // Translation incomplete: 00a0dcc0 - C++ exception unwinding (SEH frame) is not modeled.
 pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
     e.mem.set_u32(this.addr(), VTABLE);
-    debug_text_delete_all_debug_text(e, this);
+    e.call(0x00a0_de80, &args![this]);
     let list = this.at(DebugText::xFloatingTextList);
     let mut cursor = e.get(list, NiTPointerList::m_pkHead);
     e.call(0x00a1_1820, &[]);
@@ -674,7 +674,7 @@ pub fn fn_00a0df80(e: &mut Engine) {
     if e.call(IS_IN_MENU_MODE, &[]).bool() {
         return;
     }
-    let this = debug_text_instance(e, 1);
+    let this = e.call(0x00a0_d9e0, &args![1u32]).ptr::<DebugText>();
     let zero: f64 = e.global(ZERO_DOUBLE);
     for index in 0..ENTRY_COUNT {
         let entry = entry_at(this, index);
@@ -1854,12 +1854,12 @@ pub fn fn_00a10c00(e: &mut Engine, node: Ptr, text: u32, height: i32, die: f32) 
                 0
             };
         } else {
-            let this = debug_text_instance(e, 1);
+            let this = e.call(0x00a0_d9e0, &args![1u32]).ptr::<DebugText>();
             let list = this.at(DebugText::xFloatingTextList);
             let wanted = e.mem.u32(found.addr() + DebugTextExtraData::pBillboard.off);
             let mut cursor = e.get(list, NiTPointerList::m_pkHead);
             while cursor != 0 {
-                debug_text_instance(e, 1);
+                e.call(0x00a0_d9e0, &args![1u32]);
                 let element = e.mem.u32(cursor + 8);
                 cursor = e.mem.u32(cursor);
                 if e.mem.u32(element + DebugTextData::spNode.off) == wanted {
@@ -1975,7 +1975,7 @@ fn build_floating_text(
         e.set(element, DebugTextData::fDie, die);
         string_set(e, element.at(DebugTextData::pText).addr(), text);
         set_node(e, element.addr() + DebugTextData::spNode.off, billboard);
-        let this = debug_text_instance(e, 1);
+        let this = e.call(0x00a0_d9e0, &args![1u32]).ptr::<DebugText>();
         let list = this.at(DebugText::xFloatingTextList);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), element.addr());

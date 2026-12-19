@@ -368,3 +368,130 @@ fn label_storage() {
         .run()
         .assert_same();
 }
+
+const INSTANCE: u32 = 0x011f_33a8;
+
+fn new_text(e: &mut Engine) -> u32 {
+    labels(e);
+    e.map(INSTANCE, 4);
+    let tls = e.tls();
+    e.mem.set_u32(tls + 0x2b4, 0x39);
+    let base = e.mem.alloc(0x229c);
+    e.mem.write(base, &[0x6b; 0x229c]);
+    base
+}
+
+#[test]
+fn construct_text() {
+    Diff::new(entry!(0x00a0_d9e0, debug_text::instance(u8) -> Ptr))
+        .family(&DISPATCH)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let base = new_text(e);
+            if c.word(1) != 0 {
+                e.mem.set_u32(INSTANCE, base);
+            }
+            let block = base * c.word(2);
+            e.register_double(0x00aa_3e40, move |e, a| {
+                let tls = e.tls();
+                assert_eq!(e.mem.u32(tls + 0x2b4), 13);
+                assert_eq!(a[1], 0x229c);
+                ret(block)
+            });
+            vec![c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_db40, debug_text::construct(Ptr) -> Ptr))
+        .family(&DISPATCH)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::archives::ARCHIVES)
+        .setup(|e, _| vec![new_text(e)])
+        .run()
+        .assert_same();
+}
+
+fn live_text(e: &mut Engine, c: &Case) -> u32 {
+    visibility(e, c);
+    let base = new_text(e);
+    e.mem.write(base, &[0; 0x229c]);
+    let owner = e.mem.alloc(0xa8);
+    e.mem.set_u32(0x011d_8a80, owner);
+    e.mem.set_u8(owner, 1);
+    e.mem.set_u8(owner + 0x7c, c.word(0) as u8);
+    let root = object(e, 0);
+    e.mem.set_u32(owner + 0xa4, root);
+    e.register(0x0440_00e8, |e, a| {
+        e.mem.set_u32(a[1] + 24, 0);
+        ret(1)
+    });
+    let populate = |e: &mut Engine, entry: u32, refs: u32| {
+        let node = object(e, refs);
+        e.mem.set_u32(node + 24, root);
+        e.mem.write(entry, &[0x77; 12]);
+        e.mem.set_u32(entry + 12, node);
+        super::templates::text(e, entry + 16);
+    };
+    if c.word(1) != 0 {
+        for i in [0, 31, 199] {
+            populate(e, base + 4 + 44 * i, 2);
+        }
+        let list = super::templates::text_list(e, 3, |e, i| {
+            let entry = e.mem.alloc(44);
+            populate(e, entry, 2 + i);
+            entry
+        });
+        let words = e.mem.bytes(list, 12);
+        e.mem.write(base + 0x2264, &words);
+    }
+    base
+}
+
+#[test]
+fn release_text() {
+    Diff::new(entry!(0x00a0_dae0, debug_text::shutdown()))
+        .family(&DISPATCH)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::interface::INTERFACE)
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let base = live_text(e, c);
+            e.mem.set_u32(INSTANCE, base * c.word(2));
+            vec![]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_dcc0, debug_text::destroy(Ptr)))
+        .family(&DISPATCH)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::interface::INTERFACE)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| vec![live_text(e, c)])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_de80, debug_text::clear_entries(Ptr)))
+        .family(&DISPATCH)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::interface::INTERFACE)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| vec![live_text(e, c)])
+        .run()
+        .assert_same();
+}

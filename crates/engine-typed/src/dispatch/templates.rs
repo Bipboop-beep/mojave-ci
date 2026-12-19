@@ -245,7 +245,7 @@ pub fn destroy_build(e: &mut Engine, this: Ptr) {
     }
 }
 
-fn reset_list(e: &mut Engine, list: u32) {
+pub(super) fn reset_list(e: &mut Engine, list: u32) {
     e.mem.set_u32(list + 8, 0);
     e.mem.set_u32(list, 0);
     e.mem.set_u32(list + 4, 0);

@@ -307,7 +307,12 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
         crate::game_update::readers::platform_swap_word(e)
     );
     typed_call!(FAMILY, 0x0087_0680, fn_00870680(e, Ptr::new(interface)));
-    let debug_text = e.call(0x00a0_d9e0, &args![1u32]).u32();
+    let debug_text = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d9e0,
+        crate::dispatch::debug_text::instance(e, 1u8)
+    )
+    .addr();
     e.call(0x00a0_e770, &args![debug_text]);
 }
 

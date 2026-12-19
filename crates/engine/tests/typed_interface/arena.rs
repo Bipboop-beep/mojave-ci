@@ -802,6 +802,8 @@ const READY: u32 = 0x0093_73f0;
 const ENTER_STACK: u32 = 0x0071_4f70;
 
 const OTHER_FAMILIES: &[u32] = &[
+    0x00a0_d9e0,
+    0x00a0_de80,
     MANAGER,
     READY,
     // The AI family's list append, which its own tests run.

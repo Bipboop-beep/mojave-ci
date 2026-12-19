@@ -1,5 +1,11 @@
 //! Debug text columns and the variadic adapters to VAPrintX and VAPrintLine.
-use super::{fields::line_address, templates::clear_text};
+use super::{
+    fields::line_address,
+    menu_arrays,
+    templates::{self, clear_text},
+    tile::{allocate, deallocate},
+    FAMILY,
+};
 use crate::animation::frustum_fov::is_kind_of;
 use crate::{native::to_float, save::history::with_va_list};
 use engine_core::prelude::*;
@@ -232,16 +238,10 @@ pub fn init_debug_entry(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base + 12, 0);
     init_label(e, base);
-    for offset in [28, 32, 36, 40, 0, 4, 8] {
+    for offset in [28, 32, 36, 40] {
         e.mem.set_u32(base + offset, 0);
     }
-    typed_call!(
-        crate::scene::FAMILY,
-        0x0066_b0d0,
-        crate::scene::helpers::pointer_assign(e, Ptr::new(base + 12), Ptr::NULL)
-    );
-    clear_text(e, base + 16);
-    e.mem.set_u32(base + 24, e.mem.u32(NEVER));
+    reset_entry(e, base);
     this
 }
 
@@ -298,8 +298,174 @@ pub fn delete_text_extra(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     crate::shader::program_factory::free_sized_if_deleting(e, this, flags, 32)
 }
 
+const INSTANCE: u32 = 0x011f_33a8;
+const VTABLE: u32 = 0x0109_4efc;
+const COUNT: u32 = 200;
+const STRIDE: u32 = 44;
+const FLOATING: u32 = 0x2264;
+const PRINTS: u32 = 0x2270;
+
+fn drop_node(e: &mut Engine, entry: u32) {
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0066_b0d0,
+        crate::scene::helpers::pointer_assign(e, Ptr::new(entry + 12), Ptr::NULL)
+    );
+}
+
+fn reset_entry(e: &mut Engine, entry: u32) {
+    for offset in [0, 4, 8] {
+        e.mem.set_u32(entry + offset, 0);
+    }
+    drop_node(e, entry);
+    clear_label(e, entry);
+}
+
+fn clear_label(e: &mut Engine, entry: u32) {
+    clear_text(e, entry + 16);
+    e.mem.set_u32(entry + 24, e.mem.u32(NEVER));
+}
+
+// Typed from 00a0d9e0
+pub fn instance(e: &mut Engine, create: u8) -> Ptr {
+    if e.mem.u32(INSTANCE) == 0 && create != 0 {
+        let text = crate::scene::helpers::in_context(e, 13, |e| {
+            let block = allocate(e, 0x229c);
+            if block == 0 {
+                Ptr::NULL
+            } else {
+                typed_call!(FAMILY, 0x00a0_db40, construct(e, Ptr::new(block)))
+            }
+        });
+        e.mem.set_u32(INSTANCE, text.addr());
+    }
+    Ptr::new(e.mem.u32(INSTANCE))
+}
+
+// Typed from 00a0dae0
+pub fn shutdown(e: &mut Engine) {
+    let text = e.mem.u32(INSTANCE);
+    if text != 0 {
+        typed_call!(FAMILY, 0x00a0_dcc0, destroy(e, Ptr::new(text)));
+        deallocate(e, text);
+        e.mem.set_u32(INSTANCE, 0);
+    }
+}
+
+// Typed from 00a0db40
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    e.mem.set_u32(base, 0x0109_4f30);
+    e.mem.set_u32(base, VTABLE);
+    e.call(
+        0x00ec_782f,
+        &args![base + 4, STRIDE, COUNT, 0x00a1_1880u32, 0x00a1_19d0u32],
+    );
+    templates::reset_list(e, base + FLOATING);
+    typed_call!(
+        FAMILY,
+        0x00a1_1cd0,
+        menu_arrays::init_prints(e, Ptr::new(base + PRINTS))
+    );
+    for i in 0..COUNT {
+        reset_entry(e, base + 4 + i * STRIDE);
+    }
+    e.mem.set_u32(base + FONT_HEIGHT, 0);
+    for column in [0x2284, 0x2290] {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_61c0,
+            crate::crt::mem::memset(e, base + column, 0u32, 12u32)
+        );
+    }
+    this
+}
+
+// Typed from 00a0dcc0
+pub fn destroy(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE);
+    typed_call!(FAMILY, 0x00a0_de80, clear_entries(e, this));
+    let list = Ptr::new(base + FLOATING);
+    let mut current = e.mem.u32(list.addr());
+    typed_call!(FAMILY, 0x00a1_1820, lock_text(e));
+    while current != 0 {
+        let slot = current + 8;
+        current = e.mem.u32(current);
+        let entry = e.mem.u32(slot);
+        let node = e.mem.u32(entry + 12);
+        if e.mem.u32(node + 4) > 2 {
+            let parent = e.mem.u32(node + 24);
+            e.vcall(parent, 0xe8, &args![node]);
+            drop_node(e, entry);
+        }
+        let removed = e.with_stack(4, |e, slot| {
+            e.mem.set_u32(slot.addr(), entry);
+            typed_call!(
+                FAMILY,
+                0x00a1_1c40,
+                templates::remove_text_item(e, list, slot)
+            )
+        });
+        if removed != 0 {
+            typed_call!(
+                FAMILY,
+                0x00a1_19d0,
+                destroy_debug_entry(e, Ptr::new(removed))
+            );
+            deallocate(e, removed);
+        }
+    }
+    typed_call!(FAMILY, 0x00a1_1840, unlock_text(e));
+    typed_call!(
+        FAMILY,
+        0x00a1_1d00,
+        menu_arrays::destroy_prints(e, Ptr::new(base + PRINTS))
+    );
+    typed_call!(FAMILY, 0x00a1_c2d0, templates::clear_text_nodes(e, list));
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            Ptr::new(base + 4),
+            STRIDE,
+            200i32,
+            0x00a1_19d0u32
+        )
+    );
+}
+
+// Typed from 00a0de80
+pub fn clear_entries(e: &mut Engine, this: Ptr) {
+    typed_call!(FAMILY, 0x00a1_1820, lock_text(e));
+    for i in 0..COUNT {
+        let entry = this.addr() + 4 + i * STRIDE;
+        if e.mem.u32(entry + 12) != 0 {
+            let root = typed_call!(
+                crate::interface::FAMILY,
+                0x0070_6d10,
+                crate::interface::interface_cpp_p2::interface_get_debug_text_root(e)
+            );
+            let node = e.mem.u32(entry + 12);
+            e.vcall(root, 0xe8, &args![node]);
+            drop_node(e, entry);
+            for offset in [8, 0, 4] {
+                e.mem.set_u32(entry + offset, 0);
+            }
+            clear_label(e, entry);
+        }
+    }
+    typed_call!(FAMILY, 0x00a1_1840, unlock_text(e));
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a0_d9e0, instance(u8) -> Ptr),
+        entry!(0x00a0_dae0, shutdown()),
+        entry!(0x00a0_db40, construct(Ptr) -> Ptr),
+        entry!(0x00a0_dcc0, destroy(Ptr)),
+        entry!(0x00a0_de80, clear_entries(Ptr)),
         entry!(0x00a1_1470, attach_text(Ptr, u32, i32, f32) -> bool),
         entry!(0x00a1_1560, detach_text(Ptr, i32)),
         entry!(0x00a1_1640, remove_billboards(Ptr, i32)),

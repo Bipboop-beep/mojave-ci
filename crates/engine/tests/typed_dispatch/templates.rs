@@ -460,7 +460,7 @@ fn release_templates() {
         .assert_same();
 }
 
-fn text_list(e: &mut Engine, count: u32, make: impl Fn(&mut Engine, u32) -> u32) -> u32 {
+pub(super) fn text_list(e: &mut Engine, count: u32, make: impl Fn(&mut Engine, u32) -> u32) -> u32 {
     let list = e.mem.alloc(12);
     let mut previous = 0;
     for i in 0..count {
