@@ -286,10 +286,6 @@ fn labels(e: &mut Engine) -> u32 {
         e.mem.set_u32(a[0], n);
         ret(n)
     });
-    e.register(0x00aa_1460, |e, a| {
-        e.mem.set_u32(a[0], a[1]);
-        ret(0)
-    });
     let label = e.mem.alloc(44);
     e.mem.write(label, &[0x6b; 44]);
     label
@@ -350,6 +346,7 @@ fn label_storage() {
         .assert_same();
     Diff::new(entry!(0x00a1_1b80, debug_text::delete_text_extra(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
+        .family(&engine_typed::crt::CRT)
         .family(&engine_typed::nimain::NIMAIN)
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
