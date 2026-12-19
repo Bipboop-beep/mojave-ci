@@ -47,6 +47,7 @@ fn material_property_rtti_construct_create_and_defaults() {
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[
+            0x4080_0000, // 4.0 in the executable
             0x4120_0000, // 10.0f32
             0x7f80_0001, // signalling NaN quieted
         ])])
