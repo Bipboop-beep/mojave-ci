@@ -57,7 +57,6 @@ const CONTINUOUS_WORLD_COLLISION_INPUT: u32 = 0x78;
 const CONTINUOUS_WORLD_SIMULATION: u32 = 8;
 const DIRTY_ISLAND_LESS: u32 = 0x00cb_3f90;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
-const ENTITIES_CHECK: u32 = 0x00d2_8560;
 const ENTITY_ACTIONS: u32 = 0x208;
 const ENTITY_ACTIONS_SIZE: u32 = 0x20c;
 const ENTITY_ANGULAR_VELOCITY: u32 = 0x1c0;
@@ -1911,11 +1910,7 @@ pub fn internal_deactivate_island(e: &mut Engine, world: Ptr, island: Ptr) {
     let (world, island) = (world.addr(), island.addr());
     let entities = e.mem.u32(island + ISLAND_ENTITIES);
     let count = e.mem.u32(island + ISLAND_ENTITY_COUNT);
-    let passes = e
-        .call(
-            ENTITIES_CHECK,
-            &args![world + WORLD_STEP_TIME, entities, count, 0xe0u32],
-        )
+    let passes = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8560, crate::havok::pair_sorting_helpers::support_92_is_true_for_an_empty_array_and_quiet_motions_geometry::is_true_for_an_empty_array_and_quiet_motions(e,crate::word_as(world + WORLD_STEP_TIME),crate::word_as(entities),crate::word_as(count),crate::word_as(0xe0u32)))
         .bool();
     if !passes {
         let flags = e.mem.u8(island + ISLAND_FLAGS_26);

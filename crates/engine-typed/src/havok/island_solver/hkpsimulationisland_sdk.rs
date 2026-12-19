@@ -41,7 +41,7 @@ pub fn pairs_entity_indexes_with_ids_in_the_first_pass(
                     let object = record.wrapping_add(e.mem.i8(record + 0x10) as u32);
                     if e.mem.u8(object + 0xe8) != 5 {
                         let id = u32::from(e.mem.u16(object + 0xa8));
-                        e.call(0x00d2_8030, &args![context, i as u32, id]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8030, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::join_merges_into_the_smaller_root_and_compresses_paths(e,crate::word_as(context),crate::word_as(i as u32),crate::word_as(id)));
                         if stop_reached(e, context) {
                             return true;
                         }
@@ -75,7 +75,7 @@ pub fn pairs_entity_indexes_with_ids_in_the_first_pass(
                         if e.mem.u8(second + 0xe8) != 5 {
                             let first_id = u32::from(e.mem.u16(first + 0xa8));
                             let second_id = u32::from(e.mem.u16(second + 0xa8));
-                            e.call(0x00d2_8030, &args![context, first_id, second_id]);
+                            engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8030, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::join_merges_into_the_smaller_root_and_compresses_paths(e,crate::word_as(context),crate::word_as(first_id),crate::word_as(second_id)));
                             if stop_reached(e, context) {
                                 return true;
                             }
@@ -134,7 +134,7 @@ pub fn pairs_entity_indexes_with_ids_in_the_first_pass(
                                 let current_id = u32::from(e.mem.u16(current + 0xa8));
                                 let first_object = e.mem.u32(data.wrapping_add(4 * first as u32));
                                 let first_id = u32::from(e.mem.u16(first_object + 0xa8));
-                                e.call(0x00d2_8030, &args![context, first_id, current_id]);
+                                engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8030, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::join_merges_into_the_smaller_root_and_compresses_paths(e,crate::word_as(context),crate::word_as(first_id),crate::word_as(current_id)));
                                 if stop_reached(e, context) {
                                     release_frame_array(e, header);
                                     return true;

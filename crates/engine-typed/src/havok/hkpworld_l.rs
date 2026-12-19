@@ -42,7 +42,6 @@ const CTOR_VERSION_TEXT_LAST: u32 = 0x010c_68c0;
 const CTOR_SOURCE_FILE: u32 = 0x010c_6864;
 const CTOR_VERSION_MESSAGE_ID: u32 = 0x53c9_4b42;
 const CTOR_VERSION_MESSAGE_LINE: u32 = 0xbb5;
-const CTOR_SOLVER_TABLES: u32 = 0x00d1_0890;
 const CTOR_DEFAULT_AGENT_FUNCTION: u32 = 0x00d1_0790;
 const CTOR_PHANTOM_LISTENER_VTABLE: u32 = 0x010c_63f0;
 const CTOR_PHANTOM_LISTENER_TABLE: u32 = 0x010c_63e0;
@@ -451,7 +450,7 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
         // The two snap thresholds as floats through the stack (cdecl).
         let convex_snap = x87_quiet_bits(e.mem.u32(c + 0x90));
         let concave_snap = x87_quiet_bits(e.mem.u32(c + 0x94));
-        e.call(CTOR_SOLVER_TABLES, &args![convex_snap, concave_snap]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_0890, crate::havok::pair_sorting_helpers::support_92_fills_the_table_for_both_signs_of_the_angle_link::fills_the_table_for_both_signs_of_the_angle(e,crate::word_as(convex_snap),crate::word_as(concave_snap)));
         copy_float(e, c + 0x90, w + 0xcc);
         copy_float(e, c + 0x90, w + 0xd0);
         copy_byte(e, c + 0x98, w + 0xd4);

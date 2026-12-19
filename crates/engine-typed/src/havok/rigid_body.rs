@@ -25,7 +25,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
-const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
 /// The error reporter object the constructor reports through (a pointer at `01268360`).
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The assertion text and the file name the constructor reports with line 0x149.
@@ -931,12 +930,12 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     e.mem.set_u16(t.wrapping_add(0x1fe), word);
     let level = e.mem.u8(c.wrapping_add(0xba));
     if (level as i8) < 0 {
-        let limit = low_byte(e.call(SHAPE_KEY_LEVEL_LIMIT, &args![shape_word]).u32());
+        let limit = low_byte(engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1960, crate::havok::pair_sorting_helpers::support_92_is_the_depth_of_the_hierarchy_dispatch::is_the_depth_of_the_hierarchy(e,crate::word_as(shape_word)); registers shape_word).u32());
         e.mem.set_u8(t.wrapping_add(0xd1), limit);
     } else {
         e.mem.set_u8(t.wrapping_add(0xd1), level);
         if level != 0 {
-            let limit = low_byte(e.call(SHAPE_KEY_LEVEL_LIMIT, &args![shape_word]).u32());
+            let limit = low_byte(engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_1960, crate::havok::pair_sorting_helpers::support_92_is_the_depth_of_the_hierarchy_dispatch::is_the_depth_of_the_hierarchy(e,crate::word_as(shape_word)); registers shape_word).u32());
             if level < limit {
                 e.with_stack(0x210, |e, stream| {
                     let text = stream.addr().wrapping_add(0x10);

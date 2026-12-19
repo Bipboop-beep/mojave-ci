@@ -302,7 +302,6 @@ const ROUTER_NAME: u32 = 0x010c_53c4;
 const SAME_POINT_DISTANCE: u32 = 0x0101_e2bc;
 const SCOPE_WORD: u32 = 0x2b4;
 const SET_FILTER_INFO: u32 = 0x0062_6cb0;
-const SIMPLEX_SOLVE: u32 = 0x00d2_4360;
 const SLOT_GET_HK_WORLD: u32 = 0x94;
 const SOLVER_TIME_STEP: u32 = 0x010c_42e8;
 const STEP_CARRY: u32 = 0x0126_77b0;
@@ -1437,7 +1436,7 @@ fn support_check_body(
             store4(e, planes.wrapping_add(i * 0x40 + 0x10), zero);
         }
     }
-    e.call(SIMPLEX_SOLVE, &args![f + 0x50, f + 0xb0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_4360, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::the_search_state_sits_at_0x30_of_the_aligned_frame(e,crate::word_as(f + 0x50),crate::word_as(f + 0xb0)));
     let zero = load4(e, f + 0xa0);
     let mut solved = load4(e, f + 0xc0);
     store4(e, s + 0x20, zero);
@@ -1543,7 +1542,7 @@ fn support_variant_body(e: &mut Engine, this: Ptr<HkpCharacterProxy>, v: u32, s:
             )
         );
     };
-    e.call(SIMPLEX_SOLVE, &args![f + 0x40, f + 0x90]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_4360, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::the_search_state_sits_at_0x30_of_the_aligned_frame(e,crate::word_as(f + 0x40),crate::word_as(f + 0x90)));
     let relative = sub4(load4(e, f + 0xa0), load4(e, me + 0x10));
     let direction = load4(e, v);
     let along = dot3(direction, relative);

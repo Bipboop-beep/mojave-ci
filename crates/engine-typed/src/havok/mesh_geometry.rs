@@ -328,7 +328,6 @@ const PROJECTION_DIVISORS: [(u32, u32); 9] = [
     (0x2c, 0x010c_bf58),
 ];
 const QUARTER_D: u32 = 0x0102_90b0;
-const QUERY_NEAREST: u32 = 0x00d1_dbb0;
 const REFERENCED_OBJECT_ADD: u32 = 0x00c9_0510;
 const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
 const REMOVING_TEXT: u32 = 0x010e_b098;
@@ -6696,7 +6695,7 @@ pub fn mesh_locate(e: &mut Engine, this: Ptr, point: Ptr, record: Ptr) {
         e.mem.set_u32(collector, 0x010e_adc8);
         e.mem.set_u32(collector + 0x50, 0);
         copy_vec(e, collector + 0x30, ZERO_VECTOR);
-        e.call(QUERY_NEAREST, &args![t + 0x40, point, collector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_dbb0, crate::havok::pair_sorting_helpers::support_92_grows_and_frees_a_deep_stack_link::grows_and_frees_a_deep_stack(e,crate::word_as(t + 0x40),crate::word_as(point),crate::word_as(collector)));
         let triangle = e.mem.u32(collector + 0x50);
         {
             let parameters = args![Ptr::<()>::new(scratch)];

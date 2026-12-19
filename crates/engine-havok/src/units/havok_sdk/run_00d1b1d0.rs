@@ -49,7 +49,7 @@ pub fn fn_00d1b1d0(e: &mut Engine, array: Ptr, mut low: i32, high: i32, unused_4
             }
         }
         if low < j {
-            fn_00d1b1d0(e, Ptr::new(array), low, j, unused_4);
+            e.call(0x00d1_b1d0, &args![array, low, j, unused_4]);
         }
         if i < high {
             low = i;

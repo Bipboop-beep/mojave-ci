@@ -8,7 +8,6 @@ const GET_TIMER: u32 = 0x00aa_4d80;
 
 const MILLISECONDS: u32 = 0x0101_7b70;
 
-const RESET_DETECTION: u32 = 0x00d1_fa20;
 
 const TICK_SCALE: u32 = 0x011a_c39c;
 
@@ -23,7 +22,7 @@ pub fn restarting_detection_marks_every_system_and_resets_the_timer(
         e.set(system, ConstrainedSystem::bPenetrating, true);
         let system = system_at(e, this, index);
         let detector = e.get(system, ConstrainedSystem::pDetectionUtil);
-        e.call(RESET_DETECTION, &args![detector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_fa20, crate::havok::pair_sorting_helpers::support_92_fills_the_array_with_ones_and_clears_the_flag_group::fills_the_array_with_ones_and_clears_the_flag(e,crate::word_as(detector)));
         index += 1;
     }
     let budget = e.global::<f32>(BUDGET_SECONDS);

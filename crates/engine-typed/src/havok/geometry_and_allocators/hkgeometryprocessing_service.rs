@@ -2,7 +2,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const BOX_TREE_QUERY: u32 = 0x00d1_dbb0;
 
 const BOX_TREE_VTABLE: u32 = 0x010d_40a4;
 
@@ -227,7 +226,7 @@ pub fn the_relaxation_without_iterations_only_samples_the_shape(
                 e.mem.set_u32(query + 0x1c, lane3);
                 e.mem.set_u32(query, QUERY_VTABLE);
                 e.mem.set_u32(query + 0x30, 0);
-                e.call(BOX_TREE_QUERY, &args![tree, sample, query]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_dbb0, crate::havok::pair_sorting_helpers::support_92_grows_and_frees_a_deep_stack_link::grows_and_frees_a_deep_stack(e,crate::word_as(tree),crate::word_as(sample),crate::word_as(query)));
                 let found = e.mem.u32(query + 0x30);
                 if found != 0 {
                     let target = e.mem.u32(found + 0x20);

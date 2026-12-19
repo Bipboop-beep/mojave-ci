@@ -64,7 +64,6 @@ const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const REMOVE_PHANTOM: u32 = 0x00c9_2c70;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 
-const KD_TREE_QUERY: u32 = 0x00d1_b850;
 const DELETING_DESTRUCTOR: u32 = 0x00c9_82e0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const PROFILE_INDEX: u32 = 0x0126_835c;
@@ -622,7 +621,7 @@ pub fn get_closest_points(e: &mut Engine, this: Ptr, collidable: u32, query: u32
                 e.mem.set_u32(array, 0);
                 e.mem.set_u32(array.wrapping_add(4), 0);
                 e.mem.set_u32(array.wrapping_add(8), 0x8000_0000);
-                e.call(KD_TREE_QUERY, &args![kd_tree, bounds, array]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_b850, crate::havok::pair_sorting_helpers::support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_between_two_profiling_records(e,crate::word_as(kd_tree),crate::word_as(bounds),crate::word_as(array)));
                 profile_record(e, PROFILE_CLOSEST_KD_TREE_NARROW);
                 let first_type = e.mem.u32(e.mem.u32(collidable).wrapping_add(0xc));
                 closest_points_over_array(

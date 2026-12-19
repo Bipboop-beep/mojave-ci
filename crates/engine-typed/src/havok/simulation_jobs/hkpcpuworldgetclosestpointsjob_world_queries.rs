@@ -105,7 +105,7 @@ pub fn hk_cpu_world_get_closest_points_job(e: &mut Engine, second: u32, job: Ptr
             }
             let object = e.mem.u32(f + 0x3c);
             if object != 0 {
-                e.call(0x00d1_b9b0, &args![object, f + POINTS, f + LISTENERS + 8]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d1_b9b0, crate::havok::pair_sorting_helpers::support_92_sorts_the_pairs_by_unsigned_first_word_link::queries_through_the_callback_between_two_records(e,crate::word_as(object),crate::word_as(f + POINTS),crate::word_as(f + LISTENERS + 8)));
             }
             let hit = e.mem.u32(f + COLLECTOR + 0x14);
             e.mem.set_u32(entry + 0xc, hit);

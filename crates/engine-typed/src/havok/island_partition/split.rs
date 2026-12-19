@@ -25,14 +25,7 @@ fn split_simulation_island_body(
         .set_u32(router, table_bytes.wrapping_add(router_start));
     e.mem.set_u32(union_find_array, router_start);
     let count = e.mem.u32(island + ISLAND_ENTITY_COUNT);
-    e.call(
-        0x00d2_7f70,
-        &args![
-            Ptr::<()>::new(union_find),
-            Ptr::<()>::new(union_find_array),
-            count as i32
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7f70, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::constructor_makes_every_node_a_root(e,crate::word_as(Ptr::<()>::new(union_find)),crate::word_as(Ptr::<()>::new(union_find_array)),crate::word_as(count as i32)));
     let nothing_to_split = engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_74c0, crate::havok::island_solver::hkpsimulationisland_sdk::pairs_entity_indexes_with_ids_in_the_first_pass(e,crate::word_as(island),crate::word_as(union_find)));
     if nothing_to_split {
         let flags = e.mem.u8(island + ISLAND_FLAGS_25);
@@ -45,10 +38,7 @@ fn split_simulation_island_body(
     e.mem.set_u32(sizes, sizes + 0xc);
     e.mem.set_u32(sizes + 4, 0);
     e.mem.set_u32(sizes + 8, 0x8000_0020);
-    e.call(
-        0x00d2_8120,
-        &args![Ptr::<()>::new(union_find), Ptr::<()>::new(sizes)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8120, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::numbering_groups_collects_their_sizes(e,crate::word_as(Ptr::<()>::new(union_find)),crate::word_as(Ptr::<()>::new(sizes))));
     let groups = e.mem.u32(sizes + 4);
 
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -115,11 +105,7 @@ fn split_simulation_island_body(
         return;
     }
 
-    let picked = e
-        .call(
-            0x00d2_81b0,
-            &args![Ptr::<()>::new(union_find), Ptr::<()>::new(sizes)],
-        )
+    let picked = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_81b0, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::moving_the_biggest_group_to_the_front_renumbers_the_nodes(e,crate::word_as(Ptr::<()>::new(union_find)),crate::word_as(Ptr::<()>::new(sizes))); registers Ptr::<()>::new(union_find), Ptr::<()>::new(sizes))
         .i32() as u32;
     let at_picked = e.mem.u8(flags.wrapping_add(picked));
     let at_first = e.mem.u8(flags);

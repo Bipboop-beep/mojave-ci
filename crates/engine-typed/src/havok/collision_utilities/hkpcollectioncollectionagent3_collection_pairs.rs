@@ -237,7 +237,7 @@ pub fn hkp_collection_collection_agent3_process(
         profile_record(e, LABEL_ST_SORT_HITS);
         profile_number(e, LABEL_MI_NUM_HITS, pair_count);
         if pair_count > 1 {
-            e.call(0x00d3_6520, &args![ Ptr::<()>::new(pairs), 0i32, pair_count - 1i32, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_6520, crate::havok::pair_sorting_helpers::support_92_sorts_the_pairs_by_both_words_link::sorts_the_pairs_by_both_words(e,crate::word_as(Ptr::<()>::new(pairs)),crate::word_as(0i32),crate::word_as(pair_count - 1i32),crate::word_as(0u32)));
         }
         let end_pair = pairs.wrapping_add((pair_count as u32).wrapping_mul(8));
         e.mem.set_u32(end_pair, u32::MAX);

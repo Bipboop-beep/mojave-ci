@@ -539,7 +539,7 @@ pub fn fn_00d23ca0(
         }
     }
     if sort != 0 {
-        fn_00d23380(e, context);
+        e.call(0x00d2_3380, &args![context]);
         v1 = entry_word(e, ctx, 0, 1);
         v2 = entry_word(e, ctx, 1, 1);
         v3 = entry_word(e, ctx, 2, 1);
@@ -682,7 +682,7 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
                 copy_entry(e, ctx, 2, 1);
             }
             _ => {
-                fn_00d23380(e, context);
+                e.call(0x00d2_3380, &args![context]);
                 let buffer = e.mem.alloc(0x10);
                 let mut accepted = None;
                 for face in 1..4_u32 {

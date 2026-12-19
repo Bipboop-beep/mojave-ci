@@ -2959,7 +2959,7 @@ pub fn hkpsimulationisland_update_memory_router(e: &mut Engine, this: Ptr) -> u8
         let state = frame.addr();
         let array = frame.addr() + FIELD_8;
         e.mem.set_u32(state, top);
-        e.call(0x00d2_7f70, &args![array, state, count]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7f70, crate::havok::pair_sorting_helpers::support_92_constructor_makes_every_node_a_root_collection::constructor_makes_every_node_a_root(e,crate::word_as(array),crate::word_as(state),crate::word_as(count)));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_74c0, crate::havok::island_solver::hkpsimulationisland_sdk::pairs_entity_indexes_with_ids_in_the_first_pass(e,crate::word_as(this),crate::word_as(array))) as u8
     });
     let router = engine_core::typed_call!(
