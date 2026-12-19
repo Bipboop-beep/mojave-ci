@@ -941,7 +941,11 @@ pub fn volumetric_fog_shader_property_query_shader_property_load(
     stream: u32,
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
-    e.call(0x00ba_92c0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_92c0,
+        crate::shader::base_property::load(e, crate::word_as(this), crate::word_as(stream))
+    );
     { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -953,7 +957,11 @@ pub fn volumetric_fog_shader_property_query_shader_property_save(
     stream: u32,
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
-    e.call(0x00ba_9380, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9380,
+        crate::shader::base_property::save(e, crate::word_as(this), crate::word_as(stream))
+    );
     { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }

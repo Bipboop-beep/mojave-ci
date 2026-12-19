@@ -25,10 +25,6 @@ const DEFAULT_VERTEX_COLOR: u32 = 0x011a_9be0;
 /// `BSShaderProperty`'s constructor (`00ba8e50`), destructor body (`00baa0e0`), `LoadBinary`
 /// (`00ba92c0`), member copy (`00ba8b10`), `SaveBinary` (`00ba9380`) and `GetViewerStrings`
 /// (`00ba9890`).
-const BASE_CONSTRUCT: u32 = 0x00ba_8e50;
-const BASE_LOAD_BINARY: u32 = 0x00ba_92c0;
-const BASE_COPY_MEMBERS: u32 = 0x00ba_8b10;
-const BASE_SAVE_BINARY: u32 = 0x00ba_9380;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 /// The stream's string read (`00a64ce0`) and write (`00a64160`), and the `BSStringT` set
 /// (`004037f0`).
@@ -157,7 +153,11 @@ pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, element: u32, text
 /// into `soType`; a cloud property (type 3) takes the cloud layer counter and counts it up.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let base = this.addr();
-    e.call(BASE_LOAD_BINARY, &args![base, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_92c0,
+        crate::shader::base_property::load(e, crate::word_as(base), crate::word_as(stream))
+    );
     e.with_stack(8, |e, frame| {
         let count = frame.addr();
         let slot = count + 4;
@@ -202,7 +202,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// translated as the code has it.) Answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BASE_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, VTABLE);
     for offset in [0x60u32, 0x64, 0x68, 0x6c] {
         e.mem.set_u32(base + offset, 0);
@@ -319,7 +323,16 @@ pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `TextureClampMode` copied (the file name and the cloud layer are not).
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
     let base = this.addr();
-    e.call(BASE_COPY_MEMBERS, &args![base, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b10,
+        crate::shader::base_property::copy_members(
+            e,
+            crate::word_as(base),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     copy_pointer(
         e,
         base + SkyShaderProperty::blend_texture.off,
@@ -349,7 +362,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: u32, process: u32) {
 /// mode, the file name, four bytes from `soType`.
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let base = this.addr();
-    e.call(BASE_SAVE_BINARY, &args![base, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9380,
+        crate::shader::base_property::save(e, crate::word_as(base), crate::word_as(stream))
+    );
     stream_write(e, stream, base + SkyShaderProperty::clamp_mode.off, 4);
     let name = word(e, base + SkyShaderProperty::texture_name.off);
     e.call(STREAM_SAVE_STRING, &args![stream, name]);

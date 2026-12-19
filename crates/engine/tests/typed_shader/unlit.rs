@@ -39,6 +39,7 @@ fn texture(e: &mut Engine, count: u32) -> u32 {
 fn construction() {
     Diff::new(entry!(0x00b6_fc90, unlit::construct(Ptr) -> Ptr))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Flag; 2])
         .setup(|e, c| {
             let o = property(e);
@@ -50,6 +51,7 @@ fn construction() {
         .assert_same();
     Diff::new(entry!(0x00b6_fe80,unlit::create()->u32))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -63,6 +65,7 @@ fn construction() {
         .assert_same();
     Diff::new(entry!(0x00b6_fe00,unlit::create_clone(Ptr,u32)->u32))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -78,6 +81,7 @@ fn construction() {
         .assert_same();
     Diff::new(entry!(0x00b6_f540, unlit::copy_members(Ptr, Ptr, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[1, 2])])
         .setup(|e, c| {
             let o = property(e);
@@ -105,6 +109,7 @@ fn construction() {
 fn destruction() {
     Diff::new(entry!(0x00b6_fd30, unlit::destroy(Ptr)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00a5_c240])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
@@ -120,6 +125,7 @@ fn destruction() {
         .assert_same();
     Diff::new(entry!(0x00b6_fef0,unlit::delete(Ptr,u32)->Ptr))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00a5_c240, 0x00aa_1460])
         .inputs(&[Input::Of(&[2, 3])])
         .setup(|e, c| vec![property(e), c.word(0)])
@@ -131,16 +137,19 @@ fn destruction() {
 fn texture_access() {
     Diff::new(entry!(0x00b6_fd00,unlit::rtti(Ptr)->u32))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| vec![property(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_fd10, unlit::set_clamp(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| vec![property(e), 0x102])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_fd20,unlit::base_map(Ptr)->u32))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| {
             let o = property(e);
             set(e, o + 0x60, 0x3456);
@@ -150,6 +159,7 @@ fn texture_access() {
         .assert_same();
     Diff::new(entry!(0x00b6_f520, unlit::preload(Ptr)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let o = property(e);
@@ -163,6 +173,7 @@ fn texture_access() {
         .assert_same();
     Diff::new(entry!(0x00b6_f4f0, unlit::post_link(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00a5_c6a0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -183,6 +194,7 @@ fn texture_access() {
 fn streaming() {
     Diff::new(entry!(0x00b6_fb20, unlit::load_binary(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x0040_37f0, 0x00aa_10f0])
         .inputs(&[Input::Of(&[0x1e, 0x1f])])
         .setup(|e, c| {
@@ -211,6 +223,7 @@ fn streaming() {
         .assert_same();
     Diff::new(entry!(0x00b6_fc20, unlit::save_binary(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| {
             let o = property(e);
             let stream = e.mem.alloc(0x254);
@@ -229,6 +242,7 @@ fn streaming() {
 fn falloff() {
     Diff::new(entry!(0x00b6_f4a0, unlit::falloff(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| {
             let o = property(e);
             let values = e.mem.alloc(16);
@@ -240,6 +254,7 @@ fn falloff() {
         .assert_same();
     Diff::new(entry!(0x00b6_fa40, unlit::falloff_tree(u32, u32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00a5_9d30])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -285,6 +300,7 @@ fn falloff() {
 fn geometry() {
     Diff::new(entry!(0x00b7_00d0,unlit::setup_geometry(Ptr,u32)->bool))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[
             0x00a5_9d30,
             0x00a5_b230,
@@ -361,6 +377,7 @@ fn geometry() {
 fn shader_initialization() {
     Diff::new(entry!(0x00bc_2940, shader::initialize()))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             e.map(0x0120_1000, 0x1000);
@@ -373,6 +390,7 @@ fn shader_initialization() {
         .assert_same();
     Diff::new(entry!(0x00b7_04c0, shader::lighting::reset_lights(i32)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[u32::MAX, 0, 4, 7, 8]), Input::Flag])
         .setup(|e, c| {
             for page in [0x011f_a000, 0x011a_9000, 0x0101_7000] {
@@ -417,6 +435,7 @@ pub(super) trait Fixtures {
 impl Fixtures for Diff {
     fn with_viewer_strings(self, address: u32) -> Diff {
         self.common()
+            .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
             .family(&draw::DRAW)
             .goes_by_address(&[
                 0x00a7_d330,

@@ -24,7 +24,6 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// The class's constructor (`00bb7170`), the shader property's destructor body (`00baa0e0`) and
 /// member copy (`00ba8b10`).
 const CONSTRUCT: u32 = 0x00bb_7170;
-const SHADER_PROPERTY_COPY_MEMBERS: u32 = 0x00ba_8b10;
 /// `GetViewerStrings` (`00ba9890`), `NiGetViewerString` (`00a7d330`) and the string array's
 /// grow (`0096ad30`) and set (`0096ae90`).
 const GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
@@ -63,7 +62,16 @@ pub fn get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 /// when the allocation gave none) gets `BSShaderProperty`'s members. Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let clone = new_distant_tree(e);
-    e.call(SHADER_PROPERTY_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b10,
+        crate::shader::base_property::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     clone
 }
 

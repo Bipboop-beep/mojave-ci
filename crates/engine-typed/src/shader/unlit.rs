@@ -13,12 +13,6 @@ const RTTI: u32 = 0x011f_a05c;
 
 const STRIP_PARTICLE_SYSTEM_RTTI: u32 = 0x0120_2560;
 
-const BASE_CONSTRUCT: u32 = 0x00ba_8e50;
-
-const BASE_COPY_MEMBERS: u32 = 0x00ba_8b10;
-
-const BASE_LOAD_BINARY: u32 = 0x00ba_92c0;
-
 const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
 
 const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
@@ -56,7 +50,16 @@ pub fn post_link(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, process: u32) {
     let this = this.addr();
     let clone = clone.addr();
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b10,
+        crate::shader::base_property::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     copy_pointer(e, this + 0x60, clone + 0x60);
     for offset in [0x6cu32, 0x70, 0x74, 0x78, 0x7c] {
         let word = e.mem.u32(this + offset);
@@ -67,7 +70,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, process: u32) {
 // Typed from 00b6fb20
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     let this = this.addr();
-    e.call(BASE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_92c0,
+        crate::shader::base_property::load(e, crate::word_as(this), crate::word_as(stream))
+    );
     e.with_stack(8, |e, frame| {
         let count = frame.addr();
         let slot = count + 4;
@@ -105,7 +112,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 // Typed from 00b6fc90
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BASE_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + 0x60, 0);
     e.mem.set_u32(base + 0x64, 0);
@@ -327,7 +338,6 @@ const SLOT_IS_NODE: u32 = 0x0c;
 
 const SCENE_RENDERER: u32 = 0x011f_4748;
 
-const BASE_SAVE_BINARY: u32 = 0x00ba_9380;
 const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
 
 const SHADER_PROPERTY_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
@@ -418,7 +428,11 @@ pub fn falloff_tree(e: &mut Engine, object: u32, values: u32) {
 
 // Typed from 00b6fc20
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(BASE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9380,
+        crate::shader::base_property::save(e, crate::word_as(this), crate::word_as(stream))
+    );
     stream_write(e, stream, this.addr() + 0x6c, 4);
 
     let name = e.mem.u32(this.addr() + 0x64);

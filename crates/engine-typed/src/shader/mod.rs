@@ -36,6 +36,7 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 
 pub mod accumulator;
+pub mod base_property;
 pub mod batch;
 pub mod bs_shader;
 pub mod constant_map;
@@ -1080,6 +1081,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(decal::funcs());
     all.extend(image_space::funcs());
     all.extend(materials::funcs());
+    all.extend(base_property::funcs());
     all.extend(pass_list::funcs());
     all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());

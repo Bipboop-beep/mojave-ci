@@ -316,7 +316,7 @@ pub fn bs_shader_property_set_alpha(e: &mut Engine, this: Ptr<BSShaderProperty>,
 /// through `FLD`/`FSTP`, so a signalling NaN arrives quiet) and clears the destination's
 /// `iLastRenderPassState`.
 pub fn fn_00ba8b10(e: &mut Engine, this: Ptr<BSShaderProperty>, dest: u32, extra: u32) {
-    fn_00a81430(e, this, dest, extra);
+    e.call(0x00a8_1430, &args![this, dest, extra]);
     let d = Ptr::<BSShaderProperty>::new(dest);
     let v = e.get(this, BSShaderProperty::ulFlags0);
     e.set(d, BSShaderProperty::ulFlags0, v);
@@ -653,7 +653,7 @@ pub fn bs_shader_property_set_motion_blur_recurse(e: &mut Engine, object: Ptr, v
             )
             .u32();
         if property != 0 {
-            bs_shader_property_set_motion_blurred(e, Ptr::new(property), value as u8);
+            e.call(0x00ba_8d00, &args![property, value as u8]);
         }
         return;
     }
@@ -1113,7 +1113,7 @@ fn new_shader_property(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    bs_shader_property_bs_shader_property(e, Ptr::new(block)).addr()
+    e.call(0x00ba_8e50, &args![block]).u32()
 }
 
 // Translated from 00ba8ff0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1127,7 +1127,7 @@ fn new_shader_property(e: &mut Engine) -> u32 {
 /// the translation does.
 pub fn fn_00ba8ff0(e: &mut Engine, this: Ptr<BSShaderProperty>, clone: u32) -> u32 {
     let copy = new_shader_property(e);
-    fn_00a81430(e, this, copy, clone);
+    e.call(0x00a8_1430, &args![this, copy, clone]);
     let d = Ptr::<BSShaderProperty>::new(copy);
     let v = e.get(this, BSShaderProperty::ulFlags0);
     e.set(d, BSShaderProperty::ulFlags0, v);
@@ -1169,7 +1169,7 @@ pub fn bs_shader_property_toggle_motion_blur_recurse(e: &mut Engine, object: Ptr
         if property != 0 {
             let property = Ptr::<BSShaderProperty>::new(property);
             let on = u8::from(e.mem.u8(property.addr().wrapping_add(0x20)) & 0x10 == 0);
-            bs_shader_property_set_motion_blurred(e, property, on);
+            e.call(0x00ba_8d00, &args![property, on]);
         }
         return;
     }

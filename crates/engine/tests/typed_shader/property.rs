@@ -38,8 +38,8 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], n);
         ret(n)
     });
-    e.register(0x00ba_8e50, |_, _| Ret::default());
-    e.register(0x00ba_8b10, |_, _| Ret::default());
+    e.register(0x00a5_c200, |_, _| Ret::default());
+    e.register(0x00a5_d7a0, |_, _| Ret::default());
     e.register(0x00aa_1460, |_, _| Ret::default());
     e.register(0x00ba_a000, |_, _| Ret::default());
     e.register(0x00a5_c240, |_, _| Ret::default());
@@ -69,6 +69,7 @@ fn property_small_slots() {
     // The pass global.
     Diff::new(entry!(0x00bb_0490, shader::property::start_pass(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             stand_ins(e);
@@ -83,6 +84,7 @@ fn property_small_slots() {
         shader::property::record_c0(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         vec![this]
@@ -94,6 +96,7 @@ fn property_small_slots() {
         shader::property::rtti(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         vec![this]
@@ -106,6 +109,7 @@ fn property_small_slots() {
         shader::property::set_clamp_d3d(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -119,6 +123,7 @@ fn property_small_slots() {
         shader::property::get_word_94(Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -132,6 +137,7 @@ fn property_small_slots() {
         shader::property::set_word_94(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -145,6 +151,7 @@ fn property_small_slots() {
         shader::property::get_reference(Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0xa0);
@@ -163,6 +170,7 @@ fn property_construct() {
         shader::property::construct(Ptr<_>, u32, u32, u32, u32, u32, u32, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0x7f80_0001, 0x3f80_0000]), Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
@@ -196,6 +204,7 @@ fn property_destroy_and_copy() {
     // The reference at +0x90: none, counted twice, the last one.
     Diff::new(entry!(0x00bb_0de0, shader::property::destroy(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 2, 1])])
         .setup(|e, case| {
             stand_ins(e);
@@ -215,6 +224,7 @@ fn property_destroy_and_copy() {
         shader::property::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
@@ -230,6 +240,7 @@ fn property_destroy_and_copy() {
         shader::property::copy_into(Ptr<_>, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         stand_ins(e);
@@ -264,6 +275,7 @@ fn property_rebuild_passes() {
         shader::property::rebuild_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Of(&[0, 4, 5]), Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, case| {
@@ -293,6 +305,7 @@ fn property_create_clone_1080() {
         shader::property::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55])])
     .setup(|e, case| {
@@ -318,6 +331,7 @@ fn property_viewer_strings_1160() {
         shader::property::get_viewer_strings(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -369,6 +383,7 @@ fn property_take_texture_12e0() {
         shader::property::take_texture(Ptr<_>, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00a5_a040])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -444,6 +459,7 @@ trait Fixtures {
 impl Fixtures for Diff {
     fn with_property_create_constant_maps(self) -> Diff {
         self.common()
+            .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
             .goes_by_address(&[0x00a9_be80, 0x00aa_13e0])
             .inputs(&[Input::Flag, Input::Flag, Input::Flag])
             .setup(|e, case| {

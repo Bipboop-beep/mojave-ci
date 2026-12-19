@@ -23,8 +23,6 @@ const PASS_RECORD: u32 = 0x0120_05c0;
 const PROPERTY_RTTI: u32 = 0x0120_05fc;
 /// The base property's constructor (`00ba8e50`), copy (`00ba8b10`) and destructor body
 /// (`00baa0e0`); this property's vtable (`010b9008`).
-const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00ba_8e50;
-const SHADER_PROPERTY_COPY: u32 = 0x00ba_8b10;
 const PROPERTY_VTABLE: u32 = 0x010b_9008;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
@@ -105,7 +103,11 @@ pub fn construct(
     seventh: u32,
 ) -> Ptr {
     let base = this.addr();
-    e.call(SHADER_PROPERTY_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(
         base + ShaderProperty::float_68.off,
         engine_core::x87::x87_quiet_bits(value),
@@ -177,7 +179,16 @@ pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// it differs, the source's taken with a count when not null) and the word +0x94.
 pub fn copy_into(e: &mut Engine, this: Ptr, target: u32, word: u32) {
     let base = this.addr();
-    e.call(SHADER_PROPERTY_COPY, &args![base, target, word]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b10,
+        crate::shader::base_property::copy_members(
+            e,
+            crate::word_as(base),
+            crate::word_as(target),
+            crate::word_as(word)
+        )
+    );
     let value = e.mem.u32(base + ShaderProperty::word_60.off);
     e.mem.set_u32(target + ShaderProperty::word_60.off, value);
     for offset in (ShaderProperty::block_6c.off..=0x8c).step_by(4) {
@@ -301,7 +312,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, word: u32) -> u32 {
             crate::crt::ni_file::allocate(e, 0xa0u32)
         );
         if block != 0 {
-            e.call(SHADER_PROPERTY_CONSTRUCT, &args![block]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_8e50,
+                crate::shader::base_property::construct(e, crate::word_as(block))
+            );
             e.mem.set_u32(block + ShaderProperty::float_68.off, 0);
             e.mem.set_u32(block, PROPERTY_VTABLE);
             e.mem.set_u32(block + ShaderProperty::word_60.off, 0);

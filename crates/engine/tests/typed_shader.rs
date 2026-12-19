@@ -36,6 +36,8 @@ use engine_typed::shader::{
 };
 use engine_typed::{crt, culling, pathing, render};
 
+#[path = "typed_shader/passes_1x.rs"]
+mod base_property;
 #[path = "typed_shader/bs_shader.rs"]
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
@@ -91,7 +93,6 @@ mod materials;
 mod misc;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
-#[path = "typed_shader/passes_1x.rs"]
 mod pass_list;
 mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]

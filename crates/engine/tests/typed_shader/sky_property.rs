@@ -70,15 +70,15 @@ pub(super) fn stand_ins(e: &mut Engine) {
     // The vtable's deleting destructor slot.
     e.register(super::VT_FN + 4, |_, _| Ret::default());
     for addr in [
-        0x00ba_8e50,
-        0x00ba_92c0,
-        0x00ba_9380,
-        0x00ba_8b10,
+        0x00a5_c200,
+        0x00a5_c6a0,
+        0x00a9_5190,
+        0x00a8_15c0,
+        0x00a5_d7a0,
         0x00ba_9890,
         0x00aa_10f0,
         0x00aa_1460,
         0x00aa_4060,
-        0x00ba_a000,
         0x00a5_c240,
         0x00a6_4ce0,
         0x00a6_4160,
@@ -123,6 +123,7 @@ fn sky_property_life() {
         shader::sky_property::construct(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         stand_ins(e);
         set(e, 0x011a_9be0, 0x3f80_0000);
@@ -146,6 +147,7 @@ fn sky_property_life() {
         shader::sky_property::get_rtti(Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x90);
         vec![this]
@@ -165,6 +167,7 @@ fn sky_property_life() {
         shader::sky_property::set_clamp_mode(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x90);
@@ -184,6 +187,7 @@ fn sky_property_life() {
     // file name none / set.
     Diff::new(entry!(0x00ba_ec90, shader::sky_property::destroy(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             stand_ins(e);
@@ -228,6 +232,7 @@ fn sky_property_life() {
     // The factory and the deleting destructor: the allocation succeeds or fails; the flag word.
     Diff::new(entry!(0x00ba_ee40, shader::sky_property::create_object() -> u32))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -254,6 +259,7 @@ fn sky_property_life() {
         shader::sky_property::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
@@ -281,6 +287,7 @@ fn sky_property_clone() {
         shader::sky_property::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -330,6 +337,7 @@ fn sky_property_copy_members() {
         shader::sky_property::copy_members(Ptr<_>, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);
@@ -383,6 +391,7 @@ fn sky_property_load_save() {
         shader::sky_property::load_binary(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 3, 8])])
     .setup(|e, case| {
         stand_ins(e);
@@ -421,6 +430,7 @@ fn sky_property_load_save() {
         shader::sky_property::save_binary(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234])])
     .setup(|e, case| {
         stand_ins(e);
@@ -457,6 +467,7 @@ fn sky_property_viewer_strings() {
             shader::sky_property::get_viewer_strings(Ptr<_>, u32)
         ))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x0096_ae90, 0x00ec_62c0])
         .control_words(&[control])
         .allow_nan_payloads()

@@ -97,7 +97,6 @@ const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
 const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
 const SCENE_SET_DEBUG_MARKER: u32 = 0x00b5_a8c0;
-const SET_PLAYER_MODE_ENABLED: u32 = 0x00ba_8b60;
 const PORTAL_GRAPH_ADD_MARKER: u32 = 0x00c5_ae70;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
@@ -4171,9 +4170,13 @@ pub fn query_player_mode(e: &mut Engine, a: ScriptArgs) -> bool {
             .call(PLAYER_SET_MODE, &args![player, u32::from(flag)])
             .u8();
     }
-    e.call(
-        SET_PLAYER_MODE_ENABLED,
-        &args![u32::from(answer != 0 && mode >= 1)],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b60,
+        crate::shader::base_property::set_player_mode(
+            e,
+            crate::word_as(u32::from(answer != 0 && mode >= 1))
+        )
     );
     true
 }

@@ -798,7 +798,11 @@ pub fn menu_console_refresh_lines(e: &mut Engine, this: Ptr<MenuConsole>) {
 
 // Typed from 0071d580
 pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8 {
-    e.call(0x00ba_8b70, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b70,
+        crate::shader::base_property::toggle_console(e)
+    );
     let state = e.get(this, MenuConsole::cVisible);
     if state == 0 {
         typed_call!(super::FAMILY, 0x0071_d620, fn_0071d620(e, this, 1));

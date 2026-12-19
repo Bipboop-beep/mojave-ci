@@ -2037,7 +2037,11 @@ pub fn fn_00876850(
         0x0066_29f0,
         crate::multibound::getters::multibound_of(e, crate::word_as(root))
     );
-    e.call(0x00ba_9420, &args![child]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9420,
+        crate::shader::base_property::capture_transforms(e, crate::word_as(child))
+    );
     if render_target != 0 {
         let factory = typed_call!(
             crate::cell_refs::FAMILY,
