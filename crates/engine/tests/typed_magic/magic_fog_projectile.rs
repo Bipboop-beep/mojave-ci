@@ -706,6 +706,7 @@ fn save_and_load_the_records() {
         0x0081_ade0,
         fog::magic_fog_projectile_save_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0062_1b00])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
     .goes_by_address(&[super::SAVE_VERSION])
@@ -811,6 +812,7 @@ fn init_load_game_resolves_the_records() {
         0x0081_b180,
         fog::magic_fog_projectile_init_load_game(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0081_9a90])
     .goes_by_address(&[

@@ -223,3 +223,17 @@ fn place_grid() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn mopp_construct_bool() {
+    Diff::new(entry!(0x0062_2570,cell_mopp::construct_bool(Ptr,u8)->Ptr))
+        .family(&HAVOK)
+        .inputs(&[Input::Of(&[0, 1, 2, 0x80, 0xff, 0xbeef])])
+        .setup(|e, c| {
+            let at = e.mem.alloc(4);
+            e.mem.set_u32(at, 0xdeadbeef);
+            vec![at, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}

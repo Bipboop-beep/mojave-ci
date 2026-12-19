@@ -2042,6 +2042,7 @@ fn writes_from_00435de0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x004a_3cc0, methods::hk_bool_construct(Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_2570])
         .family(&CELL_REFS)
         .family(&LEAVES)
         .with_paths(

@@ -1541,8 +1541,11 @@ pub fn word_3a8(e: &mut Engine, this: Ptr) -> u32 {
 /// `00621b00` of the impact record's member at +0x54, its `ST0` as it is (the swing stores it as
 /// the decal's float +0x40).
 pub fn impact_value_54(e: &mut Engine, this: Ptr) -> f64 {
-    e.call(0x0062_1b00, &args![this.addr().wrapping_add(0x54)])
-        .f64()
+    f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(this.addr().wrapping_add(0x54)))
+    ))
 }
 
 // Typed from 008aff30

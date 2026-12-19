@@ -326,7 +326,15 @@ pub fn tesscriptfunctions_query_quest_flags_address(e: &mut Engine, this: Ptr) -
 pub fn tesscriptfunctions_query_store_byte(e: &mut Engine, this: Ptr, byte_address: u32) -> u32 {
     const FIELD_50: u32 = 0x50;
     let has_hit = (e.mem.u32(this.addr() + FIELD_50)) != 0;
-    e.call(0x0062_2570, &args![byte_address, has_hit]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(byte_address),
+            crate::word_as(has_hit)
+        )
+    );
     byte_address
 }
 

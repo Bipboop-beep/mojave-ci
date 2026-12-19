@@ -1670,6 +1670,7 @@ fn base_constructor_sets_the_vtable_and_starts_the_member() {
 #[test]
 fn flag_filler_passes_whether_the_word_is_set() {
     Diff::new(entry!(0x008c_fff0, run_008cfbc0::fill_flag(Ptr, Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .inputs(&[Input::Of(&[0, 0x55]), Input::Word])
         .setup(|e, case| {
@@ -1685,6 +1686,7 @@ fn flag_filler_passes_whether_the_word_is_set() {
 #[test]
 fn object_byte_reads_the_objects_byte_between_two_empty_calls() {
     Diff::new(entry!(0x008c_ffa0, run_008cfbc0::object_byte(Ptr) -> u8))
+        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .goes_by_address(&[0x0062_0b80, 0x00a2_9680])
         .goes_by_address(&[0x0056_09f0])

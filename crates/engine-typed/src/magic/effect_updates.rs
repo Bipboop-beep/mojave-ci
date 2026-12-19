@@ -231,7 +231,6 @@ const DECAL_NODE_RTTI: u32 = 0x011c_7d34;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DIAGNOSTICS_SETTING: u32 = 0x011c_5904;
 const DIFFICULTY_ADJUST: u32 = 0x0088_08a0;
-const EFFECT_AGE: u32 = 0x0062_1b00;
 
 const EFFECT_SETTING_ASSOCIATED_FORM: u32 = 0x005f_5f80;
 const EFFECT_SETTING_IS_EFFECT_LOADED: u32 = 0x0040_8a00;
@@ -2740,7 +2739,11 @@ pub fn bs_temp_effect_debris_update(e: &mut Engine, this: Ptr, elapsed: f32) -> 
         0x0048_8d50,
         crate::facegen::keyframe::get_time(e, crate::word_as(base))
     );
-    let start = e.call(0x0062_1b00, &args![base]).f64();
+    let start = f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(base))
+    ));
     let remaining = x87_store32(x87_sub(now, start));
     let value = x87_load32(remaining);
     let lower = e.global::<f64>(0x0101_2060);
@@ -4218,7 +4221,11 @@ pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f
     if shape.is_null() {
         return alive;
     }
-    let age = e.call(EFFECT_AGE, &args![this]).f64();
+    let age = f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(this))
+    ));
     let lifetime = engine_core::typed_call!(
         crate::facegen::FAMILY,
         0x0048_8d50,

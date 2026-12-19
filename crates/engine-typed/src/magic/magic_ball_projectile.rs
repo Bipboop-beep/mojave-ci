@@ -81,8 +81,6 @@ const ZERO: u32 = 0x0101_2060;
 const EIGHT: u32 = 0x0102_40b0;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
-const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
-const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
 /// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
@@ -1661,7 +1659,11 @@ pub fn fn_00811110(e: &mut Engine, this: Ptr, buffer: u32) {
             e.mem.set_u32(value.addr(), 0.0f32.to_bits());
             let light = e.mem.u32(base.wrapping_add(0xc0));
             if light != 0 {
-                let saved = e.call(MAGIC_LIGHT_GET_FLOAT, &args![light]).f64();
+                let saved = f64::from(engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(light))
+                ));
                 e.mem.set_u32(value.addr(), x87_store32(saved));
             }
             typed_call!(
@@ -1901,7 +1903,7 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(light), 0u8, crate::word_as(fade)); words light, 0u32, fade);
         let value = x87_quiet_bits(e.mem.u32(saved.addr()));
         let light = e.mem.u32(base.wrapping_add(0xc0));
-        e.call(MAGIC_LIGHT_SET_FLOAT, &args![light, value]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_1b20,crate::havok::decal_caster::set_float_at_10(e,crate::word_as(light), crate::word_as(value)));
     });
 }
 

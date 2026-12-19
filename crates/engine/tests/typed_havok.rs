@@ -23446,7 +23446,6 @@ fn havok_env_camera_caster_pick() {
         e.register(0x009b_2ed0, |_, _| Ret::default());
         e.register(0x0062_e230, |_, _| Ret::default());
         e.register(0x0040_1050, |_, _| Ret::default());
-        e.register(0x0062_2570, |_, _| Ret::default());
         e.register(0x004a_3e00, |_, _| Ret::default());
         e.register(0x00a2_9680, |_, _| Ret::default());
         e.register(0x00fd_f05c, |_, _| Ret::default());
@@ -23656,7 +23655,6 @@ fn havok_env_camera_has_hits() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             e.mem.set_u32(this + 0x14, c.word(0));
             let result = block(e, 4, &[0x7777_7777]);
-            e.register(0x0062_2570, |_, _| Ret::default());
             vec![this, result]
         })
         .run()
@@ -24400,7 +24398,6 @@ fn havok_env_decal_cast_target() {
         e.mem.set_u32(this + 0x3a0, held);
         e.mem.set_u32(this + 0x14, 7);
         e.register(0x004a_3e00, |_, _| Ret::default());
-        e.register(0x0062_2570, |_, _| Ret::default());
         e.register(0x0056_09f0, |_, _| Ret::default());
         e.register(0x0046_0140, |_, a| a[0].wrapping_add(0x10).into_ret());
         e.register(0x00a2_9680, |_, _| Ret::default());
@@ -24411,7 +24408,6 @@ fn havok_env_decal_cast_target() {
             st0: f64::from(f32::from_bits(a[0])) * 2.0,
             ..Ret::default()
         });
-        e.register(0x0062_1b20, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1), c.f32(2).to_bits()]
     })
     .run()
@@ -24561,7 +24557,6 @@ fn havok_env_decal_owner_set_value() {
                 st0: f64::from(f32::from_bits(a[0])) * 2.0,
                 ..Ret::default()
             });
-            e.register(0x0062_1b20, |_, _| Ret::default());
             vec![this, c.f32(1).to_bits()]
         })
         .run()
@@ -24935,7 +24930,6 @@ fn contact_world(e: &mut Engine, event: u32, first_entity: u32, second_entity: u
     e.register(0x004b_5980, |_, _| 0u32.into_ret());
     e.register(0x004b_59f0, |_, _| 0u32.into_ret());
     e.register(0x009b_4950, |_, _| Ret::default());
-    e.register(0x0062_2570, |_, _| Ret::default());
     e.register(0x0056_09f0, |_, _| Ret::default());
     e.register(0x0046_0140, |_, a| a[0].wrapping_add(0x10).into_ret());
     e.register(0x00a2_9680, |_, _| Ret::default());
@@ -28274,10 +28268,6 @@ fn height_info_calls(e: &mut Engine) {
         }
         ret(a[0])
     });
-    e.register(0x0062_2570, |e, a| {
-        e.mem.set_u8(a[0], 0);
-        ret(a[0])
-    });
 }
 fn height_info_fixture(e: &mut Engine, scale: u32) -> Vec<u32> {
     e.map(0x0101_2000, 4096);
@@ -28397,6 +28387,30 @@ fn construct_cell_mopp() {
             e.register(0x0049_68b0, |_, a| ret(a[0]));
             vec![block(e, 0x20, &[0x5555_5555; 8])]
         })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn float_at_10() {
+    Diff::new(entry!(0x0062_1b00, decal_caster::float_at_10(Ptr) -> f32))
+        .hk()
+        .inputs(&[Input::F32])
+        .setup(|e, c| {
+            let at = e.mem.alloc(0x14);
+            e.mem.set_f32(at + 0x10, c.f32(0));
+            vec![at]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn set_float_at_10() {
+    Diff::new(entry!(0x0062_1b20, decal_caster::set_float_at_10(Ptr, f32)))
+        .hk()
+        .inputs(&[Input::F32])
+        .setup(|e, c| vec![e.mem.alloc(0x14), c.f32(0).to_bits()])
         .run()
         .assert_same();
 }

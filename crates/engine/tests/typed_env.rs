@@ -245,6 +245,7 @@ fn set_vtable(e: &mut Engine, object: u32, table: u32, slots: &[(u32, u32)]) {
 #[test]
 fn init_havok_system_builds_the_singletons() {
     Diff::new(entry!(0x00624bf0, env::havokstream::init_havok_system()))
+        .goes_by_address(&[0x0062_2570])
         .goes_by_address(&[MAP_CONSTRUCT, MAP_INSERT, ARRAY_APPEND, ARRAY_ELEMENT])
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
@@ -449,6 +450,7 @@ fn havok_error_constructor_disables_the_start_up_reports() {
             Ptr<env::havokstream::HavokError>,
         ) -> Ptr<env::havokstream::HavokError>
     ))
+    .goes_by_address(&[0x0062_2570])
     .goes_by_address(&[MAP_CONSTRUCT, MAP_INSERT, ARRAY_APPEND, ARRAY_ELEMENT])
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
@@ -509,6 +511,7 @@ fn is_enabled_tests_for_a_missing_entry() {
             u32,
         ) -> Ptr
     ))
+    .goes_by_address(&[0x0062_2570])
     .family(&env::ENV)
     .inputs(&[Input::Word])
     .setup(|e, c| {
@@ -679,6 +682,7 @@ fn assert_message_shows_the_file_under_the_root_directory() {
             u32,
         )
     ))
+    .goes_by_address(&[0x0062_2570])
     .family(&env::ENV)
     .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
     .goes_by_address(&[0x0043_bd00])
@@ -1317,6 +1321,7 @@ fn the_reader_is_ok_tests_the_file() {
             Ptr,
         ) -> Ptr
     ))
+    .goes_by_address(&[0x0062_2570])
     .family(&env::ENV)
     .goes_by_address(&[0x0089_05f0])
     .inputs(&[Input::Of(&[0, 1, 2])])

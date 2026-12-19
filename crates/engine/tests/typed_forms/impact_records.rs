@@ -8173,6 +8173,7 @@ fn records_set_item_values() {
         0x004b_70f0,
         impact_records::set_item_values(Ptr, f32)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

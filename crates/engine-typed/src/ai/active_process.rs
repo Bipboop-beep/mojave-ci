@@ -790,7 +790,6 @@ const PROCESS_PURSUE_TIMER: u32 = 0xd8;
 const PROCESS_REFRESH_FLAG_18A: u32 = 0x0080_ced0;
 const PROCESS_RUN_ONCE_PACKAGE: u32 = 0xe4;
 const PROCESS_SAVED_ACQUIRE_OBJECT: u32 = 0x68;
-const PROCESS_SCRIPT_START_HOUR: u32 = 0x0062_1b00;
 const PROCESS_SHOTS_FIRED: u32 = 0x2c0;
 const PROCESS_SHOTS_TO_FIRE: u32 = 0x2c2;
 const PROCESS_SHOULD_RUN_COMBAT_DETECTION: u32 = 0x008f_fd10;
@@ -13842,7 +13841,11 @@ pub fn process_create_follow(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr)
         process + 4
     };
     let hour = engine_core::typed_call!(crate::save::FAMILY, 0x0086_7da0, crate::save::calendar::calendar_get_hour(e, engine_core::Ptr::new(0x011d_e7b8)); registers 0x011d_e7b8u32).f64();
-    let package_hour = e.call(0x0062_1b00, &args![package_slot]).f64();
+    let package_hour = f64::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b00,
+        crate::havok::decal_caster::float_at_10(e, crate::word_as(package_slot))
+    ));
     let difference = crate::native::to_float(hour - package_hour);
     let wrapped = engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -19515,7 +19518,11 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             0x0086_7da0,
             crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR_INSTANCE))
         );
-        let start = e.call(PROCESS_SCRIPT_START_HOUR, &args![process + 4]).f32();
+        let start = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b00,
+            crate::havok::decal_caster::float_at_10(e, crate::word_as(process + 4))
+        );
         let elapsed = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(hour - start)); registers hour - start).f64());
         let elapsed =
             crate::native::to_float(f64::from(elapsed) * e.global::<f64>(SCRIPT_END_TIME_SCALE));
@@ -21293,7 +21300,11 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                 0x0086_7da0,
                 crate::save::calendar::calendar_get_hour(e, crate::word_as(ACTIONS_CALENDAR))
             );
-            let processed = e.call(0x0062_1b00, &args![base + 4]).f32();
+            let processed = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1b00,
+                crate::havok::decal_caster::float_at_10(e, crate::word_as(base + 4))
+            );
             let difference = crate::native::to_float(f64::from(hour) - f64::from(processed));
             let wrapped = engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -26069,7 +26080,11 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
     let mut attack = inner;
     let mut warn = false;
     if !inner {
-        let elapsed = e.call(0x0062_1b00, &args![state]).f64();
+        let elapsed = f64::from(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b00,
+            crate::havok::decal_caster::float_at_10(e, crate::word_as(state))
+        ));
         if f64::from(setting_float(e, 0x011c_d5fc)) <= elapsed {
             let package = e.vcall(base, 0x27c, &args![]).u32();
             let warnings = if package != 0 {

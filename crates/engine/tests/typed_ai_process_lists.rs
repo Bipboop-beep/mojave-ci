@@ -3846,6 +3846,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32))
+        .goes_by_address(&[0x0062_1b00])
         .common()
         .goes_by_address(SWEEP_CALLEES)
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
@@ -3880,6 +3881,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0097_4e90, process_lists::fn_00974e90(Ptr, u32, u32) -> bool))
+        .goes_by_address(&[0x0062_1b00])
         .common()
         .goes_by_address(&[0x004a_4460])
         .goes_by_address(&[0x0070_43c0])

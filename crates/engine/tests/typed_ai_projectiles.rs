@@ -45,6 +45,7 @@ fn compare_slot_3() {
         0x009b_30b0,
         run_009b30b0::compare_slot_3(Ptr, Ptr, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0062_2570])
     .family(&AI)
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {

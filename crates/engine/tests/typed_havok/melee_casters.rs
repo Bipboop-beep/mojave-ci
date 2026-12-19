@@ -217,10 +217,6 @@ fn cast() {
             for addr in [0x0043_9e90, 0x004a_3e00, 0x0700_0008, 0x009b_2ed0] {
                 e.register(addr, |_, _| Ret::default());
             }
-            e.register(0x0062_2570, |e, a| {
-                e.mem.set_u8(a[0], a[1] as u8);
-                a[0].into_ret()
-            });
             e.register(0x0056_09f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
             vec![caster, e.mem.alloc(12), e.mem.alloc(12), c.word(1)]
         })

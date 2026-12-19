@@ -871,6 +871,7 @@ fn actor_p4_melee_getters_and_setters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_ff10, actor_melee::impact_value_54(Ptr) -> f64))
+        .goes_by_address(&[0x0062_1b00])
         .on_world(&[0], &[], |_, w, _| vec![w.impact])
         .run()
         .assert_same();
@@ -934,6 +935,7 @@ fn actor_p4_melee_swing() {
     Diff::new(entry!(0x008a_e660, actor_melee::melee_swing(Ptr, u8) -> bool))
         .goes_by_address(&[
             0x0062_05a0,
+            0x0062_1b00,
             0x0062_33c0,
             0x0062_2a70,
             0x0062_6dd0,

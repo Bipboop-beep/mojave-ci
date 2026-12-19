@@ -37,7 +37,6 @@ const WIND_VERTICES_CONSTRUCT: u32 = 0x00bb_33c0;
 const BRANCH_PROPERTY_CONSTRUCT: u32 = 0x00bb_3070;
 const LEAF_PROPERTY_CONSTRUCT: u32 = 0x00bb_3ba0;
 const LEAF_DATA_CONSTRUCT: u32 = 0x00bb_3950;
-const SET_ROCK_SCALE: u32 = 0x0062_1b20;
 /// The `TESObjectTREE` slots of the rock and rustle speeds, and the leaf property's slots that set its
 /// texture and make the additional data of its vertices.
 const TREE_ROCK_SPEED: u32 = 0x1c4;
@@ -878,7 +877,11 @@ fn new_leaf_shader_data(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         crate::forms::media::level_float(e, crate::word_as(wind))
     )));
     let data = pointer(e, held);
-    e.call(SET_ROCK_SCALE, &args![data, scale]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b20,
+        crate::havok::decal_caster::set_float_at_10(e, crate::word_as(data), crate::word_as(scale))
+    );
     let wind = wind_engine(e, this);
     let scale = x87_store32(typed_call!(
         crate::interface::FAMILY,

@@ -7748,7 +7748,15 @@ pub fn randomize_addons(e: &mut Engine, node: u32, value: f32) {
     )
     .addr();
     while entry != 0 {
-        e.call(0x0062_1b20, &args![entry, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b20,
+            crate::havok::decal_caster::set_float_at_10(
+                e,
+                crate::word_as(entry),
+                crate::word_as(value)
+            )
+        );
         entry = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004a_8a90,
@@ -7771,7 +7779,15 @@ pub fn randomize_addons(e: &mut Engine, node: u32, value: f32) {
         0
     };
     while entry != 0 {
-        e.call(0x0062_1b20, &args![entry, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b20,
+            crate::havok::decal_caster::set_float_at_10(
+                e,
+                crate::word_as(entry),
+                crate::word_as(value)
+            )
+        );
         entry = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004a_8a90,

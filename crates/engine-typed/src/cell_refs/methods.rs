@@ -1796,7 +1796,11 @@ pub fn hk_bool_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0068_15c0,
         engine_core::typed::leaf::same_word(e, to)
     );
-    e.call(0x0062_2570, &args![filter, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(filter), crate::word_as(0u32))
+    );
     e.mem.set_u32(this.byte_add(M_FILTER_INFO).addr(), 0);
     this
 }

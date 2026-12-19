@@ -4482,7 +4482,15 @@ pub fn explosion_query_offset(e: &mut Engine, this: Ptr, value: u32) -> u32 {
         crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(this.addr() + FIELD_14))
     ))
     .i32();
-    e.call(0x0062_2570, &args![value, u32::from(count > 0)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(value),
+            crate::word_as(u32::from(count > 0))
+        )
+    );
     value
 }
 
@@ -4622,7 +4630,11 @@ pub fn explosion_get_offset_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn explosion_query_offset_2(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
     const FIELD_C: u32 = 0xc;
     let changed = (e.mem.u32(this.addr() + FIELD_C)) != e.mem.u32(this.addr());
-    e.call(0x0062_2570, &args![result, changed]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(result), crate::word_as(changed))
+    );
     result
 }
 

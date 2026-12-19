@@ -4775,6 +4775,7 @@ fn effects_value_modifier_effect_update() {
 #[test]
 fn effects_bs_temp_effect_debris_update() {
     Diff::new(entry!(0x0068_30a0, effect_updates::bs_temp_effect_debris_update(Ptr, f32) -> u8))
+        .goes_by_address(&[0x0062_1b00])
         .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4839,6 +4840,7 @@ fn effects_bstempeffectsimpledecal_update() {
         0x0068_c8e0,
         effect_updates::bstempeffectsimpledecal_update(Ptr<Decal>, f32) -> bool
     ))
+    .goes_by_address(&[0x0062_1b00])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])

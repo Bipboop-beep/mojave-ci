@@ -582,6 +582,7 @@ fn save_size_counts_the_fields() {
 #[test]
 fn save_writes_the_fields_in_order() {
     Diff::new(entry!(0x0081_1110, projectile::fn_00811110(Ptr, u32)))
+        .goes_by_address(&[0x0062_1b00])
         .goes_by_address(&[0x0048_4ce0])
         .goes_by_address(&[super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79b0])
@@ -1062,6 +1063,7 @@ fn init_load_game_remakes_the_light() {
         0x0081_12c0,
         projectile::magic_ball_projectile_init_load_game(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1460, 0x008d_6f30])

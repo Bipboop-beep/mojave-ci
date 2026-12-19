@@ -6,8 +6,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-const SET_FLAG: u32 = 0x0062_2570;
-
 /// `bPostForce` of `ArrowProjectile` (Xbox PDB +0xD3, PC +0xC3).
 const POST_FORCE: u32 = 0xc3;
 /// `psCollisionData` (PC +0x88) and its record's `pCollidee` (+0x28).
@@ -32,10 +30,13 @@ pub fn construct_base(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 008cfff0
-/// `00622570` on `result` with whether the word at `this + 8` is non-zero; answers `result`.
 pub fn fill_flag(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
     let set = u32::from(e.mem.u32(this.addr() + 8) != 0);
-    e.call(SET_FLAG, &args![result, set]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(result), crate::word_as(set))
+    );
     result
 }
 

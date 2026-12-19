@@ -27,8 +27,6 @@ const RECORD_CONSUME: u32 = 0x0062_19f0;
 const COLOR_FROM_BYTES: u32 = 0x00ca_bb00;
 /// `00621480` (unnamed in the engine map): cdecl, one word.
 const FIRST_OF: u32 = 0x0062_1480;
-/// `00621b20` (unnamed in the engine map): `thiscall`, `RET 4`; takes a `float`.
-const OWNER_SET_VALUE: u32 = 0x0062_1b20;
 /// `006233c0` (`run_00623370.rs`): `thiscall`, `RET 4`.
 
 // Typed from 00622d60
@@ -381,7 +379,15 @@ pub fn owner_set_value(e: &mut Engine, this: Ptr, value: f32) {
                 0x004a_3e90,
                 crate::dispatch::math::havok_scale(e, crate::word_as(x87_quiet(value)))
             ));
-            e.call(OWNER_SET_VALUE, &args![owner, x87_store32(converted)]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1b20,
+                crate::havok::decal_caster::set_float_at_10(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(x87_store32(converted))
+                )
+            );
         }
     }
 }
@@ -572,5 +578,20 @@ pub fn choose_layers(e: &mut Engine, _caster: Ptr, kind: u32) {
         FAMILY,
         0x00c8_2870,
         super::collision_filter::bhk_collision_filter_set_multi_layer_collision(e, 39, layers, 0)
+    );
+}
+
+// Typed from 00621b00
+/// Load the shared float field, quieting a signaling NaN as the x87 load does.
+pub fn float_at_10(e: &mut Engine, this: Ptr) -> f32 {
+    engine_core::x87::x87_quiet(e.mem.f32(this.addr().wrapping_add(0x10)))
+}
+
+// Typed from 00621b20
+/// Store a float through the x87 register, preserving signed zero and the NaN payload.
+pub fn set_float_at_10(e: &mut Engine, this: Ptr, value: f32) {
+    e.mem.set_f32(
+        this.addr().wrapping_add(0x10),
+        engine_core::x87::x87_quiet(value),
     );
 }

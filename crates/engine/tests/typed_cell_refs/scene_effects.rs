@@ -8250,6 +8250,7 @@ fn scene_randomize_addons() {
         0x0057_84f0,
         scene_effects::randomize_addons(u32, f32)
     ))
+    .goes_by_address(&[0x0062_1b20])
     .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

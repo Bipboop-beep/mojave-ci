@@ -55,9 +55,6 @@ const VTABLE_STREAM_WRITER_BASE: u32 = 0x0104_dfe8;
 const VTABLE_FILE_READER: u32 = 0x0104_e014;
 const VTABLE_FILE_WRITER: u32 = 0x0104_e054;
 
-/// `hkBool::hkBool` (`00622570`, `this` = the byte, one stack word) and the `hkBool` getter
-/// (`005609f0`, `this` = the byte).
-const HK_BOOL_CONSTRUCT: u32 = 0x0062_2570;
 /// Helpers of the `hkArray<hkFileLine>` and `hkMap` templates, in other units: element address
 /// `(index)` (`00626660`), constructor, destructor, append (`this`, allocator, element), element
 /// destructor and element copy; the map's constructor, insert, lookup, clear and
@@ -189,7 +186,15 @@ image! {
 /// An `hkBool` stack word made by the game's constructor.
 fn hk_bool_word(e: &mut Engine, value: bool) -> u32 {
     e.with_stack(4, |e, temp| {
-        e.call(HK_BOOL_CONSTRUCT, &args![temp, value as u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2570,
+            crate::havok::cell_mopp::construct_bool(
+                e,
+                crate::word_as(temp),
+                crate::word_as(value as u32)
+            )
+        );
         e.mem.u32(temp.addr())
     })
 }
@@ -442,7 +447,15 @@ pub fn havok_error_set_enabled(e: &mut Engine, this: Ptr<HavokError>, id: u32, e
 pub fn havok_error_is_enabled(e: &mut Engine, this: Ptr<HavokError>, result: Ptr, id: u32) -> Ptr {
     let map = this.byte_add(HavokError::m_disabledAssertIds.off);
     let value = typed_call!(FAMILY, 0x0062_6490, fn_00626490(e, map, id, 0));
-    e.call(HK_BOOL_CONSTRUCT, &args![result, (value == 0) as u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as((value == 0) as u32)
+        )
+    );
     result
 }
 
@@ -1016,7 +1029,15 @@ pub fn havok_file_streambuf_reader_is_ok(
             crate::ai::actor_p2_trap::byte_at_2c(e, crate::word_as(file))
         )
     };
-    e.call(HK_BOOL_CONSTRUCT, &args![result, ok as u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as(ok as u32)
+        )
+    );
     result
 }
 

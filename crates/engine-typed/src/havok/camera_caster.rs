@@ -620,7 +620,15 @@ pub fn has_hits(e: &mut Engine, this: u32, result: u32) -> u32 {
         0x0072_6070,
         leaf::word_at_4(e, this.wrapping_add(0x10))
     ) as i32;
-    e.call(0x0062_2570, &args![result, (count > 0) as u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(
+            e,
+            crate::word_as(result),
+            crate::word_as((count > 0) as u32)
+        )
+    );
     result
 }
 

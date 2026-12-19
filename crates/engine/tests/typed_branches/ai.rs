@@ -644,6 +644,7 @@ fn queries_from_009931a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009a_fc70, methods::explosion_query_offset(Ptr, u32) -> u32))
+        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .with_paths(
             &[&[
@@ -661,6 +662,7 @@ fn queries_from_009931a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009b_2dd0, methods::explosion_query_offset_2(Ptr, Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_2570])
         .family(&AI)
         .with_paths(
             &[&[

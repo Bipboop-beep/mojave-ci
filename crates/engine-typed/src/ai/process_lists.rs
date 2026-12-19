@@ -6136,7 +6136,11 @@ pub fn fn_00974cb0(e: &mut Engine, this: Ptr, worldspace: u32) -> u32 {
     let mut best_value: f32 = e.global(LARGEST_FLOAT);
     for_each_effect_of_type(e, list, EFFECT_CLASS_MAGIC_SHADER, |e, effect| {
         if effect_worldspace(e, effect) == worldspace {
-            let value = e.call(0x0062_1b00, &args![effect]).f32();
+            let value = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_1b00,
+                crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+            );
             if value < best_value
                 && typed_call!(
                     FAMILY,
@@ -6145,7 +6149,11 @@ pub fn fn_00974cb0(e: &mut Engine, this: Ptr, worldspace: u32) -> u32 {
                 ) == 0
             {
                 best = effect;
-                best_value = e.call(0x0062_1b00, &args![effect]).f32();
+                best_value = engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                );
             }
         }
     });
@@ -6223,7 +6231,13 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                 0x0096_11e0,
                 super::actor_frame::word_at_18(e, Ptr::new(effect))
             );
-            if owner != 0 && e.call(0x0062_1b00, &args![effect]).f32() < best_value {
+            if owner != 0
+                && engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                ) < best_value
+            {
                 let texture = e.call(0x0059_bb30, &args![owner]).u32();
                 if texture != 0 {
                     let texture = e.call(0x0059_bb30, &args![owner]).u32();
@@ -6231,7 +6245,11 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
                         && typed_call!(crate::interface::FAMILY, 0x0070_43c0, crate::interface::interface_ranges::fn_007043c0(e); words test)
                     {
                         best = effect;
-                        best_value = e.call(0x0062_1b00, &args![effect]).f32();
+                        best_value = engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x0062_1b00,
+                            crate::havok::decal_caster::float_at_10(e, crate::word_as(effect))
+                        );
                     }
                 }
             }

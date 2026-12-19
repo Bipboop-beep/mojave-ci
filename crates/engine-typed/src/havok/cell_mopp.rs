@@ -527,7 +527,11 @@ pub fn initialize_extents(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(base.wrapping_add(0x18), 0.0);
     let scale = x87_quiet_bits(e.mem.u32(0x0101_2054));
     e.mem.set_u32(base.wrapping_add(0x1c), scale);
-    e.call(0x0062_2570, &args![flag, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2570,
+        crate::havok::cell_mopp::construct_bool(e, crate::word_as(flag), crate::word_as(0u32))
+    );
     this
 }
 
@@ -808,4 +812,11 @@ pub fn place_grid(e: &mut Engine, this: Ptr, world: u32, position: Ptr, _flags: 
         }
     }
     false
+}
+
+// Typed from 00622570
+/// Preserve the whole argument byte, including noncanonical true values.
+pub fn construct_bool(e: &mut Engine, this: Ptr, value: u8) -> Ptr {
+    e.mem.set_u8(this.addr(), value);
+    this
 }

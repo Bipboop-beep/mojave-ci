@@ -43,8 +43,6 @@ const LOG_LOAD_SHORT: u32 = 0x0101_5440;
 /// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
 /// (`00759450`), end time (`00508100`) and the animation group's sequence (`0048f7f0`).
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
-const FLOAT_AT_10: u32 = 0x0062_1b00;
-const SET_FLOAT_AT_10: u32 = 0x0062_1b20;
 const DOUBLE_THREE_QUARTERS: u32 = 0x0101_de30;
 /// The actor's sub object (+0x88) and its check (slot 0x34), the process test (slot 0x100),
 /// the actor flag slot 0x22c and the form type name (slot 0x130).
@@ -450,7 +448,11 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             let object = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, sub));
             e.mem.set_f32(value, 0.0);
             if object != 0 {
-                let amount = e.call(FLOAT_AT_10, &args![object]).f32();
+                let amount = engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1b00,
+                    crate::havok::decal_caster::float_at_10(e, crate::word_as(object))
+                );
                 e.mem.set_f32(value, amount);
             }
             let save = e.global::<u32>(SAVE_GAME_OBJECT);
@@ -725,7 +727,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                     let fade = to_float(end * double_constant(e, DOUBLE_THREE_QUARTERS));
                     typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(object), 1u8, crate::word_as(fade)); words object, 1u32, fade);
                     let amount = e.mem.f32(value);
-                    e.call(SET_FLOAT_AT_10, &args![object, amount]);
+                    engine_core::typed_call!(crate::havok::FAMILY,0x0062_1b20,crate::havok::decal_caster::set_float_at_10(e,crate::word_as(object), crate::word_as(amount)));
                 }
                 found = true;
             }

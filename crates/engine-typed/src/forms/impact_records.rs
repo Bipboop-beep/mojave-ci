@@ -630,7 +630,6 @@ const SETTING_UNAIMED_SPREAD_PENALTY: u32 = 0x011c_edd0;
 const SETTING_WALKING_SPREAD_PENALTY: u32 = 0x011c_f654;
 const SETTING_WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
 const SETTING_WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
-const SET_FLOAT_AT_0X10: u32 = 0x0062_1b20;
 const SET_SCOPE_EFFECT: u32 = 0x0051f570;
 const SET_TEXTURE_EFFECT_DATA: u32 = 0x00b6_75c0;
 const SHELL_CASING_MODEL: u32 = 0x1D0;
@@ -5276,7 +5275,15 @@ pub fn set_item_values(e: &mut Engine, object: Ptr, value: f32) {
     )
     .addr();
     while item != 0 {
-        e.call(SET_FLOAT_AT_0X10, &args![item, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1b20,
+            crate::havok::decal_caster::set_float_at_10(
+                e,
+                crate::word_as(item),
+                crate::word_as(value)
+            )
+        );
         item = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004a_8a90,

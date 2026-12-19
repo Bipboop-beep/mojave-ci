@@ -924,7 +924,11 @@ pub fn set_motor(e: &mut Engine, this: Ptr, flag: u8) {
         return;
     }
     let value = e.with_stack(4, |e, slot| {
-        e.call(0x0062_2570, &args![slot, flag]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_2570,
+            crate::havok::cell_mopp::construct_bool(e, crate::word_as(slot), crate::word_as(flag))
+        );
         e.mem.u32(slot.addr())
     });
     let proxy = proxy_of(e, this.addr());
