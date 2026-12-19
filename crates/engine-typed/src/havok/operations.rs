@@ -3873,7 +3873,7 @@ pub fn hkdataobjectutil_invoke_m_num_elems(e: &mut Engine, this: Ptr, allocator:
     const M_HASH_MOD: u32 = 8;
     const SLOT: u32 = 8;
     const SMALL_SLOT_SIZE: u32 = 0xc;
-    e.call(0x00dc_38f0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_38f0, crate::havok::data_object_utilities::hkdataobjectutil_query::the_small_map_inserts_looks_up_clears_and_resizes(e,crate::word_as(this)));
     if (e.mem.u32(this.byte_add(M_NUM_ELEMS).addr()) & NOT_OWNED) == 0 {
         let slots = u32::from_ne_bytes(
             e.mem

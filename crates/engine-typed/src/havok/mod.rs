@@ -286,6 +286,7 @@ pub mod class_and_stream_ops;
 pub mod dictionary_core;
 pub mod dictionary_operations;
 pub mod native_data_objects;
+pub mod data_object_utilities;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1778,5 +1779,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(dictionary_core::funcs());
     all.extend(dictionary_operations::funcs());
     all.extend(native_data_objects::funcs());
+    all.extend(data_object_utilities::funcs());
     all
 }
