@@ -19,8 +19,6 @@ const LAST_DIRECTORY: u32 = 0x194;
 const LAST_FILE: u32 = 0x198;
 /// The byte that turns on the hash collision checks (`011f8154`).
 const COLLISION_CHECKS: u32 = 0x011f_8154;
-/// `00afce90` (thiscall on an 8-byte hash, one word): -1, 0 or 1.
-const COMPARE_HASHES: u32 = 0x00af_ce90;
 /// `00afb2a0` (whether a file entry has data) and `00afb190` (whether it is on disk instead):
 /// overridable, so called by address.
 const HAS_DATA: u32 = 0x00af_b2a0;
@@ -39,7 +37,7 @@ const PATH_SIZE: u32 = 0x104;
 const NONE: u32 = u32::MAX;
 
 /// The exe's inlined 64-bit compare (high words, then low, unsigned): -1, 0 or 1.
-fn compare_inline(e: &Engine, hash: u32, other: u32) -> i32 {
+pub(super) fn compare_inline(e: &Engine, hash: u32, other: u32) -> i32 {
     let a = (e.mem.u32(hash.wrapping_add(4)), e.mem.u32(hash));
     let b = (e.mem.u32(other.wrapping_add(4)), e.mem.u32(other));
     match a.cmp(&b) {
@@ -194,7 +192,11 @@ pub fn find_file(
     if last < word(e, record, DIRECTORY_FILE_COUNT) {
         let file = (last << DIRECTORY_SIZE_SHIFT).wrapping_add(word(e, record, DIRECTORY_FILES));
         if e.call(HAS_DATA, &args![this, file, any]).bool()
-            && e.call(COMPARE_HASHES, &args![hash, file]).i32() == 0
+            && engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00af_ce90,
+                crate::archives::records::compare(e, crate::word_as(hash), crate::word_as(file))
+            ) == 0
         {
             if e.call(ON_DISK, &args![this, file, name]).bool() {
                 return false;
@@ -214,7 +216,11 @@ pub fn find_file(
         |e| word(e, record, DIRECTORY_FILES),
         |e, entry| {
             file = entry;
-            e.call(COMPARE_HASHES, &args![hash, entry]).i32()
+            engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00af_ce90,
+                crate::archives::records::compare(e, crate::word_as(hash), crate::word_as(entry))
+            )
         },
     );
     if compared != 0

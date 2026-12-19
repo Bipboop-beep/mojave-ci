@@ -73,8 +73,6 @@ const GET_TICK_COUNT: u32 = 0x00fd_f060;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const STRSTR: u32 = 0x00ec_7750;
 const WARNING: u32 = 0x005b_5e40;
-/// `00afd1b0` (thiscall on an `NiPointer<Archive>`: archive): its assignment.
-const ASSIGN_ARCHIVE_POINTER: u32 = 0x00af_d1b0;
 /// The file finder (`011f81dc`); the opening asks its lookup (`00afe0d0`) with flags 1, any type.
 const FILE_FINDER: u32 = 0x011f_81dc;
 const FINDER_FLAGS: u32 = 1;
@@ -85,10 +83,6 @@ const REDIRECT_SLOT: u32 = 0x18;
 const GAMEBRYO_ALLOCATE: u32 = 0x00aa_13e0;
 const ARCHIVE_SIZE: u32 = 0x1d0;
 const ARCHIVE_BUFFER_SIZE: u32 = 0x40000;
-/// The list's insertion before a node (`00afc880`) and at its end (`00afcc10`), each thiscall on
-/// a node with a pointer to an `NiPointer<Archive>`.
-const INSERT_BEFORE: u32 = 0x00af_c880;
-const APPEND: u32 = 0x00af_cc10;
 /// The deleting destructor's slot.
 const DELETING_DESTRUCTOR_SLOT: u32 = 0;
 /// `Archive` fields: `m_uiBufferAllocSize` (+0x10), `m_bGood` (+0x2c), `BSFile`'s `pFileName`
@@ -245,7 +239,11 @@ fn assign_types(e: &mut Engine, archive: u32) {
         if types & (1 << kind) & 0xffff == 0 || e.mem.u32(slot) != 0 {
             continue;
         }
-        e.call(ASSIGN_ARCHIVE_POINTER, &args![slot, archive]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00af_d1b0,
+            crate::archives::records::assign(e, crate::word_as(slot), crate::word_as(archive))
+        );
         let wanted = e.mem.u32(TYPE_BUFFER_SIZES + kind * 4);
         if wanted > e.mem.u32(archive.wrapping_add(BUFFER_ALLOC_SIZE)) {
             let wanted = e.mem.u32(TYPE_BUFFER_SIZES + kind * 4);
@@ -363,10 +361,19 @@ fn insert(e: &mut Engine, temporary: u32, archive: u32, node: Option<u32>, tail:
         add_ref(e, archive);
     }
     let node = node.unwrap_or_else(|| e.mem.u32(ARCHIVE_LIST));
-    e.call(
-        if tail { APPEND } else { INSERT_BEFORE },
-        &args![node, temporary],
-    );
+    if tail {
+        typed_call!(
+            FAMILY,
+            0x00af_cc10,
+            super::records::append(e, Ptr::new(node), Ptr::new(temporary))
+        );
+    } else {
+        typed_call!(
+            FAMILY,
+            0x00af_c880,
+            super::records::insert_before(e, Ptr::new(node), Ptr::new(temporary))
+        );
+    }
     let held = e.mem.u32(temporary);
     if held != 0 {
         release(e, held);

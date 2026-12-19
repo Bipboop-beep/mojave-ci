@@ -63,9 +63,6 @@ const HEADER_ON_DISK: u32 = 0x24;
 const NAME_BLOCK_SIZE: u32 = 0x100;
 /// The word `00af96d0` hands `00afb170` (the third word `00af4470` sets).
 const NAME_TABLE_MODE: u32 = 0x011a_ce04;
-/// `00afb170` (thiscall on an `Archive`: a flag byte, a mode word): whether to read a name byte
-/// by byte.
-const READ_NAMES_SINGLY: u32 = 0x00af_b170;
 
 /// `strlen`, `DeleteCriticalSection`, `InterlockedDecrement`.
 pub(super) const STRLEN: u32 = 0x00ec_6130;
@@ -362,9 +359,16 @@ pub fn file_name(e: &mut Engine, this: Ptr, directory: u32, file: u32) -> u32 {
     set_word(e, this, FILE_NAME_STRINGS, block);
     let mode = e.global::<u32>(NAME_TABLE_MODE);
     let names_flag = u8::from(word(e, this, HEADER_FLAGS) & NAMES_TABLE_FLAG != 0);
-    if e.call(READ_NAMES_SINGLY, &args![this, names_flag, mode])
-        .u8()
-        != 0
+    if engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00af_b170,
+        crate::archives::records::name_mode(
+            e,
+            crate::word_as(this),
+            crate::word_as(names_flag),
+            crate::word_as(mode)
+        )
+    ) != 0
     {
         read_name_singly(e, this, directory, file);
     } else {

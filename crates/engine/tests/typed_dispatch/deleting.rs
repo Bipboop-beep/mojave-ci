@@ -182,6 +182,7 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00af_b520)))
+        .goes_by_address(&[0x00af_b520])
         .run()
         .assert_same();
     Diff::new(entry!(0x00af_c6f0, deleting::delete_compressed_file(Ptr, u32) -> Ptr))
@@ -189,6 +190,7 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00af_bfe0)))
+        .goes_by_address(&[0x00af_bfe0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00af_cd90, deleting::delete_hash_array(Ptr, u32) -> Ptr))
@@ -196,6 +198,7 @@ fn files() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00af_cdc0)))
+        .goes_by_address(&[0x00af_cdc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b0_1d20, deleting::delete_file_cache(Ptr, u32) -> Ptr))

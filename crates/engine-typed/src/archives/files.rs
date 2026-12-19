@@ -18,18 +18,18 @@ const READ_FN: u32 = 0x08;
 const WRITE_FN: u32 = 0x0c;
 /// `NiFile`'s `m_uiBufferAllocSize` (+0x10), `m_uiBufferReadSize` (+0x14), `m_uiPos` (+0x18),
 /// `m_pBuffer` (+0x20), `m_pFile` (+0x24), `m_eMode` (+0x28) and `m_bGood` (+0x2c).
-const BUFFER_SIZE: u32 = 0x10;
-const BUFFER_READ_SIZE: u32 = 0x14;
-const BUFFER_POS: u32 = 0x18;
-const BUFFER: u32 = 0x20;
+pub(super) const BUFFER_SIZE: u32 = 0x10;
+pub(super) const BUFFER_READ_SIZE: u32 = 0x14;
+pub(super) const BUFFER_POS: u32 = 0x18;
+pub(super) const BUFFER: u32 = 0x20;
 const FILE: u32 = 0x24;
 const MODE: u32 = 0x28;
-const GOOD: u32 = 0x2c;
+pub(super) const GOOD: u32 = 0x2c;
 /// `BSFile`'s `pFileName` (+0x44, 0x104 bytes), `iTrueFilePos` (+0x150), `iFileSize` (+0x154).
-const FILE_NAME: u32 = 0x44;
-const FILE_NAME_SIZE: u32 = 0x104;
-const TRUE_POS: u32 = 0x150;
-const FILE_SIZE: u32 = 0x154;
+pub(super) const FILE_NAME: u32 = 0x44;
+pub(super) const FILE_NAME_SIZE: u32 = 0x104;
+pub(super) const TRUE_POS: u32 = 0x150;
+pub(super) const FILE_SIZE: u32 = 0x154;
 /// `BSStringT`'s `pString` (+0), `sLen` (+4) and `sMaxLen` (+6); a length of 0xffff means "measure".
 const STRING_TEXT: u32 = 0;
 const STRING_LEN: u32 = 4;
@@ -48,7 +48,7 @@ const SLOT_WRITE_F: u32 = 0x48;
 
 /// The read and write pairs `00aff990` installs.
 const PLAIN_READ: u32 = 0x00af_f9d0;
-const PLAIN_WRITE: u32 = 0x00af_f9f0;
+pub(super) const PLAIN_WRITE: u32 = 0x00af_f9f0;
 const SWAPPING_READ: u32 = 0x00af_fa10;
 const SWAPPING_WRITE: u32 = 0x00af_fa60;
 
@@ -129,7 +129,7 @@ fn length_word(count: u32) -> u16 {
     u16::try_from(count).unwrap_or(0xffff)
 }
 
-fn add_to(e: &mut Engine, at: u32, n: u32) {
+pub(super) fn add_to(e: &mut Engine, at: u32, n: u32) {
     let v = e.mem.u32(at).wrapping_add(n);
     e.mem.set_u32(at, v);
 }

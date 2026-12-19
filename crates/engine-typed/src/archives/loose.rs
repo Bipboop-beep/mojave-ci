@@ -187,16 +187,32 @@ pub fn buffered_read(e: &mut Engine, this: Ptr, destination: u32, size: u32) -> 
         e.mem.set_u32(filled, 0);
         e.mem.set_u32(position, 0);
         if remaining > e.mem.u32(capacity) {
-            let read = e
-                .call(0x00af_b7a0, &args![this, out, remaining, done])
-                .u32();
+            let read = engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00af_b7a0,
+                crate::archives::member::read_at(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(out),
+                    crate::word_as(remaining),
+                    crate::word_as(done)
+                )
+            );
             return read.wrapping_add(done);
         }
         let storage = e.mem.u32(base.wrapping_add(0x20));
         let limit = e.mem.u32(capacity);
-        let read = e
-            .call(0x00af_b7a0, &args![this, storage, limit, done])
-            .u32();
+        let read = engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00af_b7a0,
+            crate::archives::member::read_at(
+                e,
+                crate::word_as(this),
+                crate::word_as(storage),
+                crate::word_as(limit),
+                crate::word_as(done)
+            )
+        );
         e.mem.set_u32(filled, read);
         if e.mem.u32(filled) < remaining {
             remaining = e.mem.u32(filled);

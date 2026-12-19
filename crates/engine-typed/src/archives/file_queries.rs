@@ -54,10 +54,6 @@ const RANDOM_GENERATOR_GUARD: u32 = 0x011c_4b4c;
 const RANDOM_CONSTRUCTED: u32 = 1;
 const BS_RANDOM_CONSTRUCTOR: u32 = 0x00aa_5140;
 const BS_RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
-/// The hash comparison (`00afcf00`, thiscall: the other hash): 0 when equal.
-pub(super) const HASH_COMPARE: u32 = 0x00af_cf00;
-/// `NiPointer<Archive>` assignment from another (`00afc770`, thiscall: the other).
-const POINTER_ASSIGN: u32 = 0x00af_c770;
 /// What `00af7c40` runs on each archive (`00afac20`, thiscall, three words).
 const ARCHIVE_PER_FILE: u32 = 0x00af_ac20;
 /// CRT: `strlen`, `strcpy_s`, `strrchr`.
@@ -183,7 +179,15 @@ fn pick_file(
                     )
                 )
             {
-                e.call(POINTER_ASSIGN, &args![found, current]);
+                engine_core::typed_call!(
+                    crate::archives::FAMILY,
+                    0x00af_c770,
+                    crate::archives::records::copy_pointer(
+                        e,
+                        crate::word_as(found),
+                        crate::word_as(current)
+                    )
+                );
                 let directories = e.mem.u32(e.mem.u32(found).wrapping_add(DIRECTORIES));
                 entry = (e.mem.u32(index) << ENTRY_SHIFT).wrapping_add(directories);
                 let held = e.mem.u32(current);
@@ -317,6 +321,10 @@ pub fn each_archive_per_file(e: &mut Engine, first: u32, second: u32, types: u32
 pub fn name_has_hash(e: &mut Engine, name: u32, hash: u32) -> bool {
     e.with_stack(8, |e, local| {
         construct_hash(e, local.addr(), name, 0);
-        e.call(HASH_COMPARE, &args![hash, local]).i32() == 0
+        typed_call!(
+            FAMILY,
+            0x00af_cf00,
+            super::records::compare_name(e, crate::word_as(hash), crate::word_as(local))
+        ) == 0
     })
 }

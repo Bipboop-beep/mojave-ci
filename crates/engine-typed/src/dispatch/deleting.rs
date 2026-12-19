@@ -158,19 +158,31 @@ pub fn delete_system_info(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00afc6c0
 pub fn delete_archive_file(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00af_b520, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00af_b520,
+        crate::archives::member::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00afc6f0
 pub fn delete_compressed_file(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00af_bfe0, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00af_bfe0,
+        crate::archives::member::destroy_compressed(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00afcd90
 pub fn delete_hash_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00af_cdc0, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00af_cdc0,
+        crate::archives::records::destroy_hash_array(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

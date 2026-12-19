@@ -13,7 +13,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
-use engine_typed::archives::{self, finder, loose};
+use engine_typed::archives::{self, finder, loose, member};
 
 /// The CRT functions the family calls with `typed_call!` (the CRT family is not named here, so
 /// they go by address to the stand-ins or their translations).
@@ -28,9 +28,6 @@ const CRT_BY_ADDRESS: &[u32] = &[
     0x00ec_8a19,
     0x00ec_68e4,
 ];
-/// `00afce90` and `00afcf00`, the hash compares the archive manager's translations call as plain
-/// Rust.
-const PLAIN_COMPARES: &[u32] = &[0x00af_ce90, 0x00af_cf00];
 
 /// The stand-ins' answers and counters.
 const CFG: u32 = 0x0310_0000;
@@ -450,7 +447,6 @@ fn look_up() {
             vec![this, path, flags, 0x30 + case.word(0)]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -474,7 +470,6 @@ fn look_up_any() {
             vec![this, path, case.word(0)]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -509,7 +504,6 @@ fn find() {
             vec![this, path, out, case.word(2), case.word(3)]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -557,7 +551,6 @@ fn get_file_ov2() {
             vec![path, case.word(1), 0x500 + case.word(4), 7 + case.word(2)]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -574,7 +567,6 @@ fn get_file() {
             vec![path, case.word(1), 0x600 + case.word(3)]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -653,7 +645,6 @@ fn build_file_list() {
             vec![pattern, second, 0x21 + case.word(4), list]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -672,7 +663,6 @@ fn build_new_file_list() {
             vec![pattern, second]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -697,7 +687,6 @@ fn plain_file_list() {
             vec![pattern, second, 0x77, list]
         })
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .run()
         .assert_same();
 }
@@ -961,6 +950,7 @@ fn loose_files() {
 #[test]
 fn read_partial_buffer() {
     Diff::new(entry!(0x00b0_1800, loose::buffered_read(Ptr, u32, u32) -> u32))
+        .goes_by_address(MEMBER_CALLS)
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
@@ -969,22 +959,13 @@ fn read_partial_buffer() {
             Input::Of(&[0, 4, 32]),
         ])
         .setup(|e, c| {
-            stand_ins(e);
-            let this = filled(e, 0x24);
+            let (this, _) = member_file(e, c.word(2));
             let buffer = filled(e, 16);
             e.mem.write(buffer, b"ABCDEFGHIJKLMNOP");
             e.mem.set_u32(this + 0x10, 16);
             e.mem.set_u32(this + 0x14, 12);
             e.mem.set_u32(this + 0x18, c.word(0));
             e.mem.set_u32(this + 0x20, buffer);
-            let limit = c.word(2);
-            e.register_double(0x00af_b7a0, move |e, a| {
-                let n = limit.min(a[2]);
-                for i in 0..n {
-                    e.mem.set_u8(a[1] + i, (i + 0x30) as u8);
-                }
-                ret(n)
-            });
             vec![this, filled(e, 48), c.word(1)]
         })
         .run()
@@ -995,7 +976,6 @@ fn newer_files_in_subdirectories() {
     Diff::new(entry!(0x00b0_1590, loose::count_newer(u32, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(PLAIN_COMPARES)
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             stand_ins(e);
@@ -1056,6 +1036,430 @@ fn newer_files_in_subdirectories() {
             );
             vec![archive, root, text(e, b""), time]
         })
+        .run()
+        .assert_same();
+}
+
+const MEMBER_CALLS: &[u32] = &[
+    0x00aa_1570,
+    0x00aa_15a0,
+    0x00aa_1ac0,
+    0x00b4_3fe0,
+    0x00b4_5db0,
+];
+fn member_file(e: &mut Engine, limit: u32) -> (u32, u32) {
+    stand_ins(e);
+    e.map(0x010a_2000, 0x1000);
+    e.mem.set_u32(0x010a_2484, 1);
+    e.mem.set_u32(0x011f_8164, 16);
+    let file = filled(e, 0x178);
+    let owner = e.mem.alloc(0x1d0);
+    let table = e.mem.alloc(0x34);
+    e.mem.set_u32(owner, table);
+    for slot in [0x14, 0x18, 0x2c, 0x30] {
+        e.mem.set_u32(table + slot, 0x00ff_5200 + slot);
+    }
+    e.register(0x00ff_5218, |_, a| ret(a[0] + 0x44));
+    e.register(0x00ff_5214, |e, a| {
+        e.mem.set_u32(a[0] + 0x150, a[1]);
+        ret(0)
+    });
+    for slot in [0x2c, 0x30] {
+        e.register_double(0x00ff_5200 + slot, move |e, a| {
+            e.mem.set_u32(a[1], slot);
+            ret(a[2].min(slot))
+        });
+    }
+    e.register(0x00aa_16d0, |e, a| {
+        assert_eq!(a[2], 1);
+        let pos = e.mem.u32(a[0] + 0x1c).wrapping_add(a[1]);
+        e.mem.set_u32(a[0] + 0x1c, pos);
+        ret(0)
+    });
+    e.register_double(0x00aa_1570, move |e, a| {
+        let n = limit.min(a[2]);
+        assert!(n <= 64);
+        for i in 0..n {
+            e.mem.set_u8(a[1] + i, (i + 0x30) as u8);
+        }
+        let pos = e.mem.u32(a[0] + 0x1c);
+        e.mem.set_u32(a[0] + 0x1c, pos.wrapping_add(n));
+        ret(n)
+    });
+    e.register(0x00aa_1690, |e, a| {
+        e.mem.set_u32(a[0], 0x1234);
+        ret(0)
+    });
+    e.register(0x00b4_5db0, |e, a| {
+        e.mem.set_u32(a[0] + 0x1c, 0);
+        ret(0)
+    });
+    let window = filled(e, 64);
+    e.mem.write(window, b"abcdefghijklmnop");
+    let buffer = filled(e, 32);
+    e.mem.write(buffer, b"ABCDEFGH");
+    for (field, value) in [
+        (0x10, 16),
+        (0x14, 8),
+        (0x18, 3),
+        (0x1c, 24),
+        (0x20, window),
+        (0x38, u32::MAX),
+        (0x150, 24),
+        (0x154, 128),
+        (0x15c, 3),
+    ] {
+        e.mem.set_u32(owner + field, value);
+    }
+    let stream = filled(e, 0x38);
+    let output = filled(e, 16);
+    e.mem.write(output, b"unpacked");
+    for (field, value) in [
+        (0x10, 16),
+        (0x14, 8),
+        (0x18, 3),
+        (0x20, buffer),
+        (0x28, 0),
+        (0x38, u32::MAX),
+        (0x150, 5),
+        (0x154, 41),
+        (0x158, owner),
+        (0x15c, 16),
+        (0x160, stream),
+        (0x164, output),
+        (0x168, 0x8000_0020),
+        (0x16c, 8),
+        (0x170, 2),
+        (0x174, 6),
+    ] {
+        e.mem.set_u32(file + field, value);
+    }
+    (file, owner)
+}
+
+fn member_case(e: &mut Engine, c: &Case) -> Vec<u32> {
+    let (file, _) = member_file(e, 32);
+    for (bit, offset) in [(1, 0x158), (2, 0x20), (4, 0x160), (8, 0x164)] {
+        if c.word(0) & bit == 0 {
+            e.mem.set_u32(file + offset, 0);
+        }
+    }
+    vec![file]
+}
+#[test]
+fn member_fields() {
+    Diff::new(entry!(0x00af_bf60, member::attached(Ptr) -> bool))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c410, member::compressed_attached(Ptr) -> bool))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_b780, member::size(Ptr) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c0a0, member::unpacked_size(Ptr) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c0c0, member::unpacked_length(Ptr) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_b520, member::destroy(Ptr)))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_bfe0, member::destroy_compressed(Ptr)))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
+        .setup(member_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_bfa0, member::set_swap(Ptr, bool)))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| vec![member_file(e, 32).0, c.word(0)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c620, member::set_compressed_swap(Ptr, bool)))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| vec![member_file(e, 32).0, c.word(0)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_b5f0, member::open(Ptr, u8, u8) -> bool))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 19])])
+        .setup(|e, c| {
+            let file = member_case(e, c)[0];
+            e.mem.set_u32(file + 0x10, c.word(1));
+            vec![file, 5, 3]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c060, member::open_compressed(Ptr, u8, u8) -> bool))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 19])])
+        .setup(|e, c| {
+            let file = member_case(e, c)[0];
+            e.mem.set_u32(file + 0x10, c.word(1));
+            vec![file, 5, 3]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn member_position() {
+    Diff::new(entry!(0x00af_b670, member::seek(Ptr, u32, u32)))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[
+            Input::Of(&[0, 2, 5, 10, 40, 41, 80, 0x8000_0000, 0xffff_fffd]),
+            Input::Of(&[0, 1, 2, 7]),
+        ])
+        .setup(|e, c| vec![member_file(e, 32).0, c.word(0), c.word(1)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_bc70, member::transfer_30(Ptr, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[u32::MAX, 8]), Input::Of(&[u32::MAX, 21, 31])])
+        .setup(|e, c| {
+            let (file, owner) = member_file(e, 32);
+            e.mem.set_u32(file + 0x38, c.word(0));
+            e.mem.set_u32(owner + 0x38, c.word(1));
+            vec![file, filled(e, 48), 77]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_bde0, member::transfer_2c(Ptr, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[u32::MAX, 8]), Input::Of(&[u32::MAX, 21, 31])])
+        .setup(|e, c| {
+            let (file, owner) = member_file(e, 32);
+            e.mem.set_u32(file + 0x38, c.word(0));
+            e.mem.set_u32(owner + 0x38, c.word(1));
+            vec![file, filled(e, 48), 77]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn member_reads() {
+    Diff::new(entry!(0x00af_b7a0, member::read_at(Ptr, Ptr, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[
+            Input::Of(&[0, 11, 16, 19, 123, 0x7fff_fffb]),
+            Input::Of(&[0, 2, 3, 5, 16, 45]),
+            Input::Of(&[0, 4, 64]),
+            Input::Of(&[0, 2]),
+        ])
+        .setup(|e, c| {
+            let (file, owner) = member_file(e, c.word(2));
+            e.mem.set_u32(file + 0x15c, c.word(0));
+            if c.word(0) == 0x7fff_fffb {
+                e.mem.set_u32(owner + 0x1c, 0x8000_0004);
+                e.mem.set_u32(owner + 0x154, u32::MAX);
+            }
+            vec![file, filled(e, 64), c.word(1), c.word(3)]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_bbf0, member::read(Ptr, Ptr, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[2, 64]), Input::Of(&[0, 5, 6, 21, 29, 48])])
+        .setup(|e, c| vec![member_file(e, c.word(0)).0, filled(e, 64), c.word(1)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_bf80, member::read_callback(Ptr, Ptr, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[Input::Of(&[2, 64]), Input::Of(&[0, 5, 6, 21, 29, 48])])
+        .setup(|e, c| vec![member_file(e, c.word(0)).0, filled(e, 64), c.word(1)])
+        .run()
+        .assert_same();
+}
+fn constructor_args(e: &mut Engine, c: &Case) -> Vec<u32> {
+    let (file, owner) = member_file(e, 32);
+    let buffer = e.mem.u32(owner + 0x20);
+    e.mem.set_u32(owner + 0x14, 32);
+    e.mem.set_u32(owner + 0x1c, 48);
+    e.mem.set_u32(owner + 0x16c, c.word(0));
+    let at = if c.word(0) != 0 {
+        e.mem.write(buffer, b"\x03abc");
+        buffer + 4
+    } else {
+        buffer
+    };
+    e.mem.set_u32(at, c.word(1));
+    let name = if c.word(2) == 0 {
+        0
+    } else {
+        text(e, b"data.bin")
+    };
+    vec![file, name, owner, 16, 24, c.word(3)]
+}
+#[test]
+fn member_construction() {
+    Diff::new(entry!(0x00af_b300, member::construct(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[
+            Input::Of(&[0, 0x100]),
+            Input::Of(&[6, 41]),
+            Input::Flag,
+            Input::Of(&[0, u32::MAX]),
+        ])
+        .setup(constructor_args)
+        .run()
+        .assert_same();
+
+    Diff::new(
+        entry!(0x00af_c430, member::construct_compressed(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
+    )
+    .family(&archives::ARCHIVES)
+    .goes_by_address(CRT_BY_ADDRESS)
+    .goes_by_address(MEMBER_CALLS)
+    .inputs(&[
+        Input::Of(&[0, 0x100]),
+        Input::Of(&[6, 41]),
+        Input::Flag,
+        Input::Of(&[0, u32::MAX]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        let args = constructor_args(e, c);
+        let status = c.word(4);
+        e.register_double(0x00b4_3fe0, move |e, a| {
+            assert_eq!(a[2], 0x38);
+            assert_eq!(e.mem.u32(a[0] + 0x1c), a[0] + 0x38);
+            ret(status)
+        });
+        args
+    })
+    .run()
+    .assert_same();
+}
+fn inflate_args(e: &mut Engine, c: &Case) -> Vec<u32> {
+    let (file, _) = member_file(e, 32);
+    let status = c.word(0);
+    let mut rounds = 0;
+    e.register_double(0x00b4_4000, move |e, a| {
+        rounds += 1;
+        assert!(rounds <= 12);
+        assert_eq!(a[1], 2);
+        let z = a[0];
+        let left = e.mem.u32(z + 4);
+        let space = e.mem.u32(z + 16);
+        let n = if status == 1 && rounds > 1 {
+            0
+        } else {
+            space.min(left)
+        };
+        let dst = e.mem.u32(z + 12);
+        for i in 0..n {
+            e.mem.set_u8(dst + i, (rounds * 17 + i) as u8);
+        }
+        e.mem.set_u32(z + 4, left - n);
+        e.mem.set_u32(z + 12, dst + n);
+        e.mem.set_u32(z + 16, space - n);
+        ret(status)
+    });
+    if c.word(3) != 0 {
+        e.mem.set_u32(file + 0x170, 6);
+        e.mem.set_u32(file + 0x18, 8);
+    }
+    let dst = if c.word(2) == 0 { 0 } else { filled(e, 48) };
+    vec![file, dst, c.word(1)]
+}
+#[test]
+fn member_inflate() {
+    Diff::new(entry!(0x00af_c0e0, member::read_compressed(Ptr, Ptr, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 0xffff_fffe, 0xffff_fffd, 0xffff_fffc]),
+            Input::Of(&[0, 2, 4, 7, 12, 21]),
+            Input::Flag,
+            Input::Flag,
+        ])
+        .setup(inflate_args)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c660, member::inflate_callback(Ptr, Ptr, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .goes_by_address(MEMBER_CALLS)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 0xffff_fffe, 0xffff_fffd, 0xffff_fffc]),
+            Input::Of(&[0, 2, 4, 7, 12, 21]),
+            Input::Flag,
+            Input::Flag,
+        ])
+        .setup(inflate_args)
         .run()
         .assert_same();
 }

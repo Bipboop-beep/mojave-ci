@@ -37,8 +37,10 @@ pub mod finder;
 pub mod invalidation;
 pub mod lookup;
 pub mod loose;
+pub mod member;
 pub mod opening;
 pub mod paths;
+pub mod records;
 pub mod registry;
 pub mod search_paths;
 pub mod settings;
@@ -64,6 +66,45 @@ pub static ARCHIVES: Family = Family {
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
+        entry!(0x00af_bfa0, member::set_swap(Ptr, bool)),
+        entry!(0x00af_c620, member::set_compressed_swap(Ptr, bool)),
+        entry!(0x00af_bc70, member::transfer_30(Ptr, u32, u32) -> u32),
+        entry!(0x00af_bde0, member::transfer_2c(Ptr, u32, u32) -> u32),
+        entry!(0x00af_b780, member::size(Ptr) -> u32),
+        entry!(0x00af_c0a0, member::unpacked_size(Ptr) -> u32),
+        entry!(0x00af_c0c0, member::unpacked_length(Ptr) -> u32),
+        entry!(0x00af_bf60, member::attached(Ptr) -> bool),
+        entry!(0x00af_c410, member::compressed_attached(Ptr) -> bool),
+        entry!(0x00af_b5f0, member::open(Ptr, u8, u8) -> bool),
+        entry!(0x00af_c060, member::open_compressed(Ptr, u8, u8) -> bool),
+        entry!(0x00af_b670, member::seek(Ptr, u32, u32)),
+        entry!(0x00af_b520, member::destroy(Ptr)),
+        entry!(0x00af_bfe0, member::destroy_compressed(Ptr)),
+        entry!(0x00af_b7a0, member::read_at(Ptr, Ptr, u32, u32) -> u32),
+        entry!(0x00af_bbf0, member::read(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_bf80, member::read_callback(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_c660, member::inflate_callback(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_b300, member::construct(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00af_c430, member::construct_compressed(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00af_c0e0, member::read_compressed(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_c720, records::destroy_pointer(Ptr)),
+        entry!(0x00af_c770, records::copy_pointer(Ptr, Ptr) -> Ptr),
+        entry!(0x00af_d1b0, records::assign(Ptr, u32) -> Ptr),
+        entry!(0x00af_c7f0, records::destroy_list(Ptr)),
+        entry!(0x00af_c880, records::insert_before(Ptr, Ptr)),
+        entry!(0x00af_cc10, records::append(Ptr, Ptr)),
+        entry!(0x00af_c960, records::remove(Ptr, Ptr)),
+        entry!(0x00af_caf0, records::clear(Ptr)),
+        entry!(0x00af_c680, records::delete_archive(Ptr, u32) -> Ptr),
+        entry!(0x00af_ce80, records::delete_reference(u32, u32) -> Ptr),
+        entry!(0x00af_cce0, records::init_hash_array(Ptr) -> Ptr),
+        entry!(0x00af_cdc0, records::destroy_hash_array(Ptr) -> u32),
+        entry!(0x00af_ce90, records::compare(Ptr, Ptr) -> i32),
+        entry!(0x00af_cf00, records::compare_name(Ptr, Ptr) -> i32),
+        entry!(0x00af_b170, records::name_mode(Ptr, u8, u32) -> u8),
+        entry!(0x00af_d020, records::keeps_names(Ptr) -> bool),
+        entry!(0x00af_d8b0, records::init_header(Ptr) -> Ptr),
+        entry!(0x00af_a8e0, records::collision(Ptr, Ptr, Ptr, u32) -> u32),
         entry!(0x00b0_1510, loose::object_exists(u32, u32) -> u8),
         entry!(0x00b0_1af0, loose::exists(u32) -> u8),
         entry!(0x00b0_1b60, loose::last_write(u32, u32) -> u8),

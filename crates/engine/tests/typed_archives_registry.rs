@@ -6,8 +6,7 @@
 //! pointers at `011f8190` and the hash arrays at `011f8168` / `011f816c`.
 //!
 //! What stands in: the synchronisation imports and `DeleteThis` (as in `typed_archives.rs`), the
-//! CRT string functions the walks compare and copy with and `_splitpath_s`, the list and
-//! `NiPointer` methods, the memory manager, each archive's lookups (answering from words of the
+//! CRT string functions the walks compare and copy with and `_splitpath_s`, the memory manager, each archive's lookups (answering from words of the
 //! archive the test sets), the file finder's two tests and `_access`, `NiFile`'s constructor, and
 //! the invalidation file's `Open`, `GetLine` and `ReadF` (in `BSFile`'s vtable). Each logs its
 //! words; the answers vary with the case. The path trim and hash, the file finder, the file
@@ -18,7 +17,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::archives::{self, find_file, invalidation, registry};
+use engine_typed::archives::{self, find_file, invalidation, records, registry};
 
 /// The CRT functions the typed code calls with `typed_call!` (the CRT family is not named here,
 /// so they go by address to their translations or the stand-ins).
@@ -51,11 +50,6 @@ const STRCPY_S: u32 = 0x00ec_65a6;
 const STRSTR: u32 = 0x00ec_7750;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
-const LIST_ADD_TAIL: u32 = 0x00af_cc10;
-const LIST_REMOVE: u32 = 0x00af_c960;
-const LIST_REMOVE_ALL: u32 = 0x00af_caf0;
-const LIST_DESTRUCTOR: u32 = 0x00af_c7f0;
-const POINTER_ASSIGN: u32 = 0x00af_d1b0;
 const STRLEN: u32 = 0x00ec_6130;
 const STRCAT_S: u32 = 0x00ec_6bd2;
 const TOLOWER: u32 = 0x00ec_67aa;
@@ -74,13 +68,10 @@ const DATA_PREFIX_LOWER: u32 = 0x010a_4828;
 /// the deleting destructor, `Open`, `GetLine` and `ReadF` (which the plain read calls).
 const BSFILE_VTABLE: u32 = 0x010a_4764;
 const NI_FILE_CONSTRUCT: u32 = 0x00aa_14b0;
-/// `00afce90`, the 8-byte hash compare the translated searches call as plain Rust.
-const HASH_COMPARE: u32 = 0x00af_ce90;
 /// The `"\\"` `00af5ab0` looks for.
 const TEXT_BACKSLASH: u32 = 0x010a_445c;
 const VALID_FILE: u32 = 0x00af_b2a0;
 const ON_DISK: u32 = 0x00af_b190;
-const HASH_ARRAY_CONSTRUCTOR: u32 = 0x00af_cce0;
 /// The trim and the path hash, which the setup runs translated to key the archives' tables.
 const TRIM: u32 = 0x00b0_14b0;
 const HASH_PATH: u32 = 0x00af_d270;
@@ -102,10 +93,8 @@ const KNOBS: u32 = 0x0301_0000;
 /// 5 `_access` failing, 6 the invalidation file's `Open` answer, 7 its line count, 8 its next
 /// line's index.
 const SEED: u32 = 0;
-const NULL_TEMPORARY: u32 = 1;
 const FAILING_ALLOCATION: u32 = 2;
 const ALLOCATIONS: u32 = 3;
-const EMPTY_CLEARS_LIST: u32 = 4;
 const ACCESS_FAILS: u32 = 5;
 const OPEN_ANSWER: u32 = 6;
 const LINE_COUNT: u32 = 7;
@@ -197,66 +186,6 @@ fn put_string(e: &mut Engine, s: &str) -> u32 {
     }
     e.mem.set_u8(at + s.len() as u32, 0);
     at
-}
-
-/// The list's append (`00afcc10`, tag 12) or remove (`00afc960`): logs the archive in the
-/// temporary, appends or removes it, and nulls the temporary when the knob says.
-fn list_method(e: &mut Engine, tag: u32, a: &[u32]) -> Ret {
-    let held = e.mem.u32(a[1]);
-    log(e, tag, a[0], held);
-    if held != 0 {
-        if tag == 12 {
-            append(e, a[0], held);
-        } else {
-            unlink(e, a[0], held);
-        }
-    }
-    if knob(e, NULL_TEMPORARY) != 0 {
-        e.mem.set_u32(a[1], 0);
-    }
-    ret(0)
-}
-
-/// `00afcc10`: the archive into the last node when it is empty (`00afccce`), else into a new node
-/// after it (`00afccc2`).
-fn append(e: &mut Engine, list: u32, held: u32) {
-    let mut node = list;
-    while e.mem.u32(node + 4) != 0 {
-        node = e.mem.u32(node + 4);
-    }
-    if e.mem.u32(node) == 0 {
-        e.mem.set_u32(node, held);
-        return;
-    }
-    let added = e.mem.alloc(8);
-    e.mem.set_u32(added, held);
-    e.mem.set_u32(added + 4, 0);
-    e.mem.set_u32(node + 4, added);
-}
-
-/// `00afc960`: unlinks the first node holding the archive; the head takes its next node's archive
-/// and link (`00afca1d`), or holds none when it is the only node.
-fn unlink(e: &mut Engine, list: u32, held: u32) {
-    let mut previous = list;
-    let mut node = list;
-    while node != 0 && e.mem.u32(node) != held {
-        previous = node;
-        node = e.mem.u32(node + 4);
-    }
-    if node == 0 {
-        return;
-    }
-    if node != list {
-        e.mem.set_u32(previous + 4, e.mem.u32(node + 4));
-        return;
-    }
-    let next = e.mem.u32(list + 4);
-    if next == 0 {
-        e.mem.set_u32(list, 0);
-    } else {
-        e.mem.set_u32(list + 4, e.mem.u32(next + 4));
-        e.mem.set_u32(list, e.mem.u32(next));
-    }
 }
 
 /// The extension table's rows, in `_stricmp` order.
@@ -372,24 +301,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(DEALLOCATE, |e, a| {
         log(e, 11, a[0], a[1]);
         ret(0)
-    });
-    e.register(LIST_ADD_TAIL, |e, a| list_method(e, 12, a));
-    e.register(LIST_REMOVE, |e, a| list_method(e, 13, a));
-    e.register(LIST_REMOVE_ALL, |e, a| {
-        log(e, 14, a[0], 0);
-        if knob(e, EMPTY_CLEARS_LIST) != 0 {
-            e.mem.set_u32(LIST, 0);
-        }
-        ret(0)
-    });
-    e.register(LIST_DESTRUCTOR, |e, a| {
-        log(e, 15, a[0], 0);
-        ret(0)
-    });
-    e.register(POINTER_ASSIGN, |e, a| {
-        log(e, 16, a[0], a[1]);
-        e.mem.set_u32(a[0], a[1]);
-        ret(a[0])
     });
     e.register(DELETING_DESTRUCTOR, |e, a| {
         log(e, 17, a[0], a[1]);
@@ -615,10 +526,14 @@ fn pointer_rows(e: &mut Engine, world: &[u32], mask: u32) {
 
 fn hash_array_table(e: &mut Engine) -> u32 {
     let table = e.mem.alloc(16);
+    install_hash_table(e, table);
+    table
+}
+
+fn install_hash_table(e: &mut Engine, table: u32) {
     e.mem.set_u32(table, DELETING_DESTRUCTOR);
     e.mem.set_u32(table + 4, 0x00ff_1018);
     e.mem.set_u32(table + 12, 0x00ff_101c);
-    table
 }
 
 /// A hash array object with `count` blocks (its vtable's slot 0 the deleting destructor).
@@ -671,20 +586,18 @@ fn find_by_name() {
         .assert_same();
 }
 
-/// `00af5480` with each archive, the dying one and null, with and without a list, the list's
-/// method nulling its temporary or not.
+/// `00af5480` with each archive, the dying one and null, with and without a list.
 #[test]
 fn add() {
     Diff::new(entry!(0x00af_5480, registry::add(u32)))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Flag, Input::Flag])
+        .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Flag])
         .setup(|e, case| {
             let world = world(e, 0);
             if case.word(1) == 0 {
                 e.mem.set_u32(LIST, 0);
             }
-            set_knob(e, NULL_TEMPORARY, case.word(2));
             vec![pick(&world, case.word(0))]
         })
         .run()
@@ -702,19 +615,13 @@ fn remove() {
     Diff::new(entry!(0x00af_5550, registry::remove(u32) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .inputs(&[
-            Input::Of(&[0, 2, 4, 5]),
-            Input::Flag,
-            Input::Of(ROW_MASKS),
-            Input::Flag,
-        ])
+        .inputs(&[Input::Of(&[0, 2, 4, 5]), Input::Flag, Input::Of(ROW_MASKS)])
         .setup(|e, case| {
             let world = world(e, 0);
             pointer_rows(e, &world, case.word(2));
             if case.word(1) == 0 {
                 e.mem.set_u32(LIST, 0);
             }
-            set_knob(e, NULL_TEMPORARY, case.word(3));
             vec![pick(&world, case.word(0))]
         })
         .run()
@@ -722,19 +629,13 @@ fn remove() {
     Diff::new(entry!(0x00af_56d0, registry::remove_if_listed(u32) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .inputs(&[
-            Input::Of(&[0, 2, 4, 5]),
-            Input::Flag,
-            Input::Of(ROW_MASKS),
-            Input::Flag,
-        ])
+        .inputs(&[Input::Of(&[0, 2, 4, 5]), Input::Flag, Input::Of(ROW_MASKS)])
         .setup(|e, case| {
             let world = world(e, 0);
             pointer_rows(e, &world, case.word(2));
             if case.word(1) == 0 {
                 e.mem.set_u32(LIST, 0);
             }
-            set_knob(e, NULL_TEMPORARY, case.word(3));
             vec![pick(&world, case.word(0))]
         })
         .run()
@@ -779,7 +680,7 @@ fn remove_by_name() {
 /// The hash-array counts: none (no array), an empty array, one block, three.
 const ARRAY_COUNTS: &[u32] = &[u32::MAX, 0, 1, 3];
 
-/// `00af5820` with and without a list (its emptying clearing the head or not), each hash array
+/// `00af5820` with and without a list, each hash array
 /// absent, empty or holding blocks, and the pointer rows set or not.
 #[test]
 fn shut_down() {
@@ -788,21 +689,19 @@ fn shut_down() {
         .goes_by_address(CRT_BY_ADDRESS)
         .inputs(&[
             Input::Flag,
-            Input::Flag,
             Input::Of(ARRAY_COUNTS),
             Input::Of(ARRAY_COUNTS),
             Input::Of(&[0, 0x5_5555]),
         ])
         .setup(|e, case| {
             let world = world(e, 0);
-            pointer_rows(e, &world, case.word(4));
+            pointer_rows(e, &world, case.word(3));
             if case.word(0) == 0 {
                 e.mem.set_u32(LIST, 0);
             }
-            set_knob(e, EMPTY_CLEARS_LIST, case.word(1));
             for (holder, count) in [
-                (FILE_HASHES, case.word(2)),
-                (DIRECTORY_HASHES, case.word(3)),
+                (FILE_HASHES, case.word(1)),
+                (DIRECTORY_HASHES, case.word(2)),
             ] {
                 if count != u32::MAX {
                     let array = hash_array(e, count);
@@ -902,15 +801,8 @@ fn invalidation_file(e: &mut Engine, lines: u32, opens: u32) {
         e.mem.set_u8(a[1], b'\n');
         ret(knob(e, SEED) & 1)
     });
-    e.register(HASH_ARRAY_CONSTRUCTOR, |e, a| {
-        log(e, 34, a[0], 0);
-        let table = hash_array_table(e);
-        e.mem.set_u32(a[0], table);
-        for i in 1..4 {
-            e.mem.set_u32(a[0] + 4 * i, 0);
-        }
-        ret(a[0])
-    });
+    e.map(0x010a_4000, 0x1000);
+    install_hash_table(e, 0x010a_469c);
     e.register(0x00ff_1018, |e, a| ret(e.mem.alloc(4 * a[1])));
     e.register(0x00ff_101c, |e, a| {
         let words = e.mem.bytes(a[1], 4 * e.mem.u32(a[0] + 8));
@@ -1047,7 +939,6 @@ fn archive_of_path() {
     Diff::new(entry!(0x00af_6160, find_file::archive_of(Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HASH_COMPARE])
         .inputs(&[
             Input::Of(TYPES),
             Input::Of(SEEDS),
@@ -1063,7 +954,6 @@ fn archive_of_path() {
     Diff::new(entry!(0x00af_6320, find_file::has_file(Ptr, u32) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HASH_COMPARE])
         .inputs(&[
             Input::Of(TYPES),
             Input::Of(SEEDS),
@@ -1084,7 +974,6 @@ fn get_file() {
     Diff::new(entry!(0x00af_5fa0, find_file::get_file(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HASH_COMPARE])
         .inputs(&[
             Input::Of(TYPES),
             Input::Of(SEEDS),
@@ -1119,7 +1008,6 @@ fn file_of_entry() {
     Diff::new(entry!(0x00af_6340, find_file::file_of_entry(u32, Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HASH_COMPARE])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 7]),
@@ -1148,7 +1036,6 @@ fn entry_in_slot() {
     Diff::new(entry!(0x00af_6430, find_file::entry_in_slot(u32, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HASH_COMPARE])
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 8]),
             Input::Of(ROW_MASKS),
@@ -1173,7 +1060,6 @@ fn entry_of_type() {
     Diff::new(entry!(0x00af_6540, find_file::entry_of_type(u8, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HASH_COMPARE])
         .inputs(&[
             Input::Of(&[0, 1, 4, 15, 16, 36, 0x100]),
             Input::Of(SEEDS),
@@ -1222,21 +1108,28 @@ fn counted() -> Engine {
 #[test]
 fn loop_counts() {
     let mut e = counted();
-    world(&mut e, 0);
+    let all = world(&mut e, 0);
+    pointer_rows(&mut e, &all, 0x3_ffff);
     let files = hash_array(&mut e, 3);
     let directories = hash_array(&mut e, 2);
     e.mem.set_u32(FILE_HASHES, files);
     e.mem.set_u32(DIRECTORY_HASHES, directories);
     registry::shut_down(&mut e);
-    assert_eq!(logged(&e, 11), 3 + 2 + 1, "blocks and the list node freed");
-    assert_eq!(logged(&e, 16), 18, "row pointers cleared");
+    assert_eq!(logged(&e, 11), 3 + 2 + 6, "blocks and all list nodes freed");
+    for i in 0..18 {
+        assert_eq!(e.mem.u32(POINTER_ROWS + 4 * i), 0);
+    }
 
     let mut e = counted();
     let world_b = world(&mut e, 0);
     pointer_rows(&mut e, &world_b, 0x7_ffff);
     assert!(registry::remove(&mut e, world_b[0]));
     // Row 0 holds world[0] at slots 0 and 5, row 1 at slot 3 and 8, and 011f8188.
-    assert_eq!(logged(&e, 16), 5, "pointers to the archive cleared");
+    for i in [0, 5, 12, 17] {
+        assert_eq!(e.mem.u32(POINTER_ROWS + 4 * i), 0);
+    }
+    assert_eq!(e.mem.u32(POINTER_SINGLE), 0);
+    assert_eq!(e.mem.u32(POINTER_ROWS + 4), world_b[1]);
 
     let mut e = counted();
     let world_d = world(&mut e, 0);
@@ -1257,7 +1150,7 @@ fn loop_counts() {
         3,
         "directory hashes"
     );
-    assert_eq!(logged(&e, 34), 2, "each array made once");
+    assert_ne!(e.mem.u32(FILE_HASHES), e.mem.u32(DIRECTORY_HASHES));
 
     let mut e = counted();
     let world_c = world(&mut e, 0);
@@ -1271,4 +1164,140 @@ fn loop_counts() {
     );
     assert_eq!(logged(&e, 3), 5, "every listed archive held once");
     assert_eq!(logged(&e, 4), 5, "and released once");
+}
+
+fn pointer_case(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
+    let entries = world(e, 0);
+    let node = list(e, &[pick(&entries, c.word(0))]);
+    let slot = e.mem.alloc(4);
+    e.mem.set_u32(slot, pick(&entries, c.word(1)));
+    vec![node, slot]
+}
+
+#[test]
+fn archive_pointers() {
+    Diff::new(entry!(0x00af_c770, records::copy_pointer(Ptr, Ptr) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 1, 5])])
+        .setup(pointer_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_d1b0, records::assign(Ptr, u32) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 5]), Input::Of(&[0, 1, 5])])
+        .setup(|e, c| {
+            let mut v = pointer_case(e, c);
+            v[1] = e.mem.u32(v[1]);
+            v
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c720, records::destroy_pointer(Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 5])])
+        .setup(|e, c| {
+            let rows = world(e, 0);
+            vec![list(e, &[pick(&rows, c.word(0))])]
+        })
+        .run()
+        .assert_same();
+}
+
+fn nodes(e: &mut Engine, c: &engine_core::typed::diff::Case) -> u32 {
+    let rows = world(e, 0);
+    match c.word(0) {
+        0 => list(e, &[0]),
+        1 => list(e, &rows[..1]),
+        _ => list(e, &rows[..3]),
+    }
+}
+
+#[test]
+fn list_nodes() {
+    Diff::new(entry!(0x00af_c7f0, records::destroy_list(Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| vec![nodes(e, c)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_caf0, records::clear(Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| vec![nodes(e, c)])
+        .run()
+        .assert_same();
+}
+fn list_case(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
+    let head = nodes(e, c);
+    let slot = e.mem.alloc(4);
+    let entry = match c.word(1) {
+        0 => 0,
+        1 => e.mem.u32(head),
+        2 if c.word(0) == 3 => e.mem.u32(e.mem.u32(head + 4)),
+        _ => archive(e, 2, 1, "extra.bsa", 0),
+    };
+    e.mem.set_u32(slot, entry);
+    vec![head, slot]
+}
+#[test]
+fn list_edits() {
+    Diff::new(entry!(0x00af_c960, records::remove(Ptr, Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3])])
+        .setup(list_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_c880, records::insert_before(Ptr, Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3])])
+        .setup(list_case)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_cc10, records::append(Ptr, Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3]), Input::Flag])
+        .setup(|e, c| {
+            let args = list_case(e, c);
+            set_knob(e, FAILING_ALLOCATION, c.word(2));
+            args
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn hash_arrays() {
+    Diff::new(entry!(0x00af_cce0, records::init_hash_array(Ptr) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .setup(|e, _| {
+            let block = e.mem.alloc(16);
+            e.mem.write(block, &[0x6b; 16]);
+            vec![block]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_cdc0, records::destroy_hash_array(Ptr) -> u32))
+        .family(&archives::ARCHIVES)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            e.map(0x010a_4000, 0x1000);
+            e.mem.set_u32(0x010a_46a4, 0x00ff_1060);
+            e.register(0x00ff_1060, |e, a| {
+                e.mem.set_u32(a[1], 0xdead_1234);
+                ret(0)
+            });
+            let array = hash_array(e, 3);
+            if c.word(0) == 0 {
+                e.mem.set_u32(array + 4, 0);
+            }
+            vec![array]
+        })
+        .run()
+        .assert_same();
 }
