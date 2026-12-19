@@ -1345,9 +1345,17 @@ pub fn start_menu_populate_save_load_list_box(e: &mut Engine, this: Ptr) {
             engine_core::typed::leaf::same_word(e, node)
         );
         let entry = e.mem.u32(slot);
-        e.call(
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
             0x007d_7da0,
-            &args![this.byte_add(LIST_SAVE_LOAD), entry, 0u32, 0u32, 0u32],
+            crate::interface::menu_lists::file_entry_add_item(
+                e,
+                crate::word_as(this.byte_add(LIST_SAVE_LOAD)),
+                crate::word_as(entry),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

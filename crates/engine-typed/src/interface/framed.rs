@@ -2780,12 +2780,18 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
     const FLAG_LOADING_SAVEGAMES: u32 = 0x0010_0000;
     let list = this.byte_add(LIST_SAVE_LOAD);
     if e.call(0x007d_6e70, &args![list]).bool() {
-        let item = e
-            .call(
-                0x007d_7da0,
-                &args![list, 0u32, 0u32, 0u32, NEW_SAVE_TEMPLATE],
+        let item = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_7da0,
+            crate::interface::menu_lists::file_entry_add_item(
+                e,
+                crate::word_as(list),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(NEW_SAVE_TEMPLATE)
             )
-            .ptr::<()>();
+        );
         let text = component_setting_text(e, SETTING);
         component_set_string(e, item, TRAIT_0FC4, text, true);
         let enabled_trait = e.mem.u32(this.byte_add(ENABLED_TRAIT).addr());
@@ -2805,7 +2811,11 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
         component_set_int_2(e, back_button, TRAIT_0FAF, 0);
         component_set_flag_2(e, this, FLAG_LOADING_SAVEGAMES, true);
     } else {
-        e.call(0x007d_8450, &args![list, 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_8450,
+            crate::interface::menu_lists::filter_files(e, crate::word_as(list), 0u32)
+        );
         e.inline_helper().call(0x007d_3c70, &args![this]);
     }
 }

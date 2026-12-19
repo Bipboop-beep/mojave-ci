@@ -226,10 +226,9 @@ const RESET_OPTIONS_CALLBACK: u32 = 0x007c_fdc0;
 const SET_KEY_LABEL_CALLBACK: u32 = 0x007c_fe40;
 const APPLY_USER_OPTIONS: u32 = 0x007d_3aa0;
 const SAVE_LOAD_LIST_FIRST_TILE: u32 = 0x007d_6e90;
-const SAVE_LOAD_LIST_REMOVE_TILE: u32 = 0x007d_8040;
-const SAVE_LOAD_LIST_REMOVE_AT: u32 = 0x007d_80f0;
+
 const SAVE_LOAD_LIST_DATA_AT: u32 = 0x007d_86c0;
-const SAVE_LOAD_LIST_ITEM_COUNT: u32 = 0x007d_87b0;
+
 const FORMAT_GLOW_BUTTON: u32 = 0x0107_6ee4;
 const FORMAT_NUMBER: u32 = 0x0102_0764;
 const FORMAT_SAVE_COUNT: u32 = 0x0107_6fb0;
@@ -313,7 +312,7 @@ const LEVEL_UP_MENU_ME: u32 = 0x011d_9fdc;
 const LEVEL_UP_PLAYER: u32 = 0x011d_ea3c;
 const LIKENESS_FORMAT: u32 = 0x0107_29b4;
 const LINE_INTERVAL_SETTINGS: [u32; 3] = [0x011d_3dc0, 0x011d_4e4c, 0x011d_3510];
-const LIST_BOX_ADD_ITEM: u32 = 0x007d_6ff0;
+
 const LIST_BOX_IS_ENABLED: u32 = 0x007d_7580;
 const AVAILABLE_PERKS_COUNT: u32 = 0x005a_e380;
 const LOADING_BYTE: u32 = 0x011a_0294;
@@ -2512,12 +2511,19 @@ fn start_menu_create_inner_body(
             )
         };
         if in_main_list {
-            item = e
-                .call(
-                    LIST_BOX_ADD_ITEM,
-                    &args![this.byte_add(0x84), option, 0u32, 0u32, 0u32],
+            item = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007d_6ff0,
+                crate::interface::menu_lists::option_add_item(
+                    e,
+                    crate::word_as(this.byte_add(0x84)),
+                    crate::word_as(option),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
                 )
-                .u32();
+            )
+            .addr();
         } else if engine_core::typed_call!(
             crate::interface::FAMILY,
             0x007c_c5d0,
@@ -2527,12 +2533,19 @@ fn start_menu_create_inner_body(
                 4u32
             )
         ) {
-            item = e
-                .call(
-                    LIST_BOX_ADD_ITEM,
-                    &args![this.byte_add(0xb4), option, 0u32, 0u32, 0u32],
+            item = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007d_6ff0,
+                crate::interface::menu_lists::option_add_item(
+                    e,
+                    crate::word_as(this.byte_add(0xb4)),
+                    crate::word_as(option),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
                 )
-                .u32();
+            )
+            .addr();
         }
         let choose = e.mem.u32(option + 8);
         if choose == CHOOSE_DOWNLOADS {
@@ -8115,12 +8128,7 @@ pub fn populate_keyboard_controls(e: &mut Engine, this: Ptr<StartMenu>) {
                     engine_core::typed_call!(crate::interface::FAMILY, 0x007c_e620, crate::interface::lifecycle::startmenu_option(e, crate::word_as(Ptr::<()>::new(block)), crate::word_as(text), crate::word_as(CONTROL_CHOOSE), crate::word_as(index))).addr()
                 };
                 let label = e.mem.u32(option + 4);
-                let item = e
-                    .call(
-                        LIST_BOX_ADD_ITEM,
-                        &args![options, option, label, 0u32, TEXT_ITEM_TEMPLATE],
-                    )
-                    .u32();
+                let item = engine_core::typed_call!(crate::interface::FAMILY,0x007d_6ff0,crate::interface::menu_lists::option_add_item(e,crate::word_as(options),crate::word_as(option),crate::word_as(label),crate::word_as(0u32),crate::word_as(TEXT_ITEM_TEMPLATE))).addr();
                 let setting = e.mem.u32(OPTION_LABELS + 4 * index);
                 let text = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(setting)));
                 engine_core::typed_call!(crate::interface::FAMILY, 0x0070_7e10, crate::interface::interface_cpp_p2::fn_00707e10(e, crate::word_as(item), crate::word_as(text)));
@@ -8984,7 +8992,11 @@ pub fn delete_highlighted_save(e: &mut Engine) {
         crate::save::manager_ops::bgssaveloadmanager_remove_save_game(e, crate::word_as(entry))
     );
     let item = e.vcall(list, 4, &args![]).u32();
-    e.call(SAVE_LOAD_LIST_REMOVE_TILE, &args![list, item]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007d_8040,
+        crate::interface::menu_lists::remove_file_tile(e, Ptr::new(list), item)
+    );
     typed_call!(crate::interface::FAMILY, 0x007d_0e40, crate::interface::menu_selection::start_choose_back(e); inline);
     let mut remaining: i32 = -1;
     let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -8993,7 +9005,12 @@ pub fn delete_highlighted_save(e: &mut Engine) {
         crate::interface::menu_lists::file_entry_count_unfiltered(e, crate::word_as(list))
     ))
     .u32();
-    let limit = e.call(SAVE_LOAD_LIST_ITEM_COUNT, &args![list]).u32();
+    let limit = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x007d_87b0,
+        crate::interface::menu_lists::file_visible_rows(e, crate::word_as(list))
+    ))
+    .u32();
     if count == 0 {
         let menu = start_menu_global(e);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d62e0, crate::interface::control::startmenu_invoke_save_load_list_set_enabled(e, crate::word_as(menu)); registers menu);
@@ -9077,9 +9094,15 @@ pub fn delete_highlighted_save(e: &mut Engine) {
                                 ) != 0);
                             if drop_it {
                                 let menu = start_menu_global(e);
-                                e.call(
-                                    SAVE_LOAD_LIST_REMOVE_AT,
-                                    &args![menu.byte_add(0x174), i, 0u32],
+                                typed_call!(
+                                    crate::interface::FAMILY,
+                                    0x007d_80f0,
+                                    crate::interface::menu_lists::remove_file_at(
+                                        e,
+                                        crate::word_as(menu.byte_add(0x174)),
+                                        crate::word_as(i),
+                                        0u8
+                                    )
                                 );
                                 remaining = remaining.wrapping_sub(1);
                             }

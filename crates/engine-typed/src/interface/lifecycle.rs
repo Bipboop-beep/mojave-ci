@@ -759,7 +759,11 @@ pub fn startmenu_query_file_entry_load_data_5(e: &mut Engine, this: Ptr) -> u32 
 pub fn list_box_option_sort(e: &mut Engine, this: Ptr, argument: u32) {
     const OFFSET_4: u32 = 4;
     e.call(0x0083_fd60, &args![this.byte_add(OFFSET_4), argument]);
-    e.call(0x007d_8f10, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_8f10,
+        crate::interface::menu_lists::option_synchronize(e, this)
+    );
 }
 
 // Typed from 007d9f90

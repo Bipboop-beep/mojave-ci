@@ -2723,7 +2723,11 @@ pub fn list_box_option_ptr_destruct(e: &mut Engine, this: Ptr) {
     const OPTION_LIST_BOX_VTABLE: u32 = 0x0107_706c;
     const FIELD_4: u32 = 4;
     e.mem.set_u32(this.addr(), OPTION_LIST_BOX_VTABLE);
-    e.call(0x007d_7290, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7290,
+        crate::interface::menu_lists::option_remove_all(e, this)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_11c0,
@@ -2750,7 +2754,11 @@ pub fn list_box_file_entry_destruct(e: &mut Engine, this: Ptr) {
     const FILE_ENTRY_LIST_BOX_VTABLE: u32 = 0x0107_7094;
     const FIELD_4: u32 = 4;
     e.mem.set_u32(this.addr(), FILE_ENTRY_LIST_BOX_VTABLE);
-    e.call(0x007d_81f0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_81f0,
+        crate::interface::menu_lists::file_entry_remove_all(e, this)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_11c0,
@@ -2767,7 +2775,11 @@ pub fn list_box_file_entry_destruct(e: &mut Engine, this: Ptr) {
 pub fn list_box_file_entry_sort(e: &mut Engine, this: Ptr, argument: u32) {
     const FIELD_4: u32 = 4;
     e.call(0x0083_fd60, &args![this.byte_add(FIELD_4), argument]);
-    e.call(0x007d_9590, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9590,
+        crate::interface::menu_lists::file_entry_synchronize(e, this)
+    );
 }
 
 // Typed from 007d8d60

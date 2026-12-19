@@ -4914,6 +4914,7 @@ fn startmenu_invoke_option_list_set_enabled_paths() {
         menu_navigation::startmenu_invoke_option_list_set_enabled(Ptr, u32, u32, u32, u32, bool)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x007d_6ff0])
     .with_paths(
         &[
             &[

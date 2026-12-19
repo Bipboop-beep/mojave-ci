@@ -1354,6 +1354,8 @@ fn conditions_from_00764200() {
         .run()
         .assert_same();
     Diff::new(entry!(0x007d_3b60, framed::start_menu_prep_save_load(Ptr)))
+        .goes_by_address(&[0x007d_8450])
+        .goes_by_address(&[0x007d_7da0])
         .with_paths(
             &[
                 &[

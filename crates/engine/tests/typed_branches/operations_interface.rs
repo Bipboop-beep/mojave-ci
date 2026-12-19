@@ -290,6 +290,7 @@ fn queries_from_0078a230() {
         0x007d_8420,
         operations::list_box_file_entry_sort(Ptr, u32)
     ))
+    .goes_by_address(&[0x007d_9590])
     .with_paths(
         &[&[
             Arguments(&[Sample(0), Sample(1)]),
@@ -2375,6 +2376,7 @@ fn writes_from_00718c90() {
         0x007d_6f80,
         operations::list_box_option_ptr_destruct(Ptr)
     ))
+    .goes_by_address(&[0x007d_7290])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),
@@ -2395,6 +2397,7 @@ fn writes_from_007d7d30() {
         0x007d_7d30,
         operations::list_box_file_entry_destruct(Ptr)
     ))
+    .goes_by_address(&[0x007d_81f0])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),

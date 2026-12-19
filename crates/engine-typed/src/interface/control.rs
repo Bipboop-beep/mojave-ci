@@ -3088,7 +3088,11 @@ pub fn start_menu_waiting_for_control_remap_button_press(e: &mut Engine, this: P
     }
     let list = this.byte_add(FIELD_114);
     let highlighted = e.vcall(list.addr(), SLOT, &args![]).u32();
-    e.call(0x007d_7aa0, &args![list, highlighted]).bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_7aa0,
+        crate::interface::menu_lists::option_selected(e, list, Ptr::new(highlighted))
+    )
 }
 
 // Typed from 007cf7e0

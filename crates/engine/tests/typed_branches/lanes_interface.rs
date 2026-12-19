@@ -1739,6 +1739,7 @@ fn conditions_from_00716450() {
         lanes::start_menu_populate_save_load_list_box(Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x007d_7da0])
     .with_paths(
         &[
             &[

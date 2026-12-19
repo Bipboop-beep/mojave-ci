@@ -4647,10 +4647,7 @@ pub fn startmenu_invoke_option_list_set_enabled(
             )
         ) {
             let data = component_array_item(e, OPTIONS_ARRAY, index);
-            let item = e
-                .inline_helper()
-                .call(0x007d_6ff0, &args![confirm, data, 0u32, 0u32, 0u32])
-                .ptr::<()>();
+            let item = engine_core::typed_call!(crate::interface::FAMILY,0x007d_6ff0,crate::interface::menu_lists::option_add_item(e,crate::word_as(confirm),crate::word_as(data),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(0u32)); inline);
             let text_option = Ptr::<()>::new(component_array_item(e, OPTIONS_ARRAY, index));
             let text = e.mem.u32(text_option.byte_add(P_DISPLAY_TEXT).addr());
             super::framed::component_set_string(e, item, TRAIT_0FC4, text, true);

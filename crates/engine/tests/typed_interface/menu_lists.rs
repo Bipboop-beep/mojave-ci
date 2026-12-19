@@ -1064,3 +1064,310 @@ fn option_num_unfiltered() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn option_selected() {
+    Diff::new(entry!(0x007d_7aa0,menu_lists::option_selected(Ptr,Ptr)->bool))
+        .list_settings()
+        .inputs(&[Input::Of(VARIANTS), Input::Flag])
+        .setup(|e, c| {
+            let (list, tile) = list_input(e, c);
+            vec![list, if c.word(1) == 0 { 0 } else { tile }]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn file_visible_rows() {
+    Diff::new(entry!(0x007d_87b0,menu_lists::file_visible_rows(Ptr)->i32))
+        .list_settings()
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            let rows = [3.75, -1.25, f64::NAN, f64::INFINITY][c.word(1) as usize];
+            e.register_double(GET_FLOAT, move |_, _| rows.into_ret());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn option_synchronize() {
+    Diff::new(entry!(0x007d_8f10, menu_lists::option_synchronize(Ptr)))
+        .list_settings()
+        .goes_by_address(&[0x007d_9460, 0x007d_9ee0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(VARIANTS)])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_9ee0, |_, _| 7i32.into_ret());
+            e.register(0x007d_9460, |_, _| Ret::default());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn option_height() {
+    Diff::new(entry!(0x007d_9460, menu_lists::option_height(Ptr)))
+        .list_settings()
+        .goes_by_address(&[0x007d_9ee0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(VARIANTS)])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_9ee0, |_, _| 7i32.into_ret());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn file_entry_synchronize() {
+    Diff::new(entry!(0x007d_9590, menu_lists::file_entry_synchronize(Ptr)))
+        .list_settings()
+        .goes_by_address(&[0x007d_9d50, 0x007d_8700])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(VARIANTS)])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_8700, |_, _| 7i32.into_ret());
+            e.register(0x007d_9d50, |_, _| Ret::default());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn file_entry_height() {
+    Diff::new(entry!(0x007d_9d50, menu_lists::file_entry_height(Ptr)))
+        .list_settings()
+        .goes_by_address(&[0x007d_8700])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(VARIANTS)])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_8700, |_, _| 7i32.into_ret());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn option_remove_all() {
+    Diff::new(entry!(0x007d_7290, menu_lists::option_remove_all(Ptr)))
+        .list_settings()
+        .goes_by_address(&[0x007d_9460])
+        .inputs(&[Input::Of(VARIANTS)])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_9460, |_, _| Ret::default());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn file_entry_remove_all() {
+    Diff::new(entry!(0x007d_81f0, menu_lists::file_entry_remove_all(Ptr)))
+        .list_settings()
+        .goes_by_address(&[0x007d_9d50])
+        .inputs(&[Input::Of(VARIANTS)])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_9d50, |_, _| Ret::default());
+            vec![list]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn remove_file_at() {
+    Diff::new(entry!(0x007d_80f0,menu_lists::remove_file_at(Ptr,u32,u8)->bool))
+        .list_settings()
+        .goes_by_address(&[0x007d_9ac0])
+        .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 9]), Input::Flag])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.register(0x007d_9ac0, |_, a| (a[1] != 0).into_ret());
+            vec![list, c.word(1), c.word(2)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn remove_file_tile() {
+    Diff::new(entry!(0x007d_8040,menu_lists::remove_file_tile(Ptr,u32)->bool))
+        .list_settings()
+        .goes_by_address(&[0x007d_9ac0])
+        .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let (list, tile) = list_input(e, c);
+            e.register(0x007d_9ac0, |_, a| (a[1] != 0).into_ret());
+            vec![
+                list,
+                match c.word(1) {
+                    0 => 0,
+                    1 => tile,
+                    2 => e.mem.u32(list + HIGHLIGHT),
+                    _ => 1,
+                },
+            ]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn remove_file_node() {
+    Diff::new(entry!(0x007d_9ac0,menu_lists::remove_file_node(Ptr,u32,u32)->bool))
+        .list_settings()
+        .goes_by_address(&[0x004b_7210, 0x007d_9590])
+        .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3]), Input::Flag])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            e.mem.set_f64(0x0101_2070, 1.);
+            e.register(0x004b_7210, |_, _| 1u32.into_ret());
+            e.register(0x0071_5860, |_, _| Ret::default());
+            e.register(0x007d_9590, |_, _| Ret::default());
+            let owned = c.word(2);
+            e.register_double(0x0072_42c0, move |_, _| owned.into_ret());
+            let mut node = if e.mem.u32(list + FIRST) == 0 {
+                0
+            } else {
+                list + FIRST
+            };
+            let mut prev = node;
+            for _ in 0..c.word(1) {
+                if node == 0 {
+                    break;
+                }
+                prev = node;
+                node = e.mem.u32(node + WORD);
+            }
+            if node != 0 {
+                let item = e.mem.u32(node);
+                e.mem.set_u32(item + 4, 0x3456);
+            }
+            vec![list, node, prev]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn filter_files() {
+    Diff::new(entry!(0x007d_8450, menu_lists::filter_files(Ptr, u32)))
+        .list_settings()
+        .goes_by_address(&[0x007d_9d50, 0x007d_8ee0])
+        .inputs(&[Input::Of(VARIANTS), Input::Of(&[0, 1, 2, 3, 7])])
+        .setup(|e, c| {
+            let (list, _) = list_input(e, c);
+            let mask = c.word(1);
+            let mut bit = 1u32;
+            e.register_double(0x0090_2000, move |_, _| {
+                let skip = mask & bit != 0;
+                bit <<= 1;
+                skip.into_ret()
+            });
+            e.register(0x0071_5c60, |_, _| Ret::default());
+            e.register(0x007d_9d50, |_, _| Ret::default());
+            e.register(0x007d_8ee0, |_, _| Ret::default());
+            vec![list, if mask == 0 { 0 } else { 0x0090_2000 }]
+        })
+        .run()
+        .assert_same();
+}
+
+fn start_row(e: &mut Engine, c: &Case) -> Vec<u32> {
+    let (list, _) = list_input(e, c);
+    let mode = c.word(1);
+    e.mem
+        .set_u32(list + 0x18, if mode == 0 { 0 } else { 0x8000 });
+    let tile = e.mem.alloc(TILE_BYTES);
+    for addr in [
+        0x00a0_3c90,
+        0x00a0_1350,
+        0x007a_7eb0,
+        0x0090_5820,
+        0x00a0_0e90,
+        0x00a0_9200,
+        0x00a0_9080,
+        0x007d_8f10,
+        0x007d_9590,
+        0x007d_9460,
+        0x007d_9d50,
+    ] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    e.register_double(0x00a1_ddb0, move |_, _| tile.into_ret());
+    e.register_double(0x0040_1000, move |_, _| {
+        if mode == 1 { 0u32 } else { 0x8400u32 }.into_ret()
+    });
+    e.register(0x007a_62e0, |_, a| a[0].into_ret());
+    e.register_double(0x0072_42c0, move |_, _| (mode != 2).into_ret());
+    vec![
+        list,
+        0x8500,
+        if mode == 2 { 0 } else { 0x8600 },
+        c.word(2),
+        if mode == 3 { 0x8700 } else { 0 },
+    ]
+}
+
+#[test]
+fn option_add_item() {
+    Diff::new(entry!(0x007d_6ff0,menu_lists::option_add_item(Ptr,u32,u32,u32,u32)->Ptr))
+        .list_settings()
+        .goes_by_address(&[
+            0x0040_1000,
+            0x007a_62e0,
+            0x007a_7eb0,
+            0x0090_5820,
+            0x00a0_1350,
+            0x00a0_0e90,
+            0x00a0_9200,
+            0x007d_9460,
+            0x007d_8f10,
+        ])
+        .inputs(&[
+            Input::Of(VARIANTS),
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 0x8100]),
+        ])
+        .setup(start_row)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn file_entry_add_item() {
+    Diff::new(entry!(0x007d_7da0,menu_lists::file_entry_add_item(Ptr,u32,u32,u32,u32)->Ptr))
+        .list_settings()
+        .goes_by_address(&[
+            0x0040_1000,
+            0x007a_62e0,
+            0x007a_7eb0,
+            0x0090_5820,
+            0x00a0_1350,
+            0x00a0_0e90,
+            0x00a0_9200,
+            0x007d_9d50,
+            0x007d_9590,
+        ])
+        .inputs(&[
+            Input::Of(VARIANTS),
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 0x8100]),
+        ])
+        .setup(start_row)
+        .run()
+        .assert_same();
+}
