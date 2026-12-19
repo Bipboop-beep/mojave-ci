@@ -177,7 +177,7 @@ pub fn movie_player_play(
     let tls = e.tls();
     e.mem.set_u32(tls + TLS_CONTEXT, MOVIE_CONTEXT);
     if keep_movie == 0 {
-        movie_player_pause(e, this);
+        e.call(0x00ec_2a10, &args![this]);
         if e.mem.u8(at + 0x18) != 0 && e.mem.u32(at + 0x14) != 0 {
             let remembered = e.mem.u32(at + 0x14);
             e.mem.set_u32(at + 0xc, remembered);
@@ -212,7 +212,7 @@ pub fn movie_player_play(
             ],
         )
         .u8();
-    movie_player_stop(e, this);
+    e.call(0x00ec_25e0, &args![this]);
     let tls = e.tls();
     e.mem.set_u32(tls + TLS_CONTEXT, saved);
     played != 0
@@ -266,7 +266,11 @@ pub fn movie_player_play_sequence(e: &mut Engine, this: Ptr, files: u32) {
                 let b23 = e.mem.u8(at + 0x23);
                 let b22 = e.mem.u8(at + 0x22);
                 let setting = e.mem.u8(setting);
-                movie_player_play(e, this, file, one, 1, 0, setting, b22, 0, b23, b24);
+                e.call(
+                    0x00ec_2320,
+                    &args![this, file, one, 1u32, 0u32, setting, b22, 0u32, b23, b24],
+                )
+                .bool();
             } else {
                 e.call(LOG, &args![TEXT_UNKNOWN_FILE_TYPE, file]);
             }
@@ -326,7 +330,7 @@ pub fn fn_00ec2490(e: &mut Engine, this: Ptr, file: u32, flag: u32) -> bool {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_CONTEXT);
     e.mem.set_u32(tls + TLS_CONTEXT, MOVIE_CONTEXT);
-    movie_player_pause(e, this);
+    e.call(0x00ec_2a10, &args![this]);
     if e.mem.u8(at + 0x18) != 0 && e.mem.u32(at + 0x14) != 0 {
         let kept = e.mem.u32(at + 0x14);
         e.mem.set_u32(at + 0xc, kept);
@@ -342,9 +346,11 @@ pub fn fn_00ec2490(e: &mut Engine, this: Ptr, file: u32, flag: u32) -> bool {
         e.mem.set_u32(at + 0xc, movie);
     }
     let movie = e.mem.u32(at + 0xc);
-    let opened = fn_00ec1f60(e, Ptr::new(movie), file, u32::from(flag as u8));
+    let opened = e
+        .call(0x00ec_1f60, &args![movie, file, u32::from(flag as u8)])
+        .bool();
     if !opened {
-        movie_player_stop(e, this);
+        e.call(0x00ec_25e0, &args![this]);
     }
     let tls = e.tls();
     e.mem.set_u32(tls + TLS_CONTEXT, saved);

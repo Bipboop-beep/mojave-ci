@@ -1161,9 +1161,19 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     );
     let movie_player = e.global::<u32>(0x0126_fac4);
     // MoviePlayer::StartSequence (Xbox PDB): text, 0, -1, 1, 1, 0.0f
-    e.call(
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
         0x00ec_16d0,
-        &args![movie_player, pooled, 0u32, u32::MAX, 1u32, 1u32, 0.0f32],
+        crate::draw::movie::start_sequence(
+            e,
+            crate::word_as(movie_player),
+            crate::word_as(pooled),
+            crate::word_as(0u32),
+            u32::MAX,
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0.0f32)
+        )
     );
     typed_call!(
         crate::scene::FAMILY,

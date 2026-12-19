@@ -612,13 +612,21 @@ pub fn delete_word_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00ec19d0
 pub fn delete_movie_player(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ec_15e0, &args![this]);
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_15e0,
+        crate::draw::movie::destroy_player(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00ec2ff0
 pub fn delete_movie_string_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ec_1a90, &args![this]);
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_1a90,
+        crate::draw::movie::destroy_strings(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

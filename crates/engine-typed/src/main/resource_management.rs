@@ -125,7 +125,6 @@ const NO_FILE_FORM_MESSAGE: u32 = 0x0107_ea90;
 const NO_FILE_WORLD_MESSAGE: u32 = 0x0107_eb48;
 const ONE_HUNDRED: u32 = 0x0101_7a40;
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_CONSTRUCTOR: u32 = 0x0086_70e0;
 const PLAYER_POSITION_SLOT: u32 = 0x1f4;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
@@ -3551,7 +3550,7 @@ pub fn bgs_movie_player_create(e: &mut Engine) {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), 0x14u32, 1u8, crate::word_as(SCOPE_NAME), 0x1cu32); words guard, 0x14u32, 1u32, SCOPE_NAME, 0x1cu32);
         let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 0x54u32)).addr();
         let player = if block != 0 {
-            e.call(PLAYER_CONSTRUCTOR, &args![block]).u32()
+            engine_core::typed_call!(crate::draw::FAMILY,0x0086_70e0,crate::draw::movie::construct_game_player(e,crate::word_as(block))).addr()
         } else {
             0
         };

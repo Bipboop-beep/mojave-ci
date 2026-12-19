@@ -248,9 +248,6 @@ const TOP_PLACEHOLDER: i32 = 1;
 const TOP_MENU_CANDIDATES: [i32; 5] = [0x3eb, 0x3ea, 0x40b, 0x425, 0x3ff];
 /// Byte table indexed by menu id (`011f308f + id`).
 const MENU_FLAG_TABLE: u32 = 0x011f_308f;
-/// `MoviePlayer::GetPlayingSequence` (Xbox PDB), on the movie player whose
-/// pointer is at `0126fac4`.
-const MOVIE_PLAYER_PLAYING: u32 = 0x00ec_17c0;
 /// The movie player pointer.
 const MOVIE_PLAYER: u32 = 0x0126_fac4;
 
@@ -623,7 +620,11 @@ pub fn fn_00702840(e: &mut Engine) {
 /// `MoviePlayer::GetPlayingSequence` of the global movie player.
 fn movie_playing(e: &mut Engine) -> bool {
     let player = e.mem.u32(MOVIE_PLAYER);
-    e.call(MOVIE_PLAYER_PLAYING, &args![player]).bool()
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_17c0,
+        crate::draw::movie::sequence_active(e, crate::word_as(player))
+    )
 }
 
 // Typed from 00702870

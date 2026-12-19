@@ -71,11 +71,11 @@ fn leave(e: &mut Engine) {
     engine_core::sync_direct::leave_critical_section(e, TILE_CRITICAL_SECTION);
 }
 
-pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(crate) fn allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 
-pub(super) fn deallocate(e: &mut Engine, block: u32) {
+pub(crate) fn deallocate(e: &mut Engine, block: u32) {
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
 }
 
@@ -344,6 +344,10 @@ pub fn get_or_create_value(e: &mut Engine, this: Ptr, trait_id: i32) -> Ptr {
 /// characters (each a signed byte, the lowered one taken back as a signed byte), modulo the bucket
 /// count at +4.
 pub fn string_hash(e: &mut Engine, this: Ptr, key: Ptr) -> u32 {
+    hash_folded(e, this, key)
+}
+
+pub(crate) fn hash_folded(e: &mut Engine, this: Ptr, key: Ptr) -> u32 {
     let mut hash = 0u32;
     let mut at = key.addr();
     loop {

@@ -197,6 +197,10 @@ pub fn delete_tile_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00a0d440
 pub fn hash_tile_key(e: &mut Engine, this: Ptr, key: Ptr) -> u32 {
+    hash_key(e, this, key)
+}
+
+pub(crate) fn hash_key(e: &mut Engine, this: Ptr, key: Ptr) -> u32 {
     let mut hash = 0u32;
     let mut at = key.addr();
     while e.mem.u8(at) != 0 {
@@ -217,6 +221,10 @@ pub fn clear_tile_key(e: &mut Engine, this: Ptr, node: u32) {
 
 // Typed from 00a1e770
 pub fn set_xml_key(e: &mut Engine, this: Ptr, node: u32, key: u32, value: u32) {
+    store_key(e, this, node, key, value)
+}
+
+pub(crate) fn store_key(e: &mut Engine, this: Ptr, node: u32, key: u32, value: u32) {
     if e.mem.u8(this.addr() + 16) != 0 {
         let size = typed_call!(
             crate::crt::FAMILY,
