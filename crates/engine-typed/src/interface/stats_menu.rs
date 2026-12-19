@@ -4042,7 +4042,19 @@ pub fn stats_menu_update_active_effects(e: &mut Engine, this: Ptr) {
         ]) {
             let values = actor_values(player(e));
             let level = super::narrow(e.vcall(values, AV_FLOAT, &args![value]).f64());
-            *stage = e.call(finder, &args![level]).u32();
+            *stage = match finder {
+                HUNGER_STAGE => engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_2030,
+                    crate::forms::fallout_shared::hunger_for_value(e, level.to_bits())
+                ),
+                SLEEP_STAGE => engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_2760,
+                    crate::forms::fallout_shared::sleep_for_value(e, level.to_bits())
+                ),
+                _ => e.call(finder, &args![level]).u32(),
+            };
         }
         let [radiation, dehydration, sleep, hunger] = stages;
         let list = player(e).wrapping_add(ACTIVE_EFFECTS);

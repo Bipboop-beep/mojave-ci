@@ -318,6 +318,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         // The same function at a second address: instruction for instruction the same body.
         entry!(0x00a1_e380, refs::map_lookup(Ptr, u32, Ptr<u32>) -> u8),
         // The small form functions at the start of the exe.
+        entry!(0x0040_24e0,form_words::zeroed_form_slots(u32)->u32),
         entry!(0x0040_10b0, form_words::dehydration_stage_new(Ptr) -> Ptr),
         entry!(0x0040_1130, form_words::forward_to_slot_20(Ptr, u32)),
         entry!(0x0040_1150, form_words::byte_at_4_forwarded(Ptr) -> u8),

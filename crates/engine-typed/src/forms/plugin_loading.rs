@@ -6371,7 +6371,24 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
                 e.call(construct, &args![memory, 0xffff_ffffu32, 0u32])
                     .u32()
             } else {
-                e.call(construct, &args![memory]).u32()
+                match construct {
+                    0x0040_1a10 => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1a10,
+                        crate::forms::fallout_shared::new_hunger_stage(e, memory)
+                    ),
+                    0x0040_20f0 => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_20f0,
+                        crate::forms::fallout_shared::new_sleep_stage(e, memory)
+                    ),
+                    0x0040_2820 => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_2820,
+                        crate::forms::fallout_shared::construct_alchemy(e, memory)
+                    ),
+                    _ => e.call(construct, &args![memory]).u32(),
+                }
             };
             form = match form_type {
                 0x22 if object != 0 => object + 0x14,

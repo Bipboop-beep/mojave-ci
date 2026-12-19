@@ -3317,6 +3317,7 @@ fn fs_00591b70_constructs_the_radiation_stage() {
     Diff::new(entry!(0x0059_1b70, fallout_shared::construct_radiation_stage(u32) -> u32))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0048_3370])
+        .goes_by_address(&[0x0040_19f0, 0x0040_1b20])
         .setup(|e, _| {
             e.register(0x0048_3370, |e, a| {
                 e.mem.set_u32(a[0] + 0x30, 3);
@@ -3404,39 +3405,7 @@ fn fs_00591ca0_inits_the_radiation_stage() {
         0x00ec_43fb,
     ])
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(|e, case| {
-        let scenario = case.word(0);
-        e.map(0x0300_0000, 0x1000);
-        let this = e.mem.alloc(0x20);
-        e.mem.set_u32(this + 0x18, 1000);
-        e.register_double(0x0040_13e0, move |_, _| ret(u32::from(scenario == 2)));
-        e.register_double(0x0044_1110, move |_, _| {
-            ret(if scenario == 1 { 0 } else { 0x42 })
-        });
-        e.register(0x0048_4e60, |_, _| ret(0x4400));
-        e.register(0x0048_5d50, |e, a| {
-            let id = e.mem.u32(a[0]);
-            e.mem.set_u32(a[0], id | 0x0100_0000);
-            Ret::default()
-        });
-        e.register(0x0048_39c0, |_, a| ret(a[0] & 0xffff));
-        e.register(0x00ec_43fb, |_, a| ret(a[0] + 1));
-        e.register(0x0050_f9a0, |e, a| {
-            e.mem.set_u32(a[0] + 0x10, a[1]);
-            Ret::default()
-        });
-        e.register(0x0048_4ab0, |e, a| {
-            e.mem.set_u32(a[0] + 8, a[1]);
-            Ret::default()
-        });
-        e.register(0x0059_2010, |e, a| {
-            let count = e.mem.u32(0x0300_0000);
-            e.mem.set_u32(0x0300_0020 + 4 * count, a[0]);
-            e.mem.set_u32(0x0300_0000, count + 1);
-            Ret::default()
-        });
-        vec![this]
-    })
+    .setup(|e, c| init_stage_fixture(e, 0x0059_2010, c.word(0)))
     .run()
     .assert_same();
 }
@@ -3455,33 +3424,7 @@ fn fs_00591ec0_reads_the_radiation_chunks() {
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0040_1680, 0x0046_2230])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
-        .setup(|e, _| {
-            e.register(0x0048_5110, |e, a| {
-                e.mem.set_u32(a[0] + 0x14, a[1]);
-                Ret::default()
-            });
-            e.register(0x0048_4ab0, |e, a| {
-                e.mem.set_u32(a[0] + 8, a[1]);
-                Ret::default()
-            });
-            e.register(0x0048_61f0, |e, a| {
-                e.mem.set_u32(a[2], a[3]);
-                Ret::default()
-            });
-            e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
-            e.register(0x0046_2230, |e, a| {
-                e.mem.set_u32(a[0], 0x7777);
-                Ret::default()
-            });
-            let file = f29_file(
-                e,
-                0x5a,
-                vec![(0x4154_4144, 0), (0x4449_4445, 0), (0x444e_424f, 0)],
-                true,
-            );
-            let this = f29_form(e, 0x20);
-            vec![this, file]
-        })
+        .setup(|e, _| load_stage_fixture(e, 0x5a, 2))
         .run()
         .assert_same();
 }
@@ -3508,6 +3451,7 @@ fn fs_00592010_inserts_by_threshold() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0050_0940])
+    .goes_by_address(&[0x0040_24e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let listed: &[u32] = if case.word(0) == 2 {
@@ -3533,6 +3477,7 @@ fn fs_00592110_removes_a_listed_stage() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_24e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let stages = f29_stages(e, &[900, 500, 100]);
@@ -3891,6 +3836,720 @@ fn fs_00590f40_compares_messages() {
                 _ => {}
             }
             vec![this, other]
+        })
+        .run()
+        .assert_same();
+}
+
+mod survival_stages {
+    use super::*;
+    use engine_typed::{
+        dispatch::{form_words, DISPATCH},
+        forms::FORMS,
+    };
+
+    #[test]
+    fn empty_and_prefilled_storage() {
+        Diff::new(entry!(0x0040_24e0,form_words::zeroed_form_slots(u32)->u32))
+            .family(&DISPATCH)
+            .goes_by_address(&[0x0040_1000])
+            .inputs(&[Input::Of(&[0, 1, 3, 255])])
+            .setup(|e, c| {
+                e.register(0x0040_1000, |e, a| {
+                    let base = e.mem.alloc(a[0]);
+                    for i in (0..a[0]).step_by(4) {
+                        e.mem.set_u32(base + i, u32::MAX);
+                    }
+                    ret(base)
+                });
+                vec![c.word(0)]
+            })
+            .run()
+            .assert_same();
+    }
+
+    fn stage_table(e: &mut Engine, base: u32, n: u32) -> Vec<u32> {
+        e.map(0x011c_3000, 0x1000);
+        let table = e.mem.alloc(16);
+        e.mem.set_u32(base, n);
+        e.mem.set_u32(base + 4, table);
+        let mut items = Vec::new();
+        for (i, threshold) in [900, 500, 100].into_iter().enumerate() {
+            let item = e.mem.alloc(0x20);
+            e.mem.set_u32(item + 0x18, threshold);
+            e.mem.set_u32(table + i as u32 * 4, item);
+            items.push(item);
+        }
+        e.register(0x0040_24e0, |e, a| {
+            ret(if a[0] == 0 { 0 } else { e.mem.alloc(a[0] * 4) })
+        });
+        e.register(0x0040_1030, |_, _| ret(0));
+        e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
+        e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
+        items
+    }
+    #[test]
+    fn insert_hunger_stage() {
+        Diff::new(entry!(
+            0x0040_1e20,
+            fallout_shared::insert_hunger_stage(u32)
+        ))
+        .family(&FORMS)
+        .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            let items = stage_table(e, 0x011c_3198, c.word(0));
+            let index = c.word(1) as usize;
+            let _ = items;
+            let stage = e.mem.alloc(0x20);
+            e.mem
+                .set_u32(stage + 0x18, [901, 900, 700, 500, 100, 0][index]);
+            vec![stage]
+        })
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn remove_hunger_stage() {
+        Diff::new(entry!(
+            0x0040_1f20,
+            fallout_shared::remove_hunger_stage(u32)
+        ))
+        .family(&FORMS)
+        .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            let items = stage_table(e, 0x011c_3198, c.word(0));
+            let index = c.word(1) as usize;
+            vec![items.get(index).copied().unwrap_or(0x5000)]
+        })
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn hunger_at() {
+        Diff::new(entry!(0x0040_20b0,fallout_shared::hunger_at(u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
+                let items = stage_table(e, 0x011c_3198, c.word(0));
+                let index = c.word(1) as usize;
+                let _ = items;
+                vec![[0, 1, 2, 3, 4, u32::MAX][index]]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn hunger_for_value() {
+        Diff::new(entry!(0x0040_2030,fallout_shared::hunger_for_value(u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
+                let items = stage_table(e, 0x011c_3198, c.word(0));
+                let index = c.word(1) as usize;
+                if index == 2 {
+                    let table = e.mem.u32(0x011c_3198 + 4);
+                    e.mem.set_u32(table, 0);
+                }
+                let _ = items;
+                vec![[1000.0f32, 900.0, 600.0, 100.0, 99.0, f32::NAN][index].to_bits()]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn insert_sleep_stage() {
+        Diff::new(entry!(0x0040_2550, fallout_shared::insert_sleep_stage(u32)))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
+                let items = stage_table(e, 0x011c_31b0, c.word(0));
+                let index = c.word(1) as usize;
+                let _ = items;
+                let stage = e.mem.alloc(0x20);
+                e.mem
+                    .set_u32(stage + 0x18, [901, 900, 700, 500, 100, 0][index]);
+                vec![stage]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn remove_sleep_stage() {
+        Diff::new(entry!(0x0040_2650, fallout_shared::remove_sleep_stage(u32)))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
+                let items = stage_table(e, 0x011c_31b0, c.word(0));
+                let index = c.word(1) as usize;
+                vec![items.get(index).copied().unwrap_or(0x5000)]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn sleep_at() {
+        Diff::new(entry!(0x0040_27e0,fallout_shared::sleep_at(u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
+                let items = stage_table(e, 0x011c_31b0, c.word(0));
+                let index = c.word(1) as usize;
+                let _ = items;
+                vec![[0, 1, 2, 3, 4, u32::MAX][index]]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn sleep_for_value() {
+        Diff::new(entry!(0x0040_2760,fallout_shared::sleep_for_value(u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_24e0, 0x0040_1030, 0x0050_0940, 0x0096_11e0])
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
+                let items = stage_table(e, 0x011c_31b0, c.word(0));
+                let index = c.word(1) as usize;
+                if index == 2 {
+                    let table = e.mem.u32(0x011c_31b0 + 4);
+                    e.mem.set_u32(table, 0);
+                }
+                let _ = items;
+                vec![[1000.0f32, 900.0, 600.0, 100.0, 99.0, f32::NAN][index].to_bits()]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
+mod alchemy_flags {
+    use super::*;
+    use engine_typed::forms::FORMS;
+    fn item(e: &mut Engine, flags: u32) -> u32 {
+        let object = e.mem.alloc(0xc0);
+        e.mem.set_u32(object + 0xbc, 0xaabb_cc00 | flags);
+        object
+    }
+    const FLAGS: &[u32] = &[0, 1, 2, 4, 0x82, 0xff];
+    const MASKS: &[u32] = &[0, 1, 4, 0x80, 0x100, u32::MAX];
+    #[test]
+    fn alchemy_flag() {
+        Diff::new(entry!(0x0040_29d0,fallout_shared::alchemy_flag(u32,u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_5da0])
+            .inputs(&[Input::Of(FLAGS), Input::Of(MASKS)])
+            .max_cases(108)
+            .setup(|e, c| vec![item(e, c.word(0)), c.word(1)])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn edit_alchemy_flags() {
+        Diff::new(entry!(
+            0x0040_2a20,
+            fallout_shared::edit_alchemy_flags(u32, u32, u8)
+        ))
+        .family(&FORMS)
+        .goes_by_address(&[0x0040_5da0])
+        .inputs(&[Input::Of(FLAGS), Input::Of(MASKS), Input::Of(&[0, 1, 255])])
+        .max_cases(108)
+        .setup(|e, c| vec![item(e, c.word(0)), c.word(1), c.word(2)])
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn uses_effect_cost() {
+        Diff::new(entry!(0x0040_29b0,fallout_shared::uses_effect_cost(u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_5da0])
+            .inputs(&[Input::Of(FLAGS)])
+            .max_cases(108)
+            .setup(|e, c| vec![item(e, c.word(0))])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn set_effect_cost() {
+        Diff::new(entry!(0x0040_29f0,fallout_shared::set_effect_cost(u32,u8)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_5da0])
+            .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1, 255])])
+            .max_cases(108)
+            .setup(|e, c| vec![item(e, c.word(0)), c.word(1)])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn effect_list_flag_four() {
+        Diff::new(entry!(0x0040_2ae0,fallout_shared::effect_list_flag_four(u32)->u32))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_5da0])
+            .inputs(&[Input::Of(FLAGS)])
+            .max_cases(108)
+            .setup(|e, c| vec![item(e, c.word(0)) + 0x3c])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn non_poison_list() {
+        Diff::new(entry!(0x0040_2a90,fallout_shared::non_poison_list(u32)->bool))
+            .family(&FORMS)
+            .goes_by_address(&[0x0040_5da0])
+            .inputs(&[Input::Of(FLAGS), Input::Flag])
+            .max_cases(108)
+            .setup(|e, c| {
+                let poison = c.word(1);
+                e.register_double(0x0040_5da0, move |_, _| ret(poison));
+                vec![item(e, c.word(0)) + 0x3c]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
+mod stage_components {
+    use super::*;
+    fn pair(e: &mut Engine, kind: u32, case: u32) -> Vec<u32> {
+        e.register_double(0x00ec_43fb, move |_, a| {
+            assert_eq!(a[1..], [0, 0x0118_3028, kind, 0]);
+            ret(if case == 0 { 0 } else { a[0] })
+        });
+        e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
+        e.register(0x0048_51b0, |e, a| {
+            e.mem.set_u32(a[0] + 0x10, a[1]);
+            ret(0)
+        });
+        e.register(0x0040_1460, |e, a| {
+            assert_eq!(a[2], 8);
+            for offset in [0, 4] {
+                let v = e.mem.u32(a[1] + offset);
+                e.mem.set_u32(a[0] + offset, v);
+            }
+            ret(a[0])
+        });
+        e.register(0x0048_5270, |e, a| ret(e.mem.u32(a[1] + 0x10)));
+        e.register(0x00ec_4835, |e, a| {
+            assert_eq!(a[2], 8);
+            ret(u32::from(
+                (0..8).any(|i| e.mem.u8(a[0] + i) != e.mem.u8(a[1] + i)),
+            ))
+        });
+        let mine = e.mem.alloc(0x20);
+        let other = e.mem.alloc(0x20);
+        e.mem.set_u32(other + 0x10, u32::from(case == 1));
+        e.mem.set_u32(other + 0x18, u32::from(case == 2));
+        e.mem.set_u32(other + 0x1c, u32::from(case == 3));
+        vec![mine, other]
+    }
+    #[test]
+    fn copy_hunger_stage() {
+        Diff::new(entry!(
+            0x0040_1bf0,
+            fallout_shared::copy_hunger_stage(u32, u32)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_51b0,
+            0x0048_5270,
+            0x0050_0940,
+            0x00ec_43fb,
+            0x00ec_4835,
+            0x0040_1460,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| pair(e, 0x0118_307c, c.word(0)))
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn copy_sleep_stage() {
+        Diff::new(entry!(
+            0x0040_22b0,
+            fallout_shared::copy_sleep_stage(u32, u32)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_51b0,
+            0x0048_5270,
+            0x0050_0940,
+            0x00ec_43fb,
+            0x00ec_4835,
+            0x0040_1460,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| pair(e, 0x0118_30a0, c.word(0)))
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn compare_hunger_stage() {
+        Diff::new(entry!(0x0040_1c50,fallout_shared::compare_hunger_stage(u32,u32)->bool))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[
+                0x0048_51b0,
+                0x0048_5270,
+                0x0050_0940,
+                0x00ec_43fb,
+                0x00ec_4835,
+                0x0040_1460,
+            ])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, c| pair(e, 0x0118_307c, c.word(0)))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn compare_sleep_stage() {
+        Diff::new(entry!(0x0040_2310,fallout_shared::compare_sleep_stage(u32,u32)->bool))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[
+                0x0048_51b0,
+                0x0048_5270,
+                0x0050_0940,
+                0x00ec_43fb,
+                0x00ec_4835,
+                0x0040_1460,
+            ])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, c| pair(e, 0x0118_30a0, c.word(0)))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn clear_hunger_stage() {
+        Diff::new(entry!(0x0040_1b40, fallout_shared::clear_hunger_stage(u32)))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_1f20])
+            .inputs(&[Input::Word])
+            .setup(|e, c| {
+                e.register(0x0040_1f20, |_, _| ret(0));
+                vec![c.word(0)]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn clear_sleep_stage() {
+        Diff::new(entry!(0x0040_2200, fallout_shared::clear_sleep_stage(u32)))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_2650])
+            .inputs(&[Input::Word])
+            .setup(|e, c| {
+                e.register(0x0040_2650, |_, _| ret(0));
+                vec![c.word(0)]
+            })
+            .run()
+            .assert_same();
+    }
+}
+fn load_stage_fixture(e: &mut Engine, kind: u32, mode: u32) -> Vec<u32> {
+    e.register(0x0048_5110, |e, a| {
+        e.mem.set_u32(a[0] + 0x14, a[1]);
+        Ret::default()
+    });
+    e.register(0x0048_4ab0, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[1]);
+        Ret::default()
+    });
+    e.register(0x0048_61f0, |e, a| {
+        e.mem.set_u32(a[2], a[3]);
+        Ret::default()
+    });
+    e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
+    e.register(0x0046_2230, |e, a| {
+        e.mem.set_u32(a[0], 0x7777);
+        Ret::default()
+    });
+    let file = f29_file(
+        e,
+        if mode == 0 { 0x58 } else { kind },
+        vec![(0x4154_4144, 0), (0x4449_4445, 0), (0x444e_424f, 0)],
+        mode == 2,
+    );
+    let this = f29_form(e, 0x20);
+    vec![this, file]
+}
+fn init_stage_fixture(e: &mut Engine, insert: u32, scenario: u32) -> Vec<u32> {
+    e.map(0x0300_0000, 0x1000);
+    let this = e.mem.alloc(0x20);
+    e.mem.set_u32(this + 0x18, 1000);
+    e.register_double(0x0040_13e0, move |_, _| ret(u32::from(scenario == 2)));
+    e.register_double(0x0044_1110, move |_, _| {
+        ret(if scenario == 1 { 0 } else { 0x42 })
+    });
+    e.register(0x0048_4e60, |_, _| ret(0x4400));
+    e.register(0x0048_5d50, |e, a| {
+        let id = e.mem.u32(a[0]);
+        e.mem.set_u32(a[0], id | 0x0100_0000);
+        Ret::default()
+    });
+    e.register(0x0048_39c0, |_, a| ret(a[0] & 0xffff));
+    e.register(0x00ec_43fb, |_, a| ret(a[0] + 1));
+    e.register(0x0050_f9a0, |e, a| {
+        e.mem.set_u32(a[0] + 0x10, a[1]);
+        Ret::default()
+    });
+    e.register(0x0048_4ab0, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[1]);
+        Ret::default()
+    });
+    e.register(insert, |e, a| {
+        let count = e.mem.u32(0x0300_0000);
+        e.mem.set_u32(0x0300_0020 + 4 * count, a[0]);
+        e.mem.set_u32(0x0300_0000, count + 1);
+        Ret::default()
+    });
+    vec![this]
+}
+#[test]
+fn init_hunger_stage() {
+    Diff::new(entry!(0x0040_1b60, fallout_shared::init_hunger_stage(u32)))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0044_1110,
+            0x0048_39c0,
+            0x0048_4ab0,
+            0x0048_4e60,
+            0x0048_5d50,
+            0x0050_f9a0,
+            0x00ec_43fb,
+            0x0040_1e20,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| init_stage_fixture(e, 0x0040_1e20, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn load_hunger_stage() {
+    Diff::new(entry!(0x0040_1cd0,fallout_shared::load_hunger_stage(u32,u32)->bool))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_4ab0,
+            0x0048_5110,
+            0x0048_61f0,
+            0x0050_0940,
+            0x0047_2890,
+            0x0040_1660,
+            0x0040_1680,
+            0x0046_2230,
+            0x0047_2660,
+            0x0047_26b0,
+            0x0047_26f0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| load_stage_fixture(e, 0x77, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn init_sleep_stage() {
+    Diff::new(entry!(0x0040_2220, fallout_shared::init_sleep_stage(u32)))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0044_1110,
+            0x0048_39c0,
+            0x0048_4ab0,
+            0x0048_4e60,
+            0x0048_5d50,
+            0x0050_f9a0,
+            0x00ec_43fb,
+            0x0040_2550,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| init_stage_fixture(e, 0x0040_2550, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn load_sleep_stage() {
+    Diff::new(entry!(0x0040_2390,fallout_shared::load_sleep_stage(u32,u32)->bool))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_4ab0,
+            0x0048_5110,
+            0x0048_61f0,
+            0x0050_0940,
+            0x0047_2890,
+            0x0040_1660,
+            0x0040_1680,
+            0x0046_2230,
+            0x0047_2660,
+            0x0047_26b0,
+            0x0047_26f0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| load_stage_fixture(e, 0x78, c.word(0)))
+        .run()
+        .assert_same();
+}
+
+mod stage_lifetime {
+    use super::*;
+    fn dirty_stage(e: &mut Engine) -> u32 {
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(object + 0x18, 0x1234);
+        e.mem.set_u32(object + 0x1c, 0x4567);
+        e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
+        e.register(0x0084_3170, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            e.mem.set_u32(a[0] + 4, 0);
+            ret(0)
+        });
+        object
+    }
+    #[test]
+    fn init_threshold_pair() {
+        Diff::new(entry!(0x0040_19f0,fallout_shared::init_threshold_pair(u32)->u32))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0084_3170])
+            .setup(|e, _| vec![dirty_stage(e) + 0x18])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn reset_threshold() {
+        Diff::new(entry!(0x0040_1b20, fallout_shared::reset_threshold(u32)))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0084_3170, 0x0050_0940])
+            .setup(|e, _| vec![dirty_stage(e)])
+            .run()
+            .assert_same();
+    }
+    fn fresh(e: &mut Engine) -> Vec<u32> {
+        let obj = dirty_stage(e);
+        e.register(0x0048_3370, |_, a| ret(a[0]));
+        e.register(0x0040_19f0, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            ret(a[0])
+        });
+        e.register(0x004f_15a0, |e, a| {
+            e.mem.set_u32(a[0] + 4, a[1]);
+            ret(0)
+        });
+        e.register(0x0040_1b20, |e, a| {
+            e.mem.set_u32(a[0] + 0x1c, 0);
+            ret(0)
+        });
+        vec![obj]
+    }
+    #[test]
+    fn new_hunger_stage() {
+        Diff::new(entry!(0x0040_1a10,fallout_shared::new_hunger_stage(u32)->u32))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0048_3370, 0x0040_19f0, 0x0040_1b20])
+            .setup(|e, _| fresh(e))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn destroy_hunger_stage() {
+        Diff::new(entry!(
+            0x0040_1ac0,
+            fallout_shared::destroy_hunger_stage(u32)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1b40, 0x0048_3630])
+        .setup(|e, _| {
+            e.register(0x0040_1b40, |_, _| ret(0));
+            e.register(0x0048_3630, |_, _| ret(0));
+            vec![dirty_stage(e)]
+        })
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn delete_hunger_stage() {
+        Diff::new(entry!(0x0040_1a90,fallout_shared::delete_hunger_stage(u32,u32)->u32))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_1ac0, 0x0040_1030])
+            .inputs(&[Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
+                e.register(0x0040_1ac0, |_, _| ret(0));
+                e.register(0x0040_1030, |_, _| ret(0));
+                vec![dirty_stage(e), c.word(0)]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn new_sleep_stage() {
+        Diff::new(entry!(0x0040_20f0,fallout_shared::new_sleep_stage(u32)->u32))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0048_3370, 0x0040_19f0, 0x0040_1b20])
+            .setup(|e, _| fresh(e))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn destroy_sleep_stage() {
+        Diff::new(entry!(
+            0x0040_21a0,
+            fallout_shared::destroy_sleep_stage(u32)
+        ))
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_2200, 0x0048_3630])
+        .setup(|e, _| {
+            e.register(0x0040_2200, |_, _| ret(0));
+            e.register(0x0048_3630, |_, _| ret(0));
+            vec![dirty_stage(e)]
+        })
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn delete_sleep_stage() {
+        Diff::new(entry!(0x0040_2170,fallout_shared::delete_sleep_stage(u32,u32)->u32))
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_21a0, 0x0040_1030])
+            .inputs(&[Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
+                e.register(0x0040_21a0, |_, _| ret(0));
+                e.register(0x0040_1030, |_, _| ret(0));
+                vec![dirty_stage(e), c.word(0)]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
+#[test]
+fn build_alchemy_components() {
+    const CALLS: &[u32] = &[
+        0x0040_2b40,
+        0x0048_a3d0,
+        0x0040_2c20,
+        0x0047_a130,
+        0x0048_cc50,
+        0x0048_eac0,
+        0x0047_9320,
+        0x0047_5350,
+        0x0047_b4f0,
+        0x0040_2ea0,
+    ];
+    Diff::new(entry!(0x0040_2820,fallout_shared::construct_alchemy(u32)->u32))
+        .family(&leaf::LEAVES)
+        .goes_by_address(CALLS)
+        .setup(|e, _| {
+            for &addr in CALLS {
+                e.register_double(addr, move |e, a| {
+                    e.mem.set_u32(a[0] + 4, addr);
+                    ret(a[0])
+                });
+            }
+            e.register(0x004f_15a0, |e, a| {
+                e.mem.set_u8(a[0] + 4, a[1] as u8);
+                ret(0)
+            });
+            vec![e.mem.alloc(0xd8)]
         })
         .run()
         .assert_same();

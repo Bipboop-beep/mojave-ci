@@ -17,11 +17,8 @@ const DEHYDRATION_STAGE_VTABLE: u32 = 0x0101_144c;
 const DEHYDRATION_STAGE_TYPE: u32 = 0x76;
 /// The component at +0x18 and its constructor (`thiscall`).
 const COMPONENT: u32 = 0x18;
-const COMPONENT_NEW: u32 = 0x0040_19f0;
 /// `TESForm`'s form-type setter (`thiscall(type)`; JIP LN NVSE overrides it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// The stage's own field initialiser (`thiscall`).
-const INIT_FIELDS: u32 = 0x0040_1b20;
 /// The vtable slot [`forward_to_slot_20`] calls.
 const SLOT_20: u32 = 0x20;
 /// The byte [`byte_at_4`] reads and the flag word the flag tests read.
@@ -38,9 +35,17 @@ pub fn dehydration_stage_new(e: &mut Engine, this: Ptr) -> Ptr {
         forms::tesform::construct(e, this.addr())
     );
     e.mem.set_u32(this.addr(), DEHYDRATION_STAGE_VTABLE);
-    e.call(COMPONENT_NEW, &args![this.addr().wrapping_add(COMPONENT)]);
+    typed_call!(
+        forms::FAMILY,
+        0x0040_19f0,
+        forms::fallout_shared::init_threshold_pair(e, this.addr().wrapping_add(COMPONENT))
+    );
     e.call(SET_FORM_TYPE, &args![this, DEHYDRATION_STAGE_TYPE]);
-    e.call(INIT_FIELDS, &args![this]);
+    typed_call!(
+        forms::FAMILY,
+        0x0040_1b20,
+        forms::fallout_shared::reset_threshold(e, this.addr())
+    );
     this
 }
 
@@ -129,4 +134,23 @@ pub fn no_five(
     _fifth: u32,
 ) -> bool {
     false
+}
+
+// Typed from 004024e0
+/// Make an empty pointer table. The allocator receives the saturated byte count.
+pub fn zeroed_form_slots(e: &mut Engine, count: u32) -> u32 {
+    if count == 0 {
+        return 0;
+    }
+    let bytes = count.saturating_mul(4);
+    let base = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, bytes)
+    )
+    .addr();
+    for index in 0..count {
+        e.mem.set_u32(base.wrapping_add(index.wrapping_mul(4)), 0);
+    }
+    base
 }

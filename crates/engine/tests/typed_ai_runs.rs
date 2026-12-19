@@ -764,6 +764,7 @@ fn stage_change_2_swaps_the_effect_and_messages_the_player() {
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
     .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0040_2030])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),
@@ -793,6 +794,7 @@ fn stage_change_3_swaps_the_effect_and_messages_the_player() {
     .family(&AI)
     .goes_by_address(&[0x0040_3df0, 0x0044_1110, 0x0082_3c40, 0x0082_4400])
     .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0040_2760])
     .inputs(&[
         Input::Of(&STAGE_OLD),
         Input::Of(&STAGE_DELTA),

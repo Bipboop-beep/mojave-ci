@@ -4650,6 +4650,7 @@ fn effects_value_modifier_effect_continue() {
     ))
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x0040_29d0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_continue_keeps_the_alchemy_stats_for_the_player(e))

@@ -19262,3 +19262,28 @@ mod plugin_loading;
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
+
+#[test]
+fn alchemy_item_forwards_list_membership() {
+    use engine_typed::forms::fallout_shared;
+    Diff::new(entry!(
+        0x0040_2990,
+        fallout_shared::set_item_listed(u32, u8)
+    ))
+    .forms()
+    .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(NATIVES_BY_ADDRESS)
+    .inputs(&[
+        Input::Of(&[0, 1, 255]),
+        Input::Of(&[0, 2, 0x4000]),
+        Input::Of(&[0, 1, 2]),
+    ])
+    .setup(|e, c| {
+        world(e);
+        let record = form(e, 0xc0, c.word(1), 0x14);
+        registries(e, false, c.word(2), false, false, record);
+        vec![record, c.word(0)]
+    })
+    .run()
+    .assert_same();
+}

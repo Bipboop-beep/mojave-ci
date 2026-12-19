@@ -1612,7 +1612,11 @@ pub fn bgsplaceablewater_bgsplaceablewater(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
-    e.call(0x0040_19f0, &args![base + OFFSET_48]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_19f0,
+        crate::forms::fallout_shared::init_threshold_pair(e, crate::word_as(base + OFFSET_48))
+    );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
     engine_core::typed_call!(
         crate::forms::FAMILY,
