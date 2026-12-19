@@ -143,7 +143,7 @@ fn decal_stages(e: &mut Engine, pass: u32, local: u32) {
     }
 }
 
-fn hold_pass(e: &mut Engine, pass: u32) {
+pub(super) fn hold_pass(e: &mut Engine, pass: u32) {
     if pass != 0 {
         let count = e.mem.u32(pass + 0x64).wrapping_add(1);
         e.mem.set_u32(pass + 0x64, count);

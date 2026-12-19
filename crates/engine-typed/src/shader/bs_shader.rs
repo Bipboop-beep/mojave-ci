@@ -65,15 +65,19 @@ pub(super) fn clear_pass(e: &mut Engine, slot: u32) {
 
 pub(super) fn release_pass(e: &mut Engine, pass: u32) {
     if pass != 0 {
-        let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
-        e.mem.set_u32(pass + 0x64, left);
-        if left == 0 {
-            typed_call!(
-                super::FAMILY,
-                0x00e8_0190,
-                super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
-            );
-        }
+        release_held_pass(e, pass);
+    }
+}
+
+pub(super) fn release_held_pass(e: &mut Engine, pass: u32) {
+    let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
+    e.mem.set_u32(pass + 0x64, left);
+    if left == 0 {
+        typed_call!(
+            super::FAMILY,
+            0x00e8_0190,
+            super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
+        );
     }
 }
 

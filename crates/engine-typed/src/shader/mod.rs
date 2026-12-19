@@ -95,6 +95,7 @@ pub mod sky;
 pub mod sky_property;
 pub mod splatter;
 pub mod state;
+pub mod static_pass;
 pub mod tall_grass;
 pub mod tasks;
 pub mod texture_set;
@@ -1080,6 +1081,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(passes_2x::funcs());
     all.extend(shader_data::funcs());
     all.extend(splatter::funcs());
+    all.extend(static_pass::funcs());
     all.extend(texture_set::funcs());
     all.extend(tile::funcs());
     all.extend(tree_property::funcs());
