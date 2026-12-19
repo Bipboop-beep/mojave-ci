@@ -4836,8 +4836,20 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
     );
     let wanted = MP3_EXTENSION;
     e.mem.set_u8(finished, 0);
-    e.call(0x00b0_0820, &args![walker, folder]);
-    let mut status = e.call(0x00b0_0720, &args![walker, finished]).u32();
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0820,
+        crate::archives::file_cache::construct_search(
+            e,
+            crate::word_as(walker),
+            crate::word_as(folder)
+        )
+    );
+    let mut status = engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0720,
+        crate::archives::file_cache::next_file(e, crate::word_as(walker), crate::word_as(finished))
+    );
     while e.mem.u8(finished) == 0 && status == 0 {
         if !typed_call!(
             crate::forms::FAMILY,
@@ -4907,9 +4919,21 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
                 e.call(LIST_ADD, &args![at(this, 0x28), new_item]);
             }
         }
-        status = e.call(0x00b0_0720, &args![walker, finished]).u32();
+        status = engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0720,
+            crate::archives::file_cache::next_file(
+                e,
+                crate::word_as(walker),
+                crate::word_as(finished)
+            )
+        );
     }
-    e.call(0x00b0_0860, &args![walker]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0860,
+        crate::archives::file_cache::destroy_search(e, crate::word_as(walker))
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0040_4ee0,

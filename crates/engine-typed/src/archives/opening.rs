@@ -79,9 +79,6 @@ const ASSIGN_ARCHIVE_POINTER: u32 = 0x00af_d1b0;
 const FILE_FINDER: u32 = 0x011f_81dc;
 const FINDER_FLAGS: u32 = 1;
 const ANY_TYPE: u32 = u32::MAX;
-/// The file cache singleton (`00aff100`) is the object whose `00b011b0` (thiscall: path) says
-/// whether a path is redirected, and whose vtable +0x18 (path, out) redirects it.
-const IS_REDIRECTED: u32 = 0x00b0_11b0;
 const REDIRECT_SLOT: u32 = 0x18;
 /// The Gamebryo allocation (`00aa13e0`, cdecl: size) of an `Archive` (0x1d0 bytes), and the
 /// buffer size its constructor (`00af7eb0`) gives it.
@@ -413,7 +410,15 @@ pub fn open_archive(e: &mut Engine, name: Ptr, types: u16, flag: u8) -> u32 {
             0x00af_f100,
             super::search_paths::file_cache_singleton(e)
         );
-        if e.call(IS_REDIRECTED, &args![redirector, found]).bool() {
+        if engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_11b0,
+            crate::archives::file_cache::is_redirected(
+                e,
+                crate::word_as(redirector),
+                crate::word_as(found)
+            )
+        ) {
             let redirector = typed_call!(
                 FAMILY,
                 0x00af_f100,

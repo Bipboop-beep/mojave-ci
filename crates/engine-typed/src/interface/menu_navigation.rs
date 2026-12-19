@@ -4907,7 +4907,11 @@ pub fn startmenu_read_global(e: &mut Engine) {
         );
         let name = e.mem.u32(slot);
         if name != 0 {
-            let wide_name = e.call(0x00b0_08d0, &args![name]).u32();
+            let wide_name = engine_core::typed_call!(
+                crate::archives::FAMILY,
+                0x00b0_08d0,
+                crate::archives::file_cache::package_name(e, crate::word_as(name))
+            );
             e.with_stack(FRAME_BYTES, |e, narrow| {
                 engine_core::typed_call!(
                     crate::crt::FAMILY,

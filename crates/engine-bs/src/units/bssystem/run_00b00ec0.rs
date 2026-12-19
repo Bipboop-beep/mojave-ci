@@ -88,7 +88,7 @@ pub fn fn_00b01020(e: &mut Engine, this: Ptr) {
 /// 2 (`fn_00b011e0`).
 pub fn fn_00b011b0(e: &mut Engine, this: Ptr, key: u32) -> bool {
     let index = e.vcall(this.addr(), 0x14, &args![key]).u32();
-    fn_00b011e0(e, this, index as i32)
+    e.call(0x00b0_11e0, &args![this, index as i32]).bool()
 }
 
 // Translated from 00b011e0 (decompiled, FalloutNV.exe 1.4.0.525)

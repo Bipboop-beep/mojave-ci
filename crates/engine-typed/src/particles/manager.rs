@@ -452,7 +452,11 @@ pub fn delete_task(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
         );
         header
     } else {
-        e.call(0x00b0_0ec0, &args![data]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_0ec0,
+            crate::archives::file_cache::destroy_tasklet_data(e, crate::word_as(data))
+        );
         data
     };
     if flags & 1 != 0 {

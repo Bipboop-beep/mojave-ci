@@ -13,7 +13,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// (`00fdc400`) and `_atexit` (`00ec658f`, `cdecl`).
 const GUARD: u32 = 0x011f_8ae8;
 const MANAGER: u32 = 0x011f_8270;
-const MANAGER_CONSTRUCT: u32 = 0x00b0_1d50;
 const MANAGER_DESTRUCTOR: u32 = 0x00fd_c400;
 /// `MemoryManager` (`011f6238`), its `Allocate` (`00aa3e40`) and `Deallocate` (`00aa4060`).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -58,6 +57,20 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b0_0df0, signal_group(Ptr)),
         entry!(0x00b0_0e40, callback_construct(u32, u32) -> u32),
         entry!(0x00b0_0e90, callback_deleting_destructor(u32, u32) -> u32),
+        entry!(0x00b0_2720, init_manager(Ptr) -> Ptr),
+        entry!(0x00b0_1d50, construct_manager(Ptr, u32) -> Ptr),
+        entry!(0x00b0_1f00, destroy_manager(u32)),
+        entry!(0x00b0_1f50, stop_workers(Ptr)),
+        entry!(0x00b0_2130, enqueue(Ptr, u32) -> u8),
+        entry!(0x00b0_2220, submit(u32, u32, u32, u32) -> u8),
+        entry!(0x00b0_2310, seal_group(u32, u32) -> u8),
+        entry!(0x00b0_23b0, start_workers(u32) -> u32),
+        entry!(0x00b0_23f0, worker_entry(u32) -> u32),
+        entry!(0x00b0_2460, run_worker(Ptr)),
+        entry!(0x00b0_2600, is_worker(u32, u32) -> u8),
+        entry!(0x00b0_2670, complete_task(Ptr)),
+        entry!(0x00b0_2860, destroy_group(u32)),
+        entry!(0x00b0_2920, join_group(u32, u32)),
         entry!(0x00b0_2010, make_group(Ptr, u32) -> u8),
         entry!(0x00b0_20a0, start_group(Ptr, u32) -> u8),
         entry!(0x00b0_2780, manager_deleting_destructor(u32, u32) -> u32),
@@ -74,7 +87,11 @@ pub fn q_instance(e: &mut Engine) -> u32 {
     if e.mem.u32(GUARD) & 1 == 0 {
         let guard = e.mem.u32(GUARD);
         e.mem.set_u32(GUARD, guard | 1);
-        e.call(MANAGER_CONSTRUCT, &args![MANAGER, 6u32]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_1d50,
+            crate::archives::tasklets::construct_manager(e, crate::word_as(MANAGER), 6u32)
+        );
         typed_call!(
             crt::FAMILY,
             0x00ec_658f,
@@ -213,10 +230,7 @@ pub fn add_leave_hook(e: &mut Engine, hook: u32) -> u8 {
 /// `thiscall`, plain `RET` (a group, its semaphore block at `+8`: count, handle `+0xc`):
 /// releases the semaphore once, counts the block up, sets byte `+5`, then its own slot `+0x24`.
 pub fn signal_group(e: &mut Engine, this: Ptr) {
-    let block = this.addr() + 8;
-    let handle = e.mem.u32(block + 4);
-    e.call(RELEASE_SEMAPHORE, &args![handle, 1u32, 0u32]);
-    e.call(INTERLOCKED_INCREMENT, &args![block]);
+    release_counted(e, this.addr() + 8);
     e.mem.set_u8(this.addr() + 5, 1);
     e.vcall(this.addr(), 0x24, &args![]);
 }
@@ -312,12 +326,7 @@ pub fn group_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t, GROUP_BASE_VTABLE);
     e.mem.set_u8(t + 4, 1);
     e.mem.set_u32(t, GROUP_VTABLE);
-    e.mem.set_u32(t + 8, 0);
-    e.mem.set_u32(t + 0x10, 1);
-    let semaphore = e
-        .call(CREATE_SEMAPHORE_A, &args![0u32, 0u32, 1u32, 0u32])
-        .u32();
-    e.mem.set_u32(t + 0xc, semaphore);
+    init_semaphore(e, t + 8, 1);
     e.call(INITIALIZE_CRITICAL_SECTION, &args![t + 0x14]);
     e.mem.set_u8(t + 0x2c, 0);
     e.mem.set_u8(t + 0x2d, 0);
@@ -332,4 +341,323 @@ pub fn group_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// `BSTaskletGroupData`'s scalar deleting destructor (`thiscall`, `RET 4`: the flags).
 pub fn group_data_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     deleting_destructor(e, this, flags, GROUP_BASE_VTABLE)
+}
+
+const CREATE_THREAD: u32 = 0x00fd_f124;
+const EXIT_THREAD: u32 = 0x00fd_f148;
+const SLEEP: u32 = 0x00fd_f104;
+const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
+const INFINITE: u32 = 0xffff_ffff;
+const CREATE_SUSPENDED: u32 = 4;
+const MANAGER_VTABLE: u32 = 0x010a_4880;
+const WORKER_START: u32 = 0x00b0_23f0;
+const STARTER_START: u32 = 0x00b0_23b0;
+const STARTER: u32 = 0x14;
+const THREAD_LIMIT: u32 = 0x18;
+const THREAD_COUNT: u32 = 0x1c;
+const THREAD_HANDLES: u32 = 0x20;
+const THREAD_IDS: u32 = 0x38;
+const STOPPING: u32 = 0x50;
+const LOCK: u32 = 0x54;
+const LISTS: u32 = 0x6c;
+const TAILS: u32 = 0x16c;
+const WORK: u32 = 0x26c;
+const WAIT_FOR_MULTIPLE_OBJECTS: u32 = 0x00fd_f108;
+const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
+const INTERLOCKED_COMPARE_EXCHANGE: u32 = 0x00fd_f1bc;
+
+fn init_semaphore(e: &mut Engine, record: u32, maximum: u32) {
+    e.mem.set_u32(record, 0);
+    e.mem.set_u32(record + 8, maximum);
+    let limit = e.mem.u32(record + 8);
+    let initial = e.mem.u32(record);
+    let handle = e
+        .call(CREATE_SEMAPHORE_A, &args![0u32, initial, limit, 0u32])
+        .u32();
+    e.mem.set_u32(record + 4, handle);
+}
+fn release_counted(e: &mut Engine, record: u32) {
+    let handle = e.mem.u32(record + 4);
+    e.call(RELEASE_SEMAPHORE, &args![handle, 1u32, 0u32]);
+    e.call(INTERLOCKED_INCREMENT, &args![record]);
+}
+fn wait_counted(e: &mut Engine, record: u32) {
+    let handle = e.mem.u32(record.wrapping_add(4));
+    e.call(WAIT_FOR_SINGLE_OBJECT, &args![handle, INFINITE]);
+    e.call(INTERLOCKED_DECREMENT, &args![record]);
+}
+
+// Typed from 00b02720
+pub fn init_manager(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    e.mem.set_u32(base, MANAGER_BASE_VTABLE);
+    e.mem.set_u8(base + 4, 0);
+    e.mem.set_u8(base + 5, 0);
+    init_semaphore(e, base + 8, 1);
+    this
+}
+
+// Typed from 00b01d50
+pub fn construct_manager(e: &mut Engine, this: Ptr, threads: u32) -> Ptr {
+    let base = this.addr();
+    typed_call!(FAMILY, 0x00b0_2720, init_manager(e, this));
+    e.mem.set_u32(base, MANAGER_VTABLE);
+    e.mem.set_u32(base + STARTER, 0);
+    e.mem.set_u32(base + THREAD_LIMIT, threads.min(6));
+    e.mem.set_u32(base + THREAD_COUNT, 0);
+    e.mem.set_u8(base + STOPPING, 0);
+    e.call(INITIALIZE_CRITICAL_SECTION, &args![base + LOCK]);
+    init_semaphore(e, base + WORK, i32::MAX as u32);
+    for i in 0..64 {
+        e.mem.set_u32(base + LISTS + 4 * i, 0);
+    }
+    for i in 0..6 {
+        e.mem.set_u32(base + THREAD_HANDLES + 4 * i, 0);
+        e.mem.set_u32(base + THREAD_IDS + 4 * i, 0);
+    }
+    let mut i = 0;
+    while i < e.mem.u32(base + THREAD_LIMIT) {
+        let slot = base + THREAD_HANDLES + 4 * i;
+        let id = base + THREAD_IDS + 4 * i;
+        let handle = e
+            .call(
+                CREATE_THREAD,
+                &args![0u32, 0u32, WORKER_START, base, CREATE_SUSPENDED, id],
+            )
+            .u32();
+        e.mem.set_u32(slot, handle);
+        if e.mem.u32(slot) == 0 {
+            break;
+        }
+        let count = e.mem.u32(base + THREAD_COUNT);
+        e.mem.set_u32(base + THREAD_COUNT, count.wrapping_add(1));
+        i += 1;
+    }
+    let running = e.mem.u32(base + THREAD_COUNT) != 0;
+    e.mem.set_u8(base + 4, u8::from(running));
+    if e.mem.u8(base + 4) != 0 {
+        e.with_stack(4, |e, id| {
+            let starter = e
+                .call(
+                    CREATE_THREAD,
+                    &args![0u32, 0u32, STARTER_START, base, 0u32, id],
+                )
+                .u32();
+            e.mem.set_u32(base + STARTER, starter);
+        });
+    }
+    this
+}
+
+// Typed from 00b01f00
+pub fn destroy_manager(e: &mut Engine, this: u32) {
+    e.mem.set_u32(this, MANAGER_VTABLE);
+    let work = e.mem.u32(this.wrapping_add(WORK + 4));
+    e.call(CLOSE_HANDLE, &args![work]);
+    e.call(DELETE_CRITICAL_SECTION, &args![this.wrapping_add(LOCK)]);
+    e.mem.set_u32(this, MANAGER_BASE_VTABLE);
+    let start = e.mem.u32(this.wrapping_add(12));
+    e.call(CLOSE_HANDLE, &args![start]);
+}
+
+// Typed from 00b01f50
+pub fn stop_workers(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.mem.set_u8(base + STOPPING, 1);
+    if e.mem.u8(base + 5) != 0 {
+        let mut i = 0;
+        while i < e.mem.u32(base + THREAD_COUNT) {
+            release_counted(e, base + WORK);
+            i += 1;
+        }
+        let count = e.mem.u32(base + THREAD_COUNT);
+        e.call(
+            WAIT_FOR_MULTIPLE_OBJECTS,
+            &args![count, base + THREAD_HANDLES, 1u32, INFINITE],
+        );
+    }
+    let mut i = 0;
+    while i < e.mem.u32(base + THREAD_COUNT) {
+        let handle = e.mem.u32(base + THREAD_HANDLES + 4 * i);
+        e.call(CLOSE_HANDLE, &args![handle]);
+        i += 1;
+    }
+    let starter = e.mem.u32(base + STARTER);
+    e.call(CLOSE_HANDLE, &args![starter]);
+}
+
+// Typed from 00b02130
+pub fn enqueue(e: &mut Engine, this: Ptr, task: u32) -> u8 {
+    if e.mem.u32(task + 8) == 0 {
+        return 0;
+    }
+    let base = this.addr();
+    e.call(ENTER_CRITICAL_SECTION, &args![base + LOCK]);
+    let group = e.mem.u32(task + 8);
+    let offset = 4 * e.mem.u32(group + 0x30).min(63);
+    let head = base + LISTS + offset;
+    let tail = base + TAILS + offset;
+    if e.mem.u32(head) == 0 {
+        e.mem.set_u32(tail, head);
+    }
+    let link = e.mem.u32(tail);
+    e.mem.set_u32(link, task);
+    e.mem.set_u32(tail, task + 0x14);
+    e.mem.set_u32(task + 0x14, 0);
+    e.mem.set_u8(task + 4, 0);
+    e.call(LEAVE_CRITICAL_SECTION, &args![base + LOCK]);
+    release_counted(e, base + WORK);
+    1
+}
+
+// Typed from 00b02220
+pub fn submit(e: &mut Engine, this: u32, group: u32, task: u32, flag: u32) -> u8 {
+    let lock = group.wrapping_add(0x14);
+    let claim = task.wrapping_add(0x10);
+    e.call(ENTER_CRITICAL_SECTION, &args![lock]);
+    let previous = e
+        .call(INTERLOCKED_COMPARE_EXCHANGE, &args![claim, 1u32, 0u32])
+        .u32();
+    let answer = if previous != 0 {
+        0
+    } else if e.mem.u8(group.wrapping_add(0x2c)) != 0
+        && e.mem.u8(group.wrapping_add(0x2d)) != 0
+        && e.mem.u32(task.wrapping_add(8)) == 0
+    {
+        e.mem.set_u32(task.wrapping_add(8), group);
+        e.mem.set_u8(task.wrapping_add(4), 0);
+        if flag as u8 != 0 {
+            e.mem.set_u8(group.wrapping_add(0x2d), 0);
+        }
+        let queued = typed_call!(FAMILY, 0x00b0_2130, enqueue(e, Ptr::new(this), task));
+        let count = group.wrapping_add(0x34);
+        let total = e.mem.u32(count).wrapping_add(1);
+        e.mem.set_u32(count, total);
+        queued
+    } else {
+        e.mem.set_u32(claim, 0);
+        0
+    };
+    e.call(LEAVE_CRITICAL_SECTION, &args![lock]);
+    answer
+}
+
+// Typed from 00b02310
+pub fn seal_group(e: &mut Engine, _this: u32, group: u32) -> u8 {
+    let lock = group.wrapping_add(0x14);
+    e.call(ENTER_CRITICAL_SECTION, &args![lock]);
+    let running = e.mem.u8(group.wrapping_add(0x2c)) != 0;
+    if running {
+        e.mem.set_u8(group.wrapping_add(0x2d), 0);
+    }
+    e.call(LEAVE_CRITICAL_SECTION, &args![lock]);
+    u8::from(running)
+}
+
+// Typed from 00b023b0
+pub fn start_workers(e: &mut Engine, manager: u32) -> u32 {
+    wait_counted(e, manager + 8);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b0_2420,
+        crate::dispatch::callbacks::resume_workers(e, Ptr::new(manager))
+    );
+    e.call(EXIT_THREAD, &args![0u32]);
+    0
+}
+
+// Typed from 00b023f0
+pub fn worker_entry(e: &mut Engine, manager: u32) -> u32 {
+    let this = Ptr::new(manager);
+    typed_call!(FAMILY, 0x00b0_0c90, run_enter_hooks(e, this));
+    typed_call!(FAMILY, 0x00b0_2460, run_worker(e, this));
+    typed_call!(FAMILY, 0x00b0_0cf0, run_leave_hooks(e, this));
+    e.call(EXIT_THREAD, &args![0u32]);
+    0
+}
+
+fn run_next(e: &mut Engine, manager: Ptr) {
+    let base = manager.addr();
+    let mut task = 0;
+    let mut group = 0;
+    e.call(ENTER_CRITICAL_SECTION, &args![base + LOCK]);
+    for priority in 0..64 {
+        let head = base + LISTS + 4 * priority;
+        task = e.mem.u32(head);
+        if task != 0 {
+            let next = e.mem.u32(task + 0x14);
+            e.mem.set_u32(head, next);
+            group = e.mem.u32(task + 8);
+            break;
+        }
+    }
+    e.call(LEAVE_CRITICAL_SECTION, &args![base + LOCK]);
+    if task == 0 || group == 0 {
+        return;
+    }
+    if e.mem.u8(group + 0x2e) == 0
+        && (e.mem.u8(task + 12) == 0 || e.vcall(task, 4, &args![]).u8() != 0)
+    {
+        e.mem.set_u8(task + 12, 0);
+        e.vcall(task, 8, &args![]);
+    }
+    if e.mem.u8(task + 4) != 0 && e.mem.u8(group + 0x2e) == 0 {
+        typed_call!(FAMILY, 0x00b0_2130, enqueue(e, manager, task));
+    } else {
+        e.vcall(task, 12, &args![]);
+        e.mem.set_u32(task + 8, 0);
+        e.mem.set_u32(task + 16, 0);
+        typed_call!(FAMILY, 0x00b0_2670, complete_task(e, Ptr::new(group)));
+    }
+}
+
+// Typed from 00b02460
+pub fn run_worker(e: &mut Engine, this: Ptr) {
+    let stopping = this.addr() + STOPPING;
+    while e.mem.u8(stopping) == 0 {
+        wait_counted(e, this.addr() + WORK);
+        if e.mem.u8(stopping) == 0 {
+            run_next(e, this);
+        }
+        e.call(SLEEP, &args![0u32]);
+    }
+}
+
+// Typed from 00b02600
+pub fn is_worker(e: &mut Engine, this: u32, value: u32) -> u8 {
+    u8::from((0..6).any(|i| e.mem.u32(this.wrapping_add(THREAD_IDS + 4 * i)) == value))
+}
+
+// Typed from 00b02670
+pub fn complete_task(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.call(ENTER_CRITICAL_SECTION, &args![base + 0x14]);
+    let done = e.mem.u32(base + 0x38).wrapping_add(1);
+    e.mem.set_u32(base + 0x38, done);
+    let finished = e.mem.u8(base + 0x2d) == 0 && e.mem.u32(base + 0x38) == e.mem.u32(base + 0x34);
+    e.call(LEAVE_CRITICAL_SECTION, &args![base + 0x14]);
+    if finished {
+        release_counted(e, base + 8);
+    }
+}
+
+// Typed from 00b02860
+pub fn destroy_group(e: &mut Engine, this: u32) {
+    e.mem.set_u32(this, GROUP_VTABLE);
+    if this != 0 && e.mem.u8(this.wrapping_add(4)) == 0 {
+        e.vcall(this, 4, &args![0u32]);
+    }
+    e.call(DELETE_CRITICAL_SECTION, &args![this.wrapping_add(0x14)]);
+    let handle = e.mem.u32(this.wrapping_add(12));
+    e.call(CLOSE_HANDLE, &args![handle]);
+    e.mem.set_u32(this, GROUP_BASE_VTABLE);
+}
+
+// Typed from 00b02920
+pub fn join_group(e: &mut Engine, this: u32, _unused: u32) {
+    if e.mem.u32(this.wrapping_add(0x38)) != e.mem.u32(this.wrapping_add(0x34)) {
+        wait_counted(e, this.wrapping_add(8));
+    }
+    e.mem.set_u8(this.wrapping_add(4), 1);
+    e.mem.set_u8(this.wrapping_add(0x2c), 0);
 }

@@ -3111,6 +3111,7 @@ fn fs_00591550_reads_the_music_chunks() {
 fn fs_005917b0_scans_the_folder() {
     Diff::new(entry!(0x0059_17b0, fallout_shared::music_scan_folder(u32)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x00b0_0820, 0x00b0_0720, 0x00b0_0860])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_4eb0,

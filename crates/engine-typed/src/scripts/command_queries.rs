@@ -58,7 +58,6 @@ const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DEPTH_BIAS_FLAG: u32 = 0x011a_d80f;
 const DETECTION_STATS_FLAG: u32 = 0x011f_1222;
 const DETECTION_STATS_VALUE: u32 = 0x011f_1224;
-const DLC_PACKAGE_NAME: u32 = 0x00b0_08d0;
 const DOUBLE_4096: u32 = 0x0101_7a10;
 const DOUBLE_DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DOUBLE_FOUR: u32 = 0x0101_db80;
@@ -5178,14 +5177,22 @@ pub fn script_is_dlc_installed_function(e: &mut Engine, a: ScriptArgs) -> bool {
                         0x00b0_08e0,
                         crate::dispatch::answers::package_tag(e, Ptr::new(package))
                     );
-                    let wide_name = e.call(DLC_PACKAGE_NAME, &args![package]).u32();
+                    let wide_name = engine_core::typed_call!(
+                        crate::archives::FAMILY,
+                        0x00b0_08d0,
+                        crate::archives::file_cache::package_name(e, crate::word_as(package))
+                    );
                     e.call(
                         QUERY_SPRINTF_S,
                         &args![text, 200u32, MSG_EXAMINING_DLC, wide_name, tag],
                     );
                     e.with_stack(4, |e, converted| {
                         e.mem.set_u32(converted.addr(), 0);
-                        let source = e.call(DLC_PACKAGE_NAME, &args![package]).u32();
+                        let source = engine_core::typed_call!(
+                            crate::archives::FAMILY,
+                            0x00b0_08d0,
+                            crate::archives::file_cache::package_name(e, crate::word_as(package))
+                        );
                         engine_core::typed_call!(
                             crate::crt::FAMILY,
                             0x00ec_ad86,

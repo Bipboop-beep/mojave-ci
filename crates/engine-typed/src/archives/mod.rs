@@ -27,6 +27,7 @@ use engine_core::{entry, AbiFn};
 
 pub mod archive_object;
 pub mod extension;
+pub mod file_cache;
 pub mod file_list;
 pub mod file_queries;
 pub mod files;
@@ -35,6 +36,7 @@ pub mod find_file;
 pub mod finder;
 pub mod invalidation;
 pub mod lookup;
+pub mod loose;
 pub mod opening;
 pub mod paths;
 pub mod registry;
@@ -62,6 +64,37 @@ pub static ARCHIVES: Family = Family {
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
+        entry!(0x00b0_1510, loose::object_exists(u32, u32) -> u8),
+        entry!(0x00b0_1af0, loose::exists(u32) -> u8),
+        entry!(0x00b0_1b60, loose::last_write(u32, u32) -> u8),
+        entry!(0x00b0_1bc0, loose::allow_loose(Ptr, u32, u32) -> u32),
+        entry!(0x00b0_1be0, loose::allow_search(Ptr, u32, u32) -> u32),
+        entry!(0x00b0_1590, loose::count_newer(u32, u32, u32, u32) -> u32),
+        entry!(0x00b0_1930, loose::add_loose_files(u32, u32, u32)),
+        entry!(0x00b0_1800, loose::buffered_read(Ptr, u32, u32) -> u32),
+        entry!(0x00b0_06b0, file_cache::set_directory(Ptr, u32) -> u32),
+        entry!(0x00b0_0720, file_cache::next_file(Ptr, Ptr) -> u32),
+        entry!(0x00b0_07d0, file_cache::close_search(Ptr) -> u32),
+        entry!(0x00b0_0820, file_cache::construct_search(Ptr, u32) -> Ptr),
+        entry!(0x00b0_0860, file_cache::destroy_search(Ptr) -> u32),
+        entry!(0x00b0_08d0, file_cache::package_name(Ptr) -> u32),
+        entry!(0x00b0_0900, file_cache::construct_system_file(Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00b0_0950, file_cache::close_system_file(Ptr)),
+        entry!(0x00b0_0980, file_cache::invoke_callback(u32, u32, u32) -> u8),
+        entry!(0x00b0_0ec0, file_cache::destroy_tasklet_data(Ptr)),
+        entry!(0x00b0_0f20, file_cache::construct_cache(Ptr) -> Ptr),
+        entry!(0x00b0_1020, file_cache::destroy_cache(Ptr)),
+        entry!(0x00b0_1040, file_cache::start_cache(Ptr) -> u32),
+        entry!(0x00b0_1080, file_cache::pause_worker(u32)),
+        entry!(0x00b0_10d0, file_cache::request_pause(u32)),
+        entry!(0x00b0_1130, file_cache::stop_worker(u32)),
+        entry!(0x00b0_11b0, file_cache::is_redirected(Ptr, u32) -> bool),
+        entry!(0x00b0_11e0, file_cache::redirected_at(Ptr, i32) -> bool),
+        entry!(0x00b0_1220, file_cache::enter_guard(Ptr, u32) -> Ptr),
+        entry!(0x00b0_12a0, file_cache::leave_guard(Ptr)),
+        entry!(0x00b0_12f0, file_cache::set_paths(Ptr, u32, u32)),
+        entry!(0x00b0_1c00, file_cache::construct_win32_cache(Ptr) -> Ptr),
+        entry!(0x00b0_1c20, file_cache::destroy_win32_cache(Ptr)),
         entry!(0x00af_dbc0, lookup::directory_holds(u32, u32) -> bool),
         entry!(0x00af_dc00, lookup::archive_holds(Ptr, u32) -> bool),
         entry!(0x00af_6910, lookup::owner_of(Ptr, u32) -> u32),

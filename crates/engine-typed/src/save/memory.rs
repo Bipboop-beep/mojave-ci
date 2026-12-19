@@ -66,9 +66,6 @@ const MEMORY_MANAGER_FILE_VTABLE: u32 = 0x0108_3ae8;
 /// `MemoryManagerFile::File`: the `BSSystemFile` at +4.
 const FILE: u32 = 4;
 
-/// `00b00950` (thiscall on `File`): the embedded file's destructor.
-const FILE_DESTRUCTOR: u32 = 0x00b0_0950;
-
 // Typed from 00878430
 /// The `IMemoryManagerFile` destructor's body: stores its vtable, answers `this`.
 pub fn fn_00878430(e: &mut Engine, this: Ptr) -> Ptr {
@@ -126,7 +123,14 @@ pub fn fn_008784b0(e: &mut Engine, this: Ptr) -> Ptr {
 /// interface part.
 pub fn fn_008784d0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MEMORY_MANAGER_FILE_VTABLE);
-    e.call(FILE_DESTRUCTOR, &args![this.addr().wrapping_add(FILE)]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0950,
+        crate::archives::file_cache::close_system_file(
+            e,
+            crate::word_as(this.addr().wrapping_add(FILE))
+        )
+    );
     typed_call!(FAMILY, 0x0087_8430, fn_00878430(e, this));
 }
 

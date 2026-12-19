@@ -611,7 +611,7 @@ fn finder_and_buffer(e: &mut Engine) {
 }
 
 /// The family's functions the opening reaches with `typed_call!` that these two tests stand in for.
-const OPENING_BY_ADDRESS: &[u32] = &[0x00af_e0d0, 0x00af_f100, 0x00af_fd80];
+const OPENING_BY_ADDRESS: &[u32] = &[0x00b0_11b0, 0x00af_e0d0, 0x00af_f100, 0x00af_fd80];
 
 /// What can go wrong opening: nothing, a null constructor, an archive not good, an invalid one,
 /// a failed allocation, no finder, a finder that finds nothing, a failed list node.

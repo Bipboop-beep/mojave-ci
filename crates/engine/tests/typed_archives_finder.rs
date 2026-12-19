@@ -3,7 +3,7 @@
 //! extension index and print, the reference holder and the word array constructors.
 //!
 //! What stands in: the CRT string functions (working on guest memory), `_access` (a path exists
-//! when it holds `ok`), the finder's two tests, the memory manager, `BSFile`, the lists' callees,
+//! when it holds `ok`), the memory manager, `BSFile`, the lists' callees,
 //! and below the archive manager (a member of the family, run as itself over a real archive list:
 //! none, or one archive whose tables hold the paths asked) the synchronisation imports, the file
 //! entry tests and the file object it makes. Their answers come from a page of words the setup
@@ -13,7 +13,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
-use engine_typed::archives::{self, finder};
+use engine_typed::archives::{self, finder, loose};
 
 /// The CRT functions the family calls with `typed_call!` (the CRT family is not named here, so
 /// they go by address to the stand-ins or their translations).
@@ -34,8 +34,6 @@ const PLAIN_COMPARES: &[u32] = &[0x00af_ce90, 0x00af_cf00];
 
 /// The stand-ins' answers and counters.
 const CFG: u32 = 0x0310_0000;
-const LOOSE_TEST_ANSWER: u32 = CFG + 4;
-const SEARCH_TEST_ANSWER: u32 = CFG + 8;
 const ALLOCATION_WORKS: u32 = CFG + 0xc;
 const LOOSE_EXISTS_ANSWER: u32 = CFG + 0x10;
 /// The name the loose files add to a list (0: none), and whether the list's block (the next of
@@ -46,8 +44,6 @@ const STRLEN_CALLS: u32 = CFG + 0x20;
 const TOLOWER_CALLS: u32 = CFG + 0x24;
 const ACCESS_CALLS: u32 = CFG + 0x28;
 
-const LOOKS_IN_LOOSE_FILES: u32 = 0x00b0_1bc0;
-const LOOKS_IN_SEARCH_PATHS: u32 = 0x00b0_1be0;
 const ACCESS: u32 = 0x00ec_bf05;
 const STRLEN: u32 = 0x00ec_6130;
 const STRCPY_S: u32 = 0x00ec_65a6;
@@ -72,9 +68,7 @@ const BSFILE_OPEN: u32 = 0x00af_f300;
 const LIST_SIZE: u32 = 8;
 const PATTERN_STAR: u32 = 0x010a_46bc;
 const PATTERN_QUESTION: u32 = 0x010a_46c0;
-const ADD_LOOSE_FILES: u32 = 0x00b0_1930;
 const LIST_DESTRUCTOR: u32 = 0x0047_0470;
-const LOOSE_FILE_EXISTS: u32 = 0x00b0_1af0;
 const LIST_ADD_NAME: u32 = 0x005a_e3d0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -148,15 +142,24 @@ fn stand_ins(e: &mut Engine) {
         e.mem.write(EXTENSION_TABLE + 10 * i as u32, &[0; 10]);
         e.mem.set_cstr(EXTENSION_TABLE + 10 * i as u32, x);
     }
-    e.register(LOOKS_IN_LOOSE_FILES, |e, _| {
-        ret(e.mem.u32(LOOSE_TEST_ANSWER))
+    e.register(0x00fd_f070, |e, a| {
+        let path = e.mem.cstr(a[0]);
+        if path.contains(&b'*') || path.contains(&b'?') {
+            let name = e.mem.u32(LOOSE_NAME);
+            if name == 0 {
+                return ret(u32::MAX);
+            }
+            let bytes = e.mem.cstr(name);
+            e.mem.set_cstr(a[1] + 0x2c, &bytes);
+        } else if e.mem.u32(LOOSE_EXISTS_ANSWER) == 0 {
+            return ret(u32::MAX);
+        }
+        e.mem.set_u32(a[1] + 0x14, 0xaabb_ccdd);
+        e.mem.set_u32(a[1] + 0x18, 0x1234_5678);
+        ret(42)
     });
-    e.register(LOOKS_IN_SEARCH_PATHS, |e, _| {
-        ret(e.mem.u32(SEARCH_TEST_ANSWER))
-    });
-    e.register(LOOSE_FILE_EXISTS, |e, _| {
-        ret(e.mem.u32(LOOSE_EXISTS_ANSWER))
-    });
+    e.register(0x00fd_f068, |_, _| ret(0));
+    e.register(0x00fd_f064, |_, _| ret(1));
     e.register(ACCESS, |e, a| {
         bump(e, ACCESS_CALLS);
         ret(if contains(&e.mem.cstr(a[0]), b"ok") {
@@ -243,14 +246,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(OPEN, |e, a| {
         e.mem.set_u32(a[0] + 0xc, 0x0e00_0000 + a[1] + a[2]);
         ret(1)
-    });
-    // The loose files add the case's name, if any, to a list.
-    e.register(ADD_LOOSE_FILES, |e, a| {
-        let name = e.mem.u32(LOOSE_NAME);
-        if a[2] != 0 && name != 0 {
-            add_name(e, a[2], name);
-        }
-        ret(0)
     });
     e.register(LIST_ADD_NAME, |e, a| {
         let name = e.mem.u32(a[1]);
@@ -448,12 +443,11 @@ fn look_up() {
         .setup(|e, case| {
             stand_ins(e);
             archive_list(e, case.word(1) != 0);
-            e.mem.set_u32(LOOSE_TEST_ANSWER, case.word(2) | 0x100);
-            e.mem.set_u32(SEARCH_TEST_ANSWER, case.word(3));
             search_paths(e, case.word(4));
             let this = finder_object(e, case.word(6));
             let path = text(e, LOOKUP_PATHS[case.word(5) as usize]);
-            vec![this, path, case.word(0), 0x30 + case.word(0)]
+            let flags = (case.word(0) & 1) | (case.word(2) << 1) | (case.word(3) << 2);
+            vec![this, path, flags, 0x30 + case.word(0)]
         })
         .goes_by_address(CRT_BY_ADDRESS)
         .translation_calls_plainly(PLAIN_COMPARES)
@@ -474,8 +468,6 @@ fn look_up_any() {
         .setup(|e, case| {
             stand_ins(e);
             archive_list(e, case.word(1) != 0);
-            e.mem.set_u32(LOOSE_TEST_ANSWER, 1);
-            e.mem.set_u32(SEARCH_TEST_ANSWER, 1);
             search_paths(e, 1);
             let this = finder_object(e, 4);
             let path = text(e, LOOKUP_PATHS[case.word(2) as usize]);
@@ -506,7 +498,6 @@ fn find() {
         .setup(|e, case| {
             stand_ins(e);
             archive_list(e, case.word(4) != 0);
-            e.mem.set_u32(LOOSE_TEST_ANSWER, 1);
             search_paths(e, 1);
             let this = finder_object(e, 4);
             let path = text(e, FIND_PATHS[case.word(0) as usize]);
@@ -532,7 +523,6 @@ fn get_file_world(e: &mut Engine, case: &Case) -> u32 {
         e.mem.set_u32(FILE_FINDER, this);
     }
     archive_list(e, case.word(2) != 0);
-    e.mem.set_u32(LOOSE_TEST_ANSWER, 1);
     e.mem.set_u32(ALLOCATION_WORKS, case.word(3));
     search_paths(e, 1);
     text(e, if case.word(4) == 1 { b"ok.x" } else { b"no.x" })
@@ -622,8 +612,8 @@ fn list_world(e: &mut Engine, case: &Case) -> (u32, u32, u32) {
     // `a\b.x`'s (with the last word's first bit), so the archives skip it, or another.
     let loose = match (case.word(4), case.word(6) & 1) {
         (0, _) => 0,
-        (_, 1) => text(e, b"dd\\b.x"),
-        _ => text(e, b"dd\\c.x"),
+        (_, 1) => text(e, b"b.x"),
+        _ => text(e, b"c.x"),
     };
     e.mem.set_u32(LOOSE_NAME, loose);
     search_paths(e, case.word(5));
@@ -869,8 +859,6 @@ fn print_hash() {
 fn look_up_asks_every_search_path() {
     let mut e = Engine::new();
     stand_ins(&mut e);
-    e.mem.set_u32(LOOSE_TEST_ANSWER, 1);
-    e.mem.set_u32(SEARCH_TEST_ANSWER, 1);
     search_paths(&mut e, 1);
     let this = finder_object(&mut e, 4);
     let path = text(&mut e, b"none");
@@ -894,4 +882,180 @@ fn hash_name_lowers_each_character_once() {
     finder::hash_name(&mut e, Ptr::new(name), Ptr::new(extension), Ptr::new(out));
     assert_eq!(e.mem.u32(TOLOWER_CALLS), 9);
     assert_eq!(e.mem.u8(out + 2), 5);
+}
+
+#[test]
+fn lookup_flags() {
+    Diff::new(entry!(0x00b0_1bc0, loose::allow_loose(Ptr, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, u32::MAX])])
+        .setup(|_, c| vec![0, c.word(0), 0x125])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1be0, loose::allow_search(Ptr, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, u32::MAX])])
+        .setup(|_, c| vec![0, c.word(0), 0x125])
+        .run()
+        .assert_same();
+}
+fn probe(e: &mut Engine, c: &Case) -> u32 {
+    stand_ins(e);
+    e.mem.set_u32(LOOSE_EXISTS_ANSWER, c.word(0));
+    text(e, b"sound.wav")
+}
+#[test]
+fn loose_files() {
+    Diff::new(entry!(0x00b0_1510, loose::object_exists(u32, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let path = probe(e, c);
+            let obj = filled(e, 8);
+            e.put_vtable(0x0330_0000, &[0, 0, 0, 0, 0, 0, 0x0331_0000]);
+            e.mem.set_u32(obj, 0x0330_0000);
+            e.register_double(0x0331_0000, move |_, _| ret(path));
+            vec![obj, 8]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1af0, loose::exists(u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| vec![probe(e, c)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1b60, loose::last_write(u32, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| vec![probe(e, c), filled(e, 8)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1930, loose::add_loose_files(u32, u32, u32)))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            stand_ins(e);
+            let list = e.mem.alloc(8);
+            let path = text(e, if c.word(0) == 0 { b"folder\\x" } else { b"x" });
+            let name = text(e, b"first.x");
+            e.mem
+                .set_u32(LOOSE_NAME, if c.word(1) == 0 { 0 } else { name });
+            let mut next = 0;
+            e.register_double(0x00fd_f068, move |e, a| {
+                next += 1;
+                assert!(next <= 2);
+                e.mem.set_cstr(a[1] + 0x2c, b"second.x");
+                ret(u32::from(next == 1))
+            });
+            vec![text(e, b"*.x"), path, list]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn read_partial_buffer() {
+    Diff::new(entry!(0x00b0_1800, loose::buffered_read(Ptr, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .inputs(&[
+            Input::Of(&[5, 12]),
+            Input::Of(&[0, 7, 8, 16, 23, 24]),
+            Input::Of(&[0, 4, 32]),
+        ])
+        .setup(|e, c| {
+            stand_ins(e);
+            let this = filled(e, 0x24);
+            let buffer = filled(e, 16);
+            e.mem.write(buffer, b"ABCDEFGHIJKLMNOP");
+            e.mem.set_u32(this + 0x10, 16);
+            e.mem.set_u32(this + 0x14, 12);
+            e.mem.set_u32(this + 0x18, c.word(0));
+            e.mem.set_u32(this + 0x20, buffer);
+            let limit = c.word(2);
+            e.register_double(0x00af_b7a0, move |e, a| {
+                let n = limit.min(a[2]);
+                for i in 0..n {
+                    e.mem.set_u8(a[1] + i, (i + 0x30) as u8);
+                }
+                ret(n)
+            });
+            vec![this, filled(e, 48), c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn newer_files_in_subdirectories() {
+    Diff::new(entry!(0x00b0_1590, loose::count_newer(u32, u32, u32, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .translation_calls_plainly(PLAIN_COMPARES)
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            stand_ins(e);
+            e.mem.set_cstr(0x010a_4830, b"*.*");
+            e.mem.set_cstr(0x010a_4834, b"\\");
+            let archive = e.mem.alloc(0x1d0);
+            let directory = e.mem.alloc(16);
+            e.mem.set_u32(archive + 0x184, directory);
+            e.mem.set_u32(archive + 0x170, c.word(0));
+            let folder = text(e, b"child");
+            e.call(0x00af_d390, &args![directory, folder, 2u32]);
+            e.register(0x00fd_f070, |e, a| {
+                let data = a[1];
+                match e.mem.cstr(a[0]).as_slice() {
+                    b"root\\*.*" => {
+                        e.mem.set_u32(data, 0x10);
+                        e.mem.set_cstr(data + 0x2c, b"child");
+                        ret(1)
+                    }
+                    b"root\\child\\*.*" => {
+                        e.mem.set_u32(data, 0);
+                        e.mem.set_u32(data + 0x14, 8);
+                        e.mem.set_cstr(data + 0x2c, b"a.nif");
+                        ret(2)
+                    }
+                    _ => ret(u32::MAX),
+                }
+            });
+            let mut step = 0;
+            e.register_double(0x00fd_f068, move |e, a| {
+                if a[0] != 2 {
+                    return ret(0);
+                }
+                step += 1;
+                assert!(step <= 3);
+                if step == 3 {
+                    return ret(0);
+                }
+                e.mem.set_u32(a[1], 0x10);
+                e.mem.set_cstr(a[1] + 0x2c, b".");
+                e.mem.set_u32(a[1] + 0x14, step);
+                ret(1)
+            });
+            e.register(0x00fd_f06c, |e, a| {
+                ret(e.mem.u32(a[0]).wrapping_sub(e.mem.u32(a[1])))
+            });
+            let hit = c.word(1);
+            e.register_double(0x00af_ac90, move |_, _| ret(0x100 + hit));
+            let time = e.mem.alloc(8);
+            e.mem.set_u32(time, 2);
+            let root = text(
+                e,
+                if c.word(2) == 0 {
+                    b"root\\"
+                } else {
+                    b"missing\\"
+                },
+            );
+            vec![archive, root, text(e, b""), time]
+        })
+        .run()
+        .assert_same();
 }

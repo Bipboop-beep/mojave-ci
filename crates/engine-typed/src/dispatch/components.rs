@@ -1111,7 +1111,7 @@ pub fn compile_vertex_shader_hlsl_query_argument(
     if archive != 0 {
         name = e.vcall(archive, SLOT, &args![]).u32();
     }
-    e.call(0x00b0_1b60, &args![name, out]).u32()
+    engine_core::typed_call!(crate::archives::FAMILY,0x00b0_1b60,crate::archives::loose::last_write(e,name,out); registers name,out).u32()
 }
 
 // Typed from 00b47250
