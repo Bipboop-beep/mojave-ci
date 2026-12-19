@@ -100,6 +100,7 @@ pub mod tasks;
 pub mod texture_set;
 pub mod textures;
 pub mod tile;
+pub mod tree_property;
 pub mod unlit;
 pub mod unlit_shader;
 pub mod variants;
@@ -1081,6 +1082,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(splatter::funcs());
     all.extend(texture_set::funcs());
     all.extend(tile::funcs());
+    all.extend(tree_property::funcs());
     all.extend(unlit::funcs());
     all.extend(unlit_shader::funcs());
     all.extend(reloads::funcs());

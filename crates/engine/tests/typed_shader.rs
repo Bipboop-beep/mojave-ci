@@ -120,6 +120,7 @@ mod tasks;
 mod texture_set;
 #[path = "typed_shader/tile.rs"]
 mod tile;
+mod tree_property;
 #[path = "typed_shader/unlit.rs"]
 mod unlit;
 #[path = "typed_shader/unlit_shader.rs"]

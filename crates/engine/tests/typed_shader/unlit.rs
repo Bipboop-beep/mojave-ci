@@ -411,7 +411,7 @@ fn viewer_strings() {
         .assert_same();
 }
 
-trait Fixtures {
+pub(super) trait Fixtures {
     fn with_viewer_strings(self, address: u32) -> Diff;
 }
 impl Fixtures for Diff {
