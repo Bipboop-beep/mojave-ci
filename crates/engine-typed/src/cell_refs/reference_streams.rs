@@ -658,7 +658,11 @@ pub fn biped_anim_clone_helmet(
                 crate::word_as(copy)
             )
         ) {
-            e.call(0x00b4_dec0, &args![copy, ARGUMENT_3]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_dec0,
+                crate::culling::fade::set_lod_type(e, crate::word_as(copy), ARGUMENT_3)
+            );
         }
         engine_core::typed_call!(
             crate::animation::FAMILY,

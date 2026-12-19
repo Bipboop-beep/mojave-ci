@@ -118,7 +118,6 @@ const HK_SHAPE_FLOAT: u32 = 0x011b_153c;
 const INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIQUID_POOL_FREE: u32 = 0x00aa_4060;
-const LIST_CLEAR: u32 = 0x00b4_df30;
 const LIST_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIST_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LOGGER: u32 = 0x0126_8360;
@@ -3221,7 +3220,11 @@ pub fn bhk_liquid_action_destruct(e: &mut Engine, this: Ptr<BhkLiquidAction>) {
                         crate::word_as(key)
                     )
                 );
-                e.call(LIST_CLEAR, &args![list]);
+                engine_core::typed_call!(
+                    crate::culling::FAMILY,
+                    0x00b4_df30,
+                    crate::culling::fade::clear_parents(e, crate::word_as(list))
+                );
                 e.call(LIQUID_POOL_FREE, &args![LIQUID_ACTION_POOL, list]);
             }
         }

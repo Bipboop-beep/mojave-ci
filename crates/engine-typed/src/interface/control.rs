@@ -4766,13 +4766,10 @@ pub fn fo_rendered_terminal_fade_out(e: &mut Engine, this: Ptr) {
             crate::dispatch::forward::forenderedterminal_forward_3(e, 0u32)
         );
         let geometry = component_terminal_geometry(e);
-        e.call(
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
             0x00b4_dfd0,
-            &args![
-                geometry,
-                crate::native::to_float(0.0f64).to_bits(),
-                crate::native::to_float(0.0f64).to_bits()
-            ],
+            crate::culling::fade::set_range(e, crate::word_as(geometry), 0.0, 0.0)
         );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,

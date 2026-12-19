@@ -194,7 +194,11 @@ pub fn delete_task_group(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b4ed40
 pub fn delete_fade_node(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b4_e1e0, &args![this]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_e1e0,
+        crate::culling::fade::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xe4)
 }
 

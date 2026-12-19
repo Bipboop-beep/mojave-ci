@@ -322,9 +322,6 @@ const EXTRA_TYPE_WATER: u32 = 0x7e;
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 const FACTION_MAP_LOOKUP: u32 = 0x0057_c850;
 const FACTION_MAP_SET_AT: u32 = 0x0055_94e0;
-const FADE_NODE_CHECK_FADE_RADIUS: u32 = 0x00b4_eb10;
-const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-const FADE_NODE_SET_RANGE: u32 = 0x00b4_dfd0;
 const FEATURE_SETTING: u32 = 0x011c_a118;
 const FIND_RECORD_BY_TYPE: u32 = 0x0052_7080;
 const FLOAT_MAX: u32 = 0x0101_6970;
@@ -5099,7 +5096,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             let node = if node_block == 0 {
                 0
             } else {
-                e.call(FADE_NODE_CONSTRUCT, &args![node_block]).u32()
+                engine_core::typed_call!(crate::culling::FAMILY,0x00b4_e150,crate::culling::fade::construct(e,crate::word_as(node_block))).addr()
             };
             engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(t + 0x2c), crate::word_as(node)));
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x2c));
@@ -6504,7 +6501,11 @@ pub fn tes_object_cell_attach_reference_3d(
                 )
             );
             let range = e.global::<f32>(FLOAT_MAX);
-            e.call(FADE_NODE_SET_RANGE, &args![fade_node, range, range]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_dfd0,
+                crate::culling::fade::set_range(e, crate::word_as(fade_node), range, range)
+            );
         }
         let loading_menu = (engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -6544,9 +6545,15 @@ pub fn tes_object_cell_attach_reference_3d(
                 0x0066_29f0,
                 crate::multibound::getters::multibound_of(e, crate::word_as(slot_holder))
             );
-            e.call(
-                FADE_NODE_CHECK_FADE_RADIUS,
-                &args![fade_node, data, time_controllers as u32],
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_eb10,
+                crate::culling::fade::check_radius(
+                    e,
+                    crate::word_as(fade_node),
+                    crate::word_as(data),
+                    time_controllers as u32
+                )
             );
         }
         if e.get(this, TESObjectCELL::sNumLoadedRefsWithVisibleDistant) > 0

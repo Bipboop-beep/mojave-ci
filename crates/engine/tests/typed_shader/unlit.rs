@@ -386,6 +386,7 @@ fn shader_initialization() {
             e.register(0x00b6_ba70, |_, _| Ret::default());
             vec![]
         })
+        .goes_by_address(&[0x00b4_e270])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b7_04c0, shader::lighting::reset_lights(i32)))

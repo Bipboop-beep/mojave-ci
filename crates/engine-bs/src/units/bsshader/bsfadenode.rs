@@ -188,7 +188,7 @@ pub fn fn_00b4df30(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(node.wrapping_add(4), 0);
             let node = e.mem.u32(list.wrapping_add(4));
             if node != 0 {
-                fn_00b4df30(e, Ptr::new(node));
+                e.call(0x00b4_df30, &args![node]);
                 e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, node]);
             }
             e.mem.set_u32(list.wrapping_add(4), next);
@@ -360,12 +360,12 @@ pub fn bs_fade_node_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 pub fn fn_00b4e1e0(e: &mut Engine, this: Ptr<BSFadeNode>) {
     let t = this.addr();
     e.mem.set_u32(t, FADE_NODE_VTABLE);
-    let rooms = Ptr::new(t.wrapping_add(PARENT_ROOM_LIST));
-    let portals = Ptr::new(t.wrapping_add(PARENT_PORTAL_LIST));
-    fn_00b4df30(e, rooms);
-    fn_00b4df30(e, portals);
-    fn_00b4df30(e, portals);
-    fn_00b4df30(e, rooms);
+    let rooms = t.wrapping_add(PARENT_ROOM_LIST);
+    let portals = t.wrapping_add(PARENT_PORTAL_LIST);
+    e.call(0x00b4_df30, &args![rooms]);
+    e.call(0x00b4_df30, &args![portals]);
+    e.call(0x00b4_df30, &args![portals]);
+    e.call(0x00b4_df30, &args![rooms]);
     e.call(NODE_DESTRUCT, &args![this]);
 }
 
@@ -456,7 +456,7 @@ pub fn fn_00b4e380(e: &mut Engine) {
 pub fn bs_fade_node_create_clone(e: &mut Engine, this: Ptr<BSFadeNode>, cloning: u32) -> Ptr {
     let block = e.call(NEW_OBJECT, &args![0xe4u32]).u32();
     let clone = if block != 0 {
-        bs_fade_node_construct(e, Ptr::new(block))
+        e.call(0x00b4_e150, &args![block]).ptr::<BSFadeNode>()
     } else {
         Ptr::new(0)
     };
@@ -653,7 +653,7 @@ pub fn bs_fade_node_on_visible(e: &mut Engine, this: Ptr<BSFadeNode>, process: P
     }
     let counter = e.global::<u32>(FADE_COUNTER);
     e.set(this, BSFadeNode::iFrameCounter, counter);
-    let most = fn_00b4df80(e, this.cast()).to_bits();
+    let most = x87_store32(e.call(0x00b4_df80, &args![this]).st0);
     let most_value = x87_load32(most);
     let faded_in = (e.get(this, BSFadeNode::m_uFlags) >> 14) & 1 != 0;
     let mut grouping = false;
@@ -748,7 +748,7 @@ pub fn fn_00b4ea20(e: &mut Engine, this: Ptr<BSFadeNode>, update: Ptr, flags: u3
 pub fn fn_00b4eaa0(e: &mut Engine) -> Ptr {
     let block = e.call(NEW_OBJECT, &args![0xe4u32]).u32();
     if block != 0 {
-        bs_fade_node_construct(e, Ptr::new(block)).cast()
+        e.call(0x00b4_e150, &args![block]).ptr()
     } else {
         Ptr::new(0)
     }

@@ -321,14 +321,14 @@ pub(super) fn append_viewer_class_name(e: &mut Engine, rtti_name_addr: u32, stri
 }
 
 /// Writes `text` into the reused stack word `slot` and appends it to `strings`.
-pub(super) fn append_slot_viewer_text(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
+pub(crate) fn append_slot_viewer_text(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
     e.mem.set_u32(slot, text);
     append_viewer_string(e, strings, slot);
 }
 
 /// Writes a byte flag into the low byte of the reused stack word `slot` (preserving upper bytes),
 /// formats with `NiGetViewerString(label, bool)` and appends to `strings`.
-pub(super) fn append_slot_bool_viewer(
+pub(crate) fn append_slot_bool_viewer(
     e: &mut Engine,
     strings: Ptr,
     slot: u32,

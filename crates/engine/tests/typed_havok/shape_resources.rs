@@ -4840,6 +4840,7 @@ fn shape_bhk_liquid_action_destruct() {
         ),
         _ => unreachable!(),
     })
+    .goes_by_address(&[LIST_CLEAR])
     .run()
     .assert_same();
 }

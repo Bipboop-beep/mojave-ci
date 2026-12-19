@@ -174,7 +174,12 @@ fn component_build_node(e: &mut Engine, this: Ptr, name: u32) {
         crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
     );
     let node = if block != 0 {
-        e.call(0x00b4_e150, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_e150,
+            crate::culling::fade::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0u32
     };

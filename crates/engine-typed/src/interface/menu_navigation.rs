@@ -6430,7 +6430,16 @@ pub fn fo_rendered_terminal_on_menu_open(e: &mut Engine, this: Ptr) {
     if component_terminal_geometry(e) != 0 {
         let range = engine_core::x87::x87_quiet_bits(e.mem.u32(OPEN_FADE_RANGE));
         let geometry = component_terminal_geometry(e);
-        e.call(0x00b4_dfd0, &args![geometry, range, range]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_dfd0,
+            crate::culling::fade::set_range(
+                e,
+                crate::word_as(geometry),
+                f32::from_bits(range),
+                f32::from_bits(range)
+            )
+        );
         let geometry = component_terminal_geometry(e);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,

@@ -1104,7 +1104,11 @@ fn funcs() -> Vec<(u32, AbiFn)> {
 pub fn initialize(e: &mut engine_core::Engine) {
     const INITIALIZED: u32 = 0x0120_1f70;
     if e.global::<u8>(INITIALIZED) == 0 {
-        e.call(0x00b4_e270, &[]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_e270,
+            crate::culling::fade::init_sdm(e)
+        );
         e.call(0x00b6_ba70, &[]);
         e.set_global(INITIALIZED, 1u8);
     }

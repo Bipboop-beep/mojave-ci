@@ -1003,6 +1003,7 @@ fn create_spring_with_and_without_an_object() {
             vec![this]
         })
         .goes_by_address(&[0x004b_5260])
+        .goes_by_address(&[0x00b4_dec0])
         .run()
         .assert_same();
 }

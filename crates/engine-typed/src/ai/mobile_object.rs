@@ -784,7 +784,16 @@ fn controller_step(
                 0x0052_4c90,
                 crate::forms::methods::tesobjectweap_read_global(e)
             );
-            e.call(0x00b4_e030, &args![fade, globals, reach]).bool()
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_e030,
+                crate::culling::fade::within_limit(
+                    e,
+                    crate::word_as(fade),
+                    crate::word_as(globals),
+                    reach
+                )
+            )
         };
         e.mem.set_u8(at(0x1e4), u8::from(in_reach));
     }

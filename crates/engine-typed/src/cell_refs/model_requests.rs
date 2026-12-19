@@ -417,7 +417,6 @@ const ENVIRONMENT_MAP_SUFFIX: u32 = 0x0101_6838;
 const FACE_COORD_CONSTRUCT: u32 = 0x0044_9610;
 const FACE_COORD_DESTRUCT: u32 = 0x0044_9680;
 const FACE_GEN_CACHE_LOOKUP: u32 = 0x0065_02f0;
-const FADE_NODE_SET_RANGE: u32 = 0x00b4_dfd0;
 const FADE_RANGE_SCALE_SETTING: u32 = 0x011c_3bb8;
 const FEMALE_IDLE_DIRECTORY: u32 = 0x0101_6f38;
 const FILE_ENTRY_GET_SIZE: u32 = 0x0062_a100;
@@ -453,7 +452,6 @@ const HURT_DIRECTORY: u32 = 0x0101_70f8;
 const IDLE_ANIMS_WORD: u32 = 0x0101_70ec;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
 const IO_MANAGER_WAKE: u32 = 0x0044_adb0;
-const JOB_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 const JOB_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
 const JOB_QUEUED_FILE_ENTRY_GET_FILE: u32 = 0x00c3_cff0;
 const JOB_TASK_QUEUE: u32 = 0x0120_2d98;
@@ -904,11 +902,16 @@ fn fade_range_at_precision<R: crate::native::Real>(
         .call(SETTING_VALUE_POINTER, &args![FADE_RANGE_SCALE_SETTING])
         .u32();
     let far = f32::from_bits((R::load(range.to_bits()) * R::load(e.mem.u32(scale))).store());
-    e.call(FADE_NODE_SET_RANGE, &args![fade_node, far, range]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_dfd0,
+        crate::culling::fade::set_range(e, crate::word_as(fade_node), far, range)
+    );
     let lod_fade_mult = e.get(this, QueuedModel::eLODFadeMult);
-    e.call(
-        JOB_FADE_NODE_SET_LOD_MULT_TYPE,
-        &args![fade_node, lod_fade_mult],
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_dec0,
+        crate::culling::fade::set_lod_type(e, crate::word_as(fade_node), lod_fade_mult)
     );
 }
 
@@ -3541,7 +3544,7 @@ pub fn queued_reference_use_distant_3d(e: &mut Engine, this: Ptr<QueuedReference
                                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(temporary)));
                             });
                         } else if e.vcall(fade_node, 0x10, &args![]).u32() != 0 {
-                            e.call(JOB_FADE_NODE_SET_LOD_MULT_TYPE, &args![fade_node, 6u32]);
+                            engine_core::typed_call!(crate::culling::FAMILY,0x00b4_dec0,crate::culling::fade::set_lod_type(e,crate::word_as(fade_node),6u32));
                         }
                     }
                 }

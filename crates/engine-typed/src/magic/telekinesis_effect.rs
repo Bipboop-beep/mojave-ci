@@ -375,7 +375,11 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
             crate::dispatch::scene::cast_if(e, 0x011f_9140u32, crate::word_as(node))
         );
         if fade != 0 {
-            e.call(0x00b4_dec0, &args![fade, 6u32]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_dec0,
+                crate::culling::fade::set_lod_type(e, crate::word_as(fade), 6u32)
+            );
         }
         let player = e.global::<u32>(PLAYER);
         if typed_call!(FAMILY, 0x0082_aa90, tk_player_slot_634(e, Ptr::new(player))) != 0 {
