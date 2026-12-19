@@ -772,6 +772,30 @@ fn globals_from_0086d580() {
         .assert_same();
 }
 
+fn menu_map(global: u32) -> impl Fn(&mut Engine, &engine_core::typed::diff::Case) -> Vec<u32> {
+    move |e, _| {
+        e.map(global, 20);
+        allocator::install(e, |e, a| {
+            let size = allocator::size(e, a);
+            let block = e.mem.alloc(size);
+            e.mem.write(block, &vec![0x6b; size as usize]);
+            Ret {
+                eax: block,
+                ..Ret::default()
+            }
+        });
+        e.register(0x00ec_61c0, |e, a| {
+            e.mem.write(a[0], &vec![0; a[2] as usize]);
+            Ret {
+                eax: a[0],
+                ..Ret::default()
+            }
+        });
+        observe(e, &[0x00ec_658f], &[(global, 20)], 0, 0);
+        vec![]
+    }
+}
+
 #[test]
 fn globals_from_00edd4e7() {
     Diff::new(entry!(0x00ed_d4e7, lifecycle::initialize() -> u32))
@@ -798,12 +822,8 @@ fn globals_from_00edd4e7() {
         .assert_same();
     Diff::new(entry!(0x00fb_3250, lifecycle::initialize_globals_2()))
         .family(&DISPATCH)
-        .with_method(
-            &[],
-            &[0x011f_32f4, 0x011f_3304],
-            &[0x00a0_d5f0, 0x00ec_658f],
-            false,
-        )
+        .goes_by_address(&[0x00ec_658f, 0x00ec_61c0])
+        .setup(menu_map(0x011f_32f4))
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_32e0, lifecycle::initialize_globals_3()))
@@ -838,22 +858,14 @@ fn globals_from_00edd4e7() {
         .assert_same();
     Diff::new(entry!(0x00fb_3dc0, lifecycle::initialize_globals_7()))
         .family(&DISPATCH)
-        .with_method(
-            &[],
-            &[0x011f_34e0, 0x011f_34f0],
-            &[0x00a1_eaa0, 0x00ec_658f],
-            false,
-        )
+        .goes_by_address(&[0x00ec_658f, 0x00ec_61c0])
+        .setup(menu_map(0x011f_34e0))
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_3e10, lifecycle::initialize_globals_8()))
         .family(&DISPATCH)
-        .with_method(
-            &[],
-            &[0x011f_34f4, 0x011f_3504],
-            &[0x00a1_ede0, 0x00ec_658f],
-            false,
-        )
+        .goes_by_address(&[0x00ec_658f, 0x00ec_61c0])
+        .setup(menu_map(0x011f_34f4))
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_3e60, lifecycle::initialize_globals_9()))

@@ -1525,7 +1525,11 @@ pub fn initialize_globals_2(e: &mut Engine) {
     const VTABLE_3: u32 = 0x0109_4dbc;
     const VTABLE_4: u32 = 0x0109_4d9c;
     const ARGUMENT_1_2: u32 = 0x00fd_a000;
-    e.call(0x00a0_d5f0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a0_d5f0,
+        super::menu_maps::init_tile_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1608,7 +1612,11 @@ pub fn initialize_globals_7(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011f_34f0;
     const VTABLE_3: u32 = 0x0109_5584;
     const ARGUMENT_1_2: u32 = 0x00fd_a7c0;
-    e.call(0x00a1_eaa0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_eaa0,
+        super::menu_maps::init_xml_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1630,7 +1638,11 @@ pub fn initialize_globals_8(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011f_3504;
     const VTABLE_3: u32 = 0x0109_5604;
     const ARGUMENT_1_2: u32 = 0x00fd_a7e0;
-    e.call(0x00a1_ede0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_ede0,
+        super::menu_maps::init_build_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);

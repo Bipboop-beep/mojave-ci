@@ -7303,7 +7303,7 @@ pub fn menu_string_map_key_to_hash_index(e: &mut Engine, this: Ptr, key: Ptr) ->
 /// frees the object.
 pub fn menu_string_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_MENU_STRING_MAP);
-    ni_t_string_template_map_destructor(e, this);
+    e.call(0x00a0_d2a0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7347,7 +7347,7 @@ pub fn ni_t_string_template_map_destructor(e: &mut Engine, this: Ptr) {
             bucket += 1;
         }
     }
-    fn_00a0d3c0(e, this);
+    e.inline_helper().call(0x00a0_d3c0, &args![this]);
 }
 
 // Translated from 00a0d390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7368,7 +7368,7 @@ pub fn fn_00a0d390(e: &mut Engine, this: Ptr) {
 pub fn fn_00a0d3c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_POINTER_MAP);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00a0d390(e, this);
+    e.inline_helper().call(0x00a0_d390, &args![this]);
 }
 
 // Translated from 00a0d440 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7406,7 +7406,7 @@ pub fn ni_t_map_base_char_p_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d390(e, this);
+    e.inline_helper().call(0x00a0_d390, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7422,7 +7422,7 @@ pub fn ni_t_pointer_map_char_p_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d3c0(e, this);
+    e.inline_helper().call(0x00a0_d3c0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7532,7 +7532,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d790(e, this);
+    e.inline_helper().call(0x00a0_d790, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7601,7 +7601,7 @@ pub fn ni_t_map_base_value_reaction_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d960(e, this);
+    e.inline_helper().call(0x00a0_d960, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }

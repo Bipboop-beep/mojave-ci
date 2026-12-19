@@ -22,6 +22,8 @@ mod deleting;
 mod fields;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+#[path = "typed_dispatch/menu_maps.rs"]
+mod menu_maps;
 /// The word the snapshot steps by.
 const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]
