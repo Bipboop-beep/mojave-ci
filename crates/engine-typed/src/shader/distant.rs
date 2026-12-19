@@ -34,6 +34,20 @@ fn construct_distant(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
+pub(super) fn init_buckets(e: &mut Engine, map: u32, base: u32, count: u32) {
+    e.mem.set_u32(map, base);
+    e.mem.set_u32(map + 4, count);
+    e.mem.set_u32(map + 12, 0);
+    let table = ni_alloc(e, count * 4);
+    let bytes = e.mem.u32(map + 4).wrapping_mul(4);
+    e.mem.set_u32(map + 8, table);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_61c0,
+        crate::crt::mem::memset(e, table, 0, bytes)
+    );
+}
+
 pub(super) fn static_map(
     e: &mut Engine,
     map: u32,
@@ -45,17 +59,7 @@ pub(super) fn static_map(
     let guard = map + if owns_keys { 0x14 } else { 0x10 };
     if e.mem.u32(guard) & 1 == 0 {
         e.mem.set_u32(guard, e.mem.u32(guard) | 1);
-        e.mem.set_u32(map, base);
-        e.mem.set_u32(map + 4, 0x25);
-        e.mem.set_u32(map + 12, 0);
-        let table = ni_alloc(e, 0x94);
-        let bytes = e.mem.u32(map + 4).wrapping_mul(4);
-        e.mem.set_u32(map + 8, table);
-        typed_call!(
-            crate::crt::FAMILY,
-            0x00ec_61c0,
-            crate::crt::mem::memset(e, table, 0, bytes)
-        );
+        init_buckets(e, map, base, 0x25);
         if owns_keys {
             e.mem.set_u8(map + 0x10, 1);
         }

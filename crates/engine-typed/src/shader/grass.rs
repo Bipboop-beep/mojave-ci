@@ -2,6 +2,7 @@
 use super::{
     base_property,
     bs_shader::clear_pointer,
+    d3d_light_manager as pool, d3d_renderer_misc,
     d3d_shader_factory::{self as factory, release_if_non_null},
     distant, misc,
     program_factory::{free_mm_if_deleting, free_sized_if_deleting},
@@ -9,7 +10,7 @@ use super::{
     FAMILY,
 };
 use crate::{
-    archives, cell_refs, dispatch, draw, magic,
+    animation, archives, cell_refs, dispatch, draw, magic, misc_arrays,
     nimain::helpers::{ni_free, ni_new},
     scene_node,
 };
@@ -58,11 +59,15 @@ pub fn describe_loader(e: &mut Engine, this: Ptr, buffer: u32, size: u32) -> u32
 
 // Typed from 00b600e0
 pub fn init_record(e: &mut Engine, this: Ptr) -> Ptr {
+    init_fields(e, this);
+    this
+}
+
+fn init_fields(e: &mut Engine, this: Ptr) {
     for offset in [8, 0, 12, 16, 20] {
         e.mem.set_u32(this.addr() + offset, 0);
     }
     e.mem.set_f32(this.addr() + 24, 1.0);
-    this
 }
 
 // Typed from 00b60100
@@ -373,8 +378,7 @@ pub fn destroy_record(e: &mut Engine, this: Ptr) {
         let element = e.mem.u32(node + 8);
         node = e.mem.u32(node);
         if element != 0 {
-            e.call(0x00bd_8f90, &args![element]);
-            e.call(0x00aa_4060, &args![0x011f_6238u32, element]);
+            free_element(e, element);
         }
     }
     typed_call!(draw::FAMILY, 0x00b7_1300, draw::own::remove_all(e, list));
@@ -420,6 +424,224 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     free_sized_if_deleting(e, this, flags, PROPERTY_SIZE)
 }
 
+const ELEMENTS: u32 = 0x011f_9ef4;
+
+fn free_element(e: &mut Engine, element: u32) {
+    e.call(0x00bd_8f90, &args![element]);
+    e.call(0x00aa_4060, &args![0x011f_6238u32, element]);
+}
+
+fn lookup(e: &mut Engine, map: u32, key: u32, out: Ptr) -> bool {
+    typed_call!(
+        animation::FAMILY,
+        0x00a5_3c30,
+        animation::sequence_map::pointer_map_get_at(e, Ptr::new(map), key, out)
+    )
+}
+
+fn contains_key(e: &mut Engine, key: u32, inner: u32) -> bool {
+    e.with_stack(4, |e, out| {
+        let map = typed_call!(FAMILY, 0x00b6_1170, groups(e));
+        if !lookup(e, map, key, out) {
+            return false;
+        }
+        let record = e.mem.u32(out.addr());
+        lookup(e, record + 0x30, inner, out)
+    })
+}
+
+// Typed from 00b617b0
+pub fn contains(e: &mut Engine, key: u32, inner: u32) -> bool {
+    contains_key(e, key, inner)
+}
+
+// Typed from 00b61940
+pub fn contains_object(e: &mut Engine, object: u32, inner: u32) -> bool {
+    let key = e.mem.u32(object + 4);
+    contains_key(e, key, inner)
+}
+
+// Typed from 00b617f0
+pub fn new_record(e: &mut Engine, this: Ptr) -> Ptr {
+    init_fields(e, this);
+    for at in [0x28, 0x20, 0x24, 0x2c] {
+        e.mem.set_u32(this.addr() + at, 0);
+    }
+    distant::init_buckets(e, this.addr() + 0x30, GROUP_BASE, 0x65);
+    e.mem.set_u32(this.addr() + 0x30, 0x010a_de50);
+    this
+}
+
+fn visit_records(e: &mut Engine, bytes: u32, mut visit: impl FnMut(&mut Engine, u32, u32)) {
+    let map = typed_call!(FAMILY, 0x00b6_1170, groups(e));
+    let first = factory::first_map_item(e, map);
+    e.with_stack(bytes, |e, frame| {
+        let position = frame.addr();
+        let value = position + 8;
+        e.mem.set_u32(position, first);
+        e.mem.set_u32(value, 0);
+        let map = typed_call!(FAMILY, 0x00b6_1170, groups(e));
+        if e.mem.u32(map + 12) == 0 || first == 0 {
+            return;
+        }
+        loop {
+            let map = typed_call!(FAMILY, 0x00b6_1170, groups(e));
+            typed_call!(
+                misc_arrays::FAMILY,
+                0x00b5_7f20,
+                misc_arrays::arrays::next_word(e, map, position, position + 4, value)
+            );
+            let record = e.mem.u32(value);
+            if record != 0 {
+                visit(e, record, value);
+            }
+            if e.mem.u32(position) == 0 {
+                break;
+            }
+        }
+    });
+}
+
+fn remove_element(e: &mut Engine, list: u32, item: u32, element: u32, inline_head: bool) {
+    if item == e.mem.u32(list) {
+        if inline_head {
+            pool::unlink_head(e, list, item);
+            pool::return_node_to_pool(e, list, item);
+        } else {
+            typed_call!(
+                scene_node::FAMILY,
+                0x00b6_02d0,
+                scene_node::pointer_list::remove_head(e, Ptr::new(list))
+            );
+        }
+    } else if item == e.mem.u32(list + 4) {
+        typed_call!(
+            scene_node::FAMILY,
+            0x00e7_d5b0,
+            scene_node::pointer_list::remove_tail(e, Ptr::new(list))
+        );
+    } else {
+        pool::unlink_middle(e, list, item);
+    }
+    free_element(e, element);
+    e.mem.set_u32(ELEMENTS, e.mem.u32(ELEMENTS).wrapping_sub(1));
+}
+
+// Typed from 00b61370
+pub fn remove_key(e: &mut Engine, key: u32) {
+    let context = e.tls() + 0x2b4;
+    let saved = e.mem.u32(context);
+    e.mem.set_u32(context, 0x1c);
+    visit_records(e, 16, |e, record, value| {
+        if !lookup(e, record + 0x30, key, Ptr::new(value + 4)) {
+            return;
+        }
+        let list = record + 0x20;
+        let mut item = e.mem.u32(list);
+        while item != 0 {
+            let element = e.mem.u32(item + 8);
+            let next = e.mem.u32(item);
+            if element != 0 && e.call(0x00bd_8670, &args![element, key]).u32() == 0 {
+                remove_element(e, list, item, element, false);
+            }
+            item = next;
+        }
+        factory::map_remove_at(e, record + 0x30, key);
+    });
+    e.mem.set_u32(context, saved);
+}
+
+// Typed from 00b61570
+pub fn remove_cell(e: &mut Engine, first: u32, second: u32) {
+    let context = e.tls() + 0x2b4;
+    let saved = e.mem.u32(context);
+    e.mem.set_u32(context, 0x1c);
+    visit_records(e, 12, |e, record, value| {
+        let mut item = e.mem.u32(record + 0x20);
+        while item != 0 {
+            let next = e.mem.u32(item);
+            let element = e.mem.u32(item + 8);
+            if element != 0
+                && first == e.mem.u32(element + 0x3c)
+                && second == e.mem.u32(element + 0x40)
+            {
+                let count = u32::from(e.mem.u16(element + 0x12));
+                let keys = e.mem.u32(element + 0x18);
+                for index in 0..count {
+                    let key = e.mem.u32(keys + 4 * index);
+                    let current = e.mem.u32(value);
+                    factory::map_remove_at(e, current + 0x30, key);
+                }
+                let current = e.mem.u32(value);
+                remove_element(e, current + 0x20, item, element, true);
+            }
+            item = next;
+        }
+    });
+    e.mem.set_u32(context, saved);
+}
+
+// Typed from 00b62970
+pub fn clear_records(e: &mut Engine) {
+    visit_records(e, 12, |e, record, _| {
+        typed_call!(FAMILY, 0x00b6_1250, destroy_record(e, Ptr::new(record)));
+        e.call(0x00aa_4060, &args![0x011f_6238u32, record]);
+    });
+    let map = typed_call!(FAMILY, 0x00b6_1170, groups(e));
+    factory::map_remove_all(e, map);
+    e.mem.set_u32(ELEMENTS, 0);
+    e.mem.set_u32(0x011f_9ef8, 0);
+}
+
+// Typed from 00b62a20
+pub fn clear_caches(e: &mut Engine) {
+    typed_call!(FAMILY, 0x00b6_2970, clear_records(e));
+    let map = typed_call!(FAMILY, 0x00b6_1890, names(e));
+    let first = factory::first_map_item(e, map);
+    e.with_stack(12, |e, position| {
+        let value = position.addr() + 8;
+        e.mem.set_u32(position.addr(), first);
+        e.mem.set_u32(value, 0);
+        let map = typed_call!(FAMILY, 0x00b6_1890, names(e));
+        if e.mem.u32(map + 12) == 0 {
+            return;
+        }
+        let mut entry = 0;
+        if first != 0 {
+            loop {
+                let map = typed_call!(FAMILY, 0x00b6_1890, names(e));
+                typed_call!(
+                    FAMILY,
+                    0x00e6_e630,
+                    d3d_renderer_misc::pointer_map_get_next_ref(
+                        e,
+                        Ptr::new(map),
+                        position,
+                        Ptr::new(position.addr() + 4),
+                        Ptr::new(value)
+                    )
+                );
+                entry = e.mem.u32(value);
+                if entry != 0 && e.mem.u8(entry + 0x32) == 0 {
+                    clear_pointer(e, entry + 8);
+                    let buffer = e.mem.u32(entry + 12);
+                    e.call(0x00aa_4060, &args![0x011f_6238u32, buffer]);
+                    e.mem.set_u32(entry + 12, 0);
+                    for at in [0x14, 0x1c, 0x18, 0x20] {
+                        clear_pointer(e, entry + at);
+                    }
+                }
+                if e.mem.u32(position.addr()) == 0 {
+                    break;
+                }
+            }
+        }
+        let map = typed_call!(FAMILY, 0x00b6_1890, names(e));
+        factory::map_remove_all(e, map);
+        release_if_non_null(e, entry);
+    });
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x00b6_0060, load_model(Ptr)),
@@ -460,5 +682,12 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b6_1220,delete(Ptr,u32) -> Ptr),
         entry!(0x00b6_1250, destroy_record(Ptr)),
         entry!(0x00b6_1890,names() -> u32),
+        entry!(0x00b6_1370, remove_key(u32)),
+        entry!(0x00b6_1570, remove_cell(u32, u32)),
+        entry!(0x00b6_17b0, contains(u32, u32) -> bool),
+        entry!(0x00b6_17f0, new_record(Ptr) -> Ptr),
+        entry!(0x00b6_1940, contains_object(u32, u32) -> bool),
+        entry!(0x00b6_2970, clear_records()),
+        entry!(0x00b6_2a20, clear_caches()),
     ]
 }

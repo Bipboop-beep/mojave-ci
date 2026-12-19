@@ -722,7 +722,7 @@ pub fn fn_00b62970(e: &mut Engine) {
 /// is an `NiPointer` local, released at the end.
 // Translation incomplete: 00b62a20 - the C++ exception-unwinding frame (FS:[0] chain, handler 00f273e8, state variable) and the security-cookie bookkeeping are not translated.
 pub fn fn_00b62a20(e: &mut Engine) {
-    fn_00b62970(e);
+    e.call(0x00b6_2970, &args![]);
     let map = e.call(0x00b6_1890, &args![]).u32();
     let first = first_item(e, map);
     e.with_stack(0xc, |e, frame| {
@@ -1525,7 +1525,7 @@ pub fn fn_00b62bd0(
         let record = if block == 0 {
             0
         } else {
-            fn_00b617f0(e, Ptr::new(block)).addr()
+            e.call(0x00b6_17f0, &args![block]).u32()
         };
         e.call(POINTER_ASSIGN, &args![record + 0x2c, source]);
         e.call(MEMCPY, &args![record, descriptor, 0x20u32]);

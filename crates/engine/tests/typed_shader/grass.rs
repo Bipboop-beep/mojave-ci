@@ -590,3 +590,176 @@ fn cache_values() {
         .run()
         .assert_same();
 }
+
+const GROUPS: u32 = 0x011f_9f08;
+const NAMES: u32 = 0x011f_9f1c;
+
+fn cache_world(e: &mut Engine, mode: u32) {
+    static_maps(e, 1);
+    e.map(0x011c_5000, 0x1000);
+    set(e, 0x011c_5f84, mode & 1);
+    e.register(0x0040_fbf0, |e, a| {
+        set(e, a[0], 42);
+        let count = e.mem.u32(a[0] + 4);
+        set(e, a[0] + 4, count + 1);
+        ret(0)
+    });
+    set(e, 0x011f_9ef4, 12);
+    set(e, 0x011f_9ef8, 23);
+    set(e, GROUPS + 16, 1);
+    set(e, NAMES + 20, 1);
+    let context = e.tls() + 0x2b4;
+    set(e, context, 7);
+    let record = record(e, 0);
+    shared_items(e, GROUPS, record);
+    shared_items(e, record + 0x30, 0x7210);
+    let entry = entry_object(e, 2);
+    let table = vtable(e, &[]);
+    set(e, entry, table);
+    set(e, entry + 4, 3);
+    e.mem.set_u8(entry + 0x32, u8::from(mode == 3));
+    shared_items(e, NAMES, entry);
+    if mode == 0 || mode == 1 {
+        for map in [GROUPS, NAMES] {
+            let table = e.mem.u32(map + 8);
+            set(e, table + 4, 0);
+            set(e, map + 12, mode);
+        }
+    }
+    for index in 0..if mode == 3 { 1 } else { 6 } {
+        let node = e.mem.alloc(12);
+        let list = record + 0x20;
+        let tail = e.mem.u32(list + 4);
+        if tail == 0 {
+            set(e, list, node);
+        } else {
+            set(e, tail, node);
+        }
+        set(e, node + 4, tail);
+        set(e, list + 4, node);
+        set(e, list + 8, index + 1);
+        if index == 1 {
+            continue;
+        }
+        let element = e.mem.alloc(0x44);
+        set(e, node + 8, element);
+        set(e, element + 0x3c, if index == 2 { 99 } else { 31 });
+        set(e, element + 0x40, if index == 4 { 17 } else { 73 });
+        let keys = e.mem.alloc(8);
+        set(e, keys, 5);
+        set(e, keys + 4, 7);
+        set(e, element + 0x18, keys);
+        e.mem
+            .set_u16(element + 0x12, if index == 3 { 0 } else { 2 });
+    }
+    e.register(0x00bd_8670, |e, a| {
+        ret(u32::from(e.mem.u32(a[0] + 0x3c) != 31))
+    });
+    e.register(0x00e9_1fd0, |e, a| {
+        let mut slot = e.mem.u32(a[0] + 8) + 4;
+        while e.mem.u32(slot) != 0 {
+            let item = e.mem.u32(slot);
+            if e.mem.u32(item + 4) == a[1] {
+                e.mem.set_u32(slot, e.mem.u32(item));
+                let count = e.mem.u32(a[0] + 12);
+                set(e, a[0] + 12, count - 1);
+                return ret(1);
+            }
+            slot = item;
+        }
+        ret(0)
+    });
+    e.register(0x00aa_4060, |_, _| ret(0));
+}
+
+const CACHE_MODES: Input = Input::Of(&[0, 1, 2, 3]);
+trait Cache {
+    fn cache(self) -> Self;
+}
+impl Cache for Diff {
+    fn cache(self) -> Self {
+        self.common()
+            .family(&engine_typed::animation::ANIMATION)
+            .family(&engine_typed::misc_arrays::MISC_ARRAYS)
+            .family(&engine_typed::scene_node::SCENE_NODE)
+            .goes_by_address(FREE_MAP)
+            .goes_by_address(&[0x0040_fbf0, 0x00e9_1fd0, 0x00b7_1300])
+    }
+}
+
+#[test]
+fn nested_lookup() {
+    Diff::new(entry!(0x00b6_17f0,grass::new_record(Ptr) -> Ptr))
+        .common()
+        .goes_by_address(&[0x00aa_1070, 0x00ec_61c0])
+        .setup(|e, _| {
+            static_maps(e, 0);
+            vec![filled(e, 0x40)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b6_17b0,grass::contains(u32, u32) -> bool))
+        .cache()
+        .inputs(&[Input::Of(&[3, 5]), Input::Of(&[2, 5, 7])])
+        .setup(|e, c| {
+            cache_world(e, 2);
+            vec![c.word(0), c.word(1)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b6_1940,grass::contains_object(u32, u32) -> bool))
+        .cache()
+        .inputs(&[Input::Of(&[3, 5]), Input::Of(&[2, 5, 7])])
+        .setup(|e, c| {
+            cache_world(e, 2);
+            let object = filled(e, 8);
+            set(e, object + 4, c.word(0));
+            vec![object, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn remove_cells_and_keys() {
+    Diff::new(entry!(0x00b6_1370, grass::remove_key(u32)))
+        .cache()
+        .inputs(&[CACHE_MODES, Input::Of(&[3, 5])])
+        .setup(|e, c| {
+            cache_world(e, c.word(0));
+            vec![c.word(1)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b6_1570, grass::remove_cell(u32, u32)))
+        .cache()
+        .inputs(&[CACHE_MODES, Input::Of(&[31, 41])])
+        .setup(|e, c| {
+            cache_world(e, c.word(0));
+            vec![c.word(1), 73]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn clear_records_and_models() {
+    Diff::new(entry!(0x00b6_2970, grass::clear_records()))
+        .cache()
+        .inputs(&[CACHE_MODES])
+        .setup(|e, c| {
+            cache_world(e, c.word(0));
+            vec![]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b6_2a20, grass::clear_caches()))
+        .cache()
+        .inputs(&[CACHE_MODES])
+        .setup(|e, c| {
+            cache_world(e, c.word(0));
+            vec![]
+        })
+        .run()
+        .assert_same();
+}

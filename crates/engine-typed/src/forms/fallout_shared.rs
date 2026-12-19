@@ -3551,7 +3551,11 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                             let entry = e.mem.u32(entries.wrapping_add(k * 4));
                             if entry != 0 {
                                 let item = e.mem.u32(entry + 4);
-                                if !e.call(0x00b6_17b0, &args![item, key]).bool() {
+                                if !engine_core::typed_call!(
+                                    crate::shader::FAMILY,
+                                    0x00b6_17b0,
+                                    crate::shader::grass::contains(e, item, key)
+                                ) {
                                     let entry = e.mem.u32(entries.wrapping_add(k * 4));
                                     let item = e.mem.u32(entry + 4);
                                     let form = typed_call!(
@@ -3631,7 +3635,11 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
                             0x0057_ddb0,
                             crate::forms::fallout_shared::point_key(e, crate::word_as(point))
                         );
-                        e.call(0x00b6_1370, &args![key]);
+                        engine_core::typed_call!(
+                            crate::shader::FAMILY,
+                            0x00b6_1370,
+                            crate::shader::grass::remove_key(e, key)
+                        );
                         b = b.wrapping_add(step);
                     }
                     a = a.wrapping_add(step);
@@ -3824,7 +3832,11 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
     let key = e.mem.u32(ebp + 0x18);
     let land = e.mem.u32(ebp + 0x14);
     let entry = e.mem.u32(ebp + 0x30);
-    let known = e.call(0x00b6_1940, &args![entry, key]).bool();
+    let known = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_1940,
+        crate::shader::grass::contains_object(e, entry, key)
+    );
     if known
         || !typed_call!(
             crate::cell_refs::FAMILY,

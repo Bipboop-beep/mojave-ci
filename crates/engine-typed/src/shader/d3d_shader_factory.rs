@@ -171,7 +171,7 @@ fn assign_by_value_item(e: &mut Engine, item: u32, value: u32) {
     release_if_non_null(e, value);
 }
 
-fn first_map_item(e: &Engine, map: u32) -> u32 {
+pub(super) fn first_map_item(e: &Engine, map: u32) -> u32 {
     let size = e.mem.u32(map.wrapping_add(4));
     if size == 0 {
         return 0;
