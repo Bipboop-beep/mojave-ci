@@ -456,7 +456,11 @@ pub fn delete_node_references(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c3c430
 pub fn delete_message_handler(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_bda0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x00c3_bda0,
+        crate::main_unit::messages::destroy_handler(e, this)
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

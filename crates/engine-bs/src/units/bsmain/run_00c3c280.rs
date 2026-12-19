@@ -135,7 +135,7 @@ pub fn fn_00c3c3a0(e: &mut Engine, code: i32, wparam: u32, lparam: u32) -> u32 {
             let found = e.mem.u32(button.addr());
             if found != 0 {
                 e.call(SET_WINDOW_TEXT_A, &args![found, YES_TO_ALL_TEXT]);
-                fn_00c3c280(e);
+                e.call(0x00c3_c280, &[]);
             }
         });
     }

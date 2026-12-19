@@ -41,7 +41,6 @@ const CULLER_FRUSTUM: u32 = 0xc0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// Members' callees.
-const LIGHT_ARRAY_CONSTRUCT: u32 = 0x00c3_a220;
 const OCCLUDER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
 const JOINED_LIST_REMOVE_ALL: u32 = 0x00c3_a2e0;
 const COMPOUND_FRUSTUM_PRETHREAD: u32 = 0x00c4_9850;
@@ -72,7 +71,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     clear_pointer_list(e, base.wrapping_add(PORTAL_LIST));
     clear_pointer_list(e, base.wrapping_add(OCCLUDER_LIST));
     clear_pointer_list(e, base.wrapping_add(JOINED_MULTI_BOUND_LIST));
-    e.call(LIGHT_ARRAY_CONSTRUCT, &args![base.wrapping_add(LIGHTS)]);
+    typed_call!(
+        FAMILY,
+        0x00c3_a220,
+        light_array_new(e, Ptr::new(base.wrapping_add(LIGHTS)))
+    );
     // `MOV ECX,1; TEST ECX,ECX; JZ`: the set branch always runs.
     let flags = e.mem.u32(base.wrapping_add(AV_OBJECT_FLAGS));
     if std::hint::black_box(1u32) != 0 {
@@ -467,6 +470,23 @@ pub fn slot_58(_e: &mut Engine, _this: Ptr, _unused: u32) {}
 /// Slot +0x54 of the room's vtable (the node's `RegisterStreamables`): answers true.
 pub fn slot_54(_e: &mut Engine, _this: Ptr, _unused: u32) -> bool {
     true
+}
+
+// Typed from 00c3a220
+pub fn light_array_new(e: &mut Engine, this: Ptr) -> Ptr {
+    e.mem.set_u32(this.addr(), LIGHT_ARRAY_VTABLE);
+    typed_call!(FAMILY, 0x00c3_a350, init_light_array(e, this, 0, 0));
+    this
+}
+
+// Typed from 00c3a350
+pub fn init_light_array(e: &mut Engine, this: Ptr, reserve: u32, size: u32) {
+    crate::pathing::search::init_array(e, this.cast(), reserve, size, |e, _, count| {
+        // The first read comes from init_array. Pointer construction leaves the slots untouched.
+        for _ in 1..count {
+            let _ = e.mem.u32(this.addr() + 4);
+        }
+    });
 }
 
 // Typed from 00c3a620

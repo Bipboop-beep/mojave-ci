@@ -206,6 +206,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_a110, room::slot_4c(Ptr, u32)),
         entry!(0x00c3_a120, room::slot_58(Ptr, u32)),
         entry!(0x00c3_a130, room::slot_54(Ptr, u32) -> bool),
+        entry!(0x00c3_a220,room::light_array_new(Ptr) -> Ptr),
+        entry!(0x00c3_a350,room::init_light_array(Ptr,u32,u32)),
         entry!(0x00c3_a620, room::light_array_destruct(Ptr)),
         entry!(0x00c3_a6a0, room::light_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c3_a140, room::scalar_deleting_destructor(Ptr, u32) -> Ptr),

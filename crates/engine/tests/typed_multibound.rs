@@ -2410,7 +2410,6 @@ fn multibound_room_members() {
         .setup(|e, _| {
             e.map(0x0109_b000, 0x1000);
             e.map(0x011f_4000, 0x1000);
-            e.register(0x00c3_a220, |_, _| Ret::default());
             e.register(0x0066_b0d0, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 Ret::default()
@@ -2593,6 +2592,35 @@ fn multibound_room_members() {
         .run()
         .assert_same();
     // The light array's destructor and deleting destructor.
+    Diff::new(entry!(0x00c3_a220,room::light_array_new(Ptr) -> Ptr))
+        .family(&multibound::MULTIBOUND)
+        .setup(|e, _| {
+            let array = e.mem.alloc(16);
+            e.mem.write(array, &[0x6b; 16]);
+            vec![array]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_a350, room::init_light_array(Ptr, u32, u32)))
+        .family(&multibound::MULTIBOUND)
+        .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            let array = e.mem.alloc(16);
+            e.mem.write(array, &[0x6b; 16]);
+            e.mem.set_u32(array, 0x010c_117c);
+            e.put_vtable(0x010c_117c, &[0, 0x00ff_5100]);
+            e.register(0x00ff_5100, |e, a| {
+                let data = e.mem.alloc(4 * a[1]);
+                e.mem.write(data, &vec![0xb3; 4 * a[1] as usize]);
+                Ret {
+                    eax: data,
+                    ..Ret::default()
+                }
+            });
+            vec![array, c.word(0), c.word(1)]
+        })
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c3_a620, room::light_array_destruct(Ptr)))
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Flag])

@@ -7,6 +7,9 @@
 //! unit reads, the import slots and stand-ins for the callees, which answer from memory the
 //! set-up fills, so a case reaches a branch by writing its answer.
 
+#[path = "typed_main/messages.rs"]
+mod messages;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -1877,6 +1880,11 @@ fn main_world(e: &mut Engine) {
 /// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
+    0x00c3_bd30,
+    0x00c3_bb90,
+    0x00c3_bbe0,
+    0x00c3_bc30,
+    0x00c3_bc80,
     0x0044_6e10,
     0x0044_8420,
     0x004d_a4d0,
