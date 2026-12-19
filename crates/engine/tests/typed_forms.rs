@@ -2762,6 +2762,7 @@ fn detailed_string() {
             let buffer = e.mem.alloc(0x40);
             vec![form(e, 0x28, 0, 0x0100_0abc), buffer]
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }

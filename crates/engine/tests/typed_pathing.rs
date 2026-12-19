@@ -58996,6 +58996,7 @@ fn nls_detailed_string() {
         let result = e.mem.alloc(0x40);
         vec![mesh, result]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

@@ -1256,6 +1256,7 @@ fn moon_constructor_sets_the_defaults() {
             7,
         ]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

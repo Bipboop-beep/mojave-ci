@@ -19,6 +19,7 @@ use crate::forms::inventory_stacks::new_temporary_reference;
 use crate::forms::inventory_stacks::reference_extra_list;
 use crate::forms::inventory_stacks::with_scope_guard;
 use crate::native::to_float;
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiTArray};
 use engine_core::x87::fistp_chop as truncate_to_i32;
@@ -176,7 +177,6 @@ const ARMOR_BIPED_MODEL: u32 = 0x70;
 const ARMOR_BIPED_MODEL_FORM: u32 = 0x70;
 const ATTRIBUTES_GET_SEVENTH: u32 = 0x005f_1230;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
-const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CALENDAR: u32 = 0x011d_e7b8;
 const CAST_TO_SHADER_PROPERTY: u32 = 0x0065_3270;
@@ -2961,15 +2961,12 @@ pub fn give_items(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: u
             let container_object = e.get(last, ContainerObject::pObj);
             let name = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2720, crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(Ptr::<()>::new(container_object)))).addr();
             let count = e.get(last, ContainerObject::i_count);
-            e.call(
-                BS_STRING_FORMAT,
-                &args![text, CONTAINER_FORMAT_COUNT_NAME, count, name, plural, added],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, CONTAINER_FORMAT_COUNT_NAME, count, name, plural, added]); words text, CONTAINER_FORMAT_COUNT_NAME, count, name, plural, added);
         } else {
             let added = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_ADD_ITEM_TO_INVENTORY)));
             let container_object = e.get(last, ContainerObject::pObj);
             let name = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2720, crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(Ptr::<()>::new(container_object)))).addr();
-            e.call(BS_STRING_FORMAT, &args![text, CONTAINER_FORMAT_NAME, name, added]);
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, CONTAINER_FORMAT_NAME, name, added]); words text, CONTAINER_FORMAT_NAME, name, added);
         }
         let container_object = e.get(last, ContainerObject::pObj);
         let form_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(container_object)); registers container_object).u32();
@@ -11340,9 +11337,9 @@ pub fn swap_eyes(e: &mut Engine, this: Ptr<TESNPC>, eyes: Ptr) {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(path)));
                 if !eyes.is_null() {
                     let texture_name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_8da0, crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(eyes.addr() + 0x24)));
-                    e.call(0x0040_6f60, &args![path, 0x0104_a64cu32, texture_name]);
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, 0x0104_a64cu32, texture_name]); words path, 0x0104_a64cu32, texture_name);
                 } else {
-                    e.call(0x0040_6f60, &args![path, 0x0104_aa80u32]);
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, 0x0104_aa80u32]); words path, 0x0104_aa80u32);
                 }
                 engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(texture), engine_core::Ptr::new(0)));
                 let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path));

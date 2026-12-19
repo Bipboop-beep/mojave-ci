@@ -18,6 +18,7 @@ use super::item_mod_menu::get_float;
 use super::item_mod_menu::set_float;
 use super::menu_manager::menu_base;
 use crate::dispatch;
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -60,7 +61,6 @@ const SWEET_SPOT_STEP: i32 = 5;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const FORCE_LOCK_ANGLE: u32 = 0x0102_49d8;
 const LOCK_BROKEN_TEXT: u32 = 0x0107_4618;
@@ -775,7 +775,7 @@ fn widen_settings(e: &mut Engine, base: u32, low: u32, high: u32, step: i32, fra
 
 /// Shows a sweet-spot width as text `0xfc4` of the tile at `tile_field`.
 fn show_width(e: &mut Engine, text: Ptr, tile_field: u32, width: u32) {
-    e.call(STRING_FORMAT, &args![text, INTEGER_FORMAT, width]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, INTEGER_FORMAT, width]); words text, INTEGER_FORMAT, width);
     // `00559450` (in place): the string's characters.
     let shown = e.mem.u32(text.addr());
     let tile = e.mem.u32(tile_field);
@@ -1870,7 +1870,7 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
             }
             for (width, tile_index) in [(SWEET_SPOT_WIDTH_A, 4u32), (SWEET_SPOT_WIDTH_B, 7)] {
                 let value: u32 = e.global(width);
-                e.call(STRING_FORMAT, &args![text, INTEGER_FORMAT, value]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, INTEGER_FORMAT, value]); words text, INTEGER_FORMAT, value);
                 let shown = e.mem.u32(text.addr());
                 let tile = tile_at(e, base, tile_index);
                 typed_call!(

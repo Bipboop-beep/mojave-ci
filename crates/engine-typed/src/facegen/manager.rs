@@ -162,8 +162,6 @@ const NI_T_MAP_VTABLE: u32 = 0x0106_58b0;
 const MAP_BASE_VTABLE: u32 = 0x0106_58d0;
 const STRING_MAP_VTABLE: u32 = 0x0106_58f0;
 
-/// The dump's `BSStringT` (constructor, destructor), its format, the line's format.
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const MODEL_LINE_FORMAT: u32 = 0x0106_567c;
 
 /// `CreateSemaphoreA` and `CloseHandle` (import slots, stdcall).
@@ -372,10 +370,7 @@ pub fn output_model_map_contents(e: &mut Engine, this: Ptr, output: u32) {
             let third = model(e);
             let count =
                 typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, third)).wrapping_sub(1);
-            e.call(
-                STRING_FORMAT,
-                &args![string, MODEL_LINE_FORMAT, count, name, egm, egt],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, MODEL_LINE_FORMAT, count, name, egm, egt]); words string, MODEL_LINE_FORMAT, count, name, egm, egt);
             let text = pointer_get(e, string);
             e.call(PRINT, &args![text]);
             if output != 0 {

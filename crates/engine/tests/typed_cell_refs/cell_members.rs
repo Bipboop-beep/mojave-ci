@@ -685,6 +685,7 @@ fn form_detailed_string() {
         e.mem.set_u32(c + CELL_WORD_C0, world);
         vec![c, block(e, 8)]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

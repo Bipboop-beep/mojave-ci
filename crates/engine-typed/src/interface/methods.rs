@@ -319,7 +319,7 @@ pub fn interfacemanager_construct_2(e: &mut Engine, this: Ptr, name: u32, id: u3
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
-    e.call(0x0040_6f60, &args![text, SYSTEM_COLOR_NAME_FORMAT, name]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, SYSTEM_COLOR_NAME_FORMAT, name]); words text, SYSTEM_COLOR_NAME_FORMAT, name);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_fad0,

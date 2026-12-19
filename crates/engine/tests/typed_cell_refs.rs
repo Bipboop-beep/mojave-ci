@@ -6845,6 +6845,7 @@ fn xd_add_extra_copy() {
         vec![w.list, extra]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0040_3a00, 0x0040_39c0])
     .run()
     .assert_same();
 }
@@ -20208,6 +20209,7 @@ fn xr_activate_ref_copy() {
     .xr_lists_copy(0x0043_3b70, 0x53, 8)
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
     .goes_by_address(&[0x0040_48e0])
+    .goes_by_address(&[0x0040_3a00, 0x0040_39c0])
     .run()
     .assert_same();
 }
@@ -22193,6 +22195,7 @@ fn p3_string_set() {
         });
         vec![this, other]
     })
+    .goes_by_address(&[0x0040_39c0, 0x0040_3a00])
     .run()
     .assert_same();
 }

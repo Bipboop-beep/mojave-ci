@@ -12,8 +12,6 @@ use crate::{dispatch, draw_f, pathing, scene};
 
 /// `Stars`' vtable (the one the destructor sets).
 const STARS_VTABLE: u32 = 0x0104_f1d8;
-/// `BSStringT` constructor and destructor; cdecl format into one.
-const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The format and the two words `LoadGeometry` formats the file name with.
 const PATH_FORMAT: u32 = 0x0104_f208;
 const PATH_PART_A: u32 = 0x0101_dccc;
@@ -150,10 +148,7 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
             0x0040_37b0,
             crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(path.addr()))
         );
-        e.call(
-            STRING_FORMAT,
-            &args![path.addr(), PATH_FORMAT, PATH_PART_A, PATH_PART_B, name],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path.addr(), PATH_FORMAT, PATH_PART_A, PATH_PART_B, name]); words path.addr(), PATH_FORMAT, PATH_PART_A, PATH_PART_B, name);
         e.with_stack(0x5d4, |e, stream| {
             typed_call!(
                 crate::cell_refs::FAMILY,

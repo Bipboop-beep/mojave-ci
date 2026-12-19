@@ -17,6 +17,7 @@
 
 use crate::scene;
 use crate::{crt, dispatch};
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::Ptr;
@@ -933,7 +934,7 @@ pub fn fn_007031e0(e: &mut Engine, reference: u32) {
         if reference != 0 {
             let form_id = e.mem.u32(reference.wrapping_add(0xc));
             let name = e.call(0x0055_d520, &args![reference]).u32();
-            e.call(0x0040_6f60, &args![text, 0x0103_a1c8u32, name, form_id]);
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, 0x0103_a1c8u32, name, form_id]); words text, 0x0103_a1c8u32, name, form_id);
             let y = e.mem.i32(DEBUG_TEXT_Y);
             let characters = e.mem.u32(text.addr());
             let x: f32 = e.global(0x0103_a1c4);

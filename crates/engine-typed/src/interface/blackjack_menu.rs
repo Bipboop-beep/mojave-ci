@@ -17,6 +17,7 @@
 //! exact helpers of `engine_core::x87`, each result stored where the exe stores one, and `_ftol2`
 //! stays a call.
 
+use engine_core::args;
 use engine_core::prelude::*;
 
 // Typed from 00733fd0
@@ -3355,7 +3356,6 @@ const LOSE_SOUND: u32 = 0x0107_0ce4;
 /// tile (+4, through `00726070`) and `Menu::StartFadeOut` (`00a1d910`).
 const MENU_STATE: u32 = 0x0059_bb30;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
 const LOSS_FORMAT: u32 = 0x0101_c178;
@@ -4607,10 +4607,7 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             crate::game_update::readers::setting_string(e, 0x011d_3114u32)
         );
         let name = chip_name(e);
-        e.call(
-            STRING_FORMAT,
-            &args![text, LOSS_FORMAT, lost, name, second, first],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, LOSS_FORMAT, lost, name, second, first]); words text, LOSS_FORMAT, lost, name, second, first);
         let seconds = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
         let sound = pick_up_sound(e);
         let message = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
@@ -4667,10 +4664,7 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
                 crate::game_update::readers::setting_string(e, 0x011d_3114u32)
             );
             let name = chip_name(e);
-            e.call(
-                STRING_FORMAT,
-                &args![text, GAIN_FORMAT, change, name, third, second, first],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, GAIN_FORMAT, change, name, third, second, first]); words text, GAIN_FORMAT, change, name, third, second, first);
             let seconds = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
             let sound = pick_up_sound(e);
             let message = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));

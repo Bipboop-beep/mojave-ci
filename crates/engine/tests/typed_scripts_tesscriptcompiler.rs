@@ -642,6 +642,7 @@ fn script_error_prints_to_the_console_or_the_log() {
         let extra = if case.word(0) != 0 { 0x55 } else { 0 };
         vec![d, 0x0103_7600, extra]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -830,6 +831,7 @@ fn get_next_expression_reads_command_lines() {
         e.mem.set_u32(d + 8, compiler);
         vec![0, d]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -924,6 +926,7 @@ fn get_next_word_reads_plain_quoted_and_reference_words() {
         };
         vec![d, w, t, pos, allow, force]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -961,6 +964,7 @@ fn verify_referenced_object_list_needs_a_form_or_variable() {
         }
         vec![d]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1152,6 +1156,7 @@ fn verify_blocks_checks_begin_and_end() {
         lines(e, d, ops);
         vec![0, d]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1183,6 +1188,7 @@ fn count_block_and_if_lines() {
         let ls = lines(e, d, ops);
         vec![0, d, ls[0]]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 
@@ -1215,6 +1221,7 @@ fn count_block_and_if_lines() {
         let ls = lines(e, d, &ops);
         vec![0, d, ls[0]]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1278,6 +1285,7 @@ fn replace_variables_and_functions_codes_words() {
         e.mem.set_u32(number, 7);
         vec![0, d, number, t, out]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1545,6 +1553,7 @@ fn compile_line_compiles_each_kind_of_line() {
         };
         vec![0, script, d, l]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1601,6 +1610,7 @@ fn compile_line_respects_its_seams() {
         };
         vec![0, 0x9900, d, l]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1656,6 +1666,7 @@ fn standard_compile_writes_values_and_objects() {
         let l = line(e, 1, 0x1000, text);
         vec![count, p, l, d, extra]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -1774,6 +1785,7 @@ fn message_box_compile_text_variables_and_time() {
         let l = line(e, 1, 0x1000, input);
         vec![1, p, l, d, u32::from(text_only), 0]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

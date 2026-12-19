@@ -1333,8 +1333,6 @@ const ANIMATION_HOLDER_GET_GROUP: u32 = 0x0043_01b0;
 
 const LOG_WARNING: u32 = 0x005b_5e40;
 
-const STRING_FORMAT: u32 = 0x0040_6f60;
-
 const SHOW_HUD_MESSAGE: u32 = 0x0070_3c00;
 
 const NOTE_FORMAT_SETTING: u32 = 0x011d_3ca0;
@@ -1584,7 +1582,7 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
                         crate::word_as(NOTE_FORMAT_SETTING)
                     )
                 );
-                e.call(STRING_FORMAT, &args![string, format, name]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, format, name]); words string, format, name);
                 if show != 0 {
                     let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
                     e.call(SHOW_HUD_MESSAGE, &args![text]);

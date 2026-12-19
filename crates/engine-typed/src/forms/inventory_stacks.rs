@@ -1,3 +1,4 @@
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
 
@@ -36,7 +37,6 @@ const FORMAT_BUFFER: u32 = 0x0040_6d00;
 const FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 const FORMAT_NAME: u32 = 0x0101_2058;
 const FORMAT_PATH: u32 = 0x0101_dcc4;
-const FORMAT_STRING: u32 = 0x0040_6f60;
 const FORM_EXCLUDED_SLOT: u32 = 0x94;
 const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_TYPE_LEVELED_ITEM: u32 = 0x34;
@@ -105,10 +105,7 @@ fn announce_removed_item(e: &mut Engine, form: u32, extra: u32) {
                 crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
             )
             .addr();
-            e.call(
-                FORMAT_STRING,
-                &args![text_object, FORMAT_COUNT_NAME, count, name, suffix, plural],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text_object, FORMAT_COUNT_NAME, count, name, suffix, plural]); words text_object, FORMAT_COUNT_NAME, count, name, suffix, plural);
         } else {
             let plural = e
                 .call(STRING_OBJECT_TO_CHARS, &args![MESSAGE_WORD_ONE])
@@ -119,10 +116,7 @@ fn announce_removed_item(e: &mut Engine, form: u32, extra: u32) {
                 crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
             )
             .addr();
-            e.call(
-                FORMAT_STRING,
-                &args![text_object, FORMAT_NAME, name, plural],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text_object, FORMAT_NAME, name, plural]); words text_object, FORMAT_NAME, name, plural);
         }
         let player = e.global::<u32>(PLAYER_GLOBAL);
         let icon = engine_core::typed_call!(

@@ -2252,6 +2252,7 @@ fn teslight_invoke_model_has_name_paths() {
 fn tes_object_book_read_paths() {
     Diff::new(entry!(0x0051_5040, inventory_updates::tes_object_book_read(Ptr, u32) -> bool))
         .family(&LEAVES)
+        .goes_by_address(&[0x0040_6f60])
         .with_paths(
             &[
                 &[

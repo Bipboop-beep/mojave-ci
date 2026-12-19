@@ -1460,10 +1460,7 @@ pub fn tutorial_menu_set_page(e: &mut Engine, this: Ptr, mut page: u32) {
             crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
         );
         e.mem.set_u32(this.byte_add(I_CURRENT_PAGE).addr(), page);
-        e.call(
-            0x0040_6f60,
-            &args![text, PAGE_FORMAT, page.wrapping_add(1), page_count],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, PAGE_FORMAT, page.wrapping_add(1), page_count]); words text, PAGE_FORMAT, page.wrapping_add(1), page_count);
         let c_str = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,

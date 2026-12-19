@@ -395,7 +395,7 @@ pub fn add_submenu(e: &mut Engine, list: Ptr, caption: u32, child: Ptr) -> Ptr {
             0x0040_37b0,
             crate::magic::lifecycle::calendar_get_date_string(e, text)
         );
-        e.call(0x0040_6f60, &args![text, 0x0107_5b28u32, caption, 62u32]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, 0x0107_5b28u32, caption, 62u32]); words text, 0x0107_5b28u32, caption, 62u32);
         let back = template_id(e, list.addr());
         e.mem.set_u32(child.addr() + 12, back);
         let id = template_id(e, child.addr());

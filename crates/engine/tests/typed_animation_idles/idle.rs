@@ -50,6 +50,7 @@ fn constructor_without_a_model() {
             animation,
         ]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -84,6 +85,7 @@ fn constructor_with_a_model() {
             animation,
         ]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -107,6 +109,7 @@ fn constructor_without_an_actor() {
         let idle = dirty(e, 0x38);
         vec![idle, form, 4, 1, 0, case.word(0) as u8 as u32, animation]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

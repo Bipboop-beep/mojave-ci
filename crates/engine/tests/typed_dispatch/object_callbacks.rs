@@ -329,6 +329,7 @@ fn tes_data_handler_test_get_sound_paths() {
 fn initialize_paths() {
     Diff::new(entry!(0x0083_d8b0, object_callbacks::initialize(Ptr, Ptr) -> Ptr))
         .family(&LEAVES)
+        .goes_by_address(&[0x0040_39c0])
         .with_paths(
             &[
                 &[

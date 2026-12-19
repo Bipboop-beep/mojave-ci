@@ -1503,6 +1503,7 @@ fn tes_response_get_audio_filename_paths() {
         actor_forms::tes_response_get_audio_filename(Ptr, u32, u32, u32, Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0040_6f60])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero, Bits(1), Bits(1), Sample(4)])],

@@ -14,6 +14,7 @@ use super::inventory_dialog::{
 };
 use super::map_menu_p3::above;
 use super::menu_lists::{node_item as dialog_node_item, node_next};
+use engine_core::args;
 use engine_core::prelude::*;
 
 layout! {
@@ -503,8 +504,6 @@ const STRING_B: u32 = 0x011d_aad0;
 const STRING_CONSTRUCTOR: u32 = 0x0040_37b0;
 const STRING_COPY_NARROW: u32 = 0x0040_6d00;
 const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
-const STRING_FORMAT: u32 = 0x0040_6f60;
-const STRING_SPRINTF: u32 = 0x0040_6f60;
 const STRING_UPDATE: u32 = 0x007b_52a0;
 const TAG_SKILL_SETTING: u32 = 0x011c_d6c0;
 const TERMINAL_HACK_LOCK_LEVEL: u32 = 0x0050_11a0;
@@ -1098,7 +1097,7 @@ fn for_each(e: &mut Engine, list: u32, callback: u32) {
 }
 
 fn format_key_text(e: &mut Engine, text: Ptr, format: u32, argument: u32) {
-    e.call(STRING_FORMAT, &args![text, format, argument]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, format, argument]); words text, format, argument);
 }
 
 fn gamepad_arrow(e: &mut Engine, base: u32, id: u32) -> bool {
@@ -1334,10 +1333,7 @@ fn level_up_player(e: &Engine) -> u32 {
 }
 
 fn log_line(e: &mut Engine, string: u32, text: u32) {
-    e.call(
-        STRING_SPRINTF,
-        &args![string, LOG_FORMAT, PROMPT_TEXT, text],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, LOG_FORMAT, PROMPT_TEXT, text]); words string, LOG_FORMAT, PROMPT_TEXT, text);
 }
 
 fn log_setting(e: &mut Engine, string: u32, setting: u32) {
@@ -1357,10 +1353,7 @@ fn make_password_file_body(e: &mut Engine, this: Ptr<HackingMenu>, text: Ptr) {
         crate::game_update::readers::setting_string(e, crate::word_as(GUESSES_SETTING))
     );
     let guesses = e.get(this, HackingMenu::iNumGuesses);
-    e.call(
-        STRING_SPRINTF,
-        &args![text, GUESSES_FORMAT, guesses, guesses_text],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, GUESSES_FORMAT, guesses, guesses_text]); words text, GUESSES_FORMAT, guesses, guesses_text);
     let header = hacking_tile(e, base, 1);
     let y = e.get(this, HackingMenu::iYStart);
     let line = new_terminal_line(
@@ -3010,10 +3003,7 @@ fn write_file_lines(
         }
         e.with_stack(8, |e, address| {
             typed_call!(crate::interface::FAMILY, 0x0076_8970, crate::interface::menu_selection::write_hex_address(e, Ptr::new(base), crate::word_as(cursor), address); inline);
-            e.call(
-                STRING_SPRINTF,
-                &args![text, FILE_LINE_FORMAT, address, cursor],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FILE_LINE_FORMAT, address, cursor]); words text, FILE_LINE_FORMAT, address, cursor);
         });
         let file = hacking_tile(e, base, 2);
         let line = new_terminal_line(
@@ -3631,17 +3621,7 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
                     crate::game_update::readers::setting_string(e, 0x011d_2b2cu32)
                 );
                 let length = e.get(this, HackingMenu::iWordLength);
-                e.call(
-                    STRING_SPRINTF,
-                    &args![
-                        strings + 0x10,
-                        LIKENESS_FORMAT,
-                        PROMPT_TEXT,
-                        common,
-                        length,
-                        text
-                    ],
-                );
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![strings + 0x10, LIKENESS_FORMAT, PROMPT_TEXT, common, length, text]); words strings + 0x10, LIKENESS_FORMAT, PROMPT_TEXT, common, length, text);
                 scroll_log_strings(e, this, strings, 3, 3);
                 if e.get(this, HackingMenu::iNumGuesses) == 1 {
                     let text = engine_core::typed_call!(
@@ -3681,7 +3661,7 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
                     0x0040_3df0,
                     crate::game_update::readers::setting_string(e, 0x011d_339cu32)
                 );
-                e.call(STRING_SPRINTF, &args![strings + 0x18, PLAIN_FORMAT, text]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![strings + 0x18, PLAIN_FORMAT, text]); words strings + 0x18, PLAIN_FORMAT, text);
 
                 e.site(0x0076_74b0, &[base]);
                 scroll_log_strings(e, this, strings, 4, 4);
@@ -3713,7 +3693,7 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
             crate::game_update::readers::setting_string(e, crate::word_as(GUESSES_SETTING))
         );
         let guesses = e.get(this, HackingMenu::iNumGuesses);
-        e.call(STRING_SPRINTF, &args![text, GUESSES_FORMAT, guesses, label]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, GUESSES_FORMAT, guesses, label]); words text, GUESSES_FORMAT, guesses, label);
         let characters = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         let third = e.mem.u32(base + IO_LINES + 8);
         engine_core::typed_call!(
@@ -8063,10 +8043,7 @@ pub fn set_key_label(e: &mut Engine, tile: Ptr, item: Ptr) {
             let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a2_36b0, crate::dispatch::components::get_u32_2(e, crate::word_as(input), crate::word_as(0u32)))).i32();
             if (key_word as i32) < count {
                 let name = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_KEY_NUMBER)));
-                e.call(
-                    STRING_FORMAT,
-                    &args![text, FORMAT_STRING_NUMBER, name, key_word + 1],
-                );
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_STRING_NUMBER, name, key_word + 1]); words text, FORMAT_STRING_NUMBER, name, key_word + 1);
             } else if (0x20..0x28).contains(&key_word)
                 && e.mem.u32(KEY_NAMES_PAD + 4 * key_word) != 0
             {

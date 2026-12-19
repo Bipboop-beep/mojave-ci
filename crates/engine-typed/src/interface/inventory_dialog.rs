@@ -18,6 +18,7 @@ use super::map_menu_p3::field as tile_at;
 use super::menu_navigation::component_get_value_q as get_value_q;
 use crate::interface::menu_lists::node_item as dialog_node_item;
 use crate::interface::menu_lists::node_next;
+use engine_core::args;
 use engine_core::prelude::*;
 layout! {
 
@@ -472,7 +473,6 @@ const SPRINTF_S: u32 = 0x0040_6d00;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
 const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
 const START_TIME: u32 = 0x011d_9594;
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const STRING_OWNER: u32 = 0x011d_8934;
 const SUBTITLES_SETTING: u32 = 0x011d_8928;
 const SUBTITLE_TILE: u32 = 0x0107_21f4;
@@ -493,7 +493,6 @@ const TERMINAL_PRINT_MESSAGE: u32 = 0x005b_5e40;
 const TERMINAL_SETTING_STRING: u32 = 0x004c_69f0;
 const TERMINAL_SHOW_MESSAGE: u32 = 0x0070_52f0;
 const TERMINAL_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const TERMINAL_STRING_FORMAT: u32 = 0x0040_6f60;
 const TERMINAL_TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TERMINAL_TILE_GET_MENU: u32 = 0x00a0_3c90;
 const TERMINAL_TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
@@ -617,7 +616,7 @@ fn add_active_mines(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0040_37b0, crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text)));
                 let name = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_e2d0, crate::forms::operations::item_change_get_full_name(e, crate::word_as(item)));
                 let setting = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, 0x011d_3f70u32));
-                e.call(STRING_FORMAT, &args![text, ITEM_NAME_FORMAT, setting, name]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, ITEM_NAME_FORMAT, setting, name]); words text, ITEM_NAME_FORMAT, setting, name);
                 let c_str = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                 let added = engine_core::typed_call!(crate::interface::FAMILY, 0x0071_a320, crate::interface::item_list_box::list_box_add_item(e, crate::word_as(me_addr + CONTAINER), crate::word_as(item), crate::word_as(c_str), 0u32, engine_core::Ptr::new(0))).addr();
                 let alpha = x87_quiet_bits(e.global::<u32>(DROPPED_ALPHA));
@@ -3295,7 +3294,7 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                                     crate::word_as(SETTING_NOTE_ADDED)
                                 )
                             );
-                            e.call(TERMINAL_STRING_FORMAT, &args![message, format, name]);
+                            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![message, format, name]); words message, format, name);
                             let time = x87_quiet_bits(e.global::<u32>(TERMINAL_MESSAGE_TIME));
                             let text = first_word(e, message.addr());
                             e.call(
@@ -3462,10 +3461,7 @@ pub fn list_available_items(e: &mut Engine, this: Ptr, push: u8) {
                 let slot = terminal_node_item(e, node);
                 let item = e.mem.u32(slot);
                 let name = first_word(e, item);
-                e.call(
-                    TERMINAL_STRING_FORMAT,
-                    &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, name],
-                );
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, name]); words line, TWO_STRINGS_FORMAT, PROMPT_TEXT, name);
                 let visible = get_value(e, tile, TERMINAL_TRAIT_VISIBLE);
                 let value = get_value(e, tile, TRAIT_0X1004);
                 let text = first_word(e, line.addr());
@@ -3481,10 +3477,7 @@ pub fn list_available_items(e: &mut Engine, this: Ptr, push: u8) {
             let enabled = add_user_trait(e, ENABLED_TEXT);
             set_int(e, tile, enabled, 0);
             let back = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_BACK)));
-            e.call(
-                TERMINAL_STRING_FORMAT,
-                &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, back],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, back]); words line, TWO_STRINGS_FORMAT, PROMPT_TEXT, back);
             let visible = get_value(e, tile, TERMINAL_TRAIT_VISIBLE);
             let value = get_value(e, tile, TRAIT_0X1004);
             let text = first_word(e, line.addr());
@@ -3522,10 +3515,7 @@ pub fn computers_menu_display_intro(e: &mut Engine, this: Ptr) {
             0x0040_3df0,
             crate::game_update::readers::setting_string(e, crate::word_as(SETTING_INTRO_B))
         );
-        e.call(
-            TERMINAL_STRING_FORMAT,
-            &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, setting],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, setting]); words line, TWO_STRINGS_FORMAT, PROMPT_TEXT, setting);
         let tile = word(e, this, 0x50);
         let visible = get_value_q(e, tile, TERMINAL_TRAIT_VISIBLE);
         let value = get_value(e, tile, TERMINAL_TRAIT_STRING);
@@ -3565,10 +3555,7 @@ pub fn computers_menu_display_intro(e: &mut Engine, this: Ptr) {
                 crate::word_as(count)
             )
         );
-        e.call(
-            TERMINAL_STRING_FORMAT,
-            &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, stars],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![line, TWO_STRINGS_FORMAT, PROMPT_TEXT, stars]); words line, TWO_STRINGS_FORMAT, PROMPT_TEXT, stars);
         let tile = word(e, this, 0x58);
         let visible = get_value_q(e, tile, TERMINAL_TRAIT_VISIBLE);
         let value = get_value(e, tile, TERMINAL_TRAIT_STRING);

@@ -2,6 +2,7 @@
 use super::{
     blackjack_menu::load_model, control::component_set_hidden as set_hidden, narrow, word,
 };
+use engine_core::args;
 use engine_core::prelude::*;
 layout! {
 
@@ -939,7 +940,6 @@ const SLOTS_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const SLOTS_ONE_DOUBLE: u32 = 0x0101_2070;
 const SLOTS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const SLOTS_SPRINTF_S: u32 = 0x0040_6d00;
-const SLOTS_STRING_FORMAT: u32 = 0x0040_6f60;
 const SLOTS_THOUSAND_DOUBLE: u32 = 0x0101_7b70;
 const SLOTS_TILE_GET_MENU: u32 = 0x00a0_3c90;
 const SLOTS_TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
@@ -975,7 +975,6 @@ const STATE: u32 = 0x48;
 const STICK_SPEED_SETTING: u32 = 0x011d_8c5c;
 const STIMPAK_COUNT_NAME: u32 = 0x0107_7664;
 const STIMPAK_COUNT_TRAIT: u32 = 0x011d_ae94;
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const SURGERY_ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const SURGERY_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SURGERY_MENU_CLASS: u32 = 0x41e;
@@ -1925,17 +1924,7 @@ fn idle_closing(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
                 crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
             )
             .addr();
-            e.call(
-                SLOTS_STRING_FORMAT,
-                &[
-                    text.addr(),
-                    LOST_FORMAT,
-                    difference.wrapping_neg() as u32,
-                    name,
-                    middle,
-                    last,
-                ],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text.addr(), LOST_FORMAT, difference.wrapping_neg() as u32, name, middle, last]); words text.addr(), LOST_FORMAT, difference.wrapping_neg() as u32, name, middle, last);
             let casino = e.global::<u32>(CASINO);
             let item = engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -2016,18 +2005,7 @@ fn idle_closing(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
                         crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
                     )
                     .addr();
-                    e.call(
-                        SLOTS_STRING_FORMAT,
-                        &[
-                            text.addr(),
-                            WON_FORMAT,
-                            difference as u32,
-                            name,
-                            third,
-                            fourth,
-                            last,
-                        ],
-                    );
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text.addr(), WON_FORMAT, difference as u32, name, third, fourth, last]); words text.addr(), WON_FORMAT, difference as u32, name, third, fourth, last);
                     let casino = e.global::<u32>(CASINO);
                     let item = engine_core::typed_call!(
                         crate::interface::FAMILY,
@@ -4393,7 +4371,7 @@ pub fn race_sex_menu_on_hair_color_slider_change(
                     .inline_helper()
                     .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
                     .i32();
-                e.call(STRING_FORMAT, &args![text, FORMAT_HAIR_COLOR_INT, value]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_HAIR_COLOR_INT, value]); words text, FORMAT_HAIR_COLOR_INT, value);
                 let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                 let settings = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_4a70, crate::magic::methods::effectitem_read_global(e)).addr();
                 e.call(SETTINGS_FIND, &args![settings, name, found.addr() + 4]);
@@ -4401,7 +4379,7 @@ pub fn race_sex_menu_on_hair_color_slider_change(
                     .inline_helper()
                     .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
                     .i32();
-                e.call(STRING_FORMAT, &args![text, FORMAT_HAIR_COLOR_NAME, value]);
+                engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_HAIR_COLOR_NAME, value]); words text, FORMAT_HAIR_COLOR_NAME, value);
                 let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                 let settings = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_4a70, crate::magic::methods::effectitem_read_global(e)).addr();
                 e.call(SETTINGS_FIND, &args![settings, name, found.addr()]);
@@ -4962,9 +4940,9 @@ pub fn update_eyes(e: &mut Engine, this: Ptr<RaceSexMenu>) -> bool {
                     let player_base = e.mem.u32(base + 0xd8);
                     let eyes = engine_core::typed_call!(crate::ai::FAMILY, 0x0060_2150, crate::ai::actor_frame::process_animation(e, crate::word_as(player_base)));
                     let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_8da0, crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(eyes + 0x24)));
-                    e.call(STRING_FORMAT, &args![path, TEXTURE_PATH_FORMAT, name]);
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, TEXTURE_PATH_FORMAT, name]); words path, TEXTURE_PATH_FORMAT, name);
                 } else {
-                    e.call(STRING_FORMAT, &args![path, DEFAULT_EYE_TEXTURE]);
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, DEFAULT_EYE_TEXTURE]); words path, DEFAULT_EYE_TEXTURE);
                 }
                 let texture = frame.addr() + 0x2c;
                 engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(texture), engine_core::Ptr::new(0)));

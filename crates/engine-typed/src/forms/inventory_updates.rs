@@ -2621,7 +2621,7 @@ pub fn tes_object_book_read(e: &mut Engine, this: Ptr, reader: u32) -> bool {
             0x0040_3df0,
             crate::game_update::readers::setting_string(e, crate::word_as(SKILL_MESSAGE_SETTING))
         );
-        e.call(0x0040_6f60, &args![message, format, name, whole]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![message, format, name, whole]); words message, format, name, whole);
         let text = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,

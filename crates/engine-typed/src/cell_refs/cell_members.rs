@@ -135,9 +135,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// name (`thiscall(cell)`).
 const EXTERIOR_NAME_SETTING: u32 = 0x011c_a130;
 const INTERIOR_NAME: u32 = 0x0045_1cb0;
-/// `sprintf` into a string object (`cdecl(string, format, ...)`), and its three formats: "'%s'
-/// (%08X)", "'%s' (%08X) (%i, %i) in WorldSpace '%s' (%08X)" and "'%s' (%08X) Invalid WorldSpace".
-const FORMAT_TEXT: u32 = 0x0040_6f60;
 const FORMAT_INTERIOR: u32 = 0x0102_f0d8;
 const FORMAT_EXTERIOR: u32 = 0x0102_f0a8;
 const FORMAT_NO_WORLD: u32 = 0x0102_f088;
@@ -736,7 +733,7 @@ pub fn form_detailed_string(e: &mut Engine, this: u32, string: u32) {
     if is_interior(e, this) {
         let id = form_id(e, this);
         let name = e.vcall(this, SLOT_NAME, &args![]).u32();
-        e.call(FORMAT_TEXT, &args![string, FORMAT_INTERIOR, name, id]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, FORMAT_INTERIOR, name, id]); words string, FORMAT_INTERIOR, name, id);
         return;
     }
     let world = typed_call!(FAMILY, 0x0054_ddd0, world_space(e, this));
@@ -747,25 +744,13 @@ pub fn form_detailed_string(e: &mut Engine, this: u32, string: u32) {
         let x = grid_x(e, this);
         let id = form_id(e, this);
         let name = e.vcall(this, SLOT_NAME, &args![]).u32();
-        e.call(
-            FORMAT_TEXT,
-            &args![
-                string,
-                FORMAT_EXTERIOR,
-                name,
-                id,
-                x,
-                y,
-                world_name,
-                world_id
-            ],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, FORMAT_EXTERIOR, name, id, x, y, world_name, world_id]); words string, FORMAT_EXTERIOR, name, id, x, y, world_name, world_id);
     } else {
         let y = grid_y(e, this);
         let x = grid_x(e, this);
         let id = form_id(e, this);
         let name = e.vcall(this, SLOT_NAME, &args![]).u32();
-        e.call(FORMAT_TEXT, &args![string, FORMAT_NO_WORLD, name, id, x, y]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![string, FORMAT_NO_WORLD, name, id, x, y]); words string, FORMAT_NO_WORLD, name, id, x, y);
     }
 }
 

@@ -1437,7 +1437,7 @@ pub fn hacking_menu_make_guess_block(e: &mut Engine, this: Ptr) {
             0x0070_0300,
             crate::interface::interface_ranges::fn_00700300(e, crate::word_as(tile))
         );
-        e.call(0x0040_6f60, &args![text, GUESS_BLOCK_FORMAT, value, count]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, GUESS_BLOCK_FORMAT, value, count]); words text, GUESS_BLOCK_FORMAT, value, count);
         let characters = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
@@ -2381,10 +2381,7 @@ pub fn race_sex_menu_validate_hair_option_list(e: &mut Engine, this: Ptr) {
                 0x0040_3df0,
                 crate::game_update::readers::setting_string(e, crate::word_as(SETTING_23A0))
             );
-            e.call(
-                0x0040_6f60,
-                &args![text, CAPTION_FORMAT, caption, ARGUMENT_2],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, CAPTION_FORMAT, caption, ARGUMENT_2]); words text, CAPTION_FORMAT, caption, ARGUMENT_2);
             let name = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0055_9450,
@@ -3046,7 +3043,7 @@ pub fn start_menu_initialize_save_load_list_item(e: &mut Engine, tile: Ptr, entr
                             crate::word_as(entry)
                         )
                     );
-                    e.call(0x0040_6f60, &args![text_object, FORMAT_SAVE_NUMBER, number]);
+                    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text_object, FORMAT_SAVE_NUMBER, number]); words text_object, FORMAT_SAVE_NUMBER, number);
                     let characters = engine_core::typed_call!(
                         engine_core::typed::leaf::FAMILY,
                         0x0055_9450,

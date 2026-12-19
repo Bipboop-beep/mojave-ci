@@ -5,6 +5,7 @@ use super::commands::{
     ScriptArgs,
 };
 use super::conditions::set_result;
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::x87::{x87_add, x87_load32, x87_mul, x87_quiet_bits, x87_store32, x87_sub};
 enum CombatOption {
@@ -34,7 +35,6 @@ const AWARDS_QUERY_INSTANCE: u32 = 0x00af_22d0;
 const AWARDS_UNLOCK: u32 = 0x00af_2420;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
-const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const CATEGORY_ACTOR: u32 = 0x0103_95c8;
 const CATEGORY_EFFECTS: u32 = 0x0103_9590;
 const CATEGORY_LOD: u32 = 0x0103_9578;
@@ -1029,10 +1029,7 @@ fn show_item_message(e: &mut Engine, item: u32, text_global: u32) {
             crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
         )
         .addr();
-        e.call(
-            BS_STRING_FORMAT,
-            &args![text, ITEM_MESSAGE_FORMAT, name, suffix],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, ITEM_MESSAGE_FORMAT, name, suffix]); words text, ITEM_MESSAGE_FORMAT, name, suffix);
         let shown = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         let duration: f32 = e.global(MESSAGE_DURATION);
         e.call(
@@ -2748,10 +2745,7 @@ pub fn change_actor_sex(e: &mut Engine, a: ScriptArgs) -> bool {
             let sex_name = e.global::<u32>(SEX_NAMES + 4 * female);
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
             let name = e.call(WORLD_GET_REFERENCE_NAME, &args![actor]).u32();
-            e.call(
-                BS_STRING_FORMAT,
-                &args![text, FORMAT_SEX_CHANGED, name, id, sex_name],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_SEX_CHANGED, name, id, sex_name]); words text, FORMAT_SEX_CHANGED, name, id, sex_name);
             let message = ni_pointer_get(e, text.addr());
             console_print(e, &args![message]);
             engine_core::typed_call!(

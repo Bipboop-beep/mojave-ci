@@ -1784,6 +1784,7 @@ fn conditions_from_00716450() {
 fn conditions_from_007e8ed0() {
     Diff::new(entry!(0x007e_8ed0, lanes::tutorial_menu_set_page(Ptr, u32)))
         .family(&LEAVES)
+        .goes_by_address(&[0x0040_6f60])
         .with_paths(
             &[
                 &[

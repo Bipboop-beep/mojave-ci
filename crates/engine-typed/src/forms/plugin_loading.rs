@@ -1105,7 +1105,7 @@ const LSTRCAT: u32 = 0x00fd_f074;
 const LSTRCAT_A: u32 = 0x00fd_f074;
 const LSTRCPY: u32 = 0x00fd_f078;
 const LSTRCPY_A: u32 = 0x00fd_f078;
-const MAGIC_SYSTEM_GENERATE_DEFAULT_OBJECTS: u32 = 0x0040_ca50;
+
 const MASTER_PATH_FORMAT: u32 = 0x0101_9f08;
 const MENU_ICON_MISSING_FORMAT: u32 = 0x0101_98b8;
 const MENU_STEP_86FF70: u32 = 0x0086_ff70;
@@ -7040,7 +7040,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
             IMAGE_SPACE_MODIFIER_LIST_ACCESSOR,
         );
     }
-    e.call(MAGIC_SYSTEM_GENERATE_DEFAULT_OBJECTS, &args![]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_ca50,
+        crate::magic::methods::generate_magic_defaults(e)
+    );
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_39c0,

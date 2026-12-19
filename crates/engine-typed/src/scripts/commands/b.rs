@@ -47,12 +47,6 @@ const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 /// `thiscall` (the engine map calls it `D3DTexture_LockRect`, a name
 /// identical-code folding put on it): the dword at `+0x24`.
 const WORD_AT_24: u32 = 0x0059_bb30;
-/// `thiscall` on a string object (unnamed): constructs an empty string.
-/// `thiscall` on a string object (unnamed; `text, 0`): assigns the text.
-/// `thiscall` on a string object (unnamed): destroys it.
-/// `cdecl` formatter (unnamed; `string, format, ...`): formats into the
-/// string object.
-const STRING_FORMAT: u32 = 0x0040_6f60;
 
 /// RTTI type descriptor of `TESForm` (`.?AVTESForm@@`).
 const RTTI_TES_FORM: u32 = 0x0118_3028;
@@ -250,19 +244,13 @@ fn show_quest_target(e: &mut Engine, item: u32, number: u32, reference_text: Ptr
         if reference_b == reference_a {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference_a));
             let editor_id = e.vcall(reference_a, 0x130, &args![]).u32();
-            e.call(
-                STRING_FORMAT,
-                &args![reference_text, FORMAT_NAME_AND_ID, editor_id, form_id],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![reference_text, FORMAT_NAME_AND_ID, editor_id, form_id]); words reference_text, FORMAT_NAME_AND_ID, editor_id, form_id);
         } else {
             let id_a = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference_a));
             let name_a = e.vcall(reference_a, 0x130, &args![]).u32();
             let id_b = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, reference_b));
             let name_b = e.vcall(reference_b, 0x130, &args![]).u32();
-            e.call(
-                STRING_FORMAT,
-                &args![reference_text, FORMAT_CARRYING, name_b, id_b, name_a, id_a],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![reference_text, FORMAT_CARRYING, name_b, id_b, name_a, id_a]); words reference_text, FORMAT_CARRYING, name_b, id_b, name_a, id_a);
         }
     }
     let door = typed_call!(FAMILY, 0x005c_bb70, c::fn_005cbb70(e, Ptr::new(item)));
@@ -276,10 +264,7 @@ fn show_quest_target(e: &mut Engine, item: u32, number: u32, reference_text: Ptr
         {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, door));
             let editor_id = e.vcall(door, 0x130, &args![]).u32();
-            e.call(
-                STRING_FORMAT,
-                &args![door_text, FORMAT_NAME_AND_ID, editor_id, form_id],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![door_text, FORMAT_NAME_AND_ID, editor_id, form_id]); words door_text, FORMAT_NAME_AND_ID, editor_id, form_id);
         }
     }
     let door_words = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, door_text));

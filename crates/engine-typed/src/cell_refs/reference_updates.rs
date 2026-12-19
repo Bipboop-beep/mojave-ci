@@ -829,7 +829,7 @@ pub fn test_string_copy_into(e: &mut Engine, path: Ptr) -> bool {
             return false;
         }
         e.mem.set_u8(dot, 0);
-        e.call(0x0040_6f60, &args![path, FORMAT_LIP, buffer]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![path, FORMAT_LIP, buffer]); words path, FORMAT_LIP, buffer);
         true
     })
 }

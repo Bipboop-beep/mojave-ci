@@ -19,6 +19,7 @@ use super::interface_cpp::in_place;
 use super::interface_cpp_p3;
 use super::menu_manager_p2::child_by_name as get_child_by_name;
 use crate::dispatch;
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
@@ -51,8 +52,6 @@ const SKIPPED_HOTKEY: i32 = 1;
 const TRAIT_VISIBLE: i32 = 0xfa3;
 const TRAIT_STRING: i32 = 0xfc4;
 
-/// The calls no family types (the strings, the inventory changes, the models, the menu buttons).
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
@@ -214,7 +213,7 @@ pub fn hotkeys_wheel_initialize(e: &mut Engine, this: Ptr, parent: Ptr) {
         e.mem
             .set_u32(this.addr().wrapping_add(P_WHEEL), parent.addr());
         for index in 0..HOTKEY_COUNT {
-            e.call(STRING_FORMAT, &args![text, ITEM_NAME_FORMAT, index]);
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, ITEM_NAME_FORMAT, index]); words text, ITEM_NAME_FORMAT, index);
             let name = e.mem.u32(text);
             let wheel = e.mem.u32(this.addr().wrapping_add(P_WHEEL));
             let tile = get_child_by_name(e, wheel, name);
@@ -345,10 +344,7 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                                 crate::word_as(entry)
                             )
                         );
-                        e.call(
-                            STRING_FORMAT,
-                            &args![text, NAME_AND_COUNT_FORMAT, name, count],
-                        );
+                        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, NAME_AND_COUNT_FORMAT, name, count]); words text, NAME_AND_COUNT_FORMAT, name, count);
                     } else {
                         let name = typed_call!(
                             crate::forms::FAMILY,

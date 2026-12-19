@@ -1209,6 +1209,7 @@ fn conditions_from_00764200() {
         framed::race_sex_menu_validate_hair_option_list(Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0040_6f60])
     .with_paths(
         &[
             &[
@@ -1550,6 +1551,7 @@ fn conditions_from_007d4c50() {
         framed::start_menu_initialize_save_load_list_item(Ptr, Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0040_6f60])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)])],
@@ -2406,6 +2408,7 @@ fn writes_from_007182b0() {
         framed::hacking_menu_make_guess_block(Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0040_6f60])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),

@@ -838,6 +838,7 @@ fn manager_model_map() {
         vec![map, output]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
     Diff::new(entry!(

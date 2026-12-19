@@ -19,12 +19,6 @@ use engine_core::{args, typed_call, Engine};
 /// (`00aa1070`) and free (`00aa10f0`).
 const BUCKETS_RELEASE: u32 = 0x0043_8af0;
 
-/// `BSStringT<char>`'s members: its constructor from a pointer (`004037f0`), length
-/// (`004048e0`), capacity (`004039a0`), set capacity (`00403a00`) and set length
-/// (`004039c0`).
-const STRING_SET_CAPACITY: u32 = 0x0040_3a00;
-const STRING_SET_LENGTH: u32 = 0x0040_39c0;
-
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_SPECIAL_RENDER_FLAGS_TYPE: u32 = 0x0118_4078;
 
@@ -225,7 +219,15 @@ pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
                 crate::draw_f::memory::operator_delete(e, crate::word_as(old))
             );
         }
-        e.call(STRING_SET_CAPACITY, &args![this, length]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3a00,
+            crate::magic::records::set_string_capacity(
+                e,
+                crate::word_as(this),
+                crate::word_as(length)
+            )
+        );
     } else if length == 0 {
         let buffer = e.mem.u32(this);
         if buffer != 0 {
@@ -237,7 +239,15 @@ pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
         }
         e.mem.set_u32(this, 0);
         length = 0;
-        e.call(STRING_SET_CAPACITY, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3a00,
+            crate::magic::records::set_string_capacity(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     } else {
         let text = typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -256,7 +266,11 @@ pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
             )
         );
     }
-    e.call(STRING_SET_LENGTH, &args![this, length]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_39c0,
+        crate::magic::records::set_string_length(e, crate::word_as(this), crate::word_as(length))
+    );
     length != 0
 }
 

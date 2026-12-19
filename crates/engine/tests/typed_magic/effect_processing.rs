@@ -1950,6 +1950,7 @@ fn bstempeffectgeometrydecal_update_color_component_paths() {
 #[test]
 fn bs_string_set_paths() {
     Diff::new(entry!(0x0040_37f0, effect_processing::bs_string_set(Ptr, Ptr, u32) -> bool))
+        .goes_by_address(&[0x0040_39c0, 0x0040_3a00])
         .with_paths(
             &[
                 &[

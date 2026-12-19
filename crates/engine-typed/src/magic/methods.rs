@@ -1,6 +1,6 @@
 //! Field tests, component operations, and calls through object slots.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00403940
 pub fn object_get(_e: &mut Engine, first: u32, second: u32) -> u32 {
@@ -2115,6 +2115,18 @@ pub fn vampirismeffect_test_rt_cast(e: &mut Engine, _this: Ptr, target: u32) -> 
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0040_c1d0, magic_form_save(Ptr)),
+        entry!(0x0040_c450, magic_form_differs(Ptr, u32) -> bool),
+        entry!(0x0040_c510, magic_form_copy(Ptr, u32)),
+        entry!(0x0040_c5f0, magic_object_save(Ptr)),
+        entry!(0x0040_c870, magic_object_differs(Ptr, u32) -> bool),
+        entry!(0x0040_c930, magic_object_copy(Ptr, u32)),
+        entry!(0x0040_c230,magic_form_load(Ptr,Ptr)->bool),
+        entry!(0x0040_c650,magic_object_load(Ptr,Ptr)->bool),
+        entry!(0x0040_7230, destroy_effect_setting(Ptr)),
+        entry!(0x0040_9da0, load_object_component(Ptr, Ptr, u32)),
+        entry!(0x0040_ca50, generate_magic_defaults()),
+        (0x0040_6f60, format_string as AbiFn),
         entry!(0x0040_3940, object_get(u32, u32) -> u32),
         entry!(0x0040_3db0, effect_item_init_item(Ptr, Ptr)),
         entry!(0x0040_3e80, effectitem_test(Ptr) -> bool),
@@ -2206,4 +2218,547 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0082_bc30, value_modifier_effect_query_operator_new(u32, u32, u32) -> u32),
         entry!(0x0082_d060, vampirismeffect_test_rt_cast(Ptr, u32) -> bool),
     ]
+}
+
+/// A magic item follows either the TESForm header or the longer bound-object
+/// header. Its effect list begins twelve bytes into the component.
+#[derive(Clone, Copy)]
+enum ItemOwner {
+    Form,
+    Object,
+}
+impl ItemOwner {
+    fn component(self, base: u32) -> u32 {
+        base.wrapping_add(match self {
+            Self::Form => 0x18,
+            Self::Object => 0x30,
+        })
+    }
+    fn cast(self, e: &mut Engine, source: u32) -> u32 {
+        let target = match self {
+            Self::Form => 0x0118_395cu32,
+            Self::Object => 0x0118_30e8u32,
+        };
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(e, source, 0u32, 0x0118_3028u32, target, 0u32)
+        )
+    }
+    fn save(self, e: &mut Engine, base: u32) {
+        let item = self.component(base);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_55a0,
+            crate::forms::tesform::start_form(e, base)
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_7010,
+            crate::forms::methods::tes_full_name_save(e, Ptr::new(item))
+        );
+        e.vcall(item, 0x38, &[]);
+        e.vcall(item, 0x3c, &[]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_56d0,
+            super::effect_item_list::save_items(e, Ptr::new(item.wrapping_add(12)))
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5680,
+            crate::forms::tesform::close_form(e, base)
+        );
+    }
+    fn differs(self, e: &mut Engine, base: u32, other: u32) -> bool {
+        let source = self.cast(e, other);
+        if source == 0 {
+            return true;
+        }
+        let a = self.component(base);
+        let b = self.component(source);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5270,
+            crate::forms::tesform::compare_all_components(e, base, other)
+        ) != 0
+            || e.vcall(a, 0x30, &args![b]).bool()
+            || typed_call!(
+                crate::magic::FAMILY,
+                0x0040_5a00,
+                super::effect_item_list::differs(
+                    e,
+                    Ptr::new(a.wrapping_add(12)),
+                    b.wrapping_add(12)
+                )
+            )
+    }
+    fn copy(self, e: &mut Engine, base: u32, other: u32) {
+        let source = self.cast(e, other);
+        if source == 0 {
+            return;
+        }
+        let a = self.component(base);
+        let b = self.component(source);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_51b0,
+            crate::forms::tesform::copy_all_components(e, base, other)
+        );
+        e.vcall(a, 0x34, &args![b]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_5b10,
+            super::effect_item_list::copy_from(e, Ptr::new(a.wrapping_add(12)), b.wrapping_add(12))
+        );
+    }
+}
+
+// Typed from 0040c1d0
+pub fn magic_form_save(e: &mut Engine, this: Ptr) {
+    ItemOwner::Form.save(e, this.addr())
+}
+
+// Typed from 0040c450
+pub fn magic_form_differs(e: &mut Engine, this: Ptr, other: u32) -> bool {
+    ItemOwner::Form.differs(e, this.addr(), other)
+}
+
+// Typed from 0040c510
+pub fn magic_form_copy(e: &mut Engine, this: Ptr, other: u32) {
+    ItemOwner::Form.copy(e, this.addr(), other)
+}
+
+// Typed from 0040c5f0
+pub fn magic_object_save(e: &mut Engine, this: Ptr) {
+    ItemOwner::Object.save(e, this.addr())
+}
+
+// Typed from 0040c870
+pub fn magic_object_differs(e: &mut Engine, this: Ptr, other: u32) -> bool {
+    ItemOwner::Object.differs(e, this.addr(), other)
+}
+
+// Typed from 0040c930
+pub fn magic_object_copy(e: &mut Engine, this: Ptr, other: u32) {
+    ItemOwner::Object.copy(e, this.addr(), other)
+}
+impl ItemOwner {
+    fn load(self, e: &mut Engine, base: Ptr, file: Ptr) -> bool {
+        let item = self.component(base.addr());
+        let effects = item.wrapping_add(12);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_5110,
+            crate::forms::tesform::load_form(e, base.addr(), file.addr())
+        );
+        loop {
+            let tag = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26b0,
+                crate::forms::operations::tes_file_get_tes_chunk(e, file)
+            );
+            if tag == 0 {
+                break;
+            }
+            match &tag.to_le_bytes() {
+                b"EFID" | b"CTDA" => {
+                    let name = item_name(e, item);
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_5760,
+                        super::effect_item_list::load(e, Ptr::new(effects), file.addr(), name)
+                    );
+                }
+                b"EDID" => {
+                    let len = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1660,
+                        crate::forms::records::get_tes_file_m_actual_chunk_size(e, file)
+                    );
+                    e.with_stack(len.wrapping_add(15) & !15, |e, temp| {
+                        read_item_chunk(e, file, temp, 0x200);
+                        e.vcall(base.addr(), 0x134, &args![temp]);
+                    });
+                }
+                b"OBND" => {
+                    e.vcall(base.addr(), 0xe0, &args![file]);
+                }
+                b"FULL" => {
+                    let target = if base.is_null() { 0 } else { item };
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_7050,
+                        crate::forms::form_components::load_full_name(e, target, file.addr())
+                    );
+                }
+                _ => {}
+            }
+            e.vcall(item, 0x40, &args![file, tag]);
+            if e.vcall(item, 0x24, &[]).u32() == tag {
+                // The component supplies the destination again after clearing it.
+                let (block, size) = item_block(e, item);
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x0040_3d30,
+                    crate::crt::mem::memset_wrapper(e, block, 0i32, size)
+                );
+                let (block, size) = item_block(e, item);
+                read_item_chunk(e, file, block, size);
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1680,
+                    crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, file)
+                ) != 0
+                {
+                    let convert = match self {
+                        Self::Form => 0x138,
+                        Self::Object => 0x180,
+                    };
+                    e.vcall(base.addr(), convert, &[]);
+                }
+            }
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::tes_file_next_chunk(e, file)
+            ) {
+                break;
+            }
+        }
+        if e.call(0x005a_e380, &args![effects.wrapping_add(4)]).u32() == 0 {
+            let name = item_name(e, item);
+            let id = typed_call!(
+                engine_core::typed::leaf::FAMILY,
+                0x0084_e3a0,
+                engine_core::typed::leaf::word_at_c(e, base)
+            );
+            e.call(0x005b_5e40, &args![0x0101_361cu32, id, name]);
+        }
+        true
+    }
+}
+
+fn item_block(e: &mut Engine, item: u32) -> (Ptr, u32) {
+    let len = e.vcall(item, 0x2c, &[]).u32();
+    (e.vcall(item, 0x28, &[]).ptr::<()>(), len)
+}
+fn item_name(e: &mut Engine, item: u32) -> u32 {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, Ptr::new(item))
+    )
+}
+fn read_item_chunk(e: &mut Engine, file: Ptr, block: Ptr, size: u32) {
+    typed_call!(crate::forms::FAMILY,0x0047_2890,crate::forms::plugin_loading::read_sized_chunk(e,file.cast(),block,size);registers file,block,size);
+}
+
+// Typed from 0040c230
+/// Load magic data following a form header.
+pub fn magic_form_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
+    ItemOwner::Form.load(e, this, file)
+}
+
+// Typed from 0040c650
+/// Load magic data following a bound object header.
+pub fn magic_object_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
+    ItemOwner::Object.load(e, this, file)
+}
+
+// Typed from 00407230
+/// Restore the five base vtables before releasing the counter effects,
+/// icon, description, model and TESForm in destruction order.
+pub fn destroy_effect_setting(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    for (offset, table) in [
+        (0, 0x0101_2834),
+        (0x18, 0x0101_280c),
+        (0x30, 0x0101_27f4),
+        (0x38, 0x0101_27e0),
+        (0x44, 0x0101_27c0),
+    ] {
+        e.mem.set_u32(base + offset, table);
+    }
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, base)
+    );
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0046_ffb0,
+        crate::scene::containers::list_destruct(e, this.byte_add(0xa0))
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, this.byte_add(0x44))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_1300,
+        crate::forms::fallout_shared::destruct_music_component(e, base + 0x38)
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9070,
+        crate::forms::operations::tes_model_destruct(e, this.byte_add(0x18))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3630,
+        crate::forms::tesform::destructor(e, base)
+    );
+}
+
+// Typed from 00409da0
+/// Route a magic object's chunks to the model, icon, script and other
+/// components. The receiver is the subobject at offset 0x30.
+pub fn load_object_component(e: &mut Engine, this: Ptr, file: Ptr, tag: u32) {
+    let owner = this.addr().wrapping_sub(0x30);
+    let component = |offset| {
+        if owner == 0 {
+            0
+        } else {
+            this.addr().wrapping_add(offset)
+        }
+    };
+    match &tag.to_le_bytes() {
+        b"MODL" | b"MOSD" | b"MODD" | b"MODT" => {
+            e.call(0x0048_92d0, &args![component(0x1c), file]);
+        }
+        b"MODS" => {
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, file)
+            );
+            e.with_stack(size, |e, temp| {
+                read_item_chunk(e, file, temp, size);
+                let version = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_3570,
+                    super::alchemy_item::form_version(e, file.cast())
+                );
+                e.call(
+                    0x0048_a7b0,
+                    &args![this.byte_add(0x1c), temp, size, u32::from(version)],
+                );
+            });
+        }
+        b"ICON" => {
+            e.call(0x0048_e3d0, &args![component(0x3c), file]);
+        }
+        b"ETYP" | b"SCRI" => {
+            let value = e.with_stack(4, |e, slot| {
+                e.mem.set_u32(slot.addr(), 0);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_27f0,
+                    crate::forms::operations::tes_file_get_chunk_data(e, file, slot)
+                );
+                e.mem.u32(slot.addr())
+            });
+            let script = tag == u32::from_le_bytes(*b"SCRI");
+            let target = this.byte_add(if script { 0x48 } else { 0x5c });
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006e_cd40,
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, target, value)
+            );
+            if script {
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_cd90,
+                    crate::forms::inventory_updates::tes_scriptable_form_init_item(
+                        e,
+                        target,
+                        Ptr::new(owner)
+                    )
+                );
+            }
+        }
+        b"DEST" | b"DSTD" => {
+            let data = component(0x64);
+            typed_call!(crate::forms::FAMILY,0x0047_81e0,crate::forms::impact_records::bgs_destructible_object_form_load_chunk(e,Ptr::new(data),file);registers data,file);
+        }
+        b"DATA" => typed_call!(
+            crate::forms::FAMILY,
+            0x0048_61f0,
+            crate::forms::tesform::load_data(e, owner, file.addr(), 0u32, 0u16)
+        ),
+        _ => {}
+    }
+}
+
+#[derive(Clone, Copy)]
+enum DefaultClass {
+    Sound,
+    Shader,
+    Spell,
+}
+impl DefaultClass {
+    fn create(self, e: &mut Engine, storage: Ptr) -> Ptr {
+        match self {
+            Self::Sound => typed_call!(
+                crate::forms::FAMILY,
+                0x005e_2b70,
+                crate::forms::lifecycle::tessound_tessound(e, storage)
+            ),
+            Self::Shader => typed_call!(
+                crate::forms::FAMILY,
+                0x0050_5c40,
+                crate::forms::lifecycle::teseffectshader_construct(e, storage)
+            ),
+            Self::Spell => typed_call!(
+                crate::magic::FAMILY,
+                0x0040_e160,
+                super::lifecycle::spellitem_spellitem(e, storage)
+            ),
+        }
+    }
+    fn collection(self, e: &mut Engine, handler: Ptr) -> u32 {
+        match self {
+            Self::Sound => typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_c650,
+                crate::cell_refs::tes_p2::fn_0045c650(e, handler)
+            )
+            .addr(),
+            Self::Shader => typed_call!(
+                crate::setup::FAMILY,
+                0x0087_4670,
+                crate::setup::pass::compound_frustum(e, handler)
+            )
+            .addr(),
+            Self::Spell => typed_call!(
+                crate::ai::FAMILY,
+                0x0087_eaa0,
+                crate::ai::actor_core::address_40(e, handler)
+            ),
+        }
+    }
+    fn install(self, e: &mut Engine, id: u32, slot: u32, editor: u32) {
+        let (rtti, bytes) = match self {
+            Self::Sound => (0x0118_32fcu32, 0x6cu32),
+            Self::Shader => (0x0118_3918, 0x170),
+            Self::Spell => (0x0118_3060, 0x44),
+        };
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_39c0,
+            crate::forms::tesform::form_by_id(e, id)
+        );
+        let existing = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(e, form, 0u32, 0x0118_3028u32, rtti, 0u32)
+        );
+        e.mem.set_u32(slot, existing);
+        if existing != 0 {
+            return;
+        }
+        let storage = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, bytes)
+        );
+        let made = if storage.is_null() {
+            Ptr::NULL
+        } else {
+            self.create(e, storage)
+        };
+        e.mem.set_u32(slot, made.addr());
+        // Only the shader and spell paths skip a failed construction.
+        if made.is_null() && !matches!(self, Self::Sound) {
+            return;
+        }
+        e.vcall(e.mem.u32(slot), 0x128, &args![id, 1u32]);
+        e.vcall(e.mem.u32(slot), 0x134, &args![editor]);
+        e.vcall(e.mem.u32(slot), 0xc8, &args![0u32]);
+        let handler = Ptr::new(e.mem.u32(0x011c_3f2c));
+        let list = self.collection(e, handler);
+        e.call(0x005a_e3d0, &args![list, slot]);
+    }
+}
+
+// Typed from 0040ca50
+/// Install the three groups of six sounds, three shaders and the light spell
+/// before creating the effects that refer to them.
+pub fn generate_magic_defaults(e: &mut Engine) {
+    const EDITORS: [u32; 22] = [
+        0x0101_3908,
+        0x0101_38e8,
+        0x0101_38c8,
+        0x0101_38ac,
+        0x0101_3890,
+        0x0101_3870,
+        0x0101_3850,
+        0x0101_382c,
+        0x0101_3808,
+        0x0101_37e8,
+        0x0101_37c8,
+        0x0101_37a4,
+        0x0101_3784,
+        0x0101_3764,
+        0x0101_3744,
+        0x0101_3724,
+        0x0101_3704,
+        0x0101_36e4,
+        0x0101_36d4,
+        0x0101_36c4,
+        0x0101_36b4,
+        0x0101_36a4,
+    ];
+    e.with_stack(4, |e, guard| {
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(e, guard, 0x2fu32, 1u8, 0x0101_3928u32, 0x12eu32)
+        );
+        for (i, editor) in (0u32..).zip(EDITORS) {
+            let class = match i {
+                0..=17 => DefaultClass::Sound,
+                18..=20 => DefaultClass::Shader,
+                _ => DefaultClass::Spell,
+            };
+            let id = if i < 6 { 0x12c + i } else { 0x132 + i };
+            class.install(e, id, 0x011c_3538 + 4 * i, editor);
+        }
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_8f60,
+            super::effect_setting_collection::create_default_effects(e)
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, guard)
+        );
+    });
+}
+
+// Typed from 00406f60
+/// Supply the formatter with a contiguous guest argument list, including
+/// a valid address when the format consumes no additional words.
+pub fn format_string(e: &mut Engine, words: &[u32]) -> engine_core::Ret {
+    let tail = &words[2..];
+    let size = u32::try_from(tail.len().max(1)).expect("guest argument count");
+    let list = e.mem.alloc(size * 4);
+    for (offset, word) in (0u32..).zip(tail) {
+        e.mem.set_u32(list + offset * 4, *word);
+    }
+    let result = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_6f90,
+        super::effect_processing::query_string_assign(
+            e,
+            Ptr::new(words[0]),
+            Ptr::new(words[1]),
+            Ptr::new(list)
+        )
+    );
+    e.mem.free(list);
+    engine_core::abi::RetVal::into_ret(result)
 }

@@ -2440,6 +2440,7 @@ fn script_commands_p4_show_quest_targets() {
         e.mem.set_u32(player + 8, head);
         c4_args(e, 0x40)
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

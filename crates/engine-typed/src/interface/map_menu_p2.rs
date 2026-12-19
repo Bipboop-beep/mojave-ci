@@ -52,6 +52,7 @@ use super::narrow;
 use crate::forms;
 use crate::scene;
 use crate::{cell_refs, dispatch, hud, multibound, pathing};
+use engine_core::args;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::{
@@ -310,7 +311,6 @@ const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const AUDIO: u32 = 0x011f_6d98;
-const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
@@ -824,10 +824,7 @@ pub fn map_menu_update_menu(e: &mut Engine) {
             .call(CALENDAR_GET_DATE_STRING, &args![CALENDAR, date])
             .u32();
         let date_text = e.mem.u32(date_string);
-        e.call(
-            STRING_FORMAT,
-            &args![text, DATE_TIME_FORMAT, date_text, hours, minutes],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, DATE_TIME_FORMAT, date_text, hours, minutes]); words text, DATE_TIME_FORMAT, date_text, hours, minutes);
         typed_call!(
             crate::magic::FAMILY,
             0x0040_37d0,

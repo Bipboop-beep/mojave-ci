@@ -9046,6 +9046,7 @@ fn execute_script_equip_item_function() {
             9 => prepare_equip_item_reports_a_missing_item_and_bad_parameters(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9090,6 +9091,7 @@ fn execute_change_actor_sex() {
             12 => prepare_sex_change_falls_back_to_the_player_and_does_nothing_without_one(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -9118,6 +9120,7 @@ fn execute_unequip_worn_item() {
             12 => prepare_unequip_worn_item_without_an_item_marks_the_first_extra_list(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }

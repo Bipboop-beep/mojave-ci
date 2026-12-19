@@ -270,6 +270,7 @@ fn option_creation(e: &mut Engine, case: u32) -> Vec<u32> {
 }
 
 const CREATION_CALLS: &[u32] = &[
+    0x0040_6f60,
     0x0040_1000,
     0x00a1_ddb0,
     0x0049_c680,

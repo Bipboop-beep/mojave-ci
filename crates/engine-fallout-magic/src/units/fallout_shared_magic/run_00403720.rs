@@ -52,14 +52,14 @@ pub fn fn_004037f0(e: &mut Engine, this: Ptr<BSStringT>, text: Ptr, min_capacity
         if old != 0 {
             e.call(DEALLOCATE, &args![old]);
         }
-        fn_00403a00(e, this, wanted);
+        e.call(0x0040_3a00, &args![this, wanted]);
     } else if wanted == 0 {
         let old = e.get(this, BSStringT::pString);
         if old != 0 {
             e.call(DEALLOCATE, &args![old]);
         }
         e.set(this, BSStringT::pString, 0);
-        fn_00403a00(e, this, 0);
+        e.call(0x0040_3a00, &args![this, 0u32]);
     } else if text.addr() != 0 {
         let buffer = e.get(this, BSStringT::pString);
         e.call(MEMCPY, &args![buffer, text, length.wrapping_add(1)]);
@@ -67,7 +67,7 @@ pub fn fn_004037f0(e: &mut Engine, this: Ptr<BSStringT>, text: Ptr, min_capacity
         let buffer = e.get(this, BSStringT::pString);
         e.mem.set_u8(buffer, 0);
     }
-    fn_004039c0(e, this, length);
+    e.call(0x0040_39c0, &args![this, length]);
     length != 0
 }
 

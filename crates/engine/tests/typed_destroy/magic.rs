@@ -48,7 +48,6 @@ fn destroy_from_00402c60() {
         .assert_same();
     Diff::new(entry!(0x0040_5400, destroy::ni_t_string_template_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0040_5250).run().assert_same();
     Diff::new(entry!(0x0040_7200, destroy::scalar_deleting_destructor_3(Ptr, u32) -> Ptr))
-        .family(&MAGIC)
         .with_destroy(0x0040_7230)
         .run()
         .assert_same();

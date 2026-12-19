@@ -7238,6 +7238,7 @@ fn command_script_output_texture_use_map() {
         1 => prepare_texture_use_map_writes_the_file_and_reports_the_size(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -7369,6 +7370,7 @@ fn command_remove_item() {
             11 => prepare_remove_item_resolves_leveled_entries_and_form_lists(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }

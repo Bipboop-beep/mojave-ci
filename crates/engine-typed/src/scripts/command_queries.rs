@@ -4,6 +4,7 @@ use super::commands::{
 };
 use super::run::{list_is_empty, list_item as node_item};
 use crate::native::to_float;
+use engine_core::args;
 use engine_core::prelude::*;
 struct LocalMapFrame {
     node: u32,
@@ -30,7 +31,6 @@ const ALL_AI_FLAG: u32 = 0x011f_1220;
 const BLOCK_LIMIT: u32 = 0x28;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
-const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const BYTE_AT_81: u32 = 0x0057_4900;
 const CATEGORY_ACTOR: u32 = 0x0103_95c8;
 const CATEGORY_EFFECTS: u32 = 0x0103_9590;
@@ -1068,10 +1068,7 @@ fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
             crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
         )
         .addr();
-        e.call(
-            BS_STRING_FORMAT,
-            &args![text, FORMAT_ITEM_COUNT_MESSAGE, count, name, part_b, part_a],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_ITEM_COUNT_MESSAGE, count, name, part_b, part_a]); words text, FORMAT_ITEM_COUNT_MESSAGE, count, name, part_b, part_a);
     } else {
         let part_a = engine_core::typed_call!(
             crate::game_update::FAMILY,
@@ -1084,10 +1081,7 @@ fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
             crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
         )
         .addr();
-        e.call(
-            BS_STRING_FORMAT,
-            &args![text, FORMAT_ITEM_MESSAGE, name, part_a],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_ITEM_MESSAGE, name, part_a]); words text, FORMAT_ITEM_MESSAGE, name, part_a);
     }
 
     if matches!(
@@ -2386,12 +2380,12 @@ pub fn script_output_texture_use_map(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut size = e.call(TEXTURE_USE_MAP_TOTAL_SIZE, &args![map]).u32();
     if size > 0x10_0000 {
         size >>= 20;
-        e.call(BS_STRING_FORMAT, &args![text, FORMAT_MB, size]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_MB, size]); words text, FORMAT_MB, size);
     } else if size > 0x400 {
         size >>= 10;
-        e.call(BS_STRING_FORMAT, &args![text, FORMAT_KB, size]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_KB, size]); words text, FORMAT_KB, size);
     } else {
-        e.call(BS_STRING_FORMAT, &args![text, FORMAT_BYTES, size]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, FORMAT_BYTES, size]); words text, FORMAT_BYTES, size);
     }
     engine_core::typed_call!(
         crate::magic::FAMILY,

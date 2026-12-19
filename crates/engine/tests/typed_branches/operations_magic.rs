@@ -178,6 +178,7 @@ fn queries_from_008224b0() {
 #[test]
 fn writes_from_00403970() {
     Diff::new(entry!(0x0040_3970, operations::update_in_order(Ptr)))
+        .goes_by_address(&[0x0040_39c0, 0x0040_3a00])
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
@@ -453,6 +454,7 @@ fn conditions_from_00403ea0() {
         .assert_same();
     Diff::new(entry!(0x0040_4820, operations::bs_string_append(Ptr, Ptr) -> Ptr))
         .family(&LEAVES)
+        .goes_by_address(&[0x0040_39c0])
         .with_paths(
             &[
                 &[Arguments(&[Zero, Zero])],

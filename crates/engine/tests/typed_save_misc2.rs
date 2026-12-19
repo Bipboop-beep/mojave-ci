@@ -599,6 +599,7 @@ fn calendar_00867970_formats_the_date_string() {
         let result = e.mem.alloc(8);
         vec![calendar, result]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -622,6 +623,7 @@ fn calendar_00867970_defaults_without_globals() {
         let result = e.mem.alloc(8);
         vec![calendar, result]
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

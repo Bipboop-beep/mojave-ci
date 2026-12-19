@@ -18,8 +18,16 @@ pub fn alchemy_item_data_invoke_step(e: &mut Engine, this: Ptr) {
 // Typed from 00403970
 pub fn update_in_order(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0);
-    e.call(0x0040_39c0, &args![this, 0u32]);
-    e.call(0x0040_3a00, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_39c0,
+        crate::magic::records::set_string_length(e, crate::word_as(this), crate::word_as(0u32))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3a00,
+        crate::magic::records::set_string_capacity(e, crate::word_as(this), crate::word_as(0u32))
+    );
 }
 
 // Typed from 00403b30
@@ -317,7 +325,15 @@ pub fn bs_string_append(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
                 crate::word_as(length.wrapping_add(1))
             )
         );
-        e.call(0x0040_39c0, &args![this, new_length]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_39c0,
+            crate::magic::records::set_string_length(
+                e,
+                crate::word_as(this),
+                crate::word_as(new_length)
+            )
+        );
     }
     this
 }

@@ -1706,7 +1706,6 @@ const ATTRIBUTES_LOAD: u32 = 0x0048_0130;
 const DEFAULT_NAME: u32 = 0x0101_1584;
 const SLOT_TAKE_NAME: u32 = 0x134;
 const SLOT_COPY_FROM: u32 = 0x108;
-const FORMAT_STRING: u32 = 0x0040_6f60;
 const MAP_BASE_DESTROY: u32 = 0x0048_6a60;
 const CHAR_KEY_MAP_BASE_DESTROY: u32 = 0x0048_6dc0;
 const NI_T_MAP_DESTROY: u32 = 0x0048_6d60;
@@ -2216,10 +2215,7 @@ pub fn detailed_string(e: &mut Engine, this: u32, buffer: u32) {
         None => DEFAULT_NAME,
     };
     let type_name = form_type_name(e, this);
-    e.call(
-        FORMAT_STRING,
-        &args![buffer, DETAILED_STRING_FORMAT, type_name, name, id],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![buffer, DETAILED_STRING_FORMAT, type_name, name, id]); words buffer, DETAILED_STRING_FORMAT, type_name, name, id);
 }
 
 /// `destroy(this)`, then the release when bit 0 of `flags` is set; the object.

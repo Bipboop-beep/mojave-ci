@@ -6585,6 +6585,7 @@ fn inventory_give_items() {
         3 => prepare_give_items_to_a_reference_and_the_player(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }
@@ -6810,6 +6811,7 @@ fn inventory_swap_eyes() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_b230, 0x00a6_9dd0, 0x00a6_aa40])
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

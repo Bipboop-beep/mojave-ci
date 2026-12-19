@@ -668,6 +668,7 @@ fn facegen_model_files_low_lod_file() {
             vec![result_string(e), name(case.word(0))]
         })
         .goes_by_address(&[0x0040_37f0])
+        .goes_by_address(&[0x0040_6f60])
         .run()
         .assert_same();
 }
@@ -699,6 +700,7 @@ fn facegen_model_files_nearest_detail_file() {
         ]
     })
     .goes_by_address(&[0x0040_37f0])
+    .goes_by_address(&[0x0040_6f60])
     .run()
     .assert_same();
 }

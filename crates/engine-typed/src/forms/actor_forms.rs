@@ -2539,10 +2539,7 @@ pub fn tes_response_get_audio_filename(
             0x0084_e3a0,
             engine_core::typed::leaf::word_at_c(e, info)
         )) & MASK;
-        e.call(
-            0x0040_6f60,
-            &args![result, FORMAT_AUDIO_FILENAME, buffer, id, number],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![result, FORMAT_AUDIO_FILENAME, buffer, id, number]); words result, FORMAT_AUDIO_FILENAME, buffer, id, number);
     });
 }
 

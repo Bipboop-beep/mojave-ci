@@ -70,8 +70,6 @@ const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
 const GET_SOUND: u32 = 0x0046_16c0;
-/// `BSStringT` constructor, destructor, `Format` and C string.
-const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The display name of a reference (`this` only).
 const REFERENCE_NAME: u32 = 0x0055_d520;
 /// The message box shower (cdecl, six words).
@@ -1367,7 +1365,7 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                 0x0040_3df0,
                 crate::game_update::readers::setting_string(e, crate::word_as(SETTING_SIGNAL_LOST))
             );
-            e.call(STRING_FORMAT, &args![message, format, name]);
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![message, format, name]); words message, format, name);
             let station = pipboy_station(e);
             e.set_global(LOST_PIPBOY_STATION, station);
             typed_call!(FAMILY, 0x0083_24e0, fallout_radio_pipboy_radio_enable(e, 0));
@@ -1929,7 +1927,7 @@ fn show_discovery(e: &mut Engine, text: u32, reference: u32) {
             crate::word_as(DISCOVERY_SETTING)
         )
     );
-    e.call(STRING_FORMAT, &args![text, format, name]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_6f60, crate::magic::methods::format_string(e, &args![text, format, name]); words text, format, name);
     let time = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
     let c_str = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
     e.call(
