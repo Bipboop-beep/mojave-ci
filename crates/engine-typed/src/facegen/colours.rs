@@ -50,8 +50,6 @@ const END: u32 = 0x14;
 /// `thiscall`: the other; answers a byte).
 const VECTOR_END: u32 = 0x0065_f550;
 const VECTOR_BEGIN: u32 = 0x0044_a170;
-const MAKE_ITERATOR: u32 = 0x0065_ded0;
-const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 /// `_invalid_parameter_noinfo` (no words; it reports and comes back).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `operator new` (cdecl: the size) and `operator delete` (cdecl: the block).
@@ -307,9 +305,35 @@ pub fn erase(
     e.with_stack(0x10, |e, frame| {
         let from = frame.addr();
         let to = from + 8;
-        e.call(MAKE_ITERATOR, &args![vector, from, first_owner, first]);
-        e.call(MAKE_ITERATOR, &args![vector, to, last_owner, last]);
-        if e.call(ITERATORS_DIFFER, &args![from, to]).bool() {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::vectors::rebind_position(
+                e,
+                crate::word_as(vector),
+                crate::word_as(from),
+                crate::word_as(first_owner),
+                crate::word_as(first)
+            )
+        );
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::vectors::rebind_position(
+                e,
+                crate::word_as(vector),
+                crate::word_as(to),
+                crate::word_as(last_owner),
+                crate::word_as(last)
+            )
+        );
+        if (engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_dfd0,
+            crate::facegen::vectors::positions_differ(e, crate::word_as(from), crate::word_as(to))
+        ) as u8
+            != 0)
+        {
             let old_last = e.mem.u32(vector.wrapping_add(LAST));
             let (source, dest) = (e.mem.u32(to + 4), e.mem.u32(from + 4));
             let new_last = copy_down(e, source, old_last, dest);
@@ -326,7 +350,7 @@ pub fn erase(
 /// The checked iterator's two tests: it has a proxy (`005ca4f0`), and its pointer is before its
 /// owner's (`0060b980`) last element (+0x10); each failure calls `_invalid_parameter_noinfo` and
 /// goes on.
-fn check_iterator(e: &mut Engine, this: Ptr) {
+pub(super) fn check_iterator(e: &mut Engine, this: Ptr) {
     if !typed_call!(
         crate::scripts::FAMILY,
         0x005c_a4f0,

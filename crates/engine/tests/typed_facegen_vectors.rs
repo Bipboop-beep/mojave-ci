@@ -39,6 +39,11 @@ const BATCH_NATIVES: &[u32] = &[
     0x0043_b1d0,
     0x0044_dee0,
     0x00ec_7894,
+    0x0044_ac20,
+    0x005c_a4f0,
+    0x0060_b980,
+    0x004b_0460,
+    0x00ec_7c56,
 ];
 
 /// The counters: `_invalid_parameter_noinfo` (+0), `_CxxThrowException` (+4), the memory

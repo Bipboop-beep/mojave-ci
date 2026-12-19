@@ -320,9 +320,12 @@ fn vector_erase(
         // frame + 8: the first iterator (EBP-8); frame + 0: the last iterator (EBP-0x10).
         let first_iterator = frame.byte_add(8);
         let last_iterator = frame;
-        fn_0065ded0(e, this, first_iterator, first_base, first);
-        fn_0065ded0(e, this, last_iterator, last_base, last);
-        if fn_0065dfd0(e, first_iterator, last_iterator) as u8 != 0 {
+        e.call(0x0065_ded0, &args![this, first_iterator, first_base, first]);
+        e.call(0x0065_ded0, &args![this, last_iterator, last_base, last]);
+        if e.call(0x0065_dfd0, &args![first_iterator, last_iterator])
+            .u32() as u8
+            != 0
+        {
             let source = e.mem.u32(last_iterator.addr() + 4);
             let end = e.mem.u32(this.addr() + VECTOR_LAST);
             let destination = e.mem.u32(first_iterator.addr() + 4);
@@ -570,7 +573,7 @@ pub fn fn_0065de80(e: &mut Engine, this: Ptr, first: u32, last: u32) {
 /// words: the result, the by-value iterator's base word, which it does not read, and its
 /// pointer; `RET 0xc`): `0065e000(result, pointer, this)`. Returns `result`.
 pub fn fn_0065ded0(e: &mut Engine, this: Ptr, result: Ptr, _unused_2: u32, pointer: u32) -> Ptr {
-    fn_0065e000(e, result, pointer, this.addr());
+    e.call(0x0065_e000, &args![result, pointer, this.addr()]);
     result
 }
 
@@ -596,7 +599,7 @@ pub fn fn_0065df80(e: &mut Engine, this: Ptr, first: u32, last: u32) {
 /// Unnamed: the checked iterators' `operator!=` (thiscall, one word): 0 when `0065e1a0`
 /// (`operator==`) answers true, else 1 (`NEG; SBB; ADD 1` on its `AL`).
 pub fn fn_0065dfd0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    if fn_0065e1a0(e, this, other) {
+    if e.call(0x0065_e1a0, &args![this, other]).bool() {
         0
     } else {
         1
@@ -607,7 +610,7 @@ pub fn fn_0065dfd0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
 /// Unnamed: the checked iterator's constructor (thiscall, two words: the pointer and the
 /// vector, `RET 8`), forwarding to `0065da80`. Returns `this`.
 pub fn fn_0065e000(e: &mut Engine, this: Ptr, pointer: u32, vector: u32) -> Ptr {
-    fn_0065da80(e, this, pointer, vector);
+    e.call(0x0065_da80, &args![this, pointer, vector]);
     this
 }
 

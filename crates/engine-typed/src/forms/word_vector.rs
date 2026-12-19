@@ -33,10 +33,7 @@ const MAX_WORDS: u32 = 0x3fff_ffff;
 /// The checked iterator's constructor (`thiscall (iterator, element, vector)`), the iterator from
 /// a position's two words (`thiscall (vector, &result, word, word)`), `end()` (`thiscall (vector,
 /// &result)`) and the compare (`thiscall (iterator, &other)`, answers a byte: whether they differ).
-const ITERATOR_CONSTRUCT: u32 = 0x0065_e000;
-const ITERATOR_AT: u32 = 0x0065_ded0;
 const ITERATOR_END: u32 = 0x0065_f550;
-const ITERATOR_DIFFERS: u32 = 0x0065_dfd0;
 /// The elements' destruction (`thiscall (vector, from, to)`).
 const DESTROY_ELEMENTS: u32 = 0x0065_f2b0;
 /// The base's constructor (`thiscall`, the allocator by value) and destructor, and `_Tidy`.
@@ -107,7 +104,16 @@ pub fn word_vector_clear(e: &mut Engine, this: u32) -> u32 {
 /// `result`.
 pub fn word_vector_begin(e: &mut Engine, this: u32, result: u32) -> u32 {
     let first = word_at(e, this, FIRST);
-    e.call(ITERATOR_CONSTRUCT, &args![result, first, this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_e000,
+        crate::facegen::vectors::position(
+            e,
+            crate::word_as(result),
+            crate::word_as(first),
+            crate::word_as(this)
+        )
+    );
     result
 }
 
@@ -127,9 +133,39 @@ pub fn word_vector_erase(
     let (base, element) = e.with_stack(0x10, |e, frame| {
         let frame = frame.addr();
         let (last, first) = (frame, frame + 8);
-        e.call(ITERATOR_AT, &args![this, first, first_base, first_element]);
-        e.call(ITERATOR_AT, &args![this, last, last_base, last_element]);
-        if e.call(ITERATOR_DIFFERS, &args![first, last]).u8() != 0 {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::vectors::rebind_position(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(first_base),
+                crate::word_as(first_element)
+            )
+        );
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::vectors::rebind_position(
+                e,
+                crate::word_as(this),
+                crate::word_as(last),
+                crate::word_as(last_base),
+                crate::word_as(last_element)
+            )
+        );
+        if (engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_dfd0,
+            crate::facegen::vectors::positions_differ(
+                e,
+                crate::word_as(first),
+                crate::word_as(last)
+            )
+        ) as u8)
+            != 0
+        {
             let end = word_at(e, this, LAST);
             let from = e.mem.u32(last + 4);
             let to = e.mem.u32(first + 4);

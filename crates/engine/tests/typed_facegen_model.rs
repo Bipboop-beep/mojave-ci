@@ -59,6 +59,8 @@ const BATCH_NATIVES: &[u32] = &[
     0x004a_d050,
     0x004a_d270,
     0x004a_ddc0,
+    0x0065_dae0,
+    0x0065_db40,
 ];
 
 /// This module's functions, under the face family's id.
@@ -430,16 +432,6 @@ fn world(e: &mut Engine) {
     e.register(0x0045_34f0, |e, a| {
         e.mem.set_u32(STRIDED_CHECKED, a[1]);
         ret(0)
-    });
-    e.register(0x0065_dae0, |e, a| {
-        let at = get(e, a[0]);
-        put(e, a[0], at.wrapping_add(6));
-        ret(a[0])
-    });
-    e.register(0x0065_db40, |e, a| {
-        let at = get(e, a[0]);
-        put(e, a[0], at.wrapping_add(0x18));
-        ret(a[0])
     });
     e.register(0x0065_a970, |e, a| {
         put(e, a[2].wrapping_add(0x60), a[1]);
@@ -1281,7 +1273,11 @@ fn facegen_model_strided_and_iterators() {
     .setup(|e, case: &Case| {
         world(e);
         let this = block(e, 8);
-        e.mem.set_u32(this, 0x0300_0400);
+        let proxy = block(e, 4);
+        let owner = block(e, 0x18);
+        e.mem.set_u32(owner + 0x10, 0x61);
+        e.mem.set_u32(proxy, owner);
+        e.mem.set_u32(this, proxy);
         e.mem.set_u32(this + 4, 0x55);
         let result = if case.word(0) == 1 { this } else { block(e, 8) };
         vec![this, result, case.word(1)]

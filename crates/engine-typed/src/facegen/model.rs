@@ -180,8 +180,6 @@ const EXTRA_DATA_MODEL: u32 = 0xc;
 /// The strided array's bounds check (one word), the iterator's step (`0065dae0`) and its default
 /// constructor (`0065db40`).
 const STRIDED_CHECK: u32 = 0x0045_34f0;
-const ITERATOR_STEP: u32 = 0x0065_dae0;
-const ITERATOR_CONSTRUCT: u32 = 0x0065_db40;
 
 /// `NiPointer<T>::get` on the pointer at `slot` (the leaves').
 fn pointer_get(e: &mut Engine, slot: u32) -> u32 {
@@ -1347,7 +1345,11 @@ pub fn morphs_drop(e: &mut Engine, this: u32) {
 pub fn iterator_post_step(e: &mut Engine, this: u32, result: u32, _unused: u32) -> u32 {
     let first = e.mem.u32(this);
     let second = e.mem.u32(this.wrapping_add(4));
-    e.call(ITERATOR_STEP, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_dae0,
+        crate::facegen::vectors::advance_delta(e, crate::word_as(this))
+    );
     e.mem.set_u32(result, first);
     e.mem.set_u32(result.wrapping_add(4), second);
     result
@@ -1356,7 +1358,11 @@ pub fn iterator_post_step(e: &mut Engine, this: u32, result: u32, _unused: u32) 
 // Typed from 0065cf90
 /// An iterator's pre-increment (unnamed in the engine map; `thiscall`): `0065db40`, then `this`.
 pub fn iterator_pre_step(e: &mut Engine, this: u32) -> u32 {
-    e.call(ITERATOR_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_db40,
+        crate::facegen::vectors::empty_position(e, crate::word_as(this))
+    );
     this
 }
 

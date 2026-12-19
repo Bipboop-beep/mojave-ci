@@ -10778,6 +10778,7 @@ fn wv_vector_clear() {
     Diff::new(entry!(0x0044_a0a0, word_vector::word_vector_clear(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .wv_vector()
+        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -10793,6 +10794,7 @@ fn wv_vector_begin() {
             let v = wv_vector(e, case.word(0));
             vec![v, ob_garbage(e, 8)]
         })
+        .goes_by_address(&[0x0065_e000])
         .run()
         .assert_same();
 }
@@ -10820,6 +10822,7 @@ fn wv_vector_erase() {
         let last = storage + 4 * case.word(2).min(count).max(case.word(1).min(count));
         vec![v, ob_garbage(e, 8), v, first, v, last]
     })
+    .goes_by_address(&[0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }

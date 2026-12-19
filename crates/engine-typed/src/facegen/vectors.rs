@@ -14,8 +14,7 @@
 //! (`0065e9a0`) calls only the empty `0040fbe0`, so here nothing is called for an element that
 //! goes; the range destructor (`0065ff00`), when it is called itself, still calls it for each.
 //!
-//! What stays by address: every callee outside this module (the checked iterators' constructors
-//! and compare, `operator new` and `delete`, the face-gen memory manager's free, the CRT's vector
+//! What stays by address: every callee outside this module (`operator new` and `delete`, the face-gen memory manager's free, the CRT's vector
 //! constructor and destructor iterators, `memmove_s`, the throws), with the words the exe passes.
 //! The reallocation of the 6-byte `_Insert_n` walks the old elements with an empty loop; here it
 //! is left out (the walk ends only on whole elements, as the vector holds). The byte vector's
@@ -60,11 +59,7 @@ const LENGTH_ERROR_THROW_INFO: u32 = 0x0114_0cb0;
 /// result, the owner and the pointer), `operator!=` of two (`0065dfd0`, `thiscall`: the other; a
 /// byte), `begin()` (`0044a170`, `thiscall`: the result; answers it), and the checked iterator's
 /// constructors `0065e000` and `0065da80` (`thiscall` on the iterator: the pointer, the vector).
-const MAKE_ITERATOR: u32 = 0x0065_ded0;
-const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 const BEGIN: u32 = 0x0044_a170;
-const ITERATOR_CONSTRUCT: u32 = 0x0065_e000;
-const ITERATOR_CONSTRUCT_A: u32 = 0x0065_da80;
 /// `memmove_s` (`cdecl`: destination, size, source, count).
 const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// Placement `operator new` (`cdecl`: the size, the place; answers the place).
@@ -292,7 +287,16 @@ pub fn clear_a(e: &mut Engine, this: Ptr) {
 /// constructor (`0065e000`) with the last pointer and the vector. Answers the iterator.
 pub fn end_iterator(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let last = e.mem.u32(at(this.addr(), LAST));
-    e.call(ITERATOR_CONSTRUCT, &args![out, last, this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_e000,
+        crate::facegen::vectors::position(
+            e,
+            crate::word_as(out),
+            crate::word_as(last),
+            crate::word_as(this)
+        )
+    );
     out
 }
 
@@ -324,9 +328,35 @@ fn erase_with(
     let vector = this.addr();
     e.with_stack(0x10, |e, frame| {
         let (from, to) = (at(frame.addr(), 8), frame.addr());
-        e.call(MAKE_ITERATOR, &args![this, from, first[0], first[1]]);
-        e.call(MAKE_ITERATOR, &args![this, to, last[0], last[1]]);
-        if e.call(ITERATORS_DIFFER, &args![from, to]).bool() {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::vectors::rebind_position(
+                e,
+                crate::word_as(this),
+                crate::word_as(from),
+                crate::word_as(first[0]),
+                crate::word_as(first[1])
+            )
+        );
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_ded0,
+            crate::facegen::vectors::rebind_position(
+                e,
+                crate::word_as(this),
+                crate::word_as(to),
+                crate::word_as(last[0]),
+                crate::word_as(last[1])
+            )
+        );
+        if (engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_dfd0,
+            crate::facegen::vectors::positions_differ(e, crate::word_as(from), crate::word_as(to))
+        ) as u8
+            != 0)
+        {
             let old_last = e.mem.u32(at(vector, LAST));
             let (source, target) = (e.mem.u32(at(to, 4)), e.mem.u32(at(from, 4)));
             let new_last = copy(e, source, old_last, target);
@@ -762,7 +792,16 @@ pub fn copy_construct_bytes(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// iterator's constructor (`0065da80`) with the first pointer and the vector. Answers the iterator.
 pub fn begin_a(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let first = e.mem.u32(at(this.addr(), FIRST));
-    e.call(ITERATOR_CONSTRUCT_A, &args![out, first, this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_da80,
+        crate::facegen::vectors::checked_position(
+            e,
+            crate::word_as(out),
+            crate::word_as(first),
+            crate::word_as(this)
+        )
+    );
     out
 }
 
@@ -771,7 +810,16 @@ pub fn begin_a(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 /// iterator's constructor (`0065da80`) with the last pointer and the vector. Answers the iterator.
 pub fn end_a(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let last = e.mem.u32(at(this.addr(), LAST));
-    e.call(ITERATOR_CONSTRUCT_A, &args![out, last, this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_da80,
+        crate::facegen::vectors::checked_position(
+            e,
+            crate::word_as(out),
+            crate::word_as(last),
+            crate::word_as(this)
+        )
+    );
     out
 }
 
@@ -3574,6 +3622,107 @@ pub fn release_plane(e: &mut Engine, this: Ptr) {
     e.call(0x0065_cfb0, &args![this]);
 }
 
+// Typed from 0065da80
+/// Attach an iterator to a vector. The one-past-end position is valid.
+pub fn checked_position(e: &mut Engine, this: Ptr, pointer: u32, vector: u32) -> Ptr {
+    typed_call!(
+        super::FAMILY,
+        0x0064_de50,
+        super::colours::iterator_construct(e, this)
+    );
+    if vector == 0 || pointer < e.mem.u32(vector + FIRST) || pointer > e.mem.u32(vector + LAST) {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7c56,
+            crate::crt::runtime::invalid_parameter_noinfo(e)
+        );
+    }
+    let target = this.addr();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_ac20,
+        crate::forms::word_vector::copy_one_word(e, target, vector)
+    );
+    e.mem.set_u32(target + 4, pointer);
+    this
+}
+
+// Typed from 0065dae0
+/// Advance by one packed triple of signed shorts after validating the current position.
+pub fn advance_delta(e: &mut Engine, this: Ptr) -> Ptr {
+    super::colours::check_iterator(e, this);
+    let slot = this.addr() + 4;
+    let next = e.mem.u32(slot).wrapping_add(6);
+    e.mem.set_u32(slot, next);
+    this
+}
+
+// Typed from 0065db40
+/// A default iterator has no current element.
+pub fn empty_position(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        super::FAMILY,
+        0x0064_de50,
+        super::colours::iterator_construct(e, this)
+    );
+    e.mem.set_u32(this.addr() + 4, 0);
+    this
+}
+
+// Typed from 0065ded0
+/// Rebind a position to the receiving vector, ignoring its old owner.
+pub fn rebind_position(e: &mut Engine, this: Ptr, result: Ptr, _owner: u32, pointer: u32) -> Ptr {
+    let vector = this.addr();
+    typed_call!(
+        super::FAMILY,
+        0x0065_e000,
+        position(e, result, pointer, vector)
+    );
+    result
+}
+
+// Typed from 0065dfd0
+/// Return the negated equality result as a full register.
+pub fn positions_differ(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
+    u32::from(!typed_call!(
+        super::FAMILY,
+        0x0065_e1a0,
+        same_position(e, this, other)
+    ))
+}
+
+// Typed from 0065e000
+/// Construct the checked base and return the original destination.
+pub fn position(e: &mut Engine, this: Ptr, pointer: u32, vector: u32) -> Ptr {
+    typed_call!(
+        super::FAMILY,
+        0x0065_da80,
+        checked_position(e, this, pointer, vector)
+    );
+    this
+}
+
+// Typed from 0065e1a0
+/// Report incompatible owners before comparing the two element pointers.
+pub fn same_position(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
+    if !typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_a4f0,
+        crate::scripts::commands::a::fn_005ca4f0(e, this)
+    ) || !typed_call!(
+        crate::scene::FAMILY,
+        0x004b_0460,
+        crate::scene::containers::pointer_equals(e, this, other)
+    ) {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7c56,
+            crate::crt::runtime::invalid_parameter_noinfo(e)
+        );
+    }
+    e.mem.u32(this.addr() + 4) == e.mem.u32(other.addr() + 4)
+}
+
 /// This module's functions, by exe address.
 #[rustfmt::skip]
 pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
@@ -3615,6 +3764,13 @@ pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
         entry!(0x0065_ee50, release_egt(Ptr)),
         entry!(0x0065_ee70, release_deltas(Ptr)),
         entry!(0x0065_f060, release_plane(Ptr)),
+        entry!(0x0065_da80,checked_position(Ptr,u32,u32)->Ptr),
+        entry!(0x0065_dae0,advance_delta(Ptr)->Ptr),
+        entry!(0x0065_db40,empty_position(Ptr)->Ptr),
+        entry!(0x0065_ded0,rebind_position(Ptr,Ptr,u32,u32)->Ptr),
+        entry!(0x0065_dfd0,positions_differ(Ptr,Ptr)->u32),
+        entry!(0x0065_e000,position(Ptr,u32,u32)->Ptr),
+        entry!(0x0065_e1a0,same_position(Ptr,Ptr)->bool),
         entry!(0x0065_db60, destroy_triples(Ptr,u32,u32)),
         entry!(0x0065_dbf0, destroy_pairs(Ptr,u32,u32)),
         entry!(0x0065_dc60, destroy_records_20(Ptr,u32,u32)),

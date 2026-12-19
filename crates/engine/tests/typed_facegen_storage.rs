@@ -961,3 +961,193 @@ fn release_plane() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn checked_position() {
+    Diff::new(entry!(0x0065_da80,vectors::checked_position(Ptr,u32,u32)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (_, it, _, owner) = iterator_fixture(e, c);
+            vec![it, c.word(0), owner]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn advance_delta() {
+    Diff::new(entry!(0x0065_dae0,vectors::advance_delta(Ptr)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (_, it, _, _) = iterator_fixture(e, c);
+            vec![it]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn empty_position() {
+    Diff::new(entry!(0x0065_db40,vectors::empty_position(Ptr)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (_, it, _, _) = iterator_fixture(e, c);
+            vec![it]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn rebind_position() {
+    Diff::new(entry!(0x0065_ded0,vectors::rebind_position(Ptr,Ptr,u32,u32)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (v, it, _, _) = iterator_fixture(e, c);
+            vec![v, it, 77, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn positions_differ() {
+    Diff::new(entry!(0x0065_dfd0,vectors::positions_differ(Ptr,Ptr)->u32))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (_, it, other, _) = iterator_fixture(e, c);
+            vec![it, other]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn position() {
+    Diff::new(entry!(0x0065_e000,vectors::position(Ptr,u32,u32)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (_, it, _, owner) = iterator_fixture(e, c);
+            vec![it, c.word(0), owner]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn same_position() {
+    Diff::new(entry!(0x0065_e1a0,vectors::same_position(Ptr,Ptr)->bool))
+        .family(&engine_typed::facegen::FACEGEN)
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x0060_b980,
+            0x004b_0460,
+            0x00ec_7c56,
+            0x0044_dee0,
+        ])
+        .inputs(&[
+            Input::Of(&[9, 10, 16, 22, 23, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let (_, it, other, _) = iterator_fixture(e, c);
+            vec![it, other]
+        })
+        .run()
+        .assert_same();
+}
+
+fn iterator_fixture(e: &mut Engine, c: &engine_core::typed::diff::Case) -> (u32, u32, u32, u32) {
+    e.register_double(0x0044_ac20, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(0)
+    });
+    let v = e.mem.alloc(24);
+    let it = e.mem.alloc(8);
+    let other = e.mem.alloc(8);
+    let owner = if c.word(1) == 0 { 0 } else { v };
+    e.mem.set_u32(v + 12, 10);
+    e.mem.set_u32(v + 16, 22);
+    e.mem.set_u32(it, owner);
+    e.mem.set_u32(it + 4, c.word(0));
+    e.mem.set_u32(other + 4, 16);
+    e.register_double(0x00ec_7c56, |_, _| ret(0));
+    e.register_double(0x005c_a4f0, move |_, _| ret(u32::from(owner != 0)));
+    e.register_double(0x0060_b980, move |_, _| ret(v));
+    let compatible = c.word(1) == 1;
+    e.register_double(0x004b_0460, move |_, _| ret(u32::from(compatible)));
+    (v, it, other, owner)
+}

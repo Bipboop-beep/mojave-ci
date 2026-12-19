@@ -85,7 +85,6 @@ const ITERATOR_STRIDE_WORD: u32 = 0x0071_7e50;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
 /// The iterator's constructor step (`0065db40`, what `0065cf90` calls).
-const ITERATOR_START: u32 = 0x0065_db40;
 /// The coordinates' texture morph count (`009611e0`), the "texture coordinates" message and its
 /// printer, `fr2Assert` and the model's source file name.
 const COORD_TEXTURE_COUNT: u32 = 0x0096_11e0;
@@ -951,7 +950,11 @@ pub fn apply_coordinate_texturing(
     let image_pointer = locals;
     let iterator = locals + 4;
     e.call(NI_POINTER_FROM_RAW, &args![image_pointer, 0u32]);
-    e.call(ITERATOR_START, &args![iterator]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_db40,
+        crate::facegen::vectors::empty_position(e, crate::word_as(iterator))
+    );
     let default = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0060_45f0,
