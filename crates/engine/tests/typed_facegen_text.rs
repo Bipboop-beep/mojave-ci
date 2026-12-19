@@ -32,6 +32,10 @@ use engine_typed::facegen::{self, text};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0044_ab90,
+    0x0044_a8d0,
+    0x00ec_4835,
+    0x00ec_7c66,
     0x0040_1030,
     0x0040_6ce0,
     0x0040_6d30,
@@ -465,6 +469,110 @@ fn node(e: &Engine, tree: u32, which: u32) -> u32 {
 const KEYS: [&[u8]; 6] = [b"", b"0", b"c", b"cc", b"m", b"zz"];
 
 // The strings.
+
+#[test]
+fn reverse_search() {
+    Diff::new(entry!(0x00a0_c300, text::find_last_text(u32, u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .family(&engine_typed::crt::CRT)
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 2, 5, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            world(e);
+            let bytes: &[u8] = if c.word(0) == 0 {
+                b"abaabcaba"
+            } else {
+                b"abaabcaba1234567aba"
+            };
+            let haystack = string(e, bytes);
+            let needles: &[&[u8]] = &[b"", b"aba", b"abc", b"abb", b"longer than either input"];
+            let needle = needles[c.word(1) as usize];
+            vec![haystack, c_text(e, needle), c.word(2), needle.len() as u32]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn append_self_or_another_string() {
+    Diff::new(entry!(0x00a0_c430, text::append_text(u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Flag,
+            Input::Of(&[0, 1, 4, 12]),
+        ])
+        .setup(|e, c| {
+            world(e);
+            let dst = string(e, STRING_STATES[c.word(0) as usize]);
+            let src = if c.word(1) == 0 || c.word(0) == 0 {
+                c_text(e, b"right source")
+            } else if c.word(0) == 3 {
+                e.mem.u32(dst + 4) + 2
+            } else {
+                dst + 5
+            };
+            vec![dst, src, c.word(2)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_c570, text::append_substring(u32, u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .inputs(&[
+            Input::Of(&[1, 2, 3]),
+            Input::Flag,
+            Input::Of(&[0, 2, 5]),
+            Input::Of(&[0, 1, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            world(e);
+            let dst = string(e, STRING_STATES[c.word(0) as usize]);
+            let other = if c.word(1) != 0 {
+                dst
+            } else {
+                string(e, b"other")
+            };
+            vec![dst, other, c.word(2), c.word(3)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn append_reports_invalid_ranges() {
+    Diff::new(entry!(0x00a0_c570, text::append_substring(u32, u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            world(e);
+            let dst = string(e, b"left");
+            let other = string(e, b"right");
+            if c.word(0) == 0 {
+                vec![dst, other, 6, 0]
+            } else {
+                e.mem.set_u32(NPOS, 7);
+                vec![dst, other, 0, 3]
+            }
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a0_c430, text::append_text(u32, u32, u32) -> u32))
+        .family(&facegen::FACEGEN)
+        .goes_by_address(BATCH_NATIVES)
+        .setup(|e, _| {
+            world(e);
+            let dst = string(e, b"left");
+            vec![dst, c_text(e, b"right"), 0u32.wrapping_sub(4)]
+        })
+        .run()
+        .assert_same();
+}
 
 #[test]
 fn facegen_text_append_fill() {

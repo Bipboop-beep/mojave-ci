@@ -63,10 +63,8 @@ const STRING_FROM_C: u32 = 0x0044_a4c0;
 const STRING_COPY: u32 = 0x0044_a500;
 const STRING_ERASE: u32 = 0x0044_a690;
 const STRING_APPEND_COPIES: u32 = 0x00aa_deb0;
-const STRING_APPEND_CHARS: u32 = 0x00a0_c430;
 const STRING_COMPARE: u32 = 0x00ac_6100;
 const STRING_RESIZE: u32 = 0x00ab_a370;
-const STRING_RFIND: u32 = 0x00a0_c300;
 const STRING_SUBSTR: u32 = 0x007a_b000;
 const STRING_PLUS_TEXT: u32 = 0x00ad_4210;
 const STRING_PLUS_STRING: u32 = 0x00ad_42e0;
@@ -450,11 +448,16 @@ pub fn fut_get_last_error_message(e: &mut Engine, string: u32) -> bool {
     }
     if e.call(STRLEN, &args![LAST_ERROR_MESSAGE]).u32() != 0 {
         let length = e.call(STRLEN, &args![TEXT_SEPARATOR]).u32();
-        e.call(STRING_APPEND_CHARS, &args![string, TEXT_SEPARATOR, length]);
+        typed_call!(
+            FAMILY,
+            0x00a0_c430,
+            super::text::append_text(e, string, TEXT_SEPARATOR, length)
+        );
         let length = e.call(STRLEN, &args![LAST_ERROR_MESSAGE]).u32();
-        e.call(
-            STRING_APPEND_CHARS,
-            &args![string, LAST_ERROR_MESSAGE, length],
+        typed_call!(
+            FAMILY,
+            0x00a0_c430,
+            super::text::append_text(e, string, LAST_ERROR_MESSAGE, length)
         );
     }
     false
@@ -3302,8 +3305,11 @@ pub fn pair_at(e: &mut Engine, n: u32, k: u32, first: u32, second: u32) {
 fn rfind(e: &mut Engine, string: u32, text: u32) -> u32 {
     let npos = npos(e);
     let count = e.call(STRLEN, &args![text]).u32();
-    e.call(STRING_RFIND, &args![string, text, npos, count])
-        .u32()
+    typed_call!(
+        FAMILY,
+        0x00a0_c300,
+        super::text::find_last_text(e, string, text, npos, count)
+    )
 }
 
 /// A found position plus one, or 0 for `npos`.
@@ -3524,7 +3530,11 @@ pub fn without_unsafe_characters(e: &mut Engine, result: u32, source: u32) -> u3
                 b'*' | b'?' | b'"' | b'<' | b'>' | b'|' | b':' | b'\\' | b'/' | b' '
             ) {
                 let count = e.call(STRLEN, &args![character]).u32();
-                e.call(STRING_APPEND_CHARS, &args![kept, character, count]);
+                typed_call!(
+                    FAMILY,
+                    0x00a0_c430,
+                    super::text::append_text(e, kept, character, count)
+                );
             }
             i += 1;
         }

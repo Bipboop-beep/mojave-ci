@@ -6755,7 +6755,9 @@ pub fn fn_00a0c430(e: &mut Engine, this: Ptr, text: Ptr, length: u32) -> Ptr {
     let string = this.addr();
     if e.call(STD_STRING_INSIDE, &args![this, text]).bool() {
         let offset = text.addr().wrapping_sub(std_string_data(e, string));
-        return fn_00a0c570(e, this, this, offset, length);
+        return e
+            .call(0x00a0_c570, &args![this, this, offset, length])
+            .ptr();
     }
     let size = e.mem.u32(string + 0x14);
     let npos = e.global::<u32>(STD_STRING_NPOS);
