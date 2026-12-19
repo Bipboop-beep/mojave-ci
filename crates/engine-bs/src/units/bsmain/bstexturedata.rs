@@ -164,9 +164,9 @@ pub fn bs_texture_data_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> 
     let clone = if block == 0 {
         Ptr::new(0)
     } else {
-        fn_00c5ecf0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c5_ecf0, &args![block]).u32())
     };
-    fn_00c5ee90(e, this, clone, cloning);
+    e.call(0x00c5_ee90, &args![this, clone, cloning]);
     clone
 }
 
@@ -176,10 +176,12 @@ pub fn bs_texture_data_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> 
 /// (`00c5f500`).
 pub fn fn_00c5ee90(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
     e.call(EXTRA_DATA_COPY_MEMBERS, &args![this, destination, cloning]);
-    fn_00c5f500(
-        e,
-        this.addr().wrapping_add(ARRAY),
-        destination.addr().wrapping_add(ARRAY),
+    e.call(
+        0x00c5_f500,
+        &args![
+            this.addr().wrapping_add(ARRAY),
+            destination.addr().wrapping_add(ARRAY)
+        ],
     );
 }
 
@@ -192,7 +194,7 @@ pub fn fn_00c5eed0(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    fn_00c5ecf0(e, Ptr::new(block))
+    Ptr::new(e.call(0x00c5_ecf0, &args![block]).u32())
 }
 
 // Translated from 00c5ef50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -210,7 +212,10 @@ pub fn bs_texture_data_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.call(NI_STREAM_READ_LINK_ID, &args![stream]);
         index = index.wrapping_add(1);
     }
-    fn_00c5f390(e, this.addr().wrapping_add(ARRAY), count as u32, 1);
+    e.call(
+        0x00c5_f390,
+        &args![this.addr().wrapping_add(ARRAY), count, 1u32],
+    );
 }
 
 // Translated from 00c5efb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -384,7 +389,7 @@ pub fn fn_00c5f390(e: &mut Engine, this: u32, count: u32, shrink: u8) {
 /// element pointers.
 pub fn fn_00c5f500(e: &mut Engine, this: u32, destination: u32) {
     let size = e.mem.u32(this.wrapping_add(ARRAY_SIZE));
-    fn_00c5f390(e, destination, size, 1);
+    e.call(0x00c5_f390, &args![destination, size, 1u32]);
     let mut index = 0u32;
     while index < e.mem.u32(this.wrapping_add(ARRAY_SIZE)) {
         let source = e.mem.u32(this.wrapping_add(ARRAY_ELEMENTS));

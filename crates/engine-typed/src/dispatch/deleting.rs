@@ -532,7 +532,11 @@ pub fn delete_portal_graph(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c5f360
 pub fn delete_texture_data(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c5_ed60, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c5_ed60,
+        crate::nimain::texture_data::destruct(e, this)
+    );
     free_sized_if_deleting(e, this, flags, 0x1c)
 }
 

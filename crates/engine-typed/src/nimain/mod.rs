@@ -126,6 +126,7 @@ pub mod switch_node;
 pub mod switch_string_extra_data;
 pub mod texture;
 pub mod texture_codec;
+pub mod texture_data;
 pub mod texture_effect;
 pub mod texture_transform;
 pub mod texturing_property;
@@ -187,6 +188,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(dither_property::funcs());
     all.extend(dynamic_effect::funcs());
     all.extend(extra_data::funcs());
+    all.extend(texture_data::funcs());
     all.extend(flags::funcs());
     all.extend(float_extra_data::funcs());
     all.extend(floats_extra_data::funcs());

@@ -4,7 +4,7 @@ use super::math_world::{all_viewer_doubles, make_viewer_strings, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::MAIN_THREAD;
-use engine_typed::nimain::{flags, integers_extra_data, NIMAIN};
+use engine_typed::nimain::{flags, integers_extra_data, texture_data, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -119,7 +119,7 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
 fn tag_world(e: &mut Engine) {
     object_world(e);
     e.map(0x0120_2000, 0x3000);
-    for global in [0x0120_43a0, 0x0120_43ac, 0x0120_2ddc] {
+    for global in [0x0120_43a0, 0x0120_43ac, 0x0120_2ddc, 0x0120_4374] {
         let cell = e.mem.alloc(4);
         let pool = e.mem.alloc(16);
         e.mem.set_u32(pool, 3);
@@ -140,6 +140,12 @@ fn array_tags_and_factory() {
         e.register(0x00a5_b690, |_, a| a[0].into_ret());
         vec![]
     };
+    Diff::new(entry!(0x00c5_f240, texture_data::init_name()))
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(init_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c4_3500, flags::init_name()))
         .family(&NIMAIN)
         .inputs(&[Input::Flag])
@@ -160,7 +166,7 @@ fn array_tags_and_factory() {
         .assert_same();
     let release_tag = |e: &mut Engine, c: &Case| {
         tag_world(e);
-        for g in [0x0120_43a0, 0x0120_43ac, 0x0120_2ddc] {
+        for g in [0x0120_43a0, 0x0120_43ac, 0x0120_2ddc, 0x0120_4374] {
             match c.word(0) {
                 0 => e.mem.set_u32(g, 0),
                 1 => e.mem.set_u32(e.mem.u32(g), 0),
@@ -173,6 +179,12 @@ fn array_tags_and_factory() {
         });
         vec![]
     };
+    Diff::new(entry!(0x00c5_f2e0, texture_data::release_name()))
+        .family(&NIMAIN)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(release_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c4_35a0, flags::release_name()))
         .family(&NIMAIN)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -202,6 +214,13 @@ fn array_tags_and_factory() {
         });
         vec![]
     };
+    Diff::new(entry!(0x00c5_eed0, texture_data::create() -> Ptr))
+        .family(&NIMAIN)
+        .goes_by_address(&[NI_NEW, 0x0075_3070])
+        .inputs(&[Input::Flag])
+        .setup(new_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c4_3190, flags::create() -> u32))
         .family(&NIMAIN)
         .goes_by_address(&[NI_NEW])
@@ -584,6 +603,250 @@ fn flag_streams() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(stream)
+        .run()
+        .assert_same();
+}
+
+fn texture_world(e: &mut Engine) {
+    tag_world(e);
+    e.map(0x0107_1000, 0x1000);
+    let table = 0x0107_1aec;
+    e.mem.set_u32(table + 4, 0x0341_2304);
+    e.mem.set_u32(table + 8, 0x0341_2308);
+    e.mem.set_u32(table + 12, 0x0341_230c);
+    e.register(0x0341_2304, |e, a| e.mem.alloc(a[1] * 4).into_ret());
+    e.register(0x0341_2308, |e, a| {
+        e.mem.set_u32(a[1], 0xdead_beef);
+        Ret::default()
+    });
+    e.register(0x0341_230c, |e, a| {
+        let dest = e.mem.alloc(4 * a[2]);
+        for i in 0..e.mem.u32(a[0] + 8).min(a[2]) {
+            e.mem.set_u32(dest + 4 * i, e.mem.u32(a[1] + 4 * i));
+        }
+        dest.into_ret()
+    });
+    e.register(0x0341_2354, |_, _| 1u32.into_ret());
+}
+
+fn texture(e: &mut Engine, count: u32, capacity: u32) -> u32 {
+    let data = e.mem.alloc(0x1c);
+    let buffer = if capacity == 0 {
+        0
+    } else {
+        e.mem.alloc(4 * capacity)
+    };
+    e.mem.set_u32(data + 8, e.mem.u32(e.mem.u32(0x0120_4374)));
+    e.mem.set_u32(data + 12, 0x0107_1aec);
+    e.mem.set_u32(data + 16, buffer);
+    e.mem.set_u32(data + 20, count);
+    e.mem.set_u32(data + 24, capacity);
+    let vt = e.mem.alloc(0x58);
+    e.mem.set_u32(vt + 0x54, 0x0341_2354);
+    for i in 0..count {
+        let link = e.mem.alloc(12);
+        e.mem.set_u32(link, vt);
+        e.mem.set_u32(link + 8, 0x5150_0020 + 4 * i);
+        e.mem.set_u32(buffer + 4 * i, link);
+    }
+    data
+}
+
+#[test]
+fn texture_storage() {
+    use engine_typed::{dispatch::DISPATCH, extra_data::EXTRA_DATA};
+    let array_calls = &[0x0072_ba80, 0x006a_8500, 0x00ec_44d0, 0x00ec_63d0];
+    Diff::new(entry!(0x00c5_f390, texture_data::resize(u32, u32, u8)))
+        .family(&NIMAIN)
+        .family(&DISPATCH)
+        .family(&EXTRA_DATA)
+        .goes_by_address(array_calls)
+        .inputs(&[
+            Input::Of(&[0, 4, 8]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, 9]),
+            Input::Of(&[0, 1, 0x100]),
+        ])
+        .setup(|e, c| {
+            texture_world(e);
+            vec![
+                texture(e, 4.min(c.word(0)), c.word(0)) + 12,
+                c.word(1),
+                c.word(2),
+            ]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_f500, texture_data::copy_links(u32, u32)))
+        .family(&NIMAIN)
+        .family(&DISPATCH)
+        .family(&EXTRA_DATA)
+        .goes_by_address(array_calls)
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            texture_world(e);
+            vec![texture(e, c.word(0), 3) + 12, texture(e, 1, 3) + 12]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_f100, texture_data::equal(Ptr, u32) -> bool))
+        .family(&NIMAIN)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            texture_world(e);
+            let count = if c.word(0) == 5 { 0 } else { 3 };
+            let this = texture(e, count, 3);
+            let other = texture(e, if c.word(0) == 1 { 1 } else { count }, 3);
+            for i in 0..count {
+                if c.word(0) != 2 && !(c.word(0) == 3 && i == 2) {
+                    let dest = e.mem.u32(other + 16) + i * 4;
+                    e.mem.set_u32(dest, e.mem.u32(e.mem.u32(this + 16) + i * 4));
+                }
+            }
+            vec![this, if c.word(0) == 0 { 0 } else { other }]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn texture_lifetime() {
+    let base = &[
+        0x0075_3070,
+        0x0075_30a0,
+        CLONE_MAP_SET_AT,
+        NI_NEW,
+        0x0084_54f0,
+    ];
+    Diff::new(entry!(0x00c5_ecf0, texture_data::construct(Ptr) -> Ptr))
+        .family(&NIMAIN)
+        .goes_by_address(base)
+        .setup(|e, _| {
+            texture_world(e);
+            let data = e.mem.alloc(0x1c);
+            e.mem.write(data, &[0x65; 0x1c]);
+            vec![data]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_ed60, texture_data::destruct(Ptr)))
+        .family(&NIMAIN)
+        .goes_by_address(base)
+        .inputs(&[Input::Of(&[0, 2])])
+        .setup(|e, c| {
+            texture_world(e);
+            vec![texture(e, c.word(0), c.word(0))]
+        })
+        .run()
+        .assert_same();
+    let clones = |e: &mut Engine, c: &Case| {
+        texture_world(e);
+        e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+        e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
+        vec![texture(e, c.word(0), 3), e.mem.alloc(0x10)]
+    };
+    Diff::new(entry!(0x00c5_ee00, texture_data::create_clone(Ptr, u32) -> Ptr))
+        .family(&NIMAIN)
+        .goes_by_address(base)
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(clones)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c5_ee90,
+        texture_data::copy_members(Ptr, Ptr, u32)
+    ))
+    .family(&NIMAIN)
+    .goes_by_address(base)
+    .inputs(&[Input::Of(&[0, 3])])
+    .setup(move |e, c| {
+        let mut a = clones(e, c);
+        a.insert(1, texture(e, 1, 3));
+        a
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c5_f190, texture_data::viewer(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::ai::AI)
+        .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            texture_world(e);
+            all_viewer_doubles(e);
+            e.map(0x010c_3000, 0x1000);
+            e.mem.set_u32(0x0120_4378, 0x5151_0040);
+            e.mem.set_u32(0x011f_4a80, 0x5151_0044);
+            vec![texture(e, c.word(0), 3), make_viewer_strings(e, 8, 3)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn texture_streams() {
+    use super::math_world::{
+        make_stream, register_stream_doubles, FAKE_STREAM_REG_OBJ, FAKE_STREAM_REG_STR,
+    };
+    let world = |e: &mut Engine, c: &Case| {
+        texture_world(e);
+        register_stream_doubles(e);
+        let count = c.word(0);
+        let stream = make_stream(e, 0x1402_0007, 0x0341_2410, 0x0341_2420, 0x0341_2430);
+        e.register_double(0x0341_2410, move |e, a| {
+            e.mem.set_u32(a[1], count);
+            a[2].into_ret()
+        });
+        e.register(0x0341_2420, |_, a| a[2].into_ret());
+        e.register(0x0341_2430, |_, _| Ret::default());
+        e.register(0x00a8_9af0, |_, _| Ret::default());
+        let mut next = 0x6500u32;
+        e.register_double(0x00a6_3430, move |_, _| {
+            next += 4;
+            next.into_ret()
+        });
+        vec![texture(e, count, 3), stream]
+    };
+    let sizes = &[Input::Of(&[0, 3])];
+    Diff::new(entry!(0x00c5_ef50, texture_data::load(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::anim_keys::ANIM_KEYS)
+        .goes_by_address(&[0x00a8_9af0, 0x0084_54f0])
+        .inputs(sizes)
+        .setup(move |e, c| {
+            let mut args = world(e, c);
+            args[0] = texture(e, 0, 0);
+            args
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_efb0, texture_data::link(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .inputs(sizes)
+        .setup(world)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_f010, texture_data::register(Ptr, Ptr) -> bool))
+        .family(&NIMAIN)
+        .inputs(&[sizes[0], Input::Flag, Input::Flag])
+        .setup(move |e, c| {
+            let args = world(e, c);
+            for (slot, result) in [
+                (FAKE_STREAM_REG_OBJ, c.word(1)),
+                (FAKE_STREAM_REG_STR, c.word(2)),
+            ] {
+                e.register_double(slot, move |_, _| result.into_ret());
+            }
+            args
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_f080, texture_data::save(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .goes_by_address(&[0x00a8_9af0, 0x008d_8b00, 0x0044_e0f0])
+        .inputs(sizes)
+        .setup(world)
         .run()
         .assert_same();
 }
