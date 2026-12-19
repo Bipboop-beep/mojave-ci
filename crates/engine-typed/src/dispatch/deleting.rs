@@ -510,7 +510,11 @@ pub fn delete_portal_shared_node(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c51590
 pub fn delete_particle_manager(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c5_04e0, &args![this]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c5_04e0,
+        crate::particles::manager::destruct(e, this)
+    );
     free_sized_if_deleting(e, this, flags, 0xb8)
 }
 

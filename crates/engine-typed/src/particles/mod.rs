@@ -81,6 +81,7 @@ pub mod gravity_field;
 pub mod gravity_modifier;
 pub mod grow_fade;
 mod main24;
+pub mod manager;
 pub mod mesh_data;
 pub mod mesh_emitter;
 pub mod mesh_emitter_ops;
@@ -360,6 +361,31 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c6_39a0, motion::parent_equal(Ptr, Ptr) -> bool),
         entry!(0x00c6_3a00, motion::parent_viewer(Ptr, Ptr)),
         entry!(0x00c6_3a70, motion::parent_delete(Ptr, u32) -> Ptr),
+        entry!(0x00c5_03d0, manager::construct(Ptr) -> Ptr),
+        entry!(0x00c5_04e0, manager::destruct(Ptr)),
+        entry!(0x00c5_05c0, manager::add_emitter(Ptr, u32, Ptr)),
+        entry!(0x00c5_0610, manager::update(Ptr, u32)),
+        entry!(0x00c5_0930, manager::reset(Ptr)),
+        entry!(0x00c5_09a0, manager::remove(Ptr, u32)),
+        entry!(0x00c5_09f0, manager::attach(Ptr, Ptr, u32)),
+        entry!(0x00c5_0b80, manager::detach(Ptr, Ptr)),
+        entry!(0x00c5_0c30, manager::detach_into(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_0d20, manager::detach_at(Ptr, u32)),
+        entry!(0x00c5_0dd0, manager::detach_at_into(Ptr, u32, Ptr) -> u32),
+        entry!(0x00c5_0df0, manager::set_at(Ptr, u32, Ptr)),
+        entry!(0x00c5_0ea0, manager::set_at_into(Ptr, u32, Ptr, Ptr) -> u32),
+        entry!(0x00c5_0f30, manager::lookup(Ptr, u32) -> u32),
+        entry!(0x00c5_0f90, manager::check_emitter(Ptr, u32) -> bool),
+        entry!(0x00c5_11f0, manager::check_master(Ptr) -> bool),
+        entry!(0x00c5_1250, manager::link_emitter(Ptr, u32) -> bool),
+        entry!(0x00c5_13f0, manager::make_master(Ptr) -> u32),
+        entry!(0x00c5_14c0, manager::create_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c5_1550, manager::copy_members(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_1570, manager::viewer(Ptr, Ptr)),
+        entry!(0x00c5_15d0, manager::delete_task(Ptr, u32) -> u32),
+        entry!(0x00c5_1640, manager::construct_task(Ptr) -> Ptr),
+        entry!(0x00c5_16a0, manager::process_task(Ptr)),
+        entry!(0x00c5_1700, manager::remove_child(Ptr, u32)),
         entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr),
         entry!(0x00c6_1330, array_tags::construct_with_values(Ptr, u32, u32) -> Ptr),
         entry!(0x00c6_13a0, array_tags::destruct(Ptr)),

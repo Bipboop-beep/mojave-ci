@@ -7565,7 +7565,16 @@ pub fn tes_object_refr_add_master_particle_addon_nodes(e: &mut Engine, node: u32
                 0x0045_a190,
                 crate::cell_refs::tes_p2::fn_0045a190(e)
             );
-            e.call(0x00c5_05c0, &args![target, value, node]);
+            engine_core::typed_call!(
+                crate::particles::FAMILY,
+                0x00c5_05c0,
+                crate::particles::manager::add_emitter(
+                    e,
+                    engine_core::Ptr::new(target),
+                    value,
+                    engine_core::Ptr::new(node)
+                )
+            );
             done = true;
         }
     }

@@ -729,3 +729,21 @@ fn value_node_equality_and_viewer() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn particle_manager_viewer() {
+    use engine_typed::particles::{manager, PARTICLES};
+    Diff::new(entry!(0x00c5_1570, manager::viewer(Ptr, Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070])
+        .setup(|e, _| {
+            object_world(e);
+            all_viewer_doubles(e);
+            e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+            e.register(0x00a3_05b0, |_, _| 0u32.into_ret());
+            vec![e.mem.alloc(0xb8), make_viewer_strings(e, 3, 2)]
+        })
+        .run()
+        .assert_same();
+}
