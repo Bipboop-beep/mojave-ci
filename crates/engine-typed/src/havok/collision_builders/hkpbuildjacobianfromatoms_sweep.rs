@@ -237,7 +237,7 @@ fn calc_motor_data(e: &mut Engine, motor: u32, block: [u32; 6]) -> [f32; 6] {
             );
         }
         e.with_stack(0x18, |e, output| {
-            e.call(0x00dc_fff0, &args![Ptr::<()>::new(motor), input, output]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(input),crate::word_as(output)));
             std::array::from_fn(|word| {
                 e.mem.f32(
                     output.addr() + 4 * u32::try_from(word).expect("index fits in a game word"),
@@ -1147,16 +1147,7 @@ pub fn build_jacobian_from_lin_motor_atom(
         // The block's words 2 and 3 are zero before the call; the exe leaves the others unset.
         e.mem.set_u32(block_address + 8, 0);
         e.mem.set_u32(block_address + 0xc, 0);
-        e.call(
-            0x00dd_0260,
-            &args![
-                Ptr::<()>::new(second + axis_row),
-                Ptr::<()>::new(first + 0x30),
-                Ptr::<()>::new(info),
-                Ptr::<()>::new(record),
-                block
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_0260, crate::havok::mopp_compilation::hkpmotorbuildjacobian_vector::hk1d_linear_velocity_motor_begin_jacobian(e,crate::word_as(Ptr::<()>::new(second + axis_row)),crate::word_as(Ptr::<()>::new(first + 0x30)),crate::word_as(Ptr::<()>::new(info)),crate::word_as(Ptr::<()>::new(record)),crate::word_as(block)));
         e.mem.set_u32(block_address + 4, info);
         let target = x87_quiet(e.mem.f32(atom + 8));
         let current = x87_quiet(e.mem.f32(value));
@@ -1172,11 +1163,8 @@ pub fn build_jacobian_from_lin_motor_atom(
         let passed = crate::native::to_float(f64::from(current) - f64::from(along));
         e.mem.set_f32(block_address + 0x14, passed);
         e.with_stack(0x18, |e, out| {
-            e.call(0x00dc_fff0, &args![Ptr::<()>::new(motor), block, out]);
-            e.call(
-                0x00dd_03c0,
-                &args![out, Ptr::<()>::new(info), Ptr::<()>::new(record), cursor],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(block),crate::word_as(out)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_03c0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk1d_linear_velocity_motor_commit_jacobian(e,crate::word_as(out),crate::word_as(Ptr::<()>::new(info)),crate::word_as(Ptr::<()>::new(record)),crate::word_as(cursor)));
         });
     });
     let now = e.mem.f32(value);

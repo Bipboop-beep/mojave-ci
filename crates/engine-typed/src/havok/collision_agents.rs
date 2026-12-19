@@ -119,7 +119,7 @@ pub fn hkpboxmotion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation
     const COUNT: u32 = 4;
     const FIELD_C0: u32 = 0xc0;
     const VALUE_2: u32 = 4;
-    e.call(0x00c8_6530, &args![this, position, rotation, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6530, crate::havok::mopp_compilation::hkpmotion_callback::construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation),crate::word_as(0u32)));
     let one = e.mem.u32(FLOAT_ONE);
     e.mem.set_u32(this.addr(), BOX_MOTION_VTABLE);
     e.mem.set_u8(this.addr() + FIELD_8, VALUE);
@@ -2821,17 +2821,7 @@ pub fn query_obb_2(e: &mut Engine, this: Ptr, a1: u32, a2: u32, a3: f32, a4: u32
     const FRAME_BYTES: u32 = 0x40;
     let code = Ptr::<()>::new(e.mem.u32(this.byte_add(M_CODE).addr()));
     e.with_stack(FRAME_BYTES, |e, machine| {
-        e.call(
-            0x00dd_1bf0,
-            &args![
-                machine,
-                code,
-                a1,
-                a2,
-                engine_core::x87::x87_quiet(a3).to_bits(),
-                a4
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_1bf0, crate::havok::mopp_compilation::hkpmoppobbvirtualmachine_link::hkp_mopp_obb_virtual_machine_query_obb(e,crate::word_as(machine),crate::word_as(code),crate::word_as(a1),crate::word_as(a2),crate::word_as(engine_core::x87::x87_quiet(a3).to_bits()),crate::word_as(a4)));
     });
 }
 

@@ -967,7 +967,6 @@ pub fn fn_00c6d9f0(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-const GET_MASS: u32 = 0x00c8_6430;
 const BLOCKING_MASS: u32 = 0x0126_7bc0;
 
 // Typed from 00c6dec0
@@ -1000,7 +999,7 @@ pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
         )
     });
     if passes {
-        let mass = x87_quiet(e.call(GET_MASS, &args![body + 0xe0]).f32());
+        let mass = x87_quiet(engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(body + 0xe0)); registers body + 0xe0).f32());
         let limit: f32 = e.global(BLOCKING_MASS);
         if limit < mass {
             return true;
@@ -1782,7 +1781,7 @@ pub fn bhk_character_controller_object_interaction_callback(
     let controller = controller_of(this);
     let impulse = impulse.addr();
     let body = e.mem.u32(event.addr() + 0x30);
-    let mass = e.call(GET_MASS, &args![body + 0xe0]).f32();
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(body + 0xe0)); registers body + 0xe0).f32();
     let length = sum_of_squares3(load4(e, impulse)).sqrt();
     let mut force = x87_quiet(length);
     let max_mass: f32 = e.global(MAX_PUSH_MASS);

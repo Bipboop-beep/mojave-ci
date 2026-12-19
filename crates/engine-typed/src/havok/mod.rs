@@ -299,6 +299,7 @@ pub mod matrix_and_memory_ops;
 pub mod monitor_analysis;
 pub mod memory_and_packfiles;
 pub mod extended_mesh_and_constraints;
+pub mod mopp_compilation;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1804,5 +1805,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(monitor_analysis::funcs());
     all.extend(memory_and_packfiles::funcs());
     all.extend(extended_mesh_and_constraints::funcs());
+    all.extend(mopp_compilation::funcs());
     all
 }

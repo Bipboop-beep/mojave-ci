@@ -353,7 +353,7 @@ pub fn fn_00e09be0(
             e.mem.set_u32(s + 0x28, low);
             e.mem.set_u32(s + 0x2c, high);
             let queue = e.mem.u32(me + 0xc);
-            fn_00e097a0(e, Ptr::new(queue), key);
+            e.call(0x00e0_97a0, &args![queue, key]);
             let mut slot = (e.mem.u32(queue) as i32).wrapping_sub(1);
             while slot > limit {
                 let at = e
@@ -370,7 +370,7 @@ pub fn fn_00e09be0(
             let manager_c = e.mem.u32(manager + 0xc) as i32;
             let settings = e.mem.u32(me + 0x20);
             let manager_10 = e.mem.u32(manager + 0x10) as i32;
-            let node_cost = fn_00e0a750(e, Ptr::new(settings), Ptr::new(s));
+            let node_cost = e.call(0x00e0_a750, &args![settings, s]).f32();
             let span = e.mem.u32(s + 0x2c).wrapping_sub(e.mem.u32(s + 0x28)) as i32;
             let axis_cost = x87_quiet(e.mem.f32(axis + 0x10));
             let depth_term = if span < 0x10 {
@@ -432,8 +432,8 @@ pub fn fn_00e09be0(
                         .wrapping_add(position as u32);
                     e.mem.set_u32(s + 0x30, position as u32);
                     e.mem.set_u32(s + 0x34, remaining);
-                    let split_cost = fn_00e0a850(e, Ptr::new(settings), Ptr::new(s));
-                    let size_cost = fn_00e0a6c0(e, Ptr::new(settings), Ptr::new(s));
+                    let split_cost = e.call(0x00e0_a850, &args![settings, s]).f32();
+                    let size_cost = e.call(0x00e0_a6c0, &args![settings, s]).f32();
                     let ratio = (f64::from(position) * f64::from(inverse_count)) as f32;
                     let balance = ((f64::from(ratio) * BALANCE_FACTOR)
                         * f64::from(e.mem.f32(settings + 8)))
@@ -468,7 +468,7 @@ pub fn fn_00e09be0(
                 .mem
                 .u32(items)
                 .wrapping_add((index as u32).wrapping_mul(0x14));
-            fn_00e09670(e, Ptr::new(queue), Ptr::new(element));
+            e.call(0x00e0_9670, &args![queue, element]);
             index += 1;
         }
         let queue = e.mem.u32(me + 0xc);

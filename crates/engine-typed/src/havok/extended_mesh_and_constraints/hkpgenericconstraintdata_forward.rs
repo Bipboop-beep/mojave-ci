@@ -293,16 +293,7 @@ pub fn set_linear_motor_w(
             e.mem.set_u32(f + 0x38, 0);
             e.mem.set_u32(f + 0x3c, 0);
             e.mem.set_u32(f + 0x1c, word);
-            e.call(
-                0x00dd_0260,
-                &args![
-                    Ptr::<()>::new(f + 0x20),
-                    Ptr::<()>::new(data + 0x10),
-                    info,
-                    Ptr::<()>::new(word),
-                    Ptr::<()>::new(f + 0x30)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_0260, crate::havok::mopp_compilation::hkpmotorbuildjacobian_vector::hk1d_linear_velocity_motor_begin_jacobian(e,crate::word_as(Ptr::<()>::new(f + 0x20)),crate::word_as(Ptr::<()>::new(data + 0x10)),crate::word_as(info),crate::word_as(Ptr::<()>::new(word)),crate::word_as(Ptr::<()>::new(f + 0x30))));
             let rows = e.mem.u32(data + 0xb8);
             let entry = e.mem.u32(f + 0x14).wrapping_add(rows.wrapping_mul(8));
             let low = e.mem.u32(entry);
@@ -313,24 +304,9 @@ pub fn set_linear_motor_w(
             e.mem.set_f32(f + 0x44, negated);
             e.mem.set_u32(f + 0x3c, high);
             e.mem.set_u32(f + 0x34, info.addr());
-            e.call(
-                0x00dc_fff0,
-                &args![
-                    Ptr::<()>::new(motor),
-                    Ptr::<()>::new(f + 0x30),
-                    Ptr::<()>::new(f + 0x48)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(Ptr::<()>::new(f + 0x30)),crate::word_as(Ptr::<()>::new(f + 0x48))));
             let word = e.mem.u32(f + 0x1c);
-            e.call(
-                0x00dd_03c0,
-                &args![
-                    Ptr::<()>::new(f + 0x48),
-                    info,
-                    Ptr::<()>::new(word),
-                    Ptr::<()>::new(extra)
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_03c0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk1d_linear_velocity_motor_commit_jacobian(e,crate::word_as(Ptr::<()>::new(f + 0x48)),crate::word_as(info),crate::word_as(Ptr::<()>::new(word)),crate::word_as(Ptr::<()>::new(extra))));
         }
     });
     add_rows(e, data, 1);

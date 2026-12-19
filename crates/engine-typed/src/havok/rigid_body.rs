@@ -24,7 +24,6 @@ use std::cmp::Ordering;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
 const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
 /// The error reporter object the constructor reports through (a pointer at `01268360`).
@@ -50,7 +49,6 @@ const RIGID_BODY_VTABLE: u32 = 0x010c_7888;
 const CHARACTER_MOTION_VTABLE: u32 = 0x010c_6ea4;
 const SPHERE_MOTION_VTABLE: u32 = 0x010c_6d54;
 /// The motion base constructor (`00c86530`, `this`, `(position, rotation, 0)`).
-const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
 /// `hkpEntity::isActive` (`00c9bff0`, `this` = the entity, `(out)`).
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
@@ -586,7 +584,7 @@ pub fn rigid_body_shape_key_fits(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 00ca9240
 pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
-    e.call(MOTION_CONSTRUCT, &args![this, position, rotation, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6530, crate::havok::mopp_compilation::hkpmotion_callback::construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation),crate::word_as(0u32)));
     e.mem.set_u32(this.addr(), CHARACTER_MOTION_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(8), 7);
     this
@@ -594,7 +592,7 @@ pub fn character_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rota
 
 // Typed from 00ca9270
 pub fn sphere_motion_construct(e: &mut Engine, this: Ptr, position: Ptr, rotation: Ptr) -> Ptr {
-    e.call(MOTION_CONSTRUCT, &args![this, position, rotation, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6530, crate::havok::mopp_compilation::hkpmotion_callback::construct(e,crate::word_as(this),crate::word_as(position),crate::word_as(rotation),crate::word_as(0u32)));
     e.mem.set_u32(this.addr(), SPHERE_MOTION_VTABLE);
     e.mem.set_u8(this.addr().wrapping_add(8), 2);
     this
@@ -1005,7 +1003,7 @@ pub fn rigid_body_get_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     quiet_copy(e, t.wrapping_add(0x198), c.wrapping_add(0x98));
     copy_bytes(e, t.wrapping_add(0x1b0), c.wrapping_add(0x30), 0x10);
     copy_bytes(e, t.wrapping_add(0x1c0), c.wrapping_add(0x40), 0x10);
-    let mass = e.call(MOTION_GET_MASS, &args![t.wrapping_add(0xe0)]).f32();
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(t.wrapping_add(0xe0))); registers t.wrapping_add(0xe0)).f32();
     e.mem.set_f32(c.wrapping_add(0x90), x87_quiet(mass));
     e.vcall(t.wrapping_add(0xe0), 0x14, &args![c.wrapping_add(0x50)]);
     let byte = e.mem.u8(t.wrapping_add(0xe8));

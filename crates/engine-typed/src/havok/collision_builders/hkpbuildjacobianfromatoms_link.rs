@@ -427,14 +427,7 @@ fn atom_angular_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     fstp(e, fp + 0x150, remaining);
     let passed = rounded(m32(e, value) - angle);
     fstp(e, fp + 0x154, passed);
-    e.call(
-        0x00dc_fff0,
-        &args![
-            Ptr::<()>::new(motor),
-            Ptr::<()>::new(fp + 0x140),
-            Ptr::<()>::new(fp + 0x200)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(Ptr::<()>::new(fp + 0x140)),crate::word_as(Ptr::<()>::new(fp + 0x200))));
     let weight = rounded(fld(e, fp + 0x200) * m32(e, fp + SCHEMA + 8));
     fstp(e, record + 0x1c, weight);
     motor_commit_record(e, fp, cursor, true);
@@ -865,16 +858,7 @@ fn atom_linear_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     fstp(e, block + 0xc, 0.0);
     e.mem.set_u32(fp + 0x3c, record);
     let row = u32::from(e.mem.u8(atom + 3)) << 4;
-    e.call(
-        0x00dd_0260,
-        &args![
-            Ptr::<()>::new(fp + ROWS_A + row),
-            Ptr::<()>::new(fp + PIVOT_B),
-            Ptr::<()>::new(fp + SCHEMA),
-            Ptr::<()>::new(record),
-            Ptr::<()>::new(block)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_0260, crate::havok::mopp_compilation::hkpmotorbuildjacobian_vector::hk1d_linear_velocity_motor_begin_jacobian(e,crate::word_as(Ptr::<()>::new(fp + ROWS_A + row)),crate::word_as(Ptr::<()>::new(fp + PIVOT_B)),crate::word_as(Ptr::<()>::new(fp + SCHEMA)),crate::word_as(Ptr::<()>::new(record)),crate::word_as(Ptr::<()>::new(block))));
     let pivot_a = load_vec(e, fp + PIVOT_A);
     let remaining = rounded(fld(e, atom + 8) - m32(e, value));
     let pivot_b = load_vec(e, fp + PIVOT_B);
@@ -892,23 +876,8 @@ fn atom_linear_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     e.mem.set_u32(fp + 0x264, along.to_bits());
     let passed = rounded(current - m32(e, fp + 0x264));
     fstp(e, block + 0x14, passed);
-    e.call(
-        0x00dc_fff0,
-        &args![
-            Ptr::<()>::new(motor),
-            Ptr::<()>::new(block),
-            Ptr::<()>::new(fp + 0x200)
-        ],
-    );
-    e.call(
-        0x00dd_03c0,
-        &args![
-            Ptr::<()>::new(fp + 0x200),
-            Ptr::<()>::new(fp + SCHEMA),
-            Ptr::<()>::new(record),
-            Ptr::<()>::new(cursor.addr())
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(Ptr::<()>::new(block)),crate::word_as(Ptr::<()>::new(fp + 0x200))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_03c0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk1d_linear_velocity_motor_commit_jacobian(e,crate::word_as(Ptr::<()>::new(fp + 0x200)),crate::word_as(Ptr::<()>::new(fp + SCHEMA)),crate::word_as(Ptr::<()>::new(record)),crate::word_as(Ptr::<()>::new(cursor.addr()))));
     let now = fld(e, value);
     let target = fld(e, atom + 8);
     let status = compare_status(target, now);
@@ -1383,14 +1352,7 @@ fn ragdoll_motor_axis(e: &mut Engine, fp: u32, cursor: Ptr, motor: u32) {
     e.mem.set_u32(fp + 0x14c, bound);
     fstp(e, fp + 0x150, rounded(second - m32(e, value_at)));
     fstp(e, fp + 0x154, rounded(m32(e, value_at) - first));
-    e.call(
-        0x00dc_fff0,
-        &args![
-            Ptr::<()>::new(motor),
-            Ptr::<()>::new(fp + 0x140),
-            Ptr::<()>::new(fp + 0x200)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(Ptr::<()>::new(fp + 0x140)),crate::word_as(Ptr::<()>::new(fp + 0x200))));
     let weight = rounded(fld(e, fp + 0x200) * m32(e, fp + SCHEMA + 8));
     let value_at = e.mem.u32(fp + 0x2c).wrapping_add(e.mem.u32(fp + 0x34));
     fstp(e, record + 0x1c, weight);

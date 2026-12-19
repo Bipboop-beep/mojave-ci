@@ -4582,7 +4582,7 @@ pub fn update_query_recurse(e: &mut Engine, this: Ptr, shape: Ptr, settings: Ptr
     }
     let code = e.mem.u32(shape + FIELD_20);
     e.with_stack(FRAME_BYTES, |e, state| {
-        e.call(0x00e6_5140, &args![this, state, code]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_5140, crate::havok::mopp_compilation::hkpmoppkdopgeometriesvirtualmachine_geometry::hkp_mopp_k_dop_geometries_virtual_machine_query_mopp_k_dop_geometries_recurse(e,crate::word_as(this),crate::word_as(state),crate::word_as(code)));
     });
 }
 

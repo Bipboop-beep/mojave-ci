@@ -121,7 +121,7 @@ pub fn hkp_vehicle_instance_apply_suspension_forces_at_wheel(
             let negated = x87_quiet_bits(e.mem.u32(entry + 0x1c)) ^ 0x8000_0000;
             let motion = ground + 0xe0;
             store_vec(e, local, mulps(splat(f32::from_bits(negated)), force));
-            let mass = e.call(0x00c8_6430, &args![ Ptr::<()>::new(motion)]).f32();
+            let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(motion))); registers Ptr::<()>::new(motion)).f32();
             let allowed = e.mem.f32(entry + 0x20);
             let limit =
                 crate::native::to_float((f64::from(allowed) * f64::from(mass)) * f64::from(factor));

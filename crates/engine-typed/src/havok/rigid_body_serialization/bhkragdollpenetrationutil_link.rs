@@ -287,7 +287,7 @@ fn apply_push(
         0.0
     };
     let mass = crate::native::to_float(f64::from(
-        e.call(0x00c8_6430, &args![Ptr::<()>::new(motion)]).f32(),
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(motion))); registers Ptr::<()>::new(motion)).f32(),
     ));
     let base = e.global::<f32>(IMPULSE_BASE);
     let limit = e.global::<f32>(IMPULSE_LIMIT);

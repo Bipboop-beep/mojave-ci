@@ -123,8 +123,7 @@ pub fn calc_aerodynamics(
     let drag_force = mul([drag; 4], a);
     let force = add_lanes(mul([lift; 4], add_lanes(w_xy, w_z)), drag_force);
     write_vec4(e, output.addr(), force);
-    let mass = e
-        .call(0x00c8_6430, &args![Ptr::<()>::new(body + 0xe0)])
+    let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(body + 0xe0))); registers Ptr::<()>::new(body + 0xe0))
         .f32();
     let mass = x87_quiet(mass);
     let gravity = mul([mass; 4], read_vec4(e, this_word + EXTRA_GRAVITY));

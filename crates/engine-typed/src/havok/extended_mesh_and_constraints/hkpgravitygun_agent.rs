@@ -35,7 +35,7 @@ fn rate_body(
     let sum = crate::native::to_float(f64::from(z) + f64::from(y));
     let mut score = crate::native::to_float(f64::from(sum) / (f64::from(x) + e.mem.f64(ONE)));
     let mass = crate::native::to_float(f64::from(
-        e.call(0x00c8_6430, &args![Ptr::<()>::new(body + 0xe0)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(Ptr::<()>::new(body + 0xe0))); registers Ptr::<()>::new(body + 0xe0))
             .f32(),
     ));
     if e.mem.f32(gun + 0x30) < mass {

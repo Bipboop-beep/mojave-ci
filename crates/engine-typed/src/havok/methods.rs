@@ -7821,11 +7821,7 @@ pub fn hkp_motor_action_clone(
     let entity = e.mem.u32(elements);
     let target = engine_core::x87::x87_quiet_bits(e.mem.u32(base + FIELD_30));
     let gain = engine_core::x87::x87_quiet_bits(e.mem.u32(base + FIELD_34));
-    let result = e
-        .call(
-            0x00d4_d720,
-            &args![clone, entity, base + FIELD_20, target, gain],
-        )
+    let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_d720, crate::havok::mopp_compilation::hkpmotoraction_callback::hkp_motor_action_hkp_motor_action(e,crate::word_as(clone),crate::word_as(entity),crate::word_as(base + FIELD_20),crate::word_as(target),crate::word_as(gain)); registers clone, entity, base + FIELD_20, target, gain)
         .u32();
     let enabled = e.mem.u8(base + FIELD_38);
     e.mem.set_u8(result + FIELD_38, enabled);

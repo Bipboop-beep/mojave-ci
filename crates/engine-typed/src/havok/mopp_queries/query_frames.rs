@@ -11,18 +11,12 @@ pub fn intersects_obb(
 ) -> bool {
     e.with_stack(768, |e, frame| {
         let machine: Ptr = Ptr::new(((frame.addr() + 508) & !15) - 80);
-        let answer = e
-            .call(
-                0x00e6_47e0,
-                &args![
-                    machine,
+        let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_47e0, crate::havok::mopp_compilation::hkpmoppearlyexitobbvirtualmachine_scene::the_obb_query_answers_its_result_pointer(e,crate::word_as(machine),crate::word_as(Ptr::<()>::new(machine.addr() - 1)),crate::word_as(tree),crate::word_as(shape),crate::word_as(transform),crate::word_as(tolerance)); registers machine,
                     Ptr::<()>::new(machine.addr() - 1),
                     tree,
                     shape,
                     transform,
-                    tolerance
-                ],
-            )
+                    tolerance)
             .ptr::<()>();
         e.mem.u8(answer.addr()) != 0
     })
@@ -80,10 +74,7 @@ pub fn collect_property(e: &mut Engine, object: Ptr, word: u32) {
 pub fn query_obb(e: &mut Engine, tree: Ptr, shape: Ptr, transform: Ptr, distance: f32, hits: Ptr) {
     e.with_stack(768, |e, frame| {
         let machine: Ptr = Ptr::new(((frame.addr() + 508) & !15) - 64);
-        e.call(
-            0x00dd_1bf0,
-            &args![machine, tree, shape, transform, x87_quiet(distance), hits],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_1bf0, crate::havok::mopp_compilation::hkpmoppobbvirtualmachine_link::hkp_mopp_obb_virtual_machine_query_obb(e,crate::word_as(machine),crate::word_as(tree),crate::word_as(shape),crate::word_as(transform),crate::word_as(x87_quiet(distance)),crate::word_as(hits)));
     })
 }
 // Typed from 00e5d010
@@ -101,6 +92,6 @@ pub fn query_aabb(e: &mut Engine, tree: Ptr, bounds: Ptr, hits: Ptr) {
 pub fn modify_aabb(e: &mut Engine, tree: Ptr, bounds: Ptr, hits: Ptr) {
     e.with_stack(768, |e, frame| {
         let machine: Ptr = Ptr::new(((frame.addr() + 508) & !15) - 80);
-        e.call(0x00e6_7230, &args![machine, tree, bounds, hits]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_7230, crate::havok::mopp_compilation::hkpmoppmodifyvirtualmachine_scene::hkp_mopp_modify_virtual_machine_query_aabb(e,crate::word_as(machine),crate::word_as(tree),crate::word_as(bounds),crate::word_as(hits)));
     })
 }

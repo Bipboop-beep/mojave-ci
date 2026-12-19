@@ -353,7 +353,7 @@ pub fn set_angular_motor_w(
             e.mem.set_f32(f + 0x2c, total);
             let negated = -e.mem.f32(f + 0x2c);
             e.mem.set_f32(f + 0x44, negated);
-            e.call(0x00dc_fff0, &args![ Ptr::<()>::new(motor), Ptr::<()>::new(f + 0x30), Ptr::<()>::new(f + 0x48)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_fff0, crate::havok::mopp_compilation::hkpmotorbuildjacobian_sdk::hk_calc_motor_data(e,crate::word_as(Ptr::<()>::new(motor)),crate::word_as(Ptr::<()>::new(f + 0x30)),crate::word_as(Ptr::<()>::new(f + 0x48))));
             typed_call!(FAMILY,0x00d6_ce70, crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::hk1d_angular_velocity_motor_commit_jacobian(e, Ptr::new(f + 0x48), info, Ptr::new(word), Ptr::new(extra)));
         }
     });

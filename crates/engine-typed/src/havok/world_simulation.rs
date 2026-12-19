@@ -133,7 +133,6 @@ const MOTION_COPY_VTABLE: u32 = 0x010c_6c64;
 const MOTION_DEACTIVATION_ARGUMENT: u32 = 0x0126_7e30;
 const MOTION_FIXED: u32 = 5;
 const MOTION_FLOAT_TABLE: u32 = 0x010c_7948;
-const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const MOTION_KEYFRAMED: u32 = 4;
 const NOT_IN_DIRTY_LIST: u16 = 0xffff;
 const OUTPUT_CONTACT_POINT: u32 = 0x3010;
@@ -1168,7 +1167,7 @@ pub fn replace_motion_object(
                 let second_value = x87_quiet_bits(e.mem.u32(MOTION_FLOAT_TABLE + second * 4));
                 let first_value = x87_quiet_bits(e.mem.u32(MOTION_FLOAT_TABLE + first * 4));
 
-                let mass = e.call(MOTION_GET_MASS, &args![copy]).f32();
+                let mass = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6430, crate::havok::mopp_compilation::hkpmotion_sdk::hkp_motion_get_mass(e,crate::word_as(copy)); registers copy).f32();
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
                     0x00ca_8240,
