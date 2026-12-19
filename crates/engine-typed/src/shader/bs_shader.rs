@@ -58,6 +58,13 @@ pub(super) fn clear_pointer(e: &mut Engine, slot: u32) {
 pub(super) fn clear_pass(e: &mut Engine, slot: u32) {
     let pass = e.mem.u32(slot);
     if pass != 0 {
+        release_pass(e, pass);
+        e.mem.set_u32(slot, 0);
+    }
+}
+
+pub(super) fn release_pass(e: &mut Engine, pass: u32) {
+    if pass != 0 {
         let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
         e.mem.set_u32(pass + 0x64, left);
         if left == 0 {
@@ -67,7 +74,6 @@ pub(super) fn clear_pass(e: &mut Engine, slot: u32) {
                 super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
             );
         }
-        e.mem.set_u32(slot, 0);
     }
 }
 

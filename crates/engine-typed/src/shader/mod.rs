@@ -69,6 +69,7 @@ pub mod d3d_texture_data;
 pub mod d3d_vb_blocks;
 pub mod d3d_vertex_packers;
 pub mod d3d_xenon_decl;
+pub mod decal;
 pub mod distant_tree;
 pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
@@ -1069,6 +1070,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_vb_blocks::funcs());
     all.extend(d3d_vertex_packers::funcs());
     all.extend(d3d_xenon_decl::funcs());
+    all.extend(decal::funcs());
     all.extend(image_space::funcs());
     all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());

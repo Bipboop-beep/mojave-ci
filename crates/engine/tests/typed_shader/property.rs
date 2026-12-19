@@ -412,6 +412,7 @@ fn property_create_constant_maps() {
     for entry in [
         entry!(0x00bb_0a80, shader::property::create_constant_maps(Ptr<_>)),
         entry!(0x00b8_0f50, shader::splatter::create_constant_maps(Ptr)),
+        entry!(0x00bc_c2b0, shader::decal::create_constant_maps(Ptr)),
         entry!(0x00bc_9cc0, shader::unlit_shader::create_constant_maps(Ptr)),
     ] {
         Diff::new(entry)
@@ -426,9 +427,11 @@ fn property_create_constant_maps() {
                 e.map(0x011f_9000, 0x1000);
                 set(e, 0, 0x010e_f544);
                 set(e, 0x010e_f544 + 8, super::VT_FN + 8);
+                set(e, 0x010e_f544 + 0x68, super::VT_FN + 0x68);
                 set(e, 0x010e_f544 + 0x70, super::VT_FN + 0x70);
                 e.register(super::VT_FN + 8, |_, _| Ret::default());
-                e.register(super::VT_FN + 0x70, |_, a| ret(a[1]));
+                e.register(super::VT_FN + 0x68, |_, _| Ret::default());
+                e.register(super::VT_FN + 0x70, |e, _| ret(counted(e, 1)));
                 e.register(0x00a9_be80, |_, a| ret(a[0]));
                 let fail = case.word(2) != 0;
                 e.register_double(0x00aa_13e0, move |e, a| {

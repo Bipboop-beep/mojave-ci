@@ -286,20 +286,8 @@ fn set_constants() {
             Input::Of(&[0, 1, 2, 3]),
         ])
         .setup(|e, c| {
-            let w = world(e);
-            let scene = e.mem.alloc(0xc0);
-            let holder = e.mem.alloc(4);
-            let pass = e.mem.alloc(0x68);
-            set(e, holder, scene);
-            set(e, 0x011f_91e0, holder);
+            let w = constants_world(e, c);
             set(e, 0x011f_91e4, c.word(0));
-            set(e, 0x0126_f74c, pass);
-            set(e, scene + 0x20, c.word(2) * 0x313);
-            set(e, scene + 0xb8, w.camera);
-            set(e, scene + 0xbc, 0x876);
-            set(e, scene + 0x98, 1.0f32.to_bits());
-            set(e, w.shader + 0x18, w.renderer);
-            set(e, w.geometry + 0xc, w.property);
             set(e, w.property + 0x6c, w.property + 0x90);
             for (slot, value) in [
                 (w.property + 0x90, 0.8123f32),
@@ -310,25 +298,42 @@ fn set_constants() {
             ] {
                 set(e, slot, value.to_bits());
             }
-            for (bit, map, program) in [(1, 0x30, 0x44), (2, 0x34, 0x5c)] {
-                set(
-                    e,
-                    w.shader + map,
-                    if c.word(1) & bit == 0 { 0 } else { w.shader },
-                );
-                set(
-                    e,
-                    pass + program,
-                    if c.word(2) & bit == 0 {
-                        0
-                    } else {
-                        0xc000 + bit
-                    },
-                );
-            }
-            e.register(VT_FN + 0x78, |_, _| ret(1));
             vec![w.shader, w.geometry]
         })
         .run()
         .assert_same();
+}
+
+pub(super) fn constants_world(e: &mut Engine, c: &engine_core::typed::diff::Case) -> super::W {
+    let w = world(e);
+    let scene = e.mem.alloc(0xc0);
+    let holder = e.mem.alloc(4);
+    let pass = e.mem.alloc(0x68);
+    set(e, holder, scene);
+    set(e, 0x011f_91e0, holder);
+    set(e, 0x0126_f74c, pass);
+    set(e, scene + 0x20, c.word(2) * 0x313);
+    set(e, scene + 0xb8, w.camera);
+    set(e, scene + 0xbc, 0x876);
+    set(e, scene + 0x98, 1.0f32.to_bits());
+    set(e, w.shader + 0x18, w.renderer);
+    set(e, w.geometry + 0xc, w.property);
+    for (bit, map, program) in [(1, 0x30, 0x44), (2, 0x34, 0x5c)] {
+        set(
+            e,
+            w.shader + map,
+            if c.word(1) & bit == 0 { 0 } else { w.shader },
+        );
+        set(
+            e,
+            pass + program,
+            if c.word(2) & bit == 0 {
+                0
+            } else {
+                0xc000 + bit
+            },
+        );
+    }
+    e.register(VT_FN + 0x78, |_, _| ret(1));
+    w
 }

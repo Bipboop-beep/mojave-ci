@@ -48,11 +48,9 @@ const GET_TEXTURE: u32 = 0x00b5_5840;
 const TEXTURE_NAME_010AF89C: u32 = 0x010a_f89c;
 const TEXTURE_POINTER_011FEDC4: u32 = 0x011f_edc4;
 
-// Typed from 00b80d30
-pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    let base = this.addr();
+pub(super) fn construct_two_pass(e: &mut Engine, base: u32, vtable: u32) {
     e.call(0x00be_2200, &args![base]);
-    e.mem.set_u32(base, BLOOD_SPLATTER_VTABLE_010AF760);
+    e.mem.set_u32(base, vtable);
     for (offset, destructor) in [
         (0x6c, 0x00b7_9930u32),
         (0x74, 0x00b6_6f20),
@@ -63,6 +61,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
             &args![base + offset, 4u32, 2u32, 0x00b5_4620u32, destructor],
         );
     }
+}
+
+// Typed from 00b80d30
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    construct_two_pass(e, base, BLOOD_SPLATTER_VTABLE_010AF760);
     let first = x87_quiet_bits(e.global::<u32>(VALUE_010177E8));
     let second = x87_quiet_bits(e.global::<u32>(VALUE_0101E2BC));
     e.mem.set_u32(base + 0x68, 0x17);
@@ -367,6 +371,10 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         clear_pointer(e, base + 0x74 + 4 * index);
     }
     clear_pointer(e, TEXTURE_POINTER_011FEDC4);
+    destroy_two_pass(e, base);
+}
+
+pub(super) fn destroy_two_pass(e: &mut Engine, base: u32) {
     for (offset, destructor) in [
         (0x7cu32, 0x00b6_6f20u32),
         (0x74, 0x00b6_6f20u32),
@@ -570,19 +578,12 @@ pub fn set_constants(e: &mut Engine, this: Ptr, geometry: Ptr) {
 }
 
 fn constants<R: Real>(e: &mut Engine, base: u32, geometry: Ptr) {
-    let accumulator = e.mem.u32(e.global::<u32>(ACCUMULATOR_011F91E0));
-    let mut object = e.mem.u32(accumulator + 0x20);
-    let list = accumulator + 0x68;
-    if object == 0 {
-        object = FALLBACK_011F4288;
-    }
-    let word_34 = e.mem.u32(e.mem.u32(accumulator + 0xb8) + 0x34);
-    let word_bc = e.mem.u32(accumulator + 0xbc);
+    let scene = ConstantScene::read(e);
     let member = e.mem.u32(base + 0x18);
     typed_call!(
         FAMILY,
         0x00e6_fbb0,
-        super::accumulator::set_world_transform(e, Ptr::new(member), Ptr::new(list), 0)
+        super::accumulator::set_world_transform(e, Ptr::new(member), Ptr::new(scene.list), 0)
     );
     let kind = e.global::<u32>(PASS_KIND_011F91E4);
     let property = e.mem.u32(geometry.addr() + 0xc);
@@ -596,33 +597,70 @@ fn constants<R: Real>(e: &mut Engine, base: u32, geometry: Ptr) {
         let alpha = scaled * R::load(e.global::<u32>(PIXEL_DATA_011FEDB4));
         e.set_global(PIXEL_DATA_011FEDB4, alpha.store());
     }
-    for (map_offset, pass_offset) in [(0x30u32, 0x44u32), (0x34, 0x5c)] {
-        let map = e.mem.u32(base + map_offset);
-        if map == 0 {
-            continue;
+    scene.apply(e, base, geometry);
+}
+
+pub(super) struct ConstantScene {
+    accumulator: u32,
+    object: u32,
+    pub(super) list: u32,
+    word_34: u32,
+    word_bc: u32,
+}
+impl ConstantScene {
+    pub(super) fn read(e: &Engine) -> Self {
+        let accumulator = e.mem.u32(e.global::<u32>(ACCUMULATOR_011F91E0));
+        let mut object = e.mem.u32(accumulator + 0x20);
+        let list = accumulator + 0x68;
+        if object == 0 {
+            object = FALLBACK_011F4288;
         }
-        let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
-        let shader = e.mem.u32(pass + pass_offset);
-        if shader == 0 {
-            continue;
+        let word_34 = e.mem.u32(e.mem.u32(accumulator + 0xb8) + 0x34);
+        let word_bc = e.mem.u32(accumulator + 0xbc);
+        Self {
+            accumulator,
+            object,
+            list,
+            word_34,
+            word_bc,
         }
-        e.vcall(
-            map,
-            0x78,
-            &args![
-                shader,
-                accumulator,
-                word_bc,
-                0u32,
-                word_34,
-                geometry,
-                0u32,
-                list,
-                object,
-                0u32,
-                1u32
-            ],
-        );
+    }
+    pub(super) fn apply(self, e: &mut Engine, base: u32, geometry: Ptr) {
+        let Self {
+            accumulator,
+            object,
+            list,
+            word_34,
+            word_bc,
+        } = self;
+        for (map_offset, pass_offset) in [(0x30u32, 0x44u32), (0x34, 0x5c)] {
+            let map = e.mem.u32(base + map_offset);
+            if map == 0 {
+                continue;
+            }
+            let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+            let shader = e.mem.u32(pass + pass_offset);
+            if shader == 0 {
+                continue;
+            }
+            e.vcall(
+                map,
+                0x78,
+                &args![
+                    shader,
+                    accumulator,
+                    word_bc,
+                    0u32,
+                    word_34,
+                    geometry,
+                    0u32,
+                    list,
+                    object,
+                    0u32,
+                    1u32
+                ],
+            );
+        }
     }
 }
 
