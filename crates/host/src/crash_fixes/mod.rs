@@ -15,7 +15,8 @@
 //! in `overridable.tsv` holds the direct calls left).
 //!
 //! The parts, by the game's system: [`menus`] (the Pip-Boy inventory, containers, repair and the
-//! companion wheel), [`textures`] (the texture list) and [`pathing`] (navmesh lookups).
+//! companion wheel), [`textures`] (the texture list), [`pathing`] (navmesh lookups) and
+//! [`MISSING_ANIM_FORM`] (actor animation selection).
 //!
 //! Written clean-room from behaviour specs.
 
@@ -41,6 +42,15 @@ pub struct Part {
     pub install: fn(&mut Engine),
 }
 
+/// Guard the transition at 008956eb inside Actor::PickAnimations, not the shared getter.
+const MISSING_ANIM_FORM: Part = Part {
+    name: "queued animation with a missing form",
+    env: "NV_CRASH_FIX_MISSING_ANIM_FORM",
+    addresses: &[],
+    summary: "an actor whose equipped item is missing skips the queued animation transition instead of stopping the game",
+    install: |e| e.missing_anim_form_guard = true,
+};
+
 /// The parts, in the order they are installed.
 pub static PARTS: &[Part] = &[
     menus::INVENTORY_USE,
@@ -53,6 +63,7 @@ pub static PARTS: &[Part] = &[
     textures::TEXTURE_ENTRIES,
     textures::TEXTURE_LOOKUPS,
     pathing::NAVMESH_FALLBACK,
+    MISSING_ANIM_FORM,
 ];
 
 /// Every part's addresses, once each (a test holds it to [`PARTS`]).
@@ -101,7 +112,11 @@ mod tests {
     use super::*;
 
     /// The parts whose fix is a native function's guard: they register at no address.
-    const NATIVE_GUARDS: &[&str] = &[menus::NAMELESS_ITEM.env, menus::REPAIR_TARGET.env];
+    const NATIVE_GUARDS: &[&str] = &[
+        menus::NAMELESS_ITEM.env,
+        menus::REPAIR_TARGET.env,
+        MISSING_ANIM_FORM.env,
+    ];
 
     #[test]
     fn the_rows_addresses_are_the_parts_once_each() {
@@ -148,6 +163,28 @@ mod tests {
                 part.env
             );
             assert!(crate::fixes::FIXES.iter().all(|f| f.env != part.env));
+        }
+    }
+
+    #[test]
+    fn missing_anim_form_guard_follows_the_preset_and_override() {
+        for (preset, override_value, expected) in [
+            ("vanilla", None, false),
+            ("fixes", None, true),
+            ("fixes", Some("0"), false),
+            ("vanilla", Some("1"), true),
+        ] {
+            let choice = Choice::from_parts(None, |name| match name {
+                "NV_PRESET" => Some(preset.into()),
+                "NV_CRASH_FIX_MISSING_ANIM_FORM" => override_value.map(String::from),
+                _ => None,
+            })
+            .unwrap();
+            let mut e = Engine::new();
+            if choice.is_part_on(&MISSING_ANIM_FORM) {
+                (MISSING_ANIM_FORM.install)(&mut e);
+            }
+            assert_eq!(e.missing_anim_form_guard, expected);
         }
     }
 
