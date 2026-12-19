@@ -42,8 +42,6 @@ fn profile_record(e: &mut Engine, label: u32) {
 
 /// `hkpMotion::getMass` (`00c86430`, thiscall on the motion, the mass in `ST0`).
 const GET_MASS: u32 = 0x00c8_6430;
-/// The world viewer base's constructor (`00ddccb0`, thiscall, one word) and destructor
-/// (`00ddcc60`, thiscall).
 
 /// Calls slot `slot` of the listener at `listener` with each entity of the array at
 /// `island + 0x48` (the count is `+0x4C`); the array and the count are read again at every step.

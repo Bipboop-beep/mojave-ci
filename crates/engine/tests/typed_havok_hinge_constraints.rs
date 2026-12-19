@@ -138,7 +138,7 @@ mod bhkhingeconstraint_link {
 
     #[test]
     fn factory_builds_a_hinge_constraint_or_nothing() {
-        Diff::new(entry!(0x00cb_dae0, bhkhingeconstraint_link::factory_builds_a_hinge_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cb_dae0, bhkhingeconstraint_link::factory_builds_a_hinge_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30, 0x00aa_13e0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -151,7 +151,7 @@ args![].to_vec()
 
     #[test]
     fn bhk_hinge_constraint_create_clone() {
-        Diff::new(entry!(0x00cb_dd60, bhkhingeconstraint_link::bhk_hinge_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cb_dd60, bhkhingeconstraint_link::bhk_hinge_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -189,6 +189,7 @@ args![this, 0x1234u32].to_vec()
             0x00cb_df80,
             bhkhingeconstraint_link::hk_hinge_constraint_cinfo_get_viewer_strings(Ptr, u32)
         ))
+        .goes_by_address(&[0x004a_3970, 0x0096_ae90, 0x00c8_a560])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -350,7 +351,7 @@ mod bhkhingelimitsconstraint_link {
 
     #[test]
     fn factory_builds_a_constraint_or_nothing() {
-        Diff::new(entry!(0x00cc_8520, bhkhingelimitsconstraint_link::factory_builds_a_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_8520, bhkhingelimitsconstraint_link::factory_builds_a_constraint_or_nothing() -> u32)).goes_by_address(&[0x00c8_7c30, 0x00aa_13e0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -383,7 +384,7 @@ args![holder].to_vec()
 
     #[test]
     fn bhk_hinge_limits_constraint_create_clone() {
-        Diff::new(entry!(0x00cc_8770, bhkhingelimitsconstraint_link::bhk_hinge_limits_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cc_8770, bhkhingelimitsconstraint_link::bhk_hinge_limits_constraint_create_clone(Ptr, u32) -> u32)).goes_by_address(&[0x00c8_76f0,0x00c8_7c30,0x00c8_7700, 0x00aa_13e0, 0x00c8_9730]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
 
@@ -405,6 +406,7 @@ args![this, 0x1234u32].to_vec()
                 Ptr, u32
             )
         ))
+        .goes_by_address(&[0x004a_3970, 0x0096_ae90, 0x00c8_a560])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -550,6 +552,7 @@ mod bhklimitedhingeconstraint_object {
                 Ptr, u32, u32
             )
         ))
+        .goes_by_address(&[0x00c8_a1b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -590,7 +593,7 @@ mod bhklimitedhingeconstraint_object {
     fn bhk_limited_hinge_constraint_create_clone() {
         Diff::new(entry!(0x00ca_a4a0, bhklimitedhingeconstraint_object::bhk_limited_hinge_constraint_create_clone(Ptr, u32) -> u32))
 
-            .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()
+            .goes_by_address(&[0x00c8_7c30, 0x00aa_13e0, 0x00c8_76f0, 0x00c8_7700, 0x00c8_9730]).allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)
             .setup(|e, _| {
@@ -664,6 +667,8 @@ mod bhklimitedhingeconstraint_object {
     #[test]
     fn get_viewer_strings_lists_the_points_angles_and_motor_state() {
         Diff::new(entry!(0x00ca_a960, bhklimitedhingeconstraint_object::get_viewer_strings_lists_the_points_angles_and_motor_state(Ptr, u32)))
+
+            .goes_by_address(&[0x004a_3970, 0x0096_ae90, 0x00a5_9af0, 0x00a7_d550, 0x00a7_d5e0, 0x00c8_a560])
 
             .allow_nan_payloads()
             .max_calls(2000)
@@ -785,6 +790,7 @@ mod bhkmalleableconstraint_object {
                 Ptr, u32
             )
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00c8_9ac0, 0x00c8_a560, 0x00cf_4840])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

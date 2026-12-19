@@ -355,6 +355,7 @@ fn art_create() {
         0x00c8_7c30,
         0x00c8_c5b0,
         0x00c8_1380,
+        0x00c9_f050,
     ])
     .goes_by_address(&[0x0056_ea40])
     .inputs(ART)
@@ -453,6 +454,7 @@ fn art_create_rounding() {
         0x00c8_7c30,
         0x00c8_c5b0,
         0x00c8_1380,
+        0x00c9_f050,
     ])
     .goes_by_address(&[0x0056_ea40])
     .control_words(&ROUNDING_BY_THREAD)

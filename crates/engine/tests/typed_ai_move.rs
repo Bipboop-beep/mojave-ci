@@ -1089,7 +1089,13 @@ fn move_actor() {
 fn move_step() {
     Diff::new(entry!(0x0088_6cb0, movement_step::step(Ptr<_>, f32, u32)))
         .common()
-        .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
+        .goes_by_address(&[
+            0x0050_8100,
+            0x0052_5420,
+            0x0055_2490,
+            0x0064_4a50,
+            0x00ca_2ad0,
+        ])
         .goes_by_address(&[
             0x0043_7bd0,
             0x004a_3a20,
@@ -1644,7 +1650,13 @@ fn move_pass_with_the_step_in_its_slot() {
         engine_typed::ai::process_lists::movement_pass(Ptr<_>, f32, u8, u32)
     ))
     .common()
-    .goes_by_address(&[0x007d_f1f0, 0x005d_e0f0, 0x005b_e5c0, 0x0096_8670])
+    .goes_by_address(&[
+        0x007d_f1f0,
+        0x005d_e0f0,
+        0x005b_e5c0,
+        0x0096_8670,
+        0x00ca_2ad0,
+    ])
     .ignore_calls(&[0x0071_7e50])
     .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
     .goes_by_address(&[

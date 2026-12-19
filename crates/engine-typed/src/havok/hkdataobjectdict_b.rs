@@ -10,9 +10,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{typed_call, Engine};
 
-/// `hkCachedHashMap` iteration (the string map): `getIterator`, `getValue`, `getNext` and
-/// `isValid(out, iterator)`.
-
 /// First half of `hkArray::pushBack`: when `size` equals the capacity the array grows through
 /// `hkArrayUtil` with the router's allocator.
 fn array_grow_if_full(e: &mut Engine, array: u32, element_size: i32) {

@@ -2994,6 +2994,7 @@ fn place_controller_builds_or_places_the_controller() {
         0x00c6_de10,
         0x00c7_0c90,
         0x0064_6660,
+        0x00c7_41e0,
     ])
     .goes_by_address(&[0x0052_5420])
     .goes_by_address(&[0x0085_7230])
@@ -3437,6 +3438,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x006f_a820,
         0x00a5_9c60,
         0x00c7_f690,
+        0x00cb_9650,
     ])
     .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
     .goes_by_address(&[0x004a_3d20, 0x004b_5a20])

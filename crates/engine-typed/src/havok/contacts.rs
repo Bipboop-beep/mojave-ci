@@ -25,10 +25,6 @@ type Vec4 = [f32; 4];
 
 /// The sign mask of the vector negation (`010c44d0`).
 const SIGN_MASK: u32 = 0x010c_44d0;
-/// The lookup of a modifier of a given type on an instance (`00d277c0`, cdecl: instance, type);
-/// answers the modifier or 0.
-/// Adds a modifier block to an instance (`00d27960`, cdecl: instance, owner, block).
-/// Removes the modifier of a type from an instance (`00d27690`, cdecl: instance, owner, type).
 
 /// The profiling labels of the three response-modifier functions.
 const LABEL_SET_SURFACE_VELOCITY: u32 = 0x010c_b7dc;

@@ -238,7 +238,7 @@ impl Trees for Diff {
 
 /// The families of [`Trees::trees`] but the crt family.
 fn tree_families(d: Diff) -> Diff {
-    tree_families_but_havok(d).family(&havok::HAVOK)
+    tree_families_but_havok(d).family_with_doubles(&havok::HAVOK)
 }
 
 /// [`tree_families`] but the havok family.

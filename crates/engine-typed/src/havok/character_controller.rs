@@ -1026,8 +1026,6 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
     }
 }
 
-/// `hkpWorldObject::addProperty` (`00cd2be0`, `(key, value low, value high)`).
-
 // Typed from 00c6e050
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     let phantom = e.get(this, Ctl::spShapePhantom);

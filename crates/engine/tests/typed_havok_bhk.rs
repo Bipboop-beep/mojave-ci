@@ -1724,7 +1724,7 @@ mod constraints_area {
             constraints::bhk_ball_and_socket_constraint_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a5_d450])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             map_counters(e);
@@ -4694,7 +4694,7 @@ mod blend_controller_area {
                 let clone = crate::members::clone_receiver(e, this);
                 vec![this, clone, process]
             })
-            .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a7_d330, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -5782,7 +5782,7 @@ mod blend_controller_area {
                 let clone = crate::members::clone_receiver(e, tree.this);
                 vec![tree.this, clone, 0x3000]
             })
-            .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a7_d330, 0x00a5_d450])
             .run()
             .assert_same();
         }
