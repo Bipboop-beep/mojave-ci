@@ -535,6 +535,14 @@ mod bhkmoppbvtreeshape_object {
             0x00cc_a570,
             bhkmoppbvtreeshape_object::bhk_mopp_bv_tree_shape_get_viewer_strings(Ptr, u32)
         ))
+        .goes_by_address(&[
+            0x0045_8620,
+            0x0096_ae90,
+            0x00a5_9af0,
+            0x00a7_d330,
+            0x00a7_d5e0,
+            0x00ca_5190,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -678,6 +686,7 @@ mod bhkmotoraction_object {
             0x00cc_3840,
             bhkmotoraction_object::bhk_motor_action_get_viewer_strings(Ptr, u32)
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00a7_d330, 0x00a7_d550, 0x00c8_6b80])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -874,7 +883,13 @@ args![this, created].to_vec()
             0x00c8_73d0,
             bhkmousespringaction_service::bhk_mouse_spring_action_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_6d20])
+        .goes_by_address(&[
+            0x00c8_6d20,
+            0x0096_ae90,
+            0x00a7_d330,
+            0x00a7_d550,
+            0x00c8_6b80,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1098,6 +1113,7 @@ mod bhkmultithreadedsystem_service {
             0x00d0_5450,
             0x00d0_5490,
             0x00cb_f490,
+            0x00d2_cca0,
         ])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1212,7 +1228,7 @@ mod bhkmoppbvtreeshape_shape_actions {
             0x00cc_a130,
             bhkmoppbvtreeshape_shape_actions::bhk_mopp_bv_tree_shape_save_binary(Ptr, u32)
         ))
-        .goes_by_address(&[0x00cf_0dc0])
+        .goes_by_address(&[0x00cf_0dc0, 0x00ca_4f80])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1636,7 +1652,13 @@ mod bhkmultisphereshape_state {
             0x00cb_7d80,
             bhkmultisphereshape_state::bhk_multi_sphere_shape_get_viewer_strings(Ptr, u32)
         ))
-        .goes_by_address(&[0x00ca_05b0])
+        .goes_by_address(&[
+            0x00ca_05b0,
+            0x0096_ae90,
+            0x00a5_9af0,
+            0x00a7_d330,
+            0x00a7_d550,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

@@ -919,7 +919,7 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
 #[test]
 fn actor_p4_melee_explosion_push() {
     Diff::new(entry!(0x008a_e000, actor_melee::explosion_push(Ptr, Ptr)))
-        .goes_by_address(&[0x0052_4c40])
+        .goes_by_address(&[0x0052_4c40, 0x00cb_9650])
         .on_world(&[0, 2, 5, 13, 30, 32, 33, 34], &[], |_, w, _| {
             vec![w.actor, w.record]
         })

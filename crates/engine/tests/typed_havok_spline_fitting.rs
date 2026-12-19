@@ -529,6 +529,7 @@ fn spline_fit_least_squares() {
         0x00d9_ec10,
         0x00c7_b0f0,
         0x00e5_8b90,
+        0x00cc_0760,
     ])
     .run()
     .assert_same();
@@ -1304,6 +1305,7 @@ mod dense_matrix {
             0x00db_bc00,
             0x00e5_8a20,
             0x00c7_b0f0,
+            0x00cc_0760,
         ])
         .run()
         .assert_same();
@@ -1338,6 +1340,7 @@ mod dense_matrix {
             0x00e5_8b10,
             0x00e5_8960,
             0x00e5_8900,
+            0x00cc_0760,
         ])
         .run()
         .assert_same();
@@ -1367,6 +1370,7 @@ mod dense_matrix {
             0x00e5_87c0,
             0x00e5_8f10,
             0x00c7_b0f0,
+            0x00cc_0760,
         ])
         .run()
         .assert_same();

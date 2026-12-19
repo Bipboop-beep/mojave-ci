@@ -2187,6 +2187,7 @@ mod hkpvehiclelinearcastwheelcollide_scene {
                 Ptr,
             )
         ))
+        .goes_by_address(&[0x00ca_0c40])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

@@ -384,7 +384,7 @@ mod bhkshape_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x00c8_78c0, 0x0096_ae90])
+        .goes_by_address(&[0x00c8_78c0, 0x0096_ae90, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -738,7 +738,7 @@ mod bhksimpleshapephantom_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x00c9_ed30, 0x0096_ae90])
+        .goes_by_address(&[0x00c9_ed30, 0x0096_ae90, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -834,7 +834,7 @@ mod bhksphererepshape_object {
             0x00ca_05b0,
             bhksphererepshape_object::bhk_sphere_rep_shape_get_viewer_strings(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c8_51c0])
+        .goes_by_address(&[0x00c8_51c0, 0x00a7_d330])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1049,7 +1049,7 @@ mod bhksphereshape_object {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77 + case.word(0));
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90])
+        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1137,7 +1137,7 @@ mod bhkspringaction_object {
             e.mem.set_u16(strings + 8, 16 + case.word(0) as u16);
             args![this, strings].to_vec()
         })
-        .goes_by_address(&[0x00c8_ad40, 0x0096_ae90])
+        .goes_by_address(&[0x00c8_ad40, 0x0096_ae90, 0x00a7_d330])
         .run()
         .assert_same();
     }
@@ -1368,7 +1368,7 @@ mod bhkshapephantom_service {
             0x00c9_ed30,
             bhkshapephantom_service::bhk_shape_phantom_get_viewer_strings(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00c9_f480, 0x00c9_ec00])
+        .goes_by_address(&[0x00c9_f480, 0x00c9_ec00, 0x00a7_d330])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

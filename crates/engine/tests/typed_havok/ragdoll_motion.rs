@@ -6284,6 +6284,7 @@ fn motion_save_binary() {
         0x00c8_d960,
         ragdoll_motion::save_binary(Ptr<BhkRigidBody>, u32)
     ))
+    .goes_by_address(&[0x00c9_d530])
     .goes_by_address(MOTION_CALLS)
     .translation_calls_plainly(&[0x00c8_d0d0])
     .inputs(&[Input::Of(&[0, 1])])
@@ -6423,6 +6424,7 @@ fn motion_load_binary() {
         0x00c8_ea30,
         ragdoll_motion::load_binary(Ptr<BhkRigidBody>, u32)
     ))
+    .goes_by_address(&[0x00c9_d4f0])
     .goes_by_address(MOTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6920,7 +6922,13 @@ fn motion_get_viewer_strings() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_describes_the_body_and_its_actions(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d510,
+        0x00a7_d550,
+        0x00a7_d5e0,
+        0x00c9_d6b0,
+    ])
     .goes_by_address(&[0x00c8_ee20, 0x00c8_d4a0])
     .run()
     .assert_same();

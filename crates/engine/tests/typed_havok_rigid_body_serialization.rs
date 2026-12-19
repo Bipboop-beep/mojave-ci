@@ -1728,6 +1728,7 @@ args![0x1234u32+case.word(0), source, list].to_vec()
             0x00c8_6430,
             0x00c9_c1d0,
             0x00c7_c030,
+            0x00d1_fb00,
         ])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1989,7 +1990,7 @@ mod bhkragdolllimitsconstraint_object {
 
                 args![this, array].to_vec()
             })
-            .goes_by_address(&[0x0096_ae90])
+            .goes_by_address(&[0x0096_ae90, 0x00a7_d550])
             .run()
             .assert_same();
     }
@@ -2344,7 +2345,7 @@ mod bhkrigidbodyt_object {
     fn bhk_rigid_body_t_create_display_geometry() {
         Diff::new(entry!(0x00cb_3650, bhkrigidbodyt_object::bhk_rigid_body_t_create_display_geometry(Ptr, u32) -> u32))
 
-            .goes_by_address(&[0x00cb_2d90,0x00c8_d2f0]).allow_nan_payloads()
+            .goes_by_address(&[0x00cb_2d90,0x00c8_d2f0, 0x00a5_b950]).allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2414,6 +2415,7 @@ mod bhkrigidbodyt_object {
             0x0045_8620,
             0x00a6_e190,
             0x00a5_9af0,
+            0x00a7_d330,
         ])
         .run()
         .assert_same();
@@ -2489,6 +2491,7 @@ mod bhkserializable_object {
             0x00c8_7600,
             bhkserializable_object::bhk_serializable_copy_members(Ptr, Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00a5_d450])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -2785,7 +2788,7 @@ mod bhkrefobject_sdk {
             e.mem.set_u32(this + 8, object);
             args![this, array].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90, 0x0040_6d00])
+        .goes_by_address(&[0x0096_ae90, 0x0040_6d00, 0x00a5_d6e0, 0x00a7_d330])
         .run()
         .assert_same();
     }

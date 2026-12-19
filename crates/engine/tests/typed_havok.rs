@@ -4671,6 +4671,7 @@ fn havok_set_axis_angle() {
 fn havok_qs_from_transform() {
     // The floats.
     Diff::new(entry!(0x00ce_5070, world::qs_from_transform(Ptr, Ptr)))
+        .goes_by_address(&[0x00ec_6040])
         .hk()
         .inputs(&SWEPT8)
         .max_cases(30)
@@ -17433,7 +17434,7 @@ fn havok_world_m_bounds() {
 fn havok_world_m_get_viewer_strings() {
     Diff::new(entry!(0x00c9_a2c0, world_m::get_viewer_strings(Ptr, u32)))
         .hk()
-        .goes_by_address(&[0x0045_8620, 0x0096_ae90])
+        .goes_by_address(&[0x0045_8620, 0x0096_ae90, 0x00a5_d6e0])
         .inputs(&[Input::Of(&[0, 1, 4, 6])])
         .setup(|e, c| {
             world(e);
@@ -20623,6 +20624,7 @@ fn havok_triangle_shape_copy_members() {
         0x00cc_aaf0,
         triangle_shape::copy_members(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x00a5_d450])
     .hk()
     .inputs(&[Input::F32Swept(0x3f80_0000)])
     .max_cases(100)
@@ -20961,6 +20963,7 @@ fn havok_hf_copy_members() {
         0x00ca_fff0,
         height_field_bv_tree::copy_members(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x00a5_d450])
     .hk()
     .setup(|e, _| {
         crate::members::copy_members(e);
@@ -22133,6 +22136,7 @@ fn havok_transform_shape_copy_members() {
         0x00c8_c130,
         transform_shape::copy_members(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x00a5_d450])
     .hk()
     .inputs(&[Input::F32Swept(0x3f80_0000), Input::Of(&[0, 1])])
     .max_cases(100)
@@ -22325,7 +22329,7 @@ fn havok_transform_shape_create_clone() {
 fn havok_transform_shape_init() {
     Diff::new(entry!(0x00c8_c5b0, transform_shape::init(Ptr, u32)))
         .hk()
-        .goes_by_address(&[0x00ed_2795, 0x00ed_2808])
+        .goes_by_address(&[0x00ed_2795, 0x00ed_2808, 0x00ec_6040])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             havok_allocator(e);

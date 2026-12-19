@@ -716,6 +716,7 @@ fn actor_p2_trap_do_trap() {
         0x005a_c6a0,
         0x0045_8620,
         0x005d_bf20,
+        0x00cb_9650,
     ])
     .family(&leaf::LEAVES)
     .goes_by_address(&[

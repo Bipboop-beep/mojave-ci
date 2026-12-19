@@ -138,6 +138,8 @@ fn world_object(e: &mut Engine, answer: u32) -> u32 {
 pub(super) const RIGID_BODY_POST_INIT: u32 = 0x00ff_81bc;
 pub(super) const SHAPE_BOUNDS: u32 = 0x00ff_821c;
 const UFLOAT_ASSIGN: u32 = 0x00ca_9360;
+const ADD_REFERENCE: u32 = 0x00c9_0510;
+const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SHAPE_KEY_LIMIT: u32 = 0x00d2_1960;
 
 // These nested maths paths inline helpers also reached at the water entry's own level.
@@ -226,7 +228,9 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
         }
     }
 
-    e.register(UFLOAT_ASSIGN, nothing);
+    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE] {
+        e.register(address, nothing);
+    }
     e.register(SHAPE_KEY_LIMIT, |_, _| ret(0));
     e.register(SHAPE_BOUNDS, |e, a| {
         for (offset, value) in [(0, -1.0f32), (0x10, 1.0f32)] {
@@ -278,7 +282,7 @@ fn havok_allocate() {
     // half-word drops.
     Diff::new(entry!(0x0056_d280, havok_members::havok_allocate(u32) -> u32))
         .family(&CELL_REFS)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .family(&facegen::FACEGEN)
         .inputs(&[
             Input::Of(SEEDS),
@@ -426,7 +430,7 @@ fn havok_rigid_body_new() {
         havok_members::rigid_body_new(Ptr, Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
-    .family(&havok::HAVOK)
+    .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .ignore_calls(RIGID_BODY_MATHS)
     .goes_by_address(&[0x0056_0dc0, 0x0056_0e50, 0x00ed_2808])

@@ -2918,7 +2918,7 @@ mod transforms {
     #[test]
     fn copy_constructor_allocates_and_copies_both_arrays() {
         Diff::new(entry!(0x00e4_02e0, transforms::copy_constructor_allocates_and_copies_both_arrays(Ptr, u32) -> u32))
-            .goes_by_address(&[0x00c8_5750])
+            .goes_by_address(&[0x00c8_5750, 0x00e2_f500])
             .allow_nan_payloads()
             .max_calls(2000)
 

@@ -555,6 +555,7 @@ mod bhkplaneshape_group {
             0x00cc_b810,
             bhkplaneshape_group::bhk_plane_shape_get_viewer_strings(Ptr<BhkPlaneShape>, Ptr)
         ))
+        .goes_by_address(&[0x0045_8620, 0x0096_ae90, 0x00a7_d330, 0x00d5_4ed0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -638,6 +639,7 @@ mod bhkphantom_object {
             0x00c9_f480,
             bhkphantom_object::bhk_phantom_get_viewer_strings(Ptr<BhkPhantom>, u32)
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family_with_doubles(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -711,6 +713,7 @@ mod bhkpointtopathconstraint_object {
                 Ptr, u32, u32
             )
         ))
+        .goes_by_address(&[0x00c8_a1b0])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -778,6 +781,7 @@ mod bhkpositionconstraintmotor_object {
                 Ptr,
             )
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -933,6 +937,7 @@ mod bhkorienthingedbodyaction_record {
                 Ptr,
             )
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family_with_doubles(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1085,7 +1090,7 @@ mod bhkpcollisionobject_record {
                 Ptr,
             )
         ))
-        .goes_by_address(&[0x00c6_c430])
+        .goes_by_address(&[0x00c6_c430, 0x0096_ae90, 0x00a7_d330])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
@@ -1422,6 +1427,7 @@ mod bhkposearray_vector {
             0x00cc_1730,
             bhkposearray_vector::bhk_pose_array_load_binary(Ptr, u32)
         ))
+        .goes_by_address(&[0x00a5_d610])
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)

@@ -536,7 +536,7 @@ mod dispatch_ops {
             0x00d0_85e0,
             hkpaabbtreeworldmanager::cast_ray(Ptr, u32, u32, u32)
         ))
-        .goes_by_address(&[0x00d9_a040])
+        .goes_by_address(&[0x00d9_a040, 0x00d1_bd00])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
@@ -682,7 +682,7 @@ mod dispatch_ops {
             e.mem.set_u32(array + 4, case.word(0));
             args![mgr, array, 0u32, 0u32].to_vec()
         })
-        .goes_by_address(&[0x00c8_5750, 0x00d0_8400])
+        .goes_by_address(&[0x00c8_5750, 0x00d0_8400, 0x00d9_ce50])
         .run()
         .assert_same();
     }
@@ -742,8 +742,7 @@ mod service_ops {
             0x00c9_38a0,
             0x00c9_3920,
             0x00d0_4350,
-            0x00d0_8560,
-        ])
+            0x00d0_8560, 0x00d9_c180])
         .run()
         .assert_same();
     }
@@ -1025,6 +1024,7 @@ mod agent_ops {
             0x00d0_8c90,
             0x00d0_99a0,
             0x00d9_c7d0,
+            0x00d9_c610,
         ])
         .run()
         .assert_same();

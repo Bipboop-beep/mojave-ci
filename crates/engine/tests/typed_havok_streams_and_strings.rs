@@ -177,7 +177,7 @@ mod hkstringbuf_dispatch {
                 Ptr,
             ) -> Ptr<HkStringBuf>
         ))
-        .goes_by_address(&[0x00cb_10d0, 0x00c8_5750])
+        .goes_by_address(&[0x00cb_10d0, 0x00c8_5750, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -386,7 +386,7 @@ mod hkstringbuf_record {
                 Ptr,
             ) -> Ptr<HkStringBuf>
         ))
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, 0x00cb_10d0, 0x00cb_1260])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1721,7 +1721,13 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
             0x00dd_f680,
             hkstreamstatisticscollector_scene::sum_nodes(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00dd_f070, 0x00c8_5750])
+        .goes_by_address(&[
+            0x00dd_f070,
+            0x00c8_5750,
+            0x00d1_0710,
+            0x00dd_f680,
+            0x00ec_62c0,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

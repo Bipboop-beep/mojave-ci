@@ -839,6 +839,9 @@ mod hkpworldsnapshotviewer_group {
             0x00d6_05d0,
             0x00d6_07b0,
             0x00cc_0780,
+            0x00cc_0d60,
+            0x00d6_0940,
+            0x00d6_0960,
         ])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -939,7 +942,13 @@ mod hkquaternion_link {
             0x00cb_2550,
             hkquaternion_link::quaternion_from_rotation(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
+        .goes_by_address(&[
+            0x00ed_2808,
+            0x00ed_2795,
+            0x00ed_5ae4,
+            0x00ed_5abb,
+            0x00ec_6040,
+        ])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1391,7 +1400,7 @@ mod hkpworldagentutil_scene {
 
     #[test]
     fn hkp_world_agent_util_add_agent() {
-        Diff::new(entry!(0x00cc_0f40, hkpworldagentutil_scene::hkp_world_agent_util_add_agent(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00cb_5570]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cc_0f40, hkpworldagentutil_scene::hkp_world_agent_util_add_agent(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00cb_5570, 0x00cf_df60, 0x00cf_e8a0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -1471,6 +1480,7 @@ mod hkpworldagentutil_sdk {
             0x00cc_0ea0,
             hkpworldagentutil_sdk::hkp_world_agent_util_invalidate_tim(Ptr, u32)
         ))
+        .goes_by_address(&[0x00cf_dbe0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1504,6 +1514,7 @@ mod hkpworldagentutil_sdk {
             0x00cc_0ed0,
             hkpworldagentutil_sdk::hkp_world_agent_util_warp_time(Ptr, f32, f32, u32)
         ))
+        .goes_by_address(&[0x00cf_dc90])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1742,6 +1753,7 @@ args![instance, 0x1au32+case.word(0)].to_vec()
             0x00d2_7820,
             hkpworldconstraintutil_sdk::hkp_world_constraint_util_remove_constraint(Ptr)
         ))
+        .goes_by_address(&[0x00cb_1270])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1968,6 +1980,7 @@ mod hkpworldmemoryviewer_sdk {
                 Ptr, u32
             )
         ))
+        .goes_by_address(&[0x00dd_f030, 0x00dd_f040, 0x00dd_f050])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2338,7 +2351,8 @@ mod hkpworldviewerbase_sdk {
 
     #[test]
     fn hkp_world_viewer_base_construct() {
-        Diff::new(entry!(0x00dd_ccb0, hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(Ptr, Ptr) -> Ptr)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_ccb0, hkpworldviewerbase_sdk::hkp_world_viewer_base_construct(Ptr, Ptr) -> Ptr))
+    .goes_by_address(&[0x00cb_0fa0, 0x00cd_2470]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2477,7 +2491,7 @@ mod hkrootlevelcontainer_sdk {
 
     #[test]
     fn hk_root_level_container_find_object_by_type() {
-        Diff::new(entry!(0x00d4_8080, hkrootlevelcontainer_sdk::hk_root_level_container_find_object_by_type(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00d4_77a0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_8080, hkrootlevelcontainer_sdk::hk_root_level_container_find_object_by_type(Ptr, u32, u32) -> u32)).goes_by_address(&[0x00d4_77a0, 0x00cb_0fa0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.register(STRING_COMPARE, |e, a| Ret {
@@ -2500,7 +2514,8 @@ args![this, beta, case.word(0)].to_vec()
 
     #[test]
     fn find_by_name_compares_the_element_names() {
-        Diff::new(entry!(0x00d4_8150, hkrootlevelcontainer_sdk::find_by_name_compares_the_element_names(Ptr, u32, u32) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_8150, hkrootlevelcontainer_sdk::find_by_name_compares_the_element_names(Ptr, u32, u32) -> u32))
+    .goes_by_address(&[0x00cb_0fa0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.register(STRING_COMPARE, |e, a| Ret {
@@ -2757,6 +2772,7 @@ mod hkquaternion_vector {
     #[test]
     fn accepts_unit_quaternions_only() {
         Diff::new(entry!(0x00cb_24c0, hkquaternion_vector::accepts_unit_quaternions_only(Ptr, Ptr) -> Ptr))
+            .goes_by_address(&[0x00c7_f500])
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -2811,6 +2827,8 @@ mod hkquaternion_vector {
             0x00ed_2795,
             0x00ed_5ae4,
             0x00ed_5abb,
+            0x00ec_6040,
+            0x00ec_a0a0,
         ])
         .allow_nan_payloads()
         .max_calls(2000)

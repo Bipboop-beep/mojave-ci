@@ -26,7 +26,7 @@ mod hkstructurelayout_class_layout {
 
                 args![member, rules, 0x13u32].to_vec()
             })
-            .goes_by_address(&[0x00d8_6940]).run()
+            .goes_by_address(&[0x00d8_6940, 0x00dc_1690]).run()
             .assert_same();
     }
 

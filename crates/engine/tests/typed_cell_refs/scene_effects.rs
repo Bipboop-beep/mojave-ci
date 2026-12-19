@@ -8830,6 +8830,7 @@ fn scene_set_node_direction() {
         0x0057_6d50,
         scene_effects::set_node_direction(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00ca_36a0, 0x00ca_4120])
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)

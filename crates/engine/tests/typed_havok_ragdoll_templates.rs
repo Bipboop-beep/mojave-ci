@@ -153,6 +153,7 @@ mod bhkragdolltemplate_dispatch {
     #[test]
     fn constructs_a_template_data() {
         Diff::new(entry!(0x00cb_a110, bhkragdolltemplate_dispatch::constructs_a_template_data(Ptr) -> Ptr))
+            .goes_by_address(&[0x00a5_d3a0])
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
@@ -183,6 +184,7 @@ mod bhkragdolltemplate_dispatch {
             0x00cb_a1d0,
             bhkragdolltemplate_dispatch::destroys_a_template_data(Ptr)
         ))
+        .goes_by_address(&[0x00a5_d3d0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -566,6 +568,7 @@ mod bhkragdolltemplate_link {
             0x00cb_b050,
             bhkragdolltemplate_link::bhk_ragdoll_template_load_binary(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00a7_b4a0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -858,6 +861,7 @@ mod bhkragdolltemplate_object {
             0x00cb_9ee0,
             bhkragdolltemplate_object::bhk_ragdoll_template_link_object(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00a7_b3b0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -893,6 +897,7 @@ mod bhkragdolltemplate_object {
             0x00cb_9f60,
             bhkragdolltemplate_object::bhk_ragdoll_template_save_binary(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00a7_b2c0])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -920,6 +925,7 @@ mod bhkragdolltemplate_object {
             0x00cb_a340,
             bhkragdolltemplate_object::bhk_ragdoll_template_data_load_binary(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00a5_d610])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
@@ -1090,6 +1096,7 @@ args![array, 0xfffe_u32+case.word(0)].to_vec()
             0x00cb_af90,
             bhkragdolltemplate_service::destroys_a_template(Ptr)
         ))
+        .goes_by_address(&[0x00a7_b300])
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
